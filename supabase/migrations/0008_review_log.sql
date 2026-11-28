@@ -15,3 +15,4 @@ drop policy if exists "review_log: read own" on public.review_log;
 create policy "review_log: read own" on public.review_log for select to authenticated using ((select auth.uid()) = user_id);
 drop policy if exists "review_log: insert own" on public.review_log;
 create policy "review_log: insert own" on public.review_log for insert to authenticated with check ((select auth.uid()) = user_id);
+grant select, insert on public.review_log to authenticated;
