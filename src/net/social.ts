@@ -74,28 +74,77 @@ function countOnline(): number {
   return Object.keys(ch.presenceState()).length;
 }
 
-/** Join the world channel (once logged in). `who` reads your level and 隐身 at each presence update. */
+/** Join the world channel (once logged in). `who` reads your level and 隐身 at each presence update.
+ *  The channel drops when the login token runs out, the network blips or the tab sleeps; it then rejoins by itself
+ *  (3 s, doubling up to 60 s, at once when the tab comes back), so 「当前在线 N 人」 doesn't vanish for good (Lucas 11-28). */
 export function joinWorld(who: typeof meta): void {
   meta = who;
+  if (joined || !cloud.session?.user.id) return;
+  joined = true;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && !social.ready) reconnect(0);
+  });
+  void connect();
+}
+let joined = false;
+let gen = 0;
+let retryMs = 3000;
+let retryTimer = 0;
+
+async function connect(): Promise<void> {
   const uid = cloud.session?.user.id;
-  if (ch || !uid) return;
-  ch = sb.channel('world', { config: { presence: { key: uid }, broadcast: { self: false } } });
-  ch.on('presence', { event: 'sync' }, () => {
+  if (!uid) return;
+  const my = ++gen;
+  try {
+    await sb.realtime.setAuth(); // the current (refreshed) login token, not the one from when the page loaded
+  } catch {
+    /* offline: the join below fails and retries */
+  }
+  if (my !== gen) return;
+  const c = sb.channel('world', { config: { presence: { key: uid }, broadcast: { self: false } } });
+  ch = c;
+  c.on('presence', { event: 'sync' }, () => {
+    if (my !== gen) return;
     social.online = countOnline();
     emit();
   });
-  ch.on('broadcast', { event: 'chat' }, ({ payload }) => {
+  c.on('broadcast', { event: 'chat' }, ({ payload }) => {
+    if (my !== gen) return;
     const m = payload as ChatMsg;
     if (typeof m?.text !== 'string' || typeof m.nick !== 'string') return;
     const msg: ChatMsg = { nick: m.nick.slice(0, 16), level: Number(m.level) || 1, text: m.text.slice(0, m.ai ? 300 : CHAT.maxLen), t: Date.now(), ...(m.ai ? { ai: true } : {}), ...(m.pro ? { pro: true } : {}) };
     addMsg(msg);
     for (const f of hooks) f(msg);
   });
-  ch.subscribe((status) => {
+  c.subscribe((status) => {
+    if (my !== gen) return;
     social.ready = status === 'SUBSCRIBED';
-    if (social.ready) void track();
+    if (social.ready) {
+      retryMs = 3000;
+      void track();
+    } else {
+      reconnect(retryMs);
+      retryMs = Math.min(retryMs * 2, 60000);
+    }
     emit();
   });
+}
+
+function reconnect(delay: number): void {
+  window.clearTimeout(retryTimer);
+  retryTimer = window.setTimeout(() => {
+    const old = ch;
+    gen += 1; // callbacks of the old channel (its CLOSED included) are ignored from here on
+    ch = null;
+    social.ready = false;
+    if (old) void sb.removeChannel(old);
+    void connect();
+  }, delay);
+}
+
+/** Has the game tried to join chat (so a blank count means "connecting", not "logged out")? */
+export function chatJoined(): boolean {
+  return joined;
 }
 
 /** Re-announce presence (level change, 隐身 switched). */

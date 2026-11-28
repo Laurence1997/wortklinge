@@ -3,7 +3,7 @@
 
 import { h } from './dom';
 import { gameLog, onGameLog } from './gamelog';
-import { CHAT, blockNick, blocked, onSocial, reportChat, sendChat, social, unblockAll, type ChatMsg } from '../net/social';
+import { CHAT, chatJoined, blockNick, blocked, onSocial, reportChat, sendChat, social, unblockAll, type ChatMsg } from '../net/social';
 import { cloud } from '../net/cloud';
 
 export function mountLogBox(): { setVisible: (v: boolean) => void } {
@@ -76,7 +76,7 @@ export function mountLogBox(): { setVisible: (v: boolean) => void } {
     tLog.classList.toggle('on', tab === 'log');
     tChat.classList.toggle('on', tab === 'chat');
     tChat.textContent = unread ? `聊天 (${unread})` : '聊天';
-    online.textContent = social.ready ? `当前在线 ${social.online} 人` : '';
+    online.textContent = social.ready ? `当前在线 ${social.online} 人` : chatJoined() ? '聊天连接中…' : '';
     logBox.hidden = collapsed || tab !== 'log';
     chatPane.hidden = collapsed || tab !== 'chat';
     if (!logBox.hidden) drawLog();
