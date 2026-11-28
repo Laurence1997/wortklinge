@@ -2299,7 +2299,9 @@ export function saidOwnWord(input: string, own: Word, reviewed: string): boolean
 
 /** 语境复习 / 抽查 answered (at the bonfire, 1.0.13): right → next gap (or retired, for a 推定会 word), +1 shard and the
  *  next kill's drop ×1.5; wrong → the word relapses to a 半名 review monster. */
-export function answerReview(s: GameState, q: Question, ok: boolean): TurnReport['review'] {
+/** `quality` 'shaky' (手机复习页: fill-in right, own sentence still wrong after one fix) puts a 2/7/30 word on the
+ *  adaptive schedule instead of the next clean step. */
+export function answerReview(s: GameState, q: Question, ok: boolean, quality: 'clean' | 'shaky' = 'clean'): TurnReport['review'] {
   const w = WORD_BY_ID[q.review!];
   if (!w) return undefined;
   const p = s.words[w.id];
@@ -2327,7 +2329,7 @@ export function answerReview(s: GameState, q: Question, ok: boolean): TurnReport
     return { word: w, ok, next: null };
   }
   if (ok) {
-    const next = contextPass(s, w);
+    const next = contextPass(s, w, now(s), quality);
     // 审查修订: the review rewards live here now — an extra shard, and the next kill's drop chance ×1.5.
     addGearKill(s, w.region ?? 1, 1, 1);
     s.flags.ctxDropBoost = ((s.flags.ctxDropBoost as number) ?? 0) + 1;

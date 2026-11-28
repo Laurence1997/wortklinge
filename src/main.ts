@@ -1,7 +1,9 @@
 import { applyTheme } from './ui/theme';
 import Phaser from 'phaser';
 import './ui/style.css';
-import { checkImport, importPrompt, load, markSaved, newGame, save, saveRaw, setSaveHook } from './core/state';
+import { checkImport, importPrompt, load, markSaved, newGame, save, saveRaw, savesBlocked, setSaveHook } from './core/state';
+import { mobileSeq } from './core/mobileReview';
+import { reviewsSince } from './net/reviewLog';
 import { cloud, initCloud, mustChangePassword, needsNickname, push, schedulePush, setNickname, syncOnBoot } from './net/cloud';
 import { loginView } from './ui/account';
 import { $ } from './ui/dom';
@@ -19,7 +21,7 @@ import { claimTab, hasStoredLogin, setTakeoverFlush } from './net/tabLock';
 import { loadPassages } from './data/passages';
 import { loadArticlesB1, loadArticlesB2, loadArticlesC1 } from './data/articlesB2';
 
-const VERSION = '1.0.17';
+const VERSION = '1.0.19';
 setReportVersion(VERSION);
 // 审查 B3: the dev menu (+1 级 …) only on localhost or a dev build, never on the live site.
 const dev = new URLSearchParams(location.search).has('dev') && (import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(location.hostname));
@@ -37,6 +39,7 @@ function boot(state: ReturnType<typeof newGame>) {
   joinWorld(() => ({ level: ctrl.state.level, hidden: !!ctrl.state.settings.hideBoard }));
   initAdvChat(() => ctrl.state);
   window.setInterval(() => logBox.setVisible($('title').hidden), 1000);
+  if (cloud.session) watchPhone(ctrl);
   if (cloud.session && !mustChangePassword() && (!cloud.profile || !state.look)) window.setTimeout(() => ctrl.panels.show('account'), 2500);
   new Phaser.Game({
     type: Phaser.AUTO,
@@ -51,6 +54,24 @@ function boot(state: ReturnType<typeof newGame>) {
       },
     },
   });
+}
+
+/** 手机复习页 (游戏设计 三): fold the phone's answers into the save on start, when the window comes back, every 5 min. */
+function watchPhone(ctrl: Controller) {
+  let busy = false;
+  const check = async () => {
+    if (busy || savesBlocked() || document.visibilityState === 'hidden') return;
+    busy = true;
+    try {
+      const rows = await reviewsSince(mobileSeq(ctrl.state));
+      if (rows?.length) ctrl.foldMobile(rows);
+    } finally {
+      busy = false;
+    }
+  };
+  window.setTimeout(check, 4000);
+  window.setInterval(check, 5 * 60_000);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void check());
 }
 
 async function start() {

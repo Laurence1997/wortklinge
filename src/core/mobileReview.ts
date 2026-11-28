@@ -1,0 +1,88 @@
+// 手机复习页 (/m, Lucas 2026-11-28 选方案 1, 游戏设计 三「手机复习页」): the phone never writes the save. Every answer
+// there becomes one row in public.review_log; the game on the computer folds the rows it has not seen into the save
+// (in id order, at the time they were answered) and remembers the last id in flags.mobileSeq, so a row never counts
+// twice. The phone lays its own not-yet-folded rows over the save it read with the same function, so both sides
+// show the same thing.
+
+import { answerReview, type Question } from './combat';
+import { CAMP } from './campCheck';
+import { xpToNext } from './config';
+import { isPlaced } from './placement';
+import { contextDue } from './srs';
+import { addXp, type GameState } from './state';
+import { WORD_BY_ID } from '../data/words';
+
+/** clean = right (and the own sentence right or skipped); shaky = right, sentence still wrong after one fix; wrong. */
+export type ReviewResult = 'clean' | 'shaky' | 'wrong';
+
+export interface ReviewEvent {
+  id: number;
+  word: string;
+  result: ReviewResult;
+  /** When it was answered, in game time (Date.now() + the save's timeOffset). */
+  at: number;
+}
+
+export interface FoldReport {
+  applied: number;
+  skipped: number;
+  right: number;
+  wrong: number;
+  xp: number;
+  levels: number[];
+  /** Word ids that changed, with what happened (for the log line). */
+  lines: Array<{ word: string; ok: boolean; placed: boolean; next: number | null }>;
+}
+
+export function mobileSeq(s: GameState): number {
+  const v = Number(s.flags.mobileSeq ?? 0);
+  return Number.isFinite(v) ? v : 0;
+}
+
+/** Was this word still waiting for a 语境复习 / 抽查 at `t`? Rows for words done meanwhile on the computer are skipped. */
+export function stillOpen(s: GameState, id: string, t: number): boolean {
+  const p = s.words[id];
+  return isPlaced(p) || contextDue(p, t);
+}
+
+/** Fold one answer into the save at the time it was given. Returns null when the word was no longer open. */
+export function applyReviewEvent(s: GameState, ev: ReviewEvent): FoldReport['lines'][number] & { xp: number; levels: number[] } | null {
+  if (!WORD_BY_ID[ev.word] || !stillOpen(s, ev.word, ev.at)) return null;
+  const keep = s.timeOffset;
+  s.timeOffset = ev.at - Date.now(); // so now(s) inside the rules reads the answer's time, not the merge's
+  try {
+    const ok = ev.result !== 'wrong';
+    const q = { type: 'cloze', review: ev.word } as Question;
+    const r = answerReview(s, q, ok, ev.result === 'shaky' ? 'shaky' : 'clean');
+    let xp = 0;
+    let levels: number[] = [];
+    if (ok) {
+      xp = Math.max(1, Math.round(xpToNext(s.level) * CAMP.xpShare));
+      levels = addXp(s, xp).levels;
+    }
+    return { word: ev.word, ok, placed: !!r?.placed, next: r?.next ?? null, xp, levels };
+  } finally {
+    s.timeOffset = keep;
+  }
+}
+
+/** Fold every row after flags.mobileSeq (rows may come in any order; ids decide). */
+export function foldReviews(s: GameState, events: ReviewEvent[]): FoldReport {
+  const seq = mobileSeq(s);
+  const rep: FoldReport = { applied: 0, skipped: 0, right: 0, wrong: 0, xp: 0, levels: [], lines: [] };
+  const todo = events.filter((e) => e.id > seq).sort((a, b) => a.id - b.id);
+  for (const ev of todo) {
+    const r = applyReviewEvent(s, ev);
+    if (!r) rep.skipped++;
+    else {
+      rep.applied++;
+      if (r.ok) rep.right++;
+      else rep.wrong++;
+      rep.xp += r.xp;
+      rep.levels.push(...r.levels);
+      rep.lines.push({ word: r.word, ok: r.ok, placed: r.placed, next: r.next });
+    }
+  }
+  if (todo.length) s.flags.mobileSeq = todo[todo.length - 1].id;
+  return rep;
+}
