@@ -29,7 +29,7 @@ import { CONFIG, xpToNext } from '../core/config';
 import { favour, FAVOUR, KONRAD_WORDS, QUESTS, questEvent, questState, startQuest, type QuestEvent, type QuestId } from '../core/quests';
 import { CHEST_ZH, CHESTS, lockWord, openChest, type ChestKind } from '../core/chest';
 import { playChest } from '../ui/chestFx';
-import { gradeTyped } from '../core/grading';
+import { gradeTyped, normalize } from '../core/grading';
 import { buy as buyItem, openShop, refresh as refreshShop, sell as sellItem, SLOT_NOUN } from '../core/shop';
 import { buyModel } from '../core/shopTalk';
 import { hourGold, resetOldTree, resMax, respec, respecCost, spent, talentPoints } from '../core/classes';
@@ -1041,11 +1041,12 @@ export class Controller {
     const b = this.battle;
     if (!b || !q.prompt97) return [];
     const text = input.trim();
-    const toks = text.toLowerCase().replace(/[.,!?;:"„“()]/g, ' ').split(/\s+/).filter(Boolean);
+    // 1.0.17: ae/oe/ue/ss 和大小写不算错，和别的打字题一样（normalize）。
+    const toks = normalize(text).split(/\s+/).filter(Boolean);
     const uses = (w: Word) => {
-      const forms = wordForms(w).map((x) => x.toLowerCase());
-      const stem = w.de.toLowerCase().replace(/(en|n|e)$/, '');
-      return toks.some((t) => forms.includes(t) || (stem.length >= 4 && t.startsWith(stem)) || forms.some((f) => f.includes(' ') && text.toLowerCase().includes(f)));
+      const forms = wordForms(w).map((x) => normalize(x));
+      const stem = normalize(w.de).replace(/(en|n|e)$/, '');
+      return toks.some((t) => forms.includes(t) || (stem.length >= 4 && t.startsWith(stem)) || forms.some((f) => f.includes(' ') && ` ${toks.join(' ')} `.includes(` ${f} `)));
     };
     const target = uses(b.word);
     const hintsUsed = q.prompt97.hints.filter((id) => uses(WORD_BY_ID[id])).length;

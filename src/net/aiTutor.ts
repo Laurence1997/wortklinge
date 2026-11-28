@@ -7,6 +7,7 @@ import { CONJ, PERSONS } from '../data/verbs';
 import type { Word } from '../core/types';
 import type { GameState } from '../core/state';
 import { WORD_BY_ID } from '../data/words';
+import { normalize } from '../core/grading';
 
 /** Open levels (rev 459). Daily caps live in the database (public.ai_settings, NULL = unlimited) and per account
  *  (public.ai_user_caps); this side only knows the levels. */
@@ -47,6 +48,34 @@ export function wordForms(w: Word): string[] {
   return [...out];
 }
 
+const NOUN_END = /^(s|es|n|en|e|er|ern|ns)$/;
+/** 全游戏统一：ae/oe/ue/ss 和大小写不算错。玩家句子里要用的词（gepaeck、gepäck、GEPAECKS）先改回标准写法
+ *  （Gepäck、Gepäcks）再交给 AI，免得模型或 LanguageTool 因为写法判这个词「用错了」而不算用上（1.0.17，Lucas
+ *  11-28 报 gepaeck 没算）。只动目标词，其他词照原样。 */
+export function canonTargets(text: string, words: Word[]): string {
+  const forms: Array<{ f: string; n: string; noun: boolean }> = [];
+  for (const w of words) {
+    const noun = !!w.art || /^[A-ZÄÖÜ]/.test(w.de);
+    for (const form of wordForms(w)) for (const f of form.split(/\s+/)) if (f.length >= 3) forms.push({ f, n: normalize(f), noun: noun && /^[A-ZÄÖÜ]/.test(f) });
+  }
+  if (!forms.length || !text) return text;
+  return text.replace(/[A-Za-zÄÖÜäöüß]+/g, (tok) => {
+    const t = normalize(tok);
+    for (const { f, n, noun } of forms) {
+      let out = '';
+      if (t === n) out = f;
+      else if (n.length >= 4 && t.startsWith(n) && t.length <= n.length + 3) {
+        const end = t.slice(n.length);
+        if (!noun || !NOUN_END.test(end)) continue; // endet is not a form of das Ende
+        out = f + end;
+      } else continue;
+      if (!noun && /^[A-ZÄÖÜ]/.test(tok)) out = out[0].toUpperCase() + out.slice(1); // sentence start
+      return out;
+    }
+    return tok;
+  });
+}
+
 /** The player's learned words (seen at least once), newest first, for the model to stay inside. */
 export function knownWords(s: GameState, max = 500): string[] {
   return Object.entries(s.words)
@@ -71,22 +100,22 @@ async function call<T>(body: Record<string, unknown>): Promise<T | { error: stri
 }
 
 export function aiGrade(sentence: string, w: Word, task: string, level: number, known: string[] = []) {
-  return call<AiGrade>({ mode: 'grade', sentence, forms: wordForms(w), task, level, known });
+  return call<AiGrade>({ mode: 'grade', sentence: canonTargets(sentence, [w]), forms: wordForms(w), task, level, known });
 }
 
 /** `round` / `rounds`: which player line this is and how many the talk allows, so the NPC can wrap up in time. */
 export function duelTurn(scene: string, history: Array<{ who: 'npc' | 'me'; de: string }>, reply: string, level: number, targets: Word[] = [], known: string[] = [], grammar: string[] = [], round = 0, rounds = 0) {
-  return call<DuelLine>({ mode: 'duel', scene, history, reply, level, known, grammar, round, rounds, targets: targets.map((w) => ({ id: w.id, de: w.de, forms: wordForms(w) })) });
+  return call<DuelLine>({ mode: 'duel', scene, history, reply: canonTargets(reply, targets), level, known, grammar, round, rounds, targets: targets.map((w) => ({ id: w.id, de: w.de, forms: wordForms(w) })) });
 }
 
 /** 小作文 (20 级): 3–5 sentences with the given words. `missing` = given words the text did not use. */
 export function aiEssay(text: string, words: Word[], task: string, level: number, known: string[] = []) {
-  return call<AiGrade & { missing?: string[] }>({ mode: 'essay', text, words: words.map(wordForms), task, level, known });
+  return call<AiGrade & { missing?: string[] }>({ mode: 'essay', text: canonTargets(text, words), words: words.map(wordForms), task, level, known });
 }
 
 /** Several words at once (篝火日记): the text must use at least one of them. */
 export function aiGradeText(text: string, words: Word[], task: string, level: number, known: string[] = []) {
-  return call<AiGrade>({ mode: 'grade', sentence: text, forms: words.flatMap(wordForms), task, level, known });
+  return call<AiGrade>({ mode: 'grade', sentence: canonTargets(text, words), forms: words.flatMap(wordForms), task, level, known });
 }
 
 export interface AiOpinion {

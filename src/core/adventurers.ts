@@ -8,7 +8,7 @@
 import { LINE_LV, allLineTasks } from './gram/lines';
 import { BOARDS } from './gram/boards';
 import type { GramSys, GramTask } from './gram/task';
-import { gradeTyped } from './grading';
+import { gradeTyped, normalize } from './grading';
 import { shuffle, type Rng } from './rng';
 import { dayKey, now, type GameState } from './state';
 import type { Word } from './types';
@@ -246,7 +246,7 @@ function dedefPk(s: Pick<GameState, 'settings'> | undefined, q: PkQuestion): PkQ
 export function gradePk(q: PkQuestion, input: string): boolean {
   if (q.gram) {
     if (q.options) return input === q.answer || (q.gram.alts ?? []).includes(input);
-    const k = (x: string) => x.toLowerCase().replace(/[.,!?]/g, '').replace(/\s+/g, ' ').trim();
+    const k = (x: string) => normalize(x); // 1.0.17: ae/oe/ue/ss 和大小写不算错
     return [q.answer, ...(q.gram.alts ?? [])].some((a) => k(a) === k(input));
   }
   if (q.options) return input === q.answer;
