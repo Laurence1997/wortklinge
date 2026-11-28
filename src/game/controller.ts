@@ -17,6 +17,7 @@ import { loadPron, pronCached } from '../ui/phoneme';
 import { icon, setRestored, SLOT_TILE } from '../ui/icons';
 import { answerPlacement, applyPlacement, backfillPlacementKit, PLACE, PLACE_KIT_TIER, canPlaceAgain, estimatePicks, loadPlaceRun, pickBoard, placeAgainIn, regionFor, savePlaceRun, startFromPicks, startPlacement, stopPlacement, type PickBoard, type PlaceRun } from '../core/placement';
 import { answerCamp, campBadge, campPending, CAMP, startCamp, type CampRun } from '../core/campCheck';
+import { foldReviews, type ReviewEvent } from '../core/mobileReview';
 import { answerScreen, claimScene, SCREEN, screenPool, startScreen, type ScreenRun, type ScreenScope } from '../core/screen';
 import type { Look } from '../core/look';
 // The game controller: owns the save, runs battles and tutorials, and glues the
@@ -2165,6 +2166,26 @@ export class Controller {
   /** 篝火「抽查和复习」(1.0.13): how many wait at the 守火人 (0 before typing opens). */
   campBadge(): number {
     return has(this.state.level, 'typing') ? campBadge(this.state) : 0;
+  }
+
+  /** 手机复习页 (游戏设计 三): fold the phone's answers into the save. false = not now (a fight is on), try later. */
+  foldMobile(events: ReviewEvent[]): boolean {
+    if (this.battle || this.boss) return false;
+    const r = foldReviews(this.state, events);
+    if (!events.length) return true;
+    for (const l of r.lines) {
+      const w = WORD_BY_ID[l.word];
+      if (!w) continue;
+      if (l.placed) logLine(l.ok ? `✓ 手机抽查 · ${fullForm(w)}：确认会了，斩杀` : `手机抽查没答上：${fullForm(w)} 会作为复习怪跟着你。`, l.ok ? 'good' : 'bad');
+      else logLine(l.ok ? `✓ 手机复习 · ${fullForm(w)}，${l.next ? `下次 ${gapZh(l.next)}` : '不用再复习了'}` : `手机复习没答上：${fullForm(w)} 复发了，会作为复习怪回到野外。`, l.ok ? 'good' : 'bad');
+      if (l.ok) this.dailyTick(undefined, true);
+    }
+    if (r.applied) toast(`手机上复习了 ${r.applied} 个词，已并入存档${r.xp ? `（+${r.xp} 经验）` : ''}`, 'gold');
+    for (const lv of r.levels) this.onLevelUp(lv);
+    this.scene?.nodes?.draw();
+    this.refresh();
+    this.persist();
+    return true;
   }
 
   /** Start a round of 抽查和复习 at the bonfire (守火人). */

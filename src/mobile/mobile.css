@@ -1,0 +1,61 @@
+/* 手机复习页 /m: its own small sheet (the game's style.css is for a desktop screen). */
+:root {
+  --bg: #1b1420;
+  --card: #2a2030;
+  --fg: #f1e8dc;
+  --muted: #b6a99b;
+  --red: #ff5a66;
+  --ok: #7fd18b;
+  --line: #4a3a50;
+  --input: #140f18;
+  --btn: #3a2d42;
+  --hint: #e8c88a;
+  accent-color: var(--red);
+  color-scheme: dark;
+}
+/* Follows the phone's light / dark setting (Lucas 2026-11-29: a plain study page, not the game's look). */
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f6f3ef;
+    --card: #ffffff;
+    --fg: #231c24;
+    --muted: #6c6270;
+    --red: #d8323f;
+    --line: #ddd4cf;
+    --input: #ffffff;
+    --btn: #ece6e2;
+    --hint: #9a6312;
+    color-scheme: light;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body { font: 17px/1.55 system-ui, -apple-system, 'PingFang SC', sans-serif; -webkit-text-size-adjust: 100%; }
+#m-app { max-width: 560px; margin: 0 auto; padding: env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom)); }
+.m-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.m-head small { color: var(--muted); }
+.m-main { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; }
+.m-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.m-card p { margin: 6px 0 0; }
+.m-ok { border-color: #4f9a5a; border-left-width: 4px; }
+.m-no { border-color: #b0434f; border-left-width: 4px; }
+.m-big { font-size: 20px; font-weight: 600; }
+.m-muted, .small { color: var(--muted); font-size: 15px; }
+.m-sync { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+.m-prompt { margin: 0; color: var(--muted); font-size: 15px; }
+.m-focus { font-size: 22px; line-height: 1.45; word-break: break-word; }
+.m-hint { margin: 0; color: var(--hint); font-size: 15px; }
+.m-mono { font-family: ui-monospace, monospace; letter-spacing: 1px; font-size: 18px; }
+.m-input, .m-card input { width: 100%; font: inherit; font-size: 18px; color: var(--fg); background: var(--input); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.m-input:focus, .m-card input:focus { outline: 2px solid var(--red); outline-offset: 1px; }
+textarea.m-input { resize: vertical; min-height: 88px; }
+.m-row, .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.row input { flex: 1 1 100%; }
+.m-btn, .btn { font: inherit; min-height: 46px; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--btn); color: var(--fg); flex: 1 1 auto; }
+.m-primary, .btn.primary { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
+.m-ghost { background: transparent; }
+.m-btn:disabled { opacity: .6; }
+.m-link { font: inherit; font-size: 14px; background: none; border: 0; color: var(--muted); text-decoration: underline; padding: 6px 0; }
+.umlauts { display: flex; gap: 6px; }
+.umlauts .btn { min-height: 40px; padding: 6px 0; flex: 1 1 0; font-size: 17px; }
+a { color: var(--red); }

@@ -1,0 +1,365 @@
+// 手机复习页 /m (Lucas 2026-11-28 选方案 1, 游戏设计 三「手机复习页」): the bonfire's 抽查和复习 on a phone, plus an own
+// sentence graded by the AI for due 语境复习 words. It reads the cloud save and NEVER writes it (no save(), no push()):
+// every answer is one row in review_log, which the game on the computer folds into the save. Its own rows that the
+// computer has not folded yet are laid over the save here with the same rules, so a word never comes twice.
+
+import './mobile.css';
+import { startCamp, CAMP } from '../core/campCheck';
+import { gradeQuestion, reviewQuestion, type Battle, type Question } from '../core/combat';
+import { gradeCompose } from '../core/aiPractice';
+import { applyReviewEvent, foldReviews, mobileSeq, stillOpen, type ReviewEvent, type ReviewResult } from '../core/mobileReview';
+import { isPlaced } from '../core/placement';
+import { contextDueWords, gapZh } from '../core/srs';
+import { LEXICON, migrate, now, type GameState } from '../core/state';
+import { AI_TUTOR, aiGrade, knownWords } from '../net/aiTutor';
+import { gradeLines } from '../core/aiVerdict';
+import { cloud, initCloud, sb, signOut } from '../net/cloud';
+import { addReview, reviewsSince } from '../net/reviewLog';
+import { loginView } from '../ui/account';
+import { clear, h, umlautButtons } from '../ui/dom';
+import { fullForm, WORD_BY_ID } from '../data/words';
+
+const app = document.getElementById('m-app')!;
+const rng = Math.random;
+
+// ---- answers not yet in review_log (offline): kept on the phone and sent later --------------------------------
+interface Pending {
+  word: string;
+  result: ReviewResult;
+  at: number;
+}
+const QKEY = 'wk-m-queue';
+function queueFor(): string {
+  return `${QKEY}:${cloud.session?.user.id ?? ''}`;
+}
+function readQueue(): Pending[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(queueFor()) ?? '[]');
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+function writeQueue(q: Pending[]): void {
+  try {
+    localStorage.setItem(queueFor(), JSON.stringify(q));
+  } catch {
+    /* storage blocked: the answer still went out if online */
+  }
+}
+// Words already written in an own sentence here (this phone only): they come after words never written.
+const CKEY = 'wk-m-composed';
+function composedSet(): Set<string> {
+  try {
+    const v = JSON.parse(localStorage.getItem(`${CKEY}:${cloud.session?.user.id ?? ''}`) ?? '[]');
+    return new Set(Array.isArray(v) ? v : []);
+  } catch {
+    return new Set();
+  }
+}
+function markComposed(id: string): void {
+  try {
+    const set = composedSet();
+    set.add(id);
+    localStorage.setItem(`${CKEY}:${cloud.session?.user.id ?? ''}`, JSON.stringify([...set].slice(-3000)));
+  } catch {
+    /* storage blocked */
+  }
+}
+
+let flushing = false;
+async function flushQueue(): Promise<void> {
+  if (flushing) return;
+  flushing = true;
+  try {
+    let q = readQueue();
+    while (q.length) {
+      const id = await addReview(q[0].word, q[0].result, q[0].at);
+      if (id === null) break;
+      q = q.slice(1);
+      writeQueue(q);
+    }
+  } finally {
+    flushing = false;
+    drawSync();
+  }
+}
+
+// ---- state ------------------------------------------------------------------------------------------------------
+let s: GameState | null = null;
+const syncLine = h('p.m-sync');
+function drawSync(): void {
+  const n = readQueue().length;
+  syncLine.textContent = n ? `有 ${n} 题还没传上去（没网），联网后会自动补传。` : '答过的题都已经传上去了，电脑上的游戏几分钟内会并入。';
+}
+
+async function loadSave(): Promise<string | null> {
+  const id = cloud.session!.user.id;
+  try {
+    const { data, error } = await sb.from('saves').select('data').eq('user_id', id).maybeSingle();
+    if (error) return '读不到云存档，请检查网络后刷新。';
+    const raw = (data as { data?: { lexicon?: number } } | null)?.data;
+    if (!raw) return '这个账号还没有云存档。请先在电脑上开始游戏，学过的词才会出现在这里。';
+    if ((raw.lexicon ?? 0) < LEXICON) return '云存档还是旧格式。请先在电脑上打开一次游戏。';
+    let st: GameState | null = null;
+    try {
+      st = migrate(raw);
+    } catch {
+      st = null;
+    }
+    if (!st) return '云存档读不了。这里不会改动它，请在电脑上打开游戏看看。';
+    const rows = await reviewsSince(mobileSeq(st));
+    if (rows === null) return '读不到手机复习记录。可能是网络问题，也可能服务器还没更新（review_log 表），请稍后再试。';
+    foldReviews(st, rows);
+    // Answers still on this phone: same rules, ids after everything the server has.
+    const top = Math.max(mobileSeq(st), ...rows.map((r) => r.id));
+    readQueue().forEach((p, i) => applyReviewEvent(st!, { id: top + 1 + i, ...p }));
+    s = st;
+    return null;
+  } catch {
+    return '连不上服务器，请检查网络后刷新。';
+  }
+}
+
+// ---- screens ----------------------------------------------------------------------------------------------------
+function header(): HTMLElement {
+  const nick = cloud.profile?.nickname ?? cloud.session?.user.email ?? '';
+  return h(
+    'header.m-head',
+    h('div', h('b', '失语纪元'), h('small', ' · 手机复习')),
+    h('button.m-link', { onclick: async () => { await signOut(); location.reload(); } }, `${nick} · 退出`),
+  );
+}
+
+function home(note = ''): void {
+  if (!s) return;
+  const due = contextDueWords(s).filter((id) => WORD_BY_ID[id]).length;
+  const placed = Object.values(s.words).filter(isPlaced).length;
+  const ai = s.level >= AI_TUTOR.grade;
+  clear(app).append(
+    header(),
+    h(
+      'main.m-main',
+      note ? h('div.m-card.m-ok', note) : '',
+      h('div.m-card', h('div.m-big', `${s.name} · ${s.level} 级`), h('p', `到期语境复习 ${due} 个 · 推定会待抽查 ${placed} 个`)),
+      due || placed
+        ? h('button.m-btn.m-primary', { onclick: () => startRound() }, `开始一组（${CAMP.round} 题）`)
+        : h('p.m-muted', '现在没有要复习的词。去电脑上打几只怪，学到的词过两天就会出现在这里。'),
+      h(
+        'div.m-card.m-muted',
+        h('p', '和篝火守火人一样：到期的语境复习先出，推定会的抽查补满。不扣血、不限时，随时退出，答过的都算数。'),
+        h('p', ai ? `每组挑最多 ${MAX_COMPOSE} 个最需要的词（以前错过的、没造过句的优先），填对后再用它造一句，AI 批改，可以跳过。` : `${AI_TUTOR.grade} 级起，每组还会挑几个词让你用它造一句，AI 批改。`),
+        h('p', '答错的词在这一组最后会再练一遍，这一遍只练习，不改复习时间。'),
+        h('p', '新词只在电脑上学。这里不改存档，只记下你的答案，电脑上的游戏打开时会自动并入。'),
+      ),
+      syncLine,
+    ),
+  );
+  drawSync();
+}
+
+interface Round {
+  ids: string[];
+  at: number;
+  right: number;
+  wrong: number;
+  /** 造句 (Lucas 2026-11-29 按推荐): at most MAX_COMPOSE words a round get an own sentence. */
+  compose: Set<string>;
+  /** Words answered wrong: asked once more at the end of the round, practice only (the schedule is not touched). */
+  retry: string[];
+  /** Index into retry while the practice pass runs. */
+  rt: number;
+}
+
+const MAX_COMPOSE = 3;
+
+/** Which due 语境复习 words of the round write a sentence: words with past mistakes first, then words never written
+ *  here, then the rest; at most MAX_COMPOSE. Only from the AI level on. */
+function pickCompose(st: GameState, ids: string[]): Set<string> {
+  if (st.level < AI_TUTOR.grade) return new Set();
+  const done = composedSet();
+  const rank = (id: string) => {
+    const p = st.words[id];
+    return (p && (p.wrong > 0 || p.lapsed) ? 0 : 2) + (done.has(id) ? 1 : 0);
+  };
+  return new Set(ids.filter((id) => !isPlaced(st.words[id])).map((id, i) => ({ id, i, r: rank(id) })).sort((a, b) => a.r - b.r || a.i - b.i).slice(0, MAX_COMPOSE).map((x) => x.id));
+}
+
+function startRound(): void {
+  if (!s) return;
+  const run = startCamp(s, rng);
+  if (!run) return home();
+  next({ ids: run.ids, at: 0, right: 0, wrong: 0, compose: pickCompose(s, run.ids), retry: [], rt: 0 });
+}
+
+function next(r: Round): void {
+  if (!s) return;
+  while (r.at < r.ids.length) {
+    const id = r.ids[r.at];
+    const q = stillOpen(s, id, now(s)) ? reviewQuestion(s, id, rng) : null;
+    if (q) return ask(r, q);
+    r.at++;
+  }
+  while (r.rt < r.retry.length) {
+    const q = reviewQuestion(s, r.retry[r.rt], rng);
+    if (q) return ask(r, q, true);
+    r.rt++;
+  }
+  home(`这一组做完了：对 ${r.right}，错 ${r.wrong}。`);
+}
+
+function progress(r: Round, practice = false): HTMLElement {
+  if (practice) return h('p.m-muted', `再练一遍答错的词 ${Math.min(r.rt + 1, r.retry.length)} / ${r.retry.length} · 只练习，不改复习时间`);
+  return h('p.m-muted', `第 ${Math.min(r.at + 1, r.ids.length)} / ${r.ids.length} 题 · 对 ${r.right} · 错 ${r.wrong}`);
+}
+
+function ask(r: Round, q: Question, practice = false): void {
+  const input = h('input.m-input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'done', placeholder: q.withArticle ? 'der / die / das + 名词' : '打出空里的词' }) as HTMLInputElement;
+  let zhOpen = false;
+  const zhRow = h('div');
+  const drawZh = () => clear(zhRow).append(q.zhHidden ? (zhOpen ? h('p.m-muted', `中文：${q.zhHidden}`) : h('button.m-link', { onclick: () => { zhOpen = true; drawZh(); } }, '看中文')) : '');
+  drawZh();
+  const go = (text: string) => (practice ? drill(r, q, text) : answer(r, q, text));
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && input.value.trim()) {
+      e.preventDefault();
+      go(input.value);
+    }
+  });
+  clear(app).append(
+    header(),
+    h(
+      'main.m-main',
+      progress(r, practice),
+      h('p.m-prompt', practice ? q.prompt.replace(/^[^：]*：/, '再练一遍：') : q.prompt),
+      h('div.m-focus', q.focus),
+      q.formHint ? h('p.m-hint', `提示：${q.formHint}`) : '',
+      q.defHint ? h('p.m-hint.m-mono', q.defHint) : '',
+      zhRow,
+      input,
+      umlautButtons(input),
+      h('div.m-row', h('button.m-btn.m-primary', { onclick: () => input.value.trim() && go(input.value) }, '写'), h('button.m-btn', { onclick: () => go('') }, '不会'), h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')),
+    ),
+  );
+  input.focus();
+}
+
+function answer(r: Round, q: Question, text: string): void {
+  if (!s) return;
+  const id = q.review!;
+  const w = WORD_BY_ID[id];
+  const v = gradeQuestion(s, null as unknown as Battle, q, text);
+  const placed = isPlaced(s.words[id]);
+  if (v.ok && !placed && r.compose.has(id)) return compose(r, q, 0);
+  if (!v.ok) r.retry.push(id);
+  record(r, id, v.ok ? 'clean' : 'wrong', [
+    v.ok ? h('b', placed ? `✓ 抽查 · ${fullForm(w)}：确认会了，永久斩杀` : `✓ 复习 · ${fullForm(w)}`) : h('b', `没答上：${fullForm(w)}${placed ? '，会作为复习怪回到游戏里' : ' 复发了，会作为复习怪回到游戏里'}`),
+    !v.ok ? h('p', `你写的：${text || '（空）'}`) : '',
+    !v.ok ? h('p', h('b', `正确答案：${q.answer ?? ''}`)) : '',
+    q.full ? h('p.m-muted', q.full) : '',
+    ...v.notes.filter((n) => !(q.answer && n.includes(q.answer)) && !(q.full && n.includes(q.full))).map((n) => h('p.m-muted', n)),
+  ]);
+}
+
+/** The practice pass: graded, shown, never recorded. */
+function drill(r: Round, q: Question, text: string): void {
+  if (!s) return;
+  const w = WORD_BY_ID[q.review!];
+  const v = gradeQuestion(s, null as unknown as Battle, q, text);
+  r.rt++;
+  const btn = h('button.m-btn.m-primary', { onclick: () => next(r) }, r.rt < r.retry.length ? '下一题' : '做完了');
+  clear(app).append(
+    header(),
+    h(
+      'main.m-main',
+      progress({ ...r, rt: r.rt - 1 }, true),
+      h(`div.m-card.${v.ok ? 'm-ok' : 'm-no'}`, h('b', v.ok ? `✓ 这次写对了：${fullForm(w)}` : `还是没写对：${fullForm(w)}`), !v.ok ? h('p', h('b', `正确答案：${q.answer ?? ''}`)) : '', q.full ? h('p.m-muted', q.full) : ''),
+      h('div.m-row', btn, h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')),
+    ),
+  );
+  btn.focus();
+}
+
+/** Fill-in right on a due 语境复习 word: now an own sentence. Right = clean; wrong after one fix = shaky. */
+function compose(r: Round, q: Question, tries: number, lines: HTMLElement[] = [], draft = ''): void {
+  if (!s) return;
+  const w = WORD_BY_ID[q.review!];
+  const name = w.art ? `${w.art} ${w.de}` : w.de;
+  const box = h('textarea.m-input', { rows: 3, autocapitalize: 'sentences', spellcheck: 'false', placeholder: `用 ${name} 写一句话` }) as HTMLTextAreaElement;
+  box.value = draft;
+  const msg = h('p.m-hint');
+  const send = async () => {
+    const text = box.value.trim();
+    const pre = gradeCompose(text, w);
+    if (!pre.ok) return void (msg.textContent = pre.notes.join('；') || '再看看这句。');
+    msg.textContent = 'AI 批改中…';
+    btn.disabled = true;
+    const g = await aiGrade(text, w, `用 ${name}（${w.zh}）写一句话`, s!.level, knownWords(s!));
+    btn.disabled = false;
+    if ('error' in g) {
+      const why = g.error === 'quota' ? '今天的 AI 次数用完了' : g.error === 'login' ? '登录过期了' : 'AI 暂时不可用';
+      return record(r, w.id, 'clean', [h('b', `✓ 复习 · ${fullForm(w)}`), h('p.m-muted', `${why}，这题按填空算。`)]);
+    }
+    const out = gradeLines(g, text).map((l) => h('p', l.text));
+    markComposed(w.id);
+    if (g.ok) return record(r, w.id, 'clean', [h('b', `✓ 复习 · ${fullForm(w)} · 造句对了`), h('p', text), ...out]);
+    if (tries >= 1) return record(r, w.id, 'shaky', [h('b', `复习算勉强通过：${fullForm(w)}`), h('p', `你写的：${text}`), ...out, h('p.m-muted', '填空对了，造句还有问题：这个词会复习得勤一点，不算复发。')]);
+    compose(r, q, tries + 1, [h('p', `你写的：${text}`), ...out, h('p.m-muted', '改一改再交一次。')], text);
+  };
+  const btn = h('button.m-btn.m-primary', { onclick: () => void send() }, tries ? '再交一次' : '交给 AI 批改') as HTMLButtonElement;
+  clear(app).append(
+    header(),
+    h(
+      'main.m-main',
+      progress(r),
+      h('div.m-card.m-ok', h('b', `✓ 填对了：${fullForm(w)}`), q.full ? h('p.m-muted', q.full) : ''),
+      ...(lines.length ? [h('div.m-card.m-no', ...lines)] : []),
+      h('p.m-prompt', `现在用 ${name}（${w.zh}）自己造一句。`),
+      box,
+      umlautButtons(box),
+      msg,
+      h('div.m-row', btn, h('button.m-btn', { onclick: () => record(r, w.id, 'clean', [h('b', `✓ 复习 · ${fullForm(w)}`), h('p.m-muted', '跳过造句，按填空算。')]) }, '跳过造句')),
+    ),
+  );
+  box.focus();
+}
+
+function record(r: Round, id: string, result: ReviewResult, lines: Array<HTMLElement | string>): void {
+  if (!s) return;
+  const at = now(s);
+  const ev: ReviewEvent = { id: Number.MAX_SAFE_INTEGER, word: id, result, at };
+  const res = applyReviewEvent(s, ev);
+  writeQueue([...readQueue(), { word: id, result, at }]);
+  void flushQueue();
+  if (result === 'wrong') r.wrong++;
+  else r.right++;
+  r.at++;
+  const nextLine = res && !res.placed && result !== 'wrong' ? (res.next ? `下次复习：${gapZh(res.next)}` : '这个词以后不用再复习了') : '';
+  const btn = h('button.m-btn.m-primary', { onclick: () => next(r) }, '下一题');
+  clear(app).append(header(), h('main.m-main', progress({ ...r, at: r.at - 1 }), h(`div.m-card.${result === 'wrong' ? 'm-no' : 'm-ok'}`, ...lines, nextLine ? h('p.m-muted', nextLine) : ''), h('div.m-row', btn, h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')), syncLine));
+  drawSync();
+  btn.focus();
+}
+
+// ---- boot -------------------------------------------------------------------------------------------------------
+async function boot(): Promise<void> {
+  app.textContent = '正在连接…';
+  await initCloud();
+  if (!cloud.session) {
+    const box = h('div.m-card');
+    clear(app).append(h('header.m-head', h('div', h('b', '失语纪元'), h('small', ' · 手机复习'))), h('main.m-main', h('p', '用游戏的账号登录。'), box));
+    loginView(box, () => location.reload());
+    return;
+  }
+  app.textContent = '正在读取存档…';
+  const err = await loadSave();
+  if (err) {
+    clear(app).append(header(), h('main.m-main', h('div.m-card.m-no', err), h('button.m-btn', { onclick: () => location.reload() }, '刷新')));
+    return;
+  }
+  home();
+  void flushQueue();
+  window.addEventListener('online', () => void flushQueue());
+}
+
+void boot();
