@@ -18,7 +18,7 @@ import { addReview, reviewsSince } from '../net/reviewLog';
 import { loginView } from '../ui/account';
 import { clear, h, umlautButtons } from '../ui/dom';
 import { fullForm, WORD_BY_ID } from '../data/words';
-import { onSpeechTrouble, speak, speechAvailable } from '../game/audio';
+import { speechAvailable } from '../game/audio';
 
 const app = document.getElementById('m-app')!;
 const rng = Math.random;
@@ -139,14 +139,58 @@ function setTts(on: boolean): void {
   }
 }
 let voiceNote = '';
-onSpeechTrouble((t) => {
-  voiceNote = t === 'noVoice' ? '这台手机没有德语语音，读不出来。iPhone：设置 → 辅助功能 → 朗读内容 → 声音 → 德语，下载一个（如 Anna）。' : '朗读没有出声，请检查手机是否静音、音量是否打开。';
+function setVoiceNote(t: string): void {
+  voiceNote = t;
   const el = document.getElementById('m-voice-note');
   if (el) el.textContent = voiceNote;
-});
+}
+// iPhone (Lucas 11-29「说手机没有自带语音」): the voice list loads late or stays empty, and speech must start inside
+// the tap itself. So this page speaks at once, with a German voice when the list has one and otherwise just
+// lang de-DE (the phone picks its own German voice); it only complains when nothing started within 3 s.
+let voice: SpeechSynthesisVoice | null = null;
+function pickVoice(): void {
+  if (!speechAvailable()) return;
+  const vs = speechSynthesis.getVoices();
+  voice = vs.find((v) => v.lang === 'de-DE' && v.localService) ?? vs.find((v) => v.lang === 'de-DE') ?? vs.find((v) => v.lang.toLowerCase().startsWith('de')) ?? null;
+}
+if (speechAvailable()) {
+  pickVoice();
+  speechSynthesis.addEventListener?.('voiceschanged', pickVoice);
+}
+let current: SpeechSynthesisUtterance | null = null;
+function speakNow(text: string): void {
+  if (!speechAvailable() || !text) return;
+  try {
+    if (!voice) pickVoice();
+    // The list has voices but no German one: the phone would read German with a Chinese voice. Say how to add one.
+    if (!voice && speechSynthesis.getVoices().length) return setVoiceNote(noVoiceText());
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    current = u; // keep a reference: some browsers drop the sound of a collected utterance
+    u.lang = voice?.lang || 'de-DE';
+    if (voice) u.voice = voice;
+    u.rate = 0.9;
+    let started = false;
+    u.onstart = () => {
+      started = true;
+      if (voiceNote) setVoiceNote('');
+    };
+    u.onend = () => current === u && (current = null);
+    speechSynthesis.speak(u);
+    window.setTimeout(() => {
+      if (!started && current === u)
+        setVoiceNote(voice ? '朗读没有出声：请检查手机是否开了静音、音量是否打开，再点 🔊 试试。' : noVoiceText());
+    }, 3000);
+  } catch {
+    /* speech is a bonus */
+  }
+}
+function noVoiceText(): string {
+  return /Android/i.test(navigator.userAgent) ? '朗读没有出声，可能是手机没有德语语音。安卓（小米等）：用 Chrome 打开本页；在 设置 → 搜「文字转语音」→ 首选引擎选「Google 语音服务」→ 语言选德语并下载语音数据。也请确认没开静音。' : '朗读没有出声，可能是手机没有德语语音。iPhone：设置 → 辅助功能 → 朗读内容 → 声音 → 德语，下载一个（如 Anna）；也请确认没开静音。';
+}
 /** Read aloud now (a tap on 🔊 always reads; after an answer only when 自动朗读 is on). */
 function say(text: string, force = false): void {
-  if (force || ttsOn()) speak(text, true, 0.9);
+  if (force || ttsOn()) speakNow(text);
 }
 /** A German line with a 🔊 button that reads it again. */
 function sayLine(text: string, cls = 'p.m-muted'): HTMLElement {
