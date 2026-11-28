@@ -18,6 +18,7 @@ import { addReview, reviewsSince } from '../net/reviewLog';
 import { loginView } from '../ui/account';
 import { clear, h, umlautButtons } from '../ui/dom';
 import { fullForm, WORD_BY_ID } from '../data/words';
+import { onSpeechTrouble, speak, speechAvailable } from '../game/audio';
 
 const app = document.getElementById('m-app')!;
 const rng = Math.random;
@@ -121,6 +122,40 @@ async function loadSave(): Promise<string | null> {
   }
 }
 
+// ---- 朗读 (Lucas 2026-11-29「手机版没声音吗」): the phone's own German voice reads the whole sentence after each answer ----
+const TKEY = 'wk-m-tts';
+function ttsOn(): boolean {
+  try {
+    return localStorage.getItem(TKEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+function setTts(on: boolean): void {
+  try {
+    localStorage.setItem(TKEY, on ? '1' : '0');
+  } catch {
+    /* storage blocked */
+  }
+}
+let voiceNote = '';
+onSpeechTrouble((t) => {
+  voiceNote = t === 'noVoice' ? '这台手机没有德语语音，读不出来。iPhone：设置 → 辅助功能 → 朗读内容 → 声音 → 德语，下载一个（如 Anna）。' : '朗读没有出声，请检查手机是否静音、音量是否打开。';
+  const el = document.getElementById('m-voice-note');
+  if (el) el.textContent = voiceNote;
+});
+/** Read aloud now (a tap on 🔊 always reads; after an answer only when 自动朗读 is on). */
+function say(text: string, force = false): void {
+  if (force || ttsOn()) speak(text, true, 0.9);
+}
+/** A German line with a 🔊 button that reads it again. */
+function sayLine(text: string, cls = 'p.m-muted'): HTMLElement {
+  return h(`${cls}.m-say`, speechAvailable() ? h('button.m-speak', { type: 'button', 'aria-label': '朗读', onclick: () => say(text, true) }, '🔊') : '', h('span', text));
+}
+function voiceLine(): HTMLElement {
+  return h('p#m-voice-note.m-hint', voiceNote);
+}
+
 // ---- screens ----------------------------------------------------------------------------------------------------
 function header(): HTMLElement {
   const nick = cloud.profile?.nickname ?? cloud.session?.user.email ?? '';
@@ -152,6 +187,13 @@ function home(note = ''): void {
         h('p', '答错的词在这一组最后会再练一遍，这一遍只练习，不改复习时间。'),
         h('p', '新词只在电脑上学。这里不改存档，只记下你的答案，电脑上的游戏打开时会自动并入。'),
       ),
+      speechAvailable()
+        ? h(
+            'label.m-toggle',
+            h('input', { type: 'checkbox', checked: ttsOn(), onchange: (e: Event) => setTts((e.target as HTMLInputElement).checked) }),
+            h('span', '答完自动朗读整句（用手机自带的德语语音；随时可以点 🔊 重听）'),
+          )
+        : '',
       syncLine,
     ),
   );
@@ -250,13 +292,14 @@ function answer(r: Round, q: Question, text: string): void {
   const w = WORD_BY_ID[id];
   const v = gradeQuestion(s, null as unknown as Battle, q, text);
   const placed = isPlaced(s.words[id]);
+  say(q.full ?? fullForm(w));
   if (v.ok && !placed && r.compose.has(id)) return compose(r, q, 0);
   if (!v.ok) r.retry.push(id);
   record(r, id, v.ok ? 'clean' : 'wrong', [
     v.ok ? h('b', placed ? `✓ 抽查 · ${fullForm(w)}：确认会了，永久斩杀` : `✓ 复习 · ${fullForm(w)}`) : h('b', `没答上：${fullForm(w)}${placed ? '，会作为复习怪回到游戏里' : ' 复发了，会作为复习怪回到游戏里'}`),
     !v.ok ? h('p', `你写的：${text || '（空）'}`) : '',
     !v.ok ? h('p', h('b', `正确答案：${q.answer ?? ''}`)) : '',
-    q.full ? h('p.m-muted', q.full) : '',
+    q.full ? sayLine(q.full) : sayLine(fullForm(w)),
     ...v.notes.filter((n) => !(q.answer && n.includes(q.answer)) && !(q.full && n.includes(q.full))).map((n) => h('p.m-muted', n)),
   ]);
 }
@@ -266,6 +309,7 @@ function drill(r: Round, q: Question, text: string): void {
   if (!s) return;
   const w = WORD_BY_ID[q.review!];
   const v = gradeQuestion(s, null as unknown as Battle, q, text);
+  say(q.full ?? fullForm(w));
   r.rt++;
   const btn = h('button.m-btn.m-primary', { onclick: () => next(r) }, r.rt < r.retry.length ? '下一题' : '做完了');
   clear(app).append(
@@ -273,7 +317,8 @@ function drill(r: Round, q: Question, text: string): void {
     h(
       'main.m-main',
       progress({ ...r, rt: r.rt - 1 }, true),
-      h(`div.m-card.${v.ok ? 'm-ok' : 'm-no'}`, h('b', v.ok ? `✓ 这次写对了：${fullForm(w)}` : `还是没写对：${fullForm(w)}`), !v.ok ? h('p', h('b', `正确答案：${q.answer ?? ''}`)) : '', q.full ? h('p.m-muted', q.full) : ''),
+      h(`div.m-card.${v.ok ? 'm-ok' : 'm-no'}`, h('b', v.ok ? `✓ 这次写对了：${fullForm(w)}` : `还是没写对：${fullForm(w)}`), !v.ok ? h('p', h('b', `正确答案：${q.answer ?? ''}`)) : '', sayLine(q.full ?? fullForm(w))),
+      voiceLine(),
       h('div.m-row', btn, h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')),
     ),
   );
@@ -302,7 +347,7 @@ function compose(r: Round, q: Question, tries: number, lines: HTMLElement[] = []
     }
     const out = gradeLines(g, text).map((l) => h('p', l.text));
     markComposed(w.id);
-    if (g.ok) return record(r, w.id, 'clean', [h('b', `✓ 复习 · ${fullForm(w)} · 造句对了`), h('p', text), ...out]);
+    if (g.ok) return record(r, w.id, 'clean', [h('b', `✓ 复习 · ${fullForm(w)} · 造句对了`), sayLine(text, 'p'), ...out]);
     if (tries >= 1) return record(r, w.id, 'shaky', [h('b', `复习算勉强通过：${fullForm(w)}`), h('p', `你写的：${text}`), ...out, h('p.m-muted', '填空对了，造句还有问题：这个词会复习得勤一点，不算复发。')]);
     compose(r, q, tries + 1, [h('p', `你写的：${text}`), ...out, h('p.m-muted', '改一改再交一次。')], text);
   };
@@ -312,7 +357,8 @@ function compose(r: Round, q: Question, tries: number, lines: HTMLElement[] = []
     h(
       'main.m-main',
       progress(r),
-      h('div.m-card.m-ok', h('b', `✓ 填对了：${fullForm(w)}`), q.full ? h('p.m-muted', q.full) : ''),
+      h('div.m-card.m-ok', h('b', `✓ 填对了：${fullForm(w)}`), sayLine(q.full ?? fullForm(w))),
+      voiceLine(),
       ...(lines.length ? [h('div.m-card.m-no', ...lines)] : []),
       h('p.m-prompt', `现在用 ${name}（${w.zh}）自己造一句。`),
       box,
@@ -336,7 +382,7 @@ function record(r: Round, id: string, result: ReviewResult, lines: Array<HTMLEle
   r.at++;
   const nextLine = res && !res.placed && result !== 'wrong' ? (res.next ? `下次复习：${gapZh(res.next)}` : '这个词以后不用再复习了') : '';
   const btn = h('button.m-btn.m-primary', { onclick: () => next(r) }, '下一题');
-  clear(app).append(header(), h('main.m-main', progress({ ...r, at: r.at - 1 }), h(`div.m-card.${result === 'wrong' ? 'm-no' : 'm-ok'}`, ...lines, nextLine ? h('p.m-muted', nextLine) : ''), h('div.m-row', btn, h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')), syncLine));
+  clear(app).append(header(), h('main.m-main', progress({ ...r, at: r.at - 1 }), h(`div.m-card.${result === 'wrong' ? 'm-no' : 'm-ok'}`, ...lines, nextLine ? h('p.m-muted', nextLine) : ''), voiceLine(), h('div.m-row', btn, h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')), syncLine));
   drawSync();
   btn.focus();
 }
