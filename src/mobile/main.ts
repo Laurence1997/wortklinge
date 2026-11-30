@@ -17,7 +17,8 @@ import { cloud, initCloud, sb, signOut } from '../net/cloud';
 import { addReview, reviewsSince } from '../net/reviewLog';
 import { loginView } from '../ui/account';
 import { clear, h, umlautButtons } from '../ui/dom';
-import { fullForm, WORD_BY_ID } from '../data/words';
+import { fullForm, WORD_BY_ID, zhWithPos } from '../data/words';
+import { dictationCounts, DRILL, exampleOf, gradeDictation, gradeVowels, pickDrill, vowelMask } from '../core/wordDrill';
 import { speechAvailable } from '../game/audio';
 
 const app = document.getElementById('m-app')!;
@@ -224,11 +225,13 @@ function home(note = ''): void {
       due || placed
         ? h('button.m-btn.m-primary', { onclick: () => startRound() }, `开始一组（${CAMP.round} 题）`)
         : h('p.m-muted', '现在没有要复习的词。去电脑上打几只怪，学到的词过两天就会出现在这里。'),
+      h('button.m-btn', { onclick: () => startDrill() }, `单词快刷（${DRILL.size} 个一组：补元音 → 听写）`),
       h(
         'div.m-card.m-muted',
         h('p', '和篝火守火人一样：到期的语境复习先出，推定会的抽查补满。不扣血、不限时，随时退出，答过的都算数。'),
         h('p', ai ? `每组挑最多 ${MAX_COMPOSE} 个最需要的词（以前错过的、没造过句的优先），填对后再用它造一句，AI 批改，可以跳过。` : `${AI_TUTOR.grade} 级起，每组还会挑几个词让你用它造一句，AI 批改。`),
         h('p', '答错的词在这一组最后会再练一遍，这一遍只练习，不改复习时间。'),
+        h('p', '单词快刷：第一遍看中文补元音，第二遍听读音默写（名词带冠词），最后每个词配一句例句。到期的词听写写对算一次复习，其余只练习。'),
         h('p', '新词只在电脑上学。这里不改存档，只记下你的答案，电脑上的游戏打开时会自动并入。'),
       ),
       speechAvailable()
@@ -414,13 +417,18 @@ function compose(r: Round, q: Question, tries: number, lines: HTMLElement[] = []
   box.focus();
 }
 
-function record(r: Round, id: string, result: ReviewResult, lines: Array<HTMLElement | string>): void {
-  if (!s) return;
-  const at = now(s);
-  const ev: ReviewEvent = { id: Number.MAX_SAFE_INTEGER, word: id, result, at };
-  const res = applyReviewEvent(s, ev);
+/** One answer that counts: laid over the save here at once, queued for review_log (the computer folds it in). */
+function saveAnswer(id: string, result: ReviewResult) {
+  const at = now(s!);
+  const res = applyReviewEvent(s!, { id: Number.MAX_SAFE_INTEGER, word: id, result, at } as ReviewEvent);
   writeQueue([...readQueue(), { word: id, result, at }]);
   void flushQueue();
+  return res;
+}
+
+function record(r: Round, id: string, result: ReviewResult, lines: Array<HTMLElement | string>): void {
+  if (!s) return;
+  const res = saveAnswer(id, result);
   if (result === 'wrong') r.wrong++;
   else r.right++;
   r.at++;
@@ -429,6 +437,117 @@ function record(r: Round, id: string, result: ReviewResult, lines: Array<HTMLEle
   clear(app).append(header(), h('main.m-main', progress({ ...r, at: r.at - 1 }), h(`div.m-card.${result === 'wrong' ? 'm-no' : 'm-ok'}`, ...lines, nextLine ? h('p.m-muted', nextLine) : ''), voiceLine(), h('div.m-row', btn, h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')), syncLine));
   drawSync();
   btn.focus();
+}
+
+// ---- 单词快刷 (Lucas 2026-11-30 按推荐): 补元音 → 听写 → 例句回顾 --------------------------------------------------
+interface Drill {
+  ids: string[];
+  pass: 1 | 2;
+  at: number;
+  order2: string[];
+  p1: Record<string, boolean>;
+  p2: Record<string, boolean>;
+  counted: string[];
+}
+
+function startDrill(): void {
+  if (!s) return;
+  const ids = pickDrill(s, rng);
+  if (!ids.length) return home('还没有学过的词可以刷。先在电脑上打几只怪。');
+  const order2 = [...ids];
+  for (let i = order2.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [order2[i], order2[j]] = [order2[j], order2[i]];
+  }
+  drillStep({ ids, pass: 1, at: 0, order2, p1: {}, p2: {}, counted: [] });
+}
+
+function drillStep(d: Drill): void {
+  if (!s) return;
+  const list = d.pass === 1 ? d.ids : d.order2;
+  if (d.at >= list.length) {
+    if (d.pass === 1) return drillStep({ ...d, pass: 2, at: 0 });
+    return drillSummary(d);
+  }
+  const id = list[d.at];
+  const w = WORD_BY_ID[id];
+  const input = h('input.m-input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'done', placeholder: d.pass === 1 ? '打出整个词' : w.art ? 'der / die / das + 名词' : '听到的词' }) as HTMLInputElement;
+  const fb = h('div');
+  let done = false;
+  const go = (text: string) => {
+    if (done) return;
+    done = true;
+    const v = d.pass === 1 ? { ...gradeVowels(text, w), notes: [] as string[] } : gradeDictation(text, w);
+    (d.pass === 1 ? d.p1 : d.p2)[id] = v.ok;
+    let counted = false;
+    if (d.pass === 2 && v.ok && dictationCounts(s!, id)) {
+      saveAnswer(id, 'clean');
+      d.counted.push(id);
+      counted = true;
+    }
+    say(fullForm(w));
+    const next = () => drillStep({ ...d, at: d.at + 1 });
+    const nb = h('button.m-btn.m-primary', { onclick: next }, '下一个');
+    clear(fb).append(
+      h(`div.m-card.${v.ok ? 'm-ok' : 'm-no'}`, h('b', v.ok ? `✓ ${fullForm(w)}` : `✗ 正确：${fullForm(w)}`), !v.ok ? h('p', `你写的：${text || '（空）'}`) : '', ...v.notes.filter((n) => !n.includes(fullForm(w))).map((n) => h('p.m-muted', n)), counted ? h('p.m-muted', '这个词今天到期，算一次复习。') : ''),
+      h('div.m-row', nb),
+      voiceLine(),
+    );
+    input.disabled = true;
+    if (v.ok) window.setTimeout(() => document.body.contains(nb) && next(), 900);
+    else nb.focus();
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && input.value.trim()) {
+      e.preventDefault();
+      go(input.value);
+    }
+  });
+  const replay = h('button.m-btn', { type: 'button', onclick: () => say(fullForm(w), true) }, '🔊 再听一遍');
+  clear(app).append(
+    header(),
+    h(
+      'main.m-main',
+      h('p.m-muted', `${d.pass === 1 ? '第一遍 · 补元音' : '第二遍 · 听写'} ${d.at + 1} / ${list.length}`),
+      h('p.m-prompt', zhWithPos(w)),
+      d.pass === 1 ? h('div.m-focus.m-mono', vowelMask(w)) : h('div.m-row', replay),
+      input,
+      umlautButtons(input),
+      h('div.m-row', h('button.m-btn.m-primary', { onclick: () => input.value.trim() && go(input.value) }, '写'), h('button.m-btn', { onclick: () => go('') }, '不会'), h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')),
+      fb,
+    ),
+  );
+  if (d.pass === 2) say(fullForm(w), true);
+  input.focus();
+}
+
+function drillSummary(d: Drill): void {
+  if (!s) return;
+  const both = d.ids.filter((id) => d.p1[id] && d.p2[id]).length;
+  const rows = d.ids.map((id) => {
+    const w = WORD_BY_ID[id];
+    const ex = exampleOf(id, rng);
+    const mark = (x: boolean | undefined) => (x ? '✓' : '✗');
+    return h(
+      'div.m-card',
+      h('div.m-say', speechAvailable() ? h('button.m-speak', { type: 'button', onclick: () => say(fullForm(w), true) }, '🔊') : '', h('b', `${fullForm(w)}`), h('span.m-muted', ` ${w.zh} · 补元音 ${mark(d.p1[id])} 听写 ${mark(d.p2[id])}${d.counted.includes(id) ? ' · 算复习' : ''}`)),
+      ex ? sayLine(ex.de, 'p') : '',
+      ex ? h('p.m-muted', ex.zh) : '',
+    );
+  });
+  clear(app).append(
+    header(),
+    h(
+      'main.m-main',
+      h('div.m-card.m-ok', h('b', `这一组刷完了：两遍都对 ${both} / ${d.ids.length}`), d.counted.length ? h('p.m-muted', `其中 ${d.counted.length} 个到期的词算了复习，电脑上的游戏会并入。`) : ''),
+      h('p.m-muted', '每个词配一句游戏里的例句，点 🔊 听。'),
+      ...rows,
+      h('div.m-row', h('button.m-btn.m-primary', { onclick: () => startDrill() }, '再来一组'), h('button.m-btn.m-ghost', { onclick: () => home() }, '回首页')),
+      syncLine,
+    ),
+  );
+  drawSync();
+  window.scrollTo(0, 0);
 }
 
 // ---- boot -------------------------------------------------------------------------------------------------------
