@@ -226,7 +226,7 @@ function home(note = ''): void {
         ? h('button.m-btn.m-primary', { onclick: () => startRound() }, `开始一组（${CAMP.round} 题）`)
         : h('p.m-muted', '现在没有要复习的词。去电脑上打几只怪，学到的词过两天就会出现在这里。'),
       h('p.m-label', '单词快刷'),
-      h('div.m-row.m-two', h('button.m-btn', { onclick: () => startDrill('review') }, h('b', '单词复习'), h('small', '学过的词')), h('button.m-btn', { onclick: () => startDrill('preview') }, h('b', '新词预习'), h('small', '游戏里接下来要遇到的'))),
+      h('div.m-row.m-two', h('button.m-btn', { onclick: () => startDrill('review') }, h('b', '单词复习'), h('small', due ? `学过的词 · ${due} 个到期` : '学过的词 · 今天没有到期')), h('button.m-btn', { onclick: () => startDrill('preview') }, h('b', '新词预习'), h('small', '游戏里接下来要遇到的'))),
       h(
         'div.m-card.m-muted',
         h('p', '和篝火守火人一样：到期的语境复习先出，推定会的抽查补满。不扣血、不限时，随时退出，答过的都算数。'),
