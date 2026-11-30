@@ -11,9 +11,21 @@ import { isPlaced } from './placement';
 import { contextDue } from './srs';
 import { addXp, type GameState } from './state';
 import { WORD_BY_ID } from '../data/words';
+import { PREVIEW_KEEP, previewedIds } from './preview';
+export { isPreviewed, previewedIds } from './preview';
 
-/** clean = right (and the own sentence right or skipped); shaky = right, sentence still wrong after one fix; wrong. */
-export type ReviewResult = 'clean' | 'shaky' | 'wrong';
+/** clean = right (and the own sentence right or skipped); shaky = right, sentence still wrong after one fix; wrong.
+ *  preview = 新词预习 (Lucas 2026-11-30): a word not met yet was studied on the phone. It changes no progress; the game
+ *  only remembers it, and the word's first fight then opens with the writing instead of the choice question. */
+export type ReviewResult = 'clean' | 'shaky' | 'wrong' | 'preview';
+
+function markPreviewed(s: GameState, id: string): boolean {
+  if (!WORD_BY_ID[id] || s.words[id]) return false;
+  const ids = previewedIds(s).filter((x) => x !== id);
+  ids.push(id);
+  s.flags.previewed = ids.slice(-PREVIEW_KEEP).join(',');
+  return true;
+}
 
 export interface ReviewEvent {
   id: number;
@@ -26,6 +38,8 @@ export interface ReviewEvent {
 export interface FoldReport {
   applied: number;
   skipped: number;
+  /** 新词预习 rows remembered (not counted in applied). */
+  previewed: number;
   right: number;
   wrong: number;
   xp: number;
@@ -47,6 +61,10 @@ export function stillOpen(s: GameState, id: string, t: number): boolean {
 
 /** Fold one answer into the save at the time it was given. Returns null when the word was no longer open. */
 export function applyReviewEvent(s: GameState, ev: ReviewEvent): FoldReport['lines'][number] & { xp: number; levels: number[] } | null {
+  if (ev.result === 'preview') {
+    markPreviewed(s, ev.word);
+    return null;
+  }
   if (!WORD_BY_ID[ev.word] || !stillOpen(s, ev.word, ev.at)) return null;
   const keep = s.timeOffset;
   s.timeOffset = ev.at - Date.now(); // so now(s) inside the rules reads the answer's time, not the merge's
@@ -69,9 +87,14 @@ export function applyReviewEvent(s: GameState, ev: ReviewEvent): FoldReport['lin
 /** Fold every row after flags.mobileSeq (rows may come in any order; ids decide). */
 export function foldReviews(s: GameState, events: ReviewEvent[]): FoldReport {
   const seq = mobileSeq(s);
-  const rep: FoldReport = { applied: 0, skipped: 0, right: 0, wrong: 0, xp: 0, levels: [], lines: [] };
+  const rep: FoldReport = { applied: 0, skipped: 0, previewed: 0, right: 0, wrong: 0, xp: 0, levels: [], lines: [] };
   const todo = events.filter((e) => e.id > seq).sort((a, b) => a.id - b.id);
   for (const ev of todo) {
+    if (ev.result === 'preview') {
+      if (markPreviewed(s, ev.word)) rep.previewed++;
+      else rep.skipped++;
+      continue;
+    }
     const r = applyReviewEvent(s, ev);
     if (!r) rep.skipped++;
     else {

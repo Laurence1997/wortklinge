@@ -1,6 +1,7 @@
 // Turn-based combat as a reading game: the monster says its next move in German,
 // you pick a counter, then answer a question. You act first.
 
+import { isPreviewed } from './preview';
 import { genderHint } from './genderRules';
 import { CONFIG, DAY, HOUR, monsterHpAt, playerBaseHp } from './config';
 import { gradeTyped, levenshtein, normalize, type Verdict } from './grading';
@@ -1632,10 +1633,10 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
   }
   return q;
 
-  function firstWriteQ(nextFight: boolean): Question {
+  function firstWriteQ(nextFight: boolean, previewed = false): Question {
     const v = typed();
     const miss = b.firstWriteMiss ?? 0;
-    const head = nextFight ? '上一场没来得及写它，这场先写一次' : '刚认识它，马上写一次';
+    const head = previewed ? '手机上预习过它，直接写' : nextFight ? '上一场没来得及写它，这场先写一次' : '刚认识它，马上写一次';
     const base: Question = { ...v, firstWrite: true, prompt: `${head}：${v.prompt}` };
     if (miss >= 2) return { ...base, whisper: v.answer, whispered: true, prompt: `${head}：照着写一遍 ${v.answer}${v.clozeZh ? ` · ${v.clozeZh}` : ''}` };
     if (miss === 1) return whisperOf(base, w);
@@ -1647,6 +1648,8 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
   // 默写 without an example). No HP lock (Lucas 11-27 改): a word that died before it was written opens its next fight
   // with the writing instead. Misses add a hint, never a lock.
   if (am === 'attack' && firstWriteDue(s, b) && b.step >= 1) return firstWriteQ(false);
+  // 新词预习 (Lucas 2026-11-30): a word studied on the phone skips the choice question and opens with the writing.
+  if (am === 'attack' && firstWriteDue(s, b) && b.step === 0 && !b.artCtx && isPreviewed(s, w.id)) return firstWriteQ(false, true);
   if (am === 'attack' && b.saying && !b.sayingDone && !inPack) return sayingQuestion(s, b.saying, rng);
   // 审查修订: once an extra-damage question has brought it to 1 HP, the last blow has to answer its own word.
   if (am === 'attack' && b.listenMon && !b.listenDone && !b.finishOwn) {

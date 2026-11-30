@@ -12,6 +12,10 @@ import { contextDue, contextDueWords } from './srs';
 import { now, type GameState } from './state';
 import type { Word } from './types';
 import { fullForm, hasArticleQuestion, WORD_BY_ID } from '../data/words';
+import { SCENES } from '../data/world';
+import { erodeOpen } from './erosion';
+import { eligible } from './spawn';
+import { previewedIds } from './preview';
 
 export const DRILL = { size: 10 };
 
@@ -41,6 +45,26 @@ export function pickDrill(s: GameState, rng: Rng, n = DRILL.size, t = now(s)): s
   }
   for (const [id] of slipped) add(id);
   for (const [id] of learned.sort((a, b) => (b[1].lastSeen ?? 0) - (a[1].lastSeen ?? 0))) add(id);
+  return out;
+}
+
+/** 新词预习 (Lucas 2026-11-30): the next words the game will bring, never met and not previewed yet. Field scenes of
+ *  the region you are in, in route order, then the regions before it; only words that can come as monsters now. */
+export function pickPreview(s: GameState, n = DRILL.size, skip: Iterable<string> = []): string[] {
+  const seen = new Set<string>([...previewedIds(s), ...skip]);
+  const out: string[] = [];
+  const here = s.region ?? 1;
+  const scenes = SCENES.filter((sc) => sc.type === 'field' && sc.region <= here).sort((a, b) => (a.region === here ? 0 : 1) - (b.region === here ? 0 : 1) || b.region - a.region || a.no - b.no);
+  for (const sc of scenes) {
+    const ids = [...(sc.words ?? []), ...(sc.erodeSeg && sc.eroded?.length && erodeOpen(s, sc.erodeSeg) ? sc.eroded : [])];
+    for (const id of ids) {
+      if (out.length >= n) return out;
+      const w = WORD_BY_ID[id];
+      if (seen.has(id) || s.words[id] || !drillable(w) || w.tutorial || w.pos === 'phr' || !eligible(s, w)) continue;
+      seen.add(id);
+      out.push(id);
+    }
+  }
   return out;
 }
 

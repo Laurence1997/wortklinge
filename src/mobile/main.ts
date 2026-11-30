@@ -18,7 +18,7 @@ import { addReview, reviewsSince } from '../net/reviewLog';
 import { loginView } from '../ui/account';
 import { clear, h, umlautButtons } from '../ui/dom';
 import { fullForm, WORD_BY_ID, zhWithPos } from '../data/words';
-import { dictationCounts, DRILL, exampleOf, gradeDictation, gradeVowels, pickDrill, vowelMask } from '../core/wordDrill';
+import { dictationCounts, DRILL, exampleOf, gradeDictation, gradeVowels, pickDrill, pickPreview, vowelMask } from '../core/wordDrill';
 import { speechAvailable } from '../game/audio';
 
 const app = document.getElementById('m-app')!;
@@ -77,7 +77,7 @@ async function flushQueue(): Promise<void> {
     let q = readQueue();
     while (q.length) {
       const id = await addReview(q[0].word, q[0].result, q[0].at);
-      if (id === null) break;
+      if (id === null) break; // offline: try again later; 'rejected' (refused by the server) is dropped
       q = q.slice(1);
       writeQueue(q);
     }
@@ -225,14 +225,16 @@ function home(note = ''): void {
       due || placed
         ? h('button.m-btn.m-primary', { onclick: () => startRound() }, `开始一组（${CAMP.round} 题）`)
         : h('p.m-muted', '现在没有要复习的词。去电脑上打几只怪，学到的词过两天就会出现在这里。'),
-      h('button.m-btn', { onclick: () => startDrill() }, `单词快刷（${DRILL.size} 个一组：补元音 → 听写）`),
+      h('p.m-label', '单词快刷'),
+      h('div.m-row.m-two', h('button.m-btn', { onclick: () => startDrill('review') }, h('b', '单词复习'), h('small', '学过的词')), h('button.m-btn', { onclick: () => startDrill('preview') }, h('b', '新词预习'), h('small', '游戏里接下来要遇到的'))),
       h(
         'div.m-card.m-muted',
         h('p', '和篝火守火人一样：到期的语境复习先出，推定会的抽查补满。不扣血、不限时，随时退出，答过的都算数。'),
         h('p', ai ? `每组挑最多 ${MAX_COMPOSE} 个最需要的词（以前错过的、没造过句的优先），填对后再用它造一句，AI 批改，可以跳过。` : `${AI_TUTOR.grade} 级起，每组还会挑几个词让你用它造一句，AI 批改。`),
         h('p', '答错的词在这一组最后会再练一遍，这一遍只练习，不改复习时间。'),
-        h('p', '单词快刷：第一遍看中文补元音，第二遍听读音默写（名词带冠词），最后每个词配一句例句。到期的词听写写对算一次复习，其余只练习。'),
-        h('p', '新词只在电脑上学。这里不改存档，只记下你的答案，电脑上的游戏打开时会自动并入。'),
+        h('p', `单词复习：学过的词 ${DRILL.size} 个一组，第一遍看中文补元音，第二遍听读音默写（名词带冠词），最后每个词配一句例句。到期的词听写写对算一次复习，其余只练习。`),
+        h('p', `新词预习：游戏里接下来要遇到的 ${DRILL.size} 个新词，先看词、中文、读音和例句，再补元音、听写。回到游戏里第一次遇到它们时直接写，不出选择题；归名、升级还是在游戏里。`),
+        h('p', '这里不改存档，只记下你的答案，电脑上的游戏打开时会自动并入。'),
       ),
       speechAvailable()
         ? h(
@@ -441,8 +443,10 @@ function record(r: Round, id: string, result: ReviewResult, lines: Array<HTMLEle
 
 // ---- 单词快刷 (Lucas 2026-11-30 按推荐): 补元音 → 听写 → 例句回顾 --------------------------------------------------
 interface Drill {
+  mode: 'review' | 'preview';
   ids: string[];
-  pass: 1 | 2;
+  /** 0 = 新词预习's first look (word, meaning, sound, example), 1 = 补元音, 2 = 听写. */
+  pass: 0 | 1 | 2;
   at: number;
   order2: string[];
   p1: Record<string, boolean>;
@@ -450,25 +454,46 @@ interface Drill {
   counted: string[];
 }
 
-function startDrill(): void {
+function startDrill(mode: Drill['mode']): void {
   if (!s) return;
-  const ids = pickDrill(s, rng);
-  if (!ids.length) return home('还没有学过的词可以刷。先在电脑上打几只怪。');
+  const ids = mode === 'preview' ? pickPreview(s) : pickDrill(s, rng);
+  if (!ids.length) return home(mode === 'preview' ? '现在这一区没有还没见过的新词可以预习了。去电脑上往下一区走，或者先刷学过的词。' : '还没有学过的词可以刷。先在电脑上打几只怪。');
   const order2 = [...ids];
   for (let i = order2.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [order2[i], order2[j]] = [order2[j], order2[i]];
   }
-  drillStep({ ids, pass: 1, at: 0, order2, p1: {}, p2: {}, counted: [] });
+  drillStep({ mode, ids, pass: mode === 'preview' ? 0 : 1, at: 0, order2, p1: {}, p2: {}, counted: [] });
+}
+
+/** 新词预习, first look: one word at a time with its meaning, sound and one example sentence. */
+function previewCard(d: Drill): void {
+  const id = d.ids[d.at];
+  const w = WORD_BY_ID[id];
+  const ex = exampleOf(id, rng);
+  const nb = h('button.m-btn.m-primary', { onclick: () => drillStep({ ...d, at: d.at + 1 }) }, d.at + 1 < d.ids.length ? '下一个' : '开始补元音');
+  clear(app).append(
+    header(),
+    h(
+      'main.m-main',
+      h('p.m-muted', `新词预习 · 先认识 ${d.at + 1} / ${d.ids.length}`),
+      h('div.m-card', h('div.m-say.m-big', speechAvailable() ? h('button.m-speak', { type: 'button', 'aria-label': '朗读', onclick: () => say(fullForm(w), true) }, '🔊') : '', h('b', fullForm(w))), h('p', zhWithPos(w)), w.pl ? h('p.m-muted', `复数：die ${w.pl}`) : '', ex ? sayLine(ex.de, 'p') : '', ex ? h('p.m-muted', ex.zh) : ''),
+      voiceLine(),
+      h('div.m-row', nb, h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')),
+    ),
+  );
+  say(fullForm(w), true);
+  nb.focus();
 }
 
 function drillStep(d: Drill): void {
   if (!s) return;
-  const list = d.pass === 1 ? d.ids : d.order2;
+  const list = d.pass === 2 ? d.order2 : d.ids;
   if (d.at >= list.length) {
-    if (d.pass === 1) return drillStep({ ...d, pass: 2, at: 0 });
+    if (d.pass < 2) return drillStep({ ...d, pass: d.pass === 0 ? 1 : 2, at: 0 });
     return drillSummary(d);
   }
+  if (d.pass === 0) return previewCard(d);
   const id = list[d.at];
   const w = WORD_BY_ID[id];
   const input = h('input.m-input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'done', placeholder: d.pass === 1 ? '打出整个词' : w.art ? 'der / die / das + 名词' : '听到的词' }) as HTMLInputElement;
@@ -480,10 +505,15 @@ function drillStep(d: Drill): void {
     const v = d.pass === 1 ? { ...gradeVowels(text, w), notes: [] as string[] } : gradeDictation(text, w);
     (d.pass === 1 ? d.p1 : d.p2)[id] = v.ok;
     let counted = false;
-    if (d.pass === 2 && v.ok && dictationCounts(s!, id)) {
+    if (d.mode === 'review' && d.pass === 2 && v.ok && dictationCounts(s!, id)) {
       saveAnswer(id, 'clean');
       d.counted.push(id);
       counted = true;
+    }
+    // 新词预习: once the dictation is done the word counts as previewed (the game then opens its first fight with the writing).
+    if (d.mode === 'preview' && d.pass === 2 && !d.counted.includes(id)) {
+      saveAnswer(id, 'preview');
+      d.counted.push(id);
     }
     say(fullForm(w));
     const next = () => drillStep({ ...d, at: d.at + 1 });
@@ -508,7 +538,7 @@ function drillStep(d: Drill): void {
     header(),
     h(
       'main.m-main',
-      h('p.m-muted', `${d.pass === 1 ? '第一遍 · 补元音' : '第二遍 · 听写'} ${d.at + 1} / ${list.length}`),
+      h('p.m-muted', `${d.mode === 'preview' ? '新词预习 · ' : ''}${d.pass === 1 ? '第一遍 · 补元音' : '第二遍 · 听写'} ${d.at + 1} / ${list.length}`),
       h('p.m-prompt', zhWithPos(w)),
       d.pass === 1 ? h('div.m-focus.m-mono', vowelMask(w)) : h('div.m-row', replay),
       input,
@@ -530,7 +560,7 @@ function drillSummary(d: Drill): void {
     const mark = (x: boolean | undefined) => (x ? '✓' : '✗');
     return h(
       'div.m-card',
-      h('div.m-say', speechAvailable() ? h('button.m-speak', { type: 'button', onclick: () => say(fullForm(w), true) }, '🔊') : '', h('b', `${fullForm(w)}`), h('span.m-muted', ` ${w.zh} · 补元音 ${mark(d.p1[id])} 听写 ${mark(d.p2[id])}${d.counted.includes(id) ? ' · 算复习' : ''}`)),
+      h('div.m-say', speechAvailable() ? h('button.m-speak', { type: 'button', onclick: () => say(fullForm(w), true) }, '🔊') : '', h('b', `${fullForm(w)}`), h('span.m-muted', ` ${w.zh} · 补元音 ${mark(d.p1[id])} 听写 ${mark(d.p2[id])}${d.mode === 'review' && d.counted.includes(id) ? ' · 算复习' : ''}`)),
       ex ? sayLine(ex.de, 'p') : '',
       ex ? h('p.m-muted', ex.zh) : '',
     );
@@ -539,10 +569,18 @@ function drillSummary(d: Drill): void {
     header(),
     h(
       'main.m-main',
-      h('div.m-card.m-ok', h('b', `这一组刷完了：两遍都对 ${both} / ${d.ids.length}`), d.counted.length ? h('p.m-muted', `其中 ${d.counted.length} 个到期的词算了复习，电脑上的游戏会并入。`) : ''),
+      h(
+        'div.m-card.m-ok',
+        h('b', `这一组${d.mode === 'preview' ? '预习' : '刷'}完了：两遍都对 ${both} / ${d.ids.length}`),
+        d.mode === 'preview'
+          ? h('p.m-muted', '回到游戏里第一次遇到这些词时直接写，不出选择题。没写对也没关系，游戏里会给提示。')
+          : d.counted.length
+            ? h('p.m-muted', `其中 ${d.counted.length} 个到期的词算了复习，电脑上的游戏会并入。`)
+            : '',
+      ),
       h('p.m-muted', '每个词配一句游戏里的例句，点 🔊 听。'),
       ...rows,
-      h('div.m-row', h('button.m-btn.m-primary', { onclick: () => startDrill() }, '再来一组'), h('button.m-btn.m-ghost', { onclick: () => home() }, '回首页')),
+      h('div.m-row', h('button.m-btn.m-primary', { onclick: () => startDrill(d.mode) }, '再来一组'), h('button.m-btn.m-ghost', { onclick: () => home() }, '回首页')),
       syncLine,
     ),
   );

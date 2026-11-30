@@ -26,13 +26,15 @@ export async function reviewsSince(seq: number, limit = 1000): Promise<ReviewEve
   }
 }
 
-/** One answer from the phone. Returns the row id, or null when it could not be written (the phone queues it). */
-export async function addReview(word: string, result: ReviewResult, at: number): Promise<number | null> {
+/** One answer from the phone. Returns the row id, null when it could not be written (the phone queues it), or
+ *  'rejected' when the server refused the row itself (e.g. a 'preview' row before the table allowed it): dropping it
+ *  keeps the rows behind it moving. */
+export async function addReview(word: string, result: ReviewResult, at: number): Promise<number | null | 'rejected'> {
   const id = cloud.session?.user.id;
   if (!id) return null;
   try {
     const { data, error } = await sb.from('review_log').insert({ user_id: id, word, result, at: new Date(at).toISOString() }).select('id').single();
-    if (error) return null;
+    if (error) return error.code === '23514' ? 'rejected' : null;
     return Number((data as { id: number }).id);
   } catch {
     return null;

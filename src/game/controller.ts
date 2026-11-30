@@ -2182,6 +2182,8 @@ export class Controller {
       if (l.ok) this.dailyTick(undefined, true);
     }
     if (r.applied) toast(`手机上复习了 ${r.applied} 个词，已并入存档${r.xp ? `（+${r.xp} 经验）` : ''}`, 'gold');
+    if (r.previewed) logLine(`手机上预习了 ${r.previewed} 个新词：第一次遇到它们时直接写，不出选择题。`, 'good');
+    if (r.previewed && !r.applied) toast(`手机上预习了 ${r.previewed} 个新词，已记下`, 'gold');
     for (const lv of r.levels) this.onLevelUp(lv);
     this.scene?.nodes?.draw();
     this.refresh();
