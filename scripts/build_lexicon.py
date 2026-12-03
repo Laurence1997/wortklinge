@@ -180,6 +180,9 @@ def noun_forms(de, pl):
 
 def mark(sentence, w):
     """Puts {…} round the word's form (with its article for nouns); None when the form isn't in the sentence."""
+    # A sentence that already carries exactly one {…} keeps it (blank fixed by hand / Claude review 2026-12-03).
+    if re.fullmatch(r'[^{}|]*\{[^{}|]+\}[^{}|]*', sentence):
+        return sentence
     if '{' in sentence or '}' in sentence or '|' in sentence:
         return None
     toks = tokens(sentence)
@@ -264,13 +267,32 @@ def regular_present(inf):
     if not inf.endswith('en'):
         return None
     st = inf[:-2]
-    e = 'e' if re.search(r'(t|d|[^aeiouäöülrh]m|[^aeiouäöülrhm]n|chn|ffn|gn|dm)$', st) else ''
+    # consonant + m/n takes -e- (atmen → atmet, öffnen → öffnet), a doubled mm/nn does not (kommt, nennt; Claude review 12-03)
+    e = 'e' if re.search(r'(t|d|[^aeiouäöülrhmn]m|[^aeiouäöülrhmn]n|chn|ffn|gn|dm)$', st) else ''
     du = st + ('t' if re.search(r'(s|ß|z|x)$', st) else e + 'st')
     return [st + 'e', du, st + e + 't', inf, st + e + 't', inf]
 
 
+def _conj_fixes():
+    p = DATA / 'konjugation-korrektur.tsv'
+    return {r['原形'].strip(): r['现在时'].strip() for r in read_tsv('konjugation-korrektur.tsv')} if p.exists() else {}
+
+
+CONJ_FIX = None
+
+
 def make_conj(inf, three):
     """Present tense row ('ich … sie' and flags) where it is certain, else None."""
+    global CONJ_FIX
+    if CONJ_FIX is None:
+        CONJ_FIX = _conj_fixes()
+    row = _make_conj(inf, three)
+    if inf in CONJ_FIX:  # konjugation-korrektur.tsv (Claude review 2026-12-03): the six forms, flags kept
+        return CONJ_FIX[inf] + (('|' + row.split('|')[1]) if row and '|' in row else '')
+    return row
+
+
+def _make_conj(inf, three):
     parts = [p.strip() for p in three.split('·')] if three else []
     if not parts:
         return None
@@ -802,7 +824,7 @@ def main():
             if not mark(first[0], w) and w['de'].lower() not in first[0].lower() and not (len(stem) >= 5 and stem in first[0].lower()):
                 good = [s for s in w['_sents'] if mark(s[0], w)]
                 first = ([s for s in good if s[1]] or good or [first])[0]
-            w['ex'] = first[0] + '|' + first[1]
+            w['ex'] = re.sub(r'[{}]', '', first[0]) + '|' + first[1]
         if w['pos'] == 'v':
             c = make_conj(w['de'], w.get('three', ''))
             if c:

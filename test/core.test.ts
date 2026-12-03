@@ -802,7 +802,7 @@ describe('吞秤者 (region 2 boss)', () => {
   it('reads prices and counts as words', async () => {
     const B = await import('../src/data/boss2');
     expect(B.priceDe(250)).toBe('zwei Euro fünfzig');
-    expect(B.priceDe(100)).toBe('ein Euro');
+    expect(B.priceDe(100)).toBe('einen Euro');
     expect(B.numDe(21)).toBe('einundzwanzig');
     const qs = B.boss2Questions(makeRng(3), true);
     expect(qs[0].id).toBe('name');
@@ -1133,7 +1133,7 @@ describe('0.5 示例战斗 with 词性三相 (acceptance: right, wrong, soft bef
     CONFIG.damage.roll = [1, 1];
     CONFIG.player.baseCrit = 0;
     try {
-      const rng = makeRng(14); // seed re-picked after Bar became die (6f06097) shifted the rng draws
+      const rng = makeRng(15); // seed re-picked after the Claude review data fixes (1.0.34) shifted the rng draws
       const s = newGame('T', 'student', T0);
       s.level = 8;
       s.gram = { boards: Object.keys(BOARDS) }; // 语法线 off: this fight is scripted

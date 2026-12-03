@@ -1,0 +1,22 @@
+位置	原因	问题	建议
+data/wortschatz/wortschatz.tsv:5777	manual	动词三形中完成时助动词错误，schlüpfen 应用 sein，与卡片不一致。	schlüpft · schlüpfte · ist geschlüpft
+data/wortschatz/wortschatz.tsv:2892	manual	动词三形中可分动词未拆分，应为 stellt sicher · stellte sicher。	stellt sicher · stellte sicher · hat sichergestellt
+data/wortschatz/beispiele-6000.tsv:5883	nomatch 0.05	新例句中hauen是“拍、打”的字面义，与义项“使震惊”及搭配“jemanden umhauen”不符。	义项=打；拍；捶（搭配=auf etw. (Akk.) hauen）
+data/wortschatz/beispiele.tsv:6910	nomatch 0.07	中文翻译仍是旧句“坐下吧，这个位子是空的”，与新德语句不符。	核电站发生事故时释放出了放射性物质。
+data/wortschatz/beispiele.tsv:6543	nomatch 0.24	德语例句已更换，中文翻译仍是旧句的意思，完全不对应。	冬天感冒的情况明显增多。
+data/wortschatz/beispiele-6000.tsv:12932	nomatch 0.19	新例句中的 Watt 是功率单位“瓦”，与义项“滩涂；潮间带”不符。	瓦（特）（功率单位）
+data/wortschatz/beispiele-6000.tsv:7374	nomatch 0.00	新例句是字面义“发光”，但义项和搭配仍是 einleuchten 的“使人明白”。	发光；照耀
+data/wortschatz/wortschatz.tsv:7318	manual	动词三形写错，可分动词现在时和过去时应拆开。	setzt auseinander · setzte auseinander · hat auseinandergesetzt
+data/wortschatz/wortschatz.tsv:4405	manual	及物动词auslöschen是规则变位，分词应为ausgelöscht。	löscht aus · löschte aus · hat ausgelöscht
+data/wortschatz/beispiele-6000.tsv:13694	nomatch 0.27	例句意为“归因于”，义项仍写“带回酒店”，搭配也应为 auf + Akk.。	归因于；追溯到
+data/wortschatz/hoeren-6000.tsv:2314#p3	nomatch 0.27	第3段德语已改，中文仍是旧句“那我们周六在公园见”。	A：太好了，也许我哪天也跟你一起去。
+data/wortschatz/wortschatz.tsv:6385	manual	释义没问题，但动词三形字段错误，可分动词现在时和过去时应分开写。	geht vorbei · ging vorbei · ist vorbeigegangen
+data/wortschatz/konjugation-korrektur.tsv:54	manual	德语释义被错误写进了“现在时”栏，现在时变位丢失。	现在时=respektiert；德语释义=jemanden oder etwas achten und anerkennen
+data/wortschatz/beispiele-6000.tsv:4451	nomatch 0.24	新例句中 mächtig 意为“强大的”，与义项“非常”及搭配 mächtig kalt 不符。	强大的；有权势的
+data/wortschatz/beispiele-6000.tsv:8700	nomatch 0.21	例句中 weichen 意为“让位、让路”，义项仍写“回避”，搭配仍是 ausweichen。	让位；让路
+data/wortschatz/hoeren-6000.tsv:1714#p1	nomatch 0.27	原文只是B建议带外套，并未说明A会带什么，改后的问题无法从文中得出答案。	Was soll A mitnehmen? | A应该带什么？
+data/wortschatz/wortschatz.tsv:3750	manual	“风筝”是强变化名词 der Drachen（des Drachens），不是本卡的弱变化 der Drache。	龙
+data/wortschatz/konjugation-korrektur.tsv:39	manual	德语释义被误写进了“现在时”字段，现在时应为 klemmt。	现在时=klemmt；德语释义=feststecken und sich nicht bewegen lassen
+data/wortschatz/beispiele-6000.tsv:3240	nomatch 0.13	义项“向某人发起挑战”与新例句“要求改善工作条件”不符。	要求；索要（etwas fordern）
+data/wortschatz/beispiele-6000.tsv:7931	nomatch 0.15	新例句是 sich fügen“顺从”，与义项“添加”及搭配 hinzufügen 不符。	（sich fügen）顺从；服从
+data/wortschatz/artikel-c1.tsv:165#p1	nomatch 1.00	德语末句“Reisemobile im ursprünglichen Sinne werden unter Kastenwagen behandelt.”是维基百科的内部参见说明，中文里没有对应译文，德中不一致；建议删掉这句德语。	Heutzutage werden in Deutschland die Begriffe Reisemobil und Wohnmobil jedoch synonym verwendet, wobei in Herstellerkatalogen und Fachzeitschriften meist von Reisemobil, umgangssprachlich jedoch überwiegend von Wohnmobil gesprochen wird.
