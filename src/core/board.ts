@@ -24,6 +24,9 @@ export interface BoardSave {
   cefr?: number;
   /** 德语水平: share (%) of the next band's words confirmed (100 at B2). */
   cefrPct?: number;
+  /** 1.0.26 合理性检查: confirmed words that were never answered in a fight (入学测试 bands confirmed as a whole,
+   *  主城筛选): they come in bulk, so the server does not hold them to the per-minute limit. */
+  bulk?: number;
 }
 
 export const BOARD = {
@@ -100,6 +103,7 @@ export function stampBoard(s: GameState): BoardSave {
   b.daily = todayLog(s).correct;
   // 2026-12-03 (Lucas 按推荐): 推定会 no longer counts; only words you have shown you know.
   b.mastered = Object.values(s.words).filter(confirmed).length;
+  b.bulk = Object.values(s.words).filter((p) => confirmed(p) && !(p.write ?? 0) && !p.correct).length;
   b.trials = starsPassed(s).length + STAGES.filter((x) => stagePassed(s.flags, x.stage)).length;
   b.hidden = !!s.settings.hideBoard;
   const c = cefrStat(s);

@@ -7,7 +7,7 @@ import { count as itemCount, itemsOpen, tabletHeal } from '../core/items';
 import { CHARM, equippedCharms } from '../core/charms';
 import { listenRate } from '../core/listening';
 import { bestHeard, lineLeaks, plateZh, castMs, gcdMs, realtimeOn, voiceOpen } from '../core/combat';
-import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, phaseOf, resName, stancesFor, teachPhase, readTarget, readRecall, readShown, phaseWrongWhy, stanceRuleNote, nameStanceWhy } from '../core/combat';
+import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, phaseOf, resName, stancesFor, teachPhase, autoPhase, readTarget, readRecall, readShown, phaseWrongWhy, stanceRuleNote, nameStanceWhy } from '../core/combat';
 import { articleSlip, clarity, shadowOk } from '../core/shadow';
 import { has } from '../core/unlocks';
 import { CONFIG } from '../core/config';
@@ -258,6 +258,7 @@ export class BattleUI {
     // 1.0.12 (#47): while the 「我认识它」 button stands, the monster's line (often the word's own example) is not read.
     if (!this.offerDirect()) this.ctrl.speak(this.b.intent.line);
     teachPhase(this.b);
+    autoPhase(this.ctrl.state, this.b); // 1.0.26: a proven noun (or a plural crowd) has its stance filled in
     const moves = this.moves().filter((m) => moveReady(this.ctrl.state, this.b, m));
     // 词性三相: a noun monster waits for a stance first (it stays picked for this monster).
     this.readMsg = '';
@@ -275,6 +276,7 @@ export class BattleUI {
   setPhase(p: Stance): void {
     if (this.phase === 'result' || !needsPhase(this.b)) return;
     this.b.phase = p;
+    this.b.phaseAuto = false; // picked by hand from here on
     this.stanceMsg = '';
     const ready = this.moves().filter((m) => moveReady(this.ctrl.state, this.b, m));
     if (this.phase === 'choose' && ready.length === 1) this.choose(ready[0]);
@@ -874,6 +876,7 @@ export class BattleUI {
     // 试玩 #64/#71: a 直接叫名 turn (and its result) has no line and no stance: no hint, no 第一次见 strip.
     const directQ = b.direct || !!this.question?.directName;
     const taught = directQ ? false : this.phase !== 'result' ? teachPhase(b) : !!b.phaseTaught && b.phaseTaught === b.turn && b.phase === phaseOf(b); // a pack's next target is taught too
+    if (!directQ && this.phase !== 'result') autoPhase(s, b); // 1.0.26: a pack's next target too
     const el = $('battle');
     el.className = 'panel';
     const w = b.word;
@@ -1105,7 +1108,10 @@ export class BattleUI {
 
     // 词性三相 row: the stance for this monster.
     let stance: HTMLElement | string = '';
-    if (needsPhase(b) && !directQ) {
+    if (needsPhase(b) && !directQ && b.phaseAuto && b.phase === phaseOf(b) && !b.pluralMon && this.phase === 'answer') {
+      // 1.0.26: while answering, an auto-filled stance is not shown (it would give the article of a typed answer away).
+      stance = h('div.stance', h('span.muted', '相：认过的词，已自动选好'));
+    } else if (needsPhase(b) && !directQ) {
       stance = h(
         'div.stance',
         h('span.muted', '相：'),
@@ -1124,13 +1130,15 @@ export class BattleUI {
                 : `  新词：${fullForm(w)} · ${this.shortMeaning(b)}　第一次见，相已替你选好${b.phase !== w.art ? `（这句要 ${b.phase}）` : ''}，记住它${taughtRule(w)}`,
             )
           : b.pluralMon
-            ? h('span.small', { style: 'color:var(--gold, #ffcf4a)' }, this.phase === 'answer' && this.question?.type === 'pickZh' ? '  复数怪 → 一律选 die' : `  这是一群「${this.shortMeaning(b)}」（复数怪）→ 一律选 die`)
+            ? h('span.small', { style: 'color:var(--gold, #ffcf4a)' }, this.phase === 'answer' && this.question?.type === 'pickZh' ? '  复数怪 → 一律 die，已自动选好' : `  这是一群「${this.shortMeaning(b)}」（复数怪）→ 一律 die，已自动选好`)
+          : b.phaseAuto && b.phase === phaseOf(b)
+            ? h('span.small', { style: 'color:var(--gold, #ffcf4a)' }, `  它是「${this.shortMeaning(b)}」· 认过的词，相已自动选好${b.phase !== w.art ? `（这句要 ${b.phase}）` : ''}`)
           : b.curse !== 'forget' && !(this.phase === 'answer' && this.question?.type === 'pickZh')
             ? h('span.small', { style: 'color:var(--gold, #ffcf4a)' }, `  它是「${this.shortMeaning(b)}」→ 选它的相`)
             : '',
         h(
           'span.small.muted',
-          taught ? '' : b.perfekt
+          taught || (b.phaseAuto && b.phase === phaseOf(b)) ? '' : b.perfekt
             ? s.level <= 22 ? '  完成时：移动、变化（fahren、kommen、aufstehen）多用 sein，其余用 haben；23 级前选错不罚' : '  选对护甲降一档、回资源；选错护甲翻倍'
             : this.phaseNag && !b.phase
             ? b.pluralMon ? '  先选相：复数怪一律选 die' : s.level >= 7 ? (b.intent.caseArt ? '  先选相：它这句话里缺的那个冠词是什么？' : `  先选相：${nameStanceTip(s, b)}`) : '  先选相：它是 der、die 还是 das？'

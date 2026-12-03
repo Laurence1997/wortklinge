@@ -20,6 +20,8 @@ import { canLight, lightStar, litStars, STARS, STARS_FROM, starsPassed, TALENT_F
 import { skillCards, talentSky } from './talentSky';
 import { gramMap } from './gramMap';
 import { finishStarTrial, starTrial, STAR_TRIAL } from '../core/stars';
+import type { RestSummary } from '../core/restSummary';
+import { EXAMPLES, parse } from '../core/cloze';
 import { fullForm, fullFormLong, genderOf, reflNote, hasArticleQuestion, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
 import type { Controller } from '../game/controller';
 import { $, autoGrow, clear, h, umlautButtons } from './dom';
@@ -52,7 +54,7 @@ import { checkJournal, type JournalHint } from '../core/journal';
 import { ensureShop, price, refreshCost, sellPrice, SLOT_NOUN } from '../core/shop';
 import { buyPattern, saidPrice, saidSellPrice, SELL_PATTERN } from '../core/shopTalk';
 
-export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp';
+export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp' | 'rest';
 
 export class Panels {
   open: PanelName | null = null;
@@ -97,6 +99,11 @@ export class Panels {
 
   close(): void {
     const wasChest = this.open === 'chest';
+    if (this.open === 'rest' && this.restCard) {
+      const done = this.restCard.done;
+      this.restCard = null;
+      window.setTimeout(done, 0);
+    }
     this.screen = null;
     this.camp = null;
     if (this.open === 'place' && this.place) {
@@ -279,6 +286,12 @@ export class Panels {
       window.setTimeout(() => (el.querySelector('input.quiz') as HTMLInputElement | null)?.focus(), 0);
       return;
     }
+    if (this.open === 'rest' && this.restCard) {
+      panel.append(h('h2', h('span', '🔥 篝火 · 这一段'), h('button.btn.ghost', { onclick: () => this.close() }, '继续 Esc')), this.restBody());
+      clear(el).append(panel);
+      el.onclick = null;
+      return;
+    }
     if (this.open === 'journal' && this.journalState) {
       panel.append(h('h2', h('span', '篝火日记'), h('button.btn.ghost', { onclick: () => this.close() }, this.journalState.saved ? '合上 Esc' : '先不写 Esc')), this.journalBody());
       clear(el).append(panel);
@@ -319,13 +332,13 @@ export class Panels {
       if (this.saying !== null) window.setTimeout(() => (el.querySelector('input.buy-line') as HTMLInputElement | null)?.focus(), 0);
       return;
     }
-    const titles: Record<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp'>, string> = { hero: '角色与装备', talents: '技能与天赋', quests: '任务', codex: '图鉴', words: '单词本', rules: '规律', data: '数据与存档', account: '账号与排行', settings: '设置', help: '怎么玩' };
+    const titles: Record<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest'>, string> = { hero: '角色与装备', talents: '技能与天赋', quests: '任务', codex: '图鉴', words: '单词本', rules: '规律', data: '数据与存档', account: '账号与排行', settings: '设置', help: '怎么玩' };
     const tabs = h('div.tabs');
-    (Object.keys(titles) as Array<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp'>>).forEach((k) =>
+    (Object.keys(titles) as Array<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest'>>).forEach((k) =>
       tabs.append(h(`button.btn${this.open === k ? '.on' : ''}`, { onclick: () => this.show(k) }, titles[k])),
     );
-    panel.append(h('h2', h('span', titles[this.open as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
-    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.codex(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
+    panel.append(h('h2', h('span', titles[this.open as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
+    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.codex(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
     panel.append(body);
     clear(el).append(panel);
     if (keepTop) panel.scrollTop = keepTop;
@@ -617,6 +630,42 @@ export class Panels {
   private journalState: { words: Word[]; text: string; hints: JournalHint[] | null; saved: number | null } | null = null;
 
   private journalDraft: { key: string; text: string } | null = null;
+
+  // ---- 篝火小结 (1.0.26, Lucas 2026-12-03): the stretch since the last rest, before the bonfire talk ----
+
+  private restCard: { sum: RestSummary; done: () => void } | null = null;
+
+  showRest(sum: RestSummary, done: () => void): void {
+    this.restCard = { sum, done };
+    this.show('rest');
+  }
+
+  private restBody(): HTMLElement {
+    const r = this.restCard!.sum;
+    const st = this.ctrl.state.settings;
+    const wrap = h('div');
+    const n = r.correct + r.wrong;
+    const pct = n ? Math.round((100 * r.correct) / n) : 0;
+    const row = (k: string, v: string) => h('p', h('b', k), '　', v);
+    wrap.append(
+      h('p.small.muted', r.sinceRest ? '从上次坐篝火到现在：' : '今天到现在：'),
+      row('词', `新见 ${r.newWords} 个 · 写对归名 ${r.guiming} 个 · 斩杀退役 ${r.retired} 个`),
+      row('答题', n ? `${n} 题，对 ${r.correct} 题（${pct}%）${r.minutes ? ` · 用时 ${r.minutes} 分钟` : ''}` : '这段没答题'),
+    );
+    if (r.gram.length) wrap.append(row('语法', r.gram.map((g) => `${g.label} ${g.n} 题对 ${g.ok}`).join('；')));
+    if (r.miss.length) {
+      const ws = r.miss.map((id) => WORD_BY_ID[id]).filter(Boolean);
+      wrap.append(h('p', h('b', '答错过'), '　'), h('div.row', { style: 'flex-wrap:wrap;gap:6px' }, ...ws.map((w) => {
+        const det = h('details.small', { style: 'display:inline-block;margin-right:8px' });
+        const ex = (EXAMPLES[w.id] ?? []).map(parse).find((x) => !!x);
+        det.append(h('summary', `${fullForm(w)}${hidesZh(w, st) ? '' : ` · ${w.zh}`}`), ...(ex ? [h('p.small', `${ex.before}${ex.blank}${ex.after}`.replace(/\s+/g, ' ').trim()), ...(ex.zh ? [h('p.small.muted', ex.zh)] : [])] : []));
+        return det;
+      })));
+    }
+    wrap.append(h('p.small.muted', `今天累计：新见 ${r.today.newWords} 个词 · 归名 ${r.today.guiming} 个 · ${r.today.minutes} 分钟`));
+    wrap.append(h('div.row', h('button.btn.primary', { onclick: () => this.close() }, '继续')));
+    return wrap;
+  }
 
   showJournal(words: Word[]): void {
     const text = this.journalDraft?.key === journalKey(words) ? this.journalDraft.text : '';
@@ -1966,7 +2015,7 @@ export class Panels {
     };
     wrap.append(
       toggle('朗读怪物的台词', 'tts', this.ctrl.voiceNote()),
-      toggle('自动显示台词的中文', 'autoZh', '关掉更有挑战：读懂德语就是你的情报（1–3 级总是显示）'),
+      toggle('自动显示台词的中文', 'autoZh', '关掉时怪的台词先只显示德语，点一下再看中文，当阅读练习；台词多是这个词的例句，7 级起也决定选相要哪个格（1–3 级总是显示）'),
       toggle('开箱动画', 'chestAnim', '宝箱抖一下再打开，东西一件件飞出来；任意键跳过'),
       this.defLangRow(),
       slider('音乐', 'music'),
@@ -2017,7 +2066,7 @@ export class Panels {
       ['移动', '点地图上的圆点或右边面板里的出口，一站一站走过去（远处去过的会自动走）；M 打开大地图；P 收起或展开右边的场景面板；数字键 1–9 打这个场景里的第几只怪。地址后加 ?oldmap 可以用回 0.4 的自由走动地图'],
       ['互动', '点地图上的篝火、守火人、路牌、门（旧版自由走动地图按 E）'],
       ['面板', `C 角色和装备 · B 图鉴 · N 单词本${s.level >= CONFIG.region2Level ? ' · T 天赋' : ''}${s.quests ? ' · J 任务' : ''} · H 这页帮助 · Esc 关闭`],
-      ['词性三相', '名词怪出手前先选相：1 der · 2 die · 3 das（对这只怪一直有效，随时可以点按钮换）。选对：护甲降一档、回 1 点资源、附带元素；6 级起选错：护甲翻倍、破甲清零。复数怪一律 die'],
+      ['词性三相', '名词怪出手前先选相：1 der · 2 die · 3 das（对这只怪一直有效，随时可以点按钮换）。选对：护甲降一档、回 1 点资源、附带元素；6 级起选错：护甲翻倍、破甲清零。复数怪一律 die，自动选好。写对过冠词的词（认过的词）相会自动选好；哪次写错它的性别（das Tisch），就退回自己选'],
       ['战斗', 'A 攻击 · Q 铭刻 · E 齐鸣（只打同相的怪）· F 终结技（言灵满了才出现）· R / G / T / Y 技能（出战栏里的技能，冷却制）· H 吃药片（回血，不占回合）· 群怪时 Tab 换目标 · 答题时 Esc 换招式；答题时 W 低语（用一张纸条给提示，打字时按 ?）；1/2/3 选答案；打字题按 Enter 交卷；结果会自动进下一题（Enter 跳过等待）；Z 看中文；V 再听；S 读出来（5 级起可选：答对后跟着读那句德语，读得像每场多给一次经验，读不好不扣东西；没有麦克风就不显示）'],
       ...(s.level >= 81 ? [['即时战', '81 级起默认开启：怪会读条出招，读条时答对，攻击就落空，蓄力就被打断；答得快还有快答加成。不想赶时间，可以在设置里关掉它回到回合制，或者打开「即时战慢速」让怪的读条时间变成 1.5 倍。这两种都没有快答加成'] as [string, string]] : []),
       ['德语小规律', '余烬营地的告示牌，或面板顶上的「规律」页：der/die/das 怎么猜、德语怎么读，例词点一下能听。战斗里选错冠词时，如果这个词归哪条规律，也会顺带提醒'],
@@ -2025,7 +2074,7 @@ export class Panels {
       ['新词', '第一次见：先出一道选择题教你（同时显示整个词、中文和发音），2 级起下一题就默写。打完还没写过它的，下一场第一题就默写。会的词可以点「我认识它」直接叫名，写对直接永久斩杀'],
       ['归名', '一个词就是一只怪。一般打败它 3 次（认、用、写；打完它几分钟后在原场景重生，一天里就能归名），最后一下要默写带冠词的全名，它才变回原样。第一场就写对、没答错也没用提示，打 2 次就够'],
       ['复习', '归名后按表现复习，每次是战斗里的一道语境题：一次就写对的词 2 天、7 天、30 天各一次，三次都对就不再复习；答错过的词间隔更密，复习答错就重来'],
-      ['遗忘之物', '头上有「!」的怪是今天到期的词，经验和掉落更多。篝火休息会刷新所有怪'],
+      ['遗忘之物', '头上有「!」的怪是今天到期的词，经验和掉落更多。打散的怪会自己补，不用回篝火刷'],
       ['影子', '半透明的怪是还没到期的词：给金币和经验，但不推进归名'],
       ['死亡', '学习进度永远不丢。金币和这一级的经验留在杀死你的那个词上（回响），回去打败它就能捡回；再死一次，上一份回响就散了'],
     ];

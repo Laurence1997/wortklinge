@@ -7,7 +7,7 @@ import { CONFIG, DAY, HOUR, monsterHpAt, playerBaseHp } from './config';
 import { gradeTyped, levenshtein, normalize, type Verdict } from './grading';
 import { ELEMENT_ZH, generateIntent, INTENT_ZH } from './intents';
 import { between, makeRng, pick, shuffle, type Rng } from './rng';
-import { contextFail, contextPass, reviewedByUse, reviewedByWriting, reviewMon, failVerify, retire, setGuiming, kindOf, stageOf, overdueSteps, verifyOf, type Kind, type Stage } from './srs';
+import { contextFail, contextPass, reviewedByUse, reviewedByWriting, reviewMon, failVerify, retire, setGuiming, isRetired, kindOf, stageOf, overdueSteps, verifyOf, type Kind, type Stage } from './srs';
 import { typoOk } from './cut';
 import { isPlaced, placedCheck, placedConfirm, regionFor } from './placement';
 import { blindLine, blindTask, LISTEN, passageFor, passageTask, rollListen } from './listening';
@@ -291,6 +291,10 @@ export interface Battle {
   phase?: Stance;
   /** The right stance has landed on it once: its gender shows from then on. */
   phaseHit?: boolean;
+  /** 认过的词自动选相 (1.0.26): the stance on it was filled in because the gender is proven. */
+  phaseAuto?: boolean;
+  /** 认过 (1.0.26): the player picked a stance on it this fight that turned out wrong (no proof from this fight). */
+  phaseMiss?: boolean;
   /** 相亲和: the +2 resource was paid for this pick (a case change asks for a new pick and pays again). */
   affinityPaid?: boolean;
   /** 群怪 (rev 49): the stance pick and case before this turn's line, so alignPairs can keep or clear it. */
@@ -1077,6 +1081,59 @@ export function teachPhase(b: Battle): boolean {
   if (!needsPhase(b) || b.phase || b.kind !== 'new' || b.stage !== 0 || b.pluralMon) return false;
   b.phase = phaseOf(b)!;
   b.phaseTaught = b.turn;
+  return true;
+}
+
+/** 认过的词自动选相 (1.0.26, Lucas 2026-12-03): the noun's gender counts as proven once it was written right with its
+ *  article (or a first stance pick was right in a later fight). Old saves: written or retired = proven. */
+export function artKnown(s: GameState, w: Word): boolean {
+  const p = s.words[w.id];
+  if (!p || !w.art) return false;
+  if (p.artOk !== undefined) return p.artOk;
+  return (p.write ?? 0) > 0 || isRetired(p);
+}
+
+/** Set or clear the proof (only for nouns already in the word book). */
+export function setArtKnown(s: GameState, w: Word, ok: boolean): void {
+  const p = s.words[w.id];
+  if (p && w.art) p.artOk = ok;
+}
+
+/** Genders an article form can stand for (any case). Plural is left out: a 复数怪 never revokes. */
+const ART_GENDERS: Record<string, Array<'m' | 'f' | 'n'>> = {
+  der: ['m', 'f'], die: ['f'], das: ['n'], den: ['m'], dem: ['m', 'n'], des: ['m', 'n'],
+  ein: ['m', 'n'], eine: ['f'], einen: ['m'], einem: ['m', 'n'], einer: ['f'], eines: ['m', 'n'],
+  kein: ['m', 'n'], keine: ['f'], keinen: ['m'], keinem: ['m', 'n'], keiner: ['f'], keines: ['m', 'n'],
+};
+
+/** True when this article form cannot belong to the noun in any case (das Tisch, einen Tasse): a gender slip.
+ *  A case slip (der/den on a masculine) is not one. Unknown words / forms → false. */
+export function genderSlip(w: Word, art: string | undefined): boolean {
+  const g = genderOf(w);
+  const set = art ? ART_GENDERS[art.toLowerCase()] : undefined;
+  if (!g || g === 'pl' || !set) return false;
+  return !set.includes(g as 'm' | 'f' | 'n');
+}
+
+/** The article a typed answer put in front of the noun, when the answer holds the noun (umlaut folds, any case). */
+export function typedArticle(input: string, w: Word): string | undefined {
+  const toks = normalize(input).split(' ').filter(Boolean);
+  const noun = normalize(w.de);
+  for (let i = 1; i < toks.length; i++) {
+    if (levenshtein(toks[i], noun) <= 1 && ART_GENDERS[toks[i - 1]]) return toks[i - 1];
+    // an adjective between article and noun (ein neues Bett)
+    if (i >= 2 && levenshtein(toks[i], noun) <= 1 && ART_GENDERS[toks[i - 2]]) return toks[i - 2];
+  }
+  return undefined;
+}
+
+/** 认过的词自动选相: fill in the right stance on a proven noun (and on a 复数怪, always die). Call at each turn start
+ *  after teachPhase. Returns true when it filled one in. Perfekt haben/sein stays manual. */
+export function autoPhase(s: GameState, b: Battle): boolean {
+  if (!needsPhase(b) || b.phase || b.perfekt || b.phaseTaught === b.turn) return false;
+  if (!b.pluralMon && !artKnown(s, b.word)) return false;
+  b.phase = phaseOf(b)!;
+  b.phaseAuto = true;
   return true;
 }
 
@@ -2383,6 +2440,13 @@ export function resolveTurn(
   const typedQ = !q.voiced && !shownWords && (q.type === 'typed' || q.type === 'sentence' || q.type === 'conj' || q.type === 'plural' || clozeTyped || stormAll);
   // 先认后写: its own word written right (with or without a hint) opens the killing blow.
   if (ok && typedQ && !q.review && !q.partner && (q.type !== 'sentence' || verdict.word?.id === b.word.id)) b.wrote = true;
+  // 认过的词自动选相 (1.0.26): its own noun written with a right-gender article proves the gender; a wrong-gender one
+  // (das Tisch, einen Tasse) takes the proof back. A case slip (der/den) is neither.
+  if (typedQ && b.word.art && !b.pluralMon && !q.whispered && !q.review && !q.partner && (q.type !== 'sentence' || !verdict.word || verdict.word.id === b.word.id)) {
+    const art = typedArticle(input, b.word);
+    if (art && genderSlip(b.word, art)) setArtKnown(s, b.word, false);
+    else if (ok && art) setArtKnown(s, b.word, true);
+  }
   if (!ok && q.firstWrite) b.firstWriteMiss = (b.firstWriteMiss ?? 0) + 1;
   const kills: Battle[] = [];
   let lastHitter: Battle | null = null;
@@ -2695,6 +2759,13 @@ export function resolveTurn(
           log.push({ text: `${b.phase} 相打中弱点：护甲降一档${resMax(s) && move !== 'sentence' ? `，${resName(s)} +${gain}${aff ? `（护符亲和 ${affinityOf(s)} 共鸣）` : ''}` : ''}。`, tone: 'good' });
         } else if (phaseFx === 'wrong') log.push({ text: `${b.phase ? `${b.phase} 相被抵抗` : '没选相，被抵抗'}：${phaseWrongWhy(b)}。护甲翻倍。`, tone: 'bad' });
         else if (phaseFx === 'soft') log.push({ text: `${b.phase ? `${b.phase} 相不对` : '没选相'}：这里要 ${ph}${b.pluralMon ? '（复数一律 die）' : phaseCase(b) === 'acc' ? '（第四格）' : phaseCase(b) === 'dat' ? '（第三格）' : ''}。这一级还不罚，选对了护甲降一档。`, tone: 'sys' });
+        // 认过 (1.0.26): a first pick right in a fight that taught nothing proves the gender; a picked wrong-gender
+        // stance takes the proof back (a wrong case form on a known gender does not).
+        if (phaseFx === 'right' && !b.phaseAuto && !b.phaseMiss && !b.phaseTaught && !b.pluralMon && !b.perfekt) setArtKnown(s, b.word, true);
+        else if ((phaseFx === 'wrong' || phaseFx === 'soft') && b.phase && !b.phaseAuto && !b.perfekt) {
+          b.phaseMiss = true;
+          if (!b.pluralMon && genderSlip(b.word, b.phase)) setArtKnown(s, b.word, false);
+        }
         mult *= talentDamage(s, b, q, { typedLike, clozeTyped, tier, phaseRight: phaseFx === 'right', broken: wasBroken || tier === 2, log });
         if (b.structMon && q.gram?.sys !== 'struct') mult *= STRUCT.otherMult;
         if (b.pronMon && !q.echo) mult *= PRON_MON.otherMult;

@@ -4,8 +4,9 @@
 // any time; every answer counts as soon as it is given. Not doing them costs nothing: a due word left 2 gaps
 // overdue comes back as a review monster (as before), a 推定会 word simply stays 推定会.
 
-import { answerReview, gradeQuestion, reviewQuestion, type Battle, type Question, type TurnReport } from './combat';
+import { answerReview, genderSlip, gradeQuestion, reviewQuestion, setArtKnown, typedArticle, type Battle, type Question, type TurnReport } from './combat';
 import { xpToNext } from './config';
+import { noteRestMiss } from './restSummary';
 import { placedPick, isPlaced } from './placement';
 import type { Rng } from './rng';
 import { contextDueWords } from './srs';
@@ -78,13 +79,23 @@ export function answerCamp(s: GameState, run: CampRun, input: string, rng: Rng):
   const v = gradeQuestion(s, null as unknown as Battle, q, input);
   const ok = v.ok;
   const review = answerReview(s, q, ok);
+  // 认过的词自动选相 (1.0.26): the reviewed noun's article written right proves its gender; a wrong gender takes it back.
+  const rw = q.review ? WORD_BY_ID[q.review] : undefined;
+  if (rw?.art) {
+    const art = typedArticle(input, rw);
+    if (art && genderSlip(rw, art)) setArtKnown(s, rw, false);
+    else if (ok && art) setArtKnown(s, rw, true);
+  }
   let levels: number[] = [];
   if (ok) {
     run.right++;
     const xp = Math.max(1, Math.round(xpToNext(s.level) * CAMP.xpShare));
     run.xp += xp;
     levels = addXp(s, xp).levels;
-  } else run.wrong++;
+  } else {
+    run.wrong++;
+    if (q.review) noteRestMiss(s, q.review); // 篝火小结 (1.0.26)
+  }
   run.confirmed += review?.confirmed ?? 0;
   if (review) run.last = { ok, input, answer: q.answer ?? '', full: q.full, notes: v.notes, review, levels };
   run.at++;

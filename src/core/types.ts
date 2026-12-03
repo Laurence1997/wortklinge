@@ -111,6 +111,9 @@ export interface WordProgress {
   retired?: number;
   /** 审查修订 B4: 半名 from an article pack (文章群怪): no respawn; a context question written right brings 归名. */
   artHalf?: boolean;
+  /** 认过的词自动选相 (1.0.26, Lucas 2026-12-03): the noun's gender is proven (true) or was written wrong since (false).
+   *  Absent = derived: written at least once or retired counts as proven (old saves). */
+  artOk?: boolean;
   /** 词族秘境: words it was mixed up with (易混, a mark only). */
   mix?: string[];
   /** 审查修订 D3: clean typed kills of its plural crowd; at CONFIG.phase.pluralRetire the crowd stops coming. */
