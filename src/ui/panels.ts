@@ -1,4 +1,4 @@
-import { rulesBoard } from './rulesBoard';
+import { rulesBoard, type RulesKind } from './rulesBoard';
 import { loadPron, MODEL_MB, pronForget, pronStatus } from './phoneme';
 import { icon, SLOT_TILE, portrait } from './icons';
 import { CONFIG, xpToNext } from '../core/config';
@@ -76,11 +76,11 @@ export class Panels {
 
   private bigmap: HTMLElement | null = null;
   /** 告示牌「德语小规律」: which section opens (the board at 余烬营地 opens der/die/das; the menu tab keeps the last). */
-  private rulesStart: { kind: 'gender' | 'sound'; page?: string } = { kind: 'gender' };
+  private rulesStart: { kind: RulesKind; page?: string } = { kind: 'gender' };
 
   /** 告示牌 (Lucas 2026-11-28): der/die/das and pronunciation rules. */
-  showRules(kind: 'gender' | 'sound' = 'gender'): void {
-    this.rulesStart = { kind };
+  showRules(kind: RulesKind = 'gender', page?: string): void {
+    this.rulesStart = { kind, page };
     this.show('rules');
   }
 
@@ -338,7 +338,7 @@ export class Panels {
       tabs.append(h(`button.btn${this.open === k ? '.on' : ''}`, { onclick: () => this.show(k) }, titles[k])),
     );
     panel.append(h('h2', h('span', titles[this.open as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
-    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.codex(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
+    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.codex(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, this.ctrl.state.gram?.boards ?? []), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
     panel.append(body);
     clear(el).append(panel);
     if (keepTop) panel.scrollTop = keepTop;
