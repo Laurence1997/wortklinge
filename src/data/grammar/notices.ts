@@ -1,5 +1,5 @@
 // 告示怪 / 信件怪 (15 级, 游戏设计 十六 + Lucas 2026-11-25 「先框架和 5–10 篇样文」): a monster carrying a short
-// notice or letter of its scene; its attack questions ask what the text says. One sample per field zone for now;
+// notice or letter of its scene; its attack questions ask what the text says. One sample per field zone (regions 1–3), plus three per region 1–12 from data/wortschatz/aushaenge-1-12.tsv (1.0.36, NOTICES_112);
 // the full set follows the 6000-word scenes. Written by Claude; goes through the auto-proofreading pipeline.
 
 export interface NoticeQ {
@@ -22,7 +22,7 @@ export interface Notice {
   qs: NoticeQ[];
 }
 
-import { NOTICES_B2 } from './noticesB2-gen';
+import { NOTICES_112, NOTICES_B2 } from './noticesB2-gen';
 
 export const NOTICES: Notice[] = [
   {
@@ -119,6 +119,7 @@ export const NOTICES: Notice[] = [
       { q: '去科隆的车怎么了？', options: ['取消了', '提前了', '换站台了'], answer: '取消了' },
     ],
   },
+  ...NOTICES_112,
   ...NOTICES_B2,
 ];
 
