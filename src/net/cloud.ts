@@ -323,10 +323,12 @@ export interface BoardRow {
   score: number;
   extra: number;
   me: boolean;
+  /** 德语水平 band (0–4); absent until the server function is updated (migration 0010). */
+  cefr?: number | null;
 }
 
 /** 排行榜 (每日榜 / 总榜 / 语法榜): ranked on the server from the saved counters; hidden players are left out. */
-export async function leaderboard(kind: 'daily' | 'total' | 'gram'): Promise<BoardRow[]> {
+export async function leaderboard(kind: 'daily' | 'total' | 'gram' | 'dmin' | 'tmin' | 'cefr'): Promise<BoardRow[]> {
   const { data, error } = await withTimeout(sb.rpc('leaderboard', { kind, lim: 30 }));
   if (error) throw error;
   return (data ?? []) as BoardRow[];
