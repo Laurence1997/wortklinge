@@ -79,6 +79,12 @@ export function onlineNicks(): Set<string> | null {
   return out;
 }
 
+/** Nicknames counted in 「当前在线 N 人」, as typed (1.0.26: the count's hover). */
+export function onlineNames(): string[] {
+  if (!ch) return [];
+  return Object.values(ch.presenceState() as Record<string, Array<{ nick?: string }>>).map((metas) => metas[0]?.nick || '（没有昵称）');
+}
+
 function countOnline(): number {
   if (!ch) return 0;
   return Object.keys(ch.presenceState()).length;
