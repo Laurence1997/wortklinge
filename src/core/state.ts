@@ -48,6 +48,8 @@ export interface Settings {
   quiet?: boolean;
   /** 释义语言 (1.0.12): 'auto' (absent) = by the word's level, 'zh' = 中文优先, 'de' = 德语优先 (src/core/dedef.ts). */
   defLang?: 'auto' | 'zh' | 'de';
+  /** 减少动效 (1.0.33): battle hits show only the damage numbers — no lunge, flash, shake or idle bob. */
+  lessMotion?: boolean;
 }
 
 export interface GameState {

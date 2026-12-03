@@ -1,5 +1,8 @@
 import { applyTheme } from './ui/theme';
+import { titleScene } from './ui/titleScene';
 import Phaser from 'phaser';
+// 德语字体: load it before the map draws its name plates (canvas text does not swap fonts later).
+void document.fonts?.load('700 9px "JetBrains Mono"');
 import './ui/style.css';
 import { checkImport, importPrompt, load, markSaved, newGame, save, saveRaw, savesBlocked, setSaveHook } from './core/state';
 import { mobileSeq } from './core/mobileReview';
@@ -127,6 +130,7 @@ function loginOnly() {
   el.replaceChildren(
     h(
       'div.box',
+      titleScene(),
       h('h1', 'Wortklinge', h('small', '失 语 纪 元')),
       h('div.lore', '一夜之间，无名之物吃掉了世界的名字。', h('br'), '面包长出牙齿，街牌在低语，幸存者只能发出含混的声音。', h('br'), '你在篝火旁醒来。叫对一个名字，它就会变回原样。'),
       inner,

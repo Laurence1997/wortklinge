@@ -65,7 +65,7 @@ export interface MonsterEntity {
 }
 
 const SPEED = 72;
-const FONT = '"Courier New", ui-monospace, monospace';
+const FONT = '"JetBrains Mono", "Courier New", ui-monospace, monospace';
 
 /** The map's fog border (map.ts: 2 tiles, plus a ragged third) in world pixels, kept outside the camera. */
 const FOG_EDGE = 3 * TILE;

@@ -405,17 +405,20 @@ export class Panels {
       return h('div.grid2', left, right);
     }
     right.append(h('h3', { style: 'margin-top:0' }, '已装备'));
+    // 装备栏 (美术打磨 2026-12-03 草案): six slot cards in a grid, a big icon framed in the item's quality colour.
+    const eq = h('div.eq-grid');
     for (const slot of ['pen', 'coat', 'amulet', 'dict', 'glasses', 'phones'] as Slot[]) {
       const it = s.equipped[slot];
-      right.append(
+      eq.append(
         h(
-          'div.slot',
-          h('div.k', it ? '' : icon(SLOT_TILE[slot], 1, true, 'slot-icon'), SLOT_ZH[slot]),
-          it ? this.itemBody(it) : h('div.muted.small', '空'),
-          it ? h('button.btn.small', { onclick: () => this.ctrl.unequip(slot) }, '卸下') : '',
+          `div.slot.eq${it ? `.q-${it.quality}` : '.empty'}`,
+          h('div.eq-ic', icon(SLOT_TILE[slot], 3, !it, `slot-icon big${it ? ` q-${it.quality}` : ''}`), h('span', SLOT_ZH[slot])),
+          it ? this.itemBody(it) : h('div.muted.small', { style: 'align-self:center' }, '空'),
+          it ? h('button.btn.small.eq-off', { onclick: () => this.ctrl.unequip(slot), title: '卸下' }, '卸下') : '',
         ),
       );
     }
+    right.append(eq);
     right.append(h('h3', `背包（${s.bag.length} / ${CONFIG.loot.bagSize}）`));
     const bag = h('div.bag');
     const sorted = s.bag.slice().sort((a, b) => itemScore(b) - itemScore(a));
@@ -2219,9 +2222,9 @@ export class Panels {
   private settings(): HTMLElement {
     const s = this.ctrl.state;
     const wrap = h('div');
-    const toggle = (label: string, key: 'tts' | 'autoZh' | 'chestAnim' | 'realtime' | 'realtimeSlow' | 'quiet' | 'mainStar', note: string) => {
+    const toggle = (label: string, key: 'tts' | 'autoZh' | 'chestAnim' | 'realtime' | 'realtimeSlow' | 'quiet' | 'mainStar' | 'lessMotion', note: string) => {
       const cb = h('input', { type: 'checkbox' }) as HTMLInputElement;
-      cb.checked = key === 'realtimeSlow' || key === 'quiet' ? !!s.settings[key] : s.settings[key] !== false;
+      cb.checked = key === 'realtimeSlow' || key === 'quiet' || key === 'lessMotion' ? !!s.settings[key] : s.settings[key] !== false;
       cb.onchange = () => {
         s.settings[key] = cb.checked;
         this.ctrl.persist();
@@ -2242,6 +2245,7 @@ export class Panels {
       toggle('朗读怪物的台词', 'tts', this.ctrl.voiceNote()),
       toggle('自动显示台词的中文', 'autoZh', '关掉时怪的台词先只显示德语，点一下再看中文，当阅读练习；台词多是这个词的例句，7 级起也决定选相要哪个格（1–3 级总是显示）'),
       toggle('开箱动画', 'chestAnim', '宝箱抖一下再打开，东西一件件飞出来；任意键跳过'),
+      toggle('减少动效', 'lessMotion', '战斗里只弹伤害数字：主角不前冲、怪不闪不晃、不震屏也不闪红'),
       toggle('主线 ★ 标记', 'mainStar', '名牌和路网上用小金色 ★ 标出当前主线任务还没写对的必会词，写对就消失'),
       this.defLangRow(),
       slider('音乐', 'music'),
