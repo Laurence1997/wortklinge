@@ -350,7 +350,7 @@ export class WorldScene extends Phaser.Scene {
     this.maybePhrase(zone, picks.length, tiles);
   }
 
-  /** 小世界: fill free slots of this zone's scenes (not the one you stand in). Hidden scenes are lucky. */
+  /** 小世界: fill free slots of this zone's scenes (1.0.28: the one you stand in too). Hidden scenes are lucky. */
   private fillScenes(zone: ZoneId, have: number) {
     const nav = this.nodes!;
     const need = nav.capacity(zone) - have;
@@ -363,7 +363,7 @@ export class WorldScene extends Phaser.Scene {
       if (added >= need) break;
       if (p.phrase && this.monsters.some((o) => o.phrase && o.zone === zone)) continue;
       if (!p.phrase && this.monsters.some((m) => m.word.id === p.word.id)) continue;
-      const sp = nav.spot(zone, false, p.word.id);
+      const sp = nav.spot(zone, false, p.word.id, p.kind === 'due'); // 1.0.28 复习来找你: a due review comes to you
       if (!sp) continue;
       const m = this.addMonster(p.word, p.kind, zone, sp.x, sp.y);
       m.node = sp.sc.id;

@@ -192,15 +192,22 @@ export class NodeNav {
       .reduce((a, sc) => a + this.slotsOf(sc), 0);
   }
 
-  /** A free slot in this zone, never in the scene you stand in (so a cleared scene means moving on, as walking did).
-   *  0.6 场景记忆法: a word with a home scene only ever stands there (null when its home is full or is where you are);
-   *  words without one (reviews from other zones, 残句, rare monsters) take any free scene of the zone. */
-  spot(zone: ZoneId, extra = false, wordId?: string): { x: number; y: number; sc: SceneDef } | null {
+  /** A free slot in this zone. 1.0.28 (Lucas 2026-12-03): the scene you stand in refills too, so a cleared scene no
+   *  longer means walking to the next one and back.
+   *  0.6 场景记忆法: a word with a home scene only ever stands there (null when its home is full);
+   *  words without one (reviews from other zones, 残句, rare monsters) take any free scene of the zone.
+   *  `nearYou` (复习来找你, 1.0.28): a due review leaves its home and comes to where you stand, else next door. */
+  spot(zone: ZoneId, extra = false, wordId?: string, nearYou = false): { x: number; y: number; sc: SceneDef } | null {
     const home = wordId ? HOME[wordId] : undefined;
     const homeHere = home && home.region === this.w.map.region && home.zone === zone;
+    const inZone = (sc: SceneDef | undefined): sc is SceneDef => !!sc && sc.zone === zone && sc.region === this.w.map.region && this.revealed(sc) && (sc.type === 'field' || sc.type === 'hidden');
+    if (nearYou) {
+      const near = [this.here, ...neighbours(this.here.id).map((id) => SCENE_BY_ID[id])].filter(inZone);
+      for (const sc of near) if (this.slotsOf(sc) + (extra ? 1 : 0) - this.monstersIn(sc).length > 0) return this.freeSpotIn(sc);
+    }
     const cands = homeHere
-      ? [home].filter((sc) => this.revealed(sc) && sc !== this.here)
-      : scenesOf(this.w.map.region).filter((sc) => sc.zone === zone && this.revealed(sc) && sc !== this.here);
+      ? [home].filter((sc) => this.revealed(sc))
+      : scenesOf(this.w.map.region).filter((sc) => sc.zone === zone && this.revealed(sc));
     let best: SceneDef | null = null;
     let room = 0;
     for (const sc of cands) {
@@ -208,10 +215,14 @@ export class NodeNav {
       if (free > room || (free === room && free > 0 && Math.random() < 0.5)) (best = sc), (room = free);
     }
     if (!best || room <= 0) return null;
-    const used = new Set(this.monstersIn(best).map((m) => `${m.x},${m.y}`));
-    const a = anchorPx(best);
-    for (const [dx, dy] of OFFSETS) if (!used.has(`${a.x + dx},${a.y + dy}`)) return { x: a.x + dx, y: a.y + dy, sc: best };
-    return { x: a.x, y: a.y - 18, sc: best };
+    return this.freeSpotIn(best);
+  }
+
+  private freeSpotIn(sc: SceneDef): { x: number; y: number; sc: SceneDef } {
+    const used = new Set(this.monstersIn(sc).map((m) => `${m.x},${m.y}`));
+    const a = anchorPx(sc);
+    for (const [dx, dy] of OFFSETS) if (!used.has(`${a.x + dx},${a.y + dy}`)) return { x: a.x + dx, y: a.y + dy, sc };
+    return { x: a.x, y: a.y - 18, sc };
   }
 
   /** Hidden scenes are lucky: more 残句 in region 1, more rare monsters in region 2. */
