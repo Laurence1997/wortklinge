@@ -562,7 +562,7 @@ export class WorldScene extends Phaser.Scene {
     if (m.elite) m.label.setShadow(0, 0, '#ff9a3c', 8, true, true);
     if (m.red) (m.label.setColor('#ff4a4a'), m.label.setShadow(0, 0, '#ff1830', 10, true, true), m.marker.setColor('#ff4a4a'));
     if (m.challenge && !m.elite && !m.rare && !m.isEcho) m.marker.setColor('#7fd4ff');
-    // 学习主线 (1.0.29): a small gold ★ on the current task's 必会词 not 达标 yet (gone once written right).
+    // 学习主线 (1.0.31): a small gold ★ on the current task's 必会词 not 达标 yet (gone once written right).
     if (!m.phrase && starWords(s).has(m.word.id)) {
       const had = m.marker.text;
       m.marker.setText(had ? `★ ${had}` : '★');

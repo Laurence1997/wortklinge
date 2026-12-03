@@ -1,12 +1,25 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
 // `npm run build` → normal multi-file build for GitHub Pages (relative paths).
 // `npm run build:single` → one self-contained HTML file for quick sharing.
+// 新版本自动刷新 (1.0.30): dist/version.json carries src/version.ts's version; open pages poll it to find a release.
+function versionJson(): Plugin {
+  return {
+    name: 'wk-version-json',
+    generateBundle() {
+      const m = /VERSION\s*=\s*'([^']+)'/.exec(readFileSync(resolve(__dirname, 'src/version.ts'), 'utf8'));
+      if (!m) throw new Error('src/version.ts: no VERSION');
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ v: m[1] }) });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: mode === 'single' ? [viteSingleFile()] : [],
+  plugins: mode === 'single' ? [viteSingleFile()] : [versionJson()],
   build: {
     outDir: mode === 'single' ? 'dist-single' : 'dist',
     chunkSizeWarningLimit: 2000,

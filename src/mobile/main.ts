@@ -20,6 +20,8 @@ import { clear, h, umlautButtons } from '../ui/dom';
 import { fullForm, WORD_BY_ID, zhWithPos } from '../data/words';
 import { dictationCounts, DRILL, exampleOf, gradeDictation, gradeVowels, pickDrill, pickPreview, vowelMask } from '../core/wordDrill';
 import { speechAvailable } from '../game/audio';
+import { VERSION } from '../version';
+import { watchVersion } from '../net/updateCheck';
 
 const app = document.getElementById('m-app')!;
 const rng = Math.random;
@@ -212,6 +214,7 @@ function header(): HTMLElement {
 }
 
 function home(note = ''): void {
+  atHome = true;
   if (!s) return;
   const due = contextDueWords(s).filter((id) => WORD_BY_ID[id]).length;
   const placed = Object.values(s.words).filter(isPlaced).length;
@@ -278,6 +281,7 @@ function pickCompose(st: GameState, ids: string[]): Set<string> {
 
 function startRound(): void {
   if (!s) return;
+  atHome = false;
   const run = startCamp(s, rng);
   if (!run) return home();
   next({ ids: run.ids, at: 0, right: 0, wrong: 0, compose: pickCompose(s, run.ids), retry: [], rt: 0 });
@@ -456,6 +460,7 @@ interface Drill {
 
 function startDrill(mode: Drill['mode']): void {
   if (!s) return;
+  atHome = false;
   const ids = mode === 'preview' ? pickPreview(s) : pickDrill(s, rng);
   if (!ids.length) return home(mode === 'preview' ? '现在这一区没有还没见过的新词可以预习了。去电脑上往下一区走，或者先刷学过的词。' : '还没有学过的词可以刷。先在电脑上打几只怪。');
   const order2 = [...ids];
@@ -589,6 +594,11 @@ function drillSummary(d: Drill): void {
 }
 
 // ---- boot -------------------------------------------------------------------------------------------------------
+/** 新版本自动刷新 (1.0.30): on the home screen (or the login / loading screen), never in a round. Answers are kept
+ *  one by one in the queue, so only the round in progress would be lost. */
+let atHome = true;
+watchVersion({ current: VERSION, when: '回到首页时', safe: () => atHome, save: () => flushQueue() });
+
 async function boot(): Promise<void> {
   app.textContent = '正在连接…';
   await initCloud();

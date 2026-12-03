@@ -21,7 +21,8 @@ import { claimTab, hasStoredLogin, setTakeoverFlush } from './net/tabLock';
 import { loadPassages } from './data/passages';
 import { loadArticlesB1, loadArticlesB2, loadArticlesC1 } from './data/articlesB2';
 
-const VERSION = '1.0.29';
+import { VERSION } from './version';
+import { watchVersion } from './net/updateCheck';
 setReportVersion(VERSION);
 // 审查 B3: the dev menu (+1 级 …) only on localhost or a dev build, never on the live site.
 const dev = new URLSearchParams(location.search).has('dev') && (import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(location.hostname));
@@ -74,10 +75,31 @@ function watchPhone(ctrl: Controller) {
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void check());
 }
 
+/** 新版本自动刷新 (1.0.30): reload into a new release between fights; on the title / login screen any time. */
+function watchUpdates() {
+  const wk = () => (window as unknown as { wk?: Controller }).wk;
+  watchVersion({
+    current: VERSION,
+    when: '打完这场战斗后',
+    safe: () => {
+      const c = wk();
+      if (!c) return true; // title or login screen: nothing to lose (typing is checked separately)
+      return !c.uiBlocking() && !c.gramRun;
+    },
+    save: async () => {
+      const c = wk();
+      if (!c) return;
+      c.persist();
+      if (cloud.session) await push(c.state);
+    },
+  });
+}
+
 async function start() {
   // 一个浏览器只开一个标签页: older tabs save once more and stop before this one reads the save. A page that will only
   // show the login box does not claim (审核 1.0.9 M3); with a stored login the claim runs while the cloud connects.
   const claimed = hasStoredLogin() ? claimTab() : null;
+  if (!dev) watchUpdates();
   await initCloud();
   // Login required: without a (cached) session the title screen only offers the login box.
   if (!cloud.session || mustChangePassword() || needsNickname()) return loginOnly();
