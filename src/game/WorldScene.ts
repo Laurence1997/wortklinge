@@ -1,3 +1,4 @@
+import { starWords } from '../core/mainline';
 import { neighbours, SCENES, scenesOf } from '../data/world';
 import { accentOf, applyTheme } from '../ui/theme';
 import { setMusicMood } from './audio';
@@ -561,6 +562,12 @@ export class WorldScene extends Phaser.Scene {
     if (m.elite) m.label.setShadow(0, 0, '#ff9a3c', 8, true, true);
     if (m.red) (m.label.setColor('#ff4a4a'), m.label.setShadow(0, 0, '#ff1830', 10, true, true), m.marker.setColor('#ff4a4a'));
     if (m.challenge && !m.elite && !m.rare && !m.isEcho) m.marker.setColor('#7fd4ff');
+    // 学习主线 (1.0.31): a small gold ★ on the current task's 必会词 not 达标 yet (gone once written right).
+    if (!m.phrase && starWords(s).has(m.word.id)) {
+      const had = m.marker.text;
+      m.marker.setText(had ? `★ ${had}` : '★');
+      if (!had) m.marker.setColor('#ffcf4a');
+    }
     // 美术小修 A (2026-11-26): on bright maps light plates and markers get a dark edge so they read on grass and sand.
     if (this.bright) {
       m.label.setStroke('#2d2118', 2);

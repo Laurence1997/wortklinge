@@ -604,6 +604,19 @@ body.bright .hud-stats > div { background: rgba(120, 80, 30, .07); }
 .hud-stats b { font: 700 15px/1.2 var(--mono); color: var(--ink); }
 .hud-stats span { font-size: 12px; color: var(--muted); }
 .hud-zone { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
+.hud-main { margin-top: 6px; padding: 4px 6px; border-radius: 4px; background: rgba(255, 207, 74, 0.10); font-size: 12px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-main:hover { background: rgba(255, 207, 74, 0.22); }
+.hud-main.done { cursor: default; }
+.ml-task { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 4px; }
+.ml-task.cur { background: rgba(255, 207, 74, 0.12); outline: 1px solid rgba(255, 207, 74, 0.5); }
+.ml-task.done { opacity: 0.55; }
+.ml-task .ml-mark { width: 1.4em; flex: none; text-align: center; }
+.ml-task .ml-body { flex: 1; min-width: 0; }
+.ml-task .ml-chunk { font-family: var(--mono); font-size: 12px; opacity: 0.85; }
+.ml-bar { height: 6px; border-radius: 3px; background: rgba(127, 127, 127, 0.25); overflow: hidden; margin: 4px 0 8px; }
+.ml-bar > i { display: block; height: 100%; background: var(--gold, #ffcf4a); }
+.ml-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.ml-talk-npc { font-size: 18px; margin: 4px 0; }
 /* 标题页明亮版 (Lucas 2026-11-26: 登录界面也换风格). Same cream panels and ember accent as the camp; the title keeps a
    faint red offset as the only trace of the horror. */
 body.bright #title { background: radial-gradient(ellipse at 50% 38%, #fffaf0 0%, #f6ead2 55%, #e4cfa8 100%); }
@@ -851,3 +864,6 @@ svg.gm-path { display: block; width: 100%; height: auto; max-height: 420px; }
 .rules-board .rb-cell:hover { color: var(--red); }
 .rules-board .rb-mean { margin-top: 4px; line-height: 1.6; }
 .rules-board .rb-mean-tag { display: inline-block; font-size: 12px; color: var(--good); border: 1px solid currentColor; border-radius: 3px; padding: 0 5px; margin-right: 6px; }
+/* 新版本自动刷新 (1.0.30) */
+.update-banner { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 9000; max-width: calc(100vw - 32px); display: flex; gap: 10px; align-items: center; padding: 6px 12px; font-size: 13px; background: #1d1015; color: #eadfd2; border: 1px solid var(--gold); border-radius: 3px; box-shadow: 0 2px 10px rgba(0,0,0,.4); }
+.update-banner .btn { padding: 2px 10px; white-space: nowrap; }

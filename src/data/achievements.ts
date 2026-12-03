@@ -13,6 +13,10 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'diary2', zh: '集市日记', title: '「集市的证人」', how: '复原第 2 区全部日记残页' },
   { id: 'diary3', zh: '铁轨日记', title: '「末班车乘客」', how: '复原第 3 区全部日记残页' },
   { id: 'order10', zh: '秩序会登记', title: '「守规矩的人」', how: '为秩序会填完 10 份登记表' },
+  { id: 'ml1', zh: '主线 · 第 1 区', title: '「新邻居」', how: '做完学习主线第 1 区的 5 章' },
+  { id: 'ml2', zh: '主线 · 第 2 区', title: '「集市常客」', how: '做完学习主线第 2 区的 5 章' },
+  { id: 'ml3', zh: '主线 · 第 3 区', title: '「会坐车的人」', how: '做完学习主线第 3 区的 5 章' },
+  { id: 'mlA1', zh: 'A1 结业', title: '「A1 结业」', how: '学习主线 A1 全部完成（含突破试炼）' },
   { id: 'card1', zh: '第一张短句卡', title: '「拾句人」', how: '打散一只接句怪或残句，收下第一张短句卡' },
 ];
 

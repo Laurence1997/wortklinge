@@ -32,6 +32,10 @@ import { bandRange, levelFor, PLACE, PLACE_CAP, regionFor, topPassed, type PickB
 import { CHEST_ZH, type ChestKind } from '../core/chest';
 import { playChest } from './chestFx';
 import { favour, FAVOUR, QUESTS, type QuestId } from '../core/quests';
+import { canCheck, chapterOf, chapterTasks, currentItem, currentTask, isDone, isMust, MAIN, MAIN_TASKS, mainTaskOfScene, taskMinutes, taskProgress, upcoming, type MainRun } from '../core/mainline';
+import { MAIN_CHAPTERS, type MainTask } from '../data/mainline';
+import { gramPageFor } from './rulesGrammar';
+import type { GramSys } from '../core/gram/task';
 import { gradeTyped } from '../core/grading';
 import { DEF_LANG_ZH, defDe, defHintLine, defLangOf, defTier, hidesZh, letterHint, meaningLine, meaningShort, SYN_NOTE, synonymHit, type DefLang } from '../core/dedef';
 import { recordAnswer, reviewedByWriting } from '../core/srs';
@@ -54,12 +58,14 @@ import { checkJournal, type JournalHint } from '../core/journal';
 import { ensureShop, price, refreshCost, sellPrice, SLOT_NOUN } from '../core/shop';
 import { buyPattern, saidPrice, saidSellPrice, SELL_PATTERN } from '../core/shopTalk';
 
-export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp' | 'rest';
+export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp' | 'rest' | 'mainrun';
 
 export class Panels {
   open: PanelName | null = null;
   private lastRendered: PanelName | null = null;
   private codexFilter: string = 'all';
+  /** 单词本 ★: only the 学习主线 必会词 (游戏设计 学习主线). */
+  private wbMust = false;
 
   constructor(private ctrl: Controller) {
     cloud.onChange = () => {
@@ -67,6 +73,7 @@ export class Panels {
     };
     // 日记残页: hold S to read the current line (release ends it; battle.ts stops the hold on keyup).
     window.addEventListener('keydown', (e) => this.examKey(e));
+    window.addEventListener('keydown', (e) => this.mainKey(e));
     window.addEventListener('keydown', (e) => {
       if (this.open !== 'diary' || e.repeat || e.key.toLowerCase() !== 's' || document.activeElement?.tagName === 'INPUT') return;
       e.preventDefault();
@@ -166,6 +173,15 @@ export class Panels {
       clear(el).append(panel);
       el.onclick = null;
       window.setTimeout(() => (el.querySelector('input.lock') as HTMLInputElement | null)?.focus(), 0);
+      return;
+    }
+    if (this.open === 'mainrun' && this.mainRun) {
+      const run = this.mainRun;
+      const tk = MAIN_TASKS.find((x) => x.id === run.task)!;
+      panel.append(h('h2', h('span', `${run.mode === 'check' ? '直接验收' : run.mode === 'talk' ? '章末对话' : '收尾'} · ${tk.zh.split('：')[0]}`), h('button.btn.ghost', { onclick: () => this.close() }, '先不做 Esc')), this.mainRunBody());
+      clear(el).append(panel);
+      el.onclick = null;
+      window.setTimeout(() => (el.querySelector('textarea.duel, button.duel-next, button.ml-opt') as HTMLElement | null)?.focus(), 0);
       return;
     }
     if (this.open === 'camp' && this.camp) {
@@ -332,13 +348,13 @@ export class Panels {
       if (this.saying !== null) window.setTimeout(() => (el.querySelector('input.buy-line') as HTMLInputElement | null)?.focus(), 0);
       return;
     }
-    const titles: Record<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest'>, string> = { hero: '角色与装备', talents: '技能与天赋', quests: '任务', codex: '图鉴', words: '单词本', rules: '规律', data: '数据与存档', account: '账号与排行', settings: '设置', help: '怎么玩' };
+    const titles: Record<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun'>, string> = { hero: '角色与装备', talents: '技能与天赋', quests: '任务', codex: '图鉴', words: '单词本', rules: '规律', data: '数据与存档', account: '账号与排行', settings: '设置', help: '怎么玩' };
     const tabs = h('div.tabs');
-    (Object.keys(titles) as Array<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest'>>).forEach((k) =>
+    (Object.keys(titles) as Array<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun'>>).forEach((k) =>
       tabs.append(h(`button.btn${this.open === k ? '.on' : ''}`, { onclick: () => this.show(k) }, titles[k])),
     );
-    panel.append(h('h2', h('span', titles[this.open as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
-    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.codex(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, this.ctrl.state.gram?.boards ?? []), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
+    panel.append(h('h2', h('span', titles[this.open as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
+    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.codex(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, this.ctrl.state.gram?.boards ?? []), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
     panel.append(body);
     clear(el).append(panel);
     if (keepTop) panel.scrollTop = keepTop;
@@ -429,7 +445,198 @@ export class Panels {
 
   // ---- Quests (J) and the small typing quiz (Konrad's lesson) ----------------------------
 
+  // ---- 学习主线 (1.0.31): the J panel's first page; the story quests moved to 「剧情」 ----------------------
+  private questTab: 'main' | 'story' = 'main';
+  private mainAll = false;
+  private mainRun: MainRun | null = null;
+  private mainHold = false;
+
+  showMain(): void {
+    this.questTab = 'main';
+    this.show('quests');
+  }
+
   private questsBody(): HTMLElement {
+    const tab = (k: 'main' | 'story', zh: string) => h(`button.btn${this.questTab === k ? '.primary' : '.ghost'}`, { onclick: () => { this.questTab = k; this.render(); } }, zh);
+    return h('div', h('div.ml-tabs', tab('main', '★ 学习主线'), tab('story', '剧情')), this.questTab === 'main' ? this.mainBody() : this.storyBody());
+  }
+
+  private mainRow(t: MainTask, cur: MainTask | null): HTMLElement {
+    const s = this.ctrl.state;
+    const done = isDone(s, t);
+    const pr = taskProgress(s, t);
+    const mark = done ? '✓' : t === cur ? '★' : t.kind === 'boss' ? '⚔' : t.kind === 'trial' ? '🎓' : t.kind === 'gram' ? '📜' : '·';
+    const btns: Array<HTMLElement | string> = [];
+    if (!done && t.kind === 'scene' && pr.ready) btns.push(h('button.btn.primary.small', { onclick: () => this.ctrl.mainFinale(t.id) }, t.talk ? '章末对话 ▶' : '收尾 ▶'));
+    if (!done && canCheck(t) && !(t.kind === 'scene' && pr.ready)) btns.push(h('button.btn.ghost.small', { onclick: () => this.ctrl.mainCheck(t.id), title: `会了就直接考：${MAIN.checkN} 题对 ${MAIN.checkNeed} 题算完成，不挨打，没过不罚` }, '直接验收'));
+    const page = t.kind === 'gram' ? gramPageFor((t.gram ?? []).find((k) => !k.includes(':')) as GramSys | undefined) : null;
+    if (page) btns.push(h('button.btn.ghost.small', { onclick: () => this.showRules('grammar', page) }, '📜 看规律'));
+    if (!done && t.kind === 'scene' && t === cur) btns.push(h('button.btn.ghost.small', { onclick: () => this.ctrl.mainGo() }, '去那里'));
+    const min = done ? taskMinutes(s, t) : null;
+    const what = t.kind === 'scene' ? (t.scenes ?? []).map((id) => SCENE_BY_ID[id]?.zh.split(' · ').pop()).join('、') : '';
+    return h(
+      `div.ml-task${done ? '.done' : t === cur ? '.cur' : ''}`,
+      h('span.ml-mark', mark),
+      h(
+        'div.ml-body',
+        h('div', h('b', t.zh)),
+        t.chunk ? h('div.ml-chunk', t.chunk) : '',
+        h('div.small.muted', done ? `完成${min !== null ? ` · 用时约 ${min} 分钟` : ''}` : `${pr.text}${t.kind === 'scene' && pr.ready ? ' · 可以收尾' : ''}${what ? ` · 场景：${what}` : ''}`),
+        btns.length ? h('div.row', { style: 'gap:6px;margin-top:4px;flex-wrap:wrap' }, ...btns) : '',
+      ),
+    );
+  }
+
+  private mainBody(): HTMLElement {
+    const s = this.ctrl.state;
+    const wrap = h('div');
+    const cur = currentTask(s);
+    const n = MAIN_TASKS.filter((t) => isDone(s, t)).length;
+    wrap.append(
+      h('p.small.muted', '每个任务是一件用德语能做的事，大约 30 分钟。必会词（歌德 A1 词表）都写对过一次，就可以「收尾」：听一句、填一个语块、说一整句。不锁任何内容，可以跳着打；会了就点「直接验收」。名牌上的 ★ 是当前任务还没写对的必会词。'),
+      h('div', h('b', `A1 主线：${n} / ${MAIN_TASKS.length}`)),
+      h('div.ml-bar', h('i', { style: `width:${Math.round((100 * n) / MAIN_TASKS.length)}%` })),
+    );
+    const sideOf = (ch: number) => {
+      const scenes = chapterTasks(ch).flatMap((t) => t.scenes ?? []);
+      return `本章支线（场景的词都见过）${scenes.filter((id) => s.main?.side?.[id]).length} / ${scenes.length}`;
+    };
+    if (!this.mainAll) {
+      if (cur) {
+        const c = chapterOf(cur);
+        const ts = chapterTasks(c.ch);
+        wrap.append(
+          h('h3', `第 ${c.ch} 章 · ${c.zh}`),
+          h('div.small.muted', `本章 ${ts.filter((t) => isDone(s, t)).length} / ${ts.length} · ${sideOf(c.ch)} · 做完一章得一个铁箱`),
+          ...upcoming(s, 2).map((t) => this.mainRow(t, cur)),
+        );
+        const waitingGram = MAIN_TASKS.filter((t) => t.kind === 'gram' && !isDone(s, t) && (t.lv ?? 0) > s.level && MAIN_TASKS.indexOf(t) < MAIN_TASKS.indexOf(cur));
+        if (waitingGram.length) wrap.append(h('p.small.muted', `前面还有 ${waitingGram.length} 个语法任务要到更高等级才出题：${waitingGram.map((t) => `${t.zh.split('：')[0]}（${t.lv} 级）`).join('、')}`));
+      } else wrap.append(h('h3', MAIN_TASKS.every((t) => isDone(s, t)) ? 'A1 主线全部完成！' : '剩下的任务要到更高等级才开'));
+    } else {
+      for (const c of MAIN_CHAPTERS) {
+        const ts = chapterTasks(c.ch);
+        wrap.append(h('h3', `第 ${c.ch} 章 · ${c.zh}（${ts.filter((t) => isDone(s, t)).length} / ${ts.length}）`), h('div.small.muted', sideOf(c.ch)), ...ts.map((t) => this.mainRow(t, cur)));
+      }
+    }
+    wrap.append(h('div.row', { style: 'margin-top:8px' }, h('button.btn.ghost', { onclick: () => { this.mainAll = !this.mainAll; this.render(); } }, this.mainAll ? '只看当前任务' : '展开整条主线')));
+    const here = this.ctrl.scene?.nodes?.here;
+    const ht = here ? mainTaskOfScene(here.id) : null;
+    if (ht && ht !== cur && !isDone(s, ht)) wrap.append(h('p.small.muted', `你现在站的格子属于主线「${ht.zh.split('：')[0]}」，在这儿打也算它的进度。`));
+    return wrap;
+  }
+
+  /** Start a 收尾 / 直接验收 run (the controller built it). */
+  showMainRun(run: MainRun): void {
+    this.mainRun = run;
+    this.mainHold = false;
+    this.show('mainrun');
+  }
+
+  private mainRunBody(): HTMLElement {
+    const run = this.mainRun!;
+    const s = this.ctrl.state;
+    const t = MAIN_TASKS.find((x) => x.id === run.task)!;
+    const wrap = h('div');
+    const rule = run.mode === 'check' ? `${run.max} 题对 ${run.need} 题算完成` : `对 ${run.need} 题就完成，答错会换一题再来`;
+    wrap.append(h('p.small.muted', `${t.zh} · ${rule} · 对 ${run.right} · 错 ${run.wrong}。不扣血、不限时。`));
+    const l = run.last;
+    if (l && (this.mainHold || run.over)) {
+      const fb = h(`div.feedback.${l.ok ? 'ok' : 'no'}`);
+      if (l.ok) fb.append(h('b', '✓ 对了'));
+      else fb.append(h('b', '没答上'), h('span.note', `你写的：${l.input || '（空）'}`), h('span.note', h('b', `参考答案：${l.answer}`)));
+      for (const nn of l.notes.slice(0, 3)) fb.append(h('span.note', nn));
+      wrap.append(fb);
+    }
+    if (run.over) {
+      const pass = run.over === 'pass';
+      wrap.append(
+        h('h3', pass ? `完成：${t.zh}` : run.mode === 'check' ? '这次没过验收，没关系：在野外照常打，进度一样算。' : '先到这儿，下次再来收尾。'),
+        h('div.row', h('button.btn.primary.duel-next', { onclick: () => { this.close(); if (pass) this.showMain(); } }, pass ? '看下一个任务 ↵' : '好 ↵')),
+      );
+      return wrap;
+    }
+    if (this.mainHold) {
+      const next = h('button.btn.primary.duel-next', { onclick: () => { this.mainHold = false; this.render(); } }, '下一题 ↵') as HTMLButtonElement;
+      next.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          next.click();
+        }
+      });
+      wrap.append(h('div.row', next));
+      return wrap;
+    }
+    const it = currentItem(run)!;
+    const answer = (v: string) => {
+      this.ctrl.mainAnswer(run, v);
+      this.mainHold = !run.last?.ok && !run.over;
+      this.render();
+    };
+    if (it.talk) {
+      const lt = it.talk;
+      const say = t.talk!.who;
+      window.setTimeout(() => this.ctrl.speak(lt.de), 50);
+      wrap.append(
+        h('div.prompt', h('span', `${say}：`)),
+        h('div.ml-talk-npc', lt.de, ' ', h('button.btn.ghost.tiny', { onclick: () => this.ctrl.speak(lt.de) }, '🔊')),
+        h('div.small.muted', lt.zh),
+        h('div.prompt', h('span', lt.ask)),
+      );
+    } else {
+      const q = it.q!;
+      if (q.listen) window.setTimeout(() => this.ctrl.speak(q.listen!), 50);
+      wrap.append(
+        h('div.prompt', h('span', `${it.back ? '回顾前面学过的 · ' : ''}${q.prompt}`)),
+        q.listen ? h('div.row', h('button.btn', { onclick: () => this.ctrl.speak(q.listen!) }, '🔊 再听一遍')) : h('div.focus', { style: q.type === 'cloze' ? 'font-size:22px;line-height:1.4;' : '' }, q.focus),
+        q.formHint ? h('div.def-hint', { style: 'margin:2px 0 4px' }, `提示：${q.formHint}`) : '',
+      );
+      if (q.options?.length) {
+        wrap.append(h('div.row', { style: 'flex-wrap:wrap;gap:6px' }, ...q.options.map((o, i) => h('button.btn.ml-opt', { onclick: () => answer(o) }, `${i + 1}. ${o}`))));
+        return wrap;
+      }
+    }
+    // Lucas 12-03: a multi-line box like every other reply box (1.0.10): grows with the text, Enter sends, Shift+Enter new line.
+    const input = h('textarea.duel', {
+      rows: 2,
+      autocomplete: 'off',
+      spellcheck: 'false',
+      placeholder: it.talk ? '用德语回答（Enter 交，Shift + Enter 换行）' : '打字作答（Enter 交）',
+      style: 'width:100%;box-sizing:border-box;font-size:18px;line-height:1.5;resize:vertical',
+    }) as HTMLTextAreaElement;
+    autoGrow(input);
+    const go = () => {
+      if (input.value.trim()) answer(input.value.replace(/\s*\n\s*/g, ' '));
+    };
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        e.stopPropagation();
+        go();
+      }
+    });
+    wrap.append(input, h('div.typing', umlautButtons(input), h('button.btn.primary', { onclick: go }, '写 ↵'), h('button.btn', { onclick: () => answer('') }, '不会')));
+    void s;
+    return wrap;
+  }
+
+  /** 1–3 pick an option in a 收尾 listening / grammar choice. */
+  mainKey(e: KeyboardEvent): boolean {
+    if (this.open !== 'mainrun' || !this.mainRun || this.mainHold || this.mainRun.over || e.repeat) return false;
+    const it = currentItem(this.mainRun);
+    const opts = it?.q?.options;
+    if (!opts?.length) return false;
+    const n = Number(e.key);
+    if (!Number.isInteger(n) || n < 1 || n > opts.length) return false;
+    e.preventDefault();
+    this.ctrl.mainAnswer(this.mainRun, opts[n - 1]);
+    this.mainHold = !this.mainRun.last?.ok && !this.mainRun.over;
+    this.render();
+    return true;
+  }
+
+  private storyBody(): HTMLElement {
     const s = this.ctrl.state;
     const wrap = h('div');
     const ids = Object.keys(s.quests ?? {}) as QuestId[];
@@ -661,6 +868,15 @@ export class Panels {
         det.append(h('summary', `${fullForm(w)}${hidesZh(w, st) ? '' : ` · ${w.zh}`}`), ...(ex ? [h('p.small', `${ex.before}${ex.blank}${ex.after}`.replace(/\s+/g, ' ').trim()), ...(ex.zh ? [h('p.small.muted', ex.zh)] : [])] : []));
         return det;
       })));
+    }
+    // 学习主线 (1.0.31): what moved on the main line in this stretch, and what the current task still needs.
+    {
+      const s = this.ctrl.state;
+      const fin = MAIN_TASKS.filter((t) => (s.main?.done[t.id] ?? 0) > (r.since ?? Infinity));
+      const cur = currentTask(s);
+      const pr = cur ? taskProgress(s, cur) : null;
+      const curText = cur && pr ? `当前「${cur.zh.split('：')[0]}」${cur.kind === 'scene' && pr.ready ? '可以收尾了（按 J）' : pr.text}` : '';
+      if (fin.length || cur) wrap.append(row('主线', [fin.length ? `这段完成 ${fin.length} 个任务（${fin.map((t) => t.zh.split('：')[0]).join('、')}）` : '', curText].filter(Boolean).join(' · ')));
     }
     wrap.append(h('p.small.muted', `今天累计：新见 ${r.today.newWords} 个词 · 归名 ${r.today.guiming} 个 · ${r.today.minutes} 分钟`));
     wrap.append(h('div.row', h('button.btn.primary', { onclick: () => this.close() }, '继续')));
@@ -1689,6 +1905,7 @@ export class Panels {
     for (const w of WORDS) {
       const p = s.words[w.id];
       if (!p) continue;
+      if (this.wbMust && !isMust(w.id)) continue;
       if (p.retired) {
         cut.push({ w, p });
         continue;
@@ -1707,6 +1924,13 @@ export class Panels {
     const learningN = wrote.length + readOnly.length + notYet.length;
     const pendN = Object.values(s.words).filter((p) => p.pend).length;
     const claims = pendingScenes(s);
+    wrap.append(
+      h(
+        'div.tabs',
+        h(`button.btn${this.wbMust ? '' : '.on'}`, { onclick: () => { this.wbMust = false; this.render(); } }, '全部'),
+        h(`button.btn${this.wbMust ? '.on' : ''}`, { onclick: () => { this.wbMust = true; this.render(); } }, '★ 只看 A1 主线必会词'),
+      ),
+    );
     wrap.append(h('p', `已斩杀 ${cut.length} · 待验证 ${pendN}${claims.length ? ` · 待领经验：${claims.map((x) => x.zh).join('、')}` : ''}`));
     wrap.append(h('p.small.muted', `见过 ${shaky.length + learningN + known.length + cut.length} 个词：熟练 ${known.length} · 学习中 ${learningN} · 常错 ${shaky.length}。「认得」是选择题答对过，「会写」是默写、变位或整句写对过。存档同步到云端，换电脑也在。`));
     const table = (title: string, note: string, rows: Row[]) => {
@@ -1995,12 +2219,13 @@ export class Panels {
   private settings(): HTMLElement {
     const s = this.ctrl.state;
     const wrap = h('div');
-    const toggle = (label: string, key: 'tts' | 'autoZh' | 'chestAnim' | 'realtime' | 'realtimeSlow' | 'quiet', note: string) => {
+    const toggle = (label: string, key: 'tts' | 'autoZh' | 'chestAnim' | 'realtime' | 'realtimeSlow' | 'quiet' | 'mainStar', note: string) => {
       const cb = h('input', { type: 'checkbox' }) as HTMLInputElement;
       cb.checked = key === 'realtimeSlow' || key === 'quiet' ? !!s.settings[key] : s.settings[key] !== false;
       cb.onchange = () => {
         s.settings[key] = cb.checked;
         this.ctrl.persist();
+        if (key === 'mainStar') this.ctrl.restyleMonsters();
       };
       return h('label.toggle', cb, h('span', label), h('span.small.muted', note));
     };
@@ -2017,6 +2242,7 @@ export class Panels {
       toggle('朗读怪物的台词', 'tts', this.ctrl.voiceNote()),
       toggle('自动显示台词的中文', 'autoZh', '关掉时怪的台词先只显示德语，点一下再看中文，当阅读练习；台词多是这个词的例句，7 级起也决定选相要哪个格（1–3 级总是显示）'),
       toggle('开箱动画', 'chestAnim', '宝箱抖一下再打开，东西一件件飞出来；任意键跳过'),
+      toggle('主线 ★ 标记', 'mainStar', '名牌和路网上用小金色 ★ 标出当前主线任务还没写对的必会词，写对就消失'),
       this.defLangRow(),
       slider('音乐', 'music'),
       slider('音效', 'sfx'),
@@ -2065,7 +2291,8 @@ export class Panels {
     const rows: Array<[string, string]> = [
       ['移动', '点地图上的圆点或右边面板里的出口，一站一站走过去（远处去过的会自动走）；M 打开大地图；P 收起或展开右边的场景面板；数字键 1–9 打这个场景里的第几只怪。地址后加 ?oldmap 可以用回 0.4 的自由走动地图'],
       ['互动', '点地图上的篝火、守火人、路牌、门（旧版自由走动地图按 E）'],
-      ['面板', `C 角色和装备 · B 图鉴 · N 单词本${s.level >= CONFIG.region2Level ? ' · T 天赋' : ''}${s.quests ? ' · J 任务' : ''} · H 这页帮助 · Esc 关闭`],
+      ['学习主线', '屏幕左上角状态框下面那行 ★ 就是当前任务：每个任务是一件用德语能做的事（大约 30 分钟）。必会词（歌德 A1 词表）都写对过一次就能「收尾」：听一句、填语块、说整句；每章最后是一段章末对话。不锁任何内容，会了就点「直接验收」。名牌上的小金色 ★ = 当前任务还没写对的必会词。J 打开。'],
+      ['面板', `C 角色和装备 · B 图鉴 · N 单词本${s.level >= CONFIG.region2Level ? ' · T 天赋' : ''} · J 任务（学习主线） · H 这页帮助 · Esc 关闭`],
       ['词性三相', '名词怪出手前先选相：1 der · 2 die · 3 das（对这只怪一直有效，随时可以点按钮换）。选对：护甲降一档、回 1 点资源、附带元素；6 级起选错：护甲翻倍、破甲清零。复数怪一律 die，自动选好。写对过冠词的词（认过的词）相会自动选好；哪次写错它的性别（das Tisch），就退回自己选'],
       ['战斗', 'A 攻击 · Q 铭刻 · E 齐鸣（只打同相的怪）· F 终结技（言灵满了才出现）· R / G / T / Y 技能（出战栏里的技能，冷却制）· H 吃药片（回血，不占回合）· 群怪时 Tab 换目标 · 每回合直接出攻击题，要用别的招就按它的键换题（打字题先按 Esc，或直接点招式按钮）；答题时 W 低语（用一张纸条给提示，打字时按 ?）；1/2/3 选答案；打字题按 Enter 交卷；结果会自动进下一题（Enter 跳过等待）；Z 看中文；V 再听；S 读出来（5 级起可选：答对后跟着读那句德语，读得像每场多给一次经验，读不好不扣东西；没有麦克风就不显示）'],
       ...(s.level >= 81 ? [['即时战', '81 级起默认开启：怪会读条出招，读条时答对，攻击就落空，蓄力就被打断；答得快还有快答加成。不想赶时间，可以在设置里关掉它回到回合制，或者打开「即时战慢速」让怪的读条时间变成 1.5 倍。这两种都没有快答加成'] as [string, string]] : []),

@@ -11,6 +11,7 @@ import type { ZoneId } from './types';
 import { fullForm, WORD_BY_ID } from '../data/words';
 import { SCENES } from '../data/world';
 import { ZONES } from '../game/map';
+import { currentTask } from './mainline';
 
 export type DailyKind = 'kill' | 'review' | 'half';
 export interface Daily {
@@ -52,7 +53,11 @@ function halfTask(s: GameState, rng: Rng): Daily | null {
     .map((sc) => ({ sc, ws: sc.words!.filter((id) => WORD_BY_ID[id] && WORD_BY_ID[id].lvl <= s.level + 1 && stageOf(s, WORD_BY_ID[id]) < 2) }))
     .filter((x) => x.ws.length >= 3);
   if (!cands.length) return null;
-  const x = cands[Math.floor(rng() * cands.length)];
+  // 学习主线 (1.0.31): the scenes of the current main-line task come first.
+  const mt = currentTask(s);
+  const main = mt?.scenes ? cands.filter((c) => mt.scenes!.includes(c.sc.id)) : [];
+  const pool = main.length ? main : cands;
+  const x = pool[Math.floor(rng() * pool.length)];
   const words = [...x.ws].sort(() => rng() - 0.5).slice(0, 3);
   return { kind: 'half', scene: x.sc.id, words, need: 3, have: 0, done: false };
 }
