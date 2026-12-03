@@ -497,7 +497,7 @@ welcher	1	Welcher Bus fährt zum Bahnhof?	哪路公交去火车站？	自写	哪
 klar	1	Klar, ich helfe dir gern.	当然，我很乐意帮你。	自写	当然	
 klar	2	Jetzt wird mir alles klar.	现在我全明白了。	Tatoeba #9550871 · Yorwba	清楚的；明白的	
 klar	3	Die Antwort ist jetzt ganz klar.	现在答案很清楚。	Luna 写	清楚的；明白的	
-klar	4	Hast du das verstanden? Ist alles klar?	你听懂了吗？都清楚了吗？	Tatoeba #1814682 · Tamy	（与人）合得来；应付得来	mit + Dat. klarkommen
+klar	4	Ich komme mit ihm einfach nicht {klar}.	我就是跟他合不来。	Tatoeba #1814682 · Tamy	（与人）合得来；应付得来	mit + Dat. klarkommen
 versuchen	1	Ich habe versucht, nicht zu weinen.	我努力忍住哭。	Tatoeba #2775649 · Pfirsichbaeumchen	尝试；试着做	versuchen, zu + Infinitiv
 versuchen	2	Ich denke, wir sollten es versuchen.	我觉得我们应该试一试。	Tatoeba #8598931 · Roujin	尝试；试着做	etwas versuchen
 versuchen	3	Ich versuche, heute früher ins Bett zu gehen.	我尽量今天早点上床睡觉。	Luna 写	尝试；试着做	versuchen, zu + Infinitiv
@@ -517,7 +517,7 @@ Grad	3	Im Büro sind es heute fünfundzwanzig Grad.	今天办公室里有二十�
 Grad	4	Zu einem gewissen Grad ist das Gerücht wahr.	在某种程度上，这个传闻是真的。	Tatoeba #604162 · BraveSentry	程度	
 Bank	1	Ich muss noch zur Bank.	我还得去银行。	自写	银行	zur Bank gehen
 Bank	2	Ich muss Geld von der Bank holen.	我得去银行取钱。	Tatoeba #5527148 · dispy	银行	Geld von der Bank holen
-Bank	3	Ich warte vor einer Bank auf dich.	我在一家银行门口等你。	Luna 写	长椅	auf einer Bank sitzen
+Bank	3	Wir sitzen auf {einer Bank} im Park.	我们坐在公园的一张长椅上。	Luna 写	长椅	auf einer Bank sitzen
 dort	1	Siehst du das Café dort?	你看见那边的咖啡馆了吗？	自写	那里	
 dort	2	Ich war noch nie selbst dort.	我自己以前从来没去过那里。	Tatoeba #818313 · Pfirsichbaeumchen	那里	
 dort	3	Wir essen heute dort zu Mittag.	我们今天在那里吃午饭。	Luna 写	那里	
@@ -766,7 +766,7 @@ nah	3	Die Schule liegt näher als der Bahnhof.	学校比火车站近。	Luna 写
 schaffen	1	Ich habe die Prüfung geschafft!	我通过考试了！	自写	做成；完成	etwas schaffen
 schaffen	2	Ich bin nicht sicher, ob ich das schaffe.	我不确定自己能不能做到。	Tatoeba #8689721 · Yorwba	做成；完成	etwas schaffen
 schaffen	3	Ich kann es noch immer schaffen.	我还是能做到的。	Tatoeba #6381841 · Pfirsichbaeumchen	做成；完成	etwas schaffen
-schaffen	4	Wir schaffen das zusammen!	我们一起能搞定！	Luna 写	创造；创作	etwas schaffen
+schaffen	4	Der Künstler {schafft} ein neues Bild.	这位艺术家创作了一幅新画。	Luna 写	创造；创作	etwas schaffen
 schaffen	5	Heute schaffe ich bis sechs und fahre dann nach Hause.	我今天工作到六点，然后回家。	Luna 写	工作	bis zu einer Uhrzeit schaffen
 schreiben	1	Ich schreibe eine E-Mail an meinen Chef.	我在给老板写邮件。	自写	写信；写消息	schreiben an + Akk.
 schreiben	2	Ich habe das selbst geschrieben.	这是我自己写的。	Tatoeba #2657978 · Pfirsichbaeumchen	写	
@@ -899,7 +899,7 @@ Wind	2	Der Wind hat sich gelegt.	风已经停了。	Tatoeba #1196697 · Esperant
 Wind	3	Der Wind weht heute vom Meer.	今天的风从海上吹来。	Luna 写	风	
 lesen	1	Ich lese gern vor dem Schlafen.	我喜欢睡前看书。	自写	读；阅读	
 lesen	2	Mein Vater liest jeden Morgen die Zeitung.	我爸爸每天早上看报纸。	Luna 写	读；阅读	etwas lesen
-lesen	3	Liest du gern Krimis?	你喜欢看侦探小说吗？	Luna 写	朗读；读给……听	jemandem etwas vorlesen
+lesen	3	Liest du gern Krimis?	你喜欢看侦探小说吗？	Luna 写	读；阅读	jemandem etwas vorlesen
 Seite	1	Bitte schlagt das Buch auf Seite zehn auf.	请把书翻到第十页。	自写	页	auf + Dat.
 Seite	2	Wie komme ich auf die andere Seite?	我怎么到对面去？	Tatoeba #10465032 · Yorwba	一边；一侧	auf + Akk.
 Seite	3	Die Sonne scheint auf die Südseite.	阳光照在南侧。	Luna 写	一边；一侧	auf + Akk.
@@ -920,7 +920,7 @@ Wein	3	Zum Abendessen trinken wir ein Glas Wein.	晚饭时我们喝一杯葡萄�
 rein	1	Komm schnell rein, draußen ist es eiskalt und es regnet!	快进来，外面冷得要命，还在下雨！	自写	进来；进去	reinkommen
 rein	2	Lass den Hund nicht rein.	别让狗进来。	Tatoeba #1314748 · al_ex_an_der	进来；进去	reinlassen
 rein	3	Kann ich kurz rein?	我能进来一下吗？	Luna 写	进来；进去	reinkommen
-rein	4	Mach die Tür auf und lass die Katze rein.	把门打开，让猫进来。	Tatoeba #2676995 · Pfirsichbaeumchen	纯的；干净的	
+rein	4	Das Wasser ist klar und {rein}.	水清澈纯净。	Tatoeba #2676995 · Pfirsichbaeumchen	纯的；干净的	
 Glaube	1	Für meine Großmutter ist der Glaube an Gott sehr wichtig.	对我奶奶来说，信仰上帝非常重要。	自写	信仰	Glaube an + Akk.
 Glaube	2	Der Glaube gibt ihr viel Kraft.	信仰给了她很大的力量。	Luna 写	信仰	
 Glaube	3	Sein Glaube hilft ihm im Alltag.	他的信仰在日常生活中给了他帮助。	Luna 写	信仰	
@@ -936,7 +936,7 @@ Wort	5	Kannst du es mit einem Wort sagen?	你能用一个词说出来吗？	Tato
 fast	1	Ich bin fast fertig, gib mir noch fünf Minuten.	我快好了，再给我五分钟。	自写	几乎	
 fast	2	Sie ist fast so groß wie ich.	她几乎和我一样高。	Tatoeba #1284771 · Vortarulo	几乎	fast so ... wie
 fast	3	Wir haben fast eine Stunde gewartet.	我们差不多等了一个小时。	Luna 写	几乎	
-holen	1	Ich hole dich um sechs vom Bahnhof, okay?	我六点去火车站接你，好吗？	自写	接（人）	jemanden vom Bahnhof abholen
+holen	1	Ich hole dich um sechs vom Bahnhof, okay?	我六点去火车站接你，好吗？	自写	接（人）	jemanden vom Bahnhof holen
 holen	2	Soll ich die Polizei holen?	要我去叫警察吗？	Tatoeba #2023363 · Pfirsichbaeumchen	叫来；请来	die Polizei holen
 holen	3	Ich hole noch schnell meine Jacke.	我再去拿一下我的外套。	Luna 写	去拿；取来	
 holen	4	Ich hole noch schnell Milch aus dem Kühlschrank.	我去冰箱里拿点牛奶，很快就回来。	Luna 写	去拿；取来	etwas aus + Dat. holen
@@ -1312,7 +1312,7 @@ schließen	5	Wir schließen den Vertrag nächste Woche.	我们下周签订合同
 verlassen	1	Bitte verlassen Sie das Gebäude, wenn der Alarm klingelt.	警报响时请离开大楼。	自写	离开	
 verlassen	2	Wir verlassen das Haus um acht.	我们八点离开家。	Luna 写	离开	
 verlassen	3	Der Zug verlässt gleich den Bahnhof.	火车马上就要驶离车站。	Luna 写	离开	
-verlassen	4	Nach dem Studium verließ sie ihre Heimatstadt.	大学毕业后她离开了家乡。	Tatoeba #3525895 · Pfirsichbaeumchen	依靠；信赖	sich verlassen auf + Akk.
+verlassen	4	Du kannst dich auf mich {verlassen}.	你可以信赖我。	Tatoeba #3525895 · Pfirsichbaeumchen	依靠；信赖	sich verlassen auf + Akk.
 erwarten	1	Ich erwarte heute ein Paket, kannst du es annehmen?	我今天有个包裹要到，你能帮我收吗？	自写	等待；等着	etwas erwarten + Akk.
 erwarten	2	Dieses Ergebnis habe ich nicht erwartet.	我没料到会是这个结果。	Tatoeba #3066330 · Manfredo	期待；预料	etwas erwarten + Akk.
 erwarten	3	Wir erwarten heute Besuch von Freunden.	我们今天等着朋友来访。	Luna 写	期待；预料	Besuch erwarten + Akk.
@@ -1506,7 +1506,7 @@ verkaufen	2	Ihr neues Buch verkauft sich gut.	她的新书卖得很好。	Tatoeb
 verkaufen	3	Mein Bruder verkauft sonntags frisches Brot.	我弟弟星期天卖新鲜面包。	Luna 写	卖；出售	
 verkaufen	4	Ich habe das für zehn Dollar verkauft.	我把这个卖了十美元。	Tatoeba #2769094 · Pfirsichbaeumchen	卖；出售	etwas für + Akk. verkaufen
 verkaufen	5	Ich kann mich nicht sehr gut verkaufen.	我不太会推销自己。	Tatoeba #6203547 · Pfirsichbaeumchen	推销自己	sich verkaufen
-verkaufen	6	Ich kann dir das nicht verkaufen.	我不能把这个卖给你。	Tatoeba #1973385 · Pfirsichbaeumchen	把某种说法说得让人相信	jemandem etwas verkaufen
+verkaufen	6	Ich kann dir das nicht verkaufen.	这种说法我没法让你信服。	Tatoeba #1973385 · Pfirsichbaeumchen	把某种说法说得让人相信	jemandem etwas verkaufen
 bekannt	1	Die Stadt ist für ihr Bier und ihr Oktoberfest bekannt.	这座城市以啤酒和啤酒节闻名。	自写	知名的	bekannt für + Akk.
 bekannt	2	Ich bin mit ihm bekannt.	我认识他。	Tatoeba #2990152 · Pfirsichbaeumchen	熟悉的	mit + Dat. bekannt sein
 bekannt	3	Das Lied kommt mir bekannt vor.	这首歌我听着耳熟。	Luna 写	熟悉的	jdm. bekannt vorkommen
@@ -1610,7 +1610,7 @@ reichen	3	Das Geld reicht bis Freitag.	这些钱够用到星期五。	Luna 写	�
 danach	1	Zuerst gehen wir essen, danach ins Kino.	我们先去吃饭，然后去看电影。	自写	之后，然后	
 danach	2	Ich weiß nicht, was ich danach mache.	我不知道之后要做什么。	Tatoeba #11394602 · Pfirsichbaeumchen	之后，然后	
 danach	3	Nach dem Kurs trinken wir einen Tee.	下课后我们喝杯茶吧。	Luna 写	之后，然后	
-danach	4	Kurz danach hat es angefangen zu regnen.	不久之后就开始下雨了。	Tatoeba #6643430 · Felixjp	对此，关于这件事	danach fragen
+danach	4	Ich wusste, dass du danach fragen würdest.	我知道你会问这件事。	Tatoeba #6643430 · Felixjp	对此，关于这件事	danach fragen
 Plan	1	Hast du schon einen Plan für das Wochenende?	你周末有什么计划了吗？	自写	计划	Plan für + Akk.
 Plan	2	Das ist {ein sehr guter Plan}.	这是个很好的计划。	Tatoeba #8887138 · wolfgangth	计划	
 Plan	3	Wir haben für morgen einen Plan.	我们已经安排好了明天的计划。	Luna 写	计划	Plan für + Akk.
@@ -1795,7 +1795,7 @@ treten	4	Das Gesetz ist heute in Kraft getreten.	这项法律今天生效了。	
 dran	1	Wer ist jetzt dran? Ich glaube, Sie.	现在轮到谁了？我想是您。	自写	轮到；该……了	dran sein
 dran	2	Beim Spiel bin ich heute als Erste dran.	玩游戏时今天第一个轮到我。	Luna 写	轮到；该……了	dran sein als Erste
 dran	3	Du bist mit dem Abwasch dran.	轮到你洗碗了。	Luna 写	轮到；该……了	mit + Dat. dran sein
-dran	4	Jetzt bist du dran, erzähl deine Geschichte!	现在轮到你了，讲讲你的故事吧！	Tatoeba #739993 · al_ex_an_der	有道理；有根据	an + Dat. ist etwas dran
+dran	4	An deiner Geschichte könnte etwas dran sein.	你的故事可能有点道理。	Tatoeba #739993 · al_ex_an_der	有道理；有根据	an + Dat. ist etwas dran
 Hund	1	Darf man den Hund mit in den Zug nehmen?	可以带狗上火车吗？	自写	狗	
 Hund	2	Der Hund ist mir nach Hause gefolgt.	那只狗跟着我回了家。	Tatoeba #454199 · Pfirsichbaeumchen	狗	
 Hund	3	Ich mag {große Hunde} nicht.	我不喜欢大狗。	Tatoeba #4945098 · brauchinet	狗	
@@ -2189,7 +2189,7 @@ Tat	3	Die gute Tat hat alle gefreut.	这个善举让大家都很高兴。	Luna �
 Gehalt	1	Das Gehalt kommt immer am Ende des Monats.	工资总在月底发。	自写	工资	
 Gehalt	2	Sie ist mit ihrem Gehalt recht zufrieden.	她对自己的工资挺满意。	Tatoeba #8098391 · Yorwba	工资	
 Gehalt	3	Wie hoch ist dein Gehalt?	你的工资有多少？	Luna 写	工资	
-Gehalt	4	Das Gehalt wird jedes Jahr ein bisschen erhöht.	工资每年都会涨一点。	Luna 写	含量；内容	Gehalt an + Dat.
+Gehalt	4	Der Gehalt an Zucker ist ziemlich hoch.	糖的含量相当高。	Luna 写	含量；内容	Gehalt an + Dat.
 Schiff	1	Wir fahren mit dem Schiff über den Bodensee.	我们坐船游博登湖。	自写	船	mit + Dat.
 Schiff	2	Wir sehen uns auf dem Schiff!	我们船上见！	Tatoeba #10409574 · Yorwba	船	auf + Dat.
 Schiff	3	Das Schiff fährt heute nach Kiel.	这艘船今天开往基尔。	Luna 写	船	
@@ -2557,8 +2557,8 @@ aufgeben	2	So leicht gebe ich nicht auf.	我不会这么轻易放弃。	Tatoeba 
 aufgeben	3	Ich gebe den Koffer am Schalter auf.	我在柜台办理行李箱托运。	Luna 写	寄存；托运	etw. am Schalter aufgeben
 Band	1	Am Freitag spielt eine tolle Band im Park.	周五有个很棒的乐队在公园演出。	自写	乐队	in einer Band spielen
 Band	2	Bist du in einer Band?	你在一个乐队里吗？	Tatoeba #2990503 · pne	乐队	in einer Band sein
-Band	3	Ich höre gerade eine neue Band.	我最近在听一个新乐队。	Luna 写	（书的）卷	der zweite Band
-Band	4	Er spielt Gitarre in einer Band.	他在一个乐队里弹吉他。	Tatoeba #3701545 · Esperantostern	带子；发带	ein Band um den Kopf tragen
+Band	3	Ich lese gerade {den zweiten Band}.	我正在读第二卷。	Luna 写	（书的）卷	der zweite Band
+Band	4	Sie trug {ein Band} um den Kopf.	她头上戴着一条发带。	Tatoeba #3701545 · Esperantostern	带子；发带	ein Band um den Kopf tragen
 gefährlich	1	Es ist gefährlich, bei Rot über die Straße zu gehen.	闯红灯过马路很危险。	自写	危险的	bei Rot über die Straße gehen
 gefährlich	2	Das sieht sehr gefährlich aus.	那看起来很危险。	Tatoeba #10321017 · Pfirsichbaeumchen	危险的	gefährlich aussehen
 gefährlich	3	Ohne Helm ist Radfahren gefährlich.	不戴头盔骑车很危险。	Luna 写	危险的	ohne Helm
@@ -2854,7 +2854,7 @@ treiben	4	Was treibst du hier?	你在这儿干什么？	Tatoeba #1823156 · Pfir
 treiben	5	Sie sollten es nicht zu weit treiben.	你们不应该做得太过分。	Tatoeba #9385822 · brauchinet	过分；做得太过	es zu weit treiben
 schlagen	1	Man darf Kinder niemals schlagen, das ist in Deutschland verboten.	绝不能打孩子，这在德国是违法的。	自写	打；击	jemanden schlagen
 schlagen	2	Er hat sich besser geschlagen als sie.	他的表现比她好。	Tatoeba #12709972 · Waldelfe	表现；应付	sich schlagen
-schlagen	3	Er schlägt wütend mit der Faust auf den Tisch.	他生气地用拳头砸桌子。	Tatoeba #4890153 · Pfirsichbaeumchen	提议	vorschlagen, dass ...
+schlagen	3	Was schlägst du vor, dass wir tun?	你建议我们做什么？	Tatoeba #4890153 · Pfirsichbaeumchen	提议	vorschlagen, dass ...
 Gebäude	1	Das Bürgeramt ist in dem grauen Gebäude neben der Post.	市民服务中心在邮局旁边那栋灰色楼里。	自写	建筑物	in einem Gebäude
 Gebäude	2	Dieses Gebäude war früher mal ein Krankenhaus.	这栋建筑以前是家医院。	Tatoeba #2208100 · Vortarulo	建筑物	
 Gebäude	3	Was ist das für ein großes Gebäude vor uns?	我们前面那栋大楼是什么样的建筑？	Tatoeba #472057 · Espi	建筑物	
@@ -3125,7 +3125,7 @@ Position	3	Er hat eine wichtige Position innerhalb des Betriebs.	他在公司里
 fort	1	Als ich nach Hause kam, war mein Fahrrad fort.	我回到家时，自行车不见了。	自写	离开；不在	
 fort	2	Der Zug ist schon fort.	火车已经开走了。	Luna 写	离开；不在	
 fort	3	Meine Schwester ist für zwei Tage fort.	我姐姐要离开两天。	Luna 写	离开；不在	
-fort	4	Er ist schon seit einer Stunde fort.	他已经走了一个小时了。	Tatoeba #3604346 · Zaghawa	继续	fortfahren zu + Inf.
+fort	4	Ich fuhr fort, das Buch zu lesen.	我继续读那本书。	Tatoeba #3604346 · Zaghawa	继续	fortfahren zu + Inf.
 Gold	1	Der Ring ist aus echtem Gold.	这枚戒指是真金的。	自写	金子	aus + Dat.
 Gold	2	Mit Gold kann man nicht alles kaufen.	有了金子也不是所有东西都买得到。	Tatoeba #2467498 · Zaghawa	金子	mit + Dat.
 Gold	3	Gold ist heute sehr teuer.	如今黄金很贵。	Luna 写	金子	
@@ -3237,7 +3237,7 @@ Professor	1	Ich muss den Professor fragen, ob ich die Prüfung verschieben kann.
 Professor	2	Mein Traum ist es, Professor zu werden.	我的梦想是成为一名教授。	Tatoeba #2717608 · Zaghawa	教授	
 fordern	1	Die Mitarbeiter fordern mehr Lohn, weil alles teurer geworden ist.	员工要求涨工资，因为什么都变贵了。	自写	要求；索要	mehr Lohn fordern
 fordern	2	Sie forderte von ihm eine Entschuldigung.	她要求他道歉。	Tatoeba #911010 · Esperantostern	要求某人做某事	jemanden auffordern, etwas zu tun
-fordern	3	Die Gewerkschaft forderte bessere Arbeitsbedingungen.	工会要求改善工作条件。	Tatoeba #2323836 · pne	向某人发起挑战	jemanden zu etwas herausfordern
+fordern	3	Ich forderte ihn zu einem Spiel heraus.	我向他发起了一场比赛的挑战。	Tatoeba #2323836 · pne	向某人发起挑战	jemanden zu etwas herausfordern
 fordern	4	Er forderte, dass ich sofort das Geld bezahle.	他要求我立刻付钱。	Tatoeba #851073 · Esperantostern	要求；索要	fordern, dass …
 zuhause	1	Gestern war ich krank und musste den ganzen Tag zuhause bleiben.	我昨天病了，只好在家待了一整天。	自写	在家	
 zuhause	2	Es ist schön, wieder zuhause zu sein.	能再次回到家真好。	Tatoeba #2656780 · al_ex_an_der	在家	
@@ -3332,7 +3332,7 @@ Zustand	2	Das Auto ist in einem guten Zustand.	这辆车状况良好。	Tatoeba 
 international	1	An unserer Uni studieren viele internationale Studenten aus Asien.	我们大学有很多来自亚洲的国际学生。	自写	国际的	
 international	2	Englisch ist zu einer internationalen Sprache geworden.	英语已经成为一种国际语言。	Tatoeba #1654937 · al_ex_an_der	国际的	
 bilden	1	Die Kinder bilden einen Kreis und singen zusammen ein Lied.	孩子们围成一圈一起唱歌。	自写	形成；构成	einen Kreis bilden
-bilden	2	Wir bilden zwei Gruppen.	我们分成两组。	Tatoeba #3987318 · Kuraimegami	自以为；想象	sich etwas einbilden
+bilden	2	Das bildest du dir ein.	那是你自己想出来的。	Tatoeba #3987318 · Kuraimegami	自以为；想象	sich etwas einbilden
 Sprache	1	Wie lange hast du gebraucht, um die Sprache richtig zu lernen?	你花了多久才真正学会这门语言？	自写	语言	
 Sprache	2	Viele Menschen sprechen nur eine Sprache.	很多人只说一种语言。	Tatoeba #1587344 · Esperantostern	语言	
 Sprache	3	In welchen Sprachen bist du gut?	你擅长哪些语言？	Tatoeba #9545526 · Yorwba	语言	
@@ -3418,7 +3418,7 @@ mitnehmen	3	Kannst du den Brief zur Arbeit mitnehmen?	你能把这封信带到�
 See	1	Im Sommer gehen wir oft im See schwimmen.	夏天我们常去湖里游泳。	自写	湖（der See）	im See schwimmen
 See	2	In diesem See gibt es viele Fische.	这个湖里有很多鱼。	Tatoeba #10563750 · Yorwba	湖（der See）	
 See	3	Am See machen wir heute ein Picknick.	我们今天在湖边野餐。	Luna 写	湖（der See）	am See
-See	4	Das Haus am See gehört mir.	湖边的那栋房子是我的。	Tatoeba #973631 · Sudajaengi	海；海边（die See）	an der See
+See	4	Das Haus an {der See} gehört mir.	海边的那栋房子是我的。	Tatoeba #973631 · Sudajaengi	海；海边（die See）	an der See
 Ohr	1	Mein linkes Ohr tut weh, deshalb gehe ich zum Arzt.	我左耳疼，所以要去看医生。	自写	耳朵	das Ohr tut weh
 Ohr	2	Erzähl mir davon! Ich bin ganz Ohr.	跟我说说吧！我洗耳恭听。	Tatoeba #2317923 · Tamy	倾听；音乐感	ganz Ohr sein
 Ohr	3	Sie haben ein gutes Ohr für Musik.	他们很有音乐感。	Tatoeba #2629556 · al_ex_an_der	倾听；音乐感	ein Ohr für etwas haben
@@ -3550,7 +3550,7 @@ Bekannte	2	Wir sind keine Freunde, nur Bekannte.	我们不是朋友，只是熟�
 Steuer	1	Wenn man zu viel Steuern bezahlt hat, bekommt man Geld zurück.	如果多交了税，钱会退回来。	自写	税；税款	Steuern bezahlen
 Steuer	2	Wir verstehen nicht, warum die Steuern steigen.	我们不明白为什么税收在上涨。	Tatoeba #8184751 · Pfirsichbaeumchen	税；税款	
 Steuer	3	Die Steuer ist in diesem Jahr höher.	今年的税更高了。	Luna 写	税；税款	
-Steuer	4	Die Steuern sind in diesem Jahr gestiegen.	今年的税涨了。	Tatoeba #5867565 · Pfirsichbaeumchen	方向盘；驾驶位	am Steuer sitzen
+Steuer	4	Er sitzt schon seit Stunden am {Steuer}.	他已经开了好几个小时的车了。	Tatoeba #5867565 · Pfirsichbaeumchen	方向盘；驾驶位	am Steuer sitzen
 tausend	1	Für die Kaution musste ich fast tausend Euro bezahlen.	押金我交了将近一千欧元。	自写	一千	
 tausend	2	Ein Bild sagt mehr als tausend Worte.	一张图片胜过千言万语。	Tatoeba #784245 · Hans_Adler	一千	
 tausend	3	Das neue Fahrrad kostet fast tausend Euro.	这辆新自行车差不多要一千欧元。	Luna 写	一千	
@@ -3688,7 +3688,7 @@ auftreten	2	Ich bin es nicht gewohnt, öffentlich aufzutreten.	我不习惯在�
 Mitarbeiter	1	Unsere Firma sucht neue Mitarbeiter, die Chinesisch sprechen.	我们公司在招会说中文的新员工。	自写	员工	
 Mitarbeiter	2	Einige unserer Mitarbeiter arbeiten von zu Hause.	我们的一些员工在家工作。	Tatoeba #8453891 · Luiaard	员工	
 Star	1	Sie war schon als Kind ein Star in ihrer Schule.	她从小就是学校里的明星。	自写	明星	
-Star	2	Ist er in seiner Band der Star?	他是乐队里的明星吗？	Tatoeba #12484856 · Yorwba	白内障（灰内障）	grauen Star haben
+Star	2	Haben Hunde oft grauen {Star}?	狗经常会得白内障吗？	Tatoeba #12484856 · Yorwba	白内障（灰内障）	grauen Star haben
 vereinbaren	1	Ich möchte gern einen Termin für nächste Woche vereinbaren.	我想约下周的时间。	自写	约定；安排（时间、会面等）	einen Termin vereinbaren
 vereinbaren	2	Sie kam wie vereinbart.	她按约定来了。	Tatoeba #1325091 · Manfredo（Luna 改）	约定；安排（时间、会面等）	wie vereinbart
 vereinbaren	3	Wir haben ein Treffen für Freitag vereinbart.	我们约好星期五见面。	Luna 写	约定；安排（时间、会面等）	ein Treffen vereinbaren
@@ -3924,7 +3924,7 @@ Bedeutung	2	Die Nachricht ist von großer Bedeutung.	这条消息非常重要。
 Waffe	1	In Deutschland darf man ohne Erlaubnis keine Waffe besitzen.	在德国没有许可不能持有武器。	自写	武器	eine Waffe besitzen
 Waffe	2	Im Museum sehen wir alte Waffen.	我们在博物馆里看到古老的武器。	Luna 写	武器	
 umgehen	1	Ich muss noch lernen, besser mit Stress umzugehen.	我还得学会更好地应对压力。	自写	处理；应对	mit etwas umgehen
-umgehen	2	Er kann gut mit Kindern umgehen.	他很会和孩子打交道。	Luna 写	绕过；避开	etwas umgehen
+umgehen	2	Wir müssen die Baustelle weiträumig {umgehen}.	我们必须绕开施工区域走。	Luna 写	绕过；避开	etwas umgehen
 umgehen	3	Wie sollen wir mit dem Problem umgehen?	我们应该如何处理这个问题？	Tatoeba #2525698 · Tamy	处理；应对	mit etwas umgehen
 Regel	1	In unserem Haus gilt die Regel, dass ab 22 Uhr Ruhe ist.	我们楼里的规矩是晚上十点后要保持安静。	自写	规则	
 Regel	2	Wir haben uns an die Regeln gehalten.	我们遵守了规则。	Tatoeba #10292099 · Yorwba	规则	sich an etwas halten
@@ -4057,7 +4057,7 @@ Bürgermeister	2	Er wurde zum Bürgermeister der Stadt gewählt.	他被选为这
 bereiten	1	Die neue Software bereitet uns immer noch große Probleme.	新软件仍然给我们带来很大麻烦。	自写	给……带来（问题、快乐等）	jemandem Probleme bereiten
 bereiten	2	Meine Mutter bereitet das Frühstück.	我妈妈准备早餐。	Tatoeba #1789917 · Pfirsichbaeumchen	准备（饭菜）	das Frühstück zubereiten
 bereiten	3	Der Spaziergang bereitet mir viel Freude.	散步让我很开心。	Luna 写	给……带来（问题、快乐等）	jemandem Freude bereiten
-bereiten	4	Die Nachricht bereitet ihm große Sorgen.	这个消息让他非常担忧。	Tatoeba #9870812 · GaryGaryGary	为……做准备	sich auf etwas vorbereiten
+bereiten	4	Er bereitet sich auf die Prüfung vor.	他在为考试做准备。	Tatoeba #9870812 · GaryGaryGary	为……做准备	sich auf etwas vorbereiten
 geheim	1	Sie hielt ihre Beziehung lange geheim, weil ihre Eltern dagegen waren.	她一直对恋情保密，因为父母反对。	自写	秘密的	etwas geheim halten
 geheim	2	Ich dachte, das wäre geheim.	我以为这件事是保密的。	Tatoeba #2142573 · Pfirsichbaeumchen	秘密的	
 Schicksal	1	Er glaubt, dass es Schicksal war, dass wir uns getroffen haben.	他相信我们的相遇是命中注定。	自写	命运	Schicksal sein
@@ -4124,7 +4124,7 @@ Serie	1	Am Wochenende habe ich eine ganze Serie auf Netflix angeschaut.	周末�
 Serie	2	Welche Serien siehst du gern?	你喜欢看哪些电视剧？	Tatoeba #13326685 · Waldelfe	电视剧（剧集）	
 Serie	3	Die neue Serie umfasst fünf Bücher.	这个新系列包括五本书。	Luna 写	系列	
 lehren	1	Sie lehrt seit zwanzig Jahren Deutsch als Fremdsprache.	她教对外德语已经二十年了。	自写	教	jemandem etwas lehren
-lehren	2	Man muss Kinder das Teilen lehren.	必须教孩子学会分享。	Tatoeba #2924789 · Pfirsichbaeumchen（Luna 改）	教	jemandem etwas lehren
+lehren	2	Man muss Kinder das Teilen lehren.	必须教孩子学会分享。	Tatoeba #2924789 · Pfirsichbaeumchen（Luna 改）	教	jemanden etwas lehren
 veröffentlichen	1	Die Ergebnisse der Prüfung werden nächste Woche online veröffentlicht.	考试成绩下周在网上公布。	自写	发表；出版	
 veröffentlichen	2	Ich habe gerade einen Artikel veröffentlicht.	我刚发表了一篇文章。	Tatoeba #10168466 · Yorwba	发表；出版	
 längst	1	Das hättest du mir längst sagen sollen!	这事你早就该告诉我！	自写	早就	
@@ -4349,7 +4349,7 @@ absehen	4	Wir sehen von einer Strafe ab.	我们决定不予处罚。	动介搭�
 absehen	5	Irgendwer hat es auf uns abgesehen!	有人盯上我们了！	Tatoeba #12484563 · Waldelfe	盯上；把……作为目标	es auf jemanden abgesehen haben
 Ton	1	Mir gefällt dein Ton nicht, sprich bitte freundlicher mit mir!	我不喜欢你的语气，请好好跟我说话！	自写	语气；说话的口吻	
 Ton	2	Hast du den Ton gehört?	你听到声音了吗？	Tatoeba #701387 · Esperantostern	声音；音频	
-Ton	3	Die Kinder hören einen hohen Ton.	孩子们听到一个高音。	Luna 写	陶土；黏土	aus Ton
+Ton	3	Die Kinder formen Tiere aus {Ton}.	孩子们用陶土捏动物。	Luna 写	陶土；黏土	aus Ton
 Vorteil	1	Der Vorteil an der Wohnung ist, dass sie direkt am Bahnhof liegt.	这房子的好处是就在火车站边上。	自写	优点；好处	
 Vorteil	2	Was sind die Vorteile?	有什么优点？	Tatoeba #3345068 · freddy1	优点	
 Theater	1	Gestern Abend waren wir im Theater, das Stück war wirklich gut.	昨晚我们去看了戏，剧真的很好。	自写	剧院；戏剧演出	ins Theater gehen
@@ -4438,7 +4438,7 @@ landen	2	Wir sind gerade erst gelandet.	我们刚刚才降落。	Tatoeba #114516
 landen	3	Am Ende landete der Schlüssel in meiner Tasche.	最后钥匙落进了我的包里。	Luna 写	落入；最终处于	landen in + Dat.
 vermisst	1	Seit Montag wird ein zwölfjähriges Mädchen aus unserer Stadt vermisst.	从周一起，我们城里一个十二岁的女孩失踪了。	自写	失踪的；下落不明的	
 vermisst	2	Viele Menschen werden nach wie vor vermisst.	仍有许多人下落不明。	Tatoeba #10162652 · Yorwba	失踪的；下落不明的	
-vermisst	3	Der Soldat gilt seit dem Krieg als vermisst.	这名士兵自战争以来一直被列为失踪。	Tatoeba #1208825 · Espi	想念；思念	
+vermisst	3	Ich habe dich sehr {vermisst}.	我很想你。	Tatoeba #1208825 · Espi	想念；思念	
 zurückkehren	1	Nach dem Studium will er in seine Heimat zurückkehren.	毕业后他想回到家乡。	自写	返回	in + Akk.
 zurückkehren	2	Als ich zurückkehrte, war keiner mehr da.	我回来时，已经一个人也不在了。	Tatoeba #9141580 · Pfirsichbaeumchen	返回	
 zurückkehren	3	Am Abend kehren wir nach Hause zurück.	晚上我们回家。	Luna 写	返回	nach Hause zurückkehren
@@ -4448,7 +4448,7 @@ hell	1	Die Wohnung ist hell und ruhig, genau das, was wir gesucht haben.	房子�
 hell	2	Nach sechs Uhr wurde es langsam hell.	六点以后，天渐渐亮了。	Tatoeba #2493112 · al_ex_an_der	天亮的	hell werden
 hell	3	Ich ziehe helles Bier dem dunklen vor.	比起深色啤酒，我更喜欢浅色啤酒。	Tatoeba #4801794 · al_ex_an_der	浅色的	helles Bier
 mächtig	1	Er ist einer der mächtigsten Männer in der Firma.	他是公司里最有权势的人之一。	自写	强大的	
-mächtig	2	Dieser König war sehr mächtig.	这位国王非常强大。	Tatoeba #1446083 · al_ex_an_der	非常	mächtig kalt
+mächtig	2	Es ist mächtig kalt heute.	今天非常冷。	Tatoeba #1446083 · al_ex_an_der	非常	mächtig kalt
 Schnitt	1	Im Schnitt brauche ich vierzig Minuten bis zur Arbeit.	我上班平均要四十分钟。	自写	平均	im Schnitt
 Schnitt	2	Wie tief sind die Schnitte?	这些切口有多深？	Tatoeba #1697385 · al_ex_an_der	切口	
 Schlaf	1	Wenn ich zu wenig Schlaf bekomme, kann ich mich nicht konzentrieren.	睡眠不足的话我就没法集中精力。	自写	睡眠	Schlaf bekommen
@@ -4547,7 +4547,7 @@ streiten	2	Sie wollte sich nicht mit ihm streiten.	她不想和他吵架。	Tato
 streiten	3	Die Kinder streiten sich um das Spielzeug.	孩子们为玩具争吵。	动介搭配表	为……争吵	sich um + Akk. streiten
 Brust	1	Wenn Sie Schmerzen in der Brust haben, rufen Sie sofort den Notarzt.	如果胸口疼，请立刻叫急救医生。	自写	胸部	Schmerzen in der Brust haben
 Brust	2	Sie legte ihren Kopf an seine Brust.	她把头靠在他的胸口。	Tatoeba #2346628 · Pfirsichbaeumchen	胸部	den Kopf an + Akk. legen
-Brust	3	Er hat sich beim Sport an der Brust verletzt.	他运动时伤到了胸部。	Tatoeba #1408138 · Vortarulo	乳房	
+Brust	3	Die Mutter gibt dem Baby {die Brust}.	妈妈给婴儿喂奶。	Tatoeba #1408138 · Vortarulo	乳房	
 Kaution	1	Die Kaution bekommen wir erst zurück, wenn der Vermieter die Wohnung geprüft hat.	房东检查完房子后，我们才能拿回押金。	自写	押金（租房）	die Kaution zurückbekommen
 Kaution	2	Ich will meine Kaution nicht verlieren.	我不想损失我的押金。	Tatoeba #1306805 · Pfirsichbaeumchen	押金（租房）	die Kaution verlieren
 Kaution	3	Die Kaution beträgt drei Monatsmieten.	押金相当于三个月的房租。	Luna 写	押金（租房）	die Kaution beträgt ...
@@ -4714,7 +4714,7 @@ Mannschaft	1	Unsere Mannschaft hat das Spiel am Samstag knapp gewonnen.	我们�
 Mannschaft	2	Wir sind sehr stolz auf unsere Mannschaft.	我们为自己的球队感到非常自豪。	Tatoeba #10145002 · Pfirsichbaeumchen	球队；队伍	stolz auf + Akk. sein
 Stärke	1	Geduld ist nicht gerade meine größte Stärke.	耐心可不是我最大的长处。	自写	强项；长处	
 Stärke	2	Der Sturm nimmt an Stärke zu.	风暴越来越强。	Tatoeba #3806836 · Pfirsichbaeumchen	力量；强度	an Stärke zunehmen
-Stärke	3	Mathe war schon immer meine Stärke.	数学一直是我的强项。	Tatoeba #12339689 · Yorwba	淀粉	ohne + Akk.
+Stärke	3	Wie kocht man Reis ohne Stärke?	没有淀粉怎么煮米饭？	Tatoeba #12339689 · Yorwba	淀粉	ohne + Akk.
 Aktion	1	Im Supermarkt gibt es diese Woche eine Aktion auf alle Getränke.	超市这周所有饮料都在搞活动。	自写	促销；优惠活动	Aktion auf + Akk.
 Aktion	2	Wir alle wissen, dass diese Aktion ein Fehler war.	我们都知道，这次行动是个错误。	Tatoeba #2804347 · al_ex_an_der	行动；活动	
 Aktion	3	Die Aktion für Kaffee gilt nur heute.	咖啡优惠仅限今天。	Luna 写	促销；优惠活动	Aktion auf + Akk.
@@ -4847,7 +4847,7 @@ Zugang	2	Das Tor ist ein Zugang zum Garten.	这扇门是通往花园的入口。
 Gegner	1	Unser Gegner im nächsten Spiel ist viel stärker als wir.	我们下场比赛的对手比我们强得多。	自写	对手、敌手	Gegner im Spiel
 Gegner	2	Er ist ein schwieriger Gegner.	他是个难对付的对手。	Tatoeba #2036841 · Tamy	对手	
 tauchen	1	Im Urlaub sind wir im Roten Meer tauchen gegangen.	度假时我们去红海潜水了。	自写	潜水	tauchen gehen
-tauchen	2	Er taucht jeden Sommer im Meer.	他每年夏天都在海里潜水。	Tatoeba #8162947 · Pfirsichbaeumchen	出现、冒出来	auftauchen
+tauchen	2	Wir warteten lange, aber er {tauchte} nicht auf.	我们等了很久，但他一直没有出现。	Tatoeba #8162947 · Pfirsichbaeumchen	出现、冒出来	auftauchen
 übersetzen	1	Kannst du mir diesen Brief vom Amt übersetzen? Ich verstehe kein Wort.	你能帮我翻译一下政府部门的这封信吗？我一个字都看不懂。	自写	翻译	
 übersetzen	2	Kannst du das ins Deutsche übersetzen?	你能把这个翻译成德语吗？	动介搭配表	翻译	etw. übersetzen in + Akk.
 verbreiten	1	Die Nachricht hat sich in der Schule schnell verbreitet.	这消息在学校里很快传开了。	自写	传播；散布	sich verbreiten
@@ -4931,7 +4931,7 @@ Behandlung	2	Ich bin eine solche Behandlung nicht gewohnt.	我不习惯这种对
 Verfahren	1	Das Verfahren für die Einbürgerung dauert oft mehr als ein Jahr.	入籍程序常常要一年多。	自写	程序；手续	Verfahren für + Akk.
 Verfahren	2	Wir verwenden ein neues Verfahren, um Butter herzustellen.	我们采用一种新方法来制作黄油。	Tatoeba #829974 · Pfirsichbaeumchen	方法；工艺	ein Verfahren verwenden
 Leiter	1	Ich habe mit dem Leiter der Sprachschule über meinen Kurs gesprochen.	我和语言学校的负责人谈了我的课程。	自写	领导；负责人	Leiter von + Dat.
-Leiter	2	Der Leiter des Projekts ist heute krank.	项目负责人今天生病了。	Tatoeba #8933404 · Pfirsichbaeumchen	梯子	von + Dat. fallen
+Leiter	2	Ich bin von {der Leiter} gefallen.	我从梯子上摔下来了。	Tatoeba #8933404 · Pfirsichbaeumchen	梯子	von + Dat. fallen
 genießen	1	Im Urlaub will ich einfach nur die Ruhe genießen und nichts tun.	度假时我只想享受安静，什么都不做。	自写	享受；欣赏	etw. genießen + Akk.
 genießen	2	Ich hoffe, dass du die Reise genießt.	希望你旅途愉快。	Tatoeba #12244734 · Augustus	享受	
 locker	1	Bleib locker, das Vorstellungsgespräch wird bestimmt gut laufen.	放轻松，面试肯定会顺利的。	自写	轻松的；放松的	locker bleiben
@@ -5027,7 +5027,7 @@ ober	3	Im oberen Stock wohnt meine Schwester.	我姐姐住在楼上。	Luna 写	
 Strand	1	Den ganzen Tag lagen wir am Strand und haben gelesen.	我们整天躺在沙滩上看书。	自写	海滩	am Strand
 Strand	2	Wie komme ich von hier zum Strand?	从这里怎么去海滩？	Tatoeba #8879323 · Pfirsichbaeumchen	海滩	zum Strand
 übergeben	1	Bei der Wohnungsübergabe hat der Vermieter uns die Schlüssel übergeben.	交房时房东把钥匙交给了我们。	自写	交出；移交	jemandem etwas übergeben
-übergeben	2	Er hat mir den Brief persönlich übergeben.	他亲手把信交给了我。	Tatoeba #839009 · samueldora	呕吐	sich übergeben
+übergeben	2	Ich glaube, ich muss mich {übergeben}.	我觉得我要吐了。	Tatoeba #839009 · samueldora	呕吐	sich übergeben
 gestehen	1	Ich muss dir etwas gestehen: Ich habe deine Tasse kaputtgemacht.	我得向你坦白一件事：我把你的杯子打碎了。	自写	承认；坦白	jemandem etwas gestehen
 gestehen	2	Er will ihr seine Liebe gestehen.	他想向她表白自己的爱意。	Tatoeba #11995337 · Pfirsichbaeumchen	表白；承认爱意	jemandem seine Liebe gestehen
 schnappen	1	Ich gehe kurz raus, um ein bisschen frische Luft zu schnappen.	我出去透透气。	自写	呼吸新鲜空气	frische Luft schnappen
@@ -5063,7 +5063,7 @@ Kommentar	2	Ich danke dir für deinen Kommentar.	谢谢你的评论。	Tatoeba #
 Schild	1	Auf dem Schild steht, dass man hier nicht parken darf.	牌子上写着这里禁止停车。	自写	牌子；标志	auf + Dat.
 Schild	2	Was steht dort auf dem roten Schild?	那块红色牌子上写着什么？	Tatoeba #13089192 · mhr	牌子；标志	auf + Dat.
 Schild	3	Das Schild zeigt den Weg zum Bahnhof.	牌子指明了去火车站的路。	Luna 写	牌子；标志	
-Schild	4	An der Tür hängt ein Schild.	门上挂着一块牌子。	Luna 写	盾	
+Schild	4	Der Ritter trägt einen Schild.	骑士拿着一面盾牌。	Luna 写	盾	
 Version	1	Gibt es eine deutsche Version von diesem Formular?	这张表有德语版吗？	自写	版本	Version von + Dat.
 Version	2	Es gibt noch eine andere Version.	还有另一个版本。	Tatoeba #12576966 · Waldelfe	版本	
 Grippe	1	Die halbe Klasse hat gerade Grippe, deshalb ist der Unterricht ausgefallen.	班里一半人得了流感，所以停课了。	自写	流感	
@@ -5442,7 +5442,7 @@ Saison	1	In den Skigebieten ist im Winter Saison, dann sind die Hotels teuer.	�
 Saison	2	Er wird in dieser Saison nicht mehr spielen.	他这个赛季不会再上场了。	Tatoeba #8331423 · brauchinet	赛季	in einer Saison spielen
 Bäckerei	1	Die Bäckerei an der Ecke hat sonntags bis zwölf Uhr geöffnet.	拐角的面包店周日开到十二点。	自写	面包店	
 Bäckerei	2	Gibt es eine Bäckerei hier in der Nähe?	这附近有面包店吗？	Tatoeba #9099380 · driini	面包店	
-Bäckerei	3	Ich hole Brötchen in der Bäckerei.	我去面包店买几个小面包。	Luna 写	面包店	bei der Bäckerei
+Bäckerei	3	Ich hole Brötchen in der Bäckerei.	我去面包店买几个小面包。	Luna 写	面包店	in der Bäckerei
 ausmachen	1	Macht es Ihnen etwas aus, wenn ich das Fenster aufmache?	我开窗您介意吗？	自写	使某人介意／有关系	es macht jemandem etwas aus
 ausmachen	2	Wer hat das Licht ausgemacht?	谁把灯关了？	Tatoeba #1500183 · al_ex_an_der	关掉	etwas ausmachen
 ausmachen	3	Mach einen Termin mit ihm aus.	和他约个时间。	Tatoeba #1824917 · Tamy	约定	einen Termin mit jemandem ausmachen
@@ -5478,9 +5478,9 @@ Geburt	3	Seit der Geburt schläft das Baby viel.	宝宝出生后一直睡得很�
 Führung	1	Um elf Uhr gibt es eine kostenlose Führung durch das Museum.	十一点有免费的博物馆导览。	自写	导览	eine Führung durch + Akk.
 Führung	2	Jemand muss die Führung übernehmen.	必须有人来接手领导工作。	Tatoeba #3742390 · freddy1	领导	die Führung übernehmen
 jugendliche	1	Für jugendliche Besucher unter achtzehn gibt es einen günstigeren Preis.	十八岁以下的青少年游客票价更便宜。	自写	青少年的	
-jugendliche	2	Der Film richtet sich an ein jugendliches Publikum.	这部电影面向青少年观众。	Luna 写	青少年	
+jugendliche	2	{Jugendliche} fahren oft mit dem Rad zur Schule.	青少年常常骑自行车上学。	Luna 写	青少年	
 jugendliche	3	Viele Jugendliche hören gern Musik.	很多青少年喜欢听音乐。	Luna 写	青少年	
-jugendliche	4	Trotz seines Alters wirkt er noch sehr jugendlich.	尽管年纪不小，他看起来还很年轻。	Tatoeba #8161450 · Pfirsichbaeumchen	青少年	
+jugendliche	4	{Jugendliche} wollen von ihren Eltern unabhängig sein.	青少年想要独立于父母。	Tatoeba #8161450 · Pfirsichbaeumchen	青少年	
 jugendliche	5	Sie hat immer eine strahlend jugendliche Haut.	她的皮肤总是光彩照人，显得很年轻。	Tatoeba #1206432 · Esperantostern	年轻的；有青春活力的	
 Quatsch	1	Red keinen Quatsch, du hast doch gar keine Ahnung!	别胡说了，你根本不懂！	自写	胡说；废话	Quatsch reden
 Quatsch	2	Hör auf mit dem Quatsch!	别再胡闹了！	Tatoeba #8619038 · manese	胡说；废话	mit etwas aufhören
@@ -5568,7 +5568,7 @@ Lampe	2	Ich hänge eine Lampe an die Decke.	我把一盏灯挂在天花板上。
 Wohnzimmer	1	Im Wohnzimmer steht ein großes Sofa, auf dem auch Gäste schlafen können.	客厅里有一张大沙发，客人也可以在上面睡。	自写	客厅	
 Wohnzimmer	2	Nach dem Abendessen gehen wir alle ins Wohnzimmer.	晚饭后我们都去客厅。	Tatoeba #761361 · Pfirsichbaeumchen	客厅	ins Wohnzimmer gehen
 Wirtschaft	1	Die Wirtschaft in Deutschland ist stark vom Export abhängig.	德国经济很依赖出口。	自写	经济	
-Wirtschaft	2	Die Regierung will die Wirtschaft stärken.	政府想要提振经济。	Tatoeba #727450 · Dejo	小酒馆；餐馆	
+Wirtschaft	2	Warst du schon mal in {dieser Wirtschaft}?	你以前去过这家小酒馆吗？	Tatoeba #727450 · Dejo	小酒馆；餐馆	
 nachher	1	Ich habe jetzt keine Zeit, ich rufe dich nachher zurück.	我现在没空，待会儿给你回电话。	自写	之后；过会儿	
 nachher	2	Gehen wir nachher noch einen Kaffee zusammen trinken?	我们待会儿一起去喝杯咖啡吗？	Tatoeba #11257163 · Pfirsichbaeumchen	之后；过会儿	
 einsam	1	Am Anfang habe ich mich in Deutschland oft einsam gefühlt.	一开始我在德国常常感到孤单。	自写	孤独的	sich einsam fühlen
@@ -5582,7 +5582,7 @@ Kapitän	2	Dieses Schiff braucht einen neuen Kapitän.	这艘船需要一位新�
 enttäuscht	1	Ich war enttäuscht, dass er nicht zu meiner Feier gekommen ist.	他没来参加我的聚会，我很失望。	自写	失望的	enttäuscht sein, dass …
 enttäuscht	2	Ich bin sehr enttäuscht von euch beiden.	我对你们俩非常失望。	Tatoeba #8599142 · Roujin	失望的	enttäuscht von + Dat.
 gemein	1	Das war richtig gemein von dir, ihn vor allen auszulachen!	你当众嘲笑他，真的太过分了！	自写	卑鄙的；刻薄的	gemein von + Dat.
-gemein	2	Es ist gemein, hinter seinem Rücken über ihn zu lästern.	在背后说他坏话真卑鄙。	Tatoeba #3942861 · Pfirsichbaeumchen	共同的；共有的	etwas mit jemandem gemein haben
+gemein	2	Wir haben mehr {gemein}, als ich dachte.	我们的共同点比我想的更多。	Tatoeba #3942861 · Pfirsichbaeumchen	共同的；共有的	etwas mit jemandem gemein haben
 Verkehr	1	Am Freitagnachmittag ist auf der Autobahn immer sehr viel Verkehr.	周五下午高速公路上总是车很多。	自写	交通	auf + Dat.
 Verkehr	2	Die Brücke ist für den Verkehr geöffnet.	这座桥已对交通开放。	Tatoeba #621897 · BraveSentry	交通	für + Akk.
 Verkehr	3	Wegen des Verkehrs komme ich später.	因为交通拥堵，我会晚点到。	Luna 写	交通	wegen + Gen.
@@ -5647,7 +5647,7 @@ Tanz	2	Hast du mir nicht einen Tanz versprochen?	你不是答应过和我跳一�
 Feier	1	Zur Feier des Tages gehen wir heute Abend schön essen.	为了庆祝这个特别的日子，我们今晚去好好吃一顿。	自写	庆祝会；派对	zur Feier des Tages
 Feier	2	Wie viele Leute waren auf deiner Feier?	你的聚会上有多少人？	Tatoeba #8808192 · Melang	聚会	auf einer Feier sein
 Fremde	1	Meine Mutter hat mir beigebracht, nicht mit Fremden mitzugehen.	我妈妈教过我不要跟陌生人走。	自写	陌生人	mit + Dat. mitgehen
-Fremde	2	Er hat einem Fremden den Weg zum Bahnhof erklärt.	他给一个陌生人指了去火车站的路。	Luna 写	异乡；异国他乡	in der Fremde leben
+Fremde	2	Er lebt seit Jahren in {der Fremde} und vermisst seine Familie.	他给一个陌生人指了去火车站的路。	Luna 写	异乡；异国他乡	in der Fremde leben
 somit	1	Der Zug fällt aus, somit kommen wir erst morgen an.	火车取消了，所以我们明天才能到。	自写	因此	
 somit	2	Er war neu im Dorf und somit niemandem bekannt.	他刚到村里，因此谁也不认识他。	Tatoeba #10759674 · Yorwba	因此	
 Forschung	1	Sie arbeitet in der Forschung an einem Medikament gegen Krebs.	她从事一种抗癌药的研究。	自写	研究	an etwas arbeiten
@@ -5756,7 +5756,7 @@ Kritik	1	Mein Chef hat konstruktive Kritik zu meiner Präsentation geäußert.	�
 Kritik	2	Der Film hat gute Kritiken bekommen.	这部电影获得了好评。	Tatoeba #963783 · Sudajaengi	（文艺作品的）评论	Kritiken bekommen
 reißen	1	Die Tüte ist gerissen, und alle Äpfel sind auf die Straße gefallen.	袋子破了，苹果全掉在了街上。	自写	撕；扯	reißen
 reißen	2	Sie hat den Brief in tausend Stücke gerissen.	她把信撕成了碎片。	Tatoeba #1539630 · Pfirsichbaeumchen	撕；扯	etwas in Stücke reißen
-reißen	3	Der Wind riss ihm die Mütze vom Kopf.	风把他的帽子从头上刮掉了。	Tatoeba #1537120 · al_ex_an_der	拆除	etwas abreißen
+reißen	3	Sie rissen das alte Haus ab.	他们拆掉了那栋旧房子。	Tatoeba #1537120 · al_ex_an_der	拆除	etwas abreißen
 reißen	4	Na, jetzt reiß dich mal zusammen!	好了，现在振作一点！	Tatoeba #13771847 · mhr	克制自己	sich zusammenreißen
 bestrafen	1	Wer bei Rot über die Ampel fährt, wird mit einem Bußgeld bestraft.	闯红灯会被罚款。	自写	惩罚	jemanden mit + Dat. bestrafen
 bestrafen	2	Die Schule bestraft Schüler für wiederholtes Zuspätkommen.	学校会因学生多次迟到而惩罚他们。	Luna 写	惩罚	jemanden für + Akk. bestrafen
@@ -5880,9 +5880,9 @@ soviel	1	Soviel ich weiß, hat die Bank am Samstag geschlossen.	据我所知，�
 soviel	2	Ich habe nicht vor, so viel zu bezahlen.	我没打算付这么多钱。	Tatoeba #12590814 · Waldelfe（Luna 改）	这么多	
 soviel	3	Heute haben wir so viel zu tun.	我们今天有很多事情要做。	Luna 写	这么多	
 hauen	1	Mein kleiner Bruder hat mich gehauen, weil ich sein Spielzeug genommen habe.	我拿了弟弟的玩具，他就打了我。	自写	打	jemanden hauen + Akk.
-hauen	2	Er haut vor Wut auf den Tisch.	他气得拍桌子。	Tatoeba #12025715 · Pfirsichbaeumchen	使震惊；使印象深刻	jemanden umhauen + Akk.
-hauen	3	Die Kinder hauen sich auf dem Schulhof.	孩子们在校园里打架。	Tatoeba #2233781 · Pfirsichbaeumchen	行得通	hinhauen
-hauen	4	Ich haue den Nagel in die Wand.	我把钉子敲进墙里。	Tatoeba #6892851 · Pfirsichbaeumchen	躺下休息	sich hinhauen
+hauen	2	Das haut mich noch immer um.	这仍然让我很震惊。	Tatoeba #12025715 · Pfirsichbaeumchen	使震惊；使印象深刻	jemanden umhauen + Akk.
+hauen	3	Das haut nicht hin.	这行不通。	Tatoeba #2233781 · Pfirsichbaeumchen	行得通	hinhauen
+hauen	4	Ich haue mich heute eher hin.	我今天想早点躺下休息。	Tatoeba #6892851 · Pfirsichbaeumchen	躺下休息	sich hinhauen
 zuständig	1	Könnten Sie mir sagen, wer bei Ihnen für die Wohnungsübergabe zuständig ist?	您能告诉我你们这里谁负责交房吗？	自写	负责的	zuständig für + Akk.
 zuständig	2	Hast du herausgefunden, wer für diesen Bereich zuständig ist?	你查出这个领域由谁负责了吗？	Tatoeba #2659840 · brauchinet（Luna 改）	负责的	zuständig für + Akk.
 Qualität	1	Die Qualität ist gut, aber der Preis ist mir zu hoch.	质量不错，但价格对我来说太高了。	自写	质量	
@@ -6796,7 +6796,7 @@ Argument	2	Das ist ein gutes Argument.	这是一个很好的论据。	Tatoeba #1
 Brand	1	Bei dem Brand in der Nachbarwohnung wurde zum Glück niemand verletzt.	邻居家着火，幸好没人受伤。	自写	火灾	
 Brand	2	Das Haus ist in Brand geraten.	房子着火了。	Tatoeba #551698 · al_ex_an_der	火灾	in Brand geraten
 Konflikt	1	Den Konflikt mit dem Nachbarn konnten wir endlich in einem ruhigen Gespräch lösen.	我们终于通过心平气和的谈话解决了和邻居的矛盾。	自写	冲突；争端	Konflikt mit + Dat.
-Konflikt	2	Ihr Freund ist mit dem Gesetz in Konflikt geraten.	她的朋友触犯了法律。	Tatoeba #6459480 · Pfirsichbaeumchen	（与法律等的）冲突	im Konflikt mit + Dat.
+Konflikt	2	Ihr Freund ist mit dem Gesetz in Konflikt geraten.	她的朋友触犯了法律。	Tatoeba #6459480 · Pfirsichbaeumchen	（与法律等的）冲突	mit + Dat. in Konflikt geraten
 Schicht	1	Meine Mutter arbeitet im Krankenhaus oft in der Nachtschicht.	我妈妈在医院常上夜班。	自写	班次；轮班	
 Schicht	2	Eine dünne Schicht Butter reicht völlig.	薄薄一层黄油就足够了。	Luna 写	层	
 Anweisung	1	Bitte folgen Sie den Anweisungen des Personals, wenn der Alarm losgeht.	警报响起时，请听从工作人员的指示。	自写	指示	den Anweisungen folgen
@@ -6827,7 +6827,7 @@ aufsteigen	1	Wenn die Mannschaft dieses Spiel gewinnt, steigt sie in die zweite 
 aufsteigen	2	Der Rauch steigt in die Luft auf.	烟升到了空中。	Tatoeba #4000495 · Dani6187	上升；升起	in + Akk.
 aufsteigen	3	Steig sofort aufs Pferd auf!	马上骑上马！	Tatoeba #2220575 · Vortarulo	登上；骑上	auf + Akk.
 Bund	1	Für den Bau der neuen Bahnstrecke gibt der Bund mehrere Milliarden Euro aus.	联邦政府为修建新铁路线投入数十亿欧元。	自写	联邦；联邦政府	
-Bund	2	Die Länder arbeiten eng mit dem Bund zusammen.	各州与联邦政府紧密合作。	Luna 写	捆；束；带子	
+Bund	2	{Der Bund} an der Hose ist mir zu eng.	这条裤子的裤腰对我来说太紧了。	Luna 写	捆；束；带子	
 Vision	1	Die Gründer hatten eine klare Vision: Jeder sollte günstig Deutsch lernen können.	创始人有一个清晰的愿景：人人都能便宜地学德语。	自写	愿景；设想	
 Vision	2	Wir brauchen eine Vision.	我们需要一个愿景。	Tatoeba #3537363 · al_ex_an_der	愿景	
 Klingel	1	Die Klingel ist kaputt, bitte klopfen Sie laut an die Tür.	门铃坏了，请大声敲门。	自写	门铃	
@@ -7022,7 +7022,7 @@ anständig	1	Zieh dich bitte anständig an, wir gehen heute Abend zu meinen Elte
 anständig	2	Ich denke, er ist anständig.	我觉得他是个正派的人。	Tatoeba #13440973 · Vortarulo	正派的；规矩的	
 deuten	1	Er deutete auf das Haus am Ende der Straße und sagte, dass er dort wohnt.	他指着街尽头的房子说他住在那儿。	自写	指；指向	auf + Akk. deuten
 deuten	2	Ich weiß nicht, wie ich ihre Worte deuten soll.	我不知道该如何解读她的话。	Tatoeba #14096928 · mhr	解释；解读	etwas deuten
-deuten	3	Wie deutest du diesen Traum?	你怎么解读这个梦？	Tatoeba #6401878 · Pfirsichbaeumchen	暗示	etwas andeuten
+deuten	3	Sie deutete an, dass das Problem ernst sei.	她暗示问题很严重。	Tatoeba #6401878 · Pfirsichbaeumchen	暗示	etwas andeuten
 reduzieren	1	Im Winter werden viele Jacken auf die Hälfte des Preises reduziert.	冬天很多外套都打对折。	自写	减少；降低	auf + Akk. reduzieren
 reduzieren	2	Ich muss diesen Monat meine Ausgaben reduzieren.	这个月我得减少开支。	Tatoeba #440449 · Espi	减少；降低	etwas reduzieren
 reduzieren	3	Wir wollen unseren Stromverbrauch reduzieren.	我们想减少用电量。	Luna 写	减少；降低	etwas reduzieren
@@ -7114,7 +7114,7 @@ ausrichten	3	Wer zu viel unternimmt, richtet wenig aus.	做得太多的人，反
 Kloster	1	Das alte Kloster auf dem Berg ist heute ein Hotel, in dem man auch heiraten kann.	山上的老修道院如今是一家酒店，还能在那里办婚礼。	自写	修道院	
 Kloster	2	Dieses Gebäude war ursprünglich ein Kloster.	这栋建筑原本是一座修道院。	Tatoeba #12820117 · mhr	修道院	
 Profil	1	Auf ihrem Profil steht, dass sie Englisch, Deutsch und Chinesisch spricht.	她的个人资料上写着她会说英语、德语和中文。	自写	个人主页；档案	auf einem Profil stehen
-Profil	2	Ich habe mein Profil aktualisiert und ein neues Foto hochgeladen.	我更新了个人资料，还上传了一张新照片。	Luna 写	轮廓；侧面	im Profil
+Profil	2	Im {Profil} sieht man ihre Nase besonders deutlich.	从侧面能特别清楚地看到她的鼻子。	Luna 写	轮廓；侧面	im Profil
 Bart	1	Seit er sich einen Bart wachsen lässt, sieht er viel älter aus.	自从他留了胡子，看起来老了很多。	自写	胡子；胡须	sich einen Bart wachsen lassen
 Bart	2	Ich finde, er sieht mit Bart besser aus.	我觉得他留胡子更好看。	Tatoeba #3120969 · Pfirsichbaeumchen	胡子；胡须	mit Bart
 Huhn	1	Meine Großeltern halten auf dem Hof ein paar Hühner, deshalb haben sie immer frische Eier.	我祖父母在院子里养了几只鸡，所以总有新鲜鸡蛋。	自写	鸡	Hühner halten
@@ -7371,7 +7371,7 @@ bedauern	2	Tue nichts, was du bedauern wirst.	别做让自己以后后悔的事�
 bedauern	3	Sie bedauert den verpassten Zug.	她很遗憾错过了火车。	Luna 写	遗憾；后悔	etwas bedauern
 leuchten	1	Ihre Augen leuchteten vor Freude, als sie das Geschenk aufmachte.	她打开礼物时，眼睛里闪着喜悦的光。	自写	发光；照亮	
 leuchten	2	Die Lampe leuchtet schon seit mehreren Tagen.	这盏灯已经亮了好几天了。	Tatoeba #2711097 · al_ex_an_der	发光；照亮	leuchten
-leuchten	3	Die Sterne leuchten heute Nacht besonders hell.	今晚星星特别亮。	Tatoeba #1239749 · Esperantostern	使人明白（常用于否定句）	jemandem einleuchten
+leuchten	3	Das leuchtet mir nicht ein!	这我可想不明白！	Tatoeba #1239749 · Esperantostern	使人明白（常用于否定句）	jemandem einleuchten
 verdächtig	1	Ein Mann, der sich verdächtig verhielt, wurde von der Polizei kontrolliert.	一个行为可疑的男人被警察盘查了。	自写	可疑的	sich verdächtig verhalten
 verdächtig	2	Ich dachte mir, dieser Typ sieht verdächtig aus.	我心想，这家伙看起来很可疑。	Tatoeba #13137270 · Biderl	看起来可疑	verdächtig aussehen
 Schrecken	1	Zum Glück sind wir mit dem Schrecken davongekommen und alle unverletzt geblieben.	幸好我们只是受了惊吓，大家都没受伤。	自写	惊吓；惊恐	mit dem Schrecken davonkommen
@@ -7432,7 +7432,7 @@ künstlich	2	Ich mag keine künstlichen Blumen.	我不喜欢人造花。	Tatoeba
 Anmeldung	1	Die Anmeldung für den Deutschkurs ist nur noch bis Ende der Woche möglich.	德语课报名只到本周末为止。	自写	报名	Anmeldung für + Akk.
 Anmeldung	2	Wo im Hotel ist die Anmeldung?	酒店的登记处在哪里？	Tatoeba #1503711 · Esperantostern	登记；注册	
 Geruch	1	Der Geruch von frischem Kaffee weckt mich jeden Morgen.	每天早上新鲜咖啡的香味把我唤醒。	自写	气味	Geruch von + Dat.
-Geruch	2	Wie hältst du diesen Geruch nur aus?	你怎么受得了这种气味？	Tatoeba #2405743 · Vortarulo	气味	mit + Dat. auskommen
+Geruch	2	Wie hältst du diesen Geruch nur aus?	你怎么受得了这种气味？	Tatoeba #2405743 · Vortarulo	气味	einen Geruch aushalten
 Geruch	3	Der Geruch von Brot zieht durchs Haus.	面包的香味飘满了屋子。	Luna 写	气味	Geruch von + Dat.
 edel	1	Zu unserem Hochzeitstag haben wir in einem edlen Restaurant mit Blick auf den Rhein gegessen.	结婚纪念日我们在一家能看到莱茵河的高档餐厅吃了饭。	自写	高档的；精美的	
 edel	2	Sie trägt eine edle Uhr.	她戴着一块高档手表。	Luna 写	高档的；精美的	
@@ -7474,7 +7474,7 @@ zunehmen	2	Im Winter nehmen die Heizkosten oft zu.	冬天取暖费用常常会�
 abziehen	1	Die Kosten für die Reparatur werden von der Kaution abgezogen.	修理费会从押金里扣除。	自写	扣除；减去	von + Dat.
 abziehen	2	Ziehe drei von der Zahl ab.	从这个数里减去三。	Tatoeba #10133357 · Yorwba	扣除；减去	von + Dat.
 abziehen	3	Der Rabatt wird direkt vom Preis abgezogen.	折扣会直接从价格中扣除。	Luna 写	扣除；减去	von + Dat.
-abziehen	4	Die Soldaten werden aus der Stadt abgezogen.	士兵们将从城里撤走。	Tatoeba #6693506 · raulo_fulmotondro	脱掉	jemandem + Dat. etwas abziehen
+abziehen	4	Bist du sicher, dass ich dir den Hut abziehen soll?	你确定要我把你的帽子摘下来吗？	Tatoeba #6693506 · raulo_fulmotondro	脱掉	jemandem + Dat. etwas abziehen
 abziehen	5	Mir blieb nichts anderes übrig, als abzuziehen.	我别无选择，只能撤走。	Tatoeba #10456781 · Pfirsichbaeumchen	撤走；离开	
 abziehen	6	Hör auf, so eine Show abzuziehen!	别再搞这种花样了！	Tatoeba #4912709 · brauchinet	搞花样；耍把戏	eine Show abziehen
 reinkommen	1	Komm doch rein, du musst nicht draußen in der Kälte warten!	进来吧，你不用在外面挨冻等着！	自写	进来	
@@ -7799,7 +7799,7 @@ hierbei	1	Hierbei handelt es sich um ein Missverständnis, das wir schnell klär
 hierbei	2	Du brauchst mir hierbei nicht zu helfen.	你不必在这件事上帮我。	Tatoeba #12621195 · Waldelfe	在此；在这件事上	
 hierbei	3	Hierbei hilft mir eine einfache Liste.	一张简单的清单能帮我处理这件事。	Luna 写	在此；在这件事上	bei etwas helfen
 Partei	1	Bei der letzten Wahl haben viele junge Leute eine kleine Partei gewählt.	上次选举中很多年轻人投给了一个小党。	自写	政党	eine Partei wählen
-Partei	2	Er ist seit zehn Jahren Mitglied einer großen Partei.	他十年来一直是一个大党的党员。	Tatoeba #2299955 · Esperantostern	一方；当事方	beide Parteien
+Partei	2	Liebe ist ein Handel, wo beide Parteien gewinnen.	爱情是一场双方都能获益的交易。	Tatoeba #2299955 · Esperantostern	一方；当事方	beide Parteien
 sichtbar	1	Die Schäden am Auto waren erst sichtbar, als wir es gewaschen hatten.	车洗干净后，上面的损伤才显露出来。	自写	可见的；看得见的	
 sichtbar	2	Im Sommer sind nachts viele Sterne sichtbar.	夏天夜里能看到许多星星。	Tatoeba #443938 · Espi	看得见的	
 rechtlich	1	Rechtlich gesehen darf der Vermieter die Wohnung nicht ohne deine Erlaubnis betreten.	从法律上讲，没有你的允许房东不能进入房子。	自写	法律上的；法律允许的	rechtlich gesehen
@@ -7923,17 +7923,17 @@ erschaffen	2	Heute erschaffen wir das Morgen.	今天，我们创造未来。	Tat
 sprengen	1	Die alte Brücke wurde gesprengt, weil sie nicht mehr sicher war.	那座旧桥被炸掉了，因为它已经不安全了。	自写	炸毁；炸开	eine Brücke sprengen + Akk.
 sprengen	2	Der Feind sprengte die Brücke.	敌人炸毁了桥。	Tatoeba #10642004 · virgil	炸毁；炸开	eine Brücke sprengen + Akk.
 sprengen	3	Das sprengt den Rahmen dieses Kurses.	这超出了这门课程的范围。	Tatoeba #10166055 · Pfirsichbaeumchen	超出（范围、限度）	den Rahmen sprengen + Akk.
-sprengen	4	Das alte Kraftwerk wurde am Sonntag gesprengt.	那座旧发电厂在星期天被爆破拆除了。	Tatoeba #1079407 · Pfirsichbaeumchen	洒水（浇草坪等）	den Rasen sprengen + Akk.
+sprengen	4	Der Rasen muss {gesprengt} werden.	草坪需要浇水。	Tatoeba #1079407 · Pfirsichbaeumchen	洒水（浇草坪等）	den Rasen sprengen + Akk.
 Datum	1	Bitte vergessen Sie nicht, das Datum unten einzutragen und zu unterschreiben.	请别忘了在下方填写日期并签名。	自写（Luna 改）	日期	
 Datum	2	Welches Datum ist heute?	今天是几号？	Tatoeba #451354 · Pfirsichbaeumchen	日期	
 Datum	3	Das Datum steht auf der Einladung.	日期写在邀请函上。	Luna 写	日期	
 fügen	1	Er hat sich schließlich gefügt, obwohl er mit der Entscheidung nicht einverstanden war.	尽管他不同意这个决定，最后还是服从了。	自写	顺从	sich fügen + Dat.
-fügen	2	Du fügst dich immer seinen Wünschen.	你总是顺从他的意愿。	Tatoeba #1790804 · Pfirsichbaeumchen	添加；补充	etwas zu etwas hinzufügen + Akk.
+fügen	2	Du fügst der Liste neue Namen hinzu.	你给名单添上了新名字。	Tatoeba #1790804 · Pfirsichbaeumchen	添加；补充	etwas zu etwas hinzufügen + Akk.
 fügen	3	Mir bleibt nichts anderes übrig, als mich ihm zu fügen.	我别无选择，只能顺从他。	Tatoeba #13956177 · mhr	顺从	sich jemandem fügen + Dat.
 losgehen	1	Wann geht der Film los? Haben wir noch Zeit für ein Getränk?	电影几点开始？我们还有时间喝杯东西吗？	自写	开始；开场	
 losgehen	2	Wir sollten gleich nach dem Frühstück losgehen.	我们应该吃完早饭就出发。	Tatoeba #12697015 · Waldelfe	出发；动身	
 wandeln	1	Das Viertel hat sich in den letzten Jahren stark gewandelt; früher war es viel ärmer.	这个街区这几年变化很大；以前这里贫穷得多。	自写（Luna 改）	改变；转变	sich wandeln
-wandeln	2	Die Stadt wandelte sich im Laufe der Zeit stark.	这座城市随着时间的推移发生了很大变化。	Tatoeba #12398957 · Pfirsichbaeumchen	漫步；徜徉	durch den Wald wandeln
+wandeln	2	Ich {wandelte} allein durch den Wald.	我独自在林中漫步。	Tatoeba #12398957 · Pfirsichbaeumchen	漫步；徜徉	durch den Wald wandeln
 Scheidung	1	Nach der Scheidung bleiben die Kinder bei der Mutter, besuchen den Vater aber oft.	离婚后，孩子们跟母亲生活，但经常去看父亲。	自写（Luna 改）	离婚	
 Scheidung	2	Ich habe von deiner Scheidung gehört.	我听说你离婚了。	Tatoeba #12596545 · Waldelfe	听说某人离婚	hören von + Dat.
 spazieren	1	Nach dem Essen gehen wir gern noch eine Runde am Fluss spazieren.	饭后我们喜欢沿着河边散一圈步。	自写	散步	spazieren gehen
@@ -7958,7 +7958,7 @@ ausbilden	2	Sie war nach Berlin gekommen, um sich zur Krankenschwester ausbilden
 Datei	1	Ich kann die Datei nicht öffnen, die du mir geschickt hast. Sie ist zu groß.	我打不开你发给我的文件，它太大了。	自写（Luna 改）	文件	eine Datei öffnen
 Datei	2	Ich schicke dir eine große Datei.	我给你发一个大文件。	Tatoeba #6939976 · manese	文件	
 Golf	1	Mein Chef spielt jeden Samstag Golf, auch wenn es regnet.	我老板每周六都打高尔夫，下雨也照打。	自写	高尔夫	Golf spielen
-Golf	2	Wir spielen am Wochenende gern Golf.	我们周末喜欢打高尔夫。	Luna 写	海湾	
+Golf	2	Der Golf von Neapel ist sehr schön.	那不勒斯湾很美。	Luna 写	海湾	
 veranstalten	1	Die Stadt veranstaltet jeden Sommer ein großes Fest am Fluss mit Musik und Essen.	市里每年夏天都在河边举办一个有音乐和美食的大型节庆。	自写	举办	ein Fest veranstalten
 veranstalten	2	Wir haben gestern Abend eine Feier veranstaltet.	我们昨晚办了一场庆祝活动。	Tatoeba #2509261 · Zaghawa	举办庆祝活动	veranstalten + Akk.
 Tagebuch	1	Seit ich in Deutschland bin, schreibe ich abends ein paar Sätze in mein Tagebuch.	来德国后，我每晚都在日记里写几句话。	自写	日记	in sein Tagebuch schreiben
@@ -7995,7 +7995,7 @@ Verpflichtung	2	Es besteht keine Verpflichtung zu dieser Handlung.	没有必须�
 hingegen	1	Ich esse Fleisch, meine Frau hingegen nicht.	我吃肉，我妻子却不吃。	Tatoeba #12559232 · Waldelfe · 中文自译	相反；而	
 hingegen	2	Hunde mag ich, Katzen hingegen nicht.	我喜欢狗，却不喜欢猫。	Tatoeba #3534690 · Pfirsichbaeumchen	相反；而	
 Rasse	1	Welche Rasse ist dein Hund?	你的狗是什么品种？	自写	品种	
-Rasse	2	Im Tierheim gibt es Hunde vieler verschiedener Rassen.	美国生活着许多不同种族的人。	Tatoeba #2633987 · Pfirsichbaeumchen	种族	
+Rasse	2	Im Tierheim gibt es Hunde vieler verschiedener Rassen.	收容所里有许多不同品种的狗。	Tatoeba #2633987 · Pfirsichbaeumchen	种族	
 Schmuck	1	Sie trägt gern Schmuck.	她喜欢戴首饰。	自写	首饰	
 Schmuck	2	Dein Schmuck ist sehr schön.	你的首饰真漂亮。	Tatoeba #4884579 · Pfirsichbaeumchen	首饰	
 Mehrheit	1	Die Mehrheit ist dafür.	大多数人赞成。	自写	大多数	
@@ -8287,7 +8287,7 @@ Informatik	1	Er studiert Informatik.	他学计算机科学。	自写	计算机�
 Informatik	2	Kennst du dich mit Informatik aus?	你懂计算机科学吗？	Tatoeba #5142946 · brauchinet	计算机科学	sich mit Informatik auskennen
 jagen	1	Die Katze jagt eine Maus.	猫在追老鼠。	自写	追赶；追捕	
 jagen	2	Ich jage fast jeden Tag.	我几乎每天都去打猎。	Tatoeba #8742741 · Melang	打猎	jagen
-jagen	3	Der Jäger jagt im Wald Wildschweine.	猎人在森林里猎野猪。	Tatoeba #3004382 · Zaghawa	使害怕	jdm. Angst einjagen
+jagen	3	Du jagst mir keine Angst ein.	你吓不倒我。	Tatoeba #3004382 · Zaghawa	使害怕	jdm. Angst einjagen
 jagen	4	Die Polizei jagt uns nicht mehr.	警察不再追捕我们了。	Tatoeba #1902364 · Pfirsichbaeumchen	追赶；追捕	
 Berater	1	Ich habe einen Termin beim Steuerberater.	我约了税务顾问。	自写	顾问	beim Steuerberater
 Berater	2	Ich arbeite als Berater.	我是一名顾问。	Tatoeba #13633128 · mhr	顾问	als Berater arbeiten
@@ -8397,7 +8397,7 @@ Klamotten	1	Er trug seine Klamotten auf links.	他把衣服里外穿反了。	Ta
 Klamotten	2	Ich trage fast immer dunkle Klamotten.	我几乎总是穿深色的衣服。	Tatoeba #13055197 · Vortarulo	衣服（口语）	
 Belohnung	1	Die Belohnung hängt von deinem Erfolg ab.	奖励取决于你的成绩。	Tatoeba #3551793 · al_ex_an_der	奖励	abhängen von + Dat.
 Belohnung	2	Da ist deine Belohnung.	这是给你的奖励。	Tatoeba #12559040 · Waldelfe	奖励	
-Benzin	1	Uns ging das Benzin aus.	我们的燃料用完了。	Tatoeba #1013937 · Pfirsichbaeumchen	汽油	jdm. ausgehen
+Benzin	1	Uns ging das Benzin aus.	我们的汽油用完了。	Tatoeba #1013937 · Pfirsichbaeumchen	汽油	jdm. ausgehen
 Benzin	2	Wir hatten kein Benzin mehr.	我们的汽油用完了。	Tatoeba #1013929 · Pfirsichbaeumchen	汽油	
 erschießen	1	Ich hoffe, dass ich nicht erschossen werde.	我希望自己不会被枪杀。	Tatoeba #12281038 · Pfirsichbaeumchen	枪杀	jdn. erschießen + Akk.
 erschießen	2	Der Täter erschoss den Mann.	凶手枪杀了那个男人。	Luna 写	枪杀	
@@ -8452,7 +8452,7 @@ nebenbei	1	Ich habe, nebenbei bemerkt, auch Geld.	顺便说一句，我也有钱
 nebenbei	2	Nebenbei gefragt, hast du heute Abend Zeit?	顺便问一句，你今晚有空吗？	Tatoeba #9756873 · Yorwba	顺便；附带地	
 erstmals	1	Er kehrte erstmals nach zehn Jahren nach Hause zurück.	十年后，他第一次回到了家。	Tatoeba #10077625 · Pfirsichbaeumchen	首次	
 erstmals	2	Dieses Buch wurde erstmals im vergangenen Jahr veröffentlicht.	这本书去年首次出版。	Tatoeba #2942492 · al_ex_an_der	首次	
-Bande	1	Die Polizei hat die Bande endlich gefasst.	警方终于抓住了这个团伙。	Tatoeba #10795306 · Yorwba	纽带；关系	
+Bande	1	Alte Bande trennen sich schwer.	尘缘难了。	Tatoeba #10795306 · Yorwba	纽带；关系	
 Bande	2	Bist du in einer Bande?	你加入了一个团伙吗？	Tatoeba #12650223 · Waldelfe	团伙	in einer Bande sein
 bescheiden	1	Du bist zu bescheiden.	你太谦虚了。	Tatoeba #9951064 · wolfgangth	谦虚的	
 bescheiden	2	Ich würde lieber in einem bescheidenen Haus leben.	我更愿意住在一所朴素的房子里。	Tatoeba #768986 · Esperantostern	朴素的；不高的	
@@ -8526,7 +8526,7 @@ durchmachen	1	Ich bin daran gewöhnt, die Nacht durchzumachen.	我习惯熬夜�
 durchmachen	2	Ich weiß, dass du viel durchgemacht hast.	我知道你经历了很多苦难。	Tatoeba #3498539 · Pfirsichbaeumchen	经历（苦难）；经历一段艰难时期	viel durchmachen
 benennen	1	Kannst du die Tiere auf den Bildern benennen?	你能说出图片里这些动物的名字吗？	Tatoeba #7012105 · Pfirsichbaeumchen	命名；说出名称	etwas benennen
 benennen	2	Ich wurde nach meinem Onkel benannt.	我的名字是以我叔叔的名字取的。	Tatoeba #661765 · kolonjano	以……命名	jemanden nach + Dat. benennen
-räumen	1	Wir müssen die Wohnung bis Freitag räumen.	我们必须在周五前腾空这套房子。	Tatoeba #796153 · al_ex_an_der	承认（常见于 einräumen）	etwas einräumen
+räumen	1	Sie räumte ein, dass meine Aussage der Wahrheit entsprach.	她承认我的声明是真实的。	Tatoeba #796153 · al_ex_an_der	承认（常见于 einräumen）	etwas einräumen
 räumen	2	Räume doch jetzt gleich deine Sachen vom Tisch!	现在就把你的东西从桌上收走吧！	Tatoeba #6116111 · Pfirsichbaeumchen	清理；整理	etwas aufräumen
 räumen	3	Die Polizei hat den Platz geräumt.	警察清空了广场。	Tatoeba #2290207 · Pfirsichbaeumchen	腾空；撤离	einen Platz räumen
 Vereinbarung	1	Wir haben eine Vereinbarung.	我们有约定。	Tatoeba #10084065 · wolfgangth	约定；协议	eine Vereinbarung haben
@@ -8635,7 +8635,7 @@ vorgeben	2	Ich kann nicht vorgeben, etwas zu sein, was ich nicht bin.	我不能�
 vorgeben	3	Der Chef gibt den Zeitplan vor.	老板规定时间表。	Luna 写	规定；预先给定	etwas vorgeben
 zerbrechen	1	Wer hat das Fenster zerbrochen?	是谁把窗打破了？	Tatoeba #1053102 · Esperantostern	打碎；弄坏	etwas zerbrechen
 zerbrechen	2	Das Glas ist in Stücke zerbrochen.	玻璃杯碎成了好几块。	Tatoeba #10839254 · cu2n8	破裂；碎裂	in Stücke zerbrechen
-zerbrechen	3	Der Teller fiel auf den Boden und zerbrach.	盘子掉在地上摔碎了。	Tatoeba #12438356 · pitti42	使心碎	jemandem das Herz zerbrechen
+zerbrechen	3	Es hat mir fast das Herz {zerbrochen}.	这几乎让我心碎。	Tatoeba #12438356 · pitti42	使心碎	jemandem das Herz zerbrechen
 einschalten	1	Möchtet ihr, dass ich das Licht einschalte?	你们想让我开灯吗？	Tatoeba #12909980 · mhr	打开（电器）	etw. einschalten
 einschalten	2	Ich habe sofort die Behörden eingeschaltet.	我立刻请有关部门介入了。	Tatoeba #8900665 · Pfirsichbaeumchen	请（机构或人员）介入	die Behörden einschalten
 rasch	1	Der Stand der Dinge ist rasch erklärt.	事情的现状很快就能解释清楚。	Tatoeba #1435856 · al_ex_an_der	很快地	
@@ -8697,7 +8697,7 @@ installieren	2	Sie hat ein Programm installiert.	她安装了一个程序。	Tat
 Horn	1	Er hat sich die Hörner noch nicht abgelaufen.	他还没历练成熟。	Tatoeba #1719826 · Esperantostern	角	
 Horn	2	Pferde haben keine Hörner; Kühe und Schafe haben welche.	马没有角，牛和羊有。	Tatoeba #6115906 · Pfirsichbaeumchen	角	
 Horn	3	Es sind nicht alle Jäger, die das Horn gut blasen.	会吹号角的不一定都是猎人。	Tatoeba #3135622 · Esperantostern	号	
-weichen	1	Das alte Haus muss einer neuen Straße weichen.	这栋老房子得给一条新路让路。	Tatoeba #9855404 · Yorwba	回避	ausweichen bei + Dat.
+weichen	1	Warum weichst du bei diesem Thema immer aus?	你为什么总是逃避这个话题？	Tatoeba #9855404 · Yorwba	回避	ausweichen bei + Dat.
 weichen	2	Sie wich mir nicht von der Seite.	她寸步不离地跟着我。	Tatoeba #1864805 · al_ex_an_der	退开；离开	weichen von + Dat.
 Initiative	1	Ich halte dies für eine gute Initiative.	我认为这是一项很好的倡议。	Tatoeba #1634773 · al_ex_an_der	倡议	etw. für eine gute Initiative halten
 Initiative	2	Von euch müsste die Initiative ausgehen.	应该由你们主动迈出第一步。	Tatoeba #12496242 · mhr	倡议	Die Initiative geht von + Dat. aus
@@ -8720,7 +8720,7 @@ Niveau	1	Das Niveau ist in diesem Jahr sehr hoch.	今年的水平很高。	Tatoe
 Niveau	2	Er hat das höchste Niveau erreicht.	他达到了最高水平。	Tatoeba #8318857 · manese	最高水平	ein Niveau erreichen
 tragisch	1	Alle waren nach der tragischen Nachricht sehr traurig.	听到这个悲惨的消息后，大家都很难过。	自写	悲惨的；悲剧性的	
 tragisch	2	Das ist doch nicht so tragisch.	这也没那么严重。	Tatoeba #11685349 · mhr	悲惨的；悲剧性的	
-durchziehen	1	Ich habe das Training bis zum Ende durchgezogen.	我把训练坚持到了最后。	Tatoeba #12557049 · Yorwba	刷卡	eine Karte durchziehen
+durchziehen	1	Ich habe die Karte schon durchgezogen.	我已经刷卡了。	Tatoeba #12557049 · Yorwba	刷卡	eine Karte durchziehen
 durchziehen	2	Wir ziehen das durch.	我们会把这件事坚持做完。	Tatoeba #3321432 · Pfirsichbaeumchen	坚持做完；贯彻到底	etwas durchziehen
 biologisch	1	Der Mensch gehört biologisch zu den Tieren.	人类在生物学上属于动物。	Tatoeba #10563835 · Yorwba	生物的	
 biologisch	2	Wir kaufen auf dem Markt biologisch angebautes Gemüse.	我们在市场上买有机种植的蔬菜。	Luna 写	有机的	
@@ -8849,7 +8849,7 @@ Tourist	1	Ich bin auch ein Tourist.	我也是游客。	Tatoeba #1126554 · Esper
 Tourist	2	Viele Touristen kommen in diese Stadt.	许多游客来到这座城市。	Tatoeba #9333826 · driini	游客	
 Neffe	1	Er ist nicht mein Sohn, sondern mein Neffe.	他不是我儿子，是我侄子。	Tatoeba #470021 · Espi	侄子；外甥	
 Neffe	2	Ich habe zwei Neffen.	我有两个侄子（或外甥）。	Tatoeba #9788580 · driini	侄子；外甥	
-auflegen	1	Er hat einfach aufgelegt, ohne sich zu verabschieden.	他没说再见就直接挂了电话。	Tatoeba #13372006 · brauchinet	心情好；情绪高昂	gut aufgelegt sein
+auflegen	1	Muss ich denn immer gut aufgelegt sein?	难道我必须一直保持好心情吗？	Tatoeba #13372006 · brauchinet	心情好；情绪高昂	gut aufgelegt sein
 auflegen	2	Bitte lege nicht auf!	请不要挂断电话！	Tatoeba #1685458 · Pfirsichbaeumchen	挂断电话	auflegen
 auflegen	3	Lass uns mal etwas Musik auflegen!	我们放点音乐吧！	Tatoeba #12493704 · Waldelfe（Luna 改）	播放（音乐）	Musik auflegen
 auflegen	4	Jeder Spieler legt seine Karten offen vor sich auf.	每位玩家都把自己的牌正面朝上放在面前。	Tatoeba #8014216 · brauchinet	把牌放下	Karten auflegen
@@ -8951,7 +8951,7 @@ nebenan	1	Das ist der Mann von nebenan.	那是住在隔壁的男人。	Tatoeba #
 nebenan	2	Ich glaube, im Zimmer nebenan ist jemand.	我觉得隔壁房间里有人。	Tatoeba #12603905 · Waldelfe	隔壁	
 Genehmigung	1	Dieses Gebäude darf nur mit Genehmigung der zuständigen Behörden betreten werden.	必须获得有关当局的批准才能进入这座建筑物。	Tatoeba #10862767 · Yorwba	许可	mit Genehmigung
 Genehmigung	2	Brauche ich eine Genehmigung?	我需要许可吗？	Tatoeba #11786536 · mhr	许可	
-schwingen	1	Die Schaukel schwang langsam hin und her.	秋千慢慢地来回摆动。	Tatoeba #10732513 · Yorwba	（声音、情绪等）隐约包含	in etwas mitschwingen
+schwingen	1	In seiner Stimme {schwang} etwas Ärger mit.	他的声音里带着一丝怒气。	Tatoeba #10732513 · Yorwba	（声音、情绪等）隐约包含	in etwas mitschwingen
 schwingen	2	Die Lampe schwang hin und her.	灯来回摆动。	Tatoeba #2932323 · Pfirsichbaeumchen	摆动；挥动	
 höchst	1	Wir leben in einer höchst interessanten Zeit.	我们生活在一个极其有趣的时代。	Tatoeba #13038184 · mhr	极其	
 höchst	2	Dieses Buch ist höchst interessant.	这本书非常有趣。	Tatoeba #12613722 · Waldelfe	极其	
@@ -8960,14 +8960,14 @@ schütteln	2	Er wollte mir nicht die Hand schütteln.	他不愿意和我握手�
 Exemplar	1	Ich konnte kein weiteres Exemplar des Buches bekommen.	我没能再找到一本这本书。	Tatoeba #2306860 · Pfirsichbaeumchen	本；份	
 Exemplar	2	Bisher habe ich nur drei Exemplare meines Buches verkauft.	到目前为止，我只卖出了三本自己的书。	Tatoeba #12585019 · Waldelfe	本；份	
 seufzen	1	Sie kam, sah und seufzte.	她来了，看了看，然后叹了口气。	Tatoeba #4818873 · al_ex_an_der	叹气	
-seufzen	2	Ich seufzte erleichtert, als ich es hörte.	听到这件事后，我如释重负地叹了口气。	Tatoeba #2032379 · Tamy	叹气	aufseufzen
+seufzen	2	Ich seufzte erleichtert, als ich es hörte.	听到这件事后，我如释重负地叹了口气。	Tatoeba #2032379 · Tamy	叹气	erleichtert seufzen
 Investition	1	Es ist eine gute Investition.	这是一笔很好的投资。	Tatoeba #7432509 · MisterTrouser	投资	
 Investition	2	Die Investition bringt ihm jetzt sechs Prozent ein.	这笔投资现在给他带来百分之六的收益。	Tatoeba #1906429 · Tamy	投资	
 Protest	1	Der Hund blieb stehen, anscheinend aus Protest.	狗停下了脚步，好像在抗议。	Tatoeba #12440651 · Yorwba	抗议	aus Protest
 Protest	2	Immer mehr Studenten beteiligen sich an den Protesten.	越来越多的学生参与抗议活动。	Tatoeba #2674472 · Pfirsichbaeumchen	抗议	sich beteiligen an + Dat.
 Paradies	1	Das einzige Paradies ist das verlorene Paradies.	唯一的天堂，就是失去的天堂。	Tatoeba #2766816 · Esperantostern	天堂	
 Paradies	2	Ich fühle mich wie im Paradies.	我感觉像是在天堂一样。	Tatoeba #10643970 · Zephyr	天堂	sich fühlen wie
-Kongress	1	Der Kongress findet dieses Jahr in Berlin statt.	今年的大会在柏林举行。	Tatoeba #2450453 · Zaghawa	大会	Informationen anfordern
+Kongress	1	Der Kongress findet dieses Jahr in Berlin statt.	今年的大会在柏林举行。	Tatoeba #2450453 · Zaghawa	大会	ein Kongress findet statt
 Kongress	2	Der Kongress bietet uns Gelegenheit, Kollegen aus verschiedenen Ländern wieder zu treffen.	这次大会让我们有机会再次见到来自不同国家的同事。	Tatoeba #1235706 · al_ex_an_der	大会	Gelegenheit bieten
 Zoo	1	Ich möchte gern in den Zoo gehen.	我想去动物园。	Tatoeba #783869 · Manfredo	动物园	in den Zoo gehen
 Zoo	2	Ich war mit den Kindern im Zoo.	我和孩子们去了动物园。	Tatoeba #11838494 · Pfirsichbaeumchen	动物园	im Zoo sein
@@ -8976,7 +8976,7 @@ Atem	2	Er hielt einen Moment den Atem an.	他屏住呼吸片刻。	Tatoeba #1026
 Emotion	1	Vielleicht sind wir ein Produkt unserer Emotionen.	也许我们是情感的产物。	Tatoeba #3577615 · al_ex_an_der	情感	Produkt unserer Emotionen
 Emotion	2	Man darf sich nicht allein von Emotionen leiten lassen.	不能只凭情感行事。	Tatoeba #13667522 · mhr	情感	sich leiten lassen von + Dat.
 Austausch	1	Sie macht ein Austauschjahr in Hamburg.	她在汉堡参加为期一年的交换项目。	自写（Luna 改）	交流；交换项目	ein Jahr Austausch machen
-Austausch	2	Ich gab ihm drei Bücher im Austausch gegen seine Hilfe.	我给了他三本书，作为对他帮助的回报。	Tatoeba #1611881 · Esperantostern	交换	im Austausch für + Akk.
+Austausch	2	Ich gab ihm drei Bücher im Austausch gegen seine Hilfe.	我给了他三本书，作为对他帮助的回报。	Tatoeba #1611881 · Esperantostern	交换	im Austausch gegen + Akk.
 bitter	1	Sie machte mir bittere Vorwürfe.	她严厉地指责我。	Tatoeba #446393 · Espi	痛苦的；严厉的	bittere Vorwürfe machen
 bitter	2	Es ist sehr bitter.	这个很苦。	Tatoeba #2349606 · Espi	苦的	
 bitter	3	Der Kaffee schmeckt mir heute zu bitter.	今天的咖啡对我来说太苦了。	Luna 写	苦的	schmecken
@@ -8984,7 +8984,7 @@ Hexe	1	Sie ist eine böse Hexe.	她是很邪恶的女巫。	Tatoeba #2588766 · 
 Hexe	2	Ich glaube, sie ist eine Hexe.	我觉得她是个女巫。	Tatoeba #5388586 · brauchinet	女巫	
 Abstieg	1	Der Abstieg ist gefährlich.	下山很危险。	Tatoeba #3673900 · Pfirsichbaeumchen	下山；下降	
 Abstieg	2	Der Abstieg in die zweite Liga war ein Schock.	降入乙级联赛让人震惊。	Luna 写	降级	Abstieg in + Akk.
-Fang	1	Ich habe heute einen großen Fang gemacht.	我今天收获很大。	Tatoeba #4231700 · g_j	不适用（此处是 anfangen 的命令式）	anfangen
+Fang	1	Ich bin bereit, Mann. Fang an!	我准备好了，伙计。开始吧！	Tatoeba #4231700 · g_j	不适用（此处是 anfangen 的命令式）	anfangen
 Fang	2	Er ist ein guter Fang.	他是个不错的对象。	Tatoeba #6464441 · Pfirsichbaeumchen	猎物；收获	
 Fang	3	Der Fang war heute besonders groß.	今天的捕获量特别大。	Luna 写	捕获；捕获物	
 Helm	1	Er setzte seinen Helm wieder auf.	他重新戴上了他的头盔。	Tatoeba #8786785 · wolfgangth	头盔	einen Helm aufsetzen
@@ -9070,7 +9070,7 @@ ankündigen	2	Wurde das vorher angekündigt?	这事之前宣布过吗？	Tatoeba
 ankündigen	3	Der starke Wind kündigt einen Sturm an.	强风预示着一场暴风雨。	Tatoeba #1498484 · Zaghawa	预示；预兆	etwas ankündigen
 Partie	1	Wir haben nicht einmal eine Partie gesehen.	我们连一场比赛都没看。	Tatoeba #11995264 · Pfirsichbaeumchen	一局；一场比赛	
 Partie	2	Sie spielten eine Partie Dame.	他们下了一局跳棋。	Tatoeba #2037456 · Pfirsichbaeumchen	一局；一场比赛	eine Partie spielen
-Partie	3	Lass uns noch eine Partie Schach spielen.	我们再下一局国际象棋吧。	Tatoeba #876534 · Esperantostern	婚事中合适的对象	eine gute Partie sein
+Partie	3	Sie wird {eine gute Partie} für meinen Sohn sein.	她会是我儿子的好对象。	Tatoeba #876534 · Esperantostern	婚事中合适的对象	eine gute Partie sein
 Kleinigkeit	1	Reg dich nicht über Kleinigkeiten auf.	不要让自己因为一些小事而烦躁了。	Tatoeba #8745781 · Yorwba	小事；小东西	sich über + Akk. aufregen
 Kleinigkeit	2	Willst du nicht eine Kleinigkeit essen?	你要不要吃点东西？	Tatoeba #14051409 · Waldelfe	一点吃的；简餐	eine Kleinigkeit essen
 Kleinigkeit	3	Er verdient sich so eine Kleinigkeit dazu.	他靠这个挣点外快。	Tatoeba #2650113 · Pfirsichbaeumchen	少量的钱	sich etwas dazuverdienen
@@ -9096,7 +9096,7 @@ dazwischen	2	Sie ging dazwischen, um den Streit zu schlichten.	她上前介入�
 Fuchs	1	Wir haben eine Falle gelegt, um einen Fuchs zu fangen.	我们设了个陷阱来抓狐狸。	Tatoeba #1855952 · Zaghawa	狐狸	
 Fuchs	2	Im Wald haben wir einen Fuchs gesehen.	我们在森林里看到了一只狐狸。	Tatoeba #12582421 · Waldelfe	狐狸	
 wahrnehmen	1	Er ging an mir vorbei, ohne mich wahrzunehmen.	他从我身边走过，却没注意到我。	Tatoeba #637795 · samueldora	察觉；感知	
-wahrnehmen	2	Hunde können Geräusche wahrnehmen, die wir nicht hören.	狗能察觉到我们听不到的声音。	Tatoeba #11888061 · Naina	利用；把握（机会）	eine Gelegenheit wahrnehmen
+wahrnehmen	2	Wir müssen diese Gelegenheit {wahrnehmen}.	我们必须抓住这个机会。	Tatoeba #11888061 · Naina	利用；把握（机会）	eine Gelegenheit wahrnehmen
 nähen	1	Sie fragte mich, ob ich nähen könne.	她问我会不会缝纫。	Tatoeba #1629965 · al_ex_an_der	缝；缝制	
 nähen	2	Er hat ein Kleid für mich genäht.	他给我缝了一条裙子。	Tatoeba #6854352 · Esperantostern	缝；缝制	etwas für + Akk. nähen
 frech	1	Das Kind war frech zur Lehrerin.	那个孩子对老师没礼貌。	自写	无礼的；放肆的	frech zu + Dat.
@@ -9200,7 +9200,7 @@ Disziplin	1	Musik ist eine Kunst der Disziplin.	音乐是一门讲究纪律的�
 Disziplin	2	Schwimmen ist meine liebste Disziplin.	游泳是我最喜欢的体育项目。	Luna 写	（体育）项目	
 Reiter	1	Von Pferd und Reiter fehlte jede Spur.	马和骑手都不见了踪影。	Tatoeba #7998886 · Pfirsichbaeumchen	骑手	
 Reiter	2	Ein gutes Pferd kennt seinen Reiter.	好马认识自己的骑手。	Tatoeba #1292411 · Esperantostern	骑手	
-Platte	1	Leg die Wurst auf die Platte.	把香肠放到大盘子上。	Tatoeba #691755 · Manfredo	轮胎漏气；瘪胎	
+Platte	1	Ich habe einen Platten.	我的一个轮胎被扎破了。	Tatoeba #691755 · Manfredo	轮胎漏气；瘪胎	
 Platte	2	Leg mal eine andere Platte auf!	换张唱片放吧！	Tatoeba #6367130 · Pfirsichbaeumchen	唱片	eine Platte auflegen
 Platte	3	Stell die Teller auf die Platte.	把盘子放到托盘上。	Luna 写	盘子；平板	
 Kurve	1	Der Unfall passierte in einer Kurve.	事故发生在一个弯道上。	Tatoeba #8073597 · Pfirsichbaeumchen	弯道；弯曲处	in einer Kurve
@@ -9260,7 +9260,7 @@ wodurch	2	Wodurch wird es verursacht?	这是什么造成的？	Tatoeba #13683296
 nachsehen	1	Lass mich mal nachsehen.	让我看看。	Tatoeba #894418 · Pfirsichbaeumchen	查看；查阅	
 nachsehen	2	Hast du in allen Zimmern nachgesehen?	你检查过所有房间了吗？	Tatoeba #12562648 · Waldelfe	查看；查阅	in + Dat. nachsehen
 nachsehen	3	Lass uns auf der Karte nachsehen.	我们在地图上查一下吧。	Tatoeba #3880918 · pne	查看；查阅	auf + Dat. nachsehen
-nachsehen	4	Ich sehe mal im Kalender nach, ob ich Zeit habe.	我查一下日历，看看我有没有时间。	Tatoeba #12025904 · Pfirsichbaeumchen	原谅；不计较	jdm. etw. nachsehen
+nachsehen	4	Der Lehrer {sah} mir die Verspätung nach.	老师原谅了我的迟到。	Tatoeba #12025904 · Pfirsichbaeumchen	原谅；不计较	jdm. etw. nachsehen
 Moral	1	Es ist immer noch gegen die Moral.	这仍然有违道德。	Tatoeba #2116794 · Tamy	道德	
 Moral	2	Das ist eine Frage der Moral.	这是一个道德问题。	Tatoeba #1044289 · Sudajaengi	道德	
 Nachbarschaft	1	Er lebt in dieser Nachbarschaft.	他在这附近住。	Tatoeba #2082930 · Esperantostern	邻里；附近社区	in + Dat. leben
@@ -9342,7 +9342,7 @@ bisherig	1	Meine bisherige Wohnung war zu klein.	我原来的房子太小了。	
 bisherig	2	Unser bisheriger Vermieter wohnt jetzt in einer anderen Stadt.	我们之前的房东现在住在另一个城市。	Luna 写	迄今为止的	
 heizen	1	Ich heize ihr Haus nicht.	我不给她家供暖。	Tatoeba #3667769 · Esperantostern	供暖；给……加热	ein Haus heizen
 heizen	2	Im Dorf heizen wir die Häuser noch mit Holz.	在村里，我们仍然用木柴给房子供暖。	Tatoeba #12081078 · Yorwba	供暖；给……加热	mit + Dat. heizen
-heizen	3	Im Winter heizen wir nur das Wohnzimmer.	冬天我们只给客厅供暖。	Tatoeba #705920 · Esperantostern	激化；煽动	einen Streit anheizen
+heizen	3	Seine schmutzigen Kommentare heizten den Streit an.	他那些下流的评论激化了争吵。	Tatoeba #705920 · Esperantostern	激化；煽动	einen Streit anheizen
 Voraussetzung	1	Träume zu haben ist eine Voraussetzung für eine glückliche Zukunft.	拥有梦想是拥有幸福未来的前提。	Tatoeba #6738486 · ruth_tatoeba	前提；必要条件	Voraussetzung für + Akk.
 Voraussetzung	2	Die Voraussetzungen für das Projekt sind günstig.	这个项目具备良好的条件。	Tatoeba #2665507 · al_ex_an_der（Luna 改）	前提；必要条件	Voraussetzungen für + Akk.
 Annahme	1	Wir können nun mit Sicherheit sagen, dass sich diese Annahme bestätigt hat.	现在我们可以肯定地说，这个假设已经得到证实。	Tatoeba #6005397 · dispy（Luna 改）	假设；推测	
@@ -9395,7 +9395,7 @@ Haushalt	4	Der Haushalt für nächstes Jahr ist schon beschlossen.	明年的预�
 Ozean	1	Welcher Ozean ist zwischen China und Amerika?	中国与美国隔着哪个大洋？	Tatoeba #4558485 · Juri	海洋；大洋	
 Ozean	2	Warum ist der Ozean blau?	海洋为什么是蓝色的？	Tatoeba #13604566 · mhr	海洋	
 schleifen	1	Ohne Wasser schleift sich's übel.	没有水，磨起来可费劲了。	Tatoeba #2137424 · Esperantostern	磨；磨利	sich schleifen
-schleifen	2	Er schleift das Messer, bis es wieder scharf ist.	他把刀磨到重新变锋利。	Luna 写	拖；拖拽	etwas über + Akk. schleifen
+schleifen	2	Er {schleift} den schweren Koffer über den Boden.	他把沉重的行李箱拖过地面。	Luna 写	拖；拖拽	etwas über + Akk. schleifen
 Ressource	1	Dieses Land ist arm an natürlichen Ressourcen.	这个国家自然资源匮乏。	Tatoeba #2983150 · al_ex_an_der	资源	arm an + Dat.
 Ressource	2	Wir sollten versuchen, unsere natürlichen Ressourcen zu bewahren.	我们应该努力保护自然资源。	Tatoeba #3388409 · Esperantostern	资源	
 Heft	1	Ich habe schon wieder mein Heft vergessen.	我又把笔记本忘了。	Tatoeba #5885518 · Pfirsichbaeumchen	本子；练习册	
@@ -9438,7 +9438,7 @@ ersticken	1	Lass mich los, du erstickst mich.	放开我，你快把我勒得喘�
 ersticken	2	Hier ist es so heiß, dass man ersticken könnte.	这里热得让人喘不过气来。	Tatoeba #1808726 · Esperantostern	窒息	
 ersticken	3	Sie hat ihn mit einem Kissen erstickt.	她用枕头把他闷死了。	Tatoeba #909936 · Esperantostern	闷死；扼死	mit + Dat.
 ersticken	4	Die Stadt erstickt weiterhin im Müll.	这座城市仍被垃圾淹没。	Tatoeba #4417526 · al_ex_an_der	被……淹没；被……压得喘不过气	in + Dat.
-abstellen	1	Ich brauche einen Parkplatz, um das Auto abzustellen.	我需要一个停车位来停车。	Tatoeba #2735792 · Tamy	消除；制止	
+abstellen	1	Ich brauche ein Medikament, um die Schmerzen abzustellen.	我需要用药来镇痛。	Tatoeba #2735792 · Tamy	消除；制止	
 abstellen	2	Hast du das Wasser abgestellt?	你把水关了吗？	Tatoeba #12671033 · Waldelfe	关掉（水、机器等）	Wasser abstellen
 abstellen	3	Stell dein Fahrrad ab.	把你的自行车停好。	Tatoeba #8342069 · Yorwba	停放；放置	ein Fahrrad abstellen
 abstellen	4	Wo soll ich die Koffer hier abstellen?	我该把行李箱放在哪里？	Tatoeba #3160403 · Pfirsichbaeumchen	停放；放置	Koffer abstellen
@@ -9448,11 +9448,11 @@ gesetzlich	1	Ist das gesetzlich zugelassen?	这样合法吗？	Tatoeba #1991917 
 gesetzlich	2	Der nächste Dienstag ist ein gesetzlicher Feiertag.	下周二是法定节假日。	Tatoeba #1019093 · Pfirsichbaeumchen	法定的；法律规定的	
 Sprecher	1	Er ist ein guter Sprecher.	他是个很出色的演讲者。	Tatoeba #2154330 · freddy1	说话者	
 Sprecher	2	Der Sprecher bat um Aufmerksamkeit.	发言人请大家注意。	Tatoeba #2352199 · Pfirsichbaeumchen	发言人	
-einbauen	1	Der Techniker hat gestern eine neue Heizung eingebaut.	技术员昨天安装了一套新暖气。	Tatoeba #5803830 · Esperantostern	安装；嵌入	eine Lehre einbauen
+einbauen	1	Der Techniker hat gestern eine neue Heizung eingebaut.	技术员昨天安装了一套新暖气。	Tatoeba #5803830 · Esperantostern	安装；嵌入	etwas (in etwas) einbauen
 einbauen	2	Wir lassen nächste Woche eine neue Heizung einbauen.	我们下周要安装一套新暖气。	Luna 写	安装；嵌入	eine Heizung einbauen
 einbrechen	1	Er ist bei mir zu Hause eingebrochen.	他闯进了我家。	Tatoeba #12450433 · Waldelfe	入室盗窃	bei jemandem einbrechen
 einbrechen	2	Jemand ist in meine Wohnung eingebrochen.	有人闯入了我的公寓。	Tatoeba #12581038 · Waldelfe	入室盗窃	in eine Wohnung einbrechen
-einbrechen	3	Letzte Nacht ist jemand in das Geschäft eingebrochen.	昨晚有人闯进那家店行窃。	Luna 写	骤降；崩塌	einbrechen
+einbrechen	3	Nach dem Unfall ist der Aktienkurs stark eingebrochen.	事故发生后，股价大幅下跌。	Luna 写	骤降；崩塌	einbrechen
 kratzen	1	Deine Katze hat mich gekratzt.	你的猫抓伤我了。	Tatoeba #8696573 · Yorwba	抓；挠	jemanden kratzen
 kratzen	2	Warum kratzt sich mein Hund immer?	我的狗为什么总是挠自己？	Tatoeba #4710575 · bonny37	抓；挠	sich kratzen
 kratzen	3	Das kann mich nicht kratzen.	这我才不在乎呢。	Tatoeba #1222810 · Esperantostern	不在乎	jemanden nicht kratzen
@@ -9481,7 +9481,7 @@ Drehbuch	1	Sie schreibt gerade an einem Drehbuch.	她正在写一个剧本。	�
 Drehbuch	2	Das Drehbuch für den neuen Film liegt schon auf meinem Schreibtisch.	新电影的剧本已经放在我的办公桌上了。	Luna 写	电影剧本	ein Drehbuch für + Akk.
 musikalisch	1	Ich bin nicht musikalisch.	我没有音乐天赋。	Tatoeba #2814530 · Zaghawa	有音乐天赋的；擅长音乐的	
 musikalisch	2	Ich habe rein gar kein musikalisches Talent.	我一点音乐天赋都没有。	Tatoeba #3053305 · Pfirsichbaeumchen	有音乐天赋的；擅长音乐的	
-anweisen	1	Der Lehrer hat die Schüler angewiesen, leise zu sein.	老师吩咐学生们保持安静。	Tatoeba #1634691 · Sudajaengi	依赖；需要（常用 angewiesen sein auf）	angewiesen sein auf + Akk.
+anweisen	1	Er ist nicht auf seine Eltern angewiesen.	他不需要依靠他的父母。	Tatoeba #1634691 · Sudajaengi	依赖；需要（常用 angewiesen sein auf）	angewiesen sein auf + Akk.
 anweisen	2	Der Chef wies mich an, die Tür abzuschließen.	老板吩咐我把门锁上。	Luna 写	指示；命令	jemanden anweisen, etwas zu tun
 anweisen	3	Die Firma wies das Geld auf mein Konto an.	公司把钱汇到了我的账户上。	Luna 写	（款项）汇给；转账	Geld auf + Akk. anweisen
 höflich	1	In Deutschland sagt man höflich „Sie“.	在德国礼貌地称“您”。	自写	礼貌的；有礼貌的	
@@ -9576,7 +9576,7 @@ ausruhen	1	Wir können uns jetzt ausruhen, denke ich.	我们现在应该可以�
 ausruhen	2	Können wir uns einen Moment ausruhen?	我们能休息一会儿吗？	Tatoeba #12723576 · mhr	休息	sich ausruhen
 nahezu	1	Die Aufgabe ist nahezu unlösbar.	这个任务几乎无法完成。	Tatoeba #10201147 · Yorwba	几乎	
 nahezu	2	Das ist nahezu unmöglich.	这几乎是不可能的。	Tatoeba #2183655 · Tamy	几乎	
-aufrecht	1	Der Patient kann schon wieder aufrecht stehen.	病人已经又能直立站着了。	Tatoeba #9137482 · Yorwba	维持（某事）	etwas aufrechterhalten
+aufrecht	1	Die Lehrer halten unter gewaltigem Druck den Unterricht aufrecht.	老师们都顶著巨大的压力在坚持上课。	Tatoeba #9137482 · Yorwba	维持（某事）	etwas aufrechterhalten
 aufrecht	2	Stelle das Buch aufrecht hin!	把书竖起来放！	Tatoeba #2357627 · Pfirsichbaeumchen	直立的	etwas aufrecht hinstellen
 aufrecht	3	Lieber aufrecht sterben als auf Knien leben.	宁可正直地死去，也不屈膝苟活。	Tatoeba #2216131 · Esperantostern	正直的	aufrecht sterben
 unterrichten	1	Kleine Kinder zu unterrichten ist nicht leicht.	教小朋友并不容易。	Tatoeba #10461125 · Yorwba	教课	
@@ -9819,7 +9819,7 @@ kommunizieren	1	Wie kommunizieren Babys mit ihren Eltern?	婴儿是怎么和父�
 kommunizieren	2	Menschen kommunizieren auf verschiedene Weisen miteinander.	人们用不同的方式相互沟通。	Tatoeba #1493504 · al_ex_an_der	沟通	miteinander kommunizieren
 Leipzig	1	Leipzig liegt in Sachsen.	莱比锡在萨克森州。	自写	莱比锡	in + Dat. liegen
 Leipzig	2	Leipzig ist eine alte Stadt.	莱比锡是一座古老的城市。	Tatoeba #3344816 · Pfirsichbaeumchen	莱比锡	
-Zwerg	1	{Die sieben Zwerge} hatten ein gutes Herz.	七个小矮人心地善良。	Tatoeba #11589311 · Pfirsichbaeumchen	侏儒；矮人	
+Zwerg	1	Die sieben {Zwerge} hatten ein gutes Herz.	七个小矮人心地善良。	Tatoeba #11589311 · Pfirsichbaeumchen	侏儒；矮人	
 Zwerg	2	In diesem Wald leben Zwerge.	这个森林里住着小矮人。	Tatoeba #5826604 · Pfirsichbaeumchen	侏儒；矮人	
 andauernd	1	Die Leute fragen mich das andauernd.	人们总是问我这个问题。	Tatoeba #12424200 · brauchinet	不停地；不断地	
 andauernd	2	Ich verliere andauernd etwas.	我总是不停地丢东西。	Tatoeba #5214759 · Pfirsichbaeumchen	不停地；不断地	
@@ -9868,7 +9868,7 @@ eklig	1	Sei nicht so eklig!	不要这么恶心。	Tatoeba #8074778 · Pfirsichba
 eklig	2	Das ist wirklich eklig.	这真让人恶心。	Tatoeba #3579113 · al_ex_an_der	恶心的	
 realistisch	1	Hältst du deine Pläne wirklich für realistisch?	你真的觉得自己的计划切实可行吗？	Tatoeba #6166758 · Pfirsichbaeumchen	现实的；切合实际的	für + Akk.
 realistisch	2	Ich setze mir realistische Ziele.	我给自己设定现实的目标。	Tatoeba #2444771 · al_ex_an_der	现实的	sich Ziele setzen
-zusagen	1	Hat er dir schon zugesagt, dass er morgen hilft?	他已经答应你明天来帮忙了吗？	Tatoeba #2528563 · Pfirsichbaeumchen	赞同	zustimmen + Dat.
+zusagen	1	Stimmst du dem, was er in dem Buch sagt, zu?	你赞成他在书中说的话吗？	Tatoeba #2528563 · Pfirsichbaeumchen	赞同	zustimmen + Dat.
 zusagen	2	Du hast zugesagt, also musst du kommen.	你已经答应了，所以你得来。	Tatoeba #2481286 · Pfirsichbaeumchen	答应；接受邀请或提议	zusagen
 zusagen	3	Welche Art von Arbeit sagt dir zu?	哪种工作合你的心意？	Tatoeba #2272370 · Pfirsichbaeumchen	合心意；使人喜欢	jemandem zusagen
 Politiker	1	Viele Politiker versprechen viel.	很多政治家许诺很多。	自写	政治家	
@@ -9908,7 +9908,7 @@ aufeinander	1	Hier treffen zwei Welten aufeinander.	两个世界在这里交汇�
 aufeinander	2	Passen wir aufeinander auf!	我们互相照看吧！	Tatoeba #8836693 · Pfirsichbaeumchen	互相；彼此	aufeinander aufpassen
 schüchtern	1	Sei nicht so schüchtern!	别害羞！	Tatoeba #1851546 · Pfirsichbaeumchen	害羞的	
 schüchtern	2	Ich war zu schüchtern, um etwas zu sagen.	我太害羞了，什么也没说。	Tatoeba #9419485 · Pfirsichbaeumchen	害羞的	
-verkehren	1	Früher verkehrte hier eine Straßenbahn.	以前这里有有轨电车运行。	Tatoeba #913871 · Esperantostern	弄错（这里是形容词 verkehrt，意为“错的”）	etwas verkehrt machen
+verkehren	1	Er hat nichts verkehrt gemacht.	他啥也没做错。	Tatoeba #913871 · Esperantostern	弄错（这里是形容词 verkehrt，意为“错的”）	etwas verkehrt machen
 verkehren	2	Diese Züge verkehren alle drei Minuten.	这些列车每三分钟一班。	Tatoeba #1912688 · Tamy	（车辆）行驶；往返	
 verkehren	3	Er verkehrt oft mit seinen Nachbarn.	他经常和邻居来往。	Luna 写	来往；交往	mit jemandem verkehren
 Lektion	1	Kehren wir zu Lektion drei zurück.	让我们回到第三课。	Tatoeba #1539615 · Pfirsichbaeumchen	课；课程	zu einer Lektion zurückkehren
@@ -9984,7 +9984,7 @@ unklar	1	Die Bedeutung dieses Satzes ist unklar.	这句句子意思模糊。	Tat
 unklar	2	Die weiteren Schritte sind unklar.	接下来的步骤还不清楚。	Tatoeba #3431740 · christian42	不明确的	
 vorerst	1	Wir können vorerst nicht mehr sagen.	我们暂时不能再说更多了。	Tatoeba #12990906 · Waldelfe	暂时；目前	
 vorerst	2	Du kannst vorerst bei mir bleiben.	你暂时可以住在我这里。	Tatoeba #12026915 · Pfirsichbaeumchen	暂时	bei + Dat. bleiben
-Sachsen	1	Dresden ist die Hauptstadt von Sachsen.	德累斯顿是萨克森州的首府。	Tatoeba #10781807 · Yorwba	萨克森人	
+Sachsen	1	Wir sind {Sachsen}, wohnen jetzt aber in Berlin.	德累斯顿是萨克森州的首府。	Tatoeba #10781807 · Yorwba	萨克森人	
 Sachsen	2	Sachsen liegt im Osten Deutschlands.	萨克森州位于德国东部。	Luna 写	萨克森州	
 reif	1	Nach dem Abschluss wird er reifer sein.	他毕业以后会更成熟的。	Tatoeba #9667260 · Yorwba	成熟的	
 reif	2	Die Äpfel sind noch nicht reif.	这些苹果还没熟。	Tatoeba #7820050 · Pfirsichbaeumchen	熟透的；成熟可食的	
@@ -10118,7 +10118,7 @@ Distanz	2	Gib die Distanz in Kilometern an.	请用公里标出距离。	Tatoeba 
 Perle	1	Seine Zähne sind weiß wie Perlen.	他的牙齿白得像珍珠一样。	Tatoeba #900080 · Esperantostern	珍珠	
 Perle	2	Sie war eine echte Perle.	她真是个难得的好人。	Tatoeba #2166046 · freddy1	珍贵、出色的人	
 starr	1	Er blickte mich mit starren Augen an.	他目光呆滞地看着我。	Tatoeba #4941574 · Hans_Adler	僵硬的；无法活动的	
-starr	2	Sein Gesicht war vor Schreck ganz starr.	他的脸因惊吓而完全僵住了。	Tatoeba #2554472 · Pfirsichbaeumchen	僵直地盯着	starr ansehen + Akk.
+starr	2	Starr mich nicht so an!	别那样盯着我看！	Tatoeba #2554472 · Pfirsichbaeumchen	僵直地盯着	starr ansehen + Akk.
 Phänomen	1	Das ist ein ganz normales Phänomen.	这是一种非常正常的现象。	Tatoeba #1777676 · Pfirsichbaeumchen	现象	
 Phänomen	2	Dieses Phänomen ist nicht neu.	这种现象并不新鲜。	Tatoeba #1576410 · al_ex_an_der	现象	
 Beratung	1	Der Gesetzentwurf befindet sich gerade in der Beratung.	该法案目前正在审议中。	Tatoeba #783030 · Esperantostern	商议；审议	sich in der Beratung befinden
@@ -10683,7 +10683,7 @@ Honig	3	Zum Frühstück esse ich Brot mit Honig.	早餐我吃抹蜂蜜的面包�
 mysteriös	1	Ich mochte mysteriöse Charaktere schon immer mehr.	我一直都比较喜欢神秘一点的人物。	Tatoeba #112 · ludoviko	神秘的	mysteriöse Charaktere
 mysteriös	2	Er verschwand plötzlich unter sehr mysteriösen Umständen.	他突然在十分神秘的情况下消失了。	Tatoeba #10075008 · Pfirsichbaeumchen	神秘的	unter mysteriösen Umständen
 blicken	1	Der Alte hielt plötzlich an und blickte sich um.	老人突然停下，环顾四周。	Tatoeba #10301463 · VOsakosa	看；望	sich umblicken
-blicken	2	Sie blickt aus dem Fenster.	她向窗外看。	Tatoeba #2876992 · freddy1	看懂；弄明白	bei etwas durchblicken
+blicken	2	Ich blicke da einfach nicht mehr durch.	我就是再也搞不明白了。	Tatoeba #2876992 · freddy1	看懂；弄明白	bei etwas durchblicken
 blicken	3	Wir blicken so gern in die Zukunft.	我们很喜欢展望未来。	Tatoeba #5529464 · Esperantostern	看；望	in die Zukunft blicken
 gnädig	1	Ich bin nicht nett, ich bin gnädig.	我不是和善，我只是宽宏大量。	Tatoeba #1313738 · BraveSentry	仁慈的	
 gnädig	2	Möge Gott uns allen gnädig sein!	愿上帝仁慈地对待我们所有人！	Tatoeba #6204472 · Pfirsichbaeumchen	仁慈的	jemandem gnädig sein
@@ -10819,7 +10819,7 @@ Privatsphäre	1	Er hat ihre Privatsphäre verletzt.	他侵犯了她的隐私。	
 Privatsphäre	2	Ist dir deine Privatsphäre wichtig?	隐私对你重要吗？	Tatoeba #11396042 · mayabe	隐私	
 Unruhe	1	Wir sind in Unruhe.	我们心神不宁。	Tatoeba #8473097 · manese	不安；心神不宁	in Unruhe sein
 Unruhe	2	Droht ein Jahrzehnt der Unruhen?	一个动荡的十年要来了吗？	Tatoeba #1236283 · Esperantostern	动荡；骚乱	
-Tatort	1	Die Spurensicherung untersucht gerade den Tatort.	鉴证人员正在勘查犯罪现场。	Tatoeba #1511930 · al_ex_an_der	犯罪现场（此处指犯罪现场题材的电视剧）	
+Tatort	1	Hast du gestern den Tatort gesehen?	你昨天看《犯罪现场》了吗？	Tatoeba #1511930 · al_ex_an_der	犯罪现场（此处指犯罪现场题材的电视剧）	
 Tatort	2	Die Polizei sperrte den Tatort ab.	警方封锁了犯罪现场。	Tatoeba #837321 · Pfirsichbaeumchen	犯罪现场	den Tatort absperren
 herauskommen	1	Ich werde Schwierigkeiten bekommen, wenn die Geschichte herauskommt.	如果有人把事情抖出来，我就麻烦了。	Tatoeba #2325769 · Tamy	曝光；被发现	
 herauskommen	2	Was ist bei dem Gespräch herausgekommen?	这次谈话有什么结果？	动介搭配表	结果是	herauskommen bei + Dat.
@@ -10845,7 +10845,7 @@ damalig	2	Es ist fast unmöglich, unseren damaligen Erfolg zu erklären.	要解�
 Geständnis	1	Ich wurde gezwungen, das Geständnis zu unterschreiben.	我被迫在供词上签了字。	Tatoeba #12572148 · Waldelfe	供认	ein Geständnis unterschreiben
 Geständnis	2	Die Polizei zwang sie zu einem Geständnis.	警方逼她作出供认。	Tatoeba #3985594 · Pfirsichbaeumchen	供认	jemanden zu einem Geständnis zwingen
 Laster	1	Was für ein großer Laster!	多么大的一辆卡车啊！	Tatoeba #1913677 · Pfirsichbaeumchen	卡车	
-Laster	2	Auf der Autobahn fahren viele Laster.	高速公路上有很多卡车。	Tatoeba #10112885 · wolfgangth	恶习	
+Laster	2	Rauchen ist {sein einziges Laster}.	抽烟是他唯一的恶习。	Tatoeba #10112885 · wolfgangth	恶习	
 siegen	1	Man sagt, dass die Wahrheit schließlich siegen wird.	有人说，真理必胜。	Tatoeba #1695261 · Esperantostern	获胜	
 siegen	2	Es ist ein schönes Gefühl zu siegen.	获胜的感觉很棒。	Tatoeba #8618072 · Pfirsichbaeumchen	获胜	
 Tennis	1	Ich spiele nicht so gut Tennis.	我网球打得不那么好。	Tatoeba #1051854 · Esperantostern	网球	Tennis spielen
@@ -10949,7 +10949,7 @@ würdigen	2	Sie ging vorbei, ohne mich eines Blickes zu würdigen.	她从我身�
 Autorität	1	Sie haben eine Autorität in ihm gesehen.	他们把他视为权威。	Tatoeba #3004355 · Zaghawa	权威；专家	eine Autorität in jemandem sehen
 Autorität	2	Sie ist auf ihrem Gebiet eine Autorität.	她是自己领域里的权威。	Tatoeba #4095409 · Pfirsichbaeumchen	权威；专家	eine Autorität auf einem Gebiet
 Autorität	3	Autorität muss man sich verdienen.	权威是要靠自己赢得的。	Tatoeba #13944512 · mhr	权力；权威性	
-Vorgang	1	Der ganze Vorgang dauert nur fünf Minuten.	整个过程只需要五分钟。	Tatoeba #830241 · Pfirsichbaeumchen	（钟表）快走	einen Vorgang von … haben
+Vorgang	1	Die Uhr hat einen Vorgang von fünf Minuten pro Tag.	那个钟每天都快了五分钟。	Tatoeba #830241 · Pfirsichbaeumchen	（钟表）快走	einen Vorgang von … haben
 Vorgang	2	Ich erklärte ihm den Vorgang.	我向他解释了这个流程。	Tatoeba #2162879 · Pfirsichbaeumchen	过程；流程	den Vorgang erklären
 verfügen	1	Das Hotel verfügt über einen Pool.	酒店设有游泳池。	自写	拥有；可以支配	verfügen über + Akk.
 verfügen	2	Du kannst frei über das Geld verfügen.	你可以自由支配这笔钱。	Tatoeba #2258077 · Zaghawa	支配	verfügen über + Akk.
@@ -10957,7 +10957,7 @@ Schnaps	1	Wollen wir noch einen kleinen Schnaps trinken?	我们再喝一小杯�
 Schnaps	2	Mein Vater trinkt keinen Schnaps.	我父亲不喝烈酒。	Tatoeba #1521836 · Pfirsichbaeumchen	烈酒；烧酒	Schnaps trinken
 Dampf	1	Der Dampf zieht durch das Fenster in den Hof.	蒸汽从窗户飘到院子里。	Tatoeba #1821848 · Esperantostern	蒸汽	
 Dampf	2	Dampf steigt aus dem Topf.	蒸汽从锅里升起来。	Tatoeba #12497530 · Waldelfe	蒸汽	
-österreichisch	1	Ich mag österreichische Musik.	我热爱奥地利音乐。	Tatoeba #3005279 · Zaghawa	奥地利的	
+österreichisch	1	Ich mag österreichische Musik.	我喜欢奥地利音乐。	Tatoeba #3005279 · Zaghawa	奥地利的	
 österreichisch	2	Ich liebe österreichische Musik.	我热爱奥地利音乐。	Tatoeba #3005280 · Zaghawa	奥地利的	
 Diamant	1	Das ist kein echter Diamant, oder?	那不是一颗真正的钻石，对吗？	Tatoeba #10982332 · Yorwba	钻石	
 Diamant	2	Der Diamant scheint echt zu sein.	这颗钻石看起来是真的。	Tatoeba #1530901 · Pfirsichbaeumchen	钻石	
@@ -11098,7 +11098,7 @@ vermieten	2	Er vermietet ein Zimmer an einen Studenten.	他把一间房租给一
 Auflösung	1	Meine Kamera kann Videos mit hoher Auflösung aufnehmen.	我的相机可以录制高分辨率视频。	Tatoeba #911501 · Sudajaengi	分辨率	hohe Auflösung
 Auflösung	2	Nach vielen Jahren kam es zur Auflösung des Vereins.	多年之后，这个协会解散了。	Luna 写	解散；解体	Auflösung eines Vereins
 klammern	1	Warum hast du dich an mich geklammert?	你为什么紧紧抱住我不放？	Tatoeba #12393949 · Yorwba	紧抓；紧紧依附	sich an + Akk. klammern
-klammern	2	Das Kind klammert sich an seine Mutter.	孩子紧紧抱住妈妈。	Tatoeba #2176503 · Zaghawa	用括号括起来	etwas einklammern
+klammern	2	{Klammere} das Wort bitte ein.	请把这个词放进括号里。	Tatoeba #2176503 · Zaghawa	用括号括起来	etwas einklammern
 Grieche	1	Der zweite Mann meiner Schwester ist Grieche.	我姐姐的第二任丈夫是希腊人。	Tatoeba #6767967 · Pfirsichbaeumchen	希腊人	
 Grieche	2	Wir waren heute beim Griechen essen.	我们今天去希腊餐馆吃饭。	Tatoeba #13754493 · Waldelfe	希腊餐馆	beim Griechen essen
 Draht	1	Ich habe einen guten Draht zu ihm.	我和他关系很好。	Tatoeba #1816697 · Tamy	关系；联系	einen guten Draht zu + Dat. haben
@@ -11182,7 +11182,7 @@ Ernährung	2	Eine gesunde Ernährung ist wichtig.	健康饮食很重要。	Tatoe
 verschicken	1	Wir haben gestern die Einladungen verschickt.	我们昨天发出了邀请。	Tatoeba #8538194 · Yorwba	寄出；寄送	Einladungen verschicken
 verschicken	2	Ich habe das Buch mit der Post verschickt.	我用邮局把这本书寄出去了。	Tatoeba #4640829 · Tamy	寄出；寄送	etwas mit der Post verschicken
 Einspruch	1	Der Richter gab dem Einspruch statt.	法官支持了这项异议。	Tatoeba #2247290 · Pfirsichbaeumchen	异议；反对意见	einem Einspruch stattgeben
-Einspruch	2	Der Anwalt legte Einspruch gegen die Entscheidung ein.	法官对这项决定提出了异议。	Tatoeba #2247257 · Pfirsichbaeumchen（Luna 改）	异议	Einspruch gegen + Akk. einlegen
+Einspruch	2	Der Anwalt legte Einspruch gegen die Entscheidung ein.	律师对这项决定提出了异议。	Tatoeba #2247257 · Pfirsichbaeumchen（Luna 改）	异议	Einspruch gegen + Akk. einlegen
 Hülle	1	Ich habe keine Hülle für meine Brille.	我没有眼镜盒。	Tatoeba #5717024 · halfdan	套、封套	eine Hülle für etwas
 Hülle	2	Stecke den nassen Regenschirm in diese Hülle, bitte.	请把湿雨伞放进这个伞套里。	Tatoeba #5198443 · Esperantostern	套、封套	etwas in eine Hülle stecken
 Schirm	1	Wo habt ihr meinen Schirm gefunden?	你们在哪找到我的雨伞的？	Tatoeba #3383380 · Pfirsichbaeumchen	伞	einen Schirm finden
@@ -11210,7 +11210,7 @@ Beförderung	2	Er hat sich eine Beförderung verdient.	他理应得到晋升。	
 Beförderung	3	Die Beförderung der Waren dauert zwei Tage.	这些货物的运输需要两天。	Luna 写	运送	Beförderung von + Dat.
 unterstellen	1	Ich bin ihr unterstellt.	我在她手下工作。	Tatoeba #8732557 · Yorwba	隶属；受……领导	jemandem unterstellt sein
 unterstellen	2	Was willst du mir damit unterstellen?	你这么说是想指控我什么？	Tatoeba #932382 · Sudajaengi	指控；把……归咎于	jemandem etwas unterstellen
-unterstellen	3	Man hat ihm unterstellt, dass er gelogen hat.	有人指控他撒了谎。	Tatoeba #11547892 · Pfirsichbaeumchen	躲雨；在……下面避身	sich unterstellen
+unterstellen	3	Wir haben uns da {untergestellt}.	我们在那里躲了躲雨。	Tatoeba #11547892 · Pfirsichbaeumchen	躲雨；在……下面避身	sich unterstellen
 monatlich	1	Man bezahlt sie nicht monatlich, sondern täglich.	他们不是按月领钱，而是按天领钱。	Tatoeba #1540640 · Esperantostern	每月的；每月一次地	
 monatlich	2	Was gibst du monatlich für Lebensmittel aus?	你每月在食品上花多少钱？	Tatoeba #5867706 · Pfirsichbaeumchen	每月的；每月一次地	monatlich für etwas ausgeben
 Kraut	1	Gegen den Tod ist kein Kraut gewachsen.	人终究难逃一死。	Tatoeba #1918919 · Esperantostern	草本；香草；草药	gegen den Tod ist kein Kraut gewachsen
@@ -11410,8 +11410,8 @@ brennend	1	Du hast das Kind aus dem brennenden Haus gerettet.	你把孩子从着
 brennend	2	Solche Phänomene interessieren mich brennend.	我对这类现象非常感兴趣。	Tatoeba #11224416 · Pfirsichbaeumchen	极其感兴趣的	jdn. brennend interessieren
 Penner	1	Ich habe auf dem Bahnhof einen Penner gesehen.	我在火车站看见一个流浪汉。	Tatoeba #2195800 · Pfirsichbaeumchen	流浪汉	
 Penner	2	Er nannte seinen Bruder im Streit einen Penner.	他在争吵时骂自己的兄弟是个流浪汉。	Luna 写	废物；混蛋（骂人）	jdn. einen Penner nennen
-Münster	1	Das Münster in Freiburg ist sehr alt.	弗赖堡的大教堂非常古老。	Tatoeba #1717729 · Hans07	明斯特	in Münster
-Münster	2	Wir besichtigen heute das Münster.	我们今天参观大教堂。	Tatoeba #2867530 · Esperantostern	明斯特	in Münster
+Münster	1	In {Münster} fahren viele Leute mit dem Fahrrad.	在明斯特，很多人骑自行车。	Tatoeba #1717729 · Hans07	明斯特	in Münster
+Münster	2	Meine Schwester studiert in {Münster}.	我姐姐在明斯特上大学。	Tatoeba #2867530 · Esperantostern	明斯特	in Münster
 mexikanisch	1	Wo befindet sich die mexikanische Botschaft?	墨西哥大使馆在哪里？	Tatoeba #3778692 · Pfirsichbaeumchen	墨西哥的	
 mexikanisch	2	Ich habe ein gutes mexikanisches Restaurant entdeckt.	我发现了一家不错的墨西哥餐厅。	Tatoeba #966095 · Sudajaengi	墨西哥的	
 Salon	1	Sie hat einen Termin im Friseursalon.	她约了理发店。	自写	美发沙龙；美发店	einen Termin im Friseursalon haben
@@ -11526,9 +11526,9 @@ festnehmen	1	Sie wurde von der Polizei festgenommen.	她被警方逮捕了。	Ta
 festnehmen	2	Die Polizei hat vier Männer festgenommen.	警方逮捕了四名男子。	Tatoeba #8137954 · Pfirsichbaeumchen	逮捕	jemanden festnehmen
 begeben	1	Bitte begeben Sie sich zum Ausgang.	请前往出口。	自写	前往；动身（常用反身形式）	sich zu + Dat. begeben
 begeben	2	Ich denke, ich begebe mich wieder an die Arbeit.	我想我该重新开始工作了。	Tatoeba #3142206 · Pfirsichbaeumchen	着手做事	sich an die Arbeit begeben
-Schuppen	1	Hinter dem Haus steht ein alter Schuppen.	房子后面有一个旧棚子。	Tatoeba #1973243 · Vortarulo	（在短语中）鳞片；恍然大悟	如 Schuppen von den Augen fallen
+Schuppen	1	Es fiel mir wie Schuppen von den Augen.	我一下子恍然大悟。	Tatoeba #1973243 · Vortarulo	（在短语中）鳞片；恍然大悟	如 Schuppen von den Augen fallen
 Schuppen	2	Hast du den Schuppen abgeschlossen?	你把棚子的门锁好了吗？	Tatoeba #12522246 · Waldelfe	棚子	
-Schuppen	3	Im Schuppen liegt noch altes Holz für den Winter.	棚子里还放着过冬用的旧木头。	Tatoeba #11186226 · Boshnjanin	头皮屑	
+Schuppen	3	Er hat {Schuppen} auf den Schultern.	他肩膀上有头皮屑。	Tatoeba #11186226 · Boshnjanin	头皮屑	
 Reinigung	1	Bitte bringe meine Kleidung aus der Reinigung mit.	请把我送去干洗的衣服带回来。	Tatoeba #829015 · Esperantostern	干洗店	aus der Reinigung
 Reinigung	2	Jeder von uns war mit der Reinigung des Raumes beschäftigt.	我们每个人都在忙着打扫房间。	Tatoeba #2349602 · Espi	清洁；清洗	mit + Dat. beschäftigt sein
 Muslim	1	Die wissen alle, dass ich Muslim bin.	他们都知道我是穆斯林。	Tatoeba #8737203 · Pfirsichbaeumchen	穆斯林	
@@ -11575,7 +11575,7 @@ effizient	1	Es ist effizienter, das so zu machen.	这么做效率更高。	Tatoe
 effizient	2	Ich sollte meine freie Zeit effizienter nutzen.	我应该更高效地利用自己的空闲时间。	Tatoeba #10281599 · Yorwba	高效的	
 Verzweiflung	1	Endlich erreichte er den Brunnen der Verzweiflung.	他终于到了绝望之井。	Tatoeba #10111352 · Yorwba	绝望	
 Verzweiflung	2	Das wird mich noch zur Verzweiflung bringen.	这迟早会把我逼到绝望。	Tatoeba #1235924 · al_ex_an_der	绝望	jemanden zur Verzweiflung bringen
-zivil	1	Bei dem Angriff wurden auch zivile Gebäude zerstört.	在这次袭击中，民用建筑也遭到了摧毁。	Tatoeba #1383715 · al_ex_an_der	（价格）适中的	zivile Preise
+zivil	1	In diesem Restaurant zahlt man für ein Mittagessen noch sehr {zivile} Preise.	在这家餐厅吃午饭，价格还挺公道。	Tatoeba #1383715 · al_ex_an_der	（价格）适中的	zivile Preise
 zivil	2	Nach dem Krieg kehrte er ins zivile Leben zurück.	战后他回归了平民生活。	Luna 写	民用的；非军用的	ins zivile Leben zurückkehren
 Kondom	1	Wir haben nur noch ein Kondom da.	家里只剩一个避孕套了。	Tatoeba #9056549 · Yorwba	避孕套	
 Kondom	2	Ich hätte ein Kondom benutzen sollen.	我本来应该用避孕套的。	Tatoeba #2718688 · Pfirsichbaeumchen	避孕套	ein Kondom benutzen
@@ -11595,7 +11595,7 @@ Abkürzung	2	Hier ist eine Liste mit häufigen Abkürzungen.	这里有一份常�
 Ukraine	1	Er wohnt in der Ukraine.	他住在乌克兰。	Tatoeba #10524611 · Yorwba	乌克兰	in + Dat.
 Ukraine	2	Die Ukraine ist ein großes Land.	乌克兰是一个大国。	Tatoeba #3541733 · Pfirsichbaeumchen	乌克兰	
 Plastik	1	Dieser Stuhl ist aus Plastik.	这把椅子是塑料做的。	Tatoeba #954865 · Pfirsichbaeumchen	塑料	aus + Dat.
-Plastik	2	Diese Flasche ist aus Plastik.	这个瓶子是塑料做的。	Luna 写	雕塑作品	aus + Dat.
+Plastik	2	Im Museum stehen moderne {Plastiken} aus Stein und Metall.	博物馆里摆着用石头和金属制成的现代雕塑。	Luna 写	雕塑作品	aus + Dat.
 Sportler	1	Ich bin ein schlechter Sportler.	我不擅长运动。	Tatoeba #1341904 · Esperantostern	运动员	
 Sportler	2	Ich bin ein begeisterter Sportler.	我是一个热爱运动的人。	Tatoeba #2383795 · al_ex_an_der	运动员	
 Beileid	1	Mein herzliches Beileid zu diesem Verlust!	节哀顺变，向你致以诚挚的哀悼！	Tatoeba #11093931 · Pfirsichbaeumchen	慰问；哀悼	Beileid zu + Dat.
@@ -11650,11 +11650,11 @@ Gastgeber	1	Den Gastgebern hat das offenbar nicht gefallen.	显然，主人们�
 Gastgeber	2	Unser Gastgeber bot uns etwas zu trinken an.	我们的主人给我们提供了饮料。	Tatoeba #765001 · al_ex_an_der	主人；东道主	
 Treffpunkt	1	Wo ist der Treffpunkt?	集合地点是哪儿？	Tatoeba #11034009 · toivo	集合点；碰面地点	
 Treffpunkt	2	Bin ich am falschen Treffpunkt?	我是不是找错集合点了？	Tatoeba #10643885 · Zephyr	集合点；碰面地点	an + Dat.
-Forum	1	Fast jeden Tag schreibe ich Beiträge in diesem Forum.	我几乎每天都会在这个论坛发帖。	Tatoeba #1811098 · Tamy	论坛	Beiträge für + Akk. machen
+Forum	1	Fast jeden Tag schreibe ich Beiträge in diesem Forum.	我几乎每天都会在这个论坛发帖。	Tatoeba #1811098 · Tamy	论坛	Beiträge in einem Forum schreiben
 Forum	2	Das hat jemand anonym in einem Forum geschrieben.	有人匿名在一个论坛里写了这段话。	Tatoeba #3108008 · al_ex_an_der	论坛	in + Dat.
 himmlisch	1	Ein Engel ist ein himmlisches Wesen.	天使是一种来自天堂的生灵。	Tatoeba #13678460 · mhr	天堂般的	
 himmlisch	2	Das Essen schmeckt heute einfach himmlisch.	今天的饭菜简直好吃极了。	Luna 写	极好的	
-blühen	1	Im Frühling blüht der ganze Garten.	春天整个花园都开满了花。	Tatoeba #3449203 · al_ex_an_der	兴旺；焕发生机	aufblühen
+blühen	1	Als ich ihr das sagte, blühte sie richtig auf.	我把这件事告诉她时，她一下子就容光焕发了。	Tatoeba #3449203 · al_ex_an_der	兴旺；焕发生机	aufblühen
 blühen	2	In seinem Garten blühen immer verschiedene Blumen.	他的花园里总有各种各样的花在开。	Tatoeba #4566978 · a_coder	开花	
 Knast	1	Sie sollten in den Knast kommen.	他们应该被送进监狱。	Tatoeba #2381373 · Zaghawa	监狱（口语）	in den Knast kommen
 Knast	2	Mein Vater sitzt im Knast.	我爸爸在坐牢。	Tatoeba #12978001 · Yorwba	监狱（口语）	im Knast sitzen
@@ -12153,7 +12153,7 @@ interpretieren	2	Man kann diese Angelegenheit positiv interpretieren.	可以从�
 schockiert	1	Menschen auf der ganzen Welt waren schockiert.	全世界的人都震惊了。	Tatoeba #3454880 · Pfirsichbaeumchen	震惊的	
 schockiert	2	Sie war zu schockiert, um etwas zu sagen.	她震惊得说不出话来。	Tatoeba #13868473 · Waldelfe	震惊得说不出话	zu schockiert sein, um … zu …
 Franken	1	Aber das scheint hier in Franken allgemein ein Problem zu sein.	不过，这似乎是弗兰肯地区普遍存在的问题。	Tatoeba #8292710 · GuidoW	弗兰肯；法兰克尼亚	
-Franken	2	Einen {Franken} soll man sich zum Freund, aber nicht zum Nachbarn wünschen.	人们希望有一个弗兰肯人做朋友，却不希望有一个弗兰肯人做邻居。	Tatoeba #2155199 · Esperantostern	（瑞士）法郎	
+Franken	2	Einen Franken soll man sich zum Freund, aber nicht zum Nachbar wünschen.	人们希望有一个弗兰肯人做朋友，却不希望有一个弗兰肯人做邻居。	Tatoeba #2155199 · Esperantostern	（瑞士）法郎	
 seriös	1	Das ist ein seriöses Geschäft.	这是一门正经生意。	Tatoeba #1913545 · Tamy	正经的；可靠的	
 seriös	2	Seriöse Politik sieht anders aus.	正经的政治可不是这个样子。	Tatoeba #870116 · Esperantostern	正经的；可靠的	
 Andenken	1	Ich denke, das kommt ganz drauf an.	我觉得这完全得视情况而定。	Tatoeba #11313038 · Pfirsichbaeumchen		
@@ -12229,7 +12229,7 @@ beschaffen	2	Wir werden dir das Geld beschaffen.	我们会帮你弄到这笔钱�
 Wade	1	Nach dem Laufen tut mir die Wade weh.	跑步后我小腿疼。	自写	小腿	
 Wade	2	Beim Wandern bekam ich plötzlich einen Krampf in der Wade.	徒步时，我的小腿突然抽筋了。	Luna 写	小腿	Krampf in der Wade
 Heide	1	Die Christen wurden zunächst verfolgt, und zwar von Heiden.	基督徒起初遭到迫害，迫害他们的正是异教徒。	Tatoeba #11519243 · Pfirsichbaeumchen	异教徒	
-Heide	2	Die Missionare wollten die Heiden bekehren.	传教士想让异教徒皈依。	Luna 写	荒原	auf der Heide
+Heide	2	Im Sommer blühen auf {der Heide} viele kleine Blumen.	夏天，荒原上开着许多小花。	Luna 写	荒原	auf der Heide
 Dämon	1	In dieser Welt gibt es keine Dämonen.	这个世界上没有恶魔。	Tatoeba #1802592 · Tamy	恶魔	
 Dämon	2	Ich glaube nicht an Dämonen.	我不相信恶魔的存在。	Tatoeba #12910222 · Waldelfe	恶魔	an Dämonen glauben
 frustriert	1	Nach dem Gespräch kam er frustriert nach Hause.	谈完之后，他沮丧地回了家。	Tatoeba #6203540 · Pfirsichbaeumchen	沮丧的	
@@ -12483,7 +12483,7 @@ voraussetzen	2	Wir haben seinen Erfolg als selbstverständlich vorausgesetzt.	�
 voraussetzen	3	Für den Kurs werden gute Deutschkenntnisse und grundlegende Computerkenntnisse vorausgesetzt.	这门课程要求具备良好的德语能力和基本的电脑知识。	Luna 写	要求；作为必要条件	etwas voraussetzen
 abseits	1	Das Haus steht abseits der Straße.	这栋房子远离马路。	Tatoeba #3346064 · al_ex_an_der	远离；不在……旁边	abseits + Genitiv
 abseits	2	Er hielt sich abseits.	他置身事外。	Tatoeba #13595841 · Waldelfe	置身事外；避开人群	sich abseits halten
-abspielen	1	Der Computer spielt die Musik automatisch ab.	电脑自动播放音乐。	Tatoeba #2667642 · Tamy	发生（sich abspielen）	sich abspielen
+abspielen	1	Was {spielt} sich in diesem Raum ab?	这个房间里在发生什么事？	Tatoeba #2667642 · Tamy	发生（sich abspielen）	sich abspielen
 abspielen	2	Der Lautsprecher würde bald damit beginnen, Musik abzuspielen.	扬声器很快就会开始播放音乐。	Tatoeba #13682474 · Stuhr	播放	etwas abspielen
 gleichfalls	1	„Schönes Wochenende!“ – „Danke, gleichfalls!“	“周末愉快！”——“谢谢，你也是！”	自写	同样（祝你）	
 gleichfalls	2	Danke, ich wünsche dir auch einen schönen Abend.	谢谢，也祝你晚上愉快。	Luna 写	也祝你……	
@@ -12516,9 +12516,9 @@ Hacker	1	Es gibt kein Passwort, das ein guter Hacker nicht knacken kann.	没有�
 Hacker	2	Hacker brechen ohne Erlaubnis in Computer ein.	黑客未经许可侵入电脑。	Tatoeba #1105494 · jast	黑客	in einen Computer einbrechen
 Springer	1	Der Springer darf über andere Figuren springen.	马可以越过其他棋子。	自写	（象棋）马	
 Springer	2	Der Springer trainiert jeden Morgen im Park.	这名跳跃运动员每天早上都在公园训练。	Luna 写	跳跃者；跳跃的运动员	
-weihen	1	Der Priester weihte das Wasser vor der Taufe.	神父在洗礼前为水祝圣。	Tatoeba #1968056 · Zaghawa	向……透露；使……知情	jemanden in etwas einweihen
+weihen	1	Sie weihte mich nicht in ihr Geheimnis ein.	她没有把自己的秘密告诉我。	Tatoeba #1968056 · Zaghawa	向……透露；使……知情	jemanden in etwas einweihen
 weihen	2	Der Bischof weihte die neue Kirche am Sonntag feierlich.	主教在星期日为这座新教堂举行了庄严的祝圣仪式。	Luna 写	献祭；祝圣	etwas weihen
-weihen	3	Man weihte das Denkmal den Opfern des Krieges.	这座纪念碑被献给了战争的遇难者。	Luna 写	向……透露；使……知情	jemanden in etwas einweihen
+weihen	3	Sie weihte ihre Schwester endlich in den Plan ein.	她终于把计划告诉了自己的姐姐。	Luna 写	向……透露；使……知情	jemanden in etwas einweihen
 Militär	1	Sein Sohn ist beim Militär.	他儿子在军队里。	自写	军方；军队	beim Militär sein
 Militär	2	Ich kann mich nicht beim Militär ausbilden lassen.	我不能接受军方的训练。	Tatoeba #1729461 · Pfirsichbaeumchen	军方；军队	sich beim Militär ausbilden lassen
 Entsetzen	1	Zu meinem Entsetzen war die Tür offen.	让我惊恐的是门开着。	自写	惊恐；震惊	zu jemandes Entsetzen
@@ -12590,7 +12590,7 @@ Terrasse	1	Könnten wir einen Tisch auf der Terrasse haben?	我们能在露台�
 Terrasse	2	Bring die Stühle alle auf die Terrasse!	把椅子都搬到露台上！	Tatoeba #12328818 · Pfirsichbaeumchen	露台	etwas auf die Terrasse bringen
 Käfer	1	Es sind immer noch Käfer da, oder?	那里还有甲虫，对吧？	Tatoeba #13690113 · brauchinet	甲虫	
 Käfer	2	Das hier ist ein Käfer.	这是只甲虫。	Tatoeba #6698219 · Esperantostern	甲虫	
-Pariser	1	Die Pariser lieben ihre Cafés und sitzen gern draußen.	巴黎人喜欢他们的咖啡馆，爱坐在户外。	Tatoeba #10140360 · Yorwba	巴黎的	an der Pariser Börse
+Pariser	1	Die Firma ist an {der Pariser} Börse notiert.	这家公司在巴黎证券交易所上市了。	Tatoeba #10140360 · Yorwba	巴黎的	an der Pariser Börse
 Pariser	2	Der Pariser zeigt den Touristen den Weg zum Bahnhof.	这位巴黎人给游客指去火车站的路。	Luna 写	巴黎人	
 Würstchen	1	Aber waren die Würstchen eine Hilfe?	不过香肠有帮上忙吗？	Tatoeba #3428922 · Esperantostern	小香肠	
 Würstchen	2	Es sind noch Würstchen da.	还有小香肠。	Tatoeba #1097857 · Hans07	小香肠	
@@ -12607,7 +12607,7 @@ spirituell	2	Meditation ist für viele Menschen wichtig.	冥想对许多人来�
 Schinken	1	Nimm dir von dem Schinken.	吃些火腿。	Tatoeba #4943240 · Hans_Adler	火腿	
 Schinken	2	Ja, ich nehme auch Schinken.	好，我也要火腿。	Tatoeba #9888900 · Pfirsichbaeumchen	火腿	
 Schinken	3	Für das Frühstück habe ich Schinken gekauft.	我买了火腿当早餐。	Luna 写	火腿	
-abgefahren	1	Die Party gestern war total abgefahren, so etwas habe ich noch nie erlebt!	昨天的派对真是酷毙了，我从没经历过这样的场面！	Tatoeba #3271885 · Zaghawa	（火车等）开走了	
+abgefahren	1	Der Zug war schon {abgefahren}, als ich den Bahnhof erreichte.	我到车站时，火车已经开走了。	Tatoeba #3271885 · Zaghawa	（火车等）开走了	
 abgefahren	2	Das ist ja so abgefahren!	这也太酷了！	Tatoeba #2190087 · Pfirsichbaeumchen	酷毙的；很酷的	
 bürgerlich	1	Es ist deine bürgerliche Pflicht zu wählen.	投票是你的公民义务。	Tatoeba #1927694 · Pfirsichbaeumchen	公民的；市民的	
 bürgerlich	2	Er wuchs in einer bürgerlichen Familie in Hamburg auf.	他在汉堡的一个中产阶级家庭中长大。	Luna 写	市民家庭的	bürgerliche Familie
@@ -12629,7 +12629,7 @@ Laser	1	Der Arzt arbeitet mit einem Laser.	医生使用激光。	自写	激光	m
 Laser	2	Der Laser hilft dem Arzt bei einer kleinen Operation.	激光帮助医生进行一场小手术。	Luna 写	激光	
 verbleiben	1	Es verblieben zwei Möglichkeiten, die Frage zu lösen.	还剩下两种解决这个问题的办法。	Tatoeba #2488490 · al_ex_an_der	剩下；留下	
 verbleiben	2	Er verblieb in seinem Job.	他继续留在自己的岗位上。	Tatoeba #1315475 · Zaghawa	留在；继续保持	in + Dat. verbleiben
-verbleiben	3	Wie verbleiben wir jetzt?	我们现在怎么说定？	Tatoeba #5389056 · 7evenbananas	留在；继续保持	bei + Dat. verbleiben
+verbleiben	3	{Verbleibst} du bei deiner Antwort?	你还是坚持自己的回答吗？	Tatoeba #5389056 · 7evenbananas	留在；继续保持	bei + Dat. verbleiben
 Moderator	1	Er ist der Moderator der Sendung.	他是这档节目的主持人。	Tatoeba #10344562 · Pfirsichbaeumchen	主持人	Moderator einer Sendung
 Moderator	2	Der Moderator begrüßte die Gäste und stellte die erste Frage.	主持人向来宾问好，并提出了第一个问题。	Luna 写	主持人	
 lästig	1	Es ist lästig, kein Telefon zu haben.	没有电话真让人烦恼。	Tatoeba #793456 · Hans_Adler	讨厌的；烦人的	
@@ -12672,7 +12672,7 @@ pressen	3	Sie pressten sich gegen die Wand.	他们紧贴着墙。	Tatoeba #12183
 Zulassung	1	Ich habe die Zulassung für die Uni bekommen.	我拿到了大学录取。	自写	（大学）录取	Zulassung für + Akk.
 Zulassung	2	Für das neue Auto brauche ich noch eine Zulassung.	我的新车还需要办理登记许可。	Luna 写	许可；批准	eine Zulassung für + Akk. brauchen
 Sirene	1	Kannst du nicht die Sirene hören?	你难道听不见警报声吗？	Tatoeba #13230732 · Vortarulo	警笛；警报器	
-Sirene	2	Plötzlich heulte die Sirene auf.	警笛突然响了起来。	Luna 写	（神话中的）海妖	
+Sirene	2	Die Sirene aus der Sage lockte die Seeleute mit ihrem Gesang.	传说中的海妖用歌声引诱水手。	Luna 写	（神话中的）海妖	
 Lebewesen	1	Ich kann mir die Lebewesen anderer Planeten nicht vorstellen.	我无法想象其他星球上的生物。	Tatoeba #7523508 · Yorwba	生物	
 Lebewesen	2	Ohne Luft würden alle Lebewesen sterben.	没有空气，所有生物都会死亡。	Tatoeba #1590479 · Sudajaengi	生物	
 Massage	1	Die Massage fühlte sich gut an.	按摩让人感觉很舒服。	Tatoeba #3982523 · Djabby	按摩	
@@ -12691,7 +12691,7 @@ Porträt	1	Kennst du das Mädchen auf dem Porträt?	你认识肖像画里的那�
 Porträt	2	Ich hänge gerade ein Porträt meiner Großmutter an die Wand.	我正在把一幅祖母的肖像挂到墙上。	Tatoeba #1976744 · al_ex_an_der	肖像	ein Porträt an die Wand hängen
 mental	1	Frauen sind mental oft stärker als Männer.	女性的心理往往比男性更强大。	Tatoeba #6098969 · Pfirsichbaeumchen	心理的	
 mental	2	Nach dem Umzug brauchte sie etwas Zeit, um sich einzuleben.	搬家后，她花了一些时间才适应新环境。	Luna 写	心理的	
-Damm	1	Die Kinder spielen oben auf dem Damm.	孩子们在堤坝上面玩。	Tatoeba #1694791 · Pfirsichbaeumchen	身体状况良好	auf dem Damm sein
+Damm	1	Bist du nicht ganz auf dem Damm?	你感觉不舒服吗？	Tatoeba #1694791 · Pfirsichbaeumchen	身体状况良好	auf dem Damm sein
 Damm	2	Der Damm ist wegen des starken Regens gebrochen.	堤坝因大雨而决口了。	Tatoeba #446607 · Pfirsichbaeumchen	堤坝	
 arrangieren	1	Ich denke, das lässt sich arrangieren.	我想这事可以安排。	Tatoeba #12063350 · brauchinet	安排	sich arrangieren lassen
 arrangieren	2	Sie arrangierte die Blumen.	她把花插好了。	Tatoeba #3670022 · Esperantostern	布置（花等）	Blumen arrangieren
@@ -12701,7 +12701,7 @@ Rippe	1	Ich glaube, ich habe mir eine Rippe gebrochen.	我觉得我肋骨好像�
 Rippe	2	Sie hat sich an den Rippen verletzt.	她伤到了肋骨。	Tatoeba #9769667 · manese	肋骨	sich an den Rippen verletzen
 buchstäblich	1	Ich habe buchstäblich getanzt, bis meine Schuhe kaputt gingen!	我真的一直跳舞，直到鞋子都跳坏了！	Tatoeba #13033249 · Stuhr	简直	
 buchstäblich	2	Nach dem langen Spaziergang waren wir buchstäblich völlig erschöpft.	长时间散步后，我们简直累坏了。	Luna 写	简直	
-Kulisse	1	Darf ich hinter die Kulissen kommen?	我可以到后台去吗？	Tatoeba #5216534 · Esperantostern	布景	in die Kulissen kommen
+Kulisse	1	Darf ich hinter die Kulissen kommen?	我可以到后台去吗？	Tatoeba #5216534 · Esperantostern	布景	hinter die Kulissen kommen
 Kulisse	2	Sie arbeiten hinter den Kulissen.	他们在幕后工作。	Tatoeba #747502 · samueldora	幕后	hinter den Kulissen
 zusammenhalten	1	In Zeiten wie diesen sollten wir alle zusammenhalten.	在这样的时刻，我们都应该团结在一起。	Tatoeba #3005035 · Pfirsichbaeumchen	团结一致	
 zusammenhalten	2	Gut essen und trinken hält Leib und Seele zusammen.	吃好喝好能维持身心所需。	Tatoeba #5964802 · Esperantostern	维持生计	Leib und Seele zusammenhalten
@@ -12718,7 +12718,7 @@ belangen	2	Der Vermieter kann mich dafür rechtlich nicht belangen.	房东不能
 rassistisch	1	So zu reden ist rassistisch.	这么讲很种族主义。	Tatoeba #10159578 · Yorwba	种族主义的；带有种族歧视的	
 rassistisch	2	Ich bin in keiner Weise rassistisch.	我绝不是种族主义者。	Tatoeba #3025823 · al_ex_an_der	种族主义的；带有种族歧视的	
 Exzellenz	1	Eure Exzellenz, ich bitte darum, eine Frage stellen zu dürfen.	阁下，我请求允许我提一个问题。	Tatoeba #3779891 · MisterTrouser（Luna 改）	阁下（尊称）	Eure Exzellenz
-Exzellenz	2	Seine Exzellenz der Botschafter wird gleich eintreffen.	大使阁下马上就到。	Tatoeba #2279119 · al_ex_an_der	卓越；杰出	
+Exzellenz	2	Gut genug ist nie gut genug, wenn das Ziel Exzellenz ist.	如果目标是卓越，那么仅仅足够好永远不够。	Tatoeba #2279119 · al_ex_an_der	卓越；杰出	
 königlich	1	Das ist das königliche Schloss.	这是王宫。	自写	皇家的；王室的	
 königlich	2	Wir haben uns königlich amüsiert.	我们玩得特别开心。	Tatoeba #1447934 · Esperantostern	极其愉快的；尽情的（口语）	sich königlich amüsieren
 erstklassig	1	Wir haben keine Chance gegen diese erstklassigen Spieler.	我们没机会赢那些一流选手。	Tatoeba #7523492 · Yorwba	一流的	
@@ -12929,7 +12929,7 @@ versäumen	1	Beeile dich, sonst versäumst du den Zug.	快点, 否则你会赶�
 versäumen	2	Warum hast du die Kurse gestern versäumt?	你昨天为什么没去上课？	Tatoeba #3481048 · Esperantostern	错过（车、课程、机会等）	Kurse versäumen
 versäumen	3	Er hat es versäumt, zu tun, was er gesagt hatte.	他说了要做的事，却没能做到。	Tatoeba #1545015 · Pfirsichbaeumchen（Luna 改）	未能做；耽误	es versäumen, etwas zu tun
 Watt	1	Was ist ein Watt?	什么是瓦特？	Tatoeba #11070885 · Rosaburgs	瓦特（功率单位）	
-Watt	2	Die Lampe hat 60 Watt.	这盏灯的功率是60瓦。	Luna 写	滩涂；潮间带	
+Watt	2	Bei Ebbe kann man im Watt weit hinauslaufen.	退潮时，人们可以在滩涂上走很远。	Luna 写	滩涂；潮间带	
 Opposition	1	Auch wir sind die Opposition.	我们也是反对派。	Tatoeba #13858710 · mhr	反对派；在野党	
 Opposition	2	Die Pläne der Regierung ernteten scharfe Kritik von der Opposition.	政府的计划遭到了反对派的尖锐批评。	Tatoeba #13453938 · mhr	反对派；在野党	Kritik von der Opposition
 Gewehr	1	Hast du dein Gewehr verloren?	你丢了步枪吗？	Tatoeba #9130891 · Yorwba	步枪	
@@ -12956,7 +12956,7 @@ Kratzer	1	Was ist das denn für ein Kratzer?	这是什么划痕啊？	Tatoeba #1
 Kratzer	2	Das ist nur ein kleiner Kratzer.	这只是一道小划痕。	Tatoeba #12584974 · Waldelfe	划痕	
 aussterben	1	Viele alte Gebräuche sterben allmählich aus.	许多传统的习惯渐渐在消逝。	Tatoeba #675870 · Zaghawa	灭绝；消亡	
 aussterben	2	Alle zwei Wochen stirbt weltweit eine Sprache aus.	全世界每两周就有一种语言消亡。	Tatoeba #13389696 · mhr	灭绝；消亡	
-aussterben	3	Die Dinosaurier sind vor Millionen Jahren ausgestorben.	恐龙在几百万年前就灭绝了。	Tatoeba #2743845 · Tamy	（城市等）变得空荡冷清	
+aussterben	3	Diese Stadt {ist} nachts wirklich [ausgestorben].	这座城市晚上真的冷冷清清。	Tatoeba #2743845 · Tamy	（城市等）变得空荡冷清	
 verweisen	1	Ich verweise auf meine E-Mail von gestern.	请参阅我昨天的邮件。	自写	指向；提及	verweisen auf + Akk.
 verweisen	2	Sein Sohn wurde von der Schule verwiesen.	他的儿子被学校开除了。	Tatoeba #1958476 · Tamy	把……赶出；开除	jemanden von der Schule verweisen
 einweihen	1	Wir hatten vor, dich in das Geheimnis einzuweihen.	我们打算让你知道这个秘密。	Tatoeba #10265553 · Yorwba	告诉秘密	jemanden in etwas einweihen
@@ -13084,7 +13084,7 @@ kürzen	2	Kürze den Bericht auf eine Seite.	把报告缩短到一页。	Tatoeba
 kürzen	3	Sie werden ihre Ausgaben kürzen müssen.	他们将不得不削减开支。	Tatoeba #5006992 · Esperantostern	削减	Ausgaben kürzen
 strecken	1	Er streckte seine Hände in die Luft.	他把双手举到空中。	Tatoeba #8786782 · wolfgangth	伸展	
 strecken	2	Ich streckte die Beine aus.	我伸展了一下双腿。	Tatoeba #2142567 · Pfirsichbaeumchen	伸展	die Beine ausstrecken
-strecken	3	Er hat sich nach dem Aufstehen gestreckt.	他起床后伸了个懒腰。	Tatoeba #1606200 · Pfirsichbaeumchen	掺水稀释	mit + Dat. strecken
+strecken	3	Die Milch war mit Wasser gestreckt.	牛奶里掺了水。	Tatoeba #1606200 · Pfirsichbaeumchen	掺水稀释	mit + Dat. strecken
 strecken	4	Ich streckte meine Hand nach dem Buch aus.	我伸手去拿那本书。	Tatoeba #927959 · Hans_Adler	伸手去拿	nach + Dat. greifen
 Juwel	1	Das Juwel wurde in der Nacht gestohlen.	那件珠宝在夜里被偷了。	Tatoeba #2418457 · Tamy（Luna 改）	珠宝；珍宝	
 Juwel	2	Diese Juwelen sind teuer.	这些珠宝很贵。	Tatoeba #716651 · Manfredo	珠宝；珍宝	
@@ -13101,7 +13101,7 @@ kommunistisch	2	In der Schule erhielt ich eine klassische kommunistische Bildung
 Anstand	1	Du hast echt keinen Anstand.	你还真不要脸。	Tatoeba #10085171 · Yorwba	礼貌；体面	
 Anstand	2	Höfliche Menschen respektieren die Regeln des Anstands und achten auf gute Manieren.	有礼貌的人尊重礼仪规范，也注重良好的举止。	Tatoeba #3082538 · al_ex_an_der	礼貌；体面	
 förmlich	1	Du brauchst nicht so förmlich zu sein.	你没必要那么正式。	Tatoeba #8081311 · Pfirsichbaeumchen	正式的；拘谨的	
-förmlich	2	Das Treffen war sehr förmlich, alle trugen Anzüge.	这次会面非常正式，大家都穿着西装。	Tatoeba #1946817 · Pfirsichbaeumchen	简直；仿佛	
+förmlich	2	Ich bin glücklich, dass ich wieder da bin. Ich lebe förmlich auf.	我很高兴自己又回来了，简直像重新焕发了活力。	Tatoeba #1946817 · Pfirsichbaeumchen	简直；仿佛	
 erbauen	1	Wann wurde es erbaut?	它是什么时候建成的？	Tatoeba #784968 · Pfirsichbaeumchen	建造；建成	erbauen + Akk.
 erbauen	2	In welchem Jahr erbaute man die Schule?	这所学校是哪一年建成的？	Tatoeba #7961911 · wolfgangth（Luna 改）	建造	etw. erbauen
 schubsen	1	Er schubste mich und ging an mir vorbei.	他推了我一下，从我身边走了过去。	Tatoeba #13628736 · Stuhr	推搡	schubsen + Akk.
@@ -13130,7 +13130,7 @@ rauben	4	Die Räuber raubten der Bank viel Geld.	劫匪从银行抢走了很多�
 Expedition	1	Wir sind während der Expedition auf viele Schwierigkeiten gestoßen.	我们在探险的时候遇到了很多困难。	Tatoeba #458620 · al_ex_an_der	探险	auf eine Expedition
 Expedition	2	Diese Expedition wird teuer werden.	这次探险会花很多钱。	Tatoeba #2761165 · Tamy	探险	
 unterirdisch	1	Hier gibt es einen unterirdischen Gang.	这里有一条地下通道。	Tatoeba #14049160 · mhr	地下的	
-unterirdisch	2	Die U-Bahn fährt hier unterirdisch.	这里的地铁在地下行驶。	Tatoeba #12706225 · Waldelfe	糟糕透顶的	
+unterirdisch	2	Das Niveau ist {unterirdisch}, aber vielen scheint das zu gefallen.	水平糟糕透顶，但很多人似乎就喜欢这样。	Tatoeba #12706225 · Waldelfe	糟糕透顶的	
 beichten	1	Sollte ich ihr meine Vergangenheit beichten?	我该不该跟她坦白我的过去？	Tatoeba #8602796 · Yorwba	忏悔；坦白	jemandem etwas beichten
 beichten	2	Ich fürchte, dass ich etwas zu beichten habe.	我怕自己有件事必须坦白。	Tatoeba #9927164 · Laoan	忏悔；坦白	etwas zu beichten haben
 beichten	3	Wirst du deinem Freund jemals beichten, dass du ihn betrogen hast?	你会不会有一天向男友坦白你背叛了他？	Tatoeba #1993016 · Tamy	忏悔；坦白	jemandem beichten, dass …
@@ -13170,7 +13170,7 @@ ungut	1	Ich habe ein ungutes Gefühl.	我有种不好的预感。	自写	不好�
 ungut	2	Ich hatte das ungute Gefühl, dass irgendetwas im Busche war.	我有种不好的预感，觉得有什么事不对劲。	Tatoeba #3289359 · freddy1	不好的；令人不安的	das ungute Gefühl haben
 verdorben	1	Du hast mir den ganzen Tag verdorben.	你把我一整天都毁了。	Tatoeba #12930126 · Waldelfe	毁掉的；被破坏的	jemandem etwas verderben
 verdorben	2	Die Hälfte der Äpfel sind verdorben.	一半的苹果都变质了。	Tatoeba #982042 · Sudajaengi	变质的	
-verdorben	3	Kinder sollten nicht verdorben werden.	孩子不应该被带坏。	Tatoeba #2054604 · Pfirsichbaeumchen	被宠坏的	Kinder verderben
+verdorben	3	Kinder sollten nicht verdorben werden.	孩子不应该被宠坏。	Tatoeba #2054604 · Pfirsichbaeumchen	被宠坏的	Kinder verderben
 abmachen	1	Das war so aber nicht abgemacht!	可事情不是这么说好的！	Tatoeba #12171723 · Pfirsichbaeumchen	约定；说好	etwas abmachen
 abmachen	2	Machst du das Rad ab?	你把车轮拆下来吗？	Tatoeba #9542327 · Yorwba	取下；拆下	etwas abmachen
 Alibi	1	Er hat gesagt, er hätte ein Alibi.	他说他有不在场证明。	Tatoeba #13233983 · Vortarulo	不在场证明	
@@ -13294,7 +13294,7 @@ Verbrecher	1	Der Verbrecher ist noch nicht gefasst worden.	那个犯人还没被
 Verbrecher	2	Die Polizei hat die Verbrecher gefasst.	警方抓住了那些罪犯。	Tatoeba #12389197 · mayabe	罪犯	
 altmodisch	1	Er hat es auf die altmodische Art getan.	他用老派的方式做了这件事。	Tatoeba #1854040 · Pfirsichbaeumchen	老式的；过时的	auf die altmodische Art
 altmodisch	2	Mein Vater ist ein bisschen altmodisch.	我父亲有点老派。	Tatoeba #1823949 · Zaghawa	老式的；过时的	
-niederschlagen	1	Der Mann wurde auf der Street niedergeschlagen.	那个男人在街上被人打倒了。	Tatoeba #718486 · Esperantostern	使沮丧；使意志消沉	sich niedergeschlagen fühlen
+niederschlagen	1	Der Mann wurde auf der Straße {niedergeschlagen}.	那个男人在街上被人打倒了。	Tatoeba #718486 · Esperantostern	使沮丧；使意志消沉	sich niedergeschlagen fühlen
 niederschlagen	2	Der Boxer schlug seinen Gegner nieder.	拳击手击倒了对手。	Luna 写	击倒；打倒	jemanden niederschlagen
 niederschlagen	3	Die Polizei schlug den Aufstand nieder.	警方镇压了这场起义。	Luna 写	镇压	einen Aufstand niederschlagen
 Kragen	1	Die bringen sich noch um Kopf und Kragen!	他们再这样下去，会把自己害惨的！	Tatoeba #2672677 · Pfirsichbaeumchen	使人陷入危险（常用于固定表达）	Kopf und Kragen riskieren
@@ -13502,7 +13502,7 @@ umstellen	1	Wie stellt man die Zeit um?	怎么调整时间？	Tatoeba #13668108 
 umstellen	2	Ich habe die Möbel in meinem Zimmer umgestellt.	我把房间里的家具重新摆放了。	Tatoeba #1803690 · Tamy	调整；改动	
 umstellen	3	Die Polizei umstellte das Haus in der Nacht.	警察在夜里包围了那栋房子。	Luna 写	包围	jdn./etw. umstellen
 Kiefer	1	Mir tut der Kiefer weh.	我下巴疼。	Tatoeba #1559923 · Pfirsichbaeumchen	颌骨	
-Kiefer	2	Er hat sich beim Sturz den Kiefer gebrochen.	他摔倒时把颌骨摔断了。	Tatoeba #13442442 · mhr	松树	
+Kiefer	2	Im Garten steht {eine Kiefer}.	花园里有一棵松树。	Tatoeba #13442442 · mhr	松树	
 involvieren	1	Ich weiß nicht, wer da involviert ist.	我不知道牵涉其中的都有谁。	Tatoeba #8603845 · manese	牵涉	in etwas involviert sein
 involvieren	2	Der Arzt rettete die vier Menschen, die in den Unfall involviert waren.	医生救了那四名卷入事故的人。	Tatoeba #1582218 · jakov	卷入事故	involviert sein in + Akk.
 Lieferant	1	Der Koch telefoniert mit einem Lieferanten.	厨师正在和一位供应商通电话。	Tatoeba #3643123 · al_ex_an_der	供应商	mit einem Lieferanten telefonieren
@@ -13619,7 +13619,7 @@ anhaben	1	Ich habe keine Hose an.	我没穿裤子。	Tatoeba #10113788 · Laoan	
 anhaben	2	Er hat immer ein blaues Hemd an.	他总是穿一件蓝衬衫。	Tatoeba #1224630 · Esperantostern	穿着	etwas anhaben
 belassen	1	Lasst es uns dabei belassen.	我们就到此为止吧。	Tatoeba #4901925 · Zaghawa	就此作罢	es bei etwas belassen
 belassen	2	Ich will die Dinge so belassen, wie sie sind.	我想让事情保持原样。	Tatoeba #2232517 · Vortarulo	保持原样	etwas so belassen, wie es ist
-Heck	1	Der Motor sitzt bei diesem Auto im Heck.	这辆车的发动机在车尾。	Tatoeba #9455452 · Pfirsichbaeumchen	不适用（句中是 Hecke，意为“树篱”）	
+Heck	1	Wir müssen die Hecke schneiden lassen.	我们得找人来修剪树篱。	Tatoeba #9455452 · Pfirsichbaeumchen	不适用（句中是 Hecke，意为“树篱”）	
 Heck	2	Am Heck des Autos ist noch Platz für das Fahrrad.	汽车尾部还有地方放自行车。	Luna 写	车尾	
 amüsant	1	Es ist amüsant, dass du das sagst.	你这么说真有意思。	Tatoeba #4683498 · Esperantostern	有趣的	
 amüsant	2	Die Geschichte war amüsant.	这个故事很有趣。	Tatoeba #2320044 · Tamy	有趣的	
@@ -13691,7 +13691,7 @@ Klarheit	1	Da will ich Klarheit schaffen.	这件事我想说清楚。	Tatoeba #8
 Klarheit	2	Ich muss mir Klarheit verschaffen.	我必须弄清楚。	Tatoeba #773035 · BraveSentry	明确	sich Klarheit verschaffen
 zurückführen	1	Viele Unfälle waren auf das schlechte Wetter zurückzuführen.	许多事故都是由恶劣天气造成的。	Tatoeba #9286256 · Pfirsichbaeumchen	归因于	auf + Akk. zurückzuführen sein
 zurückführen	2	Der Unfall ist auf einen Fehler zurückzuführen.	这起事故是由一个错误造成的。	动介搭配表	归因于错误	etw. zurückführen auf + Akk.
-zurückführen	3	Die Polizei führt den Unfall auf zu hohe Geschwindigkeit zurück.	警方将这起事故归因于车速过快。	Luna 写	带回酒店	jdn. zurückführen zu + Dat.
+zurückführen	3	Der Weg führt uns nach dem Essen zurück zum Hotel.	吃完饭后，这条路带我们回酒店。	Luna 写	带回酒店	jdn. zurückführen zu + Dat.
 rasten	1	Wir rasteten kurz am Waldrand, bevor wir weitergingen.	我们在林边稍作休息，然后继续往前走。	Tatoeba #1687707 · Pfirsichbaeumchen	休息	
 rasten	2	Du solltest eigentlich rasten.	你其实应该休息一下。	Tatoeba #2839946 · brauchinet	休息	
 abschießen	1	Ich werde ihn abschießen.	我要把他射下来。	Tatoeba #9826863 · Yorwba	击落	jdn. abschießen
@@ -13737,7 +13737,7 @@ ducken	2	Sie duckte sich vor dem Ast.	她缩身躲开了那根树枝。	Luna 写
 auftragen	1	Er macht alles, was wir ihm auftragen.	我们让他做什么，他就做什么。	Tatoeba #8786370 · wolfgangth	交代；吩咐	jemandem etwas auftragen
 auftragen	2	Tragen Sie die Creme dünn auf.	请薄薄地涂一层面霜。	Luna 写	涂抹	etwas auf + Akk. auftragen
 auftragen	3	Wann wird das Abendessen aufgetragen?	晚餐什么时候上？	Tatoeba #2272326 · Pfirsichbaeumchen	端上；上菜	Essen auftragen
-auftragen	4	Was er erzählt, ist sehr dick aufgetragen.	他讲的事夸大得很。	Tatoeba #1436315 · al_ex_an_der	夸大；说得过头	etwas stark auftragen
+auftragen	4	Was er erzählt, ist sehr dick aufgetragen.	他讲的事夸大得很。	Tatoeba #1436315 · al_ex_an_der	夸大；说得过头	etwas dick auftragen
 zutreffen	1	Ich kenne niemanden, auf den diese Beschreibung zutrifft.	我不认识符合条件的人。	Tatoeba #7824598 · Pfirsichbaeumchen	适用；符合事实	auf + Akk. zutreffen
 zutreffen	2	Auf diesen Fall trifft diese Regel nicht zu.	这条规则不适用于这种情况。	Tatoeba #1593890 · Pfirsichbaeumchen	适用；符合事实	auf + Akk. zutreffen
 Hang	1	Wir kletterten einen steilen Hang hinauf.	我们爬上了一个陡坡。	Tatoeba #2419776 · al_ex_an_der	斜坡	einen Hang hinaufklettern
@@ -13872,7 +13872,7 @@ Sprichwort	1	Ich habe die ganzen chinesischen Sprichwörter wieder vergessen.	�
 Sprichwort	2	Das ist ein sehr altes Sprichwort.	这是一句很古老的谚语。	Tatoeba #2291673 · Pfirsichbaeumchen	谚语	
 Hotelzimmer	1	Mein Hotelzimmer kostete mehr, als ich erwartet hatte.	我的酒店房间比我预想的贵。	Tatoeba #3982871 · Pfirsichbaeumchen	酒店房间	
 Hotelzimmer	2	Ich helfe dir, ein Hotelzimmer zu buchen.	我帮你预订酒店房间。	Tatoeba #11281614 · Pfirsichbaeumchen	酒店房间	
-nahen	1	Das Ende des Sommers naht.	夏天快要结束了。	Tatoeba #3430398 · Plusquamperfekt	亲密的	
+nahen	1	Ich habe keine nahen Freunde.	我没有亲密的朋友。	Tatoeba #3430398 · Plusquamperfekt	亲密的	
 nahen	2	Wenn der Herbst naht, werden die Nächte länger.	秋天临近时，夜晚会变长。	Tatoeba #1088735 · Esperantostern	临近	
 Sanitäter	1	Die Sanitäter wurden sofort gerufen.	救护人员立刻被叫来了。	Tatoeba #12179682 · mhr	急救员	
 Sanitäter	2	Man rief sofort die Sanitäter.	人们立刻叫来了急救员。	Tatoeba #12179683 · mhr	急救员	
@@ -13936,14 +13936,14 @@ Mittagspause	2	Meine Mittagspause ist fast vorbei.	我的午休时间快结束�
 plündern	1	Ich bin gekommen, um deinen Schatz zu plündern.	我来是为了掠走你的宝藏。	Tatoeba #13048535 · Stuhr	掠夺；洗劫	etwas plündern + Akk.
 plündern	2	Plündern macht nicht reich.	掠夺并不能让人致富。	Tatoeba #2141731 · Esperantostern	掠夺	
 Stadium	1	Der Patient überwand das kritische Stadium.	病人度过了危险期。	Tatoeba #1292485 · Espi	阶段	
-Stadium	2	Die Krankheit ist noch in einem frühen Stadium.	这种疾病还处于早期阶段。	Tatoeba #12224516 · Pfirsichbaeumchen	体育场	
+Stadium	2	Das Stadium ist mit dem Bus erreichbar.	这个体育场可以坐公交车到达。	Tatoeba #12224516 · Pfirsichbaeumchen	体育场	
 erraten	1	Du hättest es fast erraten.	你差一点点就猜对了。	Tatoeba #2344942 · Pfirsichbaeumchen	猜中	etwas erraten
 erraten	2	Errätst du, wo ich gerade bin?	你猜得到我现在在哪儿吗？	Tatoeba #5175297 · Pfirsichbaeumchen	猜位置	
 Nikolaus	1	Wenn Gott stirbt, dann wählen wir den heiligen Nikolaus zu seinem Nachfolger!	要是上帝死了，那我们就选圣尼古拉当他的继任者！	Tatoeba #5207941 · Esperantostern	圣尼古拉	
 Nikolaus	2	Ich habe die Ankunft vom Nikolaus verpasst.	我错过了圣尼古拉的到来。	Tatoeba #1310736 · Pfirsichbaeumchen	圣尼古拉	
 Stützpunkt	1	Dieser Stützpunkt steht jetzt unter unserem Befehl.	这个据点现在由我们指挥。	Tatoeba #1675302 · Pfirsichbaeumchen	基地	
 Stützpunkt	2	Auf der Rückseite des Mondes gibt es einen geheimen Stützpunkt.	月球背面有一个秘密基地。	Tatoeba #2497371 · Pfirsichbaeumchen	基地	
-bewegt	1	Sie war tief bewegt von der Nachricht.	她被这个消息深深打动了。	Tatoeba #7763760 · Yorwba	移动（动词形式）	sich bewegen
+bewegt	1	Wartet dort und {bewegt} euch nicht!	待在那儿别动。	Tatoeba #7763760 · Yorwba	移动（动词形式）	sich bewegen
 bewegt	2	Ich war von seiner kurzen Rede sehr bewegt.	我被他的简短演讲深深打动了。	Luna 写	感动的	bewegt sein von + Dat.
 Helikopter	1	Stimmt mit dem Helikopter etwas nicht?	直升机是不是出什么问题了？	Tatoeba #2063157 · Tamy	直升机	
 Helikopter	2	Ist das dein Helikopter?	那是你的直升机吗？	Tatoeba #13741374 · Vortarulo	直升机	
@@ -14079,7 +14079,7 @@ freilich	1	Das ist freilich nicht so einfach.	这当然没那么简单。	自写
 freilich	2	Freilich wissen sie es.	他们当然知道。	Tatoeba #5068700 · brauchinet	当然	
 Staatsanwalt	1	Der Staatsanwalt hat Anklage erhoben.	检察官提起了公诉。	自写	检察官	Anklage erheben
 Staatsanwalt	2	Der Staatsanwalt kann nicht beweisen, dass es niemand anderes getan hat.	检察官无法证明这件事不是别人干的。	Tatoeba #1967524 · Pfirsichbaeumchen	检察官	
-Bedienung	1	Sie stellte sie als Bedienung ein.	她雇她当服务员。	Tatoeba #4191424 · Esperantostern	服务员	jemanden als Bedienung annehmen
+Bedienung	1	Sie stellte sie als Bedienung ein.	她雇她当服务员。	Tatoeba #4191424 · Esperantostern	服务员	jemanden als Bedienung einstellen
 Bedienung	2	Er fuhr damit fort, die Bedienung der Maschine zu erklären.	他继续讲解这台机器的操作方法。	Tatoeba #1837181 · Zaghawa	操作；使用方法	die Bedienung erklären
 schöpfen	1	Aus der Quelle soll man schöpfen.	人应当从源头汲取。	Tatoeba #2227090 · Esperantostern	舀；汲取	aus + Dat.
 schöpfen	2	Bald schöpfte sie wieder Hoffnung.	不久她又燃起了希望。	Tatoeba #4573359 · al_ex_an_der	获得；产生（希望、怀疑等）	Hoffnung schöpfen
@@ -14145,7 +14145,7 @@ Kriminalität	2	Organisierte Kriminalität gibt es überall.	有组织犯罪到�
 fünfzehn	1	Mein Bruder ist erst fünfzehn Jahre alt.	我哥哥只有十五岁。	Tatoeba #1734761 · Pfirsichbaeumchen	十五	fünfzehn Jahre alt
 fünfzehn	2	Jetzt ist es fünfzehn Minuten vor drei.	现在是两点四十五分。	Tatoeba #1199818 · Esperantostern	十五	fünfzehn Minuten vor drei
 fünfzehn	3	Er ist fünfzehn Jahre jünger als ich.	他比我小十五岁。	Tatoeba #2581416 · al_ex_an_der	十五	fünfzehn Jahre jünger als …
-erliegen	1	Viele Menschen erliegen der Versuchung, zu viel Geld auszugeben.	很多人经不住诱惑，花了太多钱。	Tatoeba #8413854 · Pfirsichbaeumchen（Luna 改）	不适用（此处应为 erlegen，不是 erliegen）	
+erliegen	1	Katzen erlegen, wenn sie aus dem Haus gelassen werden, oft kleine Tiere.	猫被放出家门后，常常会捕杀小动物。	Tatoeba #8413854 · Pfirsichbaeumchen（Luna 改）	不适用（此处应为 erlegen，不是 erliegen）	
 erliegen	2	Er erlag der Versuchung.	他没能抵挡住诱惑。	Tatoeba #1507923 · Zaghawa	屈服于	einer Versuchung erliegen + Dat.
 erliegen	3	Er ist seinen Verletzungen erlegen.	他因伤势过重而去世。	Tatoeba #8312271 · brauchinet	死于	seinen Verletzungen erliegen + Dat.
 Marathon	1	Nach dem Marathon ist vor dem Marathon.	马拉松结束后，就该准备下一场马拉松了。	Tatoeba #1948804 · al_ex_an_der	马拉松	
