@@ -10,7 +10,7 @@ import { heroIcon } from './icons';
 import { DEFAULT_LOOK } from '../core/look';
 import { chapterOf, currentTask, isDone, taskProgress, MAIN_TASKS } from '../core/mainline';
 
-/** 学习主线 (1.0.28): what clicking the tracker line does (the controller opens the J panel's 学习主线 page). */
+/** 学习主线 (1.0.29): what clicking the tracker line does (the controller opens the J panel's 学习主线 page). */
 let mainClick: (() => void) | null = null;
 export function onHudMain(fn: () => void): void {
   mainClick = fn;

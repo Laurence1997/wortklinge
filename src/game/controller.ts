@@ -215,7 +215,7 @@ export class Controller {
     logLine(`成就：${a.zh}（${a.how}）`, 'good');
   }
 
-  // ---- 学习主线 (1.0.28) ----------------------------------------------------------------------------
+  // ---- 学习主线 (1.0.29) ----------------------------------------------------------------------------
 
   private mainTicking = false;
   /** Look at the main line: finished tasks, 收尾 ready, chapters (iron chest), titles, 支线. */
@@ -257,7 +257,7 @@ export class Controller {
     }
   }
 
-  /** 学习主线 (1.0.28): the ★ moved (a task finished, the setting changed): restyle the map's monsters and circles. */
+  /** 学习主线 (1.0.29): the ★ moved (a task finished, the setting changed): restyle the map's monsters and circles. */
   restyleMonsters(): void {
     this.scene?.restyleAll();
     this.scene?.nodes?.draw();
@@ -1257,7 +1257,7 @@ export class Controller {
     if (move !== 'item' && !free) {
       if (q.gram) noteRestGram(s, q.gram.sys, r.correct);
       if (r.phase && !b.phaseAuto) noteRestGram(s, b.perfekt ? 'stance:perfekt' : `stance:${phaseCase(b)}`, r.phase === 'right');
-      // 学习主线 (1.0.28): grammar tasks count right answers of their point.
+      // 学习主线 (1.0.29): grammar tasks count right answers of their point.
       if (q.gram) noteMainGram(s, q.gram.sys, r.correct);
       if (r.phase && !b.phaseAuto) noteMainGram(s, b.perfekt ? 'stance:perfekt' : `stance:${phaseCase(b)}`, r.phase === 'right');
       if (q.type === 'conj') noteMainGram(s, 'conj', r.correct);

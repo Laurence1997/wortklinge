@@ -339,7 +339,7 @@ export class NodeNav {
       if (st === 'done') g.lineStyle(2, bright ? 0x1e7a32 : 0x7ad08a, 1).beginPath().moveTo(p.x + 6, p.y - 9).lineTo(p.x + 8.5, p.y - 6).lineTo(p.x + 13, p.y - 13).strokePath();
       // 全量筛选: XP waiting here (待领) → a small gold dot beside the circle until it is claimed.
       if (this.s.screen?.pending?.[sc.id]?.length) g.fillStyle(0xffcf4a, 1).fillCircle(p.x + 9, p.y - 8, 2.5);
-      // 学习主线 (1.0.28): a gold ★ beside the scenes of the current task that still have a 必会词 to write.
+      // 学习主线 (1.0.29): a gold ★ beside the scenes of the current task that still have a 必会词 to write.
       if (mainHere.has(sc.id))
         this.labels.push(
           this.w.add
@@ -549,7 +549,7 @@ export class NodeNav {
     );
   }
 
-  /** 学习主线 (1.0.28): walk to the current task's scene (in this region), when you're not standing in it. */
+  /** 学习主线 (1.0.29): walk to the current task's scene (in this region), when you're not standing in it. */
   private mainButton(busy: boolean): HTMLElement | string {
     const id = targetScene(this.s);
     const t = currentTask(this.s);

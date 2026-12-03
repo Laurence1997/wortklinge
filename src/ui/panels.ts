@@ -445,7 +445,7 @@ export class Panels {
 
   // ---- Quests (J) and the small typing quiz (Konrad's lesson) ----------------------------
 
-  // ---- 学习主线 (1.0.28): the J panel's first page; the story quests moved to 「剧情」 ----------------------
+  // ---- 学习主线 (1.0.29): the J panel's first page; the story quests moved to 「剧情」 ----------------------
   private questTab: 'main' | 'story' = 'main';
   private mainAll = false;
   private mainRun: MainRun | null = null;
@@ -861,7 +861,7 @@ export class Panels {
         return det;
       })));
     }
-    // 学习主线 (1.0.28): what moved on the main line in this stretch, and what the current task still needs.
+    // 学习主线 (1.0.29): what moved on the main line in this stretch, and what the current task still needs.
     {
       const s = this.ctrl.state;
       const fin = MAIN_TASKS.filter((t) => (s.main?.done[t.id] ?? 0) > (r.since ?? Infinity));
