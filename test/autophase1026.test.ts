@@ -92,3 +92,16 @@ describe('1.0.26 篝火小结', () => {
     expect(r.correct).toBe(5);
   });
 });
+
+describe('1.0.26 一场只选一次', () => {
+  it('after a right pick of your own, a case change in the same fight fills the new form in', () => {
+    const s = newGame('C', 'student', T0);
+    s.level = 9;
+    const b = startBattle(s, WORD_BY_ID['stuhl'], makeRng(5));
+    b.phase = undefined;
+    expect(autoPhase(s, b)).toBe(false); // not proven, not picked yet: the player picks
+    b.phaseOwn = true; // their pick landed right
+    expect(autoPhase(s, b)).toBe(true);
+    expect(b.phase).toBe(phaseOf(b));
+  });
+});

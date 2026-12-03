@@ -293,6 +293,9 @@ export interface Battle {
   phaseHit?: boolean;
   /** 认过的词自动选相 (1.0.26): the stance on it was filled in because the gender is proven. */
   phaseAuto?: boolean;
+  /** 一场只选一次 (1.0.26, Lucas 2026-12-03): the player's own pick landed right in this fight; a later case change
+   *  in the same fight fills the new form in instead of asking again. */
+  phaseOwn?: boolean;
   /** 认过 (1.0.26): the player picked a stance on it this fight that turned out wrong (no proof from this fight). */
   phaseMiss?: boolean;
   /** 相亲和: the +2 resource was paid for this pick (a case change asks for a new pick and pays again). */
@@ -1127,11 +1130,12 @@ export function typedArticle(input: string, w: Word): string | undefined {
   return undefined;
 }
 
-/** 认过的词自动选相: fill in the right stance on a proven noun (and on a 复数怪, always die). Call at each turn start
+/** 认过的词自动选相: fill in the right stance on a proven noun (and on a 复数怪, always die), and — 一场只选一次 — on
+ *  any noun whose stance you already picked right in this fight, when its line changes case. Call at each turn start
  *  after teachPhase. Returns true when it filled one in. Perfekt haben/sein stays manual. */
 export function autoPhase(s: GameState, b: Battle): boolean {
   if (!needsPhase(b) || b.phase || b.perfekt || b.phaseTaught === b.turn) return false;
-  if (!b.pluralMon && !artKnown(s, b.word)) return false;
+  if (!b.pluralMon && !b.phaseOwn && !artKnown(s, b.word)) return false;
   b.phase = phaseOf(b)!;
   b.phaseAuto = true;
   return true;
@@ -2761,6 +2765,7 @@ export function resolveTurn(
         else if (phaseFx === 'soft') log.push({ text: `${b.phase ? `${b.phase} 相不对` : '没选相'}：这里要 ${ph}${b.pluralMon ? '（复数一律 die）' : phaseCase(b) === 'acc' ? '（第四格）' : phaseCase(b) === 'dat' ? '（第三格）' : ''}。这一级还不罚，选对了护甲降一档。`, tone: 'sys' });
         // 认过 (1.0.26): a first pick right in a fight that taught nothing proves the gender; a picked wrong-gender
         // stance takes the proof back (a wrong case form on a known gender does not).
+        if (phaseFx === 'right' && !b.phaseAuto && b.phaseTaught !== b.turn) b.phaseOwn = true;
         if (phaseFx === 'right' && !b.phaseAuto && !b.phaseMiss && !b.phaseTaught && !b.pluralMon && !b.perfekt) setArtKnown(s, b.word, true);
         else if ((phaseFx === 'wrong' || phaseFx === 'soft') && b.phase && !b.phaseAuto && !b.perfekt) {
           b.phaseMiss = true;
