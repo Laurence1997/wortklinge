@@ -53,7 +53,7 @@ function halfTask(s: GameState, rng: Rng): Daily | null {
     .map((sc) => ({ sc, ws: sc.words!.filter((id) => WORD_BY_ID[id] && WORD_BY_ID[id].lvl <= s.level + 1 && stageOf(s, WORD_BY_ID[id]) < 2) }))
     .filter((x) => x.ws.length >= 3);
   if (!cands.length) return null;
-  // 学习主线 (1.0.28): the scenes of the current main-line task come first.
+  // 学习主线 (1.0.29): the scenes of the current main-line task come first.
   const mt = currentTask(s);
   const main = mt?.scenes ? cands.filter((c) => mt.scenes!.includes(c.sc.id)) : [];
   const pool = main.length ? main : cands;

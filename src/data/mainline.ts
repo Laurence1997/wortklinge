@@ -1,4 +1,4 @@
-// 学习主线 (1.0.28, Lucas 2026-12-03 九项按推荐; 游戏设计 十一「学习主线」, wortklinge-docs/学习主线/方案-2026-12-03.md).
+// 学习主线 (1.0.29, Lucas 2026-12-03 九项按推荐; 游戏设计 十一「学习主线」, wortklinge-docs/学习主线/方案-2026-12-03.md).
 // A1 = regions 1–3, one chapter per field (15 chapters), the tasks along the route order. A scene task asks for the
 // 必会词 (Goethe A1 list words) of its scenes; a grammar task for right answers of one grammar point; the region boss
 // and the A1 trial close the line. Task ids are stable: the save keys progress by them, so never renumber — add new

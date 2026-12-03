@@ -9,7 +9,7 @@ import { makeRng } from '../src/core/rng';
 
 const T0 = new Date('2026-12-03T10:00:00').getTime();
 
-describe('1.0.28 学习主线 data', () => {
+describe('1.0.29 学习主线 data', () => {
   it('every scene exists, ids are unique, every chapter has tasks', () => {
     const ids = new Set<string>();
     for (const t of MAIN_A1) {
@@ -42,7 +42,7 @@ describe('1.0.28 学习主线 data', () => {
   });
 });
 
-describe('1.0.28 学习主线 progress', () => {
+describe('1.0.29 学习主线 progress', () => {
   it('a new game starts on the first task; ★ marks its 必会词', () => {
     const s = newGame('A', 'student', T0);
     mainTick(s);
@@ -99,7 +99,7 @@ describe('1.0.28 学习主线 progress', () => {
   });
 });
 
-describe('1.0.28 收尾 and 直接验收', () => {
+describe('1.0.29 收尾 and 直接验收', () => {
   const met = (s: ReturnType<typeof newGame>, ids: string[]) => {
     for (const id of ids) s.words[id] = { stage: 3, due: 0, firstSeen: T0, lastSeen: T0, relapse: 0, correct: 3, wrong: 0, write: 1 };
   };

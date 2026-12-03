@@ -28,7 +28,7 @@ export interface RestSnap {
 export interface RestSummary {
   /** true: counted since the last rest; false: no snapshot yet (old save), counted from today's log. */
   sinceRest: boolean;
-  /** Start of the stretch (学习主线 1.0.28: tasks finished since). */
+  /** Start of the stretch (学习主线 1.0.29: tasks finished since). */
   since?: number;
   minutes: number;
   correct: number;
