@@ -42,7 +42,7 @@ describe('先认后写', () => {
     expect(makeQuestion(s, b, 'attack', makeRng(2)).firstWrite).toBeUndefined();
   });
 
-  it('no HP lock: a choice answer can kill it; its next fight asks the writing once', () => {
+  it('1.0.28: a choice answer leaves a never-written new word at 1 HP; the writing finishes it', () => {
     const s = newGame('T', 'student');
     s.level = 4;
     const w = WORDS.find((x) => x.region === 1 && x.pos === 'v' && !x.tutorial)!;
@@ -52,7 +52,38 @@ describe('先认后写', () => {
     const q0 = makeQuestion(s, b, 'attack', makeRng(8));
     expect(q0.options).toBeTruthy();
     resolveTurn(s, b, 'attack', q0, q0.answer!, makeRng(9));
+    expect(b.outcome).toBeFalsy();
+    expect(b.monster.hp).toBe(1);
+    const qw = makeQuestion(s, b, 'attack', makeRng(20));
+    expect(qw.firstWrite).toBe(true);
+    // A miss is not a lock: hints come, and a later right answer kills it.
+    resolveTurn(s, b, 'attack', qw, 'zzz', makeRng(21));
+    s.hp = 999;
+    const qw2 = makeQuestion(s, b, 'attack', makeRng(22));
+    resolveTurn(s, b, 'attack', qw2, qw2.answer!, makeRng(23));
     expect(b.outcome).toBe('win');
+  });
+
+  it('1.0.28: a burn tick at the end of the round does not finish a never-written new word', () => {
+    const s = newGame('T', 'student');
+    s.level = 7;
+    const w = WORDS.find((x) => x.region === 1 && x.pos === 'v' && !x.tutorial)!;
+    const b = startBattle(s, w, makeRng(7));
+    b.directOffer = false;
+    s.hp = 999;
+    const q0 = makeQuestion(s, b, 'attack', makeRng(8));
+    b.monster.burn = 3;
+    b.monster.hp = 1;
+    // a wrong answer: no hit, only the burn tick
+    resolveTurn(s, b, 'attack', q0, 'zzz-wrong', makeRng(9));
+    expect(b.outcome).toBeFalsy();
+    expect(b.monster.hp).toBe(1);
+  });
+
+  it('a new word that died unwritten (e.g. hit by a mate) opens its next fight with the writing once', () => {
+    const s = newGame('T', 'student');
+    s.level = 4;
+    const w = WORDS.find((x) => x.region === 1 && x.pos === 'v' && !x.tutorial)!;
     // Recorded as met, never written: the next fight's first question is the writing.
     s.words[w.id] = { stage: 1, due: 0, firstSeen: 1, lastSeen: 1, relapse: 0, correct: 1, wrong: 0, read: 1 } as never;
     s.hp = 999;
@@ -122,5 +153,42 @@ describe('写对的词 2 / 7 / 30 天 (Lucas 2026-11-27 选 1)', () => {
     const m = migrate(JSON.parse(JSON.stringify(s)))!;
     expect(m.words['tee'].fix).toBe(0);
     expect(m.words['tee'].due).toBe(7777);
+  });
+});
+
+describe('1.0.28 重复操作', () => {
+  it('after its own word is written right, the next blow is not a choice question', () => {
+    const s = newGame('T', 'student');
+    s.level = 6;
+    const w = WORDS.find((x) => x.region === 1 && x.pos === 'v' && !x.tutorial)!;
+    const b = startBattle(s, w, makeRng(31));
+    b.directOffer = false;
+    b.wrote = true;
+    b.step = 3;
+    for (let i = 0; i < 6; i++) {
+      const q = makeQuestion(s, b, 'attack', makeRng(40 + i));
+      expect(q.options).toBeFalsy();
+      b.step += 1;
+    }
+  });
+
+  it('a 句中默写 never repeats a sentence this fight already asked', () => {
+    const s = newGame('T', 'student');
+    s.level = 6;
+    const w = WORDS.find((x) => x.region === 1 && x.pos === 'v' && !x.tutorial)!;
+    const b = startBattle(s, w, makeRng(51));
+    b.directOffer = false;
+    b.monster.hp = b.monster.maxHp = 999;
+    const seen = new Set<string>();
+    for (let i = 0; i < 5; i++) {
+      const q = makeQuestion(s, b, 'attack', makeRng(60 + i));
+      if (q.dict && q.full) {
+        expect(seen.has(q.full)).toBe(false);
+        seen.add(q.full);
+      }
+      s.hp = 999;
+      b.monster.hp = 999;
+      resolveTurn(s, b, 'attack', q, q.answer ?? '', makeRng(70 + i));
+    }
   });
 });

@@ -610,7 +610,9 @@ export class Controller {
         lines.push({ who: SYS, text: '粮仓尽头，秤房的门开了。里面那个东西只认数字：价签上写多少，就用德语说多少。' });
         break;
     }
-    if (lines.length && !quiet) say(lines);
+    // 1.0.28 (Lucas 2026-12-03): one card per level — the new abilities as a list, the rest of the lines under it —
+    // closed with one press instead of 「继续」 page after page.
+    if (lines.length && !quiet) say(levelCard(level, lines));
     this.scene.restyleAll();
   }
 
@@ -1377,7 +1379,10 @@ export class Controller {
         );
         if (loss.lostEcho) lines.push({ who: SYS, text: `上一份回响（${loss.lostEcho.gold} 金币、${loss.lostEcho.xp} 经验）散了。` });
       }
-      say(lines);
+      // 1.0.28: after the first death the lines come as one page (where the 回响 is, how much).
+      if (s.flags.diedOnce && lines.length > 1) say([{ who: SYS, text: lines.map((l) => l.text).join('\n') }]);
+      else say(lines);
+      if (!this.inRift && b.tutorial !== 'loss') s.flags.diedOnce = true;
     } else {
       pack.forEach((x, i) => { if (!x.settled) this.scene.removeMonster(ents[i], 'flee'); });
       if (!m.isEcho) this.scene.time.delayedCall(10, () => this.scene.fillZone(m.zone));
@@ -1923,7 +1928,12 @@ export class Controller {
     // 碎片换装备 (九): a tier reached in this region can be traded for a piece here.
     const free = tradesOpen(s, region);
     const ti = tradeInfo(s, region);
-    if (free) lines.push({ who: SYS, text: `【碎片换档】本区解锁了第 ${ti.tier} 档：这次换一件免费${free > 1 ? `（还有 ${free} 次免费）` : ''}。` });
+    // 1.0.28: said once per newly unlocked tier; afterwards the choice button below is the way in.
+    const seenTier = (s.flags[`tradeSaid${region}`] as number) ?? 0;
+    if (free && ti.tier > seenTier) {
+      lines.push({ who: SYS, text: `【碎片换档】本区解锁了第 ${ti.tier} 档：这次换一件免费${free > 1 ? `（还有 ${free} 次免费）` : ''}。` });
+      s.flags[`tradeSaid${region}`] = ti.tier;
+    }
     const trades = ti.can;
     // 篝火「抽查和复习」(1.0.13): nothing is slipped into fights; the 守火人 asks here, when you choose.
     const camp = this.campBadge();
@@ -3809,3 +3819,11 @@ function aiErrorZh(e: string): string {
   return e === 'quota' ? '今天的 AI 批改次数用完了，明天再来。' : e === 'login' ? '登录过期了，重新登录后再来。' : e === 'model' ? 'AI 暂时不可用，其他玩法不受影响，稍后再试。' : '连不上 AI 批改（网络或服务出错），稍后再试。';
 }
 
+/** 1.0.28: the level-up lines folded into one dialog page (a single line stays as it is). */
+export function levelCard(level: number, lines: Line[]): Line[] {
+  if (lines.length <= 1) return lines;
+  const news = lines.filter((l) => l.who === SYS && l.text.startsWith('【新能力】')).map((l) => `· ${l.text.slice('【新能力】'.length)}`);
+  const rest = lines.filter((l) => !(l.who === SYS && l.text.startsWith('【新能力】'))).map((l) => (l.who === SYS ? `· ${l.text}` : `${l.who}：${l.text}`));
+  const head = news.length ? `Lv ${level} · ${news.length} 项新能力` : `Lv ${level}`;
+  return [{ who: SYS, text: [head, ...news, ...(rest.length ? ['', ...rest] : [])].join('\n') }];
+}
