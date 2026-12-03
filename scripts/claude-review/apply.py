@@ -7,6 +7,7 @@ claude-review/out/apply-skipped.tsv for a person; what it did goes to apply-done
 Run: python scripts/claude-review/apply.py   (idempotent only against a clean checkout: run it once)
 """
 import csv
+import os
 import difflib
 import re
 import sys
@@ -235,7 +236,9 @@ def card_field(x, final):
 
 
 # ---- main ----------------------------------------------------------------------------------------------------------
-issues = [x for x in csv.DictReader((OUT / 'review-all.tsv').open(encoding='utf-8'), delimiter='\t')
+INPUT = os.environ.get('CR_INPUT', 'review-all.tsv')  # decide pass: review-decide.tsv
+TAG = os.environ.get('CR_TAG', '')
+issues = [x for x in csv.DictReader((OUT / INPUT).open(encoding='utf-8'), delimiter='\t')
           if x['复核'] in ('采纳', '改后采纳') and x['把握'] in ('4', '5')]
 issues = [{**x, '原文': x['原文'].replace(' ⏎ ', '\n'), '复核后定稿': x['复核后定稿'].replace(' ⏎ ', '\n'), '建议': x['建议'].replace(' ⏎ ', '\n')} for x in issues]
 done, skipped = [], []
@@ -351,7 +354,7 @@ if conj_fix:
     p.write_text('原形\t现在时\n' + ''.join(f'{k}\t{v}\n' for k, v in sorted(old_rows.items())), encoding='utf-8')
 
 cols = ['部分', '类型', '位置', '原文', '定稿', '把握', '原因', 'key']
-for name, lst in (('apply-done.tsv', done), ('apply-skipped.tsv', skipped)):
+for name, lst in ((f'apply{TAG}-done.tsv', done), (f'apply{TAG}-skipped.tsv', skipped)):
     with (OUT / name).open('w', encoding='utf-8') as f:
         f.write('\t'.join(cols) + '\n')
         for x in lst:

@@ -14,7 +14,7 @@ export const EX2: Record<string, string[]> = {
   mehl: ['Für das Brot brauche ich {Mehl}.|做面包我需要面粉。', '{Das Mehl} ist im Schrank.|面粉在柜子里。'],
   tomate: ['Ich schneide {eine Tomate}.|我切一个西红柿。', '{Die Tomaten} sind rot und reif.|西红柿红了，熟了。'],
   fisch: ['Heute gibt es {Fisch}.|今天有鱼。', 'Ich brate {den Fisch}.|我在煎鱼。'],
-  fleisch: ['Ich esse kein {Fleisch}.|我不吃肉。', '{Das Fleisch} ist sehr teuer.|肉很贵。'],
+  fleisch: ['Ich esse {kein Fleisch}.|我不吃肉。', '{Das Fleisch} ist sehr teuer.|肉很贵。'],
   milch: ['Ich trinke Kaffee mit {Milch}.|我喝咖啡加牛奶。', '{Die Milch} ist alle.|牛奶喝完了。'],
   saft: ['Ich möchte {einen Saft}.|我想要一杯果汁。', '{Der Saft} ist zu süß.|果汁太甜了。'],
   obst: ['Ich kaufe {Obst} auf dem Markt.|我在市场上买水果。', '{Das Obst} ist frisch.|水果很新鲜。'],
@@ -87,7 +87,7 @@ export const EX2: Record<string, string[]> = {
   paket: ['Ich schicke {ein Paket}.|我寄一个包裹。', '{Das Paket} ist schwer.|包裹很重。'],
   liter: ['Ich kaufe {einen Liter} Milch.|我买一升牛奶。', 'Das sind {zwei Liter}.|这是两升。'],
   kreditkarte: ['Kann ich mit {der Kreditkarte} bezahlen?|我能用信用卡付吗？', 'Ich habe {keine Kreditkarte}.|我没有信用卡。'],
-  kleingeld: ['Haben Sie {Kleingeld}?|您有零钱吗？', 'Ich habe kein {Kleingeld}.|我没有零钱。'],
+  kleingeld: ['Haben Sie {Kleingeld}?|您有零钱吗？', 'Ich habe {kein Kleingeld}.|我没有零钱。'],
   oeffnungszeit: ['Wie sind {die Öffnungszeiten}?|营业时间是几点？', 'Die {Öffnungszeiten} stehen an der Tür.|营业时间写在门上。'],
   einkauf: ['Ich mache {den Einkauf}.|我去采购。', '{Der Einkauf} war teuer.|这次买东西很贵。'],
   groesse: ['Welche {Größe} haben Sie?|您穿多大号？', 'Haben Sie das in {einer anderen Größe}?|这个有别的尺码吗？'],
@@ -130,7 +130,7 @@ export const EX2: Record<string, string[]> = {
   vorspeise: ['Als {Vorspeise} nehme ich eine Suppe.|前菜我要汤。', 'Wir teilen {eine Vorspeise}.|我们合点一份前菜。'],
   hauptgericht: ['Als {Hauptgericht} nehme ich Fisch.|主菜我要鱼。', '{Das Hauptgericht} ist sehr groß.|主菜分量很大。'],
   nachtisch: ['Zum {Nachtisch} gibt es Eis.|甜点是冰淇淋。', 'Möchtest du {einen Nachtisch}?|你想要甜点吗？'],
-  geschirr: ['Ich spüle {das Geschirr}.|我在洗碗。', 'Das {Geschirr} ist sauber.|餐具是干净的。'],
+  geschirr: ['Ich spüle {das Geschirr}.|我在洗碗。', '{Das Geschirr} ist sauber.|餐具是干净的。'],
   truhe: ['Ich öffne {die Truhe}.|我打开箱子。', 'In {der Truhe} liegt Gold.|宝箱里有金子。'],
 
   // ---- Verbs (infinitive first, then a conjugated form)

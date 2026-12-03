@@ -39,7 +39,7 @@ export const EX4: Record<string, string[]> = {
   japan: ['Mein Kollege kommt aus {Japan}.|我同事来自日本。'],
   deutsch: ['Das ist ein {deutsches} Auto.|这是一辆德国车。', 'Sprechen Sie {Deutsch}?|您说德语吗？'],
   chinesisch: ['Meine Mutter spricht nur {Chinesisch}.|我妈妈只说汉语。'],
-  englisch: ['Sprichst du {Englisch}?|你说英语吗？'],
+  englisch: ['Er liest gern {englische} Bücher.|他喜欢读英文书。'],
 
   // 疑问词
   wer: ['{Wer} ist das?|那是谁？'],

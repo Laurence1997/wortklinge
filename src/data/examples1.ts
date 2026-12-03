@@ -37,7 +37,7 @@ export const EX1: Record<string, string[]> = {
   zimmer: ['Ich räume {das Zimmer} auf.|我在收拾房间。', 'Die Wohnung hat {drei Zimmer}.|这套公寓有三个房间。'],
   haus: ['Wir wohnen in {einem Haus}.|我们住在一栋房子里。', '{Das Haus} ist sehr alt.|这栋房子很旧。'],
   wohnung: ['Ich suche {eine Wohnung}.|我在找公寓。', '{Die Wohnung} hat einen Balkon.|这套公寓有阳台。'],
-  strasse: ['Ich wohne in {der Straße}.|我住在这条街上。', 'Wie heißt {die Straße}?|这条街叫什么？'],
+  strasse: ['Ich wohne in {dieser Straße}.|我住在这条街上。', 'Wie heißt {die Straße}?|这条街叫什么？'],
   name: ['Wie ist {der Name}?|名字是什么？', 'Schreiben Sie bitte {Ihren Namen}.|请写下您的名字。'],
   vorname: ['Schreiben Sie {den Vornamen} hier.|请把名字写在这里。', 'Wie ist {Ihr Vorname}?|您的名字是什么？'],
   familienname: ['Wie ist {der Familienname}?|姓是什么？', 'Bitte buchstabieren Sie {Ihren Familiennamen}.|请拼一下您的姓。'],
