@@ -186,7 +186,7 @@ def spent(st):
     tot = 0.0
     for b in st['batches']:
         tot += b.get('cost', 0.0) if b.get('collected') else b.get('est_cost', 0.0)
-    return tot
+    return tot + rules_cost()
 
 
 def cost_of(usage, model):
@@ -489,6 +489,16 @@ def cmd_recover():
     save_state(st, 'recover')
 
 
+def cmd_rules(*names):
+    sys.path.insert(0, str(Path(__file__).parent))
+    import rules_review
+    rules_review.main(list(names) or list(rules_review.JOBS))
+
+
+def rules_cost():
+    return sum(json.loads(f.read_text()).get('_usage', {}).get('cost_usd', 0) for f in OUT.glob('rules-*.json')) if OUT.exists() else 0.0
+
+
 def cmd_auto():
     """claude-review/request.json: {"steps": [["submit", "cards", {"limit": 20}], ["verify"], ["poll", {"wait": 18000}], ["report"]]}"""
     req = json.loads((CR / 'request.json').read_text())
@@ -497,7 +507,7 @@ def cmd_auto():
         kw = args[-1] if args and isinstance(args[-1], dict) else {}
         pos = [a for a in args if not isinstance(a, dict)]
         print(f'== {name} {pos} {kw}', flush=True)
-        {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report, 'recover': cmd_recover}[name](*pos, **kw)
+        {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report, 'recover': cmd_recover, 'rules': cmd_rules}[name](*pos, **kw)
 
 
 if __name__ == '__main__':
@@ -515,4 +525,4 @@ if __name__ == '__main__':
         else:
             pos.append(a[i])
             i += 1
-    {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report, 'auto': cmd_auto, 'recover': cmd_recover}[a[0]](*pos, **kw)
+    {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report, 'auto': cmd_auto, 'recover': cmd_recover, 'rules': cmd_rules}[a[0]](*pos, **kw)
