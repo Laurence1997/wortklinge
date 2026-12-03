@@ -192,11 +192,11 @@ export class NodeNav {
       .reduce((a, sc) => a + this.slotsOf(sc), 0);
   }
 
-  /** A free slot in this zone. 1.0.28 (Lucas 2026-12-03): the scene you stand in refills too, so a cleared scene no
+  /** A free slot in this zone. 1.0.29 (Lucas 2026-12-03): the scene you stand in refills too, so a cleared scene no
    *  longer means walking to the next one and back.
    *  0.6 场景记忆法: a word with a home scene only ever stands there (null when its home is full);
    *  words without one (reviews from other zones, 残句, rare monsters) take any free scene of the zone.
-   *  `nearYou` (复习来找你, 1.0.28): a due review leaves its home and comes to where you stand, else next door. */
+   *  `nearYou` (复习来找你, 1.0.29): a due review leaves its home and comes to where you stand, else next door. */
   spot(zone: ZoneId, extra = false, wordId?: string, nearYou = false): { x: number; y: number; sc: SceneDef } | null {
     const home = wordId ? HOME[wordId] : undefined;
     const homeHere = home && home.region === this.w.map.region && home.zone === zone;
