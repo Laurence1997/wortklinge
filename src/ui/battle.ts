@@ -265,7 +265,7 @@ export class BattleUI {
     this.readMsg = '';
     const rt = canListen() ? readTarget(this.ctrl.state, this.b) : null;
     if (rt) window.setTimeout(() => this.ctrl.speak(readShown(this.b, rt)), 1800);
-    // 1.0.29 默认攻击 (Lucas 2026-12-03): no stop at 「选招式」 every turn. The attack question comes at once; Q / E / F /
+    // 1.0.28 默认攻击 (Lucas 2026-12-03): no stop at 「选招式」 every turn. The attack question comes at once; Q / E / F /
     // R G T Y (or a click on the move bar) swap it for that move's question, Esc goes back to the moves. It still stops
     // when there is something to decide first: a stance, 斩杀, 「我认识它」, the 读音攻击 of a never-met word.
     const free = !rt && !this.b.cutReady && !(needsPhase(this.b) && !this.b.phase);
@@ -1159,7 +1159,7 @@ export class BattleUI {
     }
 
     // 教学战 (0.5 节奏表): the first fight after a new move opens points at it.
-    // 1.0.29: the turn opens on the attack question, so these hints show while answering (the key swaps the question).
+    // 1.0.28: the turn opens on the attack question, so these hints show while answering (the key swaps the question).
     const swapKey = (k: string) => (this.phase === 'answer' && !this.question?.options ? `Esc 再按 ${k}` : `按 ${k}`);
     const teach = this.phase !== 'result' && s.flags.teachSkills && !b.tutorial ? h('div.small', { style: 'color:var(--gold, #ffcf4a)' }, `新招：${swapKey('Q')}（或点「铭刻」）把这题换成难一级的，伤害 ×1.5；答题卡住时可以按 W 低语（给提示，但这题不算会写）`) : this.phase !== 'result' && b.teachFin ? h('div.small', { style: 'color:var(--gold, #ffcf4a)' }, `言灵已满：${swapKey('F')}（或点「终结技」）放终结技，看中文写整句`) : '';
     // 语法秘境 run (1.0.10): which dungeon, floor and fight this is.

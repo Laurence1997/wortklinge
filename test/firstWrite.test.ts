@@ -42,7 +42,7 @@ describe('先认后写', () => {
     expect(makeQuestion(s, b, 'attack', makeRng(2)).firstWrite).toBeUndefined();
   });
 
-  it('1.0.29: a choice answer leaves a never-written new word at 1 HP; the writing finishes it', () => {
+  it('1.0.28: a choice answer leaves a never-written new word at 1 HP; the writing finishes it', () => {
     const s = newGame('T', 'student');
     s.level = 4;
     const w = WORDS.find((x) => x.region === 1 && x.pos === 'v' && !x.tutorial)!;
@@ -64,7 +64,7 @@ describe('先认后写', () => {
     expect(b.outcome).toBe('win');
   });
 
-  it('1.0.29: a burn tick at the end of the round does not finish a never-written new word', () => {
+  it('1.0.28: a burn tick at the end of the round does not finish a never-written new word', () => {
     const s = newGame('T', 'student');
     s.level = 7;
     const w = WORDS.find((x) => x.region === 1 && x.pos === 'v' && !x.tutorial)!;
@@ -156,7 +156,7 @@ describe('写对的词 2 / 7 / 30 天 (Lucas 2026-11-27 选 1)', () => {
   });
 });
 
-describe('1.0.29 重复操作', () => {
+describe('1.0.28 重复操作', () => {
   it('after its own word is written right, the next blow is not a choice question', () => {
     const s = newGame('T', 'student');
     s.level = 6;
