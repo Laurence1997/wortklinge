@@ -1319,7 +1319,9 @@ export function dictQ(w: Word, rng: Rng, level?: number): Question | null {
     .filter((x): x is NonNullable<typeof x> => !!x && !!x.zh)
     .filter((x) => (noun ? ARTICLE_RE.test(`${x.blank} `) : true))
     .filter((x) => level === undefined || dictSlotOpen(w, x.blank, level))
-    .filter((x) => !showsWord(w, `${x.before} ${x.after}`));
+    .filter((x) => !showsWord(w, `${x.before} ${x.after}`))
+    // 1.0.27 (重复操作试玩 #6): not a sentence this fight already showed or asked (补写之后不再同一句连考).
+    .filter((x) => !seenNow.has(lineKey(`${x.before}${x.blank}${x.after}`.replace(/\s+/g, ' ').trim())));
   if (!ps.length) return null;
   const p = pick(rng, ps);
   // The dictionary form in its sentence (das Brot, kaufen) is a typed question; a changed form (einen Tee, kaufst) is 填变形.
@@ -1676,6 +1678,12 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     return dedefWhole(s, w, { type: 'sentence', prompt: '终结技：看中文，写整句', focus: ws.zh, answer: ws.answer });
   }
   let q = ladderQ();
+  // 1.0.27 (重复操作试玩 #5): once its own word was written right this fight, the remaining blows are not easier
+  // choice questions: another 句中默写 (a sentence not shown yet), else plain dictation.
+  if (am === 'attack' && b.wrote && canType && q.options && !q.gram && !q.echo && !q.review && q.type !== 'saying' && !ownRules(b) && !b.artCtx) {
+    const alt = dictQ(w, rng, s.level) ?? bareTyped();
+    if (alt && !alt.options) q = alt;
+  }
   // 初见教学 (Lucas 2026-11-27): the one choice question of a never-met word shows its spelling, meaning and sound.
   if (am === 'attack' && b.kind === 'new' && b.stage === 0 && b.step === 0 && q.options && !q.echo && !q.gram && !b.tutorial && !b.phrase && !b.artCtx && !b.elite && q.type !== 'saying')
     q = { ...q, teach: { de: b.pluralMon && w.pl ? w.pl : fullForm(w), zh: w.digit ? `${w.digit} · ${w.zh}` : w.zh } };
@@ -1826,7 +1834,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     const ladder2: Array<() => Question> =
       b.stage === 0
         ? isNoun
-          ? lv6 ? [article, cl, typed, cl] : [article, cl, meaning, cl]
+          ? lv6 ? [article, cl, typed, cl] : canType ? [article, cl, meaning, cl] : [article, meaning, cl] // 1.0.27: Lv1 认两次就够，填空只在没打死时出
           : lv6 ? [meaning, cl, typed, cl] : [meaning, cl, pickDe, cl]
         : lv6
           ? [cl, typed, cl, isNoun ? article : pickDe]
@@ -2889,6 +2897,12 @@ export function resolveTurn(
           b.finishOwn = true;
           log.push({ text: `${tagOf(b)}只剩一口气：最后一下要答它自己的词。`, tone: 'info' });
         } else log.push({ text: `${tagOf(b)}只剩一口气，可文章还有题没答：答完它们，最后一下再答它自己的词。`, tone: 'info' });
+      }
+      // 1.0.27 新词第一场走完认和写 (Lucas 2026-12-03): a choice answer leaves a never-written new word at 1 HP;
+      // the next question is the writing (先认后写), which can finish it (misses add hints, never a lock).
+      if (m.hp <= 0 && !typedQ && firstWriteDue(s, b)) {
+        m.hp = 1;
+        log.push({ text: `${tagOf(b)}只剩一口气：写一次它的名字，收掉它。`, tone: 'info' });
       }
       if (m.hp <= 0) {
         const overkill = -m.hp;

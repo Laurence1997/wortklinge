@@ -389,8 +389,15 @@ describe('question ladder', () => {
       }
       // 完形填空 ladder (Lv1–5): pick the German (the one teaching choice) → cloze (typed from Lv2, 先认后写) → listen-and-pick.
       // Before: pick the German (the article lives in the stance since 0.5) → cloze → listen-and-pick.
-      expect(types).toEqual(['pickDe', 'cloze', 'pickZh']);
-      for (let i = 1; i < types.length; i++) expect(types[i]).not.toBe(types[i - 1]);
+      // 1.0.27: at Lv1 (no typing yet) the two recognitions come first; the pick-cloze only if it is still alive.
+      // From Lv2: once written right, the remaining blows are writing too (no easier choice after it).
+      if (level === 1) {
+        expect(types).toEqual(['pickDe', 'pickZh', 'cloze']);
+        for (let i = 1; i < types.length; i++) expect(types[i]).not.toBe(types[i - 1]);
+      } else {
+        expect(types[0]).toBe('pickDe');
+        expect(types.slice(1).every((t) => t === 'typed' || t === 'cloze')).toBe(true);
+      }
     }
   });
 });

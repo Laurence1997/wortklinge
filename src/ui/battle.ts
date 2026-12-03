@@ -265,7 +265,12 @@ export class BattleUI {
     this.readMsg = '';
     const rt = canListen() ? readTarget(this.ctrl.state, this.b) : null;
     if (rt) window.setTimeout(() => this.ctrl.speak(readShown(this.b, rt)), 1800);
-    if (moves.length === 1 && !rt && !this.b.cutReady && !(needsPhase(this.b) && !this.b.phase)) this.choose(moves[0]);
+    // 1.0.27 默认攻击 (Lucas 2026-12-03): no stop at 「选招式」 every turn. The attack question comes at once; Q / E / F /
+    // R G T Y (or a click on the move bar) swap it for that move's question, Esc goes back to the moves. It still stops
+    // when there is something to decide first: a stance, 斩杀, 「我认识它」, the 读音攻击 of a never-met word.
+    const free = !rt && !this.b.cutReady && !(needsPhase(this.b) && !this.b.phase);
+    if (free && moves.length === 1) this.choose(moves[0]);
+    else if (free && !this.offerDirect() && moves.includes('attack')) this.choose('attack');
     else {
       this.phase = 'choose';
       this.question = null;
@@ -1154,7 +1159,9 @@ export class BattleUI {
     }
 
     // 教学战 (0.5 节奏表): the first fight after a new move opens points at it.
-    const teach = this.phase === 'choose' && s.flags.teachSkills && !b.tutorial ? h('div.small', { style: 'color:var(--gold, #ffcf4a)' }, '新招：试试 Q 铭刻（下一题难一级，伤害 ×1.5）；答题卡住时可以按 W 低语（给提示，但这题不算会写）') : this.phase === 'choose' && b.teachFin ? h('div.small', { style: 'color:var(--gold, #ffcf4a)' }, '言灵已满：按 F 放终结技，看中文写整句') : '';
+    // 1.0.27: the turn opens on the attack question, so these hints show while answering (the key swaps the question).
+    const swapKey = (k: string) => (this.phase === 'answer' && !this.question?.options ? `Esc 再按 ${k}` : `按 ${k}`);
+    const teach = this.phase !== 'result' && s.flags.teachSkills && !b.tutorial ? h('div.small', { style: 'color:var(--gold, #ffcf4a)' }, `新招：${swapKey('Q')}（或点「铭刻」）把这题换成难一级的，伤害 ×1.5；答题卡住时可以按 W 低语（给提示，但这题不算会写）`) : this.phase !== 'result' && b.teachFin ? h('div.small', { style: 'color:var(--gold, #ffcf4a)' }, `言灵已满：${swapKey('F')}（或点「终结技」）放终结技，看中文写整句`) : '';
     // 语法秘境 run (1.0.10): which dungeon, floor and fight this is.
     const gr = this.ctrl.gramRun;
     const gramTag = gr ? h('div.small', { style: 'color:var(--gold, #ffcf4a);font-weight:700' }, `${GRAM_DUNGEON.name[gr.kind]} · ${gr.floor.label} · 第 ${gr.i + 1}/${gr.words.length} 场`) : '';
