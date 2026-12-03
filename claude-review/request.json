@@ -1,0 +1,10 @@
+{"note": "pilot 2026-12-03", "steps": [
+  ["submit", "cards", {"limit": 12}],
+  ["submit", "misc", {"limit": 3}],
+  ["submit", "passages", {"limit": 3}],
+  ["submit", "articles", {"limit": 2}],
+  ["poll", {"wait": 9000}],
+  ["verify"],
+  ["poll", {"wait": 9000}],
+  ["report"]
+]}
