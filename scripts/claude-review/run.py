@@ -8,6 +8,7 @@ Commands (all resumable; state lives in claude-review/state.json and claude-revi
   run.py poll [--wait SECONDS]                      wait for open batches, then collect every ended one
   run.py report                                     write claude-review/out/*.tsv and cost summary
   run.py auto                                       do what claude-review/request.json asks (used by the Action)
+  run.py recheck                                    third pass: check every line apply.py changed (out/apply-done.tsv)
 
 Needs ANTHROPIC_API_KEY in the environment (GitHub secret in CI). The key is never written anywhere.
 """
@@ -339,6 +340,191 @@ def cmd_verify(part=None, effort='high'):
     save_state(st, f"submitted verify batch {st['batches'][-1]['id']}")
 
 
+RECHECK_SCHEMA = {
+    'type': 'object',
+    'properties': {
+        'checks': {
+            'type': 'array',
+            'items': {
+                'type': 'object',
+                'properties': {
+                    'n': {'type': 'integer'},
+                    'ok': {'type': 'boolean', 'description': 'true if the line is now correct and natural'},
+                    'problem': {'type': 'string', 'description': 'empty if ok; else one short sentence in Simplified Chinese'},
+                    'fix': {'type': 'string', 'description': 'empty if ok; else the corrected text of the wrong part only (one sentence, gloss or field), with {} kept'},
+                    'confidence': {'type': 'integer', 'description': '1 (unsure) to 5 (certain)'},
+                },
+                'required': ['n', 'ok', 'problem', 'fix', 'confidence'],
+                'additionalProperties': False,
+            },
+        }
+    },
+    'required': ['checks'],
+    'additionalProperties': False,
+}
+
+RECHECK_SYSTEM = """You are a native German editor and teacher of German to Chinese speakers. An automatic pipeline has
+just applied corrections to the content of a German-learning game for Chinese learners (levels A1 to C1). For each
+numbered item you see what was changed (before -> after) and the whole line as it now stands in the data file
+(TSV rows are shown as column=value). Check the line as it now stands:
+- Is the German correct and natural? Does each Chinese gloss/translation match its German? Is the {} blank on the right
+  word (the card's word or the grammar point)? Did the edit break something (a sentence cut off, a translation that now
+  belongs to another sentence, doubled words, a wrong article)?
+- Mark ok=true when a native teacher would accept it. Do not report matters of taste or correct variants.
+- Mark ok=false only for a real error; give the corrected text of the wrong part in fix.
+Write problem in Simplified Chinese, one short sentence. Confidence 5 = certain."""
+
+RECHECK_FILES = ['data/wortschatz/*.tsv', 'src/data/examples*.ts', 'src/data/grammar/*.ts', 'src/data/letters.ts']
+
+
+def _recheck_index():
+    lines = []
+    for g in RECHECK_FILES:
+        for p in sorted(ROOT.glob(g)):
+            rel = str(p.relative_to(ROOT))
+            txt = p.read_text(encoding='utf-8').split('\n')
+            header = txt[0].split('\t') if rel.endswith('.tsv') else None
+            for i, l in enumerate(txt):
+                if i == 0 and header:
+                    continue
+                lines.append((rel, i + 1, l, re.sub(r'[{}]', '', l), header))
+    return lines
+
+
+def _render_line(l, header, needle=''):
+    """A TSV row as column=value; an article/letter row (paragraphs joined by ｜) only at the changed paragraph."""
+    if header:
+        parts = l.split('\t')
+        k = None
+        if any('｜' in v for v in parts):
+            for v in parts:
+                for j, para in enumerate(v.split('｜')):
+                    if needle and needle in re.sub(r'[{}]', '', para):
+                        k = j
+                        break
+                if k is not None:
+                    break
+        out = []
+        for i, v in enumerate(parts):
+            if not v.strip():
+                continue
+            if k is not None and '｜' in v:
+                paras = v.split('｜')
+                v = f'[第 {k + 1} 段] ' + (paras[k] if k < len(paras) else '')
+            elif k is not None:
+                v = v[:200]
+            out.append(f'{header[i] if i < len(header) else i}={v[:1500]}')
+        return '\n'.join(out), k
+    l = l.strip()
+    return (l if len(l) <= 1200 else l[:1200] + ' …'), None
+
+
+def recheck_items():
+    import csv
+    rows = list(csv.DictReader((OUT / 'apply-done.tsv').open(encoding='utf-8'), delimiter='\t'))
+    idx = _recheck_index()
+    items = {}
+    for x in rows:
+        final = x['定稿'].replace(' ⏎ ', '\n')
+        de = final.split(' | ')[0]
+        de = re.sub(r'^\[[^\]]*\]\s*', '', de)
+        needle = re.sub(r'[{}]', '', de).strip()
+        hit = None
+        for n in (needle[:80], needle[:40]):
+            if len(n) < 4:
+                continue
+            m = [t for t in idx if n in t[3]]
+            if len(m) >= 1:
+                hit = m[0] if len(m) == 1 else next((t for t in m if x['位置'].split(':')[-1].split()[0] in t[2]), m[0])
+                break
+        if hit:
+            line, k = _render_line(hit[2], hit[4], n)
+            key = f'{hit[0]}:{hit[1]}' + (f'#p{k + 1}' if k is not None else '')
+        else:
+            line, key = final[:1500], f"nf:{x['key']}"
+        it = items.setdefault(key, {'key': key, 'where': [], 'changes': [], 'line': line})
+        it['where'].append(x['位置'])
+        it['changes'].append(f"{x['原文'][:300]}  →  {final[:300]}")
+    return list(items.values())
+
+
+def recheck_done():
+    done = set()
+    for f in RES.glob('recheck-*.jsonl'):
+        for l in f.read_text().splitlines():
+            if l.strip():
+                done.add(json.loads(l)['key'])
+    return done
+
+
+def cmd_recheck(effort='high', limit=None):
+    st = load_state()
+    done = recheck_done()
+    pending = {k for b in st['batches'] if not b['collected'] and b['kind'] == 'recheck' for k in b.get('keys', [])}
+    items = [i for i in recheck_items() if i['key'] not in done and i['key'] not in pending]
+    if limit:
+        items = items[:int(limit)]
+    if not items:
+        print('recheck: nothing new')
+        return
+    groups, cur, clen = [], [], 0
+    for it in items:
+        block = f"### {len(cur) + 1}\n位置: {', '.join(it['where'][:4])}\n改动: " + '\n      '.join(it['changes'][:4]) + f"\n现在这一行:\n{it['line']}"
+        if cur and (len(cur) >= 15 or clen + len(block) > 14000):
+            groups.append(cur)
+            cur, clen = [], 0
+            block = re.sub(r'^### \d+', '### 1', block)
+        cur.append((it, block))
+        clen += len(block)
+    if cur:
+        groups.append(cur)
+    reqs, est_in, keymap = [], 0.0, {}
+    n0 = sum(1 for b in st['batches'] if b['kind'] == 'recheck')
+    for gi, g in enumerate(groups):
+        cid = f'r{n0:02d}-{gi:05d}'
+        keymap[cid] = [it['key'] for it, _ in g]
+        text = '\n\n'.join(b for _, b in g)
+        reqs.append({'custom_id': cid, 'params': {
+            'model': VERIFY_MODEL, 'max_tokens': 32000,
+            'output_config': {'effort': effort, 'format': {'type': 'json_schema', 'schema': RECHECK_SCHEMA}},
+            'system': RECHECK_SYSTEM,
+            'messages': [{'role': 'user', 'content': text}],
+        }})
+        est_in += est_tokens(RECHECK_SYSTEM + text)
+    RES.mkdir(parents=True, exist_ok=True)
+    ip = RES / 'recheck-items.json'
+    known = json.loads(ip.read_text()) if ip.exists() else {}
+    known.update({it['key']: it for g in groups for it, _ in g})
+    ip.write_text(json.dumps(known, ensure_ascii=False, indent=0))
+    submit_batch(st, 'recheck', 'all', reqs, est_in, effort)
+    st = load_state()
+    st['batches'][-1]['keymap'] = keymap
+    st['batches'][-1]['keys'] = [k for ks in keymap.values() for k in ks]
+    save_state(st, f"submitted recheck batch {st['batches'][-1]['id']} ({len(items)} lines)")
+
+
+def recheck_report():
+    p = RES / 'recheck-items.json'
+    if not p.exists():
+        return
+    items = json.loads(p.read_text())
+    rows = []
+    for f in RES.glob('recheck-*.jsonl'):
+        for l in f.read_text().splitlines():
+            if l.strip():
+                v = json.loads(l)
+                it = items.get(v['key'], {})
+                rows.append([('通过' if v['ok'] else '有问题'), str(v['confidence']), v['key'], ', '.join(it.get('where', [])),
+                             it.get('line', ''), v['problem'], v['fix']])
+    rows.sort(key=lambda r: (r[0] != '有问题', -int(r[1] or 0)))
+    clean = lambda s: str(s).replace('\t', ' ').replace('\n', ' ⏎ ')
+    with open(OUT / 'recheck.tsv', 'w', encoding='utf-8') as f:
+        f.write('结果\t把握\t文件:行\t位置\t现在这一行\t问题\t建议\n')
+        for r in rows:
+            f.write('\t'.join(clean(c) for c in r) + '\n')
+    print(f"recheck: {len(rows)} lines, {sum(1 for r in rows if r[0] == '有问题')} with problems")
+
+
 def text_of(msg):
     return next((b.text for b in msg.content if b.type == 'text'), '')
 
@@ -370,6 +556,15 @@ def collect(st, b):
             for r in rows:
                 f.write(json.dumps({'unit': r['cid'], 'part': b['part'], 'ok': r['ok'], 'why': r.get('why'),
                                     'issues': r['data']['issues'] if r['ok'] else []}, ensure_ascii=False) + '\n')
+    elif b['kind'] == 'recheck':
+        with open(RES / f"recheck-{b['id'][-8:]}.jsonl", 'w') as f:
+            for r in rows:
+                keys = b['keymap'].get(r['cid'], [])
+                if not r['ok']:
+                    continue
+                for v in r['data']['checks']:
+                    if 1 <= v['n'] <= len(keys):
+                        f.write(json.dumps({'key': keys[v['n'] - 1], **v}, ensure_ascii=False) + '\n')
     else:
         with open(RES / f"verify-{b['id'][-8:]}.jsonl", 'w') as f:
             for r in rows:
@@ -477,6 +672,7 @@ def cmd_report():
         'reviewed_units': {p: len([1 for u in reviewed_units() if u.startswith(p)]) for p in ('cards', 'misc', 'passages', 'articles', 'letters')},
     }
     (OUT / 'summary.json').write_text(json.dumps(summ, ensure_ascii=False, indent=1))
+    recheck_report()
     print(json.dumps({k: v for k, v in summ.items() if k != 'batches'}, ensure_ascii=False, indent=1))
 
 
@@ -510,7 +706,7 @@ def cmd_auto():
         kw = args[-1] if args and isinstance(args[-1], dict) else {}
         pos = [a for a in args if not isinstance(a, dict)]
         print(f'== {name} {pos} {kw}', flush=True)
-        {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report, 'recover': cmd_recover, 'rules': cmd_rules}[name](*pos, **kw)
+        {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report, 'recover': cmd_recover, 'rules': cmd_rules, 'recheck': cmd_recheck}[name](*pos, **kw)
 
 
 if __name__ == '__main__':
@@ -528,4 +724,4 @@ if __name__ == '__main__':
         else:
             pos.append(a[i])
             i += 1
-    {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report, 'auto': cmd_auto, 'recover': cmd_recover, 'rules': cmd_rules}[a[0]](*pos, **kw)
+    {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report, 'auto': cmd_auto, 'recover': cmd_recover, 'rules': cmd_rules, 'recheck': cmd_recheck}[a[0]](*pos, **kw)

@@ -1,12 +1,5 @@
-{"note": "full run 2026-12-03 (pilot: 20 units 0.49 USD incl. verify)", "steps": [
-  ["submit", "cards"],
-  ["submit", "misc"],
-  ["submit", "passages"],
-  ["submit", "articles"],
-  ["submit", "letters"],
-  ["rules"],
-  ["poll", {"wait": 13000}],
-  ["verify"],
-  ["poll", {"wait": 5000}],
+{"note": "recheck 2026-12-03: third pass over every line apply.py changed (est 7-9 USD)", "steps": [
+  ["recheck"],
+  ["poll", {"wait": 12000}],
   ["report"]
 ]}
