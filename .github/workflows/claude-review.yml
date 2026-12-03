@@ -38,6 +38,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           REVIEW_BUDGET_USD: '85'
+          CR_AUTOCOMMIT: '1'
         run: timeout 20400 python scripts/claude-review/run.py auto
       - name: Report
         if: always()

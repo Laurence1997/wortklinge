@@ -151,8 +151,26 @@ def load_state():
     return {'batches': [], 'requests_done': []}
 
 
-def save_state(st):
+def save_state(st, msg=None):
     STATE.write_text(json.dumps(st, ensure_ascii=False, indent=1))
+    if msg:
+        checkpoint(msg)
+
+
+def checkpoint(msg):
+    """In CI: commit and push state + results right away, so nothing is lost if the job dies later."""
+    if not os.environ.get('CR_AUTOCOMMIT'):
+        return
+    import subprocess
+    sh = lambda *c: subprocess.run(c, cwd=ROOT, capture_output=True, text=True)
+    sh('git', 'add', 'claude-review/state.json', 'claude-review/results')
+    if sh('git', 'commit', '-m', f'claude-review: {msg}').returncode != 0:
+        return
+    for _ in range(4):
+        if sh('git', 'pull', '--rebase', '--autostash').returncode == 0 and sh('git', 'push').returncode == 0:
+            return
+        time.sleep(5)
+    print('warning: checkpoint push failed', flush=True)
 
 
 def read_units(part):
@@ -225,7 +243,7 @@ def cmd_submit(part, limit=None, offset=0, effort='medium'):
         submit_batch(st, 'review', part, chunk, est_in * len(chunk) / len(reqs), effort)
         st = load_state()
         st['batches'][-1]['ids'] = [r['custom_id'] for r in chunk]
-        save_state(st)
+        save_state(st, f"submitted {part} batch {st['batches'][-1]['id']}")
 
 
 def unit_index():
@@ -315,7 +333,7 @@ def cmd_verify(part=None, effort='high'):
     st = load_state()
     st['batches'][-1]['keymap'] = keymap
     st['batches'][-1]['keys'] = [k for ks in keymap.values() for k in ks]
-    save_state(st)
+    save_state(st, f"submitted verify batch {st['batches'][-1]['id']}")
 
 
 def text_of(msg):
@@ -345,7 +363,7 @@ def collect(st, b):
         except json.JSONDecodeError:
             rows.append({'cid': r.custom_id, 'ok': False, 'why': 'bad json'})
     if b['kind'] == 'review':
-        with open(RES / f"review-{b['part']}.jsonl", 'a') as f:
+        with open(RES / f"review-{b['part']}-{b['id'][-8:]}.jsonl", 'w') as f:
             for r in rows:
                 f.write(json.dumps({'unit': r['cid'], 'part': b['part'], 'ok': r['ok'], 'why': r.get('why'),
                                     'issues': r['data']['issues'] if r['ok'] else []}, ensure_ascii=False) + '\n')
@@ -360,7 +378,7 @@ def collect(st, b):
                         f.write(json.dumps({'key': keys[v['n'] - 1], **v}, ensure_ascii=False) + '\n')
     b.update({'collected': True, 'cost': round(cost, 4), 'usage': usage_tot,
               'failed': sum(1 for r in rows if not r['ok'])})
-    save_state(st)
+    save_state(st, f"collected {b['kind']} {b['id']}")
     print(f"collected {b['kind']} {b['id']}: {len(rows)} results, {b['failed']} failed, cost {cost:.3f} USD, usage {usage_tot}")
 
 
@@ -459,6 +477,18 @@ def cmd_report():
     print(json.dumps({k: v for k, v in summ.items() if k != 'batches'}, ensure_ascii=False, indent=1))
 
 
+def cmd_recover():
+    """Add batches that exist at Anthropic but are missing from state.json (e.g. the job died before saving)."""
+    st = load_state()
+    known = {b['id'] for b in st['batches']}
+    for b in client().messages.batches.list(limit=100):
+        if b.id not in known:
+            print('found unknown batch', b.id, b.processing_status, b.request_counts)
+            st['batches'].append({'id': b.id, 'kind': 'unknown', 'part': '?', 'n': 0, 'collected': True, 'cost': 0.0,
+                                  'note': 'not in state; inspect by hand'})
+    save_state(st, 'recover')
+
+
 def cmd_auto():
     """claude-review/request.json: {"steps": [["submit", "cards", {"limit": 20}], ["verify"], ["poll", {"wait": 18000}], ["report"]]}"""
     req = json.loads((CR / 'request.json').read_text())
@@ -467,7 +497,7 @@ def cmd_auto():
         kw = args[-1] if args and isinstance(args[-1], dict) else {}
         pos = [a for a in args if not isinstance(a, dict)]
         print(f'== {name} {pos} {kw}', flush=True)
-        {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report}[name](*pos, **kw)
+        {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report, 'recover': cmd_recover}[name](*pos, **kw)
 
 
 if __name__ == '__main__':
@@ -485,4 +515,4 @@ if __name__ == '__main__':
         else:
             pos.append(a[i])
             i += 1
-    {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report, 'auto': cmd_auto}[a[0]](*pos, **kw)
+    {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report, 'auto': cmd_auto, 'recover': cmd_recover}[a[0]](*pos, **kw)
