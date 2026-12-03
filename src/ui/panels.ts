@@ -405,17 +405,20 @@ export class Panels {
       return h('div.grid2', left, right);
     }
     right.append(h('h3', { style: 'margin-top:0' }, '已装备'));
+    // 装备栏 (美术打磨 2026-12-03 草案): six slot cards in a grid, a big icon framed in the item's quality colour.
+    const eq = h('div.eq-grid');
     for (const slot of ['pen', 'coat', 'amulet', 'dict', 'glasses', 'phones'] as Slot[]) {
       const it = s.equipped[slot];
-      right.append(
+      eq.append(
         h(
-          'div.slot',
-          h('div.k', it ? '' : icon(SLOT_TILE[slot], 1, true, 'slot-icon'), SLOT_ZH[slot]),
-          it ? this.itemBody(it) : h('div.muted.small', '空'),
-          it ? h('button.btn.small', { onclick: () => this.ctrl.unequip(slot) }, '卸下') : '',
+          `div.slot.eq${it ? `.q-${it.quality}` : '.empty'}`,
+          h('div.eq-ic', icon(SLOT_TILE[slot], 3, !it, `slot-icon big${it ? ` q-${it.quality}` : ''}`), h('span', SLOT_ZH[slot])),
+          it ? this.itemBody(it) : h('div.muted.small', { style: 'align-self:center' }, '空'),
+          it ? h('button.btn.small.eq-off', { onclick: () => this.ctrl.unequip(slot), title: '卸下' }, '卸下') : '',
         ),
       );
     }
+    right.append(eq);
     right.append(h('h3', `背包（${s.bag.length} / ${CONFIG.loot.bagSize}）`));
     const bag = h('div.bag');
     const sorted = s.bag.slice().sort((a, b) => itemScore(b) - itemScore(a));

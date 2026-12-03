@@ -1,4 +1,5 @@
 import { applyTheme } from './theme';
+import { titleScene } from './titleScene';
 import { CONFIG } from '../core/config';
 import { LATER_BOSS } from '../data/bossesLater';
 import { heroIcon, heroPreview } from './icons';
@@ -92,7 +93,8 @@ export function showTitle(opts: {
   });
   const box = h(
     'div.box',
-    h('h1', 'Wortklinge', h('small', '失 语 纪 元')),
+    titleScene(),
+      h('h1', 'Wortklinge', h('small', '失 语 纪 元')),
     h(
       'div.lore',
       '一夜之间，无名之物吃掉了世界的名字。',

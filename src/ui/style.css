@@ -1,3 +1,6 @@
+/* 德语字体 (美术打磨 2026-12-03 草案): JetBrains Mono, SIL OFL 1.1, Latin subset (äöüß inside), self-hosted. */
+@font-face { font-family: 'JetBrains Mono'; src: url('/fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url('/fonts/jetbrains-mono-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 :root {
   --void: #07040a;
   --panel: #120a0d;
@@ -23,7 +26,7 @@
   --q-orange: #ff9a3a;
   --q-red: #ff3a3a;
   /* CJK fallbacks first after the Latin mono faces, so Chinese inside mono text never drops to a thin bitmap font (1.0.10). */
-  --mono: 'Courier New', ui-monospace, 'SFMono-Regular', Menlo, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', monospace;
+  --mono: 'JetBrains Mono', 'Courier New', ui-monospace, 'SFMono-Regular', Menlo, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', monospace;
   --sans: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
   color-scheme: dark;
 }
@@ -867,3 +870,69 @@ svg.gm-path { display: block; width: 100%; height: auto; max-height: 420px; }
 /* 新版本自动刷新 (1.0.30) */
 .update-banner { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 9000; max-width: calc(100vw - 32px); display: flex; gap: 10px; align-items: center; padding: 6px 12px; font-size: 13px; background: #1d1015; color: #eadfd2; border: 1px solid var(--gold); border-radius: 3px; box-shadow: 0 2px 10px rgba(0,0,0,.4); }
 .update-banner .btn { padding: 2px 10px; white-space: nowrap; }
+
+/* 战斗舞台 + 打击感 (美术打磨 2026-12-03 草案) */
+.b-stage { position: relative; height: 124px; margin: -12px -14px 10px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 48px 18px; overflow: hidden;
+  background: linear-gradient(180deg, #1a0508 0%, #2a0a10 62%, #12040a 62%, #0a0306 100%); border-bottom: 1px solid var(--line); }
+.b-stage.lit { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 18%, #fffaf0) 0%, color-mix(in srgb, var(--accent) 8%, #fff8ea) 62%, color-mix(in srgb, var(--accent) 40%, #7fbf62) 62%, color-mix(in srgb, var(--accent) 30%, #5c9a48) 100%); }
+.b-stage::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 120%, rgba(255,60,70,.25), transparent 60%); }
+.b-stage.lit::before { background: radial-gradient(ellipse at 30% 0%, rgba(255,255,255,.7), transparent 55%); }
+.st-me, .st-foe { position: relative; display: flex; flex-direction: column; align-items: center; }
+.st-me::after, .st-foe::after { content: ''; width: 70%; height: 10px; margin-top: -6px; border-radius: 50%; background: rgba(0,0,0,.28); }
+.st-foes { display: flex; gap: 22px; align-items: flex-end; }
+.st-fig { image-rendering: pixelated; display: block; position: relative; z-index: 1; }
+.st-foe .st-fig { animation: st-idle 1.8s ease-in-out infinite; }
+.st-foe:nth-child(2) .st-fig { animation-delay: -.6s; } .st-foe:nth-child(3) .st-fig { animation-delay: -1.2s; }
+.st-foe.sel::before { content: '▼'; position: absolute; top: -18px; color: var(--gold); font-size: 14px; animation: st-idle 1s ease-in-out infinite; }
+body.bright .st-foe.sel::before { color: var(--accent); }
+.st-foe.dead { opacity: .3; filter: grayscale(1); }
+@keyframes st-idle { 50% { transform: translateY(-3px); } }
+.st-me.lunge { animation: st-lunge .32s ease-out; }
+@keyframes st-lunge { 40% { transform: translateX(26px); } }
+.st-foe.hit .st-fig, .st-foe.hit-crit .st-fig { animation: st-hit .34s steps(2) 1; }
+.st-foe.hit-crit .st-fig { animation-duration: .5s; }
+@keyframes st-hit { 0% { filter: brightness(4) saturate(0); transform: translateX(8px); } 30% { transform: translateX(-6px); } 60% { filter: none; transform: translateX(4px); } 100% { transform: none; } }
+.st-foe.strike .st-fig { animation: st-strike .28s ease-out; }
+@keyframes st-strike { 45% { transform: translateX(-30px) scale(1.06); } }
+.st-me.hurt .st-fig { animation: st-hurt .36s steps(2) 1; }
+@keyframes st-hurt { 0% { filter: sepia(1) saturate(6) hue-rotate(-30deg); transform: translateX(-7px); } 50% { transform: translateX(5px); } 100% { filter: none; transform: none; } }
+.b-stage.flash::after { content: ''; position: absolute; inset: 0; background: rgba(255, 40, 50, .35); animation: st-flash .35s forwards; pointer-events: none; }
+@keyframes st-flash { to { opacity: 0; } }
+.b-stage.quake { animation: st-quake .3s linear; }
+@keyframes st-quake { 25% { transform: translate(3px, -2px); } 50% { transform: translate(-3px, 2px); } 75% { transform: translate(2px, 1px); } }
+.st-foe.dying .st-fig { animation: st-die .7s forwards steps(6); }
+@keyframes st-die { to { opacity: 0; transform: translateY(-10px) scale(1.25); filter: brightness(3) blur(1px); } }
+.st-num { position: absolute; top: 14px; left: 50%; z-index: 3; transform: translateX(-50%); font: 700 26px/1 var(--mono); color: #fff; -webkit-text-stroke: 1px #000; paint-order: stroke; text-shadow: 2px 2px 0 #000; animation: st-num 1.05s ease-out forwards; pointer-events: none; white-space: nowrap; }
+.st-num.crit { color: var(--gold, #ffcf4a); font-size: 36px; }
+.st-num.crit::before { content: '暴击 '; font-size: 16px; }
+.st-num.miss { color: #c8c0b8; font-size: 18px; }
+.st-num.hurt { color: #ff5a5a; }
+@keyframes st-num { 0% { transform: translate(-50%, 10px) scale(.6); opacity: 0; } 15% { transform: translate(-50%, -8px) scale(1.15); opacity: 1; } 30% { transform: translate(-50%, -12px) scale(1); } 100% { transform: translate(-50%, -46px); opacity: 0; } }
+/* the cards below no longer repeat the pictures */
+.b-mon > canvas.mon-icon, .b-me > canvas.mon-icon, .b-pack .pk canvas.mon-icon.small { display: none; }
+.b-mon, .b-me { padding-right: 10px !important; }
+/* 标题画面 (美术打磨 2026-12-03 草案) */
+#title .title-scene { display: block; width: min(720px, 92vw); height: auto; margin: 0 auto 14px; image-rendering: pixelated; border-radius: 6px; box-shadow: 0 0 0 3px #fffaf0, 0 0 0 4px #c9b28c, 0 10px 30px rgba(90, 50, 10, .25); }
+#title .box:has(.title-scene) { width: min(740px, 100%); }
+#title .box:has(.title-scene) .lore { margin: 10px 0 16px; }
+/* 装备栏 (美术打磨 2026-12-03 草案) */
+.eq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.slot.eq { position: relative; margin: 0; min-height: 84px; gap: 10px; border-radius: 6px; padding: 10px; }
+.slot.eq .eq-ic { flex: none; width: 58px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--muted); }
+.slot.eq canvas.slot-icon.big { margin: 0; padding: 4px; border-width: 2px; border-radius: 6px; }
+.slot.eq.empty { border-style: dashed; opacity: .8; }
+.slot.eq.empty canvas.slot-icon.big { opacity: .35; border-style: dashed; }
+.slot.eq .eq-off { position: absolute; right: 6px; bottom: 6px; font-size: 11px; padding: 2px 6px; }
+.slot.eq .item-name canvas.slot-icon { display: none; }
+.slot.eq .item-name .small.muted { display: block; }
+.slot.eq.q-green { background: linear-gradient(135deg, rgba(95,220,127,.16), transparent 55%); border-color: rgba(60,170,90,.6); }
+.slot.eq.q-purple { background: linear-gradient(135deg, rgba(176,124,255,.18), transparent 55%); border-color: rgba(140,90,220,.6); }
+.slot.eq.q-orange { background: linear-gradient(135deg, rgba(255,154,58,.22), transparent 55%); border-color: rgba(230,130,40,.7); box-shadow: 0 0 10px rgba(255,154,58,.25); }
+.slot.eq.q-red { background: linear-gradient(135deg, rgba(255,58,58,.2), transparent 55%); border-color: rgba(220,40,40,.7); box-shadow: 0 0 12px rgba(255,58,58,.3); }
+canvas.slot-icon.big.q-green { box-shadow: 0 0 0 2px rgba(95,220,127,.3); } canvas.slot-icon.big.q-purple { box-shadow: 0 0 0 2px rgba(176,124,255,.35); }
+canvas.slot-icon.big.q-orange { box-shadow: 0 0 8px rgba(255,154,58,.6); } canvas.slot-icon.big.q-red { box-shadow: 0 0 10px rgba(255,58,58,.6); }
+.slot.eq .aff { font-size: 12px; color: var(--muted); }
+.slot.eq > div:nth-child(2) { min-width: 0; padding-bottom: 18px; }
+.slot.eq.empty > div:nth-child(2) { padding-bottom: 0; }
+.bag .item canvas.slot-icon { width: 32px !important; height: 32px !important; padding: 3px; border-width: 2px; border-radius: 4px; vertical-align: -10px; }
+@media (max-height: 800px) { .b-stage { height: 96px; padding-bottom: 10px; } .b-stage .st-fig { max-height: 72px; width: auto; } }

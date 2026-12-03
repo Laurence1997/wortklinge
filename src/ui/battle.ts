@@ -24,7 +24,7 @@ import { fullForm, fullFormLong, genderOf, WORD_BY_ID, zhWithPos } from '../data
 import type { Controller } from '../game/controller';
 import { ELEMENT_TAG, GLITCH, NAME_RED } from '../game/sprites';
 import { GRAM_DUNGEON } from '../core/gram/dungeons';
-import { $, bar, clear, h, isTyping, umlautButtons } from './dom';
+import { $, bar, h, isTyping, umlautButtons } from './dom';
 import { reportButton } from './report';
 import { logLine } from './gamelog';
 import { dialogOpen } from './feedback';
@@ -456,6 +456,7 @@ export class BattleUI {
     this.shadowText = this.report.correct ? (this.question.type === 'cloze' && this.question.full ? this.question.full : voiced.full ?? '') : '';
     this.shadowMsg = '';
     this.render();
+    this.hitFx(this.report, target);
     // Auto-advance: about a second for a clean hit, longer when there is a correction to read.
     // 1.0.12 试玩 51: a clean hit that gives the whole sentence back stays long enough to read it (Enter skips).
     const clean = this.report.correct && !this.report.verdict.notes.length;
@@ -1165,7 +1166,12 @@ export class BattleUI {
     // 语法秘境 run (1.0.10): which dungeon, floor and fight this is.
     const gr = this.ctrl.gramRun;
     const gramTag = gr ? h('div.small', { style: 'color:var(--gold, #ffcf4a);font-weight:700' }, `${GRAM_DUNGEON.name[gr.kind]} · ${gr.floor.label} · 第 ${gr.i + 1}/${gr.words.length} 场`) : '';
-    clear(el).append(gramTag, h('div.b-top', monEl, intent, me), stance, teach, movesEl, q, blog);
+    // 战斗舞台 stays attached (not cleared) when it did not change, so its animations run on through a re-render.
+    const stg = this.stage();
+    for (const c of [...el.childNodes]) if (c !== stg) c.remove();
+    if (stg.parentNode !== el) el.append(stg);
+    el.prepend(gramTag);
+    el.append(h('div.b-top', monEl, intent, me), stance, teach, movesEl, q, blog);
     blog.scrollTop = blog.scrollHeight;
     if (sameQ) el.scrollTop = scrolled;
     const again = kept ? restoreInputs(el, kept) : null;
@@ -1175,6 +1181,75 @@ export class BattleUI {
   private pending: string | undefined;
 
   /** 群怪 cards: name (article only once the right stance has landed), HP and each monster's own intent. */
+  /** 战斗舞台 (美术打磨 2026-12-03 草案): hero on the left, the monster(s) big on the right, on the region's colours. */
+  private stageEl: HTMLElement | null = null;
+  private stageKey = '';
+  private stage(): HTMLElement {
+    const s = this.ctrl.state;
+    const pack = this.ctrl.pack.length > 1 ? this.ctrl.pack : [this.b];
+    const bright = this.ctrl.dungeon?.left !== 1 && !!this.ctrl.scene?.bright;
+    // Kept across re-renders while nothing on it changes, so a hit animation is not cut off by the next render.
+    const key = [bright, JSON.stringify(s.look ?? ''), ...pack.map((pb) => `${pb.word.id}:${!!pb.outcome}:${pb === this.b}`)].join('|');
+    if (this.stageEl && key === this.stageKey) return this.stageEl;
+    this.stageKey = key;
+    const st = h(`div.b-stage${bright ? '.lit' : ''}`);
+    this.stageEl = st;
+    const hero = heroIcon(s.look ?? DEFAULT_LOOK, 5);
+    hero.className = 'st-fig';
+    st.append(h('div.st-me', hero));
+    const foes = h('div.st-foes');
+    const sc = pack.length > 3 ? 4 : pack.length > 1 ? 5 : 7;
+    pack.forEach((pb, i) => {
+      const dead = !!pb.outcome;
+      const cv = monsterIcon(monsterArt(pb, this.ctrl.dungeon?.left === 1), sc, dead, 'st-fig', bright);
+      const f = h(`div.st-foe${pb === this.b && pack.length > 1 ? '.sel' : ''}${dead ? '.dead' : ''}`, cv);
+      f.dataset.i = String(i);
+      if (pack.length > 1 && !dead) f.onclick = () => this.target(i);
+      foes.append(f);
+    });
+    st.append(foes);
+    return st;
+  }
+
+  /** 打击感: the monster flashes and shakes with the damage number, the hero lunges; its hit back shakes the hero. */
+  private hitFx(r: TurnReport | null, target: Battle): void {
+    const st = $('battle').querySelector('.b-stage');
+    if (!r || !st) return;
+    const idx = this.ctrl.pack.length > 1 ? Math.max(0, this.ctrl.pack.indexOf(target)) : 0;
+    const foe = st.querySelectorAll<HTMLElement>('.st-foe')[idx];
+    const me = st.querySelector<HTMLElement>('.st-me');
+    const num = (el: HTMLElement | null | undefined, text: string, cls: string) => {
+      if (!el) return;
+      const n = h(`span.st-num${cls}`, text);
+      el.append(n);
+      window.setTimeout(() => n.remove(), 1100);
+    };
+    const kick = (el: HTMLElement | null | undefined, cls: string) => {
+      if (!el) return;
+      el.classList.remove(cls);
+      void el.offsetWidth;
+      el.classList.add(cls);
+    };
+    if (r.correct && r.playerDamage > 0) {
+      kick(me, 'lunge');
+      window.setTimeout(() => {
+        kick(foe, r.crit ? 'hit-crit' : 'hit');
+        num(foe, String(r.playerDamage), r.crit ? '.crit' : '');
+        if (r.crit) kick(st as HTMLElement, 'quake');
+      }, 120);
+    } else if (!r.correct) num(foe, '落空', '.miss');
+    if (r.kills.includes(target) || target.outcome) window.setTimeout(() => foe?.classList.add('dying'), 380);
+    if (r.monsterDamage > 0)
+      window.setTimeout(() => {
+        kick(foe, 'strike');
+        window.setTimeout(() => {
+          kick(me, 'hurt');
+          kick(st as HTMLElement, 'flash');
+          num(me, `-${r.monsterDamage}`, '.hurt');
+        }, 140);
+      }, r.correct ? 520 : 200);
+  }
+
   private renderPack(): HTMLElement {
     const wrap = h('div.b-mon.b-pack');
     this.ctrl.pack.forEach((pb, i) => {
