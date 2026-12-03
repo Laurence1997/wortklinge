@@ -181,7 +181,7 @@ export class Panels {
       panel.append(h('h2', h('span', `${run.mode === 'check' ? '直接验收' : run.mode === 'talk' ? '章末对话' : '收尾'} · ${tk.zh.split('：')[0]}`), h('button.btn.ghost', { onclick: () => this.close() }, '先不做 Esc')), this.mainRunBody());
       clear(el).append(panel);
       el.onclick = null;
-      window.setTimeout(() => (el.querySelector('input.duel, button.duel-next, button.ml-opt') as HTMLElement | null)?.focus(), 0);
+      window.setTimeout(() => (el.querySelector('textarea.duel, button.duel-next, button.ml-opt') as HTMLElement | null)?.focus(), 0);
       return;
     }
     if (this.open === 'camp' && this.camp) {
@@ -597,18 +597,26 @@ export class Panels {
         return wrap;
       }
     }
-    const input = h('input.duel', { type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: it.talk ? '用德语回答' : '打字作答' }) as HTMLInputElement;
+    // Lucas 12-03: a multi-line box like every other reply box (1.0.10): grows with the text, Enter sends, Shift+Enter new line.
+    const input = h('textarea.duel', {
+      rows: 2,
+      autocomplete: 'off',
+      spellcheck: 'false',
+      placeholder: it.talk ? '用德语回答（Enter 交，Shift + Enter 换行）' : '打字作答（Enter 交）',
+      style: 'width:100%;box-sizing:border-box;font-size:18px;line-height:1.5;resize:vertical',
+    }) as HTMLTextAreaElement;
+    autoGrow(input);
     const go = () => {
-      if (input.value.trim()) answer(input.value);
+      if (input.value.trim()) answer(input.value.replace(/\s*\n\s*/g, ' '));
     };
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
         e.stopPropagation();
         go();
       }
     });
-    wrap.append(h('div.typing', input, umlautButtons(input), h('button.btn.primary', { onclick: go }, '写 ↵'), h('button.btn', { onclick: () => answer('') }, '不会')));
+    wrap.append(input, h('div.typing', umlautButtons(input), h('button.btn.primary', { onclick: go }, '写 ↵'), h('button.btn', { onclick: () => answer('') }, '不会')));
     void s;
     return wrap;
   }
