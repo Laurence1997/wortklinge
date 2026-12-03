@@ -2,7 +2,7 @@
 // into the save (`board`); the server function `leaderboard(kind)` ranks them (supabase/migrations/0005).
 // 每日榜 = today's right answers (the day log); 总榜 = 归名 words; 语法榜 = 语法星位 trials + 阶段突破 passed, with the
 // grammar accuracy shown (needs 50 grammar answers to be listed). 时长榜 (2026-12-03): 今日时长 / 总时长, active
-// minutes only, a nudge that pays nothing (升级只看学习表现). 水平榜: CEFR band from confirmed words per band. 暂定: counted on the client, so a tampered save could
+// minutes counted on the server (play_tick in src/net/cloud.ts), a nudge that pays nothing (升级只看学习表现). 水平榜: CEFR band from confirmed words per band. 暂定: counted on the client, so a tampered save could
 // cheat; before strangers join, the daily count moves to the server.
 
 import { WORDS } from '../data/words';
@@ -19,10 +19,6 @@ export interface BoardSave {
   gramOk: number;
   gramN: number;
   hidden: boolean;
-  /** 时长榜 (Lucas 2026-12-03): today's active minutes (the day log; idle > 2 min not counted). Display only. */
-  dayMin?: number;
-  /** 时长榜: active minutes over every day of the log. */
-  totalMin?: number;
   /** 德语水平 (Lucas 2026-12-03): highest CEFR band (0 = none yet, 1 A1 … 4 B2) whose confirmed words reach BOARD.cefrShare. */
   cefr?: number;
   /** 德语水平: share (%) of the next band's words confirmed (100 at B2). */
@@ -99,8 +95,6 @@ export function stampBoard(s: GameState): BoardSave {
   b.mastered = Object.values(s.words).filter((p) => p.stage === 3 || p.retired).length;
   b.trials = starsPassed(s).length + STAGES.filter((x) => stagePassed(s.flags, x.stage)).length;
   b.hidden = !!s.settings.hideBoard;
-  b.dayMin = todayLog(s).minutes;
-  b.totalMin = Object.values(s.log).reduce((n, l) => n + (l?.minutes ?? 0), 0);
   const c = cefrStat(s);
   b.cefr = c.level;
   b.cefrPct = c.nextPct;

@@ -1774,8 +1774,8 @@ export class Panels {
       daily: '今天（柏林时间）答对的题数，零点清零。只比学习量。',
       total: '归名（或考核里写对直接毕业）的词数。',
       gram: `通过的语法星位试炼和阶段突破数；答过 ${BOARD.gramMin} 道语法题才上榜，旁边是语法题正确率。`,
-      dmin: '今天（柏林时间）实际玩的分钟数：页面开着、2 分钟内有操作才算。只是鼓励，不给经验。',
-      tmin: '从开始玩到现在实际玩的总时长（同样只算有操作的分钟）。只是鼓励，不给经验。',
+      dmin: '今天（柏林时间）实际玩的分钟数：页面开着、2 分钟内有操作才算，由服务器计时，每 5 分钟更新一次。只是鼓励，不给经验。',
+      tmin: '从开始玩到现在实际玩的总时长（同样只算有操作的分钟；以前的时长从你的每日记录导入）。只是鼓励，不给经验。',
       cefr: `按每一档（A1 1–30 级、A2 31–80 级、B1 81–120 级、B2 121–200 级的词）你证明过会的词算：一档确认会 ${share}% 就算达到这一档。推定会的词不算。`,
     };
     const hm = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} 小时 ${m % 60} 分` : `${m} 分`);
@@ -1790,7 +1790,7 @@ export class Panels {
     const tabs = h('div.row');
     const load = (k: BoardKind) => {
       tabs.replaceChildren(...kinds.map((x) => h(`button.btn.small${x === k ? '.primary' : ''}`, { onclick: () => load(x) }, BOARD_ZH[x])));
-      note.textContent = NOTE[k] + ' 数据在你同步存档时更新（最多晚半分钟）。';
+      note.textContent = NOTE[k] + (k === 'dmin' || k === 'tmin' ? '' : ' 数据在你同步存档时更新（最多晚半分钟）。');
       clear(table).append(h('tr', h('td', { colspan: 4 }, '加载中…')));
       leaderboard(k)
         .then((rows) => {

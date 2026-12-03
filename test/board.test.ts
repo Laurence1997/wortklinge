@@ -22,10 +22,8 @@ describe('排行榜', () => {
     expect(berlinDay(Date.UTC(2026, 10, 25, 23, 30))).toBe('2026-11-26');
   });
 
-  it('stamps minutes and the 德语水平 band (推定会 does not count)', () => {
+  it('stamps the 德语水平 band (推定会 does not count)', () => {
     const s = newGame('T', 'student');
-    todayLog(s).minutes = 12;
-    s.log['2026-01-01'] = { minutes: 50, kills: 0, correct: 0, wrong: 0, newWords: 0, guiming: 0 };
     const a1 = WORDS.filter((w) => cefrBand(w.lvl) === 0);
     const a2 = WORDS.filter((w) => cefrBand(w.lvl) === 1);
     const need = Math.ceil(a1.length * BOARD.cefrShare);
@@ -33,7 +31,7 @@ describe('排行榜', () => {
     // All of A2 推定会 only: not counted.
     a2.forEach((w) => (s.words[w.id] = { stage: 3, placed: 1 } as never));
     const b = stampBoard(s);
-    expect(b).toMatchObject({ dayMin: 12, totalMin: 62, cefr: 1, cefrPct: 0 });
+    expect(b).toMatchObject({ cefr: 1, cefrPct: 0 });
     // Confirm A2 words (retired or placed-then-confirmed) → A2.
     a2.forEach((w) => (s.words[w.id] = { stage: 3, retired: 1 } as never));
     expect(cefrStat(s).level).toBe(2);
