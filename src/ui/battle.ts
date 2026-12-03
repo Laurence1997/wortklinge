@@ -1189,10 +1189,11 @@ export class BattleUI {
     const pack = this.ctrl.pack.length > 1 ? this.ctrl.pack : [this.b];
     const bright = this.ctrl.dungeon?.left !== 1 && !!this.ctrl.scene?.bright;
     // Kept across re-renders while nothing on it changes, so a hit animation is not cut off by the next render.
-    const key = [bright, JSON.stringify(s.look ?? ''), ...pack.map((pb) => `${pb.word.id}:${!!pb.outcome}:${pb === this.b}`)].join('|');
+    const calm = !!s.settings.lessMotion;
+    const key = [bright, calm, JSON.stringify(s.look ?? ''), ...pack.map((pb) => `${pb.word.id}:${!!pb.outcome}:${pb === this.b}`)].join('|');
     if (this.stageEl && key === this.stageKey) return this.stageEl;
     this.stageKey = key;
-    const st = h(`div.b-stage${bright ? '.lit' : ''}`);
+    const st = h(`div.b-stage${bright ? '.lit' : ''}${calm ? '.calm' : ''}`);
     this.stageEl = st;
     const hero = heroIcon(s.look ?? DEFAULT_LOOK, 5);
     hero.className = 'st-fig';
@@ -1224,8 +1225,9 @@ export class BattleUI {
       el.append(n);
       window.setTimeout(() => n.remove(), 1100);
     };
+    const calm = !!this.ctrl.state.settings.lessMotion;
     const kick = (el: HTMLElement | null | undefined, cls: string) => {
-      if (!el) return;
+      if (!el || calm) return;
       el.classList.remove(cls);
       void el.offsetWidth;
       el.classList.add(cls);

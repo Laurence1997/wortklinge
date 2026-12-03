@@ -883,8 +883,9 @@ svg.gm-path { display: block; width: 100%; height: auto; max-height: 420px; }
 .st-fig { image-rendering: pixelated; display: block; position: relative; z-index: 1; }
 .st-foe .st-fig { animation: st-idle 1.8s ease-in-out infinite; }
 .st-foe:nth-child(2) .st-fig { animation-delay: -.6s; } .st-foe:nth-child(3) .st-fig { animation-delay: -1.2s; }
-.st-foe.sel::before { content: '▼'; position: absolute; top: -18px; color: var(--gold); font-size: 14px; animation: st-idle 1s ease-in-out infinite; }
-body.bright .st-foe.sel::before { color: var(--accent); }
+.st-foe.sel::after { background: var(--gold); opacity: .85; box-shadow: 0 0 8px var(--gold); }
+body.bright .st-foe.sel::after { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.st-foe[data-i] { cursor: default; } .st-foe.sel, .b-stage .st-foes:has(.st-foe + .st-foe) .st-foe:not(.dead) { cursor: pointer; }
 .st-foe.dead { opacity: .3; filter: grayscale(1); }
 @keyframes st-idle { 50% { transform: translateY(-3px); } }
 .st-me.lunge { animation: st-lunge .32s ease-out; }
@@ -936,3 +937,5 @@ canvas.slot-icon.big.q-orange { box-shadow: 0 0 8px rgba(255,154,58,.6); } canva
 .slot.eq.empty > div:nth-child(2) { padding-bottom: 0; }
 .bag .item canvas.slot-icon { width: 32px !important; height: 32px !important; padding: 3px; border-width: 2px; border-radius: 4px; vertical-align: -10px; }
 @media (max-height: 800px) { .b-stage { height: 96px; padding-bottom: 10px; } .b-stage .st-fig { max-height: 72px; width: auto; } }
+.b-stage.calm .st-fig { animation: none !important; }
+.b-stage.calm .st-foe.dying .st-fig { opacity: .3; filter: grayscale(1); }
