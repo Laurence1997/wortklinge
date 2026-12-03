@@ -44,6 +44,7 @@ describe('1.0.26 认过的词自动选相', () => {
     const b = startBattle(s, stuhl, makeRng(3));
     b.phase = undefined;
     b.phaseTaught = undefined;
+    b.kind = 'shadow';
     expect(autoPhase(s, b)).toBe(true);
     expect(b.phase).toBe(phaseOf(b));
     expect(b.phaseAuto).toBe(true);
@@ -103,5 +104,19 @@ describe('1.0.26 一场只选一次', () => {
     b.phaseOwn = true; // their pick landed right
     expect(autoPhase(s, b)).toBe(true);
     expect(b.phase).toBe(phaseOf(b));
+  });
+});
+
+describe('1.0.26 复习也复习相', () => {
+  it('a review fight asks the pick once even on a proven word, then keeps it for the fight', () => {
+    const s = newGame('D', 'student', T0);
+    s.level = 9;
+    s.words['stuhl'] = { stage: 2, due: T0, firstSeen: T0, lastSeen: T0, relapse: 0, correct: 3, wrong: 0, write: 1 };
+    const b = startBattle(s, WORD_BY_ID['stuhl'], makeRng(7));
+    b.phase = undefined;
+    b.kind = 'due';
+    expect(autoPhase(s, b)).toBe(false);
+    b.phaseOwn = true;
+    expect(autoPhase(s, b)).toBe(true);
   });
 });

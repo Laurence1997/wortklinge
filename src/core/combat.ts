@@ -1135,7 +1135,9 @@ export function typedArticle(input: string, w: Word): string | undefined {
  *  after teachPhase. Returns true when it filled one in. Perfekt haben/sein stays manual. */
 export function autoPhase(s: GameState, b: Battle): boolean {
   if (!needsPhase(b) || b.phase || b.perfekt || b.phaseTaught === b.turn) return false;
-  if (!b.pluralMon && !b.phaseOwn && !artKnown(s, b.word)) return false;
+  // 复习也复习相 (Lucas 2026-12-03): a review fight (due, 复习怪, 斩杀 check) asks the pick once even on a proven word.
+  const review = b.kind === 'due' || !!b.reviewMon || !!b.verify;
+  if (!b.pluralMon && !b.phaseOwn && (review || !artKnown(s, b.word))) return false;
   b.phase = phaseOf(b)!;
   b.phaseAuto = true;
   return true;
