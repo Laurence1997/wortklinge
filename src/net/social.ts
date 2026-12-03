@@ -69,6 +69,16 @@ export function onSocial(f: () => void): () => void {
   return () => social.listeners.delete(f);
 }
 
+/** 排行榜在线标记 (Lucas 2026-12-03): nicknames in the world channel now (隐身 players are not in it). Null when the
+ *  channel is not joined, so the board can show everyone plain instead of everyone offline. */
+export function onlineNicks(): Set<string> | null {
+  if (!ch) return null;
+  const out = new Set<string>();
+  for (const metas of Object.values(ch.presenceState() as Record<string, Array<{ nick?: string }>>))
+    for (const m of metas) if (m.nick) out.add(m.nick.toLowerCase());
+  return out;
+}
+
 function countOnline(): number {
   if (!ch) return 0;
   return Object.keys(ch.presenceState()).length;

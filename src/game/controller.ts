@@ -4,7 +4,7 @@ import { loadArticlesB1, loadArticlesB2, loadArticlesC1 } from '../data/articles
 import { revealLines, SYSTEM_TYPOS } from '../data/reveal17';
 import { WEBER18 } from '../data/weber18';
 import { LETTER_BY_ID, LETTER_CFG, readLetter } from '../core/letters';
-import { push as pushCloud } from '../net/cloud';
+import { notePlayMinute, push as pushCloud } from '../net/cloud';
 import { loadPassages } from '../data/passages';
 import { carriesShout } from '../core/skillPool';
 import { track } from '../net/social';
@@ -185,6 +185,7 @@ export class Controller {
     window.setInterval(() => {
       if (document.visibilityState === 'visible' && Date.now() - this.lastInput < 120_000) {
         todayLog(this.state).minutes += 1;
+        notePlayMinute();
         this.persist();
       }
     }, 60_000);

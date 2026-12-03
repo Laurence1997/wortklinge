@@ -323,10 +323,34 @@ export interface BoardRow {
   score: number;
   extra: number;
   me: boolean;
+  /** 德语水平 band (0–4); absent until the server function is updated (migration 0010). */
+  cefr?: number | null;
 }
 
+/** 时长榜 (Lucas 2026-12-03): active minutes are counted on the server. The page reports the minutes it counted every
+ *  5 minutes (play_tick); the server never credits more than the real time since the last report, so an edited save
+ *  or script cannot pad it. Unaccepted minutes carry over to the next report. */
+let playPending = 0;
+let playBusy = false;
+export function notePlayMinute(): void {
+  if (uid()) playPending = Math.min(playPending + 1, 30);
+}
+async function flushPlay(): Promise<void> {
+  if (!uid() || playBusy || playPending <= 0 || savesBlocked()) return;
+  playBusy = true;
+  try {
+    const { data, error } = await withTimeout(sb.rpc('play_tick', { mins: playPending }));
+    if (!error) playPending = Math.max(0, playPending - (Number(data) || 0));
+  } catch {
+    /* offline: keep the minutes for the next report */
+  } finally {
+    playBusy = false;
+  }
+}
+if (typeof window !== 'undefined') window.setInterval(() => void flushPlay(), 5 * 60_000);
+
 /** 排行榜 (每日榜 / 总榜 / 语法榜): ranked on the server from the saved counters; hidden players are left out. */
-export async function leaderboard(kind: 'daily' | 'total' | 'gram'): Promise<BoardRow[]> {
+export async function leaderboard(kind: 'daily' | 'total' | 'gram' | 'dmin' | 'tmin' | 'cefr'): Promise<BoardRow[]> {
   const { data, error } = await withTimeout(sb.rpc('leaderboard', { kind, lim: 30 }));
   if (error) throw error;
   return (data ?? []) as BoardRow[];

@@ -33,8 +33,8 @@ import { favour, FAVOUR, QUESTS, type QuestId } from '../core/quests';
 import { gradeTyped } from '../core/grading';
 import { DEF_LANG_ZH, defDe, defHintLine, defLangOf, defTier, hidesZh, letterHint, meaningLine, meaningShort, SYN_NOTE, synonymHit, type DefLang } from '../core/dedef';
 import { recordAnswer, reviewedByWriting } from '../core/srs';
-import { track } from '../net/social';
-import { BOARD, BOARD_ZH, type BoardKind } from '../core/board';
+import { onlineNicks, track } from '../net/social';
+import { BOARD, BOARD_ZH, cefrName, cefrStat, type BoardKind } from '../core/board';
 import { cloud, leaderboard, mustChangePassword, push, setNickname, signOut } from '../net/cloud';
 import { loginView } from './account';
 import { toast } from './feedback';
@@ -1761,27 +1761,50 @@ export class Panels {
       return wrap;
     }
     wrap.append(h('h3', `排行榜 · 你是 ${cloud.profile.nickname}`));
-    const kinds: BoardKind[] = ['daily', 'total', 'gram'];
-    const HEAD: Record<BoardKind, [string, string]> = { daily: ['今天答对', ''], total: ['已归名', '等级'], gram: ['语法试炼', '语法正确率'] };
+    // 德语水平 (Lucas 2026-12-03): your own band, from words you have shown you know (推定会 does not count yet).
+    const cs = cefrStat(s);
+    const share = Math.round(BOARD.cefrShare * 100);
+    wrap.append(
+      h('p.small', `你的德语水平：${cefrName(cs.level)}${cs.level < 4 ? `（${cs.bands[cs.level].name} 已确认 ${cs.nextPct}%，到 ${share}% 算达到）` : ''}`),
+      h('p.small.muted', cs.bands.map((b) => `${b.name} ${b.ok}/${b.all}`).join(' · ') + '。只算你在游戏里证明过会的词；入学测试「推定会」的词要在战斗、抽查或鉴词里确认后才算。'),
+    );
+    const kinds: BoardKind[] = ['daily', 'total', 'gram', 'dmin', 'tmin', 'cefr'];
+    const HEAD: Record<BoardKind, [string, string]> = { daily: ['今天答对', ''], total: ['已归名', '等级'], gram: ['语法试炼', '语法正确率'], dmin: ['今天分钟', ''], tmin: ['总时长', ''], cefr: ['德语水平', '下一档已确认'] };
     const NOTE: Record<BoardKind, string> = {
       daily: '今天（柏林时间）答对的题数，零点清零。只比学习量。',
-      total: '归名（或考核里写对直接毕业）的词数。',
+      total: '确认会的词数：归名，或在考核、鉴词里写对直接毕业的词。入学测试推定会、还没抽查过的词不算。',
       gram: `通过的语法星位试炼和阶段突破数；答过 ${BOARD.gramMin} 道语法题才上榜，旁边是语法题正确率。`,
+      dmin: '今天（柏林时间）实际玩的分钟数：页面开着、2 分钟内有操作才算，由服务器计时，每 5 分钟更新一次。只是鼓励，不给经验。',
+      tmin: '从开始玩到现在实际玩的总时长（同样只算有操作的分钟；以前的时长从你的每日记录导入）。只是鼓励，不给经验。',
+      cefr: `按每一档（A1 1–30 级、A2 31–80 级、B1 81–120 级、B2 121–200 级的词）你证明过会的词算：一档确认会 ${share}% 就算达到这一档。推定会的词不算。`,
+    };
+    const hm = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} 小时 ${m % 60} 分` : `${m} 分`);
+    const cell = (k: BoardKind, r: { score: number; extra: number }): [string | number, string | number | null] => {
+      if (k === 'cefr') return [cefrName(r.score), r.score >= 4 ? '—' : `${r.extra}%`];
+      if (k === 'tmin') return [hm(r.score), null];
+      if (k === 'gram') return [r.score, `${r.extra}%`];
+      return [r.score, HEAD[k][1] ? r.extra : null];
     };
     const table = h('table.log');
     const note = h('p.small.muted');
     const tabs = h('div.row');
     const load = (k: BoardKind) => {
       tabs.replaceChildren(...kinds.map((x) => h(`button.btn.small${x === k ? '.primary' : ''}`, { onclick: () => load(x) }, BOARD_ZH[x])));
-      note.textContent = NOTE[k] + ' 数据在你同步存档时更新（最多晚半分钟）。';
+      note.textContent = NOTE[k] + (k === 'dmin' || k === 'tmin' ? '' : ' 数据在你同步存档时更新（最多晚半分钟）。') + ' 黑色带 ● 的在线，灰色的离线。';
       clear(table).append(h('tr', h('td', { colspan: 4 }, '加载中…')));
       leaderboard(k)
         .then((rows) => {
           const [a1, a2] = HEAD[k];
           clear(table).append(h('tr', h('th', '#'), h('th', '昵称'), h('th', a1), a2 ? h('th', a2) : null));
           if (!rows.length) table.append(h('tr', h('td', { colspan: 4 }, '还没有人上榜。')));
-          for (const r of rows)
-            table.append(h(`tr${r.me ? '.me' : ''}`, h('td', r.pos), h('td', `${r.nickname} Lv${r.level}${r.me ? '（你）' : ''}`), h('td', r.score), a2 ? h('td', k === 'gram' ? `${r.extra}%` : r.extra) : null));
+          // 在线黑色、离线灰色 (Lucas 2026-12-03), from the chat channel's presence.
+          const online = onlineNicks();
+          for (const r of rows) {
+            const [c1, c2] = cell(k, r);
+            const off = online ? !online.has(r.nickname.toLowerCase()) : false;
+            const lv = k !== 'cefr' && r.cefr != null ? ` · ${cefrName(r.cefr)}` : '';
+            table.append(h(`tr${r.me ? '.me' : ''}${off ? '.offline' : ''}`, { title: off ? '离线' : online ? '在线' : '' }, h('td', r.pos), h('td', `${online && !off ? '● ' : ''}${r.nickname} Lv${r.level}${lv}${r.me ? '（你）' : ''}`), h('td', c1), a2 ? h('td', c2 ?? '') : null));
+          }
         })
         .catch(() => clear(table).append(h('tr', h('td', { colspan: 4 }, '排行榜加载失败，可能是断网了。'))));
     };
