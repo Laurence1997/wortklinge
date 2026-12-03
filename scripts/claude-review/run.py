@@ -525,6 +525,74 @@ def recheck_report():
     print(f"recheck: {len(rows)} lines, {sum(1 for r in rows if r[0] == '有问题')} with problems")
 
 
+DECIDE_SYSTEM = """You are the final judge, a native German editor and experienced teacher of German to Chinese speakers.
+Two earlier editors looked at content of a German-learning game for Chinese learners (A1 to C1): the first called a text
+wrong and proposed a fix, the second agreed but was unsure (low confidence). You see the item in its context, the text
+called wrong, the second editor's final fix, both reasons. Decide for each one:
+- 采纳: the original is really wrong or clearly worse for a learner, and the fix is right.
+- 改后采纳: the original has a real problem but the fix is not right; give your own final_fix.
+- 不采纳: the original is acceptable (a correct variant, a matter of taste, or the editors misread it).
+Be strict and practical: change only what a native teacher would insist on. final_fix is the full corrected text of
+that field with the same markup ({} and [] kept), empty when rejected. Confidence 5 = certain. Note in Simplified
+Chinese, one short sentence."""
+
+
+def decide_done():
+    done = set()
+    for f in RES.glob('decide-*.jsonl'):
+        for l in f.read_text().splitlines():
+            if l.strip():
+                done.add(json.loads(l)['key'])
+    return done
+
+
+def cmd_decide(effort='high'):
+    """Final say on the issues the verify pass adopted with confidence 1-3 (Lucas: 「你来决定」)."""
+    import csv
+    st = load_state()
+    low = {r['key']: r for r in csv.DictReader((OUT / 'review-all.tsv').open(encoding='utf-8'), delimiter='\t')
+           if r['复核'] in ('采纳', '改后采纳') and r['把握'] in ('1', '2', '3')}
+    done = decide_done()
+    pending = {k for b in st['batches'] if not b['collected'] and b['kind'] == 'decide' for k in b.get('keys', [])}
+    issues = [x for x in all_issues() if x['key'] in low and x['key'] not in done and x['key'] not in pending]
+    if not issues:
+        print('decide: nothing new')
+        return
+    idx = unit_index()
+    groups, cur, clen = [], [], 0
+    for x in issues:
+        v = low[x['key']]
+        ctx = context_for(idx[x['unit']]['text'], x['ref'])
+        block = (f"### {len(cur) + 1}\n上下文:\n{ctx}\n位置: {x['ref']}\n问题类型: {x['type']}\n原文: {x['original']}\n"
+                 f"第一位建议: {x['fix']}\n第一位理由: {x['reason']}\n第二位定稿: {v['复核后定稿'].replace(' ⏎ ', chr(10))}\n第二位说明: {v['复核说明']}")
+        if cur and (len(cur) >= 12 or clen + len(block) > 12000):
+            groups.append(cur)
+            cur, clen = [], 0
+            block = re.sub(r'^### \d+', '### 1', block)
+        cur.append((x, block))
+        clen += len(block)
+    if cur:
+        groups.append(cur)
+    reqs, est_in, keymap = [], 0.0, {}
+    n0 = sum(1 for b in st['batches'] if b['kind'] == 'decide')
+    for gi, g in enumerate(groups):
+        cid = f'd{n0:02d}-{gi:05d}'
+        keymap[cid] = [x['key'] for x, _ in g]
+        text = '\n\n'.join(b for _, b in g)
+        reqs.append({'custom_id': cid, 'params': {
+            'model': VERIFY_MODEL, 'max_tokens': 32000,
+            'output_config': {'effort': effort, 'format': {'type': 'json_schema', 'schema': VERDICT_SCHEMA}},
+            'system': DECIDE_SYSTEM,
+            'messages': [{'role': 'user', 'content': text}],
+        }})
+        est_in += est_tokens(DECIDE_SYSTEM + text)
+    submit_batch(st, 'decide', 'all', reqs, est_in, effort)
+    st = load_state()
+    st['batches'][-1]['keymap'] = keymap
+    st['batches'][-1]['keys'] = [k for ks in keymap.values() for k in ks]
+    save_state(st, f"submitted decide batch {st['batches'][-1]['id']} ({len(issues)} issues)")
+
+
 def text_of(msg):
     return next((b.text for b in msg.content if b.type == 'text'), '')
 
@@ -556,6 +624,15 @@ def collect(st, b):
             for r in rows:
                 f.write(json.dumps({'unit': r['cid'], 'part': b['part'], 'ok': r['ok'], 'why': r.get('why'),
                                     'issues': r['data']['issues'] if r['ok'] else []}, ensure_ascii=False) + '\n')
+    elif b['kind'] == 'decide':
+        with open(RES / f"decide-{b['id'][-8:]}.jsonl", 'w') as f:
+            for r in rows:
+                keys = b['keymap'].get(r['cid'], [])
+                if not r['ok']:
+                    continue
+                for v in r['data']['verdicts']:
+                    if 1 <= v['n'] <= len(keys):
+                        f.write(json.dumps({'key': keys[v['n'] - 1], **v}, ensure_ascii=False) + '\n')
     elif b['kind'] == 'recheck':
         with open(RES / f"recheck-{b['id'][-8:]}.jsonl", 'w') as f:
             for r in rows:
@@ -706,7 +783,7 @@ def cmd_auto():
         kw = args[-1] if args and isinstance(args[-1], dict) else {}
         pos = [a for a in args if not isinstance(a, dict)]
         print(f'== {name} {pos} {kw}', flush=True)
-        {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report, 'recover': cmd_recover, 'rules': cmd_rules, 'recheck': cmd_recheck}[name](*pos, **kw)
+        {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report, 'recover': cmd_recover, 'rules': cmd_rules, 'recheck': cmd_recheck, 'decide': cmd_decide}[name](*pos, **kw)
 
 
 if __name__ == '__main__':
@@ -724,4 +801,4 @@ if __name__ == '__main__':
         else:
             pos.append(a[i])
             i += 1
-    {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report, 'auto': cmd_auto, 'recover': cmd_recover, 'rules': cmd_rules, 'recheck': cmd_recheck}[a[0]](*pos, **kw)
+    {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report, 'auto': cmd_auto, 'recover': cmd_recover, 'rules': cmd_rules, 'recheck': cmd_recheck, 'decide': cmd_decide}[a[0]](*pos, **kw)
