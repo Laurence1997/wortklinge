@@ -74,20 +74,27 @@ export function onSocial(f: () => void): () => void {
 export function onlineNicks(): Set<string> | null {
   if (!ch) return null;
   const out = new Set<string>();
-  for (const metas of Object.values(ch.presenceState() as Record<string, Array<{ nick?: string }>>))
-    for (const m of metas) if (m.nick) out.add(m.nick.toLowerCase());
+  for (const m of liveEntries()) if (m.nick) out.add(m.nick.toLowerCase());
   return out;
 }
 
 /** Nicknames counted in 「当前在线 N 人」, as typed (1.0.26: the count's hover). */
 export function onlineNames(): string[] {
   if (!ch) return [];
-  return Object.values(ch.presenceState() as Record<string, Array<{ nick?: string }>>).map((metas) => metas[0]?.nick || '（没有昵称）');
+  return liveEntries().map((m) => m.nick || '（没有昵称）');
+}
+
+type PMeta = { nick?: string; on?: number };
+/** Presence entries that count as online (a client with the idle rule, active now). */
+function liveEntries(): PMeta[] {
+  if (!ch) return [];
+  return Object.values(ch.presenceState() as Record<string, PMeta[]>)
+    .map((metas) => metas.find((x) => x.on === 1))
+    .filter((x): x is PMeta => !!x);
 }
 
 function countOnline(): number {
-  if (!ch) return 0;
-  return Object.keys(ch.presenceState()).length;
+  return liveEntries().length;
 }
 
 /** Join the world channel (once logged in). `who` reads your level and 隐身 at each presence update.
@@ -99,10 +106,30 @@ export function joinWorld(who: typeof meta): void {
   joined = true;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && !social.ready) reconnect(0);
+    checkActive();
   });
+  // 在线 = 最近有操作 (1.0.27, Lucas 12-03): a tab left open in the background or idle stops counting as online.
+  for (const ev of ['keydown', 'mousedown', 'mousemove', 'touchstart']) window.addEventListener(ev, () => {
+    lastInput = Date.now();
+    if (!activeNow) checkActive();
+  }, { passive: true });
+  window.setInterval(checkActive, 30_000);
   void connect();
 }
 let joined = false;
+/** 在线 = 最近有操作: the page is visible and had mouse / keyboard input in the last ONLINE_IDLE ms. */
+export const ONLINE_IDLE = 5 * 60_000;
+let lastInput = Date.now();
+let activeNow = true;
+function isActive(): boolean {
+  return document.visibilityState === 'visible' && Date.now() - lastInput < ONLINE_IDLE;
+}
+function checkActive(): void {
+  const a = isActive();
+  if (a === activeNow) return;
+  activeNow = a;
+  void track();
+}
 let gen = 0;
 let retryMs = 3000;
 let retryTimer = 0;
@@ -167,8 +194,10 @@ export function chatJoined(): boolean {
 export async function track(): Promise<void> {
   if (!ch || !social.ready) return;
   const m = meta();
-  if (m.hidden) await ch.untrack();
-  else await ch.track({ nick: cloud.profile?.nickname ?? '', level: m.level });
+  // 隐身 or idle: out of the presence list (chat still arrives). `on` marks a client that knows the idle rule, so an
+  // old tab left open from before 1.0.27 does not count either.
+  if (m.hidden || !activeNow) await ch.untrack();
+  else await ch.track({ nick: cloud.profile?.nickname ?? '', level: m.level, on: 1 });
   social.online = countOnline();
   emit();
 }

@@ -1,4 +1,4 @@
-// 学习主线 (1.0.29, 游戏设计 十一「学习主线」): progress, rewards and the 收尾 / 直接验收 runs. Everything here is read
+// 学习主线 (1.0.28, 游戏设计 十一「学习主线」): progress, rewards and the 收尾 / 直接验收 runs. Everything here is read
 // off what the player already did (word progress, grammar answers, boss flags, the trial); the only new save data is
 // `s.main` (optional; absent = nothing yet). It never locks anything: tasks only say what to learn next.
 //
@@ -48,7 +48,7 @@ export interface MainSave {
   start?: Record<string, number>;
   /** Task id → time its 收尾 was announced (so the toast comes once). */
   told?: Record<string, number>;
-  /** Grammar key → right answers since 1.0.29. */
+  /** Grammar key → right answers since 1.0.28. */
   g: Record<string, number>;
   /** Chapters whose iron chest was paid. */
   ch?: number[];

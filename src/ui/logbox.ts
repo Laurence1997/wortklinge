@@ -78,7 +78,7 @@ export function mountLogBox(): { setVisible: (v: boolean) => void } {
     tChat.textContent = unread ? `聊天 (${unread})` : '聊天';
     online.textContent = social.ready ? `当前在线 ${social.online} 人` : chatJoined() ? '聊天连接中…' : '';
     // 1.0.26 (Lucas 12-03「只有我一个人，为啥显示 2」): hover shows who is counted (one per account, 隐身 not counted).
-    online.title = social.ready ? `在线：${onlineNames().join('、') || '—'}（按账号算，同一账号开几个页面也只算 1 个）` : '';
+    online.title = social.ready ? `在线：${onlineNames().join('、') || '—'}（按账号算；5 分钟没操作或页面在后台就不算在线）` : '';
     logBox.hidden = collapsed || tab !== 'log';
     chatPane.hidden = collapsed || tab !== 'chat';
     if (!logBox.hidden) drawLog();
