@@ -108,7 +108,7 @@ export function joinWorld(who: typeof meta): void {
     if (document.visibilityState === 'visible' && !social.ready) reconnect(0);
     checkActive();
   });
-  // 在线 = 最近有操作 (1.0.29, Lucas 12-03): a tab left open in the background or idle stops counting as online.
+  // 在线 = 最近有操作 (1.0.27, Lucas 12-03): a tab left open in the background or idle stops counting as online.
   for (const ev of ['keydown', 'mousedown', 'mousemove', 'touchstart']) window.addEventListener(ev, () => {
     lastInput = Date.now();
     if (!activeNow) checkActive();
@@ -195,7 +195,7 @@ export async function track(): Promise<void> {
   if (!ch || !social.ready) return;
   const m = meta();
   // 隐身 or idle: out of the presence list (chat still arrives). `on` marks a client that knows the idle rule, so an
-  // old tab left open from before 1.0.29 does not count either.
+  // old tab left open from before 1.0.27 does not count either.
   if (m.hidden || !activeNow) await ch.untrack();
   else await ch.track({ nick: cloud.profile?.nickname ?? '', level: m.level, on: 1 });
   social.online = countOnline();
