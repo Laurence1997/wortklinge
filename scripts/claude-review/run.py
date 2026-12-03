@@ -164,7 +164,10 @@ def checkpoint(msg):
     import subprocess
     sh = lambda *c: subprocess.run(c, cwd=ROOT, capture_output=True, text=True)
     sh('git', 'add', 'claude-review/state.json', 'claude-review/results')
-    if sh('git', 'commit', '-m', f'claude-review: {msg}').returncode != 0:
+    r = sh('git', 'commit', '-m', f'claude-review: {msg}')
+    if r.returncode != 0:
+        if 'nothing to commit' not in r.stdout + r.stderr:
+            print('warning: checkpoint commit failed:', (r.stdout + r.stderr)[-300:], flush=True)
         return
     for _ in range(4):
         if sh('git', 'pull', '--rebase', '--autostash').returncode == 0 and sh('git', 'push').returncode == 0:

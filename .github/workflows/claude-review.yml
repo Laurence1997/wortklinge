@@ -26,6 +26,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Git identity (for the checkpoint commits)
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898732+github-actions[bot]@users.noreply.github.com'
       - name: Build review units
         run: |
           npx vite-node scripts/proof/extract.ts > /dev/null
