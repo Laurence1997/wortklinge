@@ -29,7 +29,7 @@ describe('听力', () => {
     s.words[w.id] = { stage: 2, due: Date.now() + 9e9, firstSeen: 1, lastSeen: 1, relapse: 0, correct: 2, wrong: 0, read: 1 } as never;
     const b = startBattle(s, w, makeRng(1));
     b.listenMon = 'passage';
-    delete b.letterMon; // 1.0.34: a 信件怪 rolled on this shadow would ask only its letter
+    delete b.letterMon; // 1.0.35: a 信件怪 rolled on this shadow would ask only its letter
     delete b.notice;
     b.monster.hp = 1;
     const q = makeQuestion(s, b, 'attack', makeRng(2));

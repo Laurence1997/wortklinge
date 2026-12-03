@@ -7,10 +7,10 @@ import { NOTICES } from '../src/data/grammar/notices';
 import { CONFIG } from '../src/core/config';
 import { applyWin } from '../src/core/outcomes';
 
-// 1.0.34 (Lucas 2026-12-03): 告示怪 / 信件怪 are their own monsters, never inside a word monster's fight.
+// 1.0.35 (Lucas 2026-12-03): 告示怪 / 信件怪 are their own monsters, never inside a word monster's fight.
 const always = () => 0.01; // every roll lands (notice chance 0.12, not the article branch at Lv28)
 
-describe('1.0.34 信件怪独立', () => {
+describe('1.0.35 信件怪独立', () => {
   const n0 = NOTICES.find((n) => !n.region)!;
   const w = WORDS.find((x) => x.zone === n0.zone && x.pos === 'n' && x.art)!;
   const known = (due: number) => ({ stage: 2, due, firstSeen: 1, lastSeen: 1, relapse: 0, correct: 2, wrong: 0, read: 1, write: 1 }) as never;

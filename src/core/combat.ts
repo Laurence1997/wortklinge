@@ -400,7 +400,7 @@ export interface Battle {
   partnerDone?: boolean;
   /** 告示怪 / 信件怪 (15): the notice it carries, and how many of its questions were asked. */
   notice?: { id: string; i: number; right?: number[]; miss?: boolean; reread?: boolean };
-  /** 告示怪 / 信件怪 as its own monster (Lucas 2026-12-03, 1.0.34): the fight is only the notice or letter — no word,
+  /** 告示怪 / 信件怪 as its own monster (Lucas 2026-12-03, 1.0.35): the fight is only the notice or letter — no word,
    *  no stance, no word skills; all its content questions right once and it falls. The carrier is a shadow (普通怪), so
    *  nothing on the word's record moves. */
   letterMon?: boolean;
@@ -1019,7 +1019,7 @@ function g2(b: Battle): boolean {
   return genderOf(b.word) === 'm';
 }
 
-/** 相栏只留定冠词 (Lucas 2026-12-03, 1.0.34): the button that stands for the right stance — the definite article of
+/** 相栏只留定冠词 (Lucas 2026-12-03, 1.0.35): the button that stands for the right stance — the definite article of
  *  the slot's case and gender (ein Bett → das, keinen Tee → den); the name's der/die/das without a slot. */
 export function phaseShown(b: Battle): Stance | null {
   return phasePair(b)[0] ?? phaseOf(b);
@@ -1058,10 +1058,10 @@ export function casesOpen(level: number): Case[] {
   return ['nom', ...(level >= CONFIG.phase.accFrom ? (['acc'] as Case[]) : []), ...(level >= CONFIG.phase.datFrom ? (['dat'] as Case[]) : [])];
 }
 
-/** Stance buttons (1.0.34 相栏只留定冠词): der/die/das; with a slot in the line also den (Lv7) and dem (dat level). */
+/** Stance buttons (1.0.35 相栏只留定冠词): der/die/das; with a slot in the line also den (Lv7) and dem (dat level). */
 export function stancesFor(level: number, b?: Battle): Stance[] {
   if (b?.perfekt) return ['haben', 'sein'];
-  // 相栏只留定冠词 (Lucas 2026-12-03, 1.0.34): the definite and the indefinite (or kein) form of one case and gender
+  // 相栏只留定冠词 (Lucas 2026-12-03, 1.0.35): the definite and the indefinite (or kein) form of one case and gender
   // always counted the same, so only the definite buttons stay — der/die/das, plus den (Lv7) and dem (dat level)
   // when the line has a slot. A line without a slot (or a 复数怪) asks the name's der/die/das only.
   const out: Stance[] = ['der', 'die', 'das'];

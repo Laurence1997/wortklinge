@@ -110,7 +110,7 @@ export interface GameState {
   /** C1 文章 (Lucas 2026-11-28「按推荐」): article id → time its content questions were first all answered right in
    *  one fight (that kill paid as a new word ×1.75, once per article; src/core/c1.ts). Optional: absent = none yet. */
   articlesDone?: Record<string, number>;
-  /** 告示怪 / 信件怪 answered all right in one fight (1.0.34, Lucas 2026-12-03 选 1): id → time; they don't come back. */
+  /** 告示怪 / 信件怪 answered all right in one fight (1.0.35, Lucas 2026-12-03 选 1): id → time; they don't come back. */
   lettersDone?: Record<string, number>;
   /** 排行榜 counters (optional; refreshed before each save). */
   board?: import('./board').BoardSave;

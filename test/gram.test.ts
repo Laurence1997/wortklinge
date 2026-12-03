@@ -100,7 +100,7 @@ describe('grammar on word monsters', () => {
 });
 
 describe('kein stance', () => {
-  it('1.0.34 相栏只留定冠词: a keinen line shows der/die/das/den, and den (its definite form) or keinen lands', () => {
+  it('1.0.35 相栏只留定冠词: a keinen line shows der/die/das/den, and den (its definite form) or keinen lands', () => {
     const s = newGame('T', 'student', T0);
     s.level = 8;
     const w = WORDS.find((x) => x.id === 'ausweis')!;

@@ -66,7 +66,7 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
     if (b.pendOnWin && s.words[w.id] && !s.words[w.id].pend && !s.words[w.id].retired) s.words[w.id].pend = t;
   }
   if (!b.tutorial && !b.trial && !b.phrase && !b.isEcho) noteFirstTry(s, b.firstTry);
-  // 告示怪 / 信件怪 (1.0.34): every question right, none missed → read; it doesn't come back.
+  // 告示怪 / 信件怪 (1.0.35): every question right, none missed → read; it doesn't come back.
   if (b.letterMon && b.notice && !b.notice.miss) (s.lettersDone ??= {})[b.notice.id] = t;
 
   let xp = b.kind === 'new' ? CONFIG.xp.newMonster : b.kind === 'due' ? CONFIG.xp.dueMonster : CONFIG.xp.shadowMonster;

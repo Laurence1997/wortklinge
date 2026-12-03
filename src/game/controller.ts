@@ -959,7 +959,7 @@ export class Controller {
       }
       return;
     }
-    if (this.pack[0].letterMon) return; // 告示怪 / 信件怪 fight alone (1.0.34)
+    if (this.pack[0].letterMon) return; // 告示怪 / 信件怪 fight alone (1.0.35)
     if (!has(s.level, 'packs') || (s.region ?? 1) < 2 || m.isEcho || m.scripted || m.rare || m.phrase || m.elite || !m.word.art || m.word.family === 'truhe') return;
     const firstPack = !s.flags.firstPackDone;
     const max = firstPack || s.level < CONFIG.pack.max3From ? 2 : s.level >= CONFIG.pack.max4From ? CONFIG.pack.max4 : CONFIG.pack.max;

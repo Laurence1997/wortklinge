@@ -470,7 +470,7 @@ export class BattleUI {
       this.autoTimer = window.setTimeout(() => this.continue(), this.ctrl.fightOver() ? 1600 : gcdMs(this.ctrl.state, this.question, this.report.correct));
       return;
     }
-    // 答错停住 (Lucas 2026-12-03, 1.0.34): any wrong answer waits for Enter, so the correction can be read; a right
+    // 答错停住 (Lucas 2026-12-03, 1.0.35): any wrong answer waits for Enter, so the correction can be read; a right
     // answer goes on by itself.
     if (!this.report.correct && !this.ctrl.fightOver()) return;
     this.autoTimer = window.setTimeout(() => this.continue(), delay);
