@@ -16652,7 +16652,7 @@
    "model": "claude-opus-5-5",
    "est_cost": 4.867,
    "submitted": "2026-12-03 23:24:39",
-   "collected": false,
+   "collected": true,
    "keymap": {
     "d00-00000": [
      "articles-0404#1",
@@ -18168,7 +18168,15 @@
     "passages-0001#0",
     "passages-0001#1",
     "passages-0001#2"
-   ]
+   ],
+   "cost": 3.8511,
+   "usage": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 815210,
+    "output_tokens": 222069
+   },
+   "failed": 0
   }
  ],
  "requests_done": []
