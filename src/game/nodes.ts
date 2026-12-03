@@ -1,4 +1,5 @@
 import { isRead, lettersIn } from '../core/letters';
+import { currentTask, isDone, mainStarScenes, mainTaskOfScene, starWords, targetScene } from '../core/mainline';
 import { accentOf } from '../ui/theme';
 import { npcFigure } from '../ui/icons';
 import { RIFT } from '../core/rift';
@@ -314,6 +315,7 @@ export class NodeNav {
         g.lineStyle(bright ? 3 : 2, b.type === 'hidden' || a.type === 'hidden' ? 0xb8963a : bright ? accent : 0x7a2630, bright ? 0.85 : 0.7);
         g.lineBetween(pa.x, pa.y, pb.x, pb.y);
       }
+    const mainHere = mainStarScenes(this.s);
     for (const sc of list) {
       const p = anchorPx(sc);
       const color = bright
@@ -337,6 +339,14 @@ export class NodeNav {
       if (st === 'done') g.lineStyle(2, bright ? 0x1e7a32 : 0x7ad08a, 1).beginPath().moveTo(p.x + 6, p.y - 9).lineTo(p.x + 8.5, p.y - 6).lineTo(p.x + 13, p.y - 13).strokePath();
       // 全量筛选: XP waiting here (待领) → a small gold dot beside the circle until it is claimed.
       if (this.s.screen?.pending?.[sc.id]?.length) g.fillStyle(0xffcf4a, 1).fillCircle(p.x + 9, p.y - 8, 2.5);
+      // 学习主线 (1.0.28): a gold ★ beside the scenes of the current task that still have a 必会词 to write.
+      if (mainHere.has(sc.id))
+        this.labels.push(
+          this.w.add
+            .text(p.x - 11, p.y - 9, '★', { fontFamily: '"Courier New", monospace', fontSize: '10px', color: '#ffcf4a', fontStyle: 'bold', stroke: '#2d2118', strokeThickness: 3, resolution: 4 })
+            .setOrigin(0.5)
+            .setDepth(3002),
+        );
       this.labels.push(
         this.w.add
           .text(p.x, p.y, String(sc.no), { fontFamily: '"Courier New", monospace', fontSize: '8px', color: st === 'done' ? '#ffffff' : st === 'new' ? (bright ? '#8a847a' : '#9a928a') : bright ? '#2d2118' : '#e8dccf', fontStyle: bright ? 'bold' : '', resolution: 4 })
@@ -443,6 +453,7 @@ export class NodeNav {
     const busy = this.hopping || this.w.ctrl.uiBlocking();
     const zone = sc.zone ? ZONES.find((z) => z.id === sc.zone) : null;
     const mons = this.monstersIn(sc);
+    const star = starWords(this.s);
     const tag = (m: MonsterEntity) => monsterTag(this.s, m);
     const ia = (kind: string, data?: string) => () => {
       if (!this.w.ctrl.uiBlocking()) this.w.ctrl.interact({ kind, data });
@@ -496,16 +507,17 @@ export class NodeNav {
                 'button.btn.sp-mon' + (m.phrase || m.rare || m.isEcho || m.elite ? '.gold' : ''),
                 { disabled: busy, onclick: () => this.fight(m), 'data-uid': m.uid },
                 h('kbd', String(i + 1)),
+                star.has(m.word.id) ? h('span.gold', ' ★') : '',
                 ` ${m.label.text.replace(/\n/g, ' ')} `,
                 h('span.muted', tag(m)),
               ),
             ),
           )
         : mons.length
-          ? h('div.sp-sec', ...mons.map((m, i) => h('button.btn.sp-mon', { disabled: busy, onclick: () => this.fight(m), 'data-uid': m.uid }, h('kbd', String(i + 1)), ` ${m.label.text} `, h('span.muted', tag(m)))))
+          ? h('div.sp-sec', ...mons.map((m, i) => h('button.btn.sp-mon', { disabled: busy, onclick: () => this.fight(m), 'data-uid': m.uid }, h('kbd', String(i + 1)), star.has(m.word.id) ? h('span.gold', ' ★') : '', ` ${m.label.text} `, h('span.muted', tag(m)))))
           : '',
       things.length ? h('div.sp-sec', h('div.muted', '这里有'), ...things) : '',
-      h('div.sp-sec', h('div.muted', this.hopping ? '赶路中……' : '出口（也可以点地图上的圆点，远处的会沿路自动走过去）'), ...exits, this.nextButton(busy)),
+      h('div.sp-sec', h('div.muted', this.hopping ? '赶路中……' : '出口（也可以点地图上的圆点，远处的会沿路自动走过去）'), ...exits, this.mainButton(busy), this.nextButton(busy)),
       h('div.sp-sec', h('button.btn.ghost', { onclick: () => this.bigMap() }, '🗺 大地图（M）')),
     ];
     const sig = kids.map((k) => (typeof k === 'string' ? k : k.outerHTML)).join('');
@@ -518,7 +530,13 @@ export class NodeNav {
   private progressLine(sc: SceneDef): HTMLElement {
     const pr = sceneProgress(this.s, sc);
     const st = sceneState(pr);
-    return h('div.small.muted', st === 'done' ? `这格的词都打过了（${pr.total} 个）` : `这格的词：打过 ${pr.met} / ${pr.total}`);
+    const side = sc.region <= 3 ? '支线 · ' : '';
+    const must = mainTaskOfScene(sc.id);
+    return h(
+      'div.small.muted',
+      st === 'done' ? `${side}这格的词都打过了（${pr.total} 个）${side ? ' ✓' : ''}` : `${side}这格的词：打过 ${pr.met} / ${pr.total}`,
+      must ? h('span.gold', ` · 主线「${must.zh.split('：')[0]}」${isDone(this.s, must) ? ' ✓' : ''}`) : '',
+    );
   }
 
   /** 区内路网 (方案 3): the first scene along this region's route that still has a word you can meet now. */
@@ -529,6 +547,15 @@ export class NodeNav {
         .sort((a, b) => a.no - b.no)
         .find((x) => sceneProgress(this.s, x).open) ?? null
     );
+  }
+
+  /** 学习主线 (1.0.28): walk to the current task's scene (in this region), when you're not standing in it. */
+  private mainButton(busy: boolean): HTMLElement | string {
+    const id = targetScene(this.s);
+    const t = currentTask(this.s);
+    const sc = id ? SCENE_BY_ID[id] : null;
+    if (!sc || !t || sc.region !== this.w.map.region || sc === this.here || !this.revealed(sc)) return '';
+    return h('button.btn.primary', { disabled: busy, onclick: () => this.travel(sc.id), title: '沿着路走到当前主线任务的场景' }, `★ 主线：去 ${sc.no} ${sc.zh}`);
   }
 
   private nextButton(busy: boolean): HTMLElement | string {

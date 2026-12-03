@@ -107,7 +107,9 @@ import { ACHIEVEMENTS, NOTES } from '../data/achievements';
 import { AREAS, SCENES, SCENE_BY_ID } from '../data/world';
 import { dropPages, pageNo, pageRegion, readPage, regionRestored, restorePage } from '../core/diary';
 import { SAYING_CFG, SAYINGS } from '../data/sayings';
-import { renderHud } from '../ui/hud';
+import { onHudMain, renderHud } from '../ui/hud';
+import { answerMain, canDoLine, doneSentence, finishTask, MAIN_BY_ID, mainTick, noteMainGram, startCheck, startFinale, targetScene, type MainRun } from '../core/mainline';
+import { MAIN_CHAPTERS } from '../data/mainline';
 import { placeLabel } from './nodes';
 import { hideLoading } from '../ui/loading';
 import { Panels } from '../ui/panels';
@@ -140,6 +142,7 @@ export class Controller {
   private lastInput = Date.now();
 
   constructor(state: GameState, dev: boolean) {
+    onHudMain(() => this.panels.showMain());
     // 告示牌没声音 (Lucas 2026-11-28): when a German line cannot be read aloud, say why once per page load.
     let toldSpeech = false;
     onSpeechTrouble((t) => {
@@ -210,6 +213,97 @@ export class Controller {
     sfx.levelUp();
     toast(`成就：${a.zh} · 称号${a.title}`, 'gold');
     logLine(`成就：${a.zh}（${a.how}）`, 'good');
+  }
+
+  // ---- 学习主线 (1.0.28) ----------------------------------------------------------------------------
+
+  private mainTicking = false;
+  /** Look at the main line: finished tasks, 收尾 ready, chapters (iron chest), titles, 支线. */
+  mainTickNow(): void {
+    if (this.mainTicking) return;
+    this.mainTicking = true;
+    try {
+      const s = this.state;
+      const r = mainTick(s);
+      if (r.backfill) {
+        toast(`学习主线：你已经会的任务直接打勾了（${r.backfill} 个）。按 J 看下一个`, 'gold');
+        logLine(`学习主线开放：按存档算，已完成 ${r.backfill} 个任务。`, 'good');
+      }
+      for (const d of r.done) {
+        toast(`主线完成：${d.task.zh} · +${d.xp} 经验`, 'gold');
+        logLine(`主线完成：${d.task.zh}`, 'good');
+        for (const lv of d.levelUp.levels) this.onLevelUp(lv);
+      }
+      for (const t of r.ready) {
+        toast(`主线「${t.zh.split('：')[0]}」的必会词都写对了：按 J ${t.talk ? '做章末对话' : '收尾'}`, 'gold');
+        logLine(`主线「${t.zh}」可以收尾了（按 J）。`, 'good');
+      }
+      for (const ch of r.chapters) {
+        const c = MAIN_CHAPTERS.find((x) => x.ch === ch);
+        toast(`主线第 ${ch} 章「${c?.zh ?? ''}」完成：铁箱一个`, 'gold');
+        this.gotChest('iron', s.level);
+      }
+      for (const a of r.achievements) this.achieve(a);
+      for (const x of r.side) {
+        const sc = SCENE_BY_ID[x.scene];
+        toast(`支线：「${sc?.zh ?? x.scene}」的词都见过了 · +${x.gold} 金币 · 碎片 +1`);
+      }
+      if (r.backfill || r.done.length || r.ready.length || r.chapters.length || r.side.length) {
+        this.persist();
+        this.restyleMonsters();
+      }
+    } finally {
+      this.mainTicking = false;
+    }
+  }
+
+  /** 学习主线 (1.0.28): the ★ moved (a task finished, the setting changed): restyle the map's monsters and circles. */
+  restyleMonsters(): void {
+    this.scene?.restyleAll();
+    this.scene?.nodes?.draw();
+  }
+
+  mainFinale(id: string): void {
+    const t = MAIN_BY_ID[id];
+    const run = t ? startFinale(this.state, t, this.rng) : null;
+    if (!run) return toast('这个任务现在出不了收尾题');
+    this.panels.showMainRun(run);
+  }
+
+  mainCheck(id: string): void {
+    const t = MAIN_BY_ID[id];
+    const run = t ? startCheck(this.state, t, this.rng) : null;
+    if (!run) return toast('这个任务现在凑不齐验收题，先在野外打一打');
+    this.panels.showMainRun(run);
+  }
+
+  mainAnswer(run: MainRun, input: string): void {
+    const s = this.state;
+    answerMain(s, run, input, this.rng);
+    (run.last?.ok ? sfx.correct : sfx.wrong)();
+    if (run.over !== 'pass') return this.persist();
+    const t = MAIN_BY_ID[run.task];
+    const res = finishTask(s, t);
+    sfx.levelUp();
+    banner('主线完成', `你现在能用德语${canDoLine(t)}了`);
+    logLine(`主线完成：${t.zh}${res.xp ? `（+${res.xp} 经验）` : ''}`, 'good');
+    const line = doneSentence(s, t);
+    if (line) window.setTimeout(() => this.speak(line), 600);
+    for (const lv of res.levelUp.levels) this.onLevelUp(lv);
+    this.mainTickNow();
+    this.restyleMonsters();
+    this.persist();
+    this.refresh();
+  }
+
+  /** Walk to the current task's scene (this region), or say where it is. */
+  mainGo(): void {
+    const id = targetScene(this.state);
+    const sc = id ? SCENE_BY_ID[id] : null;
+    if (!sc) return;
+    this.panels.close();
+    if (sc.region !== (this.state.region ?? 1)) return toast(`这个任务在第 ${sc.region} 区：${sc.zh}`);
+    this.scene?.nodes?.travel(sc.id);
   }
 
   /** 日记残页: drop the pages whose word group is all 半名 (old saves get theirs on the first check). */
@@ -416,6 +510,7 @@ export class Controller {
 
   refresh(): void {
     const here = this.scene?.nodes?.here;
+    if (!this.battle && !this.boss) this.mainTickNow();
     renderHud(this.state, here ? placeLabel(here) : undefined);
     this.talentDot();
   }
@@ -1162,6 +1257,11 @@ export class Controller {
     if (move !== 'item' && !free) {
       if (q.gram) noteRestGram(s, q.gram.sys, r.correct);
       if (r.phase && !b.phaseAuto) noteRestGram(s, b.perfekt ? 'stance:perfekt' : `stance:${phaseCase(b)}`, r.phase === 'right');
+      // 学习主线 (1.0.28): grammar tasks count right answers of their point.
+      if (q.gram) noteMainGram(s, q.gram.sys, r.correct);
+      if (r.phase && !b.phaseAuto) noteMainGram(s, b.perfekt ? 'stance:perfekt' : `stance:${phaseCase(b)}`, r.phase === 'right');
+      if (q.type === 'conj') noteMainGram(s, 'conj', r.correct);
+      if (q.write === 'link') noteMainGram(s, 'link', r.correct);
       if (!r.correct && !b.phrase) noteRestMiss(s, q.review ?? b.word.id);
     }
     if (move !== 'item' && !free) noteAnswer(s, q.gram ? 'gram' : q.options?.length ? 'pick' : 'typed', r.correct, q.ms); // 冒险者 PK pace
@@ -3735,7 +3835,7 @@ export class Controller {
     };
     btn('角色', 'C', () => this.panels.toggle('hero'));
     if (this.state.level >= CONFIG.region2Level) btn('技能', 'T', () => this.panels.toggle('talents'), 'talents');
-    if (this.state.quests) btn('任务', 'J', () => this.panels.toggle('quests'));
+    btn('任务', 'J', () => this.panels.toggle('quests'));
     btn('图鉴', 'B', () => this.panels.toggle('codex'));
     btn('单词本', 'N', () => this.panels.toggle('words'));
     btn('数据', '', () => this.panels.toggle('data'));
@@ -3786,7 +3886,7 @@ export class Controller {
     else if (k === 'n') this.panels.toggle('words');
     // 1.0.12 试玩 #76: T / J only where the menu shows 技能 / 任务.
     else if (k === 't' && this.state.level >= CONFIG.region2Level) this.panels.toggle('talents');
-    else if (k === 'j' && this.state.quests) this.panels.toggle('quests');
+    else if (k === 'j') this.panels.toggle('quests');
     else if (k === 'h') this.panels.toggle('help');
     // First interaction unlocks audio in browsers.
     initAudio(this.state.settings.music, this.state.settings.sfx);

@@ -28,6 +28,8 @@ export interface RestSnap {
 export interface RestSummary {
   /** true: counted since the last rest; false: no snapshot yet (old save), counted from today's log. */
   sinceRest: boolean;
+  /** Start of the stretch (学习主线 1.0.28: tasks finished since). */
+  since?: number;
   minutes: number;
   correct: number;
   wrong: number;
@@ -109,6 +111,7 @@ export function takeRestSummary(s: GameState): RestSummary | null {
   const d = (k: 'minutes' | 'correct' | 'wrong' | 'newWords' | 'guiming' | 'retired') => Math.max(0, cur[k] - base[k]);
   const sum: RestSummary = {
     sinceRest: !base.fromToday,
+    since: base.at,
     minutes: d('minutes'),
     correct: d('correct'),
     wrong: d('wrong'),

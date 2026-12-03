@@ -8,6 +8,30 @@ import { zoneAt } from '../game/map';
 import { $, bar, clear, h } from './dom';
 import { heroIcon } from './icons';
 import { DEFAULT_LOOK } from '../core/look';
+import { chapterOf, currentTask, isDone, taskProgress, MAIN_TASKS } from '../core/mainline';
+
+/** 学习主线 (1.0.28): what clicking the tracker line does (the controller opens the J panel's 学习主线 page). */
+let mainClick: (() => void) | null = null;
+export function onHudMain(fn: () => void): void {
+  mainClick = fn;
+}
+
+/** The one-line tracker under the status box: chapter, task, what is left. */
+function mainLine(s: GameState): HTMLElement | string {
+  const t = currentTask(s);
+  if (!t) return MAIN_TASKS.every((x) => isDone(s, x)) ? h('div.hud-main.done', '★ A1 主线全部完成') : '';
+  const pr = taskProgress(s, t);
+  const tail = t.kind === 'scene' && pr.ready ? h('b.gold', '可以收尾 · 按 J') : h('span', pr.text);
+  const title = t.zh.split('：')[0];
+  return h(
+    'div.hud-main',
+    { onclick: () => mainClick?.(), title: `学习主线 · 第 ${t.ch} 章 ${chapterOf(t).zh}\n${t.zh}${t.chunk ? `\n${t.chunk}` : ''}\n点一下打开主线（J）` },
+    h('span.gold', '★ '),
+    h('span.hm-t', `${t.ch}章 · ${title}`),
+    ' · ',
+    tail,
+  );
+}
 
 /** 1.0.12 (Lucas 11-28): the status box folds to name + 生命 + 经验, so it covers less of the map's top-left corner.
  *  Remembered per browser (localStorage, never in the save); blocked storage just starts it open. */
@@ -70,5 +94,6 @@ export function renderHud(s: GameState, place?: string): void {
       h('div', h('b', String(p.due)), h('span', '待复习')),
     ),
     h('div.hud-zone', h('span', place ?? (zone ? `${zone.zh} · ${zone.levels}` : '浓雾边缘')), s.echo ? h('span.gold', '回响未取回') : ''),
+    mainLine(s),
   );
 }

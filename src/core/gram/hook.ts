@@ -60,6 +60,11 @@ const GENS: Partial<Record<GramSys, Gen>> = {
   ...Object.fromEntries(Object.entries(LINE_GENS).map(([k, g]) => [k, (_s: GameState, w: Word, rng: Rng) => g!(w, rng)])),
 };
 
+/** 学习主线 直接验收: one task of this grammar on this word, or null. */
+export function gramTaskOf(s: GameState, sys: GramSys, w: Word, rng: Rng): GramTask | null {
+  return GENS[sys]?.(s, w, rng) ?? null;
+}
+
 export function gramOpen(s: GameState, sys: GramSys): boolean {
   const lv = GRAM_LV[sys];
   return lv !== undefined && s.level >= lv;

@@ -28,6 +28,8 @@ export interface Echo {
 }
 
 export interface Settings {
+  /** 学习主线 (1.0.28): mark the current task's 必会词 with a small gold ★ (default on). */
+  mainStar?: boolean;
   tts: boolean;
   music: number;
   sfx: number;
@@ -108,6 +110,8 @@ export interface GameState {
   articlesDone?: Record<string, number>;
   /** 排行榜 counters (optional; refreshed before each save). */
   board?: import('./board').BoardSave;
+  /** 学习主线 (1.0.28): finished tasks, grammar counts, 支线. Optional: absent = nothing yet. */
+  main?: import('./mainline').MainSave;
   /** 篝火小结 (1.0.26): the stretch since the last bonfire rest. */
   rest?: import('./restSummary').RestSnap;
   /** Recent timed answers (冒险者 PK: the rival's accuracy and pace follow these). */
