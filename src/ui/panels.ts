@@ -33,7 +33,7 @@ import { favour, FAVOUR, QUESTS, type QuestId } from '../core/quests';
 import { gradeTyped } from '../core/grading';
 import { DEF_LANG_ZH, defDe, defHintLine, defLangOf, defTier, hidesZh, letterHint, meaningLine, meaningShort, SYN_NOTE, synonymHit, type DefLang } from '../core/dedef';
 import { recordAnswer, reviewedByWriting } from '../core/srs';
-import { track } from '../net/social';
+import { onlineNicks, track } from '../net/social';
 import { BOARD, BOARD_ZH, cefrName, cefrStat, type BoardKind } from '../core/board';
 import { cloud, leaderboard, mustChangePassword, push, setNickname, signOut } from '../net/cloud';
 import { loginView } from './account';
@@ -1790,17 +1790,20 @@ export class Panels {
     const tabs = h('div.row');
     const load = (k: BoardKind) => {
       tabs.replaceChildren(...kinds.map((x) => h(`button.btn.small${x === k ? '.primary' : ''}`, { onclick: () => load(x) }, BOARD_ZH[x])));
-      note.textContent = NOTE[k] + (k === 'dmin' || k === 'tmin' ? '' : ' 数据在你同步存档时更新（最多晚半分钟）。');
+      note.textContent = NOTE[k] + (k === 'dmin' || k === 'tmin' ? '' : ' 数据在你同步存档时更新（最多晚半分钟）。') + ' 黑色带 ● 的在线，灰色的离线。';
       clear(table).append(h('tr', h('td', { colspan: 4 }, '加载中…')));
       leaderboard(k)
         .then((rows) => {
           const [a1, a2] = HEAD[k];
           clear(table).append(h('tr', h('th', '#'), h('th', '昵称'), h('th', a1), a2 ? h('th', a2) : null));
           if (!rows.length) table.append(h('tr', h('td', { colspan: 4 }, '还没有人上榜。')));
+          // 在线黑色、离线灰色 (Lucas 2026-12-03), from the chat channel's presence.
+          const online = onlineNicks();
           for (const r of rows) {
             const [c1, c2] = cell(k, r);
+            const off = online ? !online.has(r.nickname.toLowerCase()) : false;
             const lv = k !== 'cefr' && r.cefr != null ? ` · ${cefrName(r.cefr)}` : '';
-            table.append(h(`tr${r.me ? '.me' : ''}`, h('td', r.pos), h('td', `${r.nickname} Lv${r.level}${lv}${r.me ? '（你）' : ''}`), h('td', c1), a2 ? h('td', c2 ?? '') : null));
+            table.append(h(`tr${r.me ? '.me' : ''}${off ? '.offline' : ''}`, { title: off ? '离线' : online ? '在线' : '' }, h('td', r.pos), h('td', `${online && !off ? '● ' : ''}${r.nickname} Lv${r.level}${lv}${r.me ? '（你）' : ''}`), h('td', c1), a2 ? h('td', c2 ?? '') : null));
           }
         })
         .catch(() => clear(table).append(h('tr', h('td', { colspan: 4 }, '排行榜加载失败，可能是断网了。'))));
