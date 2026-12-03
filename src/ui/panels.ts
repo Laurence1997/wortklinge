@@ -77,8 +77,8 @@ export class Panels {
   private rulesStart: { kind: RulesKind; page?: string } = { kind: 'gender' };
 
   /** 告示牌 (Lucas 2026-11-28): der/die/das and pronunciation rules. */
-  showRules(kind: RulesKind = 'gender'): void {
-    this.rulesStart = { kind };
+  showRules(kind: RulesKind = 'gender', page?: string): void {
+    this.rulesStart = { kind, page };
     this.show('rules');
   }
 

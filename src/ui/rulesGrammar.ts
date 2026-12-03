@@ -189,3 +189,23 @@ export function seenBoardsPage(seen: readonly string[]): GramPage {
     items,
   };
 }
+
+/** 答错跳转: the 格和介词 page that explains this grammar system, if any. */
+const PAGE_OF: Partial<Record<GramSys, string>> = {
+  kein: 'c1',
+  mein: 'c1',
+  datPron: 'c3',
+  dblObj: 'c4',
+  prepDat: 'p1',
+  prepAcc: 'p2',
+  twoway: 'p3',
+  posVerb: 'p3',
+  timePrep: 'p4',
+  woher: 'p4',
+  prep: 'p5',
+  genPrep: 'p6',
+};
+
+export function gramPageFor(sys: GramSys | undefined): string | null {
+  return (sys && PAGE_OF[sys]) || null;
+}

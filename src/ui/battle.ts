@@ -1,3 +1,4 @@
+import { gramPageFor } from './rulesGrammar';
 import { monsterArt, monsterIcon, heroIcon } from './icons';
 import { genderHint } from '../core/genderRules';
 import type { Word } from '../core/types';
@@ -1433,6 +1434,9 @@ export class BattleUI {
       if ((r.phase === 'wrong' || r.phase === 'soft') && stanceRuleNote(ab)) fb.append(h('span.note.gender-hint', stanceRuleNote(ab)));
       if (r.element) fb.append(h('span', `  元素：${ELEMENT_ZH[r.element]}`));
       for (const n of r.verdict.notes) fb.append(h('span.note', n));
+      // 告示牌「格和介词」 (Lucas 2026-12-03): a wrong case / preposition answer opens the page that explains it.
+      const gp = !r.correct ? gramPageFor(qq.gram?.sys) : null;
+      if (gp) fb.append(h('button.btn.small.ghost', { onclick: () => (window.clearTimeout(this.autoTimer), this.ctrl.panels.showRules('grammar', gp)) }, '📜 看规律'));
       if (r.readRight) fb.append(h('span.note', '读懂了它：连击 +1'));
       if (this.voicedFull) fb.append(h('span.note', `它刚才念的是：${this.voicedFull}`));
       fb.append(this.shadowRow());
