@@ -1,0 +1,43 @@
+{"key": "articles-0002#0", "n": 1, "verdict": "采纳", "final_fix": "invalide = wegen Krankheit oder Unfall nicht mehr arbeitsfähig | 丧失劳动能力的", "confidence": 3, "note": "Duden 虽收 invalid 为变体，但与正文一致的 invalide 更常用，也不会与“无效”混淆。"}
+{"key": "articles-0002#1", "n": 2, "verdict": "采纳", "final_fix": "Wer Arbeit sucht und keine findet, kann sich in den meisten Ländern bei einem Arbeitslosenamt anmelden. Dort erhält man vom Staat Geld als Ersatz für den fehlenden Lohn. Wie lange man das Geld erhält, hängt vom Land ab, vom Alter des Arbeitslosen und davon, wie lange er vorher gearbeitet hat. In Deutschland und der Schweiz sind das höchstens etwa zwei Jahre.", "confidence": 4, "note": "德国一般只领一年，两年是上限，加“höchstens”符合事实。"}
+{"key": "articles-0002#2", "n": 3, "verdict": "改后采纳", "final_fix": "找工作却找不到的人，在大多数国家可以到失业办公室登记，从国家那里领钱，以弥补失去的工资。能领多久取决于国家、失业者的年龄以及他之前工作了多久。在德国和瑞士最长大约是两年。", "confidence": 4, "note": "原译确实不通顺，“以弥补失去的工资”比建议译法更自然。"}
+{"key": "articles-0002#3", "n": 4, "verdict": "采纳", "final_fix": "Weil Arbeitslose von Steuergeldern finanziert werden, haben sie in der Gesellschaft ein geringes Ansehen. Viele Menschen finden es nicht richtig, dass sie andere Leute fürs Zuhausebleiben bezahlen müssen, während sie selber für ihr Geld arbeiten gehen. Daher gibt es auch Länder, in denen es kein oder nur ein sehr geringes Arbeitslosengeld gibt. Arbeitslose Menschen verarmen dann aber oft und haben Schwierigkeiten, über die Runden zu kommen.", "confidence": 5, "note": "关系从句和依附名词的不定式前的逗号确实必需。"}
+{"key": "articles-0002#4", "n": 5, "verdict": "采纳", "final_fix": "über die Runden kommen = mit wenig Geld gerade genug haben | 勉强维持生活", "confidence": 3, "note": "词条应使用原形 über die Runden kommen。"}
+{"key": "articles-0002#5", "n": 6, "verdict": "采纳", "final_fix": "Manche Gewerkschaften bringen sich in der Politik ein und setzen sich dort für Gesetze ein, die Arbeitnehmer schützen sollen. Dabei kann es zum Beispiel um einen gesetzlichen Mindestlohn gehen. In Deutschland stehen die Gewerkschaften Parteien wie der SPD oder der Linken nahe. Auch in anderen Ländern verbinden sie sich oft mit Parteien der Sozialdemokratie oder des Sozialismus.", "confidence": 5, "note": "原句不地道，“Dabei kann es um … gehen”是标准说法。"}
+{"key": "articles-0002#6", "n": 7, "verdict": "采纳", "final_fix": "Einigung = wenn beide Seiten einer Lösung zustimmen | 达成一致", "confidence": 4, "note": "新释义更准确地表达了达成一致的含义。"}
+{"key": "articles-0001#0", "n": 8, "verdict": "采纳", "final_fix": "Nicht alle Tätigkeiten sind gleich gut bezahlt. Berufe wie der Arzt, die ein langes Studium an der Universität brauchen, sind besser bezahlt als zum Beispiel die Arbeit eines Kellners. Es gibt aber auch Menschen, die ohne Lohn arbeiten. Das sind dann ehrenamtliche Mitarbeiter. Wenn jemand keine Arbeit findet, ist er ein Arbeitsloser.", "confidence": 5, "note": "关系代词指复数 Berufe，动词须用复数。"}
+{"key": "articles-0001#1", "n": 9, "verdict": "采纳", "final_fix": "Manche Berufe waren früher wichtiger als heute. So gibt es kaum noch Schmiede, denn heute haben die Leute ein Auto und kein Pferd, das Hufeisen braucht. Darum wurde irgendwann der Beruf des Automechanikers erfunden. Die Berufe ändern sich also genauso wie die Wirtschaft.", "confidence": 4, "note": "铁匠的例子说明的是古今对比，改为“als heute”逻辑更通顺。"}
+{"key": "articles-0001#2", "n": 10, "verdict": "采纳", "final_fix": "有些职业以前比现在更重要。比如现在几乎没有铁匠了，因为如今人们有汽车，不再有需要马蹄铁的马。所以后来出现了汽车修理工这个职业。可见职业和经济一样，也在变化。", "confidence": 4, "note": "中文译文随德语原文同步修改。"}
+{"key": "cards-0001#0", "n": 11, "verdict": "采纳", "final_fix": "完成时 haben + gezogen（拉）/ sein + gezogen（搬家）", "confidence": 5, "note": "表示“搬家”时完成时用 sein，必须注明。"}
+{"key": "cards-0001#1", "n": 12, "verdict": "采纳", "final_fix": "秩序；整洁（in Ordnung：没问题）", "confidence": 4, "note": "“没问题”是短语义，补充“整洁”并标注短语更准确。"}
+{"key": "cards-0004#0", "n": 13, "verdict": "采纳", "final_fix": "完成时 sein/haben + ausgezogen", "confidence": 5, "note": "“脱下”用 haben，“搬出”用 sein，两者都应标出。"}
+{"key": "cards-0004#1", "n": 14, "verdict": "采纳", "final_fix": "Das steht noch lange nicht {fest}.", "confidence": 4, "note": "“bei weitem nicht feststehen”不地道，应改为“noch lange nicht”。"}
+{"key": "cards-0003#0", "n": 15, "verdict": "改后采纳", "final_fix": "Nach dem Studium {verließ} sie ihre Heimatstadt. | 大学毕业后她离开了家乡。", "confidence": 4, "note": "反身用法与释义不符，但建议例句与 ex:1 重复，故换成一个过去时例句。"}
+{"key": "cards-0012#0", "n": 1, "verdict": "采纳", "final_fix": "Bitte schreiben Sie hier {Ihr Alter}.", "confidence": 4, "note": "请对方填写年龄时用 Ihr Alter 更自然，原句显得生硬。"}
+{"key": "cards-0012#1", "n": 2, "verdict": "采纳", "final_fix": "叫作；意思是", "confidence": 5, "note": "例句5用的是“意思是”义项，释义应补上。"}
+{"key": "misc-0001#0", "n": 3, "verdict": "采纳", "final_fix": "Ich möchte ein Paar Schuhe.", "confidence": 4, "note": "买鞋按双计，“想要一只鞋”不自然。"}
+{"key": "misc-0001#1", "n": 4, "verdict": "采纳", "final_fix": "Ich brauche ein Paar Schuhe.", "confidence": 4, "note": "同上，说需要一双鞋才自然。"}
+{"key": "misc-0001#2", "n": 5, "verdict": "采纳", "final_fix": "Ich brauche eine Liste.", "confidence": 3, "note": "清单不是挑选的商品，nehmen 搭配别扭，brauche 更自然。"}
+{"key": "misc-0002#0", "n": 6, "verdict": "采纳", "final_fix": "Wo ist der Laden?", "confidence": 5, "note": "Laden 为阳性且须大写，原句明显错误。"}
+{"key": "misc-0002#1", "n": 7, "verdict": "采纳", "final_fix": "Ich suche den Laden.", "confidence": 5, "note": "阳性第四格应为 den，名词须大写。"}
+{"key": "passages-0003#0", "n": 8, "verdict": "采纳", "final_fix": "Im ersten Stock. / Im Büro neben dem Eingang.", "confidence": 4, "note": "入口通常在底层，原错项可能被认为正确，修改可消除歧义。"}
+{"key": "passages-0003#1", "n": 9, "verdict": "采纳", "final_fix": "Bitte fahren Sie heute nicht mit dem Boot hinaus.", "confidence": 4, "note": "mit dem Boot hinausfahren 是固定说法，且与问题用词一致。"}
+{"key": "passages-0001#0", "n": 10, "verdict": "改后采纳", "final_fix": "A: Für den Termin brauchen wir Ihre Versichertenkarte. Können Sie sie bei uns vorbeibringen?\nB: Ist es nötig, dass ich persönlich komme? Meine Frau bringt die Karte gern für mich vorbei.", "confidence": 3, "note": "原对话逻辑颠倒，应由患者问是否必须亲自来，中文翻译也需相应修改。"}
+{"key": "passages-0001#1", "n": 11, "verdict": "采纳", "final_fix": "Wegen des starken Regens muss der Zug an der Grenze zu Österreich eventuell kurz halten.", "confidence": 3, "note": "kann warten 易被理解为“允许等待”，改为 muss eventuell kurz halten 更清楚。"}
+{"key": "passages-0001#2", "n": 12, "verdict": "采纳", "final_fix": "Warum muss der Zug eventuell kurz halten?", "confidence": 3, "note": "问题须与修改后的正文保持一致。"}
+{"key": "passages-0001#3", "n": 13, "verdict": "改后采纳", "final_fix": "B：要我今天就邮寄过去吗？", "confidence": 4, "note": "heute noch 意为“今天之内就”，同时应保留“邮寄”之意。"}
+{"key": "cards-0003#1", "n": 1, "verdict": "采纳", "final_fix": "Ich nehme jetzt {ein Bad}. | 我现在要泡个澡。", "confidence": 4, "note": "ein Bad nehmen 特指在浴缸里泡澡，译作“泡澡”更准确。"}
+{"key": "cards-0010#0", "n": 2, "verdict": "不采纳", "final_fix": "", "confidence": 3, "note": "原句隐含空间有限，译成“只能坐一个人”是合理的意译。"}
+{"key": "cards-0007#0", "n": 3, "verdict": "采纳", "final_fix": "足够；递给", "confidence": 4, "note": "“够了”像感叹语，作释义用“足够”更规范。"}
+{"key": "cards-0007#1", "n": 4, "verdict": "采纳", "final_fix": "Wir {schließen} den Vertrag nächste Woche.", "confidence": 4, "note": "原句实为 abschließen，改成 einen Vertrag schließen 既地道又切合词卡。"}
+{"key": "cards-0007#2", "n": 5, "verdict": "采纳", "final_fix": "Wo stehen {die Schuhe}? | 鞋放在哪儿？", "confidence": 4, "note": "与上一例句完全重复，替换句正确自然。"}
+{"key": "cards-0011#0", "n": 6, "verdict": "采纳", "final_fix": "Könnt ihr {Noten} lesen?", "confidence": 5, "note": "挖空应只包含卡片词 Noten。"}
+{"key": "cards-0011#1", "n": 7, "verdict": "采纳", "final_fix": "服务；用作，充当", "confidence": 5, "note": "例句均为“用作”义，释义需补充。"}
+{"key": "cards-0011#2", "n": 8, "verdict": "采纳", "final_fix": "可能性；机会，办法", "confidence": 4, "note": "补充“机会、办法”义项更符合例句用法。"}
+{"key": "cards-0005#0", "n": 9, "verdict": "采纳", "final_fix": "Wann {ziehst} du in deine neue Wohnung ein? | 你什么时候搬进新家？", "confidence": 3, "note": "“扣款”义与词卡释义不符，替换为“搬入”义的例句更合适。"}
+{"key": "cards-0005#1", "n": 10, "verdict": "采纳", "final_fix": "完成时 sein + umgezogen（搬家）；haben + umgezogen（sich umziehen 换衣服）", "confidence": 5, "note": "反身“换衣服”义的完成时用 haben，需注明。"}
+{"key": "cards-0002#0", "n": 11, "verdict": "采纳", "final_fix": "毯子，被子；天花板", "confidence": 4, "note": "Decke 的常见义“毯子”应列入释义。"}
+{"key": "cards-0009#0", "n": 12, "verdict": "采纳", "final_fix": "{Der Vergleich} der Preise hilft mir.", "confidence": 5, "note": "“比较价格”应说 Vergleich der Preise。"}
+{"key": "cards-0006#0", "n": 13, "verdict": "采纳", "final_fix": "块；件；（一部）戏剧/乐曲", "confidence": 4, "note": "例句用到“戏剧作品”义，释义应补充。"}
+{"key": "cards-0006#1", "n": 14, "verdict": "采纳", "final_fix": "Stell die Tasche einfach hier {drauf}. | 把包直接放在这上面就行。", "confidence": 5, "note": "“这里上面”不通顺，“这上面”更自然。"}
+{"key": "cards-0008#0", "n": 15, "verdict": "采纳", "final_fix": "Ich {hole} dich um sechs vom Bahnhof, okay?", "confidence": 4, "note": "jemanden vom Bahnhof holen 口语中地道，避免与 abholen 混淆。"}

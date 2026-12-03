@@ -1,0 +1,266 @@
+位置	动作	改前	改后
+data/wortschatz/beispiele-6000.tsv:923	set 例句	Mach die Tür auf und lass die Katze rein.	Das Wasser ist klar und {rein}.
+data/wortschatz/beispiele-6000.tsv:923	set 例句中文	把门打开，让猫进来。	水清澈纯净。
+data/wortschatz/artikel-b2-original.tsv:120#p2	span 0.53	这样，载货自行车也更容易停靠；饮料箱和购物袋可以平稳地推过路沿。	这样，载货自行车也更容易上人行道；
+data/wortschatz/beispiele-6000.tsv:5030	set 例句	Er hat mir den Brief persönlich übergeben.	Ich glaube, ich muss mich {übergeben}.
+data/wortschatz/beispiele-6000.tsv:5030	set 例句中文	他亲手把信交给了我。	我觉得我要吐了。
+data/wortschatz/beispiele-6000.tsv:13104	revert 例句	Das Treffen war sehr förmlich, alle trugen Anzüge.	Ich bin glücklich, dass ich wieder da bin. Ich lebe förmlich auf.
+data/wortschatz/beispiele-6000.tsv:13104	revert 例句中文	这次会面非常正式，大家都穿着西装。	我很高兴自己又回来了，简直像重新焕发了活力。
+data/wortschatz/beispiele-6000.tsv:500	set 例句	Hast du das verstanden? Ist alles klar?	Ich komme mit ihm einfach nicht {klar}.
+data/wortschatz/beispiele-6000.tsv:500	set 例句中文	你听懂了吗？都清楚了吗？	我就是跟他合不来。
+data/wortschatz/beispiele-6000.tsv:9073	set 例句	Lass uns noch eine Partie Schach spielen.	Sie wird {eine gute Partie} für meinen Sohn sein.
+data/wortschatz/beispiele-6000.tsv:9073	set 例句中文	我们再下一局国际象棋吧。	她会是我儿子的好对象。
+data/wortschatz/beispiele-6000.tsv:11213	set 例句	Man hat ihm unterstellt, dass er gelogen hat.	Wir haben uns da {untergestellt}.
+data/wortschatz/beispiele-6000.tsv:11213	set 例句中文	有人指控他撒了谎。	我们在那里躲了躲雨。
+data/wortschatz/hoeren-6000.tsv:1546#p1	span 0.89	A：我想在你们的网站上注册语言课，可以在这里办理吗？B：可以，请填好这张表，然后交到柜台。	A：我想报名注册语言课，可以在这里办理吗？B：可以，请填好这张表，然后交到柜台。
+data/wortschatz/beispiele-6000.tsv:3691	set 例句	Ist er in seiner Band der Star?	Haben Hunde oft grauen {Star}?
+data/wortschatz/beispiele-6000.tsv:3691	set 例句中文	他是乐队里的明星吗？	狗经常会得白内障吗？
+data/wortschatz/beispiele-6000.tsv:4850	set 例句	Er taucht jeden Sommer im Meer.	Wir warteten lange, aber er {tauchte} nicht auf.
+data/wortschatz/beispiele-6000.tsv:4850	set 例句中文	他每年夏天都在海里潜水。	我们等了很久，但他一直没有出现。
+data/wortschatz/beispiele-6000.tsv:3927	set 例句	Er kann gut mit Kindern umgehen.	Wir müssen die Baustelle weiträumig {umgehen}.
+data/wortschatz/beispiele-6000.tsv:3927	set 例句中文	他很会和孩子打交道。	我们必须绕开施工区域走。
+data/wortschatz/beispiele-6000.tsv:8987	revert 例句	Ich habe heute einen großen Fang gemacht.	Ich bin bereit, Mann. Fang an!
+data/wortschatz/beispiele-6000.tsv:8987	revert 例句中文	我今天收获很大。	我准备好了，伙计。开始吧！
+data/wortschatz/beispiele-6000.tsv:2192	revert 例句	Das Gehalt wird jedes Jahr ein bisschen erhöht.	Der Gehalt an Zucker ist ziemlich hoch.
+data/wortschatz/beispiele-6000.tsv:2192	revert 例句中文	工资每年都会涨一点。	糖的含量相当高。
+data/wortschatz/beispiele-6000.tsv:7961	revert 例句	Wir spielen am Wochenende gern Golf.	Der Golf von Neapel ist sehr schön.
+data/wortschatz/beispiele-6000.tsv:7961	revert 例句中文	我们周末喜欢打高尔夫。	那不勒斯湾很美。
+data/wortschatz/beispiele-6000.tsv:13622	revert 例句	Der Motor sitzt bei diesem Auto im Heck.	Wir müssen die Hecke schneiden lassen.
+data/wortschatz/beispiele-6000.tsv:13622	revert 例句中文	这辆车的发动机在车尾。	我们得找人来修剪树篱。
+data/wortschatz/beispiele-6000.tsv:12232	set 例句	Die Missionare wollten die Heiden bekehren.	Im Sommer blühen auf {der Heide} viele kleine Blumen.
+data/wortschatz/beispiele-6000.tsv:12232	set 例句中文	传教士想让异教徒皈依。	夏天，荒原上开着许多小花。
+data/wortschatz/beispiele-6000.tsv:9345	revert 例句	Im Winter heizen wir nur das Wohnzimmer.	Seine schmutzigen Kommentare heizten den Streit an.
+data/wortschatz/beispiele-6000.tsv:9345	revert 例句中文	冬天我们只给客厅供暖。	他那些下流的评论激化了争吵。
+data/wortschatz/beispiele-6000.tsv:5884	revert 例句	Die Kinder hauen sich auf dem Schulhof.	Das haut nicht hin.
+data/wortschatz/beispiele-6000.tsv:5884	revert 例句中文	孩子们在校园里打架。	这行不通。
+data/wortschatz/beispiele-6000.tsv:5885	revert 例句	Ich haue den Nagel in die Wand.	Ich haue mich heute eher hin.
+data/wortschatz/beispiele-6000.tsv:5885	revert 例句中文	我把钉子敲进墙里。	我今天想早点躺下休息。
+data/wortschatz/artikel-c1.tsv:206#p4	span 0.56	它们又可以分成众多子类型（子流派），比如古典音乐里的巴洛克音乐，摇滚乐里的硬摇滚或重金属，或者非裔美国人布鲁斯音乐里的布鲁斯、福音音乐、爵士乐或节奏布鲁斯。	或者非裔美国人音乐里的布鲁斯、福音音乐、爵士乐或节奏布鲁斯。
+data/wortschatz/beispiele-6000.tsv:7802	revert 例句	Er ist seit zehn Jahren Mitglied einer großen Partei.	Liebe ist ein Handel, wo beide Parteien gewinnen.
+data/wortschatz/beispiele-6000.tsv:7802	revert 例句中文	他十年来一直是一个大党的党员。	爱情是一场双方都能获益的交易。
+data/wortschatz/beispiele-6000.tsv:9203	revert 例句	Leg die Wurst auf die Platte.	Ich habe einen Platten.
+data/wortschatz/beispiele-6000.tsv:9203	revert 例句中文	把香肠放到大盘子上。	我的一个轮胎被扎破了。
+data/wortschatz/beispiele-6000.tsv:8852	revert 例句	Er hat einfach aufgelegt, ohne sich zu verabschieden.	Muss ich denn immer gut aufgelegt sein?
+data/wortschatz/beispiele-6000.tsv:8852	revert 例句中文	他没说再见就直接挂了电话。	难道我必须一直保持好心情吗？
+data/wortschatz/beispiele-6000.tsv:8979	set 搭配	im Austausch für + Akk.	im Austausch gegen + Akk.
+data/wortschatz/beispiele-6000.tsv:5445	set 搭配	bei der Bäckerei	in der Bäckerei
+data/wortschatz/beispiele-6000.tsv:9579	revert 例句	Der Patient kann schon wieder aufrecht stehen.	Die Lehrer halten unter gewaltigem Druck den Unterricht aufrecht.
+data/wortschatz/beispiele-6000.tsv:9579	revert 例句中文	病人已经又能直立站着了。	老师们都顶著巨大的压力在坚持上课。
+data/wortschatz/beispiele-6000.tsv:8455	revert 例句	Die Polizei hat die Bande endlich gefasst.	Alte Bande trennen sich schwer.
+data/wortschatz/beispiele-6000.tsv:8455	revert 例句中文	警方终于抓住了这个团伙。	尘缘难了。
+data/wortschatz/beispiele-6000.tsv:7998	set 例句中文	美国生活着许多不同种族的人。	收容所里有许多不同品种的狗。
+data/wortschatz/beispiele-6000.tsv:11531	set 例句	Im Schuppen liegt noch altes Holz für den Winter.	Er hat {Schuppen} auf den Schultern.
+data/wortschatz/beispiele-6000.tsv:11531	set 例句中文	棚子里还放着过冬用的旧木头。	他肩膀上有头皮屑。
+data/wortschatz/beispiele-6000.tsv:3421	set 例句	Das Haus am See gehört mir.	Das Haus an {der See} gehört mir.
+data/wortschatz/beispiele-6000.tsv:3421	set 例句中文	湖边的那栋房子是我的。	海边的那栋房子是我的。
+data/wortschatz/beispiele-6000.tsv:12675	revert 例句	Plötzlich heulte die Sirene auf.	Die Sirene aus der Sage lockte die Seeleute mit ihrem Gesang.
+data/wortschatz/beispiele-6000.tsv:12675	revert 例句中文	警笛突然响了起来。	传说中的海妖用歌声引诱水手。
+data/wortschatz/beispiele-6000.tsv:5585	set 例句	Es ist gemein, hinter seinem Rücken über ihn zu lästern.	Wir haben mehr {gemein}, als ich dachte.
+data/wortschatz/beispiele-6000.tsv:5585	set 例句中文	在背后说他坏话真卑鄙。	我们的共同点比我想的更多。
+data/wortschatz/hoeren-6000.tsv:2680#p1	span 0.84	A：您把这个项目完成得非常出色。B：谢谢！我们想奖励您一天假。	A：您把这个项目完成得非常出色。我们想奖励您一天假。B：谢谢！
+data/wortschatz/beispiele-6000.tsv:8970	set 搭配	Informationen anfordern	ein Kongress findet statt
+data/wortschatz/hoeren-6000.tsv:4319#p2	span 0.92	B：好，不过下午再去。早上那里很热。	B：好，不过下午再去。早上那里人很多。
+data/wortschatz/briefe-1.0.tsv:81#p2	span 0.78	星期天我会带上那只蓝色花纹已经裂开的碗。我们不必假装那是别的花。	星期天我会带上那只画着蓝色花朵、已经裂开的碗。我们不必假装它完好无损。
+data/wortschatz/hoeren-6000.tsv:1381#p1	span 0.85	警方夜里把一名男子关在了他的公寓里。邻居听见他呼救，于是拨打了紧急电话。	夜里，一名男子被困在自己的公寓里。邻居听见他呼救，于是拨打了紧急电话。
+data/wortschatz/beispiele-6000.tsv:9099	set 例句	Hunde können Geräusche wahrnehmen, die wir nicht hören.	Wir müssen diese Gelegenheit {wahrnehmen}.
+data/wortschatz/beispiele-6000.tsv:9099	set 例句中文	狗能察觉到我们听不到的声音。	我们必须抓住这个机会。
+data/wortschatz/beispiele-6000.tsv:1315	set 例句	Nach dem Studium verließ sie ihre Heimatstadt.	Du kannst dich auf mich {verlassen}.
+data/wortschatz/beispiele-6000.tsv:1315	set 例句中文	大学毕业后她离开了家乡。	你可以信赖我。
+data/wortschatz/beispiele-6000.tsv:4441	set 例句	Der Soldat gilt seit dem Krieg als vermisst.	Ich habe dich sehr {vermisst}.
+data/wortschatz/beispiele-6000.tsv:4441	set 例句中文	这名士兵自战争以来一直被列为失踪。	我很想你。
+data/wortschatz/beispiele-6000.tsv:7936	set 例句	Die Stadt wandelte sich im Laufe der Zeit stark.	Ich {wandelte} allein durch den Wald.
+data/wortschatz/beispiele-6000.tsv:7936	set 例句中文	这座城市随着时间的推移发生了很大变化。	我独自在林中漫步。
+data/wortschatz/beispiele-6000.tsv:5571	set 例句	Die Regierung will die Wirtschaft stärken.	Warst du schon mal in {dieser Wirtschaft}?
+data/wortschatz/beispiele-6000.tsv:5571	set 例句中文	政府想要提振经济。	你以前去过这家小酒馆吗？
+data/wortschatz/beispiele-6000.tsv:3335	revert 例句	Wir bilden zwei Gruppen.	Das bildest du dir ein.
+data/wortschatz/beispiele-6000.tsv:3335	revert 例句中文	我们分成两组。	那是你自己想出来的。
+data/wortschatz/beispiele-6000.tsv:10686	revert 例句	Sie blickt aus dem Fenster.	Ich blicke da einfach nicht mehr durch.
+data/wortschatz/beispiele-6000.tsv:10686	revert 例句中文	她向窗外看。	我就是再也搞不明白了。
+data/wortschatz/beispiele-6000.tsv:11657	revert 例句	Im Frühling blüht der ganze Garten.	Als ich ihr das sagte, blühte sie richtig auf.
+data/wortschatz/beispiele-6000.tsv:11657	revert 例句中文	春天整个花园都开满了花。	我把这件事告诉她时，她一下子就容光焕发了。
+data/wortschatz/beispiele-6000.tsv:12694	revert 例句	Die Kinder spielen oben auf dem Damm.	Bist du nicht ganz auf dem Damm?
+data/wortschatz/beispiele-6000.tsv:12694	revert 例句中文	孩子们在堤坝上面玩。	你感觉不舒服吗？
+data/wortschatz/beispiele-6000.tsv:520	set 例句	Ich warte vor einer Bank auf dich.	Wir sitzen auf {einer Bank} im Park.
+data/wortschatz/beispiele-6000.tsv:520	set 例句中文	我在一家银行门口等你。	我们坐在公园的一张长椅上。
+data/wortschatz/beispiele-6000.tsv:13297	set 例句	Der Mann wurde auf der Street niedergeschlagen.	Der Mann wurde auf der Straße {niedergeschlagen}.
+data/wortschatz/artikel-b1.tsv:130#p4	span 0.97	美国有一种真菌，长满了将近九平方公里的面积，大概有 2400 岁了。	美国有一种真菌，长满了将近十平方公里的面积，大概有 2400 岁了。
+data/wortschatz/artikel-c1.tsv:92#p1	span 0.95	“满足”这个概念并不是中性的，而是包括满足的所有程度；连它的反面“不满”，作为“不存在的满足”，也属于其中。	“满足”这个概念是中性的，它包括满足的所有程度；连它的反面“不满”，作为“不存在的满足”，也属于其中。
+data/wortschatz/hoeren-6000.tsv:2622#p1	span 0.93	Zu Flugsteig 8.	Zu Flugsteig 5.
+data/wortschatz/beispiele-6000.tsv:12610	set 例句	Die Party gestern war total abgefahren, so etwas habe ich noch nie erlebt!	Der Zug war schon {abgefahren}, als ich den Bahnhof erreichte.
+data/wortschatz/beispiele-6000.tsv:12610	set 例句中文	昨天的派对真是酷毙了，我从没经历过这样的场面！	我到车站时，火车已经开走了。
+data/wortschatz/beispiele-6000.tsv:4934	set 例句	Der Leiter des Projekts ist heute krank.	Ich bin von {der Leiter} gefallen.
+data/wortschatz/beispiele-6000.tsv:4934	set 例句中文	项目负责人今天生病了。	我从梯子上摔下来了。
+data/wortschatz/beispiele-6000.tsv:3553	set 例句	Die Steuern sind in diesem Jahr gestiegen.	Er sitzt schon seit Stunden am {Steuer}.
+data/wortschatz/beispiele-6000.tsv:3553	set 例句中文	今年的税涨了。	他已经开了好几个小时的车了。
+data/wortschatz/artikel-b1.tsv:122#p5	span 0.89	Die meisten Hunde halten sich die Menschen als Freund oder wie ein zusätzliches Mitglied der Familie.	Die meisten Menschen halten sich Hunde als Freund oder wie ein zusätzliches Mitglied der Familie.
+data/wortschatz/beispiele-6000.tsv:11578	set 例句	Bei dem Angriff wurden auch zivile Gebäude zerstört.	In diesem Restaurant zahlt man für ein Mittagessen noch sehr {zivile} Preise.
+data/wortschatz/beispiele-6000.tsv:11578	set 例句中文	在这次袭击中，民用建筑也遭到了摧毁。	在这家餐厅吃午饭，价格还挺公道。
+data/wortschatz/beispiele-6000.tsv:12959	set 例句	Die Dinosaurier sind vor Millionen Jahren ausgestorben.	Diese Stadt {ist} nachts wirklich [ausgestorben].
+data/wortschatz/beispiele-6000.tsv:12959	set 例句中文	恐龙在几百万年前就灭绝了。	这座城市晚上真的冷冷清清。
+data/wortschatz/briefe-1.0.tsv:41#p2	span 0.60	回去的路上，我想回忆我们以前走的那条路是从哪里来的，却找不到合适的话，只能说：“从上面下来，然后往这边走。	回去的路上，我想回忆我们以前走的那条路是沿着哪里走的，
+data/wortschatz/beispiele-6000.tsv:13505	set 例句	Er hat sich beim Sturz den Kiefer gebrochen.	Im Garten steht {eine Kiefer}.
+data/wortschatz/beispiele-6000.tsv:13505	set 例句中文	他摔倒时把颌骨摔断了。	花园里有一棵松树。
+data/wortschatz/beispiele-6000.tsv:10848	set 例句	Auf der Autobahn fahren viele Laster.	Rauchen ist {sein einziges Laster}.
+data/wortschatz/beispiele-6000.tsv:10848	set 例句中文	高速公路上有很多卡车。	抽烟是他唯一的恶习。
+data/wortschatz/beispiele-6000.tsv:13875	revert 例句	Das Ende des Sommers naht.	Ich habe keine nahen Freunde.
+data/wortschatz/beispiele-6000.tsv:13875	revert 例句中文	夏天快要结束了。	我没有亲密的朋友。
+data/wortschatz/beispiele-6000.tsv:9911	revert 例句	Früher verkehrte hier eine Straßenbahn.	Er hat nichts verkehrt gemacht.
+data/wortschatz/beispiele-6000.tsv:9911	revert 例句中文	以前这里有有轨电车运行。	他啥也没做错。
+data/wortschatz/beispiele-6000.tsv:10952	revert 例句	Der ganze Vorgang dauert nur fünf Minuten.	Die Uhr hat einen Vorgang von fünf Minuten pro Tag.
+data/wortschatz/beispiele-6000.tsv:10952	revert 例句中文	整个过程只需要五分钟。	那个钟每天都快了五分钟。
+data/wortschatz/beispiele-6000.tsv:11598	set 例句	Diese Flasche ist aus Plastik.	Im Museum stehen moderne {Plastiken} aus Stein und Metall.
+data/wortschatz/beispiele-6000.tsv:11598	set 例句中文	这个瓶子是塑料做的。	博物馆里摆着用石头和金属制成的现代雕塑。
+data/wortschatz/beispiele-6000.tsv:2857	revert 例句	Er schlägt wütend mit der Faust auf den Tisch.	Was schlägst du vor, dass wir tun?
+data/wortschatz/beispiele-6000.tsv:2857	revert 例句中文	他生气地用拳头砸桌子。	你建议我们做什么？
+data/wortschatz/beispiele-6000.tsv:13939	revert 例句	Die Krankheit ist noch in einem frühen Stadium.	Das Stadium ist mit dem Bus erreichbar.
+data/wortschatz/beispiele-6000.tsv:13939	revert 例句中文	这种疾病还处于早期阶段。	这个体育场可以坐公交车到达。
+data/wortschatz/hoeren-6000.tsv:2277#p1	span 0.95	A：你好，我叫莉娜。你是我们德语班新来的吗？	A：你好，我叫安娜。你是我们德语班新来的吗？
+data/wortschatz/hoeren-6000.tsv:2386#p1	span 0.85	A：你想把巧克力放进汤里？	A：我想把巧克力放进汤里。
+data/wortschatz/hoeren-6000.tsv:2403#p1	span 0.90	我们城市杂志的新版本从今天起在店里有售。	我们城市手册的新版本从今天起在店里有售。
+data/wortschatz/beispiele-6000.tsv:9398	set 例句	Er schleift das Messer, bis es wieder scharf ist.	Er {schleift} den schweren Koffer über den Boden.
+data/wortschatz/beispiele-6000.tsv:9398	set 例句中文	他把刀磨到重新变锋利。	他把沉重的行李箱拖过地面。
+data/wortschatz/beispiele-6000.tsv:8954	set 例句	Die Schaukel schwang langsam hin und her.	In seiner Stimme {schwang} etwas Ärger mit.
+data/wortschatz/beispiele-6000.tsv:8954	set 例句中文	秋千慢慢地来回摆动。	他的声音里带着一丝怒气。
+data/wortschatz/beispiele-6000.tsv:8723	revert 例句	Ich habe das Training bis zum Ende durchgezogen.	Ich habe die Karte schon durchgezogen.
+data/wortschatz/beispiele-6000.tsv:8723	revert 例句中文	我把训练坚持到了最后。	我已经刷卡了。
+data/wortschatz/beispiele-6000.tsv:12486	set 例句	Der Computer spielt die Musik automatisch ab.	Was {spielt} sich in diesem Raum ab?
+data/wortschatz/beispiele-6000.tsv:12486	set 例句中文	电脑自动播放音乐。	这个房间里在发生什么事？
+data/wortschatz/hoeren-6000.tsv:1019#p3	span 0.92	A：你还和你丈夫联系吗？	A：你还和你前夫联系吗？
+data/wortschatz/hoeren-6000.tsv:1913#p1	span 0.80	A：营地今天风很大。	A：营地今天风很大，还在下雨。
+data/wortschatz/artikel-b2-original.tsv:248#p3	span 0.61	这个习惯对他有所帮助。	这个习惯帮助他坚持下去。
+data/wortschatz/beispiele-6000.tsv:6830	set 例句	Die Länder arbeiten eng mit dem Bund zusammen.	{Der Bund} an der Hose ist mir zu eng.
+data/wortschatz/beispiele-6000.tsv:6830	set 例句中文	各州与联邦政府紧密合作。	这条裤子的裤腰对我来说太紧了。
+data/wortschatz/beispiele-6000.tsv:11185	span 0.85	法官对这项决定提出了异议。	律师对这项决定提出了异议。
+data/wortschatz/artikel-b2.tsv:14#p1	span 0.91	卫星制造商 Astrium 今天在腓特烈港展示了 SWARM 项目的三颗卫星中的第一颗。这些卫星计划于 2012 年执行地球轨道任务。任务的目标是获取有关地球磁场结构的精确数据，从而绘制磁化岩石和沉积物的地图。	卫星制造商 Astrium 今天在腓特烈港展示了 SWARM 项目的三颗卫星中的第一颗。这些卫星计划于 2012 年执行地球轨道任务。任务的目标是获取有关地球磁场结构的精确数据，从而绘制磁化岩石和沉积物的地图。模拟图展示了与太阳风相互作用的地球磁场。
+data/wortschatz/beispiele-6000.tsv:5650	set 例句	Er hat einem Fremden den Weg zum Bahnhof erklärt.	Er lebt seit Jahren in {der Fremde} und vermisst seine Familie.
+data/wortschatz/beispiele-6000.tsv:2560	set 例句	Ich höre gerade eine neue Band.	Ich lese gerade {den zweiten Band}.
+data/wortschatz/beispiele-6000.tsv:2560	set 例句中文	我最近在听一个新乐队。	我正在读第二卷。
+data/wortschatz/beispiele-6000.tsv:2561	set 例句	Er spielt Gitarre in einer Band.	Sie trug {ein Band} um den Kopf.
+data/wortschatz/beispiele-6000.tsv:2561	set 例句中文	他在一个乐队里弹吉他。	她头上戴着一条发带。
+data/wortschatz/artikel-c1.tsv:207#p5	span 0.59	他论证说，这句话包含两个逻辑错误：一是“我在”不是一个真正的谓词；二是从“我思”渡航；（乘船）横渡到“我存在”有问题，因为它预设了主体的存在。	二是从“我思”过渡到“我存在”有问题，因为它预设了主体的存在。
+data/wortschatz/beispiele-6000.tsv:1613	revert 例句	Kurz danach hat es angefangen zu regnen.	Ich wusste, dass du danach fragen würdest.
+data/wortschatz/beispiele-6000.tsv:1613	revert 例句中文	不久之后就开始下雨了。	我知道你会问这件事。
+data/wortschatz/beispiele-6000.tsv:10822	revert 例句	Die Spurensicherung untersucht gerade den Tatort.	Hast du gestern den Tatort gesehen?
+data/wortschatz/beispiele-6000.tsv:10822	revert 例句中文	鉴证人员正在勘查犯罪现场。	你昨天看《犯罪现场》了吗？
+data/wortschatz/hoeren-6000.tsv:3194#p3	span 0.88	你绝对不用把纸箱扔掉，只要把它们放进地下室就行。	你千万不要把纸箱扔掉，只要把它们放进地下室就行。
+data/wortschatz/beispiele-6000.tsv:4717	revert 例句	Mathe war schon immer meine Stärke.	Wie kocht man Reis ohne Stärke?
+data/wortschatz/beispiele-6000.tsv:4717	revert 例句中文	数学一直是我的强项。	没有淀粉怎么煮米饭？
+data/wortschatz/beispiele-6000.tsv:4352	set 例句	Die Kinder hören einen hohen Ton.	Die Kinder formen Tiere aus {Ton}.
+data/wortschatz/beispiele-6000.tsv:4352	set 例句中文	孩子们听到一个高音。	孩子们用陶土捏动物。
+data/wortschatz/beispiele-6000.tsv:12593	set 例句	Die Pariser lieben ihre Cafés und sitzen gern draußen.	Die Firma ist an {der Pariser} Börse notiert.
+data/wortschatz/beispiele-6000.tsv:12593	set 例句中文	巴黎人喜欢他们的咖啡馆，爱坐在户外。	这家公司在巴黎证券交易所上市了。
+data/wortschatz/hoeren-6000.tsv:3641#p1	span 0.97	Beim Empfang begrüßt die Botschafterin den Gast mit den Worten: „Ihre Exzellenz, herzlich willkommen.“	Beim Empfang begrüßt die Botschafterin den Gast mit den Worten: „Exzellenz, herzlich willkommen.“
+data/wortschatz/hoeren-6000.tsv:551#p2	span 0.48	Der Besitzer kann ihn während der Öffnungszeiten abholen.	Unser Team hilft Ihnen stets gern. Bei Fragen können Sie sich während der Öffnungszeiten an die Kasse wenden.
+data/wortschatz/beispiele-6000.tsv:8400	span 0.78	我们的燃料用完了。	我们的汽油用完了。
+data/wortschatz/beispiele-6000.tsv:13087	revert 例句	Er hat sich nach dem Aufstehen gestreckt.	Die Milch war mit Wasser gestreckt.
+data/wortschatz/beispiele-6000.tsv:13087	revert 例句中文	他起床后伸了个懒腰。	牛奶里掺了水。
+data/wortschatz/hoeren-6000.tsv:1132#p3	span 0.67	A：那您还应该再休息一会儿。	A：尽管如此，您还是应该再多休息一下。
+data/wortschatz/artikel-b1.tsv:25#p2	span 0.47	de/index.	die Lire
+data/wortschatz/beispiele-6000.tsv:5481	set 例句	Der Film richtet sich an ein jugendliches Publikum.	{Jugendliche} fahren oft mit dem Rad zur Schule.
+data/wortschatz/beispiele-6000.tsv:5481	set 例句中文	这部电影面向青少年观众。	青少年常常骑自行车上学。
+data/wortschatz/beispiele-6000.tsv:5483	set 例句	Trotz seines Alters wirkt er noch sehr jugendlich.	{Jugendliche} wollen von ihren Eltern unabhängig sein.
+data/wortschatz/beispiele-6000.tsv:5483	set 例句中文	尽管年纪不小，他看起来还很年轻。	青少年想要独立于父母。
+data/wortschatz/beispiele-6000.tsv:11413	set 例句	Das Münster in Freiburg ist sehr alt.	In {Münster} fahren viele Leute mit dem Fahrrad.
+data/wortschatz/beispiele-6000.tsv:11413	set 例句中文	弗赖堡的大教堂非常古老。	在明斯特，很多人骑自行车。
+data/wortschatz/beispiele-6000.tsv:12632	set 例句	Wie verbleiben wir jetzt?	{Verbleibst} du bei deiner Antwort?
+data/wortschatz/beispiele-6000.tsv:12632	set 例句中文	我们现在怎么说定？	你还是坚持自己的回答吗？
+data/wortschatz/beispiele-6000.tsv:13173	revert 例句	Kinder sollten nicht verdorben werden.	Kinder sollten nicht verdorben werden.
+data/wortschatz/beispiele-6000.tsv:13173	revert 例句中文	孩子不应该被带坏。	孩子不应该被宠坏。
+data/wortschatz/beispiele-6000.tsv:1509	span 0.43	把某种说法说得让人相信	这种说法我没法让你信服。
+data/wortschatz/hoeren-6000.tsv:1627#p2	span 0.92	请现在上车，不要堵住车门。	请现在上车，不要挡住车门。
+data/wortschatz/beispiele-6000.tsv:6799	set 搭配	im Konflikt mit + Dat.	mit + Dat. in Konflikt geraten
+data/wortschatz/artikel-c1.tsv:171#p3	span 0.89	这里说的是可以多次使用重复举办的服务或活动的门票，也就是所谓套票（Abonnement）。	一种特殊形式是可以多次使用重复举办的服务或活动的门票，也就是所谓套票（Abonnement）。
+data/wortschatz/beispiele-6000.tsv:12156	revert 例句	Einen {Franken} soll man sich zum Freund, aber nicht zum Nachbarn wünschen.	Einen Franken soll man sich zum Freund, aber nicht zum Nachbar wünschen.
+data/wortschatz/beispiele-6000.tsv:12156	revert 例句中文	人们希望有一个弗兰肯人做朋友，却不希望有一个弗兰肯人做邻居。	人们希望有一个弗兰肯人做朋友，却不希望有一个弗兰肯人做邻居。
+data/wortschatz/hoeren-6000.tsv:417#p1	span 0.81	A：浴室里的镜子还空着吗？B：空着，我已经弄好了。你现在可以慢慢准备了。A：谢谢，我只想看一下头发。	A：浴室还空着吗？我需要用一下镜子。B：空着，我已经弄好了。你现在可以慢慢准备了。A：谢谢，我只需要快速整理一下头发。
+data/wortschatz/beispiele-6000.tsv:939	set 搭配	jemanden vom Bahnhof abholen	jemanden vom Bahnhof holen
+data/wortschatz/beispiele-6000.tsv:14082	set 搭配	jemanden als Bedienung annehmen	jemanden als Bedienung einstellen
+data/wortschatz/beispiele-6000.tsv:13740	set 搭配	etwas stark auftragen	etwas dick auftragen
+data/wortschatz/beispiele-6000.tsv:7117	set 例句	Ich habe mein Profil aktualisiert und ein neues Foto hochgeladen.	Im {Profil} sieht man ihre Nase besonders deutlich.
+data/wortschatz/beispiele-6000.tsv:7117	set 例句中文	我更新了个人资料，还上传了一张新照片。	从侧面能特别清楚地看到她的鼻子。
+data/wortschatz/beispiele-6000.tsv:5759	revert 例句	Der Wind riss ihm die Mütze vom Kopf.	Sie rissen das alte Haus ab.
+data/wortschatz/beispiele-6000.tsv:5759	revert 例句中文	风把他的帽子从头上刮掉了。	他们拆掉了那栋旧房子。
+data/wortschatz/artikel-b1.tsv:67#p2	span 0.67	带链接的词不一定是蓝色的。	带链接的词常常是蓝色的，但不一定。
+data/wortschatz/hoeren-6000.tsv:46#p1	span 0.92	Guten Tag, hier ist die Tierarztpraxis.	Guten Tag, hier ist die Arztpraxis.
+data/wortschatz/artikel-c1.tsv:240#p3	span 0.44	这种论证方式常被用来把攻击性的论证还给发出者。	“你也一样”式人身攻击（Tu-quoque-ad-hominem，拉丁语“你也是”）常被用来把攻击性的论证还给发出者。
+data/wortschatz/beispiele-6000.tsv:11529	revert 例句	Hinter dem Haus steht ein alter Schuppen.	Es fiel mir wie Schuppen von den Augen.
+data/wortschatz/beispiele-6000.tsv:11529	revert 例句中文	房子后面有一个旧棚子。	我一下子恍然大悟。
+data/wortschatz/beispiele-6000.tsv:5066	revert 例句	An der Tür hängt ein Schild.	Der Ritter trägt einen Schild.
+data/wortschatz/beispiele-6000.tsv:5066	revert 例句中文	门上挂着一块牌子。	骑士拿着一面盾牌。
+data/wortschatz/beispiele-6000.tsv:12704	span 0.92	in die Kulissen kommen	hinter die Kulissen kommen
+data/wortschatz/beispiele-6000.tsv:4127	span 0.95	jemandem etwas lehren	jemanden etwas lehren
+data/wortschatz/beispiele-6000.tsv:902	span 0.50	朗读；读给……听	读；阅读
+data/wortschatz/beispiele-6000.tsv:7435	set 搭配	mit + Dat. auskommen	einen Geruch aushalten
+data/wortschatz/beispiele-6000.tsv:8290	revert 例句	Der Jäger jagt im Wald Wildschweine.	Du jagst mir keine Angst ein.
+data/wortschatz/beispiele-6000.tsv:8290	revert 例句中文	猎人在森林里猎野猪。	你吓不倒我。
+data/wortschatz/hoeren-6000.tsv:17#p1	span 0.88	Guten Tag, hier ist die Klinik am Markt.	Guten Tag, hier ist die Praxis am Markt.
+data/wortschatz/beispiele-6000.tsv:12721	revert 例句	Seine Exzellenz der Botschafter wird gleich eintreffen.	Gut genug ist nie gut genug, wenn das Ziel Exzellenz ist.
+data/wortschatz/beispiele-6000.tsv:12721	revert 例句中文	大使阁下马上就到。	如果目标是卓越，那么仅仅足够好永远不够。
+data/wortschatz/beispiele-6000.tsv:14148	revert 例句	Viele Menschen erliegen der Versuchung, zu viel Geld auszugeben.	Katzen erlegen, wenn sie aus dem Haus gelassen werden, oft kleine Tiere.
+data/wortschatz/beispiele-6000.tsv:14148	revert 例句中文	很多人经不住诱惑，花了太多钱。	猫被放出家门后，常常会捕杀小动物。
+data/wortschatz/beispiele-6000.tsv:10960	span 0.78	我热爱奥地利音乐。	我喜欢奥地利音乐。
+data/wortschatz/hoeren-6000.tsv:4139#p1	set 错项1	Weil es Fieber hat	Weil er Fieber hat
+data/wortschatz/hoeren-6000.tsv:4139#p1	set 错项2	Weil es eine Impfung braucht	Weil er eine Impfung braucht
+data/wortschatz/beispiele-6000.tsv:9871	revert 例句	Hat er dir schon zugesagt, dass er morgen hilft?	Stimmst du dem, was er in dem Buch sagt, zu?
+data/wortschatz/beispiele-6000.tsv:9871	revert 例句中文	他已经答应你明天来帮忙了吗？	你赞成他在书中说的话吗？
+data/wortschatz/beispiele-grammatik-b2.tsv:32	set 例句	Nach der Pleite des Kunden musste die Firma das Geld abschreiben.	Der Lehrer sagte, Paul habe die Hausaufgaben von seinem Nachbarn {abgeschrieben}.
+data/wortschatz/beispiele-grammatik-b2.tsv:32	set 例句中文	客户破产后，公司只好把这笔钱作为坏账注销。	老师说，保罗抄了同桌的作业。
+data/wortschatz/beispiele-6000.tsv:8638	set 例句	Der Teller fiel auf den Boden und zerbrach.	Es hat mir fast das Herz {zerbrochen}.
+data/wortschatz/beispiele-6000.tsv:8638	set 例句中文	盘子掉在地上摔碎了。	这几乎让我心碎。
+data/wortschatz/beispiele.tsv:6313	set 例句出处	Tatoeba #4733613 · Esperantostern	自写
+data/wortschatz/hoeren-6000.tsv:4014#p3	span 0.98	A: Kannst du mir später einen davon vorlesen?	A: Kannst du mir später eines davon vorlesen?
+data/wortschatz/artikel-b2-original.tsv:106#p4	span 0.94	”为了尽量减少对居民的影响，市里相应地把噪音最大的施工安排在上午。	为了尽量减少对居民的影响，市里把噪音最大的施工安排在上午。
+data/wortschatz/beispiele-6000.tsv:11414	set 例句	Wir besichtigen heute das Münster.	Meine Schwester studiert in {Münster}.
+data/wortschatz/beispiele-6000.tsv:11414	set 例句中文	我们今天参观大教堂。	我姐姐在明斯特上大学。
+data/wortschatz/beispiele-6000.tsv:9263	set 例句	Ich sehe mal im Kalender nach, ob ich Zeit habe.	Der Lehrer {sah} mir die Verspätung nach.
+data/wortschatz/beispiele-6000.tsv:9263	set 例句中文	我查一下日历，看看我有没有时间。	老师原谅了我的迟到。
+data/wortschatz/beispiele-6000.tsv:4060	revert 例句	Die Nachricht bereitet ihm große Sorgen.	Er bereitet sich auf die Prüfung vor.
+data/wortschatz/beispiele-6000.tsv:4060	revert 例句中文	这个消息让他非常担忧。	他在为考试做准备。
+data/wortschatz/beispiele-6000.tsv:7025	revert 例句	Wie deutest du diesen Traum?	Sie deutete an, dass das Problem ernst sei.
+data/wortschatz/beispiele-6000.tsv:7025	revert 例句中文	你怎么解读这个梦？	她暗示问题很严重。
+data/wortschatz/beispiele-6000.tsv:1798	revert 例句	Jetzt bist du dran, erzähl deine Geschichte!	An deiner Geschichte könnte etwas dran sein.
+data/wortschatz/beispiele-6000.tsv:1798	revert 例句中文	现在轮到你了，讲讲你的故事吧！	你的故事可能有点道理。
+data/wortschatz/beispiele-6000.tsv:9455	revert 例句	Letzte Nacht ist jemand in das Geschäft eingebrochen.	Nach dem Unfall ist der Aktienkurs stark eingebrochen.
+data/wortschatz/beispiele-6000.tsv:9455	revert 例句中文	昨晚有人闯进那家店行窃。	事故发生后，股价大幅下跌。
+data/wortschatz/beispiele-6000.tsv:3128	revert 例句	Er ist schon seit einer Stunde fort.	Ich fuhr fort, das Buch zu lesen.
+data/wortschatz/beispiele-6000.tsv:3128	revert 例句中文	他已经走了一个小时了。	我继续读那本书。
+data/wortschatz/artikel-c1.tsv:225#p2	span 0.96	”另一个重要影响是哈巴涅拉，它有时也叫“美洲探戈”。	一个重要影响是哈巴涅拉，它有时也叫“美洲探戈”。
+data/wortschatz/hoeren-6000.tsv:2586#p1	set 错项1	Die Uhrzeit.	Nach der Uhrzeit. 错项2=Nach dem Preis.
+data/wortschatz/beispiele-6000.tsv:12519	revert 例句	Der Priester weihte das Wasser vor der Taufe.	Sie weihte mich nicht in ihr Geheimnis ein.
+data/wortschatz/beispiele-6000.tsv:12519	revert 例句中文	神父在洗礼前为水祝圣。	她没有把自己的秘密告诉我。
+data/wortschatz/beispiele-6000.tsv:12521	revert 例句	Man weihte das Denkmal den Opfern des Krieges.	Sie weihte ihre Schwester endlich in den Plan ein.
+data/wortschatz/beispiele-6000.tsv:12521	revert 例句中文	这座纪念碑被献给了战争的遇难者。	她终于把计划告诉了自己的姐姐。
+data/wortschatz/artikel-b2-original.tsv:72#p3	span 0.89	“咦，这剪刀都钝了。我的外套也碍事！	“糟糕，这剪刀都钝了。我的外套也碍事！”
+data/wortschatz/beispiele-6000.tsv:9822	set 例句	{Die sieben Zwerge} hatten ein gutes Herz.	Die sieben {Zwerge} hatten ein gutes Herz.
+data/wortschatz/beispiele-6000.tsv:13133	set 例句	Die U-Bahn fährt hier unterirdisch.	Das Niveau ist {unterirdisch}, aber vielen scheint das zu gefallen.
+data/wortschatz/beispiele-6000.tsv:13133	set 例句中文	这里的地铁在地下行驶。	水平糟糕透顶，但很多人似乎就喜欢这样。
+data/wortschatz/beispiele-6000.tsv:11101	set 例句	Das Kind klammert sich an seine Mutter.	{Klammere} das Wort bitte ein.
+data/wortschatz/beispiele-6000.tsv:11101	set 例句中文	孩子紧紧抱住妈妈。	请把这个词放进括号里。
+data/wortschatz/beispiele-6000.tsv:9451	set 搭配	eine Lehre einbauen	etwas (in etwas) einbauen
+data/wortschatz/hoeren-6000.tsv:205#p1	span 0.96	Guten Tag, hier ist die Tierarztpraxis. Sie haben für morgen einen Termin.	Guten Tag, hier ist die Arztpraxis. Sie haben für morgen einen Termin.
+data/wortschatz/beispiele-6000.tsv:8529	revert 例句	Wir müssen die Wohnung bis Freitag räumen.	Sie räumte ein, dass meine Aussage der Wahrheit entsprach.
+data/wortschatz/beispiele-6000.tsv:8529	revert 例句中文	我们必须在周五前腾空这套房子。	她承认我的声明是真实的。
+data/wortschatz/beispiele-6000.tsv:10121	revert 例句	Sein Gesicht war vor Schreck ganz starr.	Starr mich nicht so an!
+data/wortschatz/beispiele-6000.tsv:10121	revert 例句中文	他的脸因惊吓而完全僵住了。	别那样盯着我看！
+data/wortschatz/beispiele-6000.tsv:769	set 例句	Wir schaffen das zusammen!	Der Künstler {schafft} ein neues Bild.
+data/wortschatz/beispiele-6000.tsv:769	set 例句中文	我们一起能搞定！	这位艺术家创作了一幅新画。
+data/wortschatz/beispiele-6000.tsv:8963	span 0.49	Ich seufzte erleichtert, als ich es hörte.	erleichtert seufzen
+data/wortschatz/artikel-c1.tsv:18#p5	span 0.86	啤酒厂最多的国家是英国。	在欧洲，啤酒厂最多的国家是英国。
+data/wortschatz/artikel-b2-original.tsv:119#p2	span 0.76	旅客几乎看不到这些工作；停机坪上只有一辆工具车和几块打开的维修盖板。	旅客几乎看不到这些工作；飞机旁只有一辆工具车，机身上有几块维修盖板打开着。
+data/wortschatz/beispiele-6000.tsv:13946	set 例句	Sie war tief bewegt von der Nachricht.	Wartet dort und {bewegt} euch nicht!
+data/wortschatz/beispiele-6000.tsv:13946	set 例句中文	她被这个消息深深打动了。	待在那儿别动。
+data/wortschatz/beispiele-6000.tsv:4550	set 例句	Er hat sich beim Sport an der Brust verletzt.	Die Mutter gibt dem Baby {die Brust}.
+data/wortschatz/beispiele-6000.tsv:4550	set 例句中文	他运动时伤到了胸部。	妈妈给婴儿喂奶。
+data/wortschatz/beispiele-6000.tsv:11653	span 0.51	Beiträge für + Akk. machen	Beiträge in einem Forum schreiben
+data/wortschatz/hoeren-6000.tsv:892#p1	span 0.73	A：你能再帮我检查一下简历吗？	A：你能再帮我检查一下简历吗？我还想把它翻译成英文。
+data/wortschatz/artikel-b2.tsv:6#p3	span 0.68	新区域启用后，区域列车仍会在埃尔福特之前结束运行，并由巴士接替运行至21时。	新区域启用后，21时之前区域列车仍会在埃尔福特之前终止运行，乘客换乘巴士继续前行。
+data/wortschatz/artikel-c1.tsv:29#p3	span 0.89	在人口稠密的地区，这些分解者数量较少，所以尤其在城市里，清理落叶的任务由街道清扫部门承担。	在人口稠密的地区，分解落叶的土壤生物数量较少，所以尤其在城市里，清理落叶的任务由街道清扫部门承担。
+data/wortschatz/beispiele-6000.tsv:9987	set 例句	Dresden ist die Hauptstadt von Sachsen.	Wir sind {Sachsen}, wohnen jetzt aber in Berlin.
+data/wortschatz/beispiele-6000.tsv:7926	set 例句	Das alte Kraftwerk wurde am Sonntag gesprengt.	Der Rasen muss {gesprengt} werden.
+data/wortschatz/beispiele-6000.tsv:7926	set 例句中文	那座旧发电厂在星期天被爆破拆除了。	草坪需要浇水。
+data/wortschatz/beispiele-6000.tsv:9441	revert 例句	Ich brauche einen Parkplatz, um das Auto abzustellen.	Ich brauche ein Medikament, um die Schmerzen abzustellen.
+data/wortschatz/beispiele-6000.tsv:9441	revert 例句中文	我需要一个停车位来停车。	我需要用药来镇痛。
+data/wortschatz/beispiele-6000.tsv:7477	revert 例句	Die Soldaten werden aus der Stadt abgezogen.	Bist du sicher, dass ich dir den Hut abziehen soll?
+data/wortschatz/beispiele-6000.tsv:7477	revert 例句中文	士兵们将从城里撤走。	你确定要我把你的帽子摘下来吗？
+data/wortschatz/beispiele-6000.tsv:9484	revert 例句	Der Lehrer hat die Schüler angewiesen, leise zu sein.	Er ist nicht auf seine Eltern angewiesen.
+data/wortschatz/beispiele-6000.tsv:9484	revert 例句中文	老师吩咐学生们保持安静。	他不需要依靠他的父母。

@@ -45,7 +45,7 @@ export function priceDe(cents: number): string {
   const e = Math.floor(cents / 100);
   const c = cents % 100;
   if (!e) return `${numDe(c)} Cent`;
-  const eu = e === 1 ? 'ein Euro' : `${numDe(e)} Euro`;
+  const eu = e === 1 ? 'einen Euro' : `${numDe(e)} Euro`;
   return c ? `${eu} ${numDe(c)}` : eu;
 }
 
@@ -104,7 +104,7 @@ function countQuestion(rng: Rng): BossQuestion {
   return {
     id: `count-${w.id}`,
     ask: [`Wie viele ${w.pl} möchtest du?`, `Wie viele ${w.pl} nimmst du?`],
-    zh: `问你要几个${foodZh(w)}`,
+    zh: `问你要多少${foodZh(w)}`,
     visual: `${foodZh(w)} × ${n}`,
     accept: [new RegExp(`^(ich ((moechte|nehme|kaufe)( gerne?)?|haette gerne?)( bitte)? )?${normalize(numDe(n))} ${pl}( bitte)?$`)],
     model: `Ich möchte ${numDe(n)} ${w.pl}.`,

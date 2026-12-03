@@ -6,3 +6,4 @@ dist-single/
 proof/out/
 proof/tatoeba/
 __pycache__/
+claude-review/work/

@@ -1,0 +1,289 @@
+{
+ "changes": [
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.kein · lines[2]",
+   "kind": "例句问题",
+   "priority": "高",
+   "current": "复数也用 keine：Ich habe keine Zeit.",
+   "proposed": "不带冠词的名词、复数也用 kein：Ich habe keine Zeit. Ich habe keine Kinder.",
+   "reason": "Zeit 是阴性单数不可数名词，不是复数。用它当「复数」的例子会让学习者误以为 Zeit 是复数。应分开说明不带冠词的名词和复数两种情况。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.nicht · lines[1]",
+   "kind": "遗漏规则",
+   "priority": "中",
+   "current": "der / die / das + 名词、动词、形容词：用 nicht。",
+   "proposed": "der / die / das、mein / dein + 名词、动词、形容词：用 nicht。",
+   "reason": "物主冠词 mein 在第 6 级就解锁了。学习者常把 mein Auto 否定成 kein mein Auto，需要说明它和 der 一样用 nicht。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.nicht · lines[2]",
+   "kind": "不准确",
+   "priority": "中",
+   "current": "否定整句时 nicht 常放句末：Ich sehe den Bus nicht.",
+   "proposed": "否定整句时 nicht 常放句末，但放在形容词、地点和句末动词前：Ich sehe den Bus nicht. Ich kann nicht kommen.",
+   "reason": "只说「放句末」会导致 Ich kann kommen nicht、Das ist gut nicht 这类常见错误。nicht 要放在情态动词后的原形、形容词和地点之前。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.timePrep · lines[2]",
+   "kind": "遗漏例外",
+   "priority": "低",
+   "current": "夜里例外：in der Nacht。",
+   "proposed": "夜里例外：in der Nacht。年份前不加介词：2024 war ich in Berlin.",
+   "reason": "中国学习者受英语影响，常说 in 2024。年份不加介词是很常见的时间表达规则。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.datPron · lines[1]",
+   "kind": "不准确",
+   "priority": "高",
+   "current": "ich → mir，du → dir，er → ihm，sie → ihr，wir → uns，Sie → Ihnen。",
+   "proposed": "ich → mir，du → dir，er / es → ihm，sie（她）→ ihr，wir → uns，ihr → euch，sie（他们）→ ihnen，Sie → Ihnen。",
+   "reason": "表里只写 sie → ihr，学习者会把「他们」也变成 ihr。另外缺了 es 和 ihr（你们），表格不完整。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.datPron · lines[2]",
+   "kind": "遗漏规则",
+   "priority": "中",
+   "current": "Das gefällt mir. Ich helfe dir.",
+   "proposed": "gefallen / schmecken / gehören 的主语是东西：Das gefällt mir. Die Suppe schmeckt mir. Ich helfe dir.",
+   "reason": "中国学习者按中文「我喜欢」的语序，常说 Ich gefalle das。需要点明这几个动词以东西作主语、人用第三格。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.praetSein · lines[0]",
+   "kind": "不准确",
+   "priority": "低",
+   "current": "说过去的状态，德国人用 war / hatte，很少说 ist gewesen。",
+   "proposed": "说过去，sein 和 haben 一般用 war / hatte，比 ist gewesen / hat gehabt 常用得多。",
+   "reason": "ist gewesen 在南德口语里并不少见，「很少说」过于绝对。同时应把 hat gehabt 也一起说明。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.praetSein · 新增 lines[2]",
+   "kind": "遗漏规则",
+   "priority": "中",
+   "current": "",
+   "proposed": "ich / er war，du warst，wir / sie waren；hatte 同样：du hattest，wir hatten。",
+   "reason": "题目要求变位，但看板上没有任何人称形式。学习者不知道 ich 和 er 同形，也不知道 du 要加 -st。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.praetModal · 新增 lines[2]",
+   "kind": "遗漏例外",
+   "priority": "中",
+   "current": "",
+   "proposed": "ich / er konnte（没有词尾），du konntest，wir konnten。例外：mögen → mochte。",
+   "reason": "mögen → mochte 不符合「去变音加 -te」的规则，是常见例外。人称词尾也需要交代。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.praet · lines[2]",
+   "kind": "表述不清",
+   "priority": "中",
+   "current": "ich 和 er 没有词尾。",
+   "proposed": "ich 和 er 同形，不再加人称词尾：ich machte, er kam。词干以 -t / -d 结尾加 -ete：arbeitete。",
+   "reason": "「没有词尾」容易被理解成连 -te 也不加。arbeitete 这类 -ete 形式也很常见，却缺少说明。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.adj · lines[1]",
+   "kind": "不准确",
+   "priority": "高",
+   "current": "der 后面多半是 -e / -en；ein 后面要替冠词把性别露出来：ein guter Tee, ein gutes Brot。",
+   "proposed": "der 后面多半是 -e / -en；ein / mein 没词尾时，形容词替它露出性别：ein guter Tee, ein gutes Brot；其余多是 -en：einen guten Tee。",
+   "reason": "原文会让学习者以为 ein 后面总是 -er / -es，从而写出 einen guter Tee。应说明只有 ein 本身无词尾时才这样。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.adj · 新增 lines[2]",
+   "kind": "遗漏规则",
+   "priority": "中",
+   "current": "",
+   "proposed": "没有冠词时形容词带 der 的词尾：heißer Tee, kalte Milch。sein 后面不加词尾：Der Tee ist heiß.",
+   "reason": "无冠词（如点餐、购物用语）在 A2 很常见。中国学习者也常在表语形容词上误加词尾。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.mirror · 新增 lines[1]",
+   "kind": "遗漏规则",
+   "priority": "中",
+   "current": "",
+   "proposed": "ich → mich，du → dich，er / sie / es / Sie → sich，wir → uns，ihr → euch。",
+   "reason": "原文只列出 mich / dich / sich，学习者会写出 wir freuen sich。需要给出完整的人称对应。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.ablaut · lines[0]",
+   "kind": "例句问题",
+   "priority": "中",
+   "current": "强变化动词按元音变化分成几族：e → i（nehmen → nimmt），a → ä（fahren → fährt）。",
+   "proposed": "强变化动词 du / er 换元音，分成几族：e → i（geben → gibt），e → ie（sehen → sieht），a → ä（fahren → fährt）。",
+   "reason": "nehmen → nimmt 还有辅音变化，是例外，不适合做代表。另外应说明这是 du / er 的现在时变化，并补上常见的 e → ie 族。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.ablaut · lines[1]",
+   "kind": "不准确",
+   "priority": "低",
+   "current": "同族的动词变法一样，学会一个，同族都会。",
+   "proposed": "同族的动词变法基本一样，学会一个，同族都会；个别例外照记（nehmen → nimmt）。",
+   "reason": "「完全一样」过于绝对，会让学习者把 nehmen 类推成 nimt。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.prep · 新增 lines[2]",
+   "kind": "补充例句",
+   "priority": "低",
+   "current": "",
+   "proposed": "Ich warte auf den Bus. Ich denke an dich.",
+   "reason": "看板没有 shows，也没有完整句子，学习者看不到介词后面格的实际用法。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.twoway · 新增 lines[3]",
+   "kind": "遗漏规则",
+   "priority": "中",
+   "current": "",
+   "proposed": "常缩写：in dem → im，in das → ins，an dem → am：Ich gehe ins Kino. Ich bin im Kino.",
+   "reason": "介词空允许填缩写，日常也几乎只用 im / ins / am。缩写同时能直观体现第三格和第四格的区别。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.woher · lines[2]",
+   "kind": "遗漏例外",
+   "priority": "中",
+   "current": "城市和国家：nach Berlin / in Berlin / aus Berlin。",
+   "proposed": "城市和国家：nach Berlin / in Berlin / aus Berlin；带冠词的国家用 in：in die Schweiz。回家 nach Hause，在家 zu Hause。",
+   "reason": "nach Hause / zu Hause 和带冠词的国家是日常最常用、最常出错的例外，中国学习者常说 zu Hause gehen 或 nach die Schweiz。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.posVerb · 新增 lines[3]",
+   "kind": "遗漏规则",
+   "priority": "中",
+   "current": "",
+   "proposed": "stellen = 竖着放（die Flasche），legen = 平放（das Handy），setzen / sitzen 用于坐。",
+   "reason": "中文一个「放」对应几个德语动词，学习者最难的是 stellen 和 legen 的区别。setzen / sitzen 这一对也很常用，看板却没有提到。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.dblObj · lines[2]",
+   "kind": "例句问题",
+   "priority": "低",
+   "current": "两个代词：第四格在前：Ich gebe ihn ihm.",
+   "proposed": "两个代词：第四格在前：Ich gebe es dir.",
+   "reason": "ihn ihm 在口语里很别扭，几乎没人这样说。Ich gebe es dir 更自然，同样能说明规则。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.artSuffix · lines[1]",
+   "kind": "遗漏例外",
+   "priority": "中",
+   "current": "-chen、-lein、-ment、-ium：das（das Mädchen 也是 das）。",
+   "proposed": "-chen、-lein、-ment、-um：das（das Mädchen 也是 das；例外 der Moment）。",
+   "reason": "der Moment 是极常用的 -ment 例外。-um 比 -ium 覆盖面更广（das Zentrum, das Museum），-ium 本身也包含在内。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.compare · lines[1]",
+   "kind": "遗漏例外",
+   "priority": "中",
+   "current": "最高级：am + (e)sten：am schnellsten。不规则：gut – besser – am besten，gern – lieber – am liebsten。",
+   "proposed": "最高级：am + (e)sten：am schnellsten。不规则：gut – besser – am besten，viel – mehr – am meisten，gern – lieber – am liebsten。",
+   "reason": "viel – mehr – am meisten 是最常用的不规则比较之一，学习者常写成 vieler。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.connAdv · lines[0]",
+   "kind": "表述不清",
+   "priority": "低",
+   "current": "deshalb、trotzdem、dann、sonst、danach 也占第一位。",
+   "proposed": "deshalb、trotzdem、dann、sonst、danach 放在句首时，自己就占第一位。",
+   "reason": "「也占第一位」里的「也」没有交代参照对象，学习者不明白是和什么相比。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.connAdv · 新增 lines[3]",
+   "kind": "遗漏规则",
+   "priority": "中",
+   "current": "",
+   "proposed": "und、aber、oder、denn 不占位：…, aber ich bleibe zu Hause.",
+   "reason": "学习者学了 deshalb 的倒装后，常把 aber 也倒装成 aber bleibe ich。需要用对比说明这几个连词不占位。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.future · lines[1]",
+   "kind": "例句问题",
+   "priority": "低",
+   "current": "也用来猜测：Er wird krank sein.（他大概病了）",
+   "proposed": "也用来猜测，常加 wohl：Er wird wohl krank sein.（他大概病了）",
+   "reason": "表示推测时德语通常加 wohl。不加的话更像是在预言将来。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.relative · 新增 lines[3]",
+   "kind": "遗漏例外",
+   "priority": "中",
+   "current": "",
+   "proposed": "复数第三格是 denen：die Kinder, denen ich helfe。",
+   "reason": "关系代词只有复数第三格和冠词不同，学习者常误写成 den。这是 B1 最常见的关系从句错误。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.zuInf · 新增 lines[3]",
+   "kind": "遗漏规则",
+   "priority": "中",
+   "current": "",
+   "proposed": "可分动词 zu 夹在中间：Ich habe keine Zeit, dich anzurufen.",
+   "reason": "anzurufen、aufzustehen 是 zu 不定式里最常见的难点，学习者常写成 zu anrufen。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.nachdem · 新增 lines[3]",
+   "kind": "遗漏规则",
+   "priority": "中",
+   "current": "",
+   "proposed": "nachdem 从句比主句早一个时态：hatte gegessen → ging；habe gegessen → gehe。",
+   "reason": "nachdem 的时态搭配是这个连词最核心、最容易出错的规则，看板只给了例句，没有说明规律。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.genitive · 新增 lines[3]",
+   "kind": "遗漏规则",
+   "priority": "中",
+   "current": "",
+   "proposed": "人名加 -s 放在前面，不加撇号：Annas Auto, Peters Bruder。",
+   "reason": "人名属格是日常最常用的属格形式。中国学习者受英语影响，常写成 Anna's 或 das Auto Annas。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.nDecl · lines[2]",
+   "kind": "遗漏例外",
+   "priority": "低",
+   "current": "常见：Kollege, Kunde, Junge, Nachbar, Mensch, Student, Patient, Name。",
+   "proposed": "常见：Kollege, Kunde, Junge, Nachbar, Mensch, Student, Patient；Name 属格是 des Namens。",
+   "reason": "Name 的属格是 des Namens，和上一行 des Kunden 的模式不同。直接列在一起会误导学习者写出 des Namen。"
+  },
+  {
+   "file": "src/core/gram/boards.ts",
+   "where": "BOARDS.tempClause · lines[1]",
+   "kind": "遗漏规则",
+   "priority": "低",
+   "current": "seit(dem)：从过去一直到现在（Seit ich hier wohne, …）",
+   "proposed": "seit(dem)：从过去一直到现在，德语用现在时（Seit ich hier wohne, …）",
+   "reason": "中国学习者受英语现在完成时影响，常用 Perfekt 表达持续到现在的动作。需要点明德语用现在时。"
+  }
+ ],
+ "summary": "这些看板整体简洁，方向正确，大部分规则和例句都没有问题。最需要改的是几处会直接导致错误的地方：kein 看板把单数 Zeit 当作复数例子；datPron 的代词表不全，sie（他们）→ ihnen 缺失；adj 看板没说明 ein 后的 -er / -es 只在 ein 无词尾时出现。不少看板缺少中国学习者最常出错的例外，例如 nach Hause / zu Hause、der Moment、viel – mehr、复数关系代词 denen、可分动词的 anzurufen，以及 nachdem 的时态搭配。praetSein、praetModal 和 praet 缺少人称形式或 -ete、mochte 等常见变化，可能与题目考查的变位脱节。posVerb 和 connAdv 建议各补一行对比（stellen 与 legen 的区别，aber 不占位），帮助区分中文里容易混为一谈的概念。",
+ "_usage": {
+  "input": 20504,
+  "output": 14848,
+  "cost_usd": 0.379
+ }
+}

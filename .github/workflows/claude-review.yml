@@ -1,0 +1,57 @@
+name: Claude 批量复查 (one-off content review)
+
+# One-off review of all German content with the Claude Message Batches API (Lucas's time-limited API credit, 2026-12).
+# Report-only: writes claude-review/results and claude-review/out back to this branch, never touches game data.
+# Started by pushing a change to claude-review/request.json on the review branch. Needs the ANTHROPIC_API_KEY secret.
+on:
+  push:
+    branches: ['claude/project-thread-ohruta']
+    paths: ['claude-review/request.json']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: claude-review
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Git identity (for the checkpoint commits)
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898732+github-actions[bot]@users.noreply.github.com'
+      - name: Build review units
+        run: |
+          npx vite-node scripts/proof/extract.ts > /dev/null
+          npx vite-node scripts/claude-review/build_units.ts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'anthropic>=0.60'
+      - name: Run request.json
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          REVIEW_BUDGET_USD: '85'
+          CR_AUTOCOMMIT: '1'
+        run: timeout 20400 python scripts/claude-review/run.py auto
+      - name: Report
+        if: always()
+        run: python scripts/claude-review/run.py report || true
+      - name: Commit results back
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898732+github-actions[bot]@users.noreply.github.com'
+          git add claude-review/state.json claude-review/results claude-review/out 2>/dev/null || true
+          git commit -m "claude-review: results $(date -u +%F' '%H:%M)" || exit 0
+          for i in 1 2 3; do git pull --rebase --autostash && git push && break; sleep 5; done

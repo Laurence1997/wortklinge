@@ -1,0 +1,395 @@
+部分	类型	位置	原文	定稿	把握	原因	key
+articles	德语语法	article:c1-17-024 p5	Als die Rote Bete aus Italien über Deutschland nach Polen gelangten, … dass sich die Rote Bete bis tief in den Winter lagern lassen	Als die Rote Bete aus Italien über Deutschland nach Polen gelangte, sei ein Grund für ihre Beliebtheit als Suppengemüse wohl gewesen, dass sich die Rote Bete bis tief in den Winter lagern lässt, während der Wiesen-Bärenklau nur frisch genutzt werden konnte und nicht lagerfähig war. Im 20. Jahrhundert sei aus dem traditionellen Borschtsch der heute bekannte rote „Schnelleintopf“ geworden, der säuerliche Geschmack werde bei diesem durch Zugabe von Essig erzeugt.	5	notfound	articles-0307#1
+articles	德语语法	article:c1-18-006 p3	da erst die Kombination des Wertes einer Option, dass dieser Wert erzielt wird, den entscheidungsrelevanten Nutzen einer Option ergibt	Bei evaluativen Urteilen wird das Urteilsobjekt auf einer evaluativen Dimension bewertet, beispielsweise "gut – schlecht", "positiv – negativ" o. ä. Evaluative Urteile ermöglichen uns, Dinge, die wir mögen, von denen zu unterscheiden, die wir nicht mögen. Evaluative Urteile werden in der Sozialpsychologie v. a. unter der Bezeichnung Einstellung untersucht. Prädiktive Urteile beziehen sich auf die Vorhersage von zukünftigen Ereignissen. In der Regel geht es um die Einschätzung der Wahrscheinlichkeit, mit der bestimmte Ereignisse eintreten. Prädiktive Urteile werden v. a. in der Entscheidungsforschung untersucht, da erst die Kombination des Wertes einer Option mit der Wahrscheinlichkeit, dass dieser Wert erzielt wird, den entscheidungsrelevanten Nutzen einer Option ergibt (siehe Erwartung-mal-Wert-Modelle). Beispiel: Der Gewinn von 1 Mio. Euro wird als nicht sehr hoch bewertet, wenn die Gewinnwahrscheinlichkeit bei nur 0,00001 % liegt.	5	quote-or-tab-change	articles-0349#0
+cards	词卡字段错	card:anschreiben	现在时 ich/du/er/wir/ihr/sie: schreibe_an schreibst_an schreibt_an schreiben_an schreibt_an schreiben_an		5	homonym-card	cards-0247#0
+cards	词卡字段错	card:ernennen	ernennet	ich/du/er/wir/ihr/sie: ernenne ernennst ernennt ernennen ernennt ernennen	5	card-field-manual	cards-0293#0
+cards	词卡字段错	card:jugendliche	jugendliche	jugendlich	5	card-field-manual	cards-0148#0
+cards	词卡字段错	card:pin	der Pin · 复数 die Pins	die PIN · 复数 die PINs	5	card-field-manual	cards-0673#0
+cards	词卡字段错	card:rasen	现在时 ich/du/er/wir/ihr/sie: rase rast rast rasen rast rasen		5	homonym-card	cards-0229#0
+cards	中文释义错	card:sechste-num	中文 数字 6.	第六	5	card-row-ambiguous	cards-0576#0
+cards	中文释义错	card:vierte-num	中文 数字 4.	第四	5	card-row-ambiguous	cards-0150#0
+cards	德语语法	card:weinberg	Fang an {deinem Weinberg} an zu schneiden. | 开始修剪你的葡萄园吧。	Fang an, in {deinem Weinberg} die Reben zu schneiden. | 开始在你的葡萄园里修剪葡萄藤吧。	5	card-field-manual	cards-0660#0
+cards	挖空错	ex:morgen:0	Bis {morgen}! | 明天见！	Ich stehe jeden {Morgen} um sechs Uhr auf. | 我每天早上六点起床。	5	homonym-card	cards-0124#1
+cards	挖空错	ex:praegen:1	{Präg} es dir ein. | 把这件事记住。	Die Kindheit {prägt} einen Menschen stark. | 童年会深深塑造一个人。	5	fullfield-mismatch	cards-0308#0
+cards	不自然	perf:auferstehen	Nach Christi Glauben {ist} Jesus am dritten Tag [auferstanden].	Nach christlichem Glauben {ist} Jesus am dritten Tag [auferstanden].	5	ctx-not-unique	cards-0421#1
+cards	挖空错	perf:verkehren	Er {hat} nichts [verkehrt] gemacht. | 他啥也没做错。	Der Bus {hat} gestern nicht [verkehrt]. | 昨天这趟公交车没有运行。	5	ctx-not-unique	cards-0548#0
+misc	德语语法	pattern:laden:suche	Ich suche das laden.	Ich suche den Laden.	5	notfound	misc-0002#1
+misc	德语语法	pattern:laden:woist	Wo ist das laden?	Wo ist der Laden?	5	notfound	misc-0002#0
+passages	题目答案错	passage:h70 错项	Am nächsten Morgen. / Vor dem Ausflug.	Am nächsten Morgen. / Morgen Mittag.	5	notfound	passages-0007#0
+articles	德语语法	article:b1-10-028 g5	verbraucht = benutzt und dabei aufbraucht | 消耗	verbraucht = benutzt und dabei aufgebraucht | 消耗	4	notfound	articles-0032#0
+cards	词卡字段错	card:thai	thai	thailändisch	4	card-field-manual	cards-0508#2
+cards	不自然	ex:einbauen:0	Jeder Fehler hat eine Lehre {eingebaut}.	In jedes Auto wird heute ein Navi {eingebaut}. | 如今每辆车里都装有导航仪。	4	pair-notfound	cards-0608#1
+cards	德语语法	ex:vermerken:0	Ich habe nicht mehr als drei Punkte auf meinem Führerschein {vermerkt}.	Auf meinem Führerschein sind nicht mehr als drei Punkte {vermerkt}. | 我的驾照上记的分不超过三分。	4	pair-notfound	cards-0674#4
+cards	中文翻译错	ex:wackeln:0	严丝合缝，稳稳当当。	装得上，也合适，就是有点晃，还留着缝。（戏谑语：活儿干得马马虎虎，凑合能用）	4	fullfield-mismatch	cards-0600#1
+misc	德语语法	boss:b2:price-paprika:model	Die Paprika kostet ein Euro.	Die Paprika kostet einen Euro. | 问甜椒多少钱	4	pair-notfound	misc-0028#0
+misc	德语语法	boss:b2:price-steak:model	Das Steak kostet ein Euro.	Das Steak kostet einen Euro.	4	notfound	misc-0026#0
+passages	题目答案错	passage:h1743	A: Das macht 18 Euro. Sie haben mit 20 Euro bezahlt. ⏎   B: Hier sind die restlichen 2 Euro. Danke!	A: Das macht 18 Euro. ⏎ B: Hier sind 20 Euro. ⏎ A: Danke. Hier sind die restlichen 2 Euro.	4	notfound	passages-0159#2
+passages	中文翻译错	passage:h3801 中文	B：请到一楼的柜台打听。	A：我可以去哪里询问申请需要哪些材料？｜B：请到二楼的柜台打听。｜A：谢谢，我马上去那里。	4	fullfield-mismatch	passages-0349#0
+articles	德语释义错	article:b1-11-016 g3	einzusperren = in einen Raum zu schließen, aus dem man nicht kann | 关起来	einzusperren = in einen Raum zu schließen, aus dem man nicht herauskann | 关起来	5	notfound	articles-0049#0
+articles	词卡字段错	article:b1-11-037 g5	übergeben = erbrechen, das Essen aus dem Mund herausbringen | 呕吐	sich übergeben = erbrechen, das Essen aus dem Mund herausbringen | 呕吐	5	notfound	articles-0058#1
+articles	德语释义错	article:b2o-13-015 g13	fristgerecht = bis zum letzten erlaubten Tag	fristgerecht = innerhalb der vorgeschriebenen Frist | 在规定期限内	5	pair-notfound	articles-0110#1
+articles	德语释义错	article:b2o-13-040 g2	Dienstagabend = Abend nach dem Dienstag	Dienstagabend = Abend am Dienstag | 周二晚上	5	pair-notfound	articles-0125#1
+articles	德语释义错	article:b2o-13-049 g5	Innenhof = Platz im Inneren eines Hauses.	Innenhof = Hof, der von Gebäuden umgeben ist. | 内院	5	pair-notfound	articles-0130#0
+articles	中文不通顺	article:b2o-14-047 g1	苹果煮果	糖煮苹果	5	ctx-not-unique	articles-0184#0
+articles	中文释义错	article:b2o-15-020 g7	Mandelbaum = Baum, an dem Mandeln wachsen | 杏树	Mandelbaum = Baum, an dem Mandeln wachsen | 扁桃树；巴旦木树	5	notfound	articles-0210#0
+articles	中文释义错	article:b2o-15-020 g8	Mandelbäume = Bäume, an denen Mandeln wachsen | 杏树	Mandelbäume = Bäume, an denen Mandeln wachsen | 扁桃树；巴旦木树	5	notfound	articles-0210#1
+articles	注释错	article:b2o-15-038 g19	frischte = wurde stärker	frischte ... auf (auffrischen) = wurde stärker (Wind) | 增强了	5	pair-notfound	articles-0222#2
+articles	德语释义错	article:b2o-16-052 g24	naturwissenschaftlichen = Zu Natur und Wissenschaft gehörend	naturwissenschaftlichen = Zu den Naturwissenschaften (wie Chemie, Physik, Biologie) gehörend | 自然科学的	5	pair-notfound	articles-0275#0
+articles	德语释义错	article:b2o-16-053 g3	Dienstagabend = der Abend nach Dienstag	Dienstagabend = der Abend am Dienstag | 周二晚上	5	pair-notfound	articles-0275#2
+articles	注释错	article:b2o-16-061 g19	stehende = nicht genutzt | 闲置的	leer stehende = nicht genutzt, niemand wohnt oder arbeitet darin | 闲置的	5	notfound	articles-0281#3
+articles	德语语法	article:c1-17-002 g5	Kindes eines Enkels	Urenkel = Kind eines Enkels | 曾孙	5	pair-notfound	articles-0285#2
+articles	德语语法	article:c1-18-020 p1	Dunning-Kruger-Effekt bezeichnet die kognitive Verzerrung	Der Dunning-Kruger-Effekt bezeichnet die kognitive Verzerrung im Selbstverständnis inkompetenter Menschen, das eigene Wissen und Können bezüglich eines bestimmten Bereiches zu überschätzen. Diese Neigung beruht auf der Unfähigkeit, sich selbst mittels Metakognition objektiv zu beurteilen. Der Begriff geht auf eine Publikation von David Dunning und Justin Kruger im Jahr 1999 zurück. Die beiden Sozialpsychologen hatten in vorausgegangenen Studien bemerkt, dass etwa beim Erfassen von Texten, beim Schachspielen oder Autofahren Unwissenheit oft zu mehr Selbstvertrauen führt als Wissen. An der Cornell University erforschten sie diesen Effekt in weiteren Experimenten.	5	ctx-not-unique	articles-0363#0
+articles	注释错	article:c1-20-005 g5	spiegele = falsch erscheinen lassen	spiegele … vor (vorspiegeln) = falsch erscheinen lassen | 伪装成	5	pair-notfound	articles-0468#3
+articles	德语语法	article:c1-20-007 p5	Im Deutschbünden ist Italienisch oder Rätoromanisch die erste Fremdsprache	Im Schweizer und im Liechtensteiner Schulsystem wird eine der vier Schweizer Landessprachen oder Englisch als erste Fremdsprache unterrichtet. Per Schuljahr 2022/23 (Quelle: Kantonsumfrage EDK) ist in der französischsprachigen Schweiz sowie in Italienischbünden Deutsch die erste Fremdsprache. Französisch ist erste Fremdsprache im Tessin sowie in den deutschsprachigen Kantonen, die an französischsprachige Gebiete angrenzen, konkret in beiden Basel und Solothurn sowie in den deutschsprachigen Gebieten des Wallis, Berns und Freiburgs. In Deutschbünden ist Italienisch oder Rätoromanisch die erste Fremdsprache, die Angehörigen anderer Bündner Sprachgemeinschaften hingegen erhalten Deutsch. Hingegen ist in Liechtenstein sowie in allen anderen deutschsprachigen Kantonen, so in der ganzen Zentralschweiz und der Ostschweiz mit Zürich sowie Aargau, Englisch erste Fremdsprache.	5	ctx-not-unique	articles-0470#2
+articles	德语语法	article:c1-20-055 p3	mit frischem, noch nicht vollständig abgebundenen und getrockneten Kalkputz	Die Arbeit erfolgt wie bei der Freskomalerei "al fresco", also mit frischem, noch nicht vollständig abgebundenem und getrocknetem Kalkputz. Üblicherweise wird auf einen Unterputz eine dünne Mörtelschicht aufgebracht, die mit einem licht- und kalkechten Pigment, nach Giorgio Vasari mit "Strohasche" oder gemahlener Holzkohle ("nero di carbon pesto") durchgefärbt ist. Nach dem Anziehen des Kalkputzes wird die Oberfläche mit Kalk getüncht, dann ritzt und schabt man in die noch frische Oberfläche Linien und Flächen, so dass die gefärbte Schicht wieder sichtbar wird. Wie Spuren von Spolvero-Schablonen aus dem 15. Jahrhundert belegen, wurden in Florenz Ornamente auf Kartons vorbereitet und auf die Wand übertragen.	5	quote-or-tab-change	articles-0518#0
+cards	词卡字段错	card:absichtlich	词性 phr	词性 adj	5	card-field-manual	cards-0392#3
+cards	词卡字段错	card:angestellte	angestellte	angestellt	5	card-field-manual	cards-0282#0
+cards	词卡字段错	card:antreten	完成时 haben + angetreten	完成时 haben/sein + angetreten	5	perfekt-multi	cards-0283#0
+cards	词卡字段错	card:ausziehen	完成时 sein + ausgezogen	完成时 sein/haben + ausgezogen	5	perfekt-multi	cards-0004#0
+cards	中文释义错	card:dritte-num	中文 数字 3.	第三（的）	5	card-row-ambiguous	cards-0152#0
+cards	中文释义错	card:fuenfte-num	中文: 数字 5.	第五	5	card-row-ambiguous	cards-0151#1
+cards	词卡字段错	card:husten	现在时 ich/du/er/wir/ihr/sie: huste hustest hustet husten hustet husten		5	homonym-card	cards-0143#3
+cards	拼写	card:schweizer	schweizer	Schweizer	5	card-field-manual	cards-0223#0
+cards	词卡字段错	card:treten	完成时 haben + getreten	完成时 haben/sein + getreten	5	perfekt-multi	cards-0047#1
+cards	词卡字段错	card:umziehen	完成时 sein + umgezogen	完成时 sein + umgezogen（搬家）；haben + umgezogen（sich umziehen 换衣服）	5	perfekt-multi	cards-0005#1
+cards	词卡字段错	card:ziehen	完成时 haben + gezogen	完成时 haben + gezogen（拉）/ sein + gezogen（搬家）	5	perfekt-multi	cards-0001#0
+cards	词卡字段错	card:zunaechst	词性 phr	词性 adv	5	card-field-manual	cards-0262#0
+cards	中文释义错	card:zweite-num	中文 数字 2.	中文 第二	5	card-row-ambiguous	cards-0028#0
+cards	其他	ex:anfallen:1	Ich bin {angefallen} worden. | 我被袭击了。	Im letzten Monat sind hohe Kosten {angefallen}. | 上个月产生了高额费用。	5	ctx-not-unique	cards-0487#1
+cards	挖空错	ex:beschraenken:0	Menschen, die keine Hoffnung haben, leben kurz — und {beschränkt}. | 没有希望的人，活不长，也活得狭隘。	Wir {beschränken} die Teilnehmerzahl auf zwanzig. | 我们把参加人数限制在二十人。	5	ctx-not-unique	cards-0300#3
+cards	挖空错	ex:folge:2	{Das hatte Folgen}	Das hatte {Folgen} für die ganze Familie.	5	same	cards-0054#1
+cards	德语语法	ex:freisprechen:0	Weil er Depression hat	Weil er Depressionen hat, wird er {freigesprochen} werden, egal was du sagst. | 因为他有抑郁症，所以不管你说什么他都会被无罪释放。	5	pair-notfound	cards-0450#6
+cards	挖空错	ex:konsequenz:0	{das ernste Konsequenzen}	Wenn du die Miete nicht bezahlst, wird das {ernste Konsequenzen} haben.	5	same	cards-0572#1
+letters	注释错	letter:brief-07-3 语法说明	als 引导“小时候”的过去情境。	情态动词过去时：wollte、musste；als 引导过去的一次性情境（Als ich heute zurückkam …）；als Kind 中的 als 表示“作为……时”，不引导从句。	5	fullfield-mismatch	letters-0002#3
+letters	注释错	letter:brief-17-2 语法说明	学术连接词 sofern、indem、wohingegen。	过去时虚拟式：„als hätte jemand … beantwortet“, „Früher hätte ich … ausgewählt“；als ob 式语气通过 „Es sah aus, als hätte …“ 表达；学术连接词 sofern、indem。	5	fullfield-mismatch	letters-0013#0
+misc	用词不当	diary:r1-c4:0	Trotzdem bist du mir bekannt, wie ein alter Freund.	Ich kenne dich erst eine Woche. Trotzdem bist du mir vertraut wie ein alter Freund.	5	notfound	misc-0009#1
+misc	拼写	diary:r1-e3:2	Sie ist auf englisch.	Du gehst zu deiner Vorlesung. Sie ist auf Englisch. Der Saal ist leer.	5	quote-change-in-ts	misc-0011#0
+misc	拼写	diary:r2-c3:3	mitten in der Nacht kommt sie zurück.	Mitten in der Nacht kommt sie zurück. Wenigstens kommt sie zurück.	5	ctx-not-unique	misc-0013#0
+misc	用词不当	diary:r2-c4:0	was darin steht	Überall in der Stadt hängen jetzt Zettel. Ich lese, was darauf steht: „Letzter Zug.“	5	notfound	misc-0013#2
+misc	不自然	diary:r2-c4:2	immer im Kreis herum um den Bahnhof	Sie läuft durch die Stadt, immer im Kreis um den Bahnhof herum.	5	notfound	misc-0013#3
+misc	不自然	diary:r3-d5:2	Er hat mir ins Auge geschaut	Er hat mir in die Augen geschaut und gesagt: „Sie sind nicht verletzt. Sie vergessen nur.“	5	notfound	misc-0018#1
+misc	用词不当	diary:r3-e4:3	Die vierte Zahl war schon weg.	Sie hat mir ihre Telefonnummer gegeben. Die vierte Ziffer war schon weg.	5	notfound	misc-0019#0
+misc	拼写	diary:r3-e7:0	drüben hat ein Licht gebrannt.	Lina hat auf die andere Seite gezeigt. Drüben hat ein Licht gebrannt.	5	quote-change-in-ts	misc-0019#2
+misc	拼写	diary:r3-e7:1	Wir sind rüber gegangen.	Wir sind rübergegangen. Der Kiosk dort war offen, und alles war gratis.	5	quote-change-in-ts	misc-0019#3
+misc	不自然	tsv:wortschatz/verben-praeposition:geraten auf + Akk.:306	Wie bist du auf die Idee geraten? | 搭配：geraten auf + Akk.；你怎么想到这主意的？	Er ist auf die schiefe Bahn geraten. | 搭配：geraten auf + Akk.；他走上了歪路。	5	notfound	misc-0061#2
+misc	用词不当	tsv:wortschatz/verben-praeposition:sich entschließen gegen + Akk.:284	Sie entschloss sich gegen eine Operation. | 搭配：sich entschließen gegen + Akk.；她决定不做手术。	Sie entschied sich gegen eine Operation. | 搭配：sich entscheiden gegen + Akk.；她决定不做手术。	5	notfound	misc-0061#1
+passages	中文翻译错	passage:h1018 中文	A：你还和你丈夫联系吗？	A：你结婚了吗？｜B：没有，我离婚已经两年了，现在一个人住。｜A：你还和你前夫联系吗？｜B：联系，我们相处得很好。	5	fullfield-mismatch	passages-0093#2
+passages	题目答案错	passage:h1032 错项	Morgen Abend. / Morgen am Abend.	Morgen Abend. / Heute zwischen 9 und 12 Uhr.	5	notfound	passages-0095#0
+passages	德语语法	passage:h106 错项	Tom morgen anzurufen. / Mit A etwas zu planen.	Tom morgen anrufen. / Mit A etwas planen.	5	notfound	passages-0010#0
+passages	题目答案错	passage:h1136 错项	Ein Buch über das Kochen. / Ein Buch über Kochen.	Ein Buch über das Kochen. / Einen Gutschein für ein Restaurant.	5	notfound	passages-0104#0
+passages	不自然	passage:h1650	B: Haben Sie nach dem Essen etwas Ungewöhnliches gegessen?	A: Guten Morgen, ich habe seit gestern Bauchschmerzen. ⏎ B: Haben Sie gestern etwas Ungewöhnliches gegessen? ⏎ A: Ja, ich habe bei einem neuen Imbiss gegessen.	5	fullfield-mismatch	passages-0151#0
+passages	中文不通顺	passage:h1650 中文	B：您吃完饭后吃了什么不寻常的东西吗？	A：早上好，我从昨天开始肚子疼。｜B：您昨天吃了什么不寻常的东西吗？｜A：是的，我在一家新开的快餐店吃了东西。	5	fullfield-mismatch	passages-0151#1
+passages	题目答案错	passage:h2161 错项	Der Torwart hielt den Ball sicher. / Der Torwart hielt ihn sicher.	Der Torwart hielt den Ball sicher. / Er ging direkt ins Tor.	5	notfound	passages-0198#0
+passages	题目答案错	passage:h3298 错项	Zum Bahnhof. / Auf den Bahnhof.	Auf die Straße. / Auf den Bahnhof.	5	notfound	passages-0302#3
+passages	用词不当	passage:h3640	„Ihre Exzellenz, herzlich willkommen.“	Beim Empfang begrüßt die Botschafterin den Gast mit den Worten: „Exzellenz, herzlich willkommen.“ ⏎ Danach stellt sie ihm die anderen Gäste vor.	5	ctx-not-unique	passages-0334#0
+passages	题目答案错	passage:h3776 错项	Sie soll leise Musik hören. / Sie soll leiser Musik hören.	Sie soll nicht zu spät kommen. / Sie soll keine Musik hören.	5	notfound	passages-0346#0
+passages	拼写	passage:h4416	Bitte nicht von der Mauer herab springen.	Bitte nicht von der Mauer herabspringen. Gehen Sie langsam die Treppe hinunter. Der Eingang ist gleich links.	5	ctx-not-unique	passages-0405#0
+passages	题目答案错	passage:h455 错项	Mit einem Freund von der Arbeit. / Mit einem Freund aus der Arbeit.	Mit einem Freund von der Arbeit. / Mit seiner Schwester.	5	notfound	passages-0042#0
+passages	题目答案错	passage:h463 错项	Bei der Bank einen Kredit aufnehmen. / Bei der Bank einen Kredit holen.	Bei der Bank einen Kredit aufnehmen. / Eine Anzeige in der Zeitung lesen.	5	notfound	passages-0042#1
+passages	题目答案错	passage:h493 错项	Ein neues Foto vom Schalter. / Eine Einladung am Dienstag.	Ein neues Foto. / Eine Einladung.	5	notfound	passages-0045#2
+articles	德语释义错	article:b1-09-004 g3	Einigung = wenn beide Seiten dasselbe wollen	Einigung = wenn beide Seiten einer Lösung zustimmen | 达成一致	4	pair-notfound	articles-0002#6
+articles	其他	article:b1-09-008 p4	Dieser Beruf ist also allein schon in den deutschsprachigen Ländern ziemlich verschieden.	Er liegt in der Nähe des Kaufmanns. Dessen Ausbildung ist jedoch schwieriger und dauert länger. Durch gezielte Fortbildungen kann sich jedoch ein Verkäufer zum Kaufmann hocharbeiten.	4	big-deletion	articles-0004#0
+articles	用词不当	article:b1-10-045 g4	auftupfen = kurz auf den Boden springen lassen	auftippen = kurz auf den Boden springen lassen | 拍（球）	4	pair-notfound	articles-0040#3
+articles	题目答案错	article:b1-10-045 q3	muss nach 24 Sekunden werfen	Man wechselt oft aus und muss innerhalb von 24 Sekunden werfen.	4	fullfield-mismatch	articles-0040#4
+articles	德语释义错	article:b1-11-020 g4	behandelt = ärztlich geholfen	behandelt = ärztlich versorgt	4	notfound	articles-0050#1
+articles	题目答案错	article:b1-11-025 q3	Ein Zugvogel.	Eine Gans brütet im hohen Norden und verbringt den Winter in Deutschland. Was ist sie aus unserer Sicht? | 一只雁在遥远北方孵蛋，冬天在德国过，从我们的角度看它是什么？ → 答 Ein Gastvogel. / 错 Ein Standvogel. / Ein Vogel, der den Winter in Afrika verbringt.	4	pair-notfound	articles-0052#4
+articles	德语释义错	article:b1-11-033 g6	enthalten = in etwas drin sein	enthalten = etwas in sich haben | 含有	4	pair-notfound	articles-0056#1
+articles	注释错	article:b1-12-042 g5	höhlt = macht innen leer | 挖空	höhlt … aus = macht innen leer | 挖空	4	notfound	articles-0081#0
+articles	德语释义错	article:b1-12-049 g6	vertragen = aushalten, ohne Probleme haben | 受得了	vertragen = aushalten, ohne Probleme ertragen | 受得了	4	notfound	articles-0084#0
+articles	注释错	article:b2-16-003 g27	anderem = nicht genau diesem, sondern noch etwas | 其他的	unter anderem = neben anderen Dingen; zum Beispiel | 除其他外；其中包括	4	notfound	articles-0094#0
+articles	词卡字段错	article:b2-16-004 g16	anderem = nicht diesem, sondern einem weiteren | 其他的	unter anderem = neben anderen, zum Beispiel | 其中包括；除此之外还有	4	notfound	articles-0095#0
+articles	德语释义错	article:b2-16-005 g8	Halbleiterelektronik = Elektronik mit Stoffen, die Strom leiten | 半导体电子技术	Halbleiterelektronik = Elektronik mit Stoffen, die Strom nur unter bestimmten Bedingungen leiten | 半导体电子技术	4	notfound	articles-0096#0
+articles	其他	article:b2-16-006 p1	Die Simulation zeigt das Erdmagnetfeld, das mit dem Sonnenwind interagiert.	Der Satellitenbauer Astrium stellte heute in Friedrichshafen den ersten von drei Satelliten des Projekts SWARM vor. Die Satelliten sollen 2012 zu einer Erdorbitmission aufbrechen. Ziel der Mission ist es, präzise Daten über den Aufbau des Erdmagnetfeldes zu gewinnen. So können Karten von magnetisierten Gesteinen und Sedimenten erstellt werden.	4	big-deletion	articles-0097#0
+articles	用词不当	article:b2o-13-010 p2	deshalb trat die Stadtbibliothek dem Museum für zwei Stunden ihren Lesesaal ab	Der kleine Saal im Museum wird gerade renoviert, deshalb überließ die Stadtbibliothek dem Museum für zwei Stunden ihren Lesesaal. Dort standen Wasser und Kaffee bereit; ein langes Bankett war nicht geplant. Im Depot, wo empfindliche Karten aufbewahrt werden, untersagte das Museum private Aufnahmen. In den Ausstellungsräumen durften Besucherinnen und Besucher dagegen wie üblich fotografieren. Eine Schulklasse musste ihren Rundgang nicht verschieben. Lehrer Bernd Graf sagte, die Kinder hätten vor allem wissen wollen, ob die Herzogin wirklich durch denselben Eingang komme wie sie. „Das war am Ende das Aufregendste“, meinte er.	4	big-deletion	articles-0107#2
+articles	德语释义错	article:b2o-13-020 g11	Lichterrunde = Gruppe, die gemeinsam mit Lichtern geht | 灯光巡行	Lichterrunde = Gemeinsamer Rundgang mit Lichtern | 灯光巡行	4	notfound	articles-0113#1
+articles	中文释义错	article:b2o-13-061 g1	Amtsgefängnis = Ein Gefängnis einer Behörde. | 行政机关的监狱	Amtsgefängnis = Ein kleines Gefängnis, das zu einem Amtsgericht gehört. | 隶属基层法院（初级法院）的监狱	4	notfound	articles-0134#0
+articles	注释错	article:b2o-13-079 g17	zweiten = nach dem ersten, vor dem dritten | 第二个	jedem zweiten = einer ja, einer nein; also alle zwei Wochen | 每隔一个的（每两周一次）	4	notfound	articles-0145#0
+articles	注释错	article:b2o-14-020 g12	inne = Kurz stoppen, bevor man weiterspricht. | 停顿	innehalten = Kurz stoppen, bevor man weiterspricht. | 停顿	4	notfound	articles-0163#2
+articles	注释错	article:b2o-14-030 g17	fällt = funktioniert nicht mehr | 发生故障；失灵	ausfallen (fällt … aus) = funktioniert nicht mehr | 发生故障；失灵	4	notfound	articles-0171#1
+articles	中文释义错	article:b2o-14-049 g9	其他的；用于“除……之外”	其他的；常用于“unter anderem”（其中包括、等等）	4	fullfield-mismatch	articles-0186#2
+articles	其他	article:b2o-15-021 p4	Auf der anderen Seite stiegen wir in einen zweiten Wagen. Bevor wir losfuhren, winkte uns der Motelbesitzer vom Hof aus zu.	Am dritten Morgen kam die Nachricht, dass die Straße voraussichtlich am Nachmittag wieder für den Verkehr freigegeben werde. Der Fahrer wartete schon vor dem Tor, als wir unsere Taschen hinausbrachten. Bevor wir losfuhren, winkte uns der Motelbesitzer vom Hof aus zu. Ein Stück der Strecke war noch gesperrt; dort mussten wir aussteigen und zu Fuß an einer Baustelle vorbeigehen. Auf der anderen Seite stiegen wir in einen zweiten Wagen. Im Becherhalter stand noch ein Becher mit warmem Tee für unterwegs.	4	big-deletion	articles-0211#1
+articles	注释错	article:b2o-15-024 g20	lebenden = die draußen in der Natur leben | 生活在野外的	wild lebenden = die frei in der Natur leben | 野生的	4	notfound	articles-0213#1
+articles	德语释义错	article:b2o-15-058 g4	Morgen oder Mittag an einem Dienstag	Dienstagvormittag = Zeit vor dem Mittag an einem Dienstag | 星期二上午	4	pair-notfound	articles-0233#3
+articles	德语释义错	article:b2o-16-023 g12	anderen = eine Person, die nicht man selbst ist | 别人	anderen = nicht dieselbe, sondern eine weitere | 另一个；其他的	4	notfound	articles-0256#0
+articles	中文翻译错	article:b2o-16-049 p4中	还听一位读者给他推荐莱比锡南城（Südvorstadt）的一家咖啡馆	活动结束后，他仍留在售书桌旁为书签名，还听一位读者给他推荐南城（Südvorstadt）的一家咖啡馆。这时，他的茶杯已经空了，放在一摞书旁边。	4	fullfield-mismatch	articles-0273#0
+articles	词卡字段错	article:b2o-16-059 g18	stehenden = nicht bewohnt oder genutzt | 空置的	leer stehenden = nicht bewohnt oder genutzt | 空置的	4	notfound	articles-0279#1
+articles	其他	article:c1-17-001 p1	Sie sollen weiß mit rotem Kopf und blauen Augen gewesen sein.	Das Einhorn ist ein Fabelwesen von Pferde- oder Ziegengestalt mit einem geraden Horn auf der Stirnmitte. Es wurde im Mittelalter besonders durch den Physiologus bekannt, gilt als das edelste aller Fabeltiere und steht als Symbol für das Gute. In der Antike wird das Einhorn unter anderem von Aristoteles (384–322 v. Chr.), Plinius dem Älteren (23/24–79 n. Chr.) und Claudius Aelianus (um 200 n. Chr.) erwähnt. Diese Berichte gehen auf Ktesias von Knidos (um 400 v. Chr.) zurück, der in seinen stark romanhaften Indika von Einhörnern in Indien berichtet. Das Werk ist größtenteils verloren. Doch zitiert Claudius Aelianus in seinen „Tiergeschichten“ daraus. Die Einhörner sollen weiß mit rotem Kopf und blauen Augen gewesen sein. Sie seien wild, schnell und kräftig, ihr Horn habe eine antitoxische Wirkung, weswegen es am Hof der Achämeniden als Trinkgefäß verwendet werde.	4	ctx-not-unique	articles-0284#2
+articles	词卡字段错	article:c1-18-004 g7	loten = vorsichtig prüfen, testen | 试探	ausloten = vorsichtig prüfen, testen | 试探	4	notfound	articles-0347#0
+articles	其他	article:c1-18-016 p1	(von „hinschicken, anvertrauen, übertragen“)	Delegation als Organisationskonzept bzw. das Delegieren als Vorgang (von lateinisch delegare „hinschicken, anvertrauen, übertragen“) bedeutet in der Organisationslehre die vertikale Übertragung von Aufgaben, Kompetenzen und Verantwortung an nachgeordnete Stellen oder Aufgabenträger. Die Delegation ist neben Standardisierung und Partizipation eine Form der vertikalen Arbeitsteilung. Ziel der Delegation in hierarchischen Organisationen (Behörden, Institutionen, Unternehmen) sind einerseits die Entlastung Vorgesetzter oder übergeordneter Stellen, damit diese sich auf Strategieaufgaben konzentrieren können, sowie andererseits die Erhöhung der Arbeitsmotivation der Mitarbeiter und die Ausschöpfung ihrer Fähigkeiten. Durch das bewusste Delegieren von Aufgaben mit höherem Anforderungs- als Fähigkeitsprofil des Mitarbeiters kann außerdem Personalentwicklung betrieben werden (Jobenrichment oder Jobenlargement). Der Übertragende heißt Delegant oder Delegierender, der Begünstigte ist der Delegat oder Delegationsempfänger. In der Ökonomie entspricht die Delegation dem Prinzip der Subsidiarität.	4	ctx-not-unique	articles-0359#1
+cards	中文释义错	card:ahnung	概念	预感；（对某事的）了解，想法	4	card-field-manual	cards-0040#1
+cards	词卡字段错	card:anbau	无复数	复数 die Anbauten	4	card-field-manual	cards-0647#1
+cards	词卡字段错	card:erschrecken	完成时 haben + erschreckt	完成时 sein + erschrocken（不及物：受惊）；haben + erschreckt（及物：吓唬某人）	4	perfekt-multi	cards-0390#0
+cards	中文释义错	card:infrage	有疑问	（infrage stellen）质疑；（infrage kommen）可以考虑	4	card-field-manual	cards-0620#1
+cards	词卡字段错	card:jura	der Jura	Jura	4	card-field-manual	cards-0374#2
+cards	词卡字段错	card:nachhinein	nachhinein	im Nachhinein	4	card-field-manual	cards-0448#1
+cards	词卡字段错	card:natuerlich	词性 phr	词性 adj	4	card-field-manual	cards-0019#0
+cards	词卡字段错	card:nirgendwo	词性 phr	adv	4	card-field-manual	cards-0224#0
+cards	词卡字段错	card:obwohl	词性 phr	词性 conj	4	card-field-manual	cards-0137#0
+cards	词卡字段错	card:regelrecht	词性 phr	词性 adv	4	card-field-manual	cards-0496#0
+cards	词卡字段错	card:starten	完成时 haben + gestartet	haben/sein + gestartet	4	perfekt-multi	cards-0084#2
+cards	词卡字段错	card:versehentlich	词性 phr	adj	4	card-field-manual	cards-0595#0
+cards	词卡字段错	card:zerbrechen	完成时 haben + zerbrochen	完成时 haben/sein + zerbrochen	4	perfekt-multi	cards-0540#0
+cards	其他	ex:abhaengen:1	Mit denen habe ich früher immer {abgehangen}. | 我以前总和他们一起闲逛。	Früher hat alles vom Wetter {abgehangen}. | 以前一切都取决于天气。	4	ctx-not-unique	cards-0350#1
+cards	其他	ex:betragen:3	Hast du dich heute gut {betragen}? | 你今天表现得好吗？	Die Gesamtsumme {beträgt} hundert Euro. | 总金额共计一百欧元。	4	ctx-not-unique	cards-0151#3
+cards	不自然	ex:enthuellung:0	Es war für mich {eine Enthüllung}. | 这对我来说是一个揭露。	Die Zeitung hat {eine Enthüllung} über den Minister veröffentlicht. | 这家报纸发表了一篇关于这位部长的揭露报道。	4	fullfield-mismatch	cards-0451#2
+cards	不自然	ex:hiermit:1	Was hat das {hiermit} zu tun? | 这和这个有什么关系？	{Hiermit} bestätige ich, dass ich die Unterlagen erhalten habe. | 特此确认，我已收到文件。	4	fullfield-mismatch	cards-0276#1
+cards	挖空错	ex:morgen-2:0	Am {Morgen} trinke ich Kaffee. | 早上我喝咖啡。	{Morgen} trinke ich Kaffee. | 明天我喝咖啡。	4	homonym-card	cards-0126#0
+cards	挖空错	ex:morgen-2:1	Jeden {Morgen} fahre ich mit dem Bus. | 每天早上我坐公交车。	{Morgen} fahre ich mit dem Bus. | 明天我坐公交车。	4	homonym-card	cards-0126#1
+cards	挖空错	ex:nummernschild:0	{alle Nummernschilder}	Die Fahrräder in Peking haben alle {Nummernschilder}.	4	same	cards-0479#2
+cards	其他	ex:verstreut:0	Was hast du {verstreut}? | 你洒了什么？	Die Spielsachen lagen {verstreut} im ganzen Zimmer. | 玩具散落在整个房间里。	4	fullfield-mismatch	cards-0441#5
+cards	不自然	perf:abliefern	Er {hat} diesen Monat noch nicht den Bericht [abgeliefert].	Er {hat} den Bericht diesen Monat noch nicht [abgeliefert].	4	ctx-not-unique	cards-0602#1
+cards	不自然	perf:abtrennen	Es passt nicht. Ich {habe} den Satz [abgetrennt].	Das Etikett stört. Ich {habe} es [abgetrennt]. | 标签很碍事，我把它拆下来了。	4	pair-notfound	cards-0486#2
+cards	其他	perf:durchziehen	Ich {habe} die Karte schon [durchgezogen]. | 我已经刷卡了。	Ich {habe} das Training bis zum Ende [durchgezogen]. | 我把训练坚持到了最后。	4	ctx-not-unique	cards-0348#1
+cards	不自然	perf:erbringen	Ich {habe} für dich das größte Opfer [erbracht].	Er {hat} den Beweis für seine Unschuld [erbracht]. | 他提供了证明自己清白的证据。	4	pair-notfound	cards-0466#0
+cards	不自然	perf:erhoffen	Was {hast} du dir zu sehen [erhofft]?	Was {hast} du dir davon [erhofft]? | 你原本希望从中得到什么？	4	pair-notfound	cards-0360#0
+cards	不自然	perf:hinzufuegen	Ich {habe} Zucker meinem Kaffee [hinzugefügt].	Ich {habe} meinem Kaffee Zucker [hinzugefügt].	4	ctx-not-unique	cards-0176#0
+cards	不自然	perf:weglassen	Mein Chef {hat} mich nicht früher [weggelassen].	Ich {habe} den Satz am Ende [weggelassen]. | 我把最后那句话省掉了。	4	pair-notfound	cards-0437#1
+misc	德语语法	boss:b2:price-eis:model	Das Eis kostet ein Euro neunzig.	Das Eis kostet einen Euro neunzig.	4	notfound	misc-0025#1
+misc	德语语法	boss:b2:price-obst:model	Das Obst kostet ein Euro fünfzig.	Das Obst kostet einen Euro fünfzig.	4	notfound	misc-0026#1
+misc	德语语法	boss:b2:price-sahne:model	Die Sahne kostet ein Euro zwanzig.	Die Sahne kostet einen Euro zwanzig.	4	notfound	misc-0023#1
+misc	德语语法	boss:b2:price-salz:model	Das Salz kostet ein Euro fünfzig.	Das Salz kostet einen Euro fünfzig.	4	notfound	misc-0025#0
+misc	德语语法	boss:b2:price-tomate:model	Die Tomate kostet ein Euro fünfzig.	Die Tomate kostet einen Euro fünfzig.	4	notfound	misc-0023#0
+misc	德语语法	boss:b2:price-wasser:model	Das Wasser kostet ein Euro neunzig.	Das Wasser kostet einen Euro neunzig.	4	notfound	misc-0025#2
+misc	德语语法	boss:b2:price-zitrone:model	Die Zitrone kostet ein Euro fünfzig.	Die Zitrone kostet einen Euro fünfzig.	4	notfound	misc-0024#0
+misc	不自然	diary:r3-b6:3	Wir sind trotzdem gegangen.	Wir sind trotzdem hingegangen. Unter der Brücke war eine Tür. Lina ist eingetreten, und ich auch.	4	quote-change-in-ts	misc-0016#0
+misc	不自然	diary:r3-c5:2	In der Vergangenheit habe ich an meinem Geburtstag immer getanzt.	Sie hat gesagt: „Früher habe ich an meinem Geburtstag immer getanzt.“	4	notfound	misc-0017#3
+misc	不自然	diary:r3-e5:2	Die Fahrt hat früher drei Euro betragen.	Sie hat gerechnet: „Der Fahrpreis hat früher drei Euro betragen.“	4	notfound	misc-0019#1
+misc	不自然	particle:auch:5	Der Zug ist spät. Der Bus ist auch spät.	Der Zug hat Verspätung. Der Bus hat auch Verspätung.	4	notfound	misc-0020#1
+misc	不自然	particle:denn:4	Warum bist du denn so spät?	Warum kommst du denn so spät?	4	notfound	misc-0020#2
+misc	不自然	pattern:kreditkarte:nehme	Ich nehme eine Kreditkarte.	Ich zahle mit Kreditkarte.	4	notfound	misc-0006#0
+misc	不自然	pattern:rechnung:nehme	Ich nehme eine Rechnung.	Ich möchte die Rechnung.	4	notfound	misc-0004#0
+misc	不自然	pattern:rezept:nehme	Ich nehme ein Rezept.	Ich brauche ein Rezept.	4	notfound	misc-0005#1
+misc	不自然	pattern:schuh:brauche	Ich brauche einen Schuh.	Ich brauche ein Paar Schuhe.	4	notfound	misc-0001#1
+misc	不自然	pattern:schuh:moechte	Ich möchte einen Schuh.	Ich möchte ein Paar Schuhe.	4	notfound	misc-0001#0
+passages	题目答案错	passage:h119	In ein Café.	In ein Theater. / In ein Kino.	4	fullfield-mismatch	passages-0011#0
+passages	不自然	passage:h1371	Das Essen ist fertig. Ich räume den Tisch ab.	A: Wir sind mit dem Essen fertig. Ich räume den Tisch ab. ⏎ B: Danke, dann spüle ich das Geschirr. ⏎ 中文 A：我们吃完了，我来收拾桌子。B：谢谢，那我来洗碗。	4	fullfield-mismatch	passages-0126#1
+passages	不自然	passage:h1675	B: Hast du es ihr schon erklärt?	A: Ich habe meiner Schwester gestern etwas Gemeines gesagt. ⏎ B: Hast du dich schon bei ihr entschuldigt? ⏎ A: Ja, und ich bereue, dass ich so mit ihr gesprochen habe.	4	fullfield-mismatch	passages-0153#0
+passages	不自然	passage:h2585 错项	Die Uhrzeit. / Den Preis.	Nach der Uhrzeit. / Nach dem Preis.	4	notfound	passages-0237#2
+passages	题目答案错	passage:h2649 错项	Schneller zu arbeiten. / Ein neues Büro zu finden.	Nach einem höheren Gehalt. / Nach einem neuen Büro.	4	notfound	passages-0243#2
+passages	不自然	passage:h321	Alle neuen Mitarbeiter müssen am Montag an einer kurzen Sicherheitsrunde teilnehmen.	Alle neuen Mitarbeiter müssen am Montag an einer kurzen Sicherheitsschulung teilnehmen.	4	ctx-not-unique	passages-0029#1
+passages	中文翻译错	passage:h3330 中文	各位游客	各位乘客，由于下大雨，今天湖边的烟花要到21点才开始。从桥上可以清楚地看到烟花。	4	fullfield-mismatch	passages-0306#0
+passages	题目答案错	passage:h3351 错项	Weiterlernen. / Zum Park fahren.	Weiterlernen. / Ins Kino gehen.	4	notfound	passages-0307#0
+passages	题目答案错	passage:h3644 答	Mein Schwager.	Der Schwager der Person.	4	ctx-not-unique	passages-0334#2
+passages	德语语法	passage:h4753 错项	A ist zu warm. / A ist müde.	A ist es zu warm. / A ist müde.	4	notfound	passages-0433#0
+passages	题目答案错	passage:h505 错项	Den großen Drucker allein. / Das Büro von gestern.	Den großen Drucker allein. / Das alte Büro.	4	notfound	passages-0046#0
+articles	德语释义错	article:b1-11-008 g6	Sommersonnenwende = Tag mit dem längsten Tag im Jahr	Sommersonnenwende = der längste Tag im Jahr | 夏至	5	pair-notfound	articles-0046#2
+articles	注释错	article:b2o-13-030 g2	Besucherin = eine Frau, die zu Besuch kommt | 女访客	Besucherin = eine Frau, die eine Veranstaltung besucht | 女观众	5	notfound	articles-0118#1
+articles	德语释义错	article:b2o-14-008 g19	Handel mit Ländern weit über dem Meer	Überseehandel = Handel mit Ländern auf der anderen Seite des Meeres | 海外贸易	5	pair-notfound	articles-0153#2
+articles	词卡字段错	article:b2o-15-012 g4	Haltern = Dingen, die etwas festhalten | 支架；固定器	Kerzenhalter = Ständer, in den man eine Kerze steckt | 烛台	5	notfound	articles-0206#1
+articles	德语释义错	article:b2o-15-103 g8	schaukelt = sich hin und her bewegt	schaukelt = bewegt sich hin und her | 摇晃	5	pair-notfound	articles-0238#0
+articles	其他	article:c1-17-019 p1	Ein Geldbeutel, auch Geldbörse, Portemonnaie //, Portmonee //, Geldtasche	Ein Geldbeutel, auch Geldbörse, Portemonnaie, Portmonee, Geldtasche, Brieftasche oder Geldsack, ist eine kleine Tasche oder ein Beutel, in dem in erster Linie Bargeld aufbewahrt wird. Ägyptische Hieroglyphen bildeten taschenartige, um die Taille getragene Geldbeutel ab. Eine mit Hundezähnen verzierte Ledergeldbörse wurde nahe Leipzig in einem Grab gefunden und wird auf 2500 bis 2200 v. Chr. datiert. In Gräbern königlicher Angelsachsen fand man reich verzierte Metallhüllen, 600 n. Chr. datiert, die ursprünglich Lederbörsen bedeckt hatten. Die städtischen Handelszentren des Römischen Reiches schließlich bedienten sich diverser Münzeinheiten als Zahlungsmittel. Überregionaler Handel sorgte für ihre Verbreitung über Rom hinaus: So wertet die Wissenschaft der Numismatik fortlaufend historische Münzfunde wie Kleingeld aus Kupferlegierungen oder Silber aus, z. B. aus dem römischen Hafen von Gelduba. Solche spätrömischen Geldstücke sind Münzen des Klein- und Straßenhandels – sie wurden, anders als die wertvolleren Goldmünzen, im Geldbeutel mitgeführt.	5	ctx-not-unique	articles-0302#0
+articles	德语语法	article:c1-17-031 p4	(z. B. ungewöhnlich hohe Möbel) sind schwerer verkäuflich … erforderlich um Alter	Bei Kunstwerken (Gemälde, Plastiken usw.) gibt es einen fließenden Übergang zwischen altem Kunst- und Antiquitätenhandel. Antiquitäten erzielen auf Auktionen oft einen hohen Verkaufspreis, der mit dem Alter, dem Erhaltungszustand und Seltenheitswert steigt. Hinzu kommt, dass die Objekte oft sehr hochwertig hergestellt wurden (meist in Handarbeit) oder aus heute teuren Materialien (z. B. massive Edelhölzer bei Möbeln) bestehen. Innerhalb gewisser Grenzen werden die Preise allerdings auch durch die Mode beeinflusst, indem gerade beliebte Objekte höhere Preise erzielen. So waren in den 1970er und 1980er Jahren Bauernmöbel sehr begehrt, werden heute aber zu deutlich niedrigeren Preisen gehandelt. Dagegen waren 2017 Designklassiker extrem begehrt und werden entsprechend hoch bezahlt. Auch praktische Aspekte spielen bei der Preisbildung eine Rolle: Objekte, die nur schwer in einer normalen Wohnung untergebracht werden können (z. B. ungewöhnlich hohe Möbel), sind schwerer verkäuflich. Demnach sind Antiquitäten als Investitionsobjekte von der künftigen Marktentwicklung abhängig, die nur schwer einzuschätzen ist. Darüber hinaus ist eine entsprechende Sachkenntnis erforderlich, um Alter, Originalität und Herkunft richtig einschätzen zu können.	5	notfound	articles-0314#1
+articles	德语语法	article:c1-19-032 p5	mithilfe der Satellitentechnik, weltumspannende neue Übertragungsverfahren	Während früher und heute noch die gesprochene Sprache in analoger Form in Funkwellen umgewandelt wurde, gewinnt heutzutage zunehmend der Digitalfunk (z. B. TETRA oder D-STAR) an Aufmerksamkeit. Die Bedeutung von Digitalfunk nimmt aufgrund des neueren Satellitenfunks zu; hier spielen Sicherheitserwägungen eine Rolle. Nachteilig ist, dass keine einfache Kommunikationsaufnahme mehr möglich ist, wenn zentrale Systemkomponenten ausfallen. Wenn in den digitalen Systemen kein Gruppenruf implementiert ist, lässt sich das Problem nicht kurzfristig lösen – es muss auf andere Kommunikationsmittel zurückgegriffen werden. Klassische Betriebsarten im Funkverkehr sind die Telegrafie mit Morsezeichen (benannt nach dem amerikanischen Erfinder Samuel Morse), kurz als CW bezeichnet, Telefonie (Sprachkommunikation) und die Übertragung von Texten, Bildern oder Daten, beispielsweise per Funkfernschreiben (RTTY), um nur die wichtigsten zu nennen. Daneben werden heute mithilfe der Satellitentechnik weltumspannende neue Übertragungsverfahren angewandt. Eine sehr viel größere Reichweite ist sowohl im professionellen als auch im Amateurfunkbereich möglich, wenn Funkgeräte nicht direkt miteinander Kontakt halten sollen, sondern ihr Signal über Relais vermittelt wird. Hand- oder Mobilfunkgeräte senden ihr Signal hier an Relaisstationen, die auf hohen Standorten angebracht sind. Diese senden das empfangene Signal weiter, sodass auch Empfänger, welche die sendende Station direkt nicht ‚hören‘ können, über das Relais die Sendung empfangen können.	5	ctx-not-unique	articles-0435#2
+articles	其他	article:c1-19-044 p1	Reisemobile im ursprünglichen Sinne werden unter Kastenwagen behandelt.	Ein Wohnmobil, in der Schweiz amtlich Wohnmotorwagen, ist ein Kraftfahrzeug mit einer zum Wohnen geeigneten Inneneinrichtung. Diese ähnelt häufig der eines Wohnwagens. Die Fahrzeugbasis ist in der Regel ein Kleintransporter. Überwiegend werden Wohnmobile als Freizeitfahrzeuge zum Camping und für Urlaube mit wechselnden Stand- und Erlebnisorten verwendet. Wohnmobile werden auch gern von Geschäftsreisenden wie Handelsvertretern, Montagearbeitern oder Schaustellern zum Übernachten oder als mobiles Büro an wechselnden Arbeitsorten genutzt. Mit Reisemobil wurde ein bewohnbares Fahrzeug (Essen zubereiten, Schlafen) bezeichnet, dessen Schwerpunkt jedoch auf dem Reisen, also dem Fahren, lag. In aller Regel waren es ausgebaute Kleinbusse und Kastenwagen, weshalb diese Fahrzeuge damals wie heute auch oft als Campingbus oder übergreifend als Camper bezeichnet werden. Heutzutage werden in Deutschland die Begriffe Reisemobil und Wohnmobil jedoch synonym verwendet, wobei in Herstellerkatalogen und Fachzeitschriften meist von Reisemobil, umgangssprachlich jedoch überwiegend von Wohnmobil gesprochen wird.	5	big-deletion	articles-0447#2
+articles	德语释义错	article:c1-20-030 g7	Sprachunterricht = Unterricht in einer Sprache	Sprachunterricht = Unterricht, in dem man eine Sprache lernt | 语言课	5	pair-notfound	articles-0493#0
+cards	词卡字段错	card:abbrechen	完成时 haben + abgebrochen	完成时 haben/sein + abgebrochen	5	perfekt-multi	cards-0176#3
+cards	词卡字段错	card:absolut	词性 phr	词性 adv	5	card-field-manual	cards-0092#5
+cards	词卡字段错	card:allemal	词性 phr	词性 adv	5	card-field-manual	cards-0473#1
+cards	词卡字段错	card:andererseits	phr	adv	5	card-field-manual	cards-0220#2
+cards	词卡字段错	card:anderswo	词性: phr	adv	5	card-field-manual	cards-0408#1
+cards	词卡字段错	card:angeblich	词性 phr	词性 adv	5	card-field-manual	cards-0186#0
+cards	词卡字段错	card:anscheinend	词性 phr	词性 adv	5	card-field-manual	cards-0533#1
+cards	词卡字段错	card:auch	词性 phr	词性 adv	5	card-field-manual	cards-0042#1
+cards	词卡字段错	card:aussen	词性 phr	词性 adv	5	card-field-manual	cards-0575#3
+cards	词卡字段错	card:auswaerts	词性 phr	词性 adv	5	card-field-manual	cards-0454#2
+cards	词卡字段错	card:beistehen	（缺少完成时）	完成时 haben + beigestanden	5	card-field-manual	cards-0570#2
+cards	词卡字段错	card:bergab	词性 phr	adv	5	card-field-manual	cards-0671#4
+cards	词卡字段错	card:brechen	完成时 haben + gebrochen	完成时 haben/sein + gebrochen	5	perfekt-multi	cards-0082#1
+cards	词卡字段错	card:buchstaeblich	词性 phr	adj/adv	5	card-field-manual	cards-0371#2
+cards	词卡字段错	card:daheim	词性 phr	词性 adv	5	card-field-manual	cards-0608#2
+cards	词卡字段错	card:dementsprechend	词性 phr	词性 adv	5	card-field-manual	cards-0472#3
+cards	词卡字段错	card:demnach	词性 phr	词性 adv	5	card-field-manual	cards-0181#2
+cards	词卡字段错	card:dennoch	phr	adv	5	card-field-manual	cards-0221#4
+cards	词卡字段错	card:draussen	词性 phr	词性 adv	5	card-field-manual	cards-0138#3
+cards	词卡字段错	card:ebenso	词性 phr	词性 adv	5	card-field-manual	cards-0204#2
+cards	词卡字段错	card:entweder	词性 phr	词性 konj	5	card-field-manual	cards-0525#0
+cards	词卡字段错	card:erneut	词性 phr	词性 adv	5	card-field-manual	cards-0530#1
+cards	词卡字段错	card:halbwegs	词性 phr	词性 adv	5	card-field-manual	cards-0645#2
+cards	拼写	card:hartnaeckig	immer weiter macht	so, dass jemand nicht aufgibt und immer weitermacht	5	card-field-manual	cards-0413#2
+cards	词卡字段错	card:hingegen	词性 phr	词性 adv	5	card-field-manual	cards-0570#1
+cards	词卡字段错	card:hoffentlich	词性 phr	词性 adv	5	card-field-manual	cards-0525#1
+cards	词卡字段错	card:inzwischen	词性 phr	adv	5	card-field-manual	cards-0527#1
+cards	词卡字段错	card:irgendwo	词性 phr	adv	5	card-field-manual	cards-0114#3
+cards	词卡字段错	card:letztendlich	词性 phr	词性 adv	5	card-field-manual	cards-0535#0
+cards	词卡字段错	card:letztlich	词性 phr	词性 adv	5	card-field-manual	cards-0537#1
+cards	词卡字段错	card:mitunter	词性 phr	词性 adv	5	card-field-manual	cards-0490#8
+cards	词卡字段错	card:nachts	词性 phr	词性 adv	5	card-field-manual	cards-0131#2
+cards	词卡字段错	card:nebeneinander	词性 phr	词性 adv	5	card-field-manual	cards-0642#4
+cards	词卡字段错	card:neuerdings	词性 phr	词性 adv	5	card-field-manual	cards-0422#0
+cards	词卡字段错	card:nochmals	词性 phr	词性 adv	5	card-field-manual	cards-0177#3
+cards	词卡字段错	card:nur	词性 phr	词性 adv	5	card-field-manual	cards-0067#2
+cards	词卡字段错	card:oben	词性 phr	词性 adv	5	card-field-manual	cards-0117#2
+cards	词卡字段错	card:oftmals	词性 phr	词性 adv	5	card-field-manual	cards-0537#2
+cards	词卡字段错	card:problemlos	词性 phr	词性 adj	5	card-field-manual	cards-0603#0
+cards	词卡字段错	card:quer	phr	adv	5	card-field-manual	cards-0554#3
+cards	词卡字段错	card:sehr	词性 phr	词性 adv	5	card-field-manual	cards-0013#2
+cards	词卡字段错	card:seinerzeit	词性 phr	词性 adv	5	card-field-manual	cards-0457#1
+cards	词卡字段错	card:seitdem	词性 phr	词性 adv	5	card-field-manual	cards-0531#0
+cards	中文翻译错	card:sm-120	期待您的尽快答复。此致敬礼	期待您的答复。此致敬礼	5	card-row-ambiguous	cards-0525#2
+cards	词卡字段错	card:somit	词性 phr	adv	5	card-field-manual	cards-0528#1
+cards	词卡字段错	card:ueblicherweise	词性 phr	词性 adv	5	card-field-manual	cards-0465#0
+cards	词卡字段错	card:umsonst	词性 phr	adv	5	card-field-manual	cards-0076#2
+cards	词卡字段错	card:ungemein	词性 phr	词性 adv	5	card-field-manual	cards-0517#0
+cards	词卡字段错	card:unterwegs	词性 phr	词性 adv	5	card-field-manual	cards-0108#3
+cards	词卡字段错	card:vermehrt	词性 phr	词性 adv	5	card-field-manual	cards-0488#3
+cards	词卡字段错	card:vielmehr	词性 phr	词性 adv	5	card-field-manual	cards-0349#1
+cards	词卡字段错	card:vorn	词性 phr	词性 adv	5	card-field-manual	cards-0116#2
+cards	词卡字段错	card:vorne	词性 phr	adv	5	card-field-manual	cards-0119#4
+cards	词卡字段错	card:vorwiegend	词性 phr	adv	5	card-field-manual	cards-0478#2
+cards	词卡字段错	card:wahrlich	词性 phr	词性 adv	5	card-field-manual	cards-0623#2
+cards	词卡字段错	card:weiterhin	词性 phr	词性 adv	5	card-field-manual	cards-0526#0
+cards	词卡字段错	card:wiederholt	词性 phr	adv	5	card-field-manual	cards-0347#2
+cards	词卡字段错	card:zeitweise	词性 phr	词性 adv	5	card-field-manual	cards-0660#6
+cards	词卡字段错	card:zumeist	词性 phr	词性 adv	5	card-field-manual	cards-0441#4
+cards	词卡字段错	card:zurueck	词性 phr	adv	5	card-field-manual	cards-0033#2
+cards	词卡字段错	card:zwischendurch	词性 phr	adv	5	card-field-manual	cards-0643#2
+cards	其他	ex:auskunft:3	Wo ist {die Auskunft}? | 问讯处在哪里？	Wo bekomme ich {eine Auskunft} über die Abfahrtszeiten? | 我在哪里可以问到发车时间？	5	fullfield-mismatch	cards-0575#5
+misc	中文不通顺	boss:b2:count-fisch:ask0	问你要几个鱼	问你要几条鱼	5	notfound	misc-0027#3
+misc	中文不通顺	boss:b2:count-fisch:ask1	问你要几个鱼	问你要几条鱼	5	notfound	misc-0027#4
+misc	中文不通顺	boss:b2:count-fisch:model	问你要几个鱼	问你要几条鱼	5	notfound	misc-0027#5
+misc	拼写	diary:r1-b3:3	Alles klar.. Danke.	Du sagst: „Schreib sie auf.“ Ich sage: „Alles klar. Danke.“	5	notfound	misc-0008#0
+misc	拼写	diary:r1-c2:2	ehrlich gesagt habe ich Angst.	Ehrlich gesagt habe ich Angst.	5	notfound	misc-0009#0
+misc	拼写	diary:r1-d2:2	„wieso zuerst der Stuhl?“	Du fragst: „Wieso zuerst der Stuhl?“ Ich sage: „Der Stuhl vergisst halt schnell.“	5	quote-change-in-ts	misc-0010#0
+misc	拼写	diary:r1-d3:1	„woher kommen Sie?“	Ich frage: „Woher kommen Sie?“ Er weiß es nicht.	5	quote-change-in-ts	misc-0010#1
+misc	拼写	diary:r1-d6:1	„wann kommt der Bus?“	Ich frage: „Wann kommt der Bus?“ Sie spricht nicht.	5	notfound	misc-0010#2
+misc	德语语法	diary:r2-a3:3	„Stimmt so.“, sage ich.	Ich trinke einen Kaffee und gebe ihm zwei Euro. „Stimmt so“, sage ich.	5	quote-change-in-ts	misc-0012#0
+misc	德语语法	diary:r2-b3:3	„Ich nehme das.“, sagt sie.	In der Drogerie vergleicht Lina zwei Seifen. „Ich nehme das“, sagt sie.	5	quote-change-in-ts	misc-0012#1
+misc	拼写	diary:r2-c4:3	„wofür das alles?“	Ich laufe ihr hinterher und frage: „Wofür das alles?“ Sie antwortet nicht.	5	quote-change-in-ts	misc-0013#1
+misc	德语语法	diary:r2-d2:1	„Das ist alles.“, sage ich.	Ich kaufe ein Pfund Mehl für Konrad. „Das ist alles“, sage ich.	5	quote-change-in-ts	misc-0014#0
+misc	拼写	diary:r2-e3:3	deswegen gehe ich.	Sie sagt: „Ich will nicht aufhören. Deswegen gehe ich.“	5	quote-change-in-ts	misc-0014#1
+misc	拼写	diary:r3-c2:1	„letztes Jahr an Weihnachten war meine Mutter noch da.“	Lina hat gesagt: „Letztes Jahr an Weihnachten war meine Mutter noch da.“	5	notfound	misc-0017#0
+misc	拼写	diary:r3-d1:0	draußen ist Regen gefallen, dann Schnee.	Draußen ist Regen gefallen, dann Schnee. Es waren null Grad.	5	notfound	misc-0018#0
+misc	词卡字段错	tsv:wortschatz/verben-praeposition:jdn./etw. umrechnen in + Akk.:66	搭配：jdn./etw. umrechnen in + Akk.；把价格换算成欧元。	搭配：etw. umrechnen in + Akk.；把价格换算成欧元。	5	notfound	misc-0057#0
+passages	中文翻译错	passage:h1036 中文	不过情况并不严重	由于施工，今天市中心的交通受到严重影响。｜不过情况并没有那么糟糕：公交车会改走另一条路线。｜请预留多一些时间。	5	fullfield-mismatch	passages-0095#2
+passages	不自然	passage:h770 B	Ja, hier ist ein Foto von der Öffnungszeit an der Tür.	Ja, hier ist ein Foto von den Öffnungszeiten an der Tür.	5	ctx-not-unique	passages-0070#1
+passages	不自然	passage:h770 答	Mit einem Foto von der Öffnungszeit an der Tür.	Mit einem Foto von den Öffnungszeiten an der Tür.	5	ctx-not-unique	passages-0070#2
+passages	题目答案错	passage:h797 错项	Der Reifen ist platt. / Der Reifen ist leer.	Der Reifen ist platt. / Die Bremse ist kaputt.	5	notfound	passages-0073#0
+articles	德语释义错	article:b1-09-026 g4	zufügt = jemandem etwas Schlechtes machen	zufügt = jemandem etwas Schlechtes antun | 给…造成	4	pair-notfound	articles-0012#2
+articles	中文释义错	article:b1-10-047 g5	Gemälde = gemaltes Bild | 油画	Gemälde = gemaltes Bild | 画作、绘画	4	notfound	articles-0041#1
+articles	德语释义错	article:b1-11-023 g6	scheue = die Angst vor Menschen haben	scheue = mit Angst vor Menschen, ängstlich | 怕人的	4	pair-notfound	articles-0052#1
+articles	德语释义错	article:b1-12-050 g5	spukt = als Geist herumgeht und Angst macht | 作祟	spukt = geht als Geist herum und macht Angst | 作祟	4	notfound	articles-0084#1
+articles	德语释义错	article:b2-15-001 g9	Larven = Junge Tiere, die noch wachsen. | 幼虫	Larven = Die frühe Entwicklungsform von Insekten nach dem Ei. | 幼虫	4	notfound	articles-0090#3
+articles	德语释义错	article:b2-16-001 g17	Suchanfragen = Wörter oder Fragen, die man sucht | 搜索请求	Suchanfragen = Wörter oder Fragen, die man in eine Suchmaschine eingibt | 搜索请求	4	notfound	articles-0092#0
+articles	拼写	article:b2-16-005 g2	das schneller Machen	Beschleunigung = das Schnellermachen | 加速	4	pair-notfound	articles-0096#2
+articles	中文释义错	article:b2-16-006 g36	Living = lebend; nicht tot | 活着的	Living Planet = englischer Name eines ESA-Programms: „lebendiger Planet“ | “生机星球”（欧洲航天局计划名称）	4	notfound	articles-0097#2
+articles	德语释义错	article:b2o-13-014 g11	jahrzehntelang = Über viele Jahre hinweg	jahrzehntelang = Über mehrere Jahrzehnte hinweg | 几十年来	4	pair-notfound	articles-0110#2
+articles	词卡字段错	article:b2o-13-016 g5	Fastens = Zeit, in der jemand nichts isst | 斋戒期间	Fasten = das Nichtessen über eine bestimmte Zeit, oft aus religiösen Gründen | 斋戒；禁食	4	notfound	articles-0111#1
+articles	德语释义错	article:b2o-13-023 g10	vorbeimüssen = an jemandem oder etwas vorbei müssen	vorbeimüssen = an jemandem oder etwas vorbeigehen oder vorbeifahren müssen	4	notfound	articles-0115#2
+articles	词卡字段错	article:b2o-13-024 g13	Zeitstempeln	Zeitstempel = Angaben zu Datum und Uhrzeit | 时间戳	4	pair-notfound	articles-0115#4
+articles	德语释义错	article:b2o-13-031 g20	gemalten = mit Farbe auf Papier gemacht | 画出来的	gemalten = mit Farbe gemacht | 画出来的	4	notfound	articles-0119#2
+articles	注释错	article:b2o-13-033 g14	anderem = zum Beispiel | 例如（用于固定搭配）	unter anderem = neben anderen Dingen, zum Beispiel | 除其他之外，其中包括	4	notfound	articles-0121#1
+articles	注释错	article:b2o-14-003 g7	Vorschein = sichtbar werden | 显露出来	zum Vorschein kommen = sichtbar werden | 显露出来	4	notfound	articles-0150#1
+articles	德语释义错	article:b2o-14-021 g13	Wohngeld = Geld für Menschen mit hohen Wohnkosten | 住房补贴	Wohngeld = Zuschuss vom Staat zur Miete für Menschen mit wenig Einkommen | 住房补贴	4	notfound	articles-0164#1
+articles	德语语法	article:b2o-14-022 g6	der Vater von Großvater oder Großmutter	Urgroßvater = der Vater des Großvaters oder der Großmutter | 曾祖父	4	pair-notfound	articles-0165#0
+articles	德语释义错	article:b2o-14-047 g19	so, dass es beim Essen knackig klingt	knusprigen = mit einer harten, trockenen Oberfläche, die beim Beißen leicht bricht | 酥脆的	4	pair-notfound	articles-0184#2
+articles	其他	article:b2o-14-050 g7	Samstagmorgen = Der Morgen am Samstag. | 星期六早上		4	exline-format	articles-0187#1
+articles	其他	article:b2o-14-050 g8	Standplatz = Der Ort, an dem ein Stand steht. | 摊位位置		4	exline-format	articles-0187#2
+articles	德语语法	article:b2o-14-063 p3	Die Hausverwaltung schickte ihm eine Kostenaufstellung, woraus hervorging, dass sich nur die Kaltmiete ändern würde;	Ralf fragte nach den Nebenkosten und danach, ob die Vermieterin etwas zu den Umzugskosten beitragen könne. Die Hausverwaltung schickte ihm eine Kostenaufstellung, aus der hervorging, dass sich nur die Kaltmiete ändern würde; die Betriebskosten blieben zunächst gleich.	4	big-deletion	articles-0195#0
+articles	词卡字段错	article:b2o-15-015 g21	hellgrünen = grün, aber nicht dunkel | 浅绿色的	hellgrünem = grün, aber nicht dunkel | 浅绿色的	4	notfound	articles-0207#1
+articles	德语释义错	article:b2o-15-021 g11	gebackenem = im Ofen heiß gemacht	gebackenem = im Ofen gegart | 烤制的	4	pair-notfound	articles-0211#2
+articles	词卡字段错	article:b2o-15-027 g1	Ahornblättern = Blättern von einem Ahornbaum	Ahornblätter = Blätter von einem Ahornbaum | 枫树叶	4	pair-notfound	articles-0215#0
+articles	注释错	article:b2o-15-038 g1	Dienstagvormittag = Zeit am Morgen eines Dienstags	Dienstagvormittag = Zeit zwischen Morgen und Mittag an einem Dienstag | 周二上午	4	pair-notfound	articles-0222#3
+articles	注释错	article:b2o-15-041 g19	hergefahren = mit einem Fahrzeug hierher gekommen | 乘车来到这里	hergefahren = mit einem Fahrzeug hierher gekommen | 骑车或开车来到这里	4	notfound	articles-0224#4
+articles	注释错	article:b2o-15-042 g14	zurückliegt = schon einige Tage vergangen sind | 已经过去了	zurückliegen = vergangen sein | 已经过去	4	notfound	articles-0225#2
+articles	词卡字段错	article:b2o-15-061 g21	inne = machte eine kurze Pause | 停顿；暂停	hielt inne = machte eine kurze Pause | 停顿；暂停	4	notfound	articles-0235#3
+articles	中文翻译错	article:b2o-16-002 p1中	6月12日星期四晚上	2025年6月12日星期四晚上，希尔德斯海姆海因里希·海涅学校的礼堂座无虚席。学校戏剧社在那里首次演出了《明日的徽章》。大约一百位观众前来观看，其中有许多家长和曾经就读于这所学校的学生。舞台上搭建了一间教室，里面有绿色黑板、旧地图和一座大摆钟。演出开始前，校长萨宾娜·克吕格尔说：“我们不想讲一个复杂的科幻故事，而是想讲一场从我们学校开始的时间旅行。”这出戏时长不到一小时，由学生们和戏剧课老师共同创作。	4	fullfield-mismatch	articles-0241#0
+articles	德语释义错	article:b2o-16-004 g5	eine Frau aus einer Sage im Fluss Donau	Donaunixe = eine Wasserfrau aus Sagen, die in der Donau lebt | 多瑙河女仙	4	pair-notfound	articles-0243#2
+articles	德语释义错	article:b2o-16-014 g1	Besucherin = Eine Frau, die zu Besuch kommt. | 女访客	Besucherin = Eine Frau, die eine Veranstaltung besucht. | 女观众	4	notfound	articles-0251#1
+articles	德语释义错	article:b2o-16-025 g9	Originalfassung = die erste Sprachversion eines Films | 原声版本	Originalfassung = Fassung eines Films in der Originalsprache | 原声版本	4	notfound	articles-0257#1
+articles	不自然	article:b2o-16-035 g14	Sternenprojektor = Gerät, das Sterne an die Wand zeigt. | 星空投影仪	Sternenprojektor = Gerät, das Sterne an die Wand wirft. | 星空投影仪	4	notfound	articles-0263#3
+articles	用词不当	article:b2o-16-036 q1	den Hockeyabend	Warum organisierte Wiebke Vogel den Eishockeyabend? | 维布克·福格尔为什么组织这场冰球主题活动？	4	pair-notfound	articles-0264#1
+articles	德语释义错	article:b2o-16-037 g14	sich in ein Online-Treffen anmelden	einwählen = sich in ein Online-Treffen einloggen | 登录线上会议	4	pair-notfound	articles-0265#3
+articles	德语释义错	article:b2o-16-045 g12	fällt = kommt	fällt = (die Wahl fällt auf etwas) etwas wird gewählt | 落在；被选中	4	pair-notfound	articles-0271#1
+articles	德语释义错	article:b2o-16-046 g8	dargestellte = im Bild gezeigte	dargestellte = in einem Kunstwerk gezeigte | 描绘的；表现出来的	4	pair-notfound	articles-0271#2
+articles	德语释义错	article:b2o-16-052 g21	gebauten = selbst gemacht	gebauten = hergestellt, konstruiert | 制作的	4	pair-notfound	articles-0275#1
+articles	德语释义错	article:b2o-16-057 g5	Würdenträger = wichtige Person in einer Gruppe | 重要人物	Würdenträger = Person mit einem hohen Amt, z. B. in der Kirche | 显要人物；要职人士	4	notfound	articles-0278#0
+articles	德语释义错	article:b2o-16-059 g1	Beamtin = Person bei der Polizei | 女警员	Beamtin = Frau, die im Staatsdienst arbeitet, hier bei der Polizei | 女公务员（此处指女警员）	4	notfound	articles-0279#3
+articles	中文释义错	article:b2o-16-104 g3	Derby = Spiel zwischen zwei Mannschaften aus derselben Gegend | 同城德比	Derby = Spiel zwischen zwei Mannschaften aus derselben Gegend | 地区德比	4	notfound	articles-0283#0
+articles	德语释义错	article:c1-17-005 g6	nach außen stehender	hervorkragender = nach außen vorstehender | 突出的	4	pair-notfound	articles-0288#3
+articles	词卡字段错	article:c1-18-009 g4	Freier Berufe	Freie Berufe = selbstständige Tätigkeiten wie Arzt, Anwalt, Künstler | 自由职业	4	pair-notfound	articles-0352#2
+articles	德语语法	article:c1-18-016 p4	möglich den Wert einer Delegation zu berechnen	Von einer unerlaubten Rückdelegation wird gesprochen, wenn ein Entscheidungsträger eine in seinem Kompetenzbereich liegende Entscheidung nicht trifft oder Verantwortung hierfür nicht übernimmt, sondern auf eine höhere Hierarchieebene verlagert. Wer die Entscheidungskompetenz innehat, ist verpflichtet, sie auch wahrzunehmen. Keine Rückdelegation ist dagegen die vertikale Eskalation von Entscheidungen bei Störungen im Rahmen des Störungsmanagements. Das Evokationsrecht eines Vorgesetzten oder Fachvorgesetzten, die Bearbeitung einer Sache an sich zu ziehen, ist ebenfalls keine Rückdelegation. Da Delegation vor allem Dezentralisierung bedeutet, hat sie einen höheren Bedarf an Koordination zur Folge. Diesem Problem kann zwar durch Organisationsmodelle und durch effizienten Medieneinsatz bei der Kommunikation begegnet werden, doch werden hier umso mehr Grenzen sichtbar, je größer eine Organisation ist: „Fehlerfreie Delegation über viele Ebenen der Hierarchie mit wirkungsvoller Koordination aller Aktionen ist somit unwahrscheinlich, wenn nicht sogar utopisch. Fehler der Zielzerlegung und -koordination bilden somit ein Restrisiko, das jede Unternehmung tragen muss“. Mit dem Delegationswertkonzept ist es zumindest in der Theorie möglich, den Wert einer Delegation zu berechnen.	4	ctx-not-unique	articles-0359#5
+articles	其他	article:c1-18-030 p4	im Umgang mit der Bemeisterung dieses Materials	Im Falle einer Begabung zeigt sich auch eine lustbetonte Leichtigkeit im Umgang mit dem jeweiligen Stoff. Ein Begabter kann sich durchaus für seinen Stoff aufopfern, da er ein gesteigertes Bedürfnis hat, auf seinem Gebiet mehr zu erleben. Außerdem ist die begabte Person ständig unzufrieden mit den bereits erlangten Leistungsstufen, was die Anstrengungsbereitschaft in diesem Bereich erhöht. Wissenschaftler bezeichnen es als „produktive Unzufriedenheit“. Wachsendes Selbstvertrauen ist ein weiterer Indikator einer Begabung, da ein Talentierter weiß, wie sehr er seine Materie, Aufgabe, Sache beherrscht. Schließlich führt dies dazu, dass ein Begabter auf seine überdurchschnittlichen Fähigkeiten vertraut. Ein begnadeter Sänger z. B. würde es eher wagen, vor einem Publikum aufzutreten, als ein nicht-singbegabter Mensch. Begabung begünstigt selbstständige und/oder schöpferische Produktivität. Der Begabte kreiert Neues (manchmal Geniales).	4	ctx-not-unique	articles-0373#2
+articles	德语释义错	article:c1-18-040 g6	Publikumsverkehr = Zeit, in der Kunden kommen dürfen	Publikumsverkehr = Besuch und Betreuung von Kunden vor Ort | 对外办公	4	pair-notfound	articles-0383#1
+articles	德语释义错	article:c1-18-043 g4	abgrenzen = sich von anderen unterscheiden	abgrenzen = jemanden von anderen unterscheiden, trennen | 区分开	4	pair-notfound	articles-0386#2
+articles	注释错	article:c1-18-049 g6	behaupten = sich durchsetzen, bestehen | 抗衡	sich behaupten = sich durchsetzen, bestehen | 站稳脚跟，抗衡	4	notfound	articles-0392#1
+articles	德语释义错	article:c1-19-054 g7	serienmäßig = in allen Fahrzeugen schon ab Werk eingebaut	serienmäßig = in allen Fahrzeugen einer Serie schon ab Werk eingebaut	4	notfound	articles-0457#2
+articles	德语语法	article:c1-20-007 p5	so in der ganzen Zentralschweiz und der Ostschweiz mit Zürich sowie Aargau Englisch erste Fremdsprache	Im Schweizer und im Liechtensteiner Schulsystem wird eine der vier Schweizer Landessprachen oder Englisch als erste Fremdsprache unterrichtet. Per Schuljahr 2022/23 (Quelle: Kantonsumfrage EDK) ist in der französischsprachigen Schweiz sowie in Italienischbünden Deutsch die erste Fremdsprache. Französisch ist erste Fremdsprache im Tessin sowie in den deutschsprachigen Kantonen, die an französischsprachige Gebiete angrenzen, konkret in beiden Basel und Solothurn sowie in den deutschsprachigen Gebieten des Wallis, Berns und Freiburgs. In Deutschbünden ist Italienisch oder Rätoromanisch die erste Fremdsprache, die Angehörigen anderer Bündner Sprachgemeinschaften hingegen erhalten Deutsch. Hingegen ist in Liechtenstein sowie in allen anderen deutschsprachigen Kantonen, so in der ganzen Zentralschweiz und der Ostschweiz mit Zürich sowie Aargau, Englisch erste Fremdsprache.	4	ctx-not-unique	articles-0470#3
+articles	中文不通顺	article:c1-20-024 p2中	专业翻译在翻译市场中所占的份额远远最大。	专业笔译者专攻某些专业领域里一种或几种文本类型，涉及特定语言，比如贸易或金融、医学或药理学、某个技术领域或法律领域。专业翻译在翻译市场中所占的份额遥遥领先，是最大的一块。文书笔译者也属于专业笔译者，他们翻译法院判决、证书、官方文件、公证合同和其他文书。在德国，文书笔译者常由州法院公开任命并宣誓，或者获得授权。获得这种授权后，他们就可以证明译文正确。这种俗称“认证”的译文，在政府部门和法院作为证明文件使用，比如外国人结婚时就需要。	4	ctx-not-unique	articles-0487#0
+articles	德语释义错	article:c1-20-039 g3	Spur = Zeichen, das etwas hinterlässt	Spur = Zeichen, das jemand oder etwas hinterlässt | 痕迹	4	pair-notfound	articles-0502#1
+articles	不自然	article:c1-20-056 g7	das Wissen und Fühlen über etwas	Bewusstsein = das Wissen um etwas, das Gefühl für etwas | 意识	4	pair-notfound	articles-0519#1
+cards	词卡字段错	card:abwechselnd	词性 phr	词性 adv	4	card-field-manual	cards-0453#2
+cards	词卡字段错	card:allmaehlich	词性 phr	adv	4	card-field-manual	cards-0353#3
+cards	词卡字段错	card:andauernd	词性 phr	词性 adv	4	card-field-manual	cards-0351#1
+cards	词卡字段错	card:angesichts	词性 phr	词性 präp	4	card-field-manual	cards-0323#1
+cards	词卡字段错	card:bar-2	词性 phr	词性 adv	4	homonym-card	cards-0087#1
+cards	词卡字段错	card:besorgen	（缺少完成时）	完成时 haben + besorgt	4	card-field-manual	cards-0075#5
+cards	词卡字段错	card:bloss	词性 phr	adv	4	card-field-manual	cards-0380#1
+cards	词卡字段错	card:eher	词性 phr	adv	4	card-field-manual	cards-0132#4
+cards	词卡字段错	card:frueher	词性 phr	adv	4	card-field-manual	cards-0132#3
+cards	词卡字段错	card:fuereinander	词性: phr	adv	4	card-field-manual	cards-0446#2
+cards	词卡字段错	card:gefaelligst	词性 phr	词性 adv	4	card-field-manual	cards-0183#2
+cards	词卡字段错	card:genauso	词性 phr	词性 adv	4	card-field-manual	cards-0090#1
+cards	词卡字段错	card:herbei	词性 phr	adv	4	card-field-manual	cards-0667#8
+cards	词卡字段错	card:mehr	词性 phr	词性 adv	4	card-field-manual	cards-0067#3
+cards	词卡字段错	card:morgen-2	词性 phr	词性 adv	4	homonym-card	cards-0126#2
+cards	词卡字段错	card:netto	词性 phr	adv	4	card-field-manual	cards-0253#1
+cards	词卡字段错	card:ohnehin	词性 phr	词性 adv	4	card-field-manual	cards-0613#1
+cards	词卡字段错	card:relativ	词性 phr	词性 adj	4	card-field-manual	cards-0079#0
+cards	词卡字段错	card:sorgerecht	die Sorgerechte	—（通常无复数）	4	card-field-manual	cards-0448#2
+cards	词卡字段错	card:stundenlang	词性 phr	adj/adv	4	card-field-manual	cards-0353#4
+cards	词卡字段错	card:tatsaechlich	词性 phr	词性 adv	4	card-field-manual	cards-0029#0
+cards	词卡字段错	card:total	词性 phr	词性 adv	4	card-field-manual	cards-0092#4
+cards	词卡字段错	card:wirklich	词性 phr	adj	4	card-field-manual	cards-0015#0
+cards	词卡字段错	card:zutiefst	词性 phr	adv	4	card-field-manual	cards-0621#2
+cards	词卡字段错	card:zwangslaeufig	词性 phr	词性 adv	4	card-field-manual	cards-0432#3
+cards	中文不通顺	ex:ungefaehrlich:0	吃鱼是无危险的。	吃鱼没有危险。	4	line-changed	cards-0658#3
+cards	中文不通顺	perf:zulegen	市场上涨了半点。	市场上涨了半个点。	4	ctx-not-unique	cards-0587#5
+misc	德语语法	boss:b2:price-honig:model	Der Honig kostet ein Euro fünfzig.	Der Honig kostet einen Euro fünfzig.	4	notfound	misc-0029#0
+misc	拼写	boss:weber:zug:ask1	Wie sind Sie hierher gekommen?	Wie sind Sie hierhergekommen? | 问你怎么来的（完成时）	4	pair-notfound	misc-0032#0
+misc	不自然	diary:r3-c1:1	auf einer Montag, auf einer März	Auf einer stand Freitag, auf einer anderen Montag, auf einer dritten März.	4	notfound	misc-0017#4
+misc	不自然	diary:r3-d7:0	„Die Stille hat keine Opfer.“	Auf dem Tisch lag ein Bericht der Regierung: „Die Stille fordert keine Opfer.“	4	notfound	misc-0018#2
+misc	德语语法	diary:r3-e8:2	Ich lese nur: „Miet…“.	Ich bin rüber zum Gleis gelaufen. Unter der Bank lag ihre Fahrkarte. Ich konnte nur „Miet…“ lesen.	4	quote-change-in-ts	misc-0019#4
+misc	德语语法	particle:auch:14	Ich brauche einen Regenschirm, und auch eine Jacke.	Ich brauche einen Regenschirm und auch eine Jacke.	4	notfound	misc-0020#0
+misc	不自然	pattern:verkaeufer:mein	Das ist mein Verkäufer.	Das ist der Verkäufer.	4	notfound	misc-0004#2
+passages	题目答案错	passage:h1082 错项	Beim kurzen Spaziergang. / Beim kurzen Gehen.	Beim Liegen. / Beim kurzen Gehen.	4	notfound	passages-0099#2
+passages	题目答案错	passage:h1202 答	Ein Musiker aus seiner Stadt und seine Band.	Ein Musiker aus Bs Stadt und seine Band.	4	line-changed	passages-0111#2
+passages	中文翻译错	passage:h1561 中文	A：我们明天去湖上航行好吗？	A：我们明天去湖上玩帆船好吗？｜B：好，如果风不是太大。下午应该会出太阳。	4	fullfield-mismatch	passages-0143#0
+passages	题目答案错	passage:h2291 错项	Vor dem Zugang zum See. / Vor dem Eingang zum See.	Vor dem Eingang zum See. / Neben dem Weg zum See.	4	notfound	passages-0210#0
+passages	不自然	passage:h2472	Für Menschen mit Behinderung gibt es im Bürgerbüro im Erdgeschoss einen eigenen Schalter für Behinderte.	Im Bürgerbüro gibt es im Erdgeschoss einen eigenen Schalter für Behinderte.	4	line-changed	passages-0226#2
+passages	中文不通顺	passage:h2580 中文	我不想看医生迟到。	A：你为什么这么不耐烦？公交车 5 分钟后就到。｜B：我不想去看医生时迟到。	4	fullfield-mismatch	passages-0237#4
+passages	其他	passage:h3147 错项	Morgen anzurufen / Die Familie zu besuchen	Morgen anrufen / Die Familie besuchen	4	notfound	passages-0289#0
+passages	中文不通顺	passage:h3604 中文	我需要为此开处方吗？	A：有没有治我咳嗽的药？｜B：这种药可能有帮助。请在早饭和晚饭后各服一次。｜A：谢谢。买这个药需要处方吗？｜B：不需要，您可以直接在药店买到。	4	fullfield-mismatch	passages-0330#1
+passages	不自然	passage:h4043	Warum ist die Rechnung für Strom dieses Jahr höher?	A: Warum ist die Stromrechnung dieses Jahr höher? ⏎   B: Der Anstieg kommt vor allem daher, dass wir mehr Strom verbraucht haben. ⏎   A: Dann sollten wir die Geräte öfter ausschalten.	4	fullfield-mismatch	passages-0371#0
+passages	不自然	passage:h4046	A: Dann gehen wir lieber auf dem anderen Weg.	A: Dann nehmen wir lieber den anderen Weg.	4	line-changed	passages-0372#0
+passages	拼写	passage:h4189	Du kannst im Sommer einen Monat frei nehmen?	A: Du kannst dir im Sommer einen Monat freinehmen? ⏎   B: Ja, ich besuche meine Familie in China. ⏎   A: Ich beneide dich. Ich muss im Büro bleiben.	4	fullfield-mismatch	passages-0385#0
+passages	中文不通顺	passage:h4192 中文	请注意，浅水处的海滩上有一艘旧船的残骸。	请注意，海滩边的浅水里有一艘旧船的残骸。｜请不要靠近，并留在隔离栏后面。｜出于安全原因，该区域已关闭。	4	fullfield-mismatch	passages-0385#2
+passages	中文不通顺	passage:h4320 中文	周末我终于需要休息一下。	A：你已经连续好几个星期每天晚上都在工作了。｜B：我知道。周末我真的得好好休息一下了。	4	fullfield-mismatch	passages-0396#1
+passages	中文不通顺	passage:h922 中文	您好，这里是克莱因女士，来自诊所。	您好，我是诊所的克莱因女士。｜我们会尽力在今天为您安排一个预约。请给我们回电话。	4	fullfield-mismatch	passages-0084#1
+cards	词卡字段错	card:aufkommen	kommet_auf	kommt_auf	5	card-field-manual	cards-0619#0
+cards	挖空错	ex:morgen:1	{Morgen} habe ich frei. | 我明天休息。	Am {Morgen} habe ich frei, am Nachmittag muss ich arbeiten. | 我早上休息，下午得上班。	4	homonym-card	cards-0124#2
+cards	挖空错	ex:morgen:4	{Morgen} arbeite ich von zu Hause. | 明天我在家工作。	Heute {Morgen} habe ich von zu Hause gearbeitet. | 今天早上我在家工作了。	4	homonym-card	cards-0124#3
+articles	中文翻译错	article:c1-18-034 p4中	韦伯在他 1922 年去世后出版的著作《经济与社会》中	社会学家马克斯·韦伯把官僚制作为一种特定的组织形式来分析，并定义了官僚制的“理想类型”，即对其本质特征的抽象：“合法统治”的“理性”形式。他的官僚制理论（也叫官僚制路径）属于经典组织理论，韦伯在他去世后于 1922 年出版的著作《经济与社会》中，把它作为理性化过程的一种表现形式来论述。韦伯把有职业行政人员的政府机关看作官僚制的理想类型。官僚（合法）统治的正当性在于上级的理性能力，而不在于其传统地位（比如君主制中的世袭官职）。他的第三种统治类型“魅力型统治”，在理想状态下不需要官僚制。不过这三种统治形式都是“正当权力”的形式。和传统型、魅力型统治不同，官僚制能防止以任意决定的方式偏袒或歧视个人，因为所有人都应遵守同样的、有理性依据的规则或法律（一种制定的秩序）。所以韦伯的官僚制概念是正面的。像德国大多数联邦州县政府和市镇政府首长那样的选举产生的官员，也和韦伯对官僚制的理解不相容。	5	ctx-not-unique	articles-0377#0
+articles	中文释义错	article:b1-10-041 g4	过渡	渡航；（乘船）横渡	4	ctx-not-unique	articles-0038#1
+articles	用词不当	article:b2-16-009 g3	Praktika = kurze Arbeitszeiten, um einen Beruf kennenzulernen	Praktika = Zeiten, in denen man in einem Betrieb mitarbeitet, um einen Beruf kennenzulernen | 实习	4	pair-notfound	articles-0100#0
+articles	其他	article:b2o-13-018 p3	Für Anfang Oktober verabredeten die Nachbarn einen Probetermin. Dabei soll zunächst ein Abschnitt der Straße für drei Stunden gesperrt werden.	Am Freitag schlug Ole Jung am schwarzen Brett des Hauses einen Zettel an: „Kaffee am Samstag – ohne Mikrofon, dafür mit Karten der Straße.“ Zwölf Leute kamen in den Hof, darunter auch zwei, die bei der Versammlung kaum etwas gesagt hatten. Sie markierten auf einem Plan, wo sie regelmäßig parken müssen und wo Kinder sicher spielen könnten. Die Nachbarn schlugen vor, zunächst nur einen Abschnitt der Straße für drei Stunden zu sperren. Das könne die Diskussion entschärfen, meinte Jung; wer weiterhin Bedenken habe, solle sie direkt dazuschreiben. Für Anfang November verabredeten die Nachbarn einen Probetermin. Dietrich will die Karten vorher an die Stadt schicken.	4	big-deletion	articles-0112#2
+articles	不自然	article:b2o-14-059 p3	Danach befestigten wir das Regal seitlich mit einem Winkel an der Wand. Die passenden Schrauben lagen ebenfalls bei, allerdings in einem eigenen kleinen Beutel. Zum Schluss schoben wir das Möbelstück an seinen Platz: oberhalb des Schreibtischs. Dort kam noch genug Licht vom Fenster hin.	Die Rückwand lag separat in einem flachen Karton. Als wir sie vorsichtig einsetzten und befestigten, wurde das Gestell stabil und stand gerade. Danach schoben wir das Möbelstück an seinen Platz neben dem Schreibtisch. Dort bekam es genug Licht vom Fenster. Zum Schluss befestigten wir das Regal seitlich mit einem Winkel an der Wand. Die passenden Schrauben lagen ebenfalls bei, allerdings in einem eigenen kleinen Beutel. Aylin stellte eine Wasserwaage auf das oberste Brett und sah mich an. Die Blase blieb genau in der Mitte.	4	big-deletion	articles-0193#0
+articles	拼写	article:b2o-16-015 g6	vorbeifährt = an etwas vorbei fährt | 驶过	vorbeifährt = fährt an etwas vorbei | 驶过	4	notfound	articles-0251#0
+articles	德语语法	article:c1-18-030 p4	Ein Begabter kann sich durchaus für seinen Stoff aufopfern, da dieser ein gesteigertes Bedürfnis hat, auf seinem Gebiet mehr zu erleben.	Im Falle einer Begabung zeigt sich auch eine lustbetonte Leichtigkeit im Umgang mit der Bemeisterung dieses Materials. Ein Begabter kann sich durchaus für seinen Stoff aufopfern, da er ein gesteigertes Bedürfnis hat, auf seinem Gebiet mehr zu erleben. Außerdem ist die begabte Person ständig unzufrieden mit den bereits erlangten Leistungsstufen, was die Anstrengungsbereitschaft in diesem Bereich erhöht. Wissenschaftler bezeichnen es als „produktive Unzufriedenheit“. Wachsendes Selbstvertrauen ist ein weiterer Indikator einer Begabung, da ein Talentierter weiß, wie sehr er seine Materie, Aufgabe, Sache beherrscht. Schließlich führt dies dazu, dass ein Begabter auf seine überdurchschnittlichen Fähigkeiten vertraut. Ein begnadeter Sänger z. B. würde es eher wagen, vor einem Publikum aufzutreten, als ein nicht-singbegabter Mensch. Begabung begünstigt selbstständige und/oder schöpferische Produktivität. Der Begabte kreiert Neues (manchmal Geniales).	4	ctx-not-unique	articles-0373#0
+articles	其他	article:c1-19-027 p2	August Sandow	Der zweite Ursprung liegt in der organisierten Turnbewegung von Friedrich Ludwig Jahn im Deutschland um 1810. Seine Absicht war es, eine körperlich fitte Bürgerwehr zu schaffen und das von Napoleon besetzte Preußen zu befreien. Turnvereine waren zu dieser Zeit stark politisch motiviert. Aufgrund der stark politisch motivierten Jahnschen Turnerzusammenschlüsse und Vereine wurden diese größtenteils verboten. Dadurch kam es ab ca. 1820 in einigen Städten zu den ersten gewerblichen Anstalten. Ende des 19. Jahrhunderts bildete sich daraus der moderne Fitnessgedanke als vereinsfreier Sport in der deutschen zumeist bürgerlichen Lebensreform-Bewegung. Die Bewegung in der freien Luft (oder auch bei offenem Fenster) wurde als Ausgleich zu der zunehmend industrialisierten Umwelt verstanden. Es entstanden schon damals zahlreiche Kraft- und Kunststätten, Licht- und Luftbäder genannt. In ihnen wurde streng nach Geschlecht getrennt trainiert. Auch Systeme für das Heimturnen (zum Beispiel von Eugen Sandow oder J.P. Müller) waren verbreitet, wobei schon damals auf Effizienz und Disziplin beim Training Wert gelegt wurde. Zeitschriften wie Kraft und Schönheit machten Fitness bekannt. Zahlreiche Fitnessgeräte wie Ruder- und Fahrrad (Spinning)-Gerät stammen aus dieser Zeit. Zunächst wurden sie hauptsächlich in den Sanatorien verwendet.	4	ctx-not-unique	articles-0430#2
+articles	德语释义错	article:c1-20-001 g6	emporragt = Von unten nach oben weit sichtbar ist.	emporragt = Sich hoch in die Höhe erhebt. | 高高耸起	4	pair-notfound	articles-0464#5
+cards	不自然	ex:alarm:1	Hast du {den Alarm} gestellt? | 你设闹钟了吗？	Als das Feuer ausbrach, schlug der Rauchmelder sofort {Alarm}. | 着火时，烟雾报警器立刻发出了警报。	4	fullfield-mismatch	cards-0167#2
+cards	中文翻译错	ex:davonkommen:0	我很幸运，没有受伤就脱身了。	我很庆幸自己没有受伤就脱身了。	4	ctx-not-unique	cards-0452#2
+cards	其他	ex:franken:1	Einen {Franken}	Nürnberg ist die größte Stadt in {Franken}. | 纽伦堡是弗兰肯地区最大的城市。	4	pair-notfound	cards-0565#1
+cards	其他	ex:glied:1	Ich habe {ein großes Glied}! | 我那话儿很大！	Eine Kette ist nur so stark wie ihr schwächstes {Glied}. | 链条的强度取决于最薄弱的一环。	4	fullfield-mismatch	cards-0656#5
+cards	不自然	perf:kreuzen	Wir {haben} sie nicht [gekreuzt].	Unsere Wege {haben} sich nie [gekreuzt]. | 我们从未相遇过。	4	pair-notfound	cards-0492#1
+cards	其他	perf:unterstellen	Wir {haben} uns da [untergestellt]. | 我们在那里躲了躲雨。	Er {hat} mir böse Absichten [unterstellt]. | 他硬说我居心不良。	4	ctx-not-unique	cards-0344#2
+letters	注释错	letter:brief-13-3 语法说明	第一虚拟式间接引语：用印刷版中的直接引语与手稿内容对照；功能动词结构：eine Annahme prüfen。	第一虚拟式间接引语：die Zeitung gebe die Stimmen der Bewohner möglichst genau wieder；第二虚拟式非现实比较句：als hätten die Leute sich vorher verabredet。	4	fullfield-mismatch	letters-0008#1
+cards	词卡字段错	card:gestern	词性 phr	词性 adv	5	card-field-manual	cards-0132#2
+articles	德语释义错	article:b2-16-007 g22	Eine Zeit, bevor eine neue Regel gilt.	Übergangsfrist = Eine Zeit, in der eine neue Regel schon gilt, die alte aber noch erlaubt ist. | 过渡期	4	pair-notfound	articles-0098#2
+articles	德语语法	article:b2o-14-027 g19	zweiten = Der Nummer zwei in einer Reihenfolge.	zweiten = An zweiter Stelle in einer Reihenfolge. | 第二个	4	pair-notfound	articles-0169#1
+articles	注释错	article:b2o-15-018 g21	zweiten = nach dem ersten | 第二个	jedem zweiten = immer beim zweiten, also abwechselnd | 每隔一个	4	notfound	articles-0209#1
+articles	德语释义错	article:c1-18-001 g2	triftigen = Guten und ausreichenden Grund habend.	triftigen = gut begründet und überzeugend	4	notfound	articles-0344#0
+cards	德语释义错	card:ausspielen	Personen gegeneinander benutzen	德语释义 eine Stärke zeigen und gut nutzen; Personen zum eigenen Vorteil gegeneinander einsetzen	4	card-field-manual	cards-0521#2
+cards	中文释义错	card:sm-081	中文 价格对我来说没那么重要。	中文 这对我无所谓。/ 这对我很重要。	4	card-row-ambiguous	cards-0524#0
+cards	词卡字段错	card:weil	词性 phr	词性 conj	4	card-field-manual	cards-0046#0
+passages	中文翻译错	passage:h1500 中文	请在预约时把这份文件带来。	请注意市民服务中心的新规定：现在提交申请还需要提供住址证明。｜按预约时间前来办理时，请带上这份文件。	4	fullfield-mismatch	passages-0138#1
