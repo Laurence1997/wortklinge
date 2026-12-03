@@ -9,6 +9,7 @@ describe('排行榜', () => {
     const s = newGame('T', 'student');
     todayLog(s).correct = 7;
     s.words.a = { stage: 3 } as never;
+    s.words.p = { stage: 3, placed: 1 } as never;
     s.words.b = { stage: 1, retired: true } as never;
     s.words.c = { stage: 2 } as never;
     s.flags.starsPassed = 'x,y';

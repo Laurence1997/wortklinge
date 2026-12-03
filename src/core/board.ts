@@ -9,6 +9,7 @@ import { WORDS } from '../data/words';
 import { starsPassed } from './classes';
 import { STAGES, stagePassed } from './stages';
 import { todayLog, type GameState } from './state';
+import type { WordProgress } from './types';
 
 export interface BoardSave {
   /** Berlin calendar day of `daily` (YYYY-MM-DD). */
@@ -27,7 +28,7 @@ export interface BoardSave {
 
 export const BOARD = {
   gramMin: 50,
-  /** 暂定 (Lucas 定阈值前): a band counts once this share of its words is confirmed (推定会 does not count). */
+  /** Lucas 2026-12-03 (按推荐): a band counts once 70% of its words are confirmed (推定会 does not count). */
   cefrShare: 0.7,
 };
 export type BoardKind = 'daily' | 'total' | 'gram' | 'dmin' | 'tmin' | 'cefr';
@@ -44,6 +45,11 @@ export function cefrName(n: number | null | undefined): string {
 }
 
 let bandTotals: number[] | null = null;
+
+/** A word you have shown you know: 归名 or retired. 推定会 (entry test, not yet checked) does not count. */
+export function confirmed(p: WordProgress): boolean {
+  return !!p.retired || (p.stage === 3 && !p.placed);
+}
 
 export interface CefrStat {
   level: number;
@@ -64,7 +70,7 @@ export function cefrStat(s: GameState): CefrStat {
   for (const w of WORDS) {
     const p = s.words[w.id];
     if (!p || w.lvl > 200) continue;
-    if (p.retired || (p.stage === 3 && !p.placed)) ok[cefrBand(w.lvl)]++;
+    if (confirmed(p)) ok[cefrBand(w.lvl)]++;
   }
   let level = 0;
   for (let i = 0; i < 4; i++) if (bandTotals[i] && ok[i] / bandTotals[i] >= BOARD.cefrShare) level = i + 1;
@@ -92,7 +98,8 @@ export function stampBoard(s: GameState): BoardSave {
   const b = (s.board ??= emptyBoard());
   b.day = berlinDay();
   b.daily = todayLog(s).correct;
-  b.mastered = Object.values(s.words).filter((p) => p.stage === 3 || p.retired).length;
+  // 2026-12-03 (Lucas 按推荐): 推定会 no longer counts; only words you have shown you know.
+  b.mastered = Object.values(s.words).filter(confirmed).length;
   b.trials = starsPassed(s).length + STAGES.filter((x) => stagePassed(s.flags, x.stage)).length;
   b.hidden = !!s.settings.hideBoard;
   const c = cefrStat(s);
