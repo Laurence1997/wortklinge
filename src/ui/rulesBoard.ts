@@ -5,8 +5,11 @@
 import { h } from './dom';
 import { speak } from '../game/audio';
 import { ruleById, ruleStats } from '../core/genderRules';
+import { GRAMMAR_PAGES, seenBoardsPage, type GramPage } from './rulesGrammar';
 
-interface Item {
+export type RulesKind = 'gender' | 'sound' | 'grammar';
+
+export interface Item {
   head: string;
   body?: string;
   /** German examples; each one is a play button. "der Tag" or "Tag|天" (with Chinese). */
@@ -15,9 +18,11 @@ interface Item {
   exc?: string;
   /** A rule of src/core/genderRules.ts: its word-list count is shown. */
   rule?: string;
+  /** A small table (first row is the header); cells are plain text. */
+  table?: string[][];
 }
 
-interface Page {
+export interface Page {
   id: string;
   tab: string;
   title: string;
@@ -283,13 +288,14 @@ export const SOUND_PAGES: Page[] = [
 ];
 
 /** The board, page by page. `kind` picks the section; `page` the page id inside it (updated as the reader turns pages). */
-export function rulesBoard(start: { kind: 'gender' | 'sound'; page?: string } = { kind: 'gender' }): HTMLElement {
+/** `seen` = the 规则怪谈 boards this save has shown (s.gram.boards): the last 格和介词 page lists them to read again. */
+export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: 'gender' }, seen: readonly string[] = []): HTMLElement {
   const wrap = h('div.rules-board');
   // The caller's object remembers where the reader is, so a re-render of the menu keeps the page.
   let kind = start.kind;
   let pageId = start.page;
   const render = () => {
-    const pages = kind === 'gender' ? GENDER_PAGES : SOUND_PAGES;
+    const pages: Page[] = kind === 'gender' ? GENDER_PAGES : kind === 'sound' ? SOUND_PAGES : [...GRAMMAR_PAGES, seenBoardsPage(seen)];
     const page = pages.find((p) => p.id === pageId) ?? pages[0];
     pageId = page.id;
     start.kind = kind;
@@ -298,10 +304,12 @@ export function rulesBoard(start: { kind: 'gender' | 'sound'; page?: string } = 
       'div.row.rb-kinds',
       h(`button.btn.small${kind === 'gender' ? '.primary' : ''}`, { onclick: () => ((kind = 'gender'), (pageId = undefined), render()) }, 'der / die / das'),
       h(`button.btn.small${kind === 'sound' ? '.primary' : ''}`, { onclick: () => ((kind = 'sound'), (pageId = undefined), render()) }, '发音'),
+      h(`button.btn.small${kind === 'grammar' ? '.primary' : ''}`, { onclick: () => ((kind = 'grammar'), (pageId = undefined), render()) }, '格和介词'),
       h('span.small.muted', '　点德语可以听读音'),
     );
     const tabs = h('div.rb-tabs', ...pages.map((p, i) => h(`button.btn.small${p.id === page.id ? '.on' : '.ghost'}`, { onclick: () => ((pageId = p.id), render()) }, `${i + 1} ${p.tab}`)));
-    const body = h('div.rb-page', h('h3', page.title), page.intro ? h('p.rb-intro', page.intro) : '');
+    const lv = (page as GramPage).lv;
+    const body = h('div.rb-page', h('h3', page.title, lv ? h('span.rb-lv', { title: '只是提示，现在就能看' }, `${lv} 级起战斗里会考`) : ''), page.intro ? h('p.rb-intro', page.intro) : '');
     for (const it of page.items) body.append(itemEl(it));
     const i = pages.indexOf(page);
     const nav = h(
@@ -328,9 +336,19 @@ function itemEl(it: Item): HTMLElement {
   }
   el.append(head);
   if (it.body) el.append(h('div.rb-body', it.body));
+  if (it.table) el.append(tableEl(it.table));
   if (it.ex?.length) el.append(h('div.rb-ex', ...it.ex.map(exEl)));
   if (it.exc) el.append(h('div.rb-exc', h('span.rb-exc-tag', '例外'), it.exc));
   return el;
+}
+
+function tableEl(rows: string[][]): HTMLElement {
+  const [head, ...body] = rows;
+  return h(
+    'table.rb-table',
+    h('thead', h('tr', ...head.map((c) => h('th', c)))),
+    h('tbody', ...body.map((r) => h('tr', ...r.map((c, i) => (i === 0 ? h('th', c) : h('td', h('button.rb-cell', { title: '点一下听读音', onclick: () => speak(c.replace(/\(.*?\)/g, ''), true, 0.8) }, c))))))),
+  );
 }
 
 /** "der Tag|天" → a play button saying «der Tag». Arrows and pluses are read part by part. */
