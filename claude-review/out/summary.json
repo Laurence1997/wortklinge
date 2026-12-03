@@ -1,5 +1,5 @@
 {
- "cost_usd": 52.06,
+ "cost_usd": 58.0,
  "batches": [
   {
    "id": "msgbatch_01YTj7c6obxjcyWJ2GgZUK1C",
@@ -186,6 +186,23 @@
     "cache_read_input_tokens": 0,
     "input_tokens": 2414196,
     "output_tokens": 1105152
+   }
+  },
+  {
+   "id": "msgbatch_01LYuqwQbwUQfSaYHrEsn452",
+   "kind": "recheck",
+   "part": "all",
+   "n": 224,
+   "effort": "high",
+   "cost": 5.9449,
+   "est_cost": 10.035,
+   "failed": 0,
+   "collected": true,
+   "usage": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 1390272,
+    "output_tokens": 316437
    }
   }
  ],
