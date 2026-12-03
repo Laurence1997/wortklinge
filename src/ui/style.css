@@ -154,7 +154,7 @@ label.toggle { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
 
 /* Battle */
 #battle { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(1000px, calc(100vw - 24px)); padding: 12px 14px; max-height: calc(100vh - 24px); overflow-y: auto; } /* 1.0.12 试玩 36 */
-.b-top { display: grid; grid-template-columns: 1fr 1.4fr 0.9fr; gap: 12px; align-items: stretch; }
+.b-top { display: grid; grid-template-columns: 0.9fr 1.4fr 1fr; gap: 12px; align-items: stretch; }
 .b-mon, .b-intent, .b-me { border: 1px solid var(--line); background: #0b0608; padding: 8px 10px; }
 .b-mon .fam, .b-me .fam { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
 .b-mon .glyph { font-family: var(--mono); font-size: 22px; font-weight: 700; margin: 2px 0; letter-spacing: 1px; min-height: 30px; }

@@ -26,7 +26,7 @@ import type { Look } from '../core/look';
 
 import { answerBoss, bossPay, EARLY_BOSS_LEVEL, startBoss, type BossFight } from '../core/boss';
 import { bonfireRefill, grantStarter, tabletHeal, useItem, CONSUMABLE, count as itemCount, buyConsumable, type Consumable } from '../core/items';
-import { alignPairs, phaseCase, canHint, hintOf, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, shoutLine, startBattle, type Battle, type Question, type TurnReport, type Tutorial } from '../core/combat';
+import { alignPairs, dropLetter, phaseCase, canHint, hintOf, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, shoutLine, startBattle, type Battle, type Question, type TurnReport, type Tutorial } from '../core/combat';
 import { CONFIG, xpToNext } from '../core/config';
 import { favour, FAVOUR, KONRAD_WORDS, QUESTS, questEvent, questState, startQuest, type QuestEvent, type QuestId } from '../core/quests';
 import { CHEST_ZH, CHESTS, lockWord, openChest, type ChestKind } from '../core/chest';
@@ -811,7 +811,7 @@ export class Controller {
       this.battle = startBattle(s, m.word, this.rng, { isEcho: m.isEcho, tutorial, trial: opts.trial, rare: m.rare, challenge: m.challenge, struct: opts.struct || m.red, c1: c1Field(s, m.zone, m.node) });
       // 斩杀: a word being verified shouts no half sentence (it could show its letters).
       // 试玩 #22/#81: a 复数怪 (its stance is always die) and a grammar-dungeon fight (every question asks the floor's rule) shout none either.
-      if (!tutorial && !opts.trial && !this.battle.verify && !this.battle.pluralMon && !this.gramRun) {
+      if (!tutorial && !opts.trial && !this.battle.verify && !this.battle.pluralMon && !this.battle.letterMon && !this.gramRun) {
         const say = rollSaying(s, m.word, this.rng);
         if (say) {
           this.milestone('m_saying');
@@ -825,7 +825,7 @@ export class Controller {
       }
       // 怪物诅咒 (0.6, 25 级): about one in ten carries 遗忘 or 沉默; the first one after the hall gate is certain.
       // 一场最多一种特殊层 (瘦身 2026-11-25): a 锈名 monster rolls no curse (it stays a plain one).
-      if (s.level >= CONFIG.curse.from && !m.isEcho && !this.battle.rusty && (s.flags.curseNext || this.rng() < CONFIG.curse.chance)) {
+      if (s.level >= CONFIG.curse.from && !m.isEcho && !this.battle.rusty && !this.battle.letterMon && (s.flags.curseNext || this.rng() < CONFIG.curse.chance)) {
         const first = !!s.flags.curseNext;
         delete s.flags.curseNext;
         this.battle.curse = first ? 'forget' : this.rng() < 0.5 ? 'forget' : 'silence';
@@ -959,6 +959,7 @@ export class Controller {
       }
       return;
     }
+    if (this.pack[0].letterMon) return; // 告示怪 / 信件怪 fight alone (1.0.34)
     if (!has(s.level, 'packs') || (s.region ?? 1) < 2 || m.isEcho || m.scripted || m.rare || m.phrase || m.elite || !m.word.art || m.word.family === 'truhe') return;
     const firstPack = !s.flags.firstPackDone;
     const max = firstPack || s.level < CONFIG.pack.max3From ? 2 : s.level >= CONFIG.pack.max4From ? CONFIG.pack.max4 : CONFIG.pack.max;
@@ -982,6 +983,7 @@ export class Controller {
     const lead = this.pack[0];
     for (const o of picked.slice(0, max - 1)) {
       const ob = startBattle(s, o.word, this.rng, { tutorial: tut, challenge: o.challenge, c1: c1Field(s, o.zone, o.node) });
+      dropLetter(ob);
       // 文章群怪 (81): the whole pack carries the lead's article, each asking from the next question.
       if (lead.notice && noticeById(lead.notice.id)?.kind === 'article') (ob.notice = lead.notice), (ob.mirror = undefined); // 试玩 #86: one shared question counter
       // A same-article pair stays a pair: a crowd (复数怪, always die) pairs with a crowd, a single with a single.

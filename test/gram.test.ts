@@ -100,7 +100,7 @@ describe('grammar on word monsters', () => {
 });
 
 describe('kein stance', () => {
-  it('a line that needs keinen swaps the ein buttons for kein ones (same keys), and only keinen lands', () => {
+  it('1.0.34 相栏只留定冠词: a keinen line shows der/die/das/den, and den (its definite form) or keinen lands', () => {
     const s = newGame('T', 'student', T0);
     s.level = 8;
     const w = WORDS.find((x) => x.id === 'ausweis')!;
@@ -108,11 +108,12 @@ describe('kein stance', () => {
     b.pluralMon = false;
     b.intent = { ...b.intent, caseArt: 'keinen' };
     const st = stancesFor(s.level, b);
-    expect(st).toEqual(['der', 'die', 'das', 'den', 'kein', 'keine', 'keinen']);
+    expect(st).toEqual(['der', 'die', 'das', 'den']);
+    expect(phaseRight(b, 'den')).toBe(true);
     expect(phaseRight(b, 'keinen')).toBe(true);
-    expect(phaseRight(b, 'den')).toBe(false);
-    b.intent = { ...b.intent, caseArt: 'den' };
-    expect(stancesFor(s.level, b)).toContain('einen');
+    expect(phaseRight(b, 'der')).toBe(false);
+    b.intent = { ...b.intent, caseArt: undefined };
+    expect(stancesFor(s.level, b)).toEqual(['der', 'die', 'das']);
   });
 });
 
