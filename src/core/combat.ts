@@ -400,6 +400,10 @@ export interface Battle {
   partnerDone?: boolean;
   /** 告示怪 / 信件怪 (15): the notice it carries, and how many of its questions were asked. */
   notice?: { id: string; i: number; right?: number[]; miss?: boolean; reread?: boolean };
+  /** 告示怪 / 信件怪 as its own monster (Lucas 2026-12-03, 1.0.35): the fight is only the notice or letter — no word,
+   *  no stance, no word skills; all its content questions right once and it falls. The carrier is a shadow (普通怪), so
+   *  nothing on the word's record moves. */
+  letterMon?: boolean;
   /** C1 field monster (161+, src/core/c1.ts): stands at your level, pays at least the due rate. */
   c1?: boolean;
   /** C1 article bonus (src/core/c1.ts): this kill finished an unread C1 article all right (set on the kill). */
@@ -591,10 +595,18 @@ export function startBattle(
     const artRegion = c1 && (s.region ?? 1) < 17 ? 19 : s.region ?? 1;
     const read = (s.articlesRead ??= {});
     const readBefore = new Set(Object.keys(read));
-    const n = s.level >= NOTICE_CFG.articleFrom && rng() < NOTICE_CFG.articleChance / NOTICE_CFG.chance ? (regionArticleFor(artRegion, rng, read, now(s)) ?? articleFor(rng)) : noticeFor(word.zone, rng, word.region);
+    // 告示怪 / 信件怪 are their own monsters now (Lucas 2026-12-03): only an ordinary shadow becomes one, never a
+    // review (遗忘之物, 复习怪, 斩杀 check), so no review is taken over and the word's record stays as it was.
+    const letterOk = kind === 'shadow' && !b.verify && !b.reviewMon;
+    const n = s.level >= NOTICE_CFG.articleFrom && rng() < NOTICE_CFG.articleChance / NOTICE_CFG.chance ? (regionArticleFor(artRegion, rng, read, now(s)) ?? articleFor(rng)) : letterOk ? noticeFor(word.zone, rng, word.region, s.lettersDone) : null;
     if (n) {
       b.notice = { id: n.id, i: 0, ...(readBefore.has(n.id) ? { reread: true } : {}) };
-      b.log.push({ text: `${KIND_ZH[n.kind]}：它身上${n.kind === 'article' ? '带着一篇文章' : '贴着一张'}「${n.title}」。读懂它，答对上面的问题才打得中。`, tone: 'info' });
+      if (n.kind !== 'article') {
+        b.letterMon = true;
+        b.pluralMon = false;
+        b.pluralDue = false;
+        b.log.push({ text: `${KIND_ZH[n.kind]}：一张${n.kind === 'letter' ? '信' : '告示'}「${n.title}」飘了过来。读懂它，把上面的问题都答对，它就散了。`, tone: 'info' });
+      } else b.log.push({ text: `${KIND_ZH[n.kind]}：它身上带着一篇文章「${n.title}」。读懂它，答对上面的问题才打得中。`, tone: 'info' });
     }
   }
   // 文章群怪 (121+): a new word of a B2 article always comes with its article (the pack joins in the controller).
@@ -908,6 +920,7 @@ export function soundAlikes(rng: Rng, w: Word, n: number): string[] {
 export function availableMoves(s: GameState, b: Battle, alive = 1, mates = alive - 1): Move[] {
   if (b.tutorial === 'loss') return ['attack'];
   if (b.verify && !b.verifyDone) return ['attack']; // 斩杀: the verification question comes first, no 低语
+  if (b.letterMon) return ['attack']; // 告示怪 / 信件怪: only the text is asked (低语纸条 and 药片 stay)
   const moves: Move[] = ['attack'];
   if (has(s.level, 'inscribe')) moves.push('inscribe');
   if (has(s.level, 'chorus') && alive > 1 && mates > 0) moves.push('chorus');
@@ -988,14 +1001,14 @@ export function phaseOf(b: Battle): Stance | null {
 export function phasePair(b: Battle): Stance[] {
   const ph = phaseOf(b);
   if (!ph) return [];
-  if (b.perfekt || b.pluralMon || !b.intent?.caseArt || ph.startsWith('kein')) return [ph];
+  if (b.perfekt || b.pluralMon || !b.intent?.caseArt) return [ph];
   const g = genderOf(b.word);
   const c = phaseCase(b);
   if (!g) return [ph];
   const T: Record<Case, Record<'m' | 'f' | 'n' | 'pl', Stance[]>> = {
-    nom: { m: ['der', 'ein'], f: ['die', 'eine'], n: ['das', 'ein'], pl: ['die'] },
-    acc: { m: ['den', 'einen'], f: ['die', 'eine'], n: ['das', 'ein'], pl: ['die'] },
-    dat: { m: ['dem', 'einem'], f: ['der', 'einer'], n: ['dem', 'einem'], pl: ['den'] },
+    nom: { m: ['der', 'ein', 'kein'], f: ['die', 'eine', 'keine'], n: ['das', 'ein', 'kein'], pl: ['die', 'keine'] },
+    acc: { m: ['den', 'einen', 'keinen'], f: ['die', 'eine', 'keine'], n: ['das', 'ein', 'kein'], pl: ['die', 'keine'] },
+    dat: { m: ['dem', 'einem', 'keinem'], f: ['der', 'einer', 'keiner'], n: ['dem', 'einem', 'keinem'], pl: ['den', 'keinen'] },
   };
   const pair = T[c][g];
   return pair.includes(ph) ? pair : [ph];
@@ -1004,6 +1017,12 @@ export function phasePair(b: Battle): Stance[] {
 /** Masculine: der/ein is only nominative. */
 function g2(b: Battle): boolean {
   return genderOf(b.word) === 'm';
+}
+
+/** 相栏只留定冠词 (Lucas 2026-12-03, 1.0.35): the button that stands for the right stance — the definite article of
+ *  the slot's case and gender (ein Bett → das, keinen Tee → den); the name's der/die/das without a slot. */
+export function phaseShown(b: Battle): Stance | null {
+  return phasePair(b)[0] ?? phaseOf(b);
 }
 
 export function phaseRight(b: Battle, p: Stance | undefined = b.phase): boolean {
@@ -1023,7 +1042,7 @@ export function phaseWrongWhy(b: Battle): string {
   if (pair.length > 1) {
     const cz = c === 'acc' ? '第四格' : c === 'dat' ? '第三格' : g2(b) ? '第一格' : '';
     // Neuter/feminine nom and acc look the same: no case named (docs 0.6.x).
-    return `${b.phase === b.word.art ? '没错，' : ''}${b.word.de} 是 ${b.word.art} 词，${cz ? `但这句的空要${cz}：` : '这句的空填 '}${pair.join(' 或 ')}`;
+    return `${b.phase === b.word.art ? '没错，' : ''}${b.word.de} 是 ${b.word.art} 词，${cz ? `但这句的空要${cz}：` : '这句的空填 '}${pair[0]}${ph !== pair[0] ? `（句中是 ${ph}，相按定冠词选）` : ''}`;
   }
   return `${b.phase === b.word.art ? '没错，' : ''}${b.word.de} 是 ${b.word.art} 词，但这句的空要填 ${ph}（${why}）`;
 }
@@ -1039,24 +1058,31 @@ export function casesOpen(level: number): Case[] {
   return ['nom', ...(level >= CONFIG.phase.accFrom ? (['acc'] as Case[]) : []), ...(level >= CONFIG.phase.datFrom ? (['dat'] as Case[]) : [])];
 }
 
-/** Stance buttons for this level: der/die/das; from Lv7 also den and ein/eine/einen; from Lv15 dem/einem/einer. */
+/** Stance buttons (1.0.35 相栏只留定冠词): der/die/das; with a slot in the line also den (Lv7) and dem (dat level). */
 export function stancesFor(level: number, b?: Battle): Stance[] {
   if (b?.perfekt) return ['haben', 'sein'];
+  // 相栏只留定冠词 (Lucas 2026-12-03, 1.0.35): the definite and the indefinite (or kein) form of one case and gender
+  // always counted the same, so only the definite buttons stay — der/die/das, plus den (Lv7) and dem (dat level)
+  // when the line has a slot. A line without a slot (or a 复数怪) asks the name's der/die/das only.
   const out: Stance[] = ['der', 'die', 'das'];
-  if (level >= CONFIG.phase.accFrom) out.push('den', 'ein', 'eine', 'einen');
-  if (level >= CONFIG.phase.datFrom) out.push('dem', 'einem', 'einer');
-  // kein stance (Lucas 2026-11-25): a line that needs kein swaps the ein buttons for kein ones, same keys.
-  if (b?.intent?.caseArt?.startsWith('kein') && !b.pluralMon) {
-    const swap: Partial<Record<Stance, Stance>> = { ein: 'kein', eine: 'keine', einen: 'keinen', einem: 'keinem', einer: 'keiner' };
-    return out.map((x) => swap[x] ?? x);
-  }
+  if (b && (!b.intent?.caseArt || b.pluralMon)) return out;
+  if (level >= CONFIG.phase.accFrom) out.push('den');
+  if (level >= CONFIG.phase.datFrom) out.push('dem');
   return out;
+}
+
+/** A pack mate never comes as a 告示怪 / 信件怪 (they fight alone): take the notice off again. */
+export function dropLetter(b: Battle): void {
+  if (!b.letterMon) return;
+  delete b.letterMon;
+  delete b.notice;
+  b.log = b.log.filter((l) => !l.text.startsWith(KIND_ZH.notice) && !l.text.startsWith(KIND_ZH.letter));
 }
 
 /** Whether attacks on this monster need a stance (every noun outside the scripted tutorial fights). */
 export function needsPhase(b: Battle): boolean {
   // 试玩 #64/#71: 直接叫名 is a plain dictation (no line, no stance); the stance comes back if it is written wrong.
-  return !!phaseOf(b) && !b.direct && (!b.tutorial || b.tutorial === 'packCharge');
+  return !!phaseOf(b) && !b.direct && !b.letterMon && (!b.tutorial || b.tutorial === 'packCharge');
 }
 
 /** 试玩 #52: why a noun's stance comes from its name and not its line: 'closed' = the line's slot is in a case this
@@ -1077,12 +1103,12 @@ export function nameStanceWhy(s: GameState, b: Battle): { why: 'closed'; c: Case
  *  player chooses it. Returns true while the stance shown is the taught one. */
 export function teachPhase(b: Battle): boolean {
   if (b.phaseTaught) {
-    if (b.turn === b.phaseTaught) return b.phase === phaseOf(b);
+    if (b.turn === b.phaseTaught) return b.phase === phaseShown(b);
     if (b.turn > b.phaseTaught && b.phaseTaught > 0) (b.phase = undefined), (b.phaseTaught = -1);
     return false;
   }
   if (!needsPhase(b) || b.phase || b.kind !== 'new' || b.stage !== 0 || b.pluralMon) return false;
-  b.phase = phaseOf(b)!;
+  b.phase = phaseShown(b)!;
   b.phaseTaught = b.turn;
   return true;
 }
@@ -1138,7 +1164,7 @@ export function autoPhase(s: GameState, b: Battle): boolean {
   // 复习也复习相 (Lucas 2026-12-03): a review fight (due, 复习怪, 斩杀 check) asks the pick once even on a proven word.
   const review = b.kind === 'due' || !!b.reviewMon || !!b.verify;
   if (!b.pluralMon && !b.phaseOwn && (review || !artKnown(s, b.word))) return false;
-  b.phase = phaseOf(b)!;
+  b.phase = phaseShown(b)!;
   b.phaseAuto = true;
   return true;
 }
@@ -1155,7 +1181,7 @@ export function readTarget(s: GameState, b: Battle): string | null {
  *  judged; only on the 先教后考 turn (stance already picked for you) the full form. */
 export function readShown(b: Battle, target: string): string {
   if (!b.word.art || target !== fullForm(b.word)) return target;
-  return b.phaseTaught && b.phaseTaught === b.turn && b.phase === phaseOf(b) ? target : b.word.de;
+  return b.phaseTaught && b.phaseTaught === b.turn && b.phase === phaseShown(b) ? target : b.word.de;
 }
 
 /** 读音攻击 on a word you have met (Lv5+): say it from its Chinese, nothing German on screen. Heard close enough →
@@ -1417,6 +1443,14 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
 
   // 句型怪 (Lucas 2026-11-27 选 1): every move asks the pattern's own key words; a monster carrying a notice keeps
   // the notice questions until its last blow.
+  // 告示怪 / 信件怪 (Lucas 2026-12-03): every question is the notice's own, whatever the move.
+  if (b.letterMon && b.notice) {
+    const n = noticeById(b.notice.id);
+    if (n) {
+      const nq = gramQuestion(noticeTask(n, b.notice.i, rng));
+      return move === 'whisper' ? whisperOf(nq, w) : nq;
+    }
+  }
   if (isPattern(w) && !((move === 'attack' || move === 'inscribe' || move === 'whisper' || move === 'chorus') && b.notice && !b.finishOwn)) {
     const pq = patternQ(s, b, move, rng, skillId);
     if (pq) return move === 'whisper' ? whisperOf(pq, w) : move === 'inscribe' ? { ...pq, inscribed: true } : pq;
@@ -2527,7 +2561,7 @@ export function resolveTurn(
     // The word is marked so its next appearance asks it again without the hint.
     if (q.whispered) {
       b.hinted = true;
-      if (s.words[b.word.id]) s.words[b.word.id].hinted = true;
+      if (s.words[b.word.id] && !b.letterMon) s.words[b.word.id].hinted = true;
     } else if (ok && b.hinted) {
       b.hinted = false;
       if (s.words[b.word.id]) delete s.words[b.word.id].hinted;
@@ -2772,7 +2806,7 @@ export function resolveTurn(
           if (wearsLegend(s, 'articleJudgement')) b.judgement = true;
           log.push({ text: `${b.phase} 相打中弱点：护甲降一档${resMax(s) && move !== 'sentence' ? `，${resName(s)} +${gain}${aff ? `（护符亲和 ${affinityOf(s)} 共鸣）` : ''}` : ''}。`, tone: 'good' });
         } else if (phaseFx === 'wrong') log.push({ text: `${b.phase ? `${b.phase} 相被抵抗` : '没选相，被抵抗'}：${phaseWrongWhy(b)}。护甲翻倍。`, tone: 'bad' });
-        else if (phaseFx === 'soft') log.push({ text: `${b.phase ? `${b.phase} 相不对` : '没选相'}：这里要 ${ph}${b.pluralMon ? '（复数一律 die）' : phaseCase(b) === 'acc' ? '（第四格）' : phaseCase(b) === 'dat' ? '（第三格）' : ''}。这一级还不罚，选对了护甲降一档。`, tone: 'sys' });
+        else if (phaseFx === 'soft') log.push({ text: `${b.phase ? `${b.phase} 相不对` : '没选相'}：这里要 ${phaseShown(b) ?? ph}${b.pluralMon ? '（复数一律 die）' : phaseCase(b) === 'acc' ? '（第四格）' : phaseCase(b) === 'dat' ? '（第三格）' : ''}。这一级还不罚，选对了护甲降一档。`, tone: 'sys' });
         // 认过 (1.0.26): a first pick right in a fight that taught nothing proves the gender; a picked wrong-gender
         // stance takes the proof back (a wrong case form on a known gender does not).
         if (phaseFx === 'right' && !b.phaseAuto && b.phaseTaught !== b.turn) b.phaseOwn = true;
@@ -2889,7 +2923,12 @@ export function resolveTurn(
 
       // 审查修订 (额外伤害): a context-review question, a notice question, the mirror's pronoun and the 结构魔's weil
       // clause never finish it — at most down to 1 HP; the last blow has to answer its own word.
-      if (m.hp <= 0 && extraHit(q)) {
+      // 告示怪 / 信件怪: every content question right once and it falls; a right answer may also finish it.
+      if (b.letterMon && q.gram?.sys === 'notice' && ok && b.notice) {
+        const n = noticeById(b.notice.id);
+        if (n && (b.notice.right?.length ?? 0) >= n.qs.length) m.hp = Math.min(m.hp, 0);
+      }
+      if (m.hp <= 0 && extraHit(q) && !b.letterMon) {
         m.hp = 1;
         // C1 文章 not read yet: it holds at 1 HP until every content question was asked, so all-right can pay.
         const artLeft = q.gram?.sys === 'notice' && c1ArticleOpen(s, b) && b.notice!.i < (noticeById(b.notice!.id)?.qs.length ?? 0);

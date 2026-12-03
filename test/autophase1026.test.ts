@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { artKnown, autoPhase, genderSlip, phaseOf, setArtKnown, startBattle, typedArticle } from '../src/core/combat';
+import { artKnown, autoPhase, genderSlip, phaseShown, setArtKnown, startBattle, typedArticle } from '../src/core/combat';
 import { newGame } from '../src/core/state';
 import { makeRng } from '../src/core/rng';
 import { WORD_BY_ID } from '../src/data/words';
@@ -46,7 +46,7 @@ describe('1.0.26 认过的词自动选相', () => {
     b.phaseTaught = undefined;
     b.kind = 'shadow';
     expect(autoPhase(s, b)).toBe(true);
-    expect(b.phase).toBe(phaseOf(b));
+    expect(b.phase).toBe(phaseShown(b));
     expect(b.phaseAuto).toBe(true);
     expect(autoPhase(s, b)).toBe(false);
     const s2 = newGame('B', 'student', T0);
@@ -103,7 +103,7 @@ describe('1.0.26 一场只选一次', () => {
     expect(autoPhase(s, b)).toBe(false); // not proven, not picked yet: the player picks
     b.phaseOwn = true; // their pick landed right
     expect(autoPhase(s, b)).toBe(true);
-    expect(b.phase).toBe(phaseOf(b));
+    expect(b.phase).toBe(phaseShown(b));
   });
 });
 

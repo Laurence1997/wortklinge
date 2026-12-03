@@ -665,7 +665,7 @@ export class WorldScene extends Phaser.Scene {
     this.nodes?.touch();
     if (!m.isEcho && !m.scripted) {
       this.respawnTimers[m.zone] = (this.respawnTimers[m.zone] ?? 0) + 1;
-      this.time.delayedCall(9000 + Math.random() * 6000, () => {
+      this.time.delayedCall(CONFIG.map.respawnMs[0] + Math.random() * CONFIG.map.respawnMs[1], () => { // 1.0.35: 5–8 s (was 9–15)
         this.respawnTimers[m.zone] = Math.max(0, (this.respawnTimers[m.zone] ?? 1) - 1);
         if (this.scene.isActive()) this.fillZone(m.zone);
       });

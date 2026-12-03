@@ -1111,7 +1111,7 @@ describe('0.4 战斗修正版', () => {
     b.intent = { ...b.intent, kind: 'charge', hits: 1 };
     expect(qTier(makeQuestion(s, b, 'attack', makeRng(5)))).toBe(2);
     const p = [startBattle(s, WORD_BY_ID['tee'], makeRng(6)), startBattle(s, WORD_BY_ID['kaffee'], makeRng(7))];
-    for (const x of p) x.pluralMon = false;
+    for (const x of p) (x.pluralMon = false), delete x.letterMon, delete x.notice; // 1.0.35: no 信件怪 in a pack
     p[0].phase = 'der';
     const full = p[1].monster.maxHp;
     linkPack(p);

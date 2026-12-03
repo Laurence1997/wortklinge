@@ -158,6 +158,8 @@ export function monsterArt(b: Battle, boss = false): MonArt {
   if (b.word.family === 'truhe' || b.flees) return d(92);
   if (b.rusty || b.curse) return d(110);
   if (b.phrase) return d(124);
+  // 告示怪 / 信件怪 (1.0.35): its own look (the drawn 「Brief」 envelope), never the carrier word's.
+  if (b.letterMon && DRAWN.brief) return { sheet: 'c', n: 0, key: 'brief' };
   return wordArt(b.word);
 }
 

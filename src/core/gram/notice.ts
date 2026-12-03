@@ -8,8 +8,9 @@ import type { GramTask } from './task';
 
 export const NOTICE_CFG = { from: 15, chance: 0.12, articleFrom: 81, articleChance: 0.08 };
 
-export function noticeFor(zone: string, rng: Rng, region?: number): Notice | null {
-  const ns = NOTICES.filter((n) => n.zone === zone || (region !== undefined && n.region === region));
+export function noticeFor(zone: string, rng: Rng, region?: number, done: Record<string, number> = {}): Notice | null {
+  // 1.0.35 (Lucas 2026-12-03 选 1): a notice answered all right once doesn't come back; one missed comes again.
+  const ns = NOTICES.filter((n) => (n.zone === zone || (region !== undefined && n.region === region)) && !done[n.id]);
   return ns.length ? ns[Math.floor(rng() * ns.length)] : null;
 }
 

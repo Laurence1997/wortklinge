@@ -8,7 +8,7 @@ import { count as itemCount, itemsOpen, tabletHeal } from '../core/items';
 import { CHARM, equippedCharms } from '../core/charms';
 import { listenRate } from '../core/listening';
 import { bestHeard, lineLeaks, plateZh, castMs, gcdMs, realtimeOn, voiceOpen } from '../core/combat';
-import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, phaseOf, resName, stancesFor, teachPhase, autoPhase, readTarget, readRecall, readShown, phaseWrongWhy, stanceRuleNote, nameStanceWhy } from '../core/combat';
+import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stancesFor, phaseShown, teachPhase, autoPhase, readTarget, readRecall, readShown, phaseWrongWhy, stanceRuleNote, nameStanceWhy } from '../core/combat';
 import { articleSlip, clarity, shadowOk } from '../core/shadow';
 import { has } from '../core/unlocks';
 import { CONFIG } from '../core/config';
@@ -24,6 +24,7 @@ import { fullForm, fullFormLong, genderOf, WORD_BY_ID, zhWithPos } from '../data
 import type { Controller } from '../game/controller';
 import { ELEMENT_TAG, GLITCH, NAME_RED } from '../game/sprites';
 import { GRAM_DUNGEON } from '../core/gram/dungeons';
+import { KIND_ZH, noticeById } from '../core/gram/notice';
 import { $, bar, h, isTyping, umlautButtons } from './dom';
 import { reportButton } from './report';
 import { logLine } from './gamelog';
@@ -257,7 +258,7 @@ export class BattleUI {
       return;
     }
     // 1.0.12 (#47): while the 「我认识它」 button stands, the monster's line (often the word's own example) is not read.
-    if (!this.offerDirect()) this.ctrl.speak(this.b.intent.line);
+    if (!this.offerDirect() && !this.b.letterMon) this.ctrl.speak(this.b.intent.line);
     teachPhase(this.b);
     autoPhase(this.ctrl.state, this.b); // 1.0.26: a proven noun (or a plural crowd) has its stance filled in
     const moves = this.moves().filter((m) => moveReady(this.ctrl.state, this.b, m));
@@ -469,8 +470,9 @@ export class BattleUI {
       this.autoTimer = window.setTimeout(() => this.continue(), this.ctrl.fightOver() ? 1600 : gcdMs(this.ctrl.state, this.question, this.report.correct));
       return;
     }
-    // 0.6.x: a wrong cloze waits for Enter, so the correction and its rule can be read.
-    if (!this.report.correct && this.question.type === 'cloze' && !this.ctrl.fightOver()) return;
+    // 答错停住 (Lucas 2026-12-03, 1.0.35): any wrong answer waits for Enter, so the correction can be read; a right
+    // answer goes on by itself.
+    if (!this.report.correct && !this.ctrl.fightOver()) return;
     this.autoTimer = window.setTimeout(() => this.continue(), delay);
   }
 
@@ -882,7 +884,7 @@ export class BattleUI {
     const b = this.b;
     // 试玩 #64/#71: a 直接叫名 turn (and its result) has no line and no stance: no hint, no 第一次见 strip.
     const directQ = b.direct || !!this.question?.directName;
-    const taught = directQ ? false : this.phase !== 'result' ? teachPhase(b) : !!b.phaseTaught && b.phaseTaught === b.turn && b.phase === phaseOf(b); // a pack's next target is taught too
+    const taught = directQ ? false : this.phase !== 'result' ? teachPhase(b) : !!b.phaseTaught && b.phaseTaught === b.turn && b.phase === phaseShown(b); // a pack's next target is taught too
     if (!directQ && this.phase !== 'result') autoPhase(s, b); // 1.0.26: a pack's next target too
     const el = $('battle');
     el.className = 'panel';
@@ -911,7 +913,18 @@ export class BattleUI {
     if (m.poison > 0) st.push(`中毒 ×${m.poison}`);
     if (m.chilled) st.push('冰冻');
     const fam = FAMILIES[w.family];
-    const mon = h(
+    const letter = b.letterMon && b.notice ? noticeById(b.notice.id) : undefined;
+    const mon = letter
+      ? h(
+          'div.b-mon',
+          h('div.fam', h('span', `${KIND_ZH[letter.kind]} · Lv ${m.lvl}`), h('span', letter.kind === 'letter' ? '信' : '告示')),
+          monsterIcon(monsterArt(b), 5, false, 'mon-icon', !!this.ctrl.scene?.bright),
+          h('div.glyph.plain', { style: 'color:#e8dccf' }, letter.title),
+          h('div', h('span.tag.echo', `${KIND_ZH[letter.kind]} · 只考这段短文`)),
+          bar('hp', m.hp, m.maxHp, `${m.hp} / ${m.maxHp}`),
+          h('div.status', st.join(' · ')),
+        )
+      : h(
       'div.b-mon',
       h('div.fam', h('span', `${fam.zh} · Lv ${m.lvl}`), h('span', b.presumed && b.stage === 0 ? '推定会' : STAGE_ZH[b.stage])),
       monsterIcon(monsterArt(b, this.ctrl.dungeon?.left === 1), 5, false, 'mon-icon', this.ctrl.dungeon?.left !== 1 && !!this.ctrl.scene?.bright),
@@ -960,6 +973,8 @@ export class BattleUI {
         // 审查修订: the line often is the word's own example — while a finisher / ultimate or 直接叫名 is answered it
         // only mumbles.
         ...(() => {
+          // 告示怪 / 信件怪: no line of its own — the text is on the question.
+          if (b.letterMon) return [h('div.line', '（它不说话，纸上的字都在下面。）'), h('div.zh', '')];
           const mum = b.direct || (this.phase === 'choose' && this.offerDirect()) || (this.phase === 'answer' && (this.move === 'sentence' || !!this.question?.ult || lineLeaks(it.line, this.question)));
           // 德语释义: a definition word's example shows its Chinese once the question is answered.
           const zhNow = this.zhShown || (this.phase === 'result' && this.defView(b)?.tier === 'de');
@@ -975,7 +990,7 @@ export class BattleUI {
               h('span.muted', it.kind === 'attack' ? ' · 读条结束前答对就躲开这一下' : it.kind === 'charge' ? ' · 读条结束前答对就打断' : ''),
             )
           : '',
-        h(
+        b.letterMon ? '' : h(
           'div.ib',
           h('button.btn', { onclick: () => this.speakLine(), title: '再听一遍（V）' }, '🔊 再听'),
           this.b.curse === 'forget' ? '' : h('button.btn', { onclick: () => { this.zhShown = !this.zhShown; this.render(); }, title: '中文（Z）' }, this.zhShown ? '隐藏中文' : '看中文'),
@@ -1115,7 +1130,7 @@ export class BattleUI {
 
     // 词性三相 row: the stance for this monster.
     let stance: HTMLElement | string = '';
-    if (needsPhase(b) && !directQ && b.phaseAuto && b.phase === phaseOf(b) && !b.pluralMon && this.phase === 'answer') {
+    if (needsPhase(b) && !directQ && b.phaseAuto && b.phase === phaseShown(b) && !b.pluralMon && this.phase === 'answer') {
       // 1.0.26: while answering, an auto-filled stance is not shown (it would give the article of a typed answer away).
       stance = h('div.stance', h('span.muted', '相：认过的词，已自动选好'));
     } else if (needsPhase(b) && !directQ) {
@@ -1138,21 +1153,21 @@ export class BattleUI {
             )
           : b.pluralMon
             ? h('span.small', { style: 'color:var(--gold, #ffcf4a)' }, this.phase === 'answer' && this.question?.type === 'pickZh' ? '  复数怪 → 一律 die，已自动选好' : `  这是一群「${this.shortMeaning(b)}」（复数怪）→ 一律 die，已自动选好`)
-          : b.phaseAuto && b.phase === phaseOf(b)
+          : b.phaseAuto && b.phase === phaseShown(b)
             ? h('span.small', { style: 'color:var(--gold, #ffcf4a)' }, `  它是「${this.shortMeaning(b)}」· 认过的词，相已自动选好${b.phase !== w.art ? `（这句要 ${b.phase}）` : ''}`)
           : b.curse !== 'forget' && !(this.phase === 'answer' && this.question?.type === 'pickZh')
             ? h('span.small', { style: 'color:var(--gold, #ffcf4a)' }, `  它是「${this.shortMeaning(b)}」→ 选它的相`)
             : '',
         h(
           'span.small.muted',
-          taught || (b.phaseAuto && b.phase === phaseOf(b)) ? '' : b.perfekt
+          taught || (b.phaseAuto && b.phase === phaseShown(b)) ? '' : b.perfekt
             ? s.level <= 22 ? '  完成时：移动、变化（fahren、kommen、aufstehen）多用 sein，其余用 haben；23 级前选错不罚' : '  选对护甲降一档、回资源；选错护甲翻倍'
             : this.phaseNag && !b.phase
             ? b.pluralMon ? '  先选相：复数怪一律选 die' : s.level >= 7 ? (b.intent.caseArt ? '  先选相：它这句话里缺的那个冠词是什么？' : `  先选相：${nameStanceTip(s, b)}`) : '  先选相：它是 der、die 还是 das？'
             : b.pluralMon
               ? ''
               : s.level >= 7
-                ? b.intent.caseArt ? '  选句子空里那个冠词：照句中形式选，可能是 ein/eine、den/dem，不一定是词典里的 der/die/das' : `  ${nameStanceTip(s, b)}`
+                ? b.intent.caseArt ? '  选句子空里那个名词的定冠词：照这句的格选 der/die/das/den/dem（空里是 ein、kein 也按定冠词选）' : `  ${nameStanceTip(s, b)}`
                 : s.level <= 5 ? (s.level >= 4 ? '  选对护甲降一档、回言灵；6 级前选错不罚' : '  选对护甲降一档；6 级前选错不罚') : '  选对护甲降一档、回资源；选错护甲翻倍',
         ),
         this.stanceMsg && this.phase === 'answer' && !b.phase ? h('span.small', { style: 'color:var(--gold, #ffcf4a)' }, this.stanceMsg) : '',
@@ -1171,7 +1186,7 @@ export class BattleUI {
     for (const c of [...el.childNodes]) if (c !== stg) c.remove();
     if (stg.parentNode !== el) el.append(stg);
     el.prepend(gramTag);
-    el.append(h('div.b-top', monEl, intent, me), stance, teach, movesEl, q, blog);
+    el.append(h('div.b-top', me, intent, monEl), stance, teach, movesEl, q, blog);
     blog.scrollTop = blog.scrollHeight;
     if (sameQ) el.scrollTop = scrolled;
     const again = kept ? restoreInputs(el, kept) : null;
@@ -1190,7 +1205,7 @@ export class BattleUI {
     const bright = this.ctrl.dungeon?.left !== 1 && !!this.ctrl.scene?.bright;
     // Kept across re-renders while nothing on it changes, so a hit animation is not cut off by the next render.
     const calm = !!s.settings.lessMotion;
-    const key = [bright, calm, JSON.stringify(s.look ?? ''), ...pack.map((pb) => `${pb.word.id}:${!!pb.outcome}:${pb === this.b}`)].join('|');
+    const key = [bright, calm, JSON.stringify(s.look ?? ''), ...pack.map((pb) => `${pb.word.id}:${!!pb.letterMon}:${!!pb.outcome}:${pb === this.b}`)].join('|');
     if (this.stageEl && key === this.stageKey) return this.stageEl;
     this.stageKey = key;
     const st = h(`div.b-stage${bright ? '.lit' : ''}${calm ? '.calm' : ''}`);
@@ -1280,6 +1295,7 @@ export class BattleUI {
   /** 审查 C1/C2: while answering, never read out a line that contains the answer (a participle, an article …). */
   private speakLine(): void {
     const line = this.b.intent.line;
+    if (this.b.letterMon) return; // 告示怪 / 信件怪 say nothing
     if (this.phase === 'answer' && lineLeaks(line, this.question)) return;
     if (this.b.direct || (this.phase === 'choose' && this.offerDirect())) return; // 1.0.12 (#47): it only mumbles
     this.ctrl.speak(line);
@@ -1538,7 +1554,7 @@ export class BattleUI {
           reportButton(reportable.sentence, reportable.context, () => window.clearTimeout(this.autoTimer)),
         );
       }
-      fb.append(h('span.note.muted', this.ctrl.fightOver() ? '结算（Enter 跳过）' : !r.correct && qq.type === 'cloze' ? h('button.btn.small', { onclick: () => this.continue() }, '看完了，继续（Enter）') : '下一题（Enter 跳过）'));
+      fb.append(h('span.note.muted', this.ctrl.fightOver() ? '结算（Enter 跳过）' : !r.correct ? h('button.btn.small', { onclick: () => this.continue() }, '看完了，继续（Enter）') : '下一题（Enter 跳过）'));
       wrap.append(fb);
     }
     return wrap;
