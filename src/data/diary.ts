@@ -79,7 +79,7 @@ const WRITTEN: DiaryPage[] = [
     "Du zeigst mir Fotos von deiner {familie}: deine {mutter}, dein {bruder}, deine {schwester}.",
     "Deine Schwester ist {verheiratet} und hat eine kleine {tochter}.",
     "Ich habe auch eine Familie, glaube ich. Aber ich weiß keinen {name:Namen}.",
-    "Du sagst: „Schreib sie auf.“ Ich sage: „Alles klar.. {danke}.“",
+    "Du sagst: „Schreib sie auf.“ Ich sage: „Alles klar. {danke}.“",
     "Das ist jetzt meine Hausaufgabe, jeden Tag.",
   ] },
   { scene: 'r1-b4', lines: [
@@ -111,7 +111,7 @@ const WRITTEN: DiaryPage[] = [
   { scene: 'r1-c2', lines: [
     "Ich treffe dich jeden Morgen im Treppenhaus.",
     "Du kümmerst dich um mich. Ich {moegen:mag} das.",
-    "ehrlich gesagt habe ich {angst}.",
+    "Ehrlich gesagt habe ich {angst}.",
     "Du lachst und sagst: „Das {stimmen:stimmt} nicht. Du bist mutig.“",
     "Ich {glauben:glaube} dir nicht. Aber ich fühle mich besser.",
   ] },
@@ -123,7 +123,7 @@ const WRITTEN: DiaryPage[] = [
     "Ich {fuehlen:fühle}: Du meinst es {echt} so.",
   ] },
   { scene: 'r1-c4', lines: [
-    "Ich {kennen:kenne} dich erst eine Woche. Trotzdem bist du mir {bekannt}, wie ein alter Freund.",
+    "Ich {kennen:kenne} dich erst eine Woche. Trotzdem kommst du mir {bekannt} vor wie ein alter Freund.",
     "Du {lieben:liebst} deine Freundin in der Heimat. Du nennst sie „mein {schatz}“.",
     "In der Nacht höre ich eine {stimme}. Sie ist nicht {boese}, nur traurig.",
     "Ich {hoffen:hoffe}, das alles ist nicht {wahr}. Aber Stimmen {luegen:lügen} nicht.",
@@ -164,7 +164,7 @@ const WRITTEN: DiaryPage[] = [
   ] },
   { scene: 'r1-d3', lines: [
     "Ein Fremder {stehen:steht} im Flur. Er {suchen:sucht} seine Wohnung.",
-    "Ich frage: „woher kommen Sie?“ Er weiß es {nicht}.",
+    "Ich frage: „Woher kommen Sie?“ Er weiß es {nicht}.",
     "Er {wollen:will} {zurueck}, aber er weiß nicht, wohin.",
     "Ich {stellen:stelle} ihm einen Stuhl hin. Er {brauchen:braucht} nur Ruhe.",
     "Am Morgen ist er weg. Er ist {einfach} weg.",
@@ -185,7 +185,7 @@ const WRITTEN: DiaryPage[] = [
   ] },
   { scene: 'r1-d6', lines: [
     "Eine {alt:alte} Frau {warten:wartet} an der Haltestelle.",
-    "Ich frage: „wann {kommen:kommt} der Bus?“ Sie {sprechen:spricht} nicht.",
+    "Ich frage: „Wann {kommen:kommt} der Bus?“ Sie {sprechen:spricht} nicht.",
     "Ich {geben:gebe} ihr meinen Schal. Sie {nehmen:nimmt} ihn.",
     "Ich will ihr {helfen}, aber {wie}?",
     "Sie wartet weiter. Ich glaube, sie wartet darauf, dass jemand ihren Namen sagt.",
@@ -352,7 +352,7 @@ const WRITTEN: DiaryPage[] = [
   { scene: 'r2-c4', lines: [
     "{ueberall} in der Stadt hängen jetzt Zettel. Ich lese, was {darin} steht: „Letzter Zug.“",
     "Lina geht die Treppe {runter} und {hinaus} auf die Straße.",
-    "Sie läuft durch die Stadt, immer im Kreis {herum} um den Bahnhof.",
+    "Sie läuft durch die Stadt, immer im Kreis um den Bahnhof {herum}.",
     "Ich laufe ihr hinterher und frage: „wofür das alles?“ Sie antwortet nicht.",
   ] },
   { scene: 'r2-c5', lines: [
@@ -539,13 +539,13 @@ const WRITTEN: DiaryPage[] = [
   ] },
   { scene: 'r3-c1', lines: [
     "Im Tunnel war eine Halle voller Uhren. Jede hat eine andere Zeit gezeigt.",
-    "Auf einer stand {freitag}, auf einer {montag}, auf einer {maerz}.",
+    "Auf einer stand {freitag}, auf einer anderen {montag}, auf einer dritten {maerz}.",
     "Wir haben die ganze {nacht} {abwarten:abgewartet}.",
     "Am {morgen} waren die Uhren {noch} da, und wir waren {schon} sehr müde.",
   ] },
   { scene: 'r3-c2', lines: [
     "Ein alter Fahrplan hat geflüstert: „Der letzte Zug fährt {morgen-2} um {mitternacht}.“",
-    "Lina hat gesagt: „letztes Jahr an {weihnachten} war meine Mutter noch da.“",
+    "Lina hat gesagt: „Letztes Jahr an {weihnachten} war meine Mutter noch da.“",
     "Ich habe nicht auf die {zeit} geachtet. {erst} war es Abend, {dann} war es schon Nacht.",
     "{jetzt} weiß ich: Das war der {anfang} vom Ende.",
   ] },
@@ -588,7 +588,7 @@ const WRITTEN: DiaryPage[] = [
     "{vermutlich} hat sie es selbst nicht gewusst.",
   ] },
   { scene: 'r3-d1', lines: [
-    "draußen ist Regen gefallen, dann {schnee}. Es waren null {grad}.",
+    "Draußen ist Regen gefallen, dann {schnee}. Es waren null {grad}.",
     "Wir haben in einem leeren Hotel geschlafen. Lina hat ein {feuer} gemacht.",
     "Eine Katze ist zu uns gekommen. Das Tier hat sich auf mein Gepäck gelegt.",
     "{obwohl} es kalt war, habe ich gut geschlafen.",
@@ -614,7 +614,7 @@ const WRITTEN: DiaryPage[] = [
   { scene: 'r3-d5', lines: [
     "Ein {krankenwagen} ist gekommen, ohne Fahrer. Lina hat mich hineingesetzt.",
     "Im Krankenhaus hat ein {arzt} meine {hand} gehalten. Ich hatte hohes {fieber}.",
-    "Er hat mir ins {auge} geschaut und gesagt: „Sie sind nicht {verletzt}. Sie vergessen nur.“",
+    "Er hat mir in die {auge:Augen} geschaut und gesagt: „Sie sind nicht {verletzt}. Sie vergessen nur.“",
     "Dann hat er gesagt: „{gute-besserung}“ Seine Stimme hat wie Konrads geklungen.",
   ] },
   { scene: 'r3-d6', lines: [
@@ -624,7 +624,7 @@ const WRITTEN: DiaryPage[] = [
     "Ich konnte mich kaum {bewegen}. Lina hat mich nicht besucht.",
   ] },
   { scene: 'r3-d7', lines: [
-    "Auf dem Tisch lag ein {bericht} der {regierung}: „Die Stille hat keine {opfer}.“",
+    "Auf dem Tisch lag ein {bericht} der {regierung}: „Die Stille fordert keine {opfer}.“",
     "Ich habe gelacht. Wer hat das geschrieben?",
     "Eine alte Frau im Bett neben mir hat zu {gott} gebetet. Ihr {glaube} war stark.",
     "Sie hat mir eine {geschichte} erzählt: Ein {koenig} hat seinen Namen verkauft, für einen Zug nach Hause.",
@@ -651,12 +651,12 @@ const WRITTEN: DiaryPage[] = [
     "Der Fahrplan hat wieder geflüstert: „Noch {exakt} ein Zug. {dreimal} hat er nicht gehalten.“",
     "Lina hat gerechnet: Die Stadt ist zu neunzig {prozent} leer.",
     "Bis nach Hause waren es zwölf {kilometer}. Ich habe es auf meine Hand geschrieben.",
-    "Sie hat mir ihre {telefonnummer} gegeben. Die {vierte-num} Zahl war schon weg.",
+    "Sie hat mir ihre {telefonnummer} gegeben. Die {vierte-num} Ziffer war schon weg.",
   ] },
   { scene: 'r3-e5', lines: [
     "Ich habe die Tage {zweimal} gezählt. Es waren {zwanzig-num}.",
     "Lina hatte nur noch {fuenfzig-num} Cent und ein {kilo} Brot von Konrad.",
-    "Sie hat {rechnen:gerechnet}: „Die Fahrt hat früher drei Euro {betragen}.“",
+    "Sie hat {rechnen:gerechnet}: „Der Fahrpreis hat früher drei Euro {betragen}.“",
     "Ich habe gesagt: „Ich zahle {doppelt}, wenn du bleibst.“ Sie hat gelächelt.",
   ] },
   { scene: 'r3-e6', lines: [

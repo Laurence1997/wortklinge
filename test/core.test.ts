@@ -802,7 +802,7 @@ describe('吞秤者 (region 2 boss)', () => {
   it('reads prices and counts as words', async () => {
     const B = await import('../src/data/boss2');
     expect(B.priceDe(250)).toBe('zwei Euro fünfzig');
-    expect(B.priceDe(100)).toBe('ein Euro');
+    expect(B.priceDe(100)).toBe('einen Euro');
     expect(B.numDe(21)).toBe('einundzwanzig');
     const qs = B.boss2Questions(makeRng(3), true);
     expect(qs[0].id).toBe('name');
