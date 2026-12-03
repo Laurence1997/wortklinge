@@ -3,7 +3,7 @@
 
 import { h } from './dom';
 import { gameLog, onGameLog } from './gamelog';
-import { CHAT, chatJoined, blockNick, blocked, onSocial, reportChat, sendChat, social, unblockAll, type ChatMsg } from '../net/social';
+import { CHAT, chatJoined, onlineNames, blockNick, blocked, onSocial, reportChat, sendChat, social, unblockAll, type ChatMsg } from '../net/social';
 import { cloud } from '../net/cloud';
 
 export function mountLogBox(): { setVisible: (v: boolean) => void } {
@@ -77,6 +77,8 @@ export function mountLogBox(): { setVisible: (v: boolean) => void } {
     tChat.classList.toggle('on', tab === 'chat');
     tChat.textContent = unread ? `聊天 (${unread})` : '聊天';
     online.textContent = social.ready ? `当前在线 ${social.online} 人` : chatJoined() ? '聊天连接中…' : '';
+    // 1.0.26 (Lucas 12-03「只有我一个人，为啥显示 2」): hover shows who is counted (one per account, 隐身 not counted).
+    online.title = social.ready ? `在线：${onlineNames().join('、') || '—'}（按账号算，同一账号开几个页面也只算 1 个）` : '';
     logBox.hidden = collapsed || tab !== 'log';
     chatPane.hidden = collapsed || tab !== 'chat';
     if (!logBox.hidden) drawLog();

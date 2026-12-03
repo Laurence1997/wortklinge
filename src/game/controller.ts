@@ -13,6 +13,7 @@ import { pkOpen, runPk } from '../ui/pk';
 import { ORIGINS } from '../ui/title';
 import { ADV, adventurerById, adventurerPrompt, adventurerScene, GREET, notePkPaid, noteAnswer, pkPaidLeft, regionGrammar, type Adventurer } from '../core/adventurers';
 import { TICK_TURN } from '../core/combat';
+import { noteRestGram, noteRestMiss, takeRestSummary } from '../core/restSummary';
 import { loadPron, pronCached } from '../ui/phoneme';
 import { icon, setRestored, SLOT_TILE } from '../ui/icons';
 import { answerPlacement, applyPlacement, backfillPlacementKit, PLACE, PLACE_KIT_TIER, canPlaceAgain, estimatePicks, loadPlaceRun, pickBoard, placeAgainIn, regionFor, savePlaceRun, startFromPicks, startPlacement, stopPlacement, type PickBoard, type PlaceRun } from '../core/placement';
@@ -25,7 +26,7 @@ import type { Look } from '../core/look';
 
 import { answerBoss, bossPay, EARLY_BOSS_LEVEL, startBoss, type BossFight } from '../core/boss';
 import { bonfireRefill, grantStarter, tabletHeal, useItem, CONSUMABLE, count as itemCount, buyConsumable, type Consumable } from '../core/items';
-import { alignPairs, canHint, hintOf, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, shoutLine, startBattle, type Battle, type Question, type TurnReport, type Tutorial } from '../core/combat';
+import { alignPairs, phaseCase, canHint, hintOf, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, shoutLine, startBattle, type Battle, type Question, type TurnReport, type Tutorial } from '../core/combat';
 import { CONFIG, xpToNext } from '../core/config';
 import { favour, FAVOUR, KONRAD_WORDS, QUESTS, questEvent, questState, startQuest, type QuestEvent, type QuestId } from '../core/quests';
 import { CHEST_ZH, CHESTS, lockWord, openChest, type ChestKind } from '../core/chest';
@@ -1157,6 +1158,12 @@ export class Controller {
     if (r.correct) log.correct += 1;
     else if (!free) log.wrong += 1;
     if (q.gram && move !== 'item') noteGram(s, r.correct);
+    // 篝火小结 (1.0.26): grammar points practised (stances picked by hand count too) and words missed since the last rest.
+    if (move !== 'item' && !free) {
+      if (q.gram) noteRestGram(s, q.gram.sys, r.correct);
+      if (r.phase && !b.phaseAuto) noteRestGram(s, b.perfekt ? 'stance:perfekt' : `stance:${phaseCase(b)}`, r.phase === 'right');
+      if (!r.correct && !b.phrase) noteRestMiss(s, q.review ?? b.word.id);
+    }
     if (move !== 'item' && !free) noteAnswer(s, q.gram ? 'gram' : q.options?.length ? 'pick' : 'typed', r.correct, q.ms); // 冒险者 PK pace
     // Feedback.
     if (r.correct) (r.crit ? sfx.crit : sfx.correct)();
@@ -1891,6 +1898,7 @@ export class Controller {
       return;
     }
     rollDay(s);
+    const summary = takeRestSummary(s); // 篝火小结 (1.0.26): the stretch since the last rest
     this.milestone('bonfire');
     s.hp = maxHp(s);
     s.combo = 0;
@@ -1899,7 +1907,7 @@ export class Controller {
     if (notes) toast(`低语纸条补到了 ${itemCount(s, 'hint')} 张`);
     this.scene.spawnAll();
     const due = WORDS.filter((w) => kindOf(s, w) === 'due').length;
-    banner('篝火', '生命回满，怪物全部刷新');
+    banner('篝火', '生命回满');
     const lines: Line[] = [{ who: SYS, text: due ? `火噼啪响。外面有 ${due} 个名字又长出了牙（头上有「!」）。` : '火噼啪响。外面很安静。明天，昨天打散的东西会回来。' }];
     // 越区引导: about 70% of this region written → point at the higher fields and the examiner (once per region).
     const region = s.region ?? 1;
@@ -1928,11 +1936,16 @@ export class Controller {
       // 快速通道 不硬锁: from the camp bonfire, straight to the region the test placed you in.
       ...(region === 1 && s.placement && regionFor(s.placement.level) > 1 ? [{ label: `传送到第 ${regionFor(s.placement.level)} 区（定级）`, act: () => this.travel(regionFor(s.placement!.level) as RegionId) }] : []),
     ];
+    const talk = () => {
     if (jw) {
       lines.push({ who: SYS, text: `【篝火日记】今天打过 ${jw.map((w) => wordCue(w, s.settings)).join('、')}。用它们写两三句话？每天一篇，登录后 AI 批改。` });
       say(lines, undefined, [{ label: '写日记', act: () => this.panels.showJournal(jw) }, ...tradeOpt, { label: '今天不写', act: () => undefined }]);
     } else if (tradeOpt.length) say(lines, undefined, [...tradeOpt, { label: '先不了', act: () => undefined }]);
     else say(lines);
+    };
+    // The summary card first; the bonfire talk (抽查和复习, 日记, 碎片换档) once it is closed.
+    if (summary) this.panels.showRest(summary, talk);
+    else talk();
     if (s.flags.teachRest) s.flags.teachRest = false;
     this.refresh();
     this.persist();
