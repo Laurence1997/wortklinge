@@ -1,0 +1,100 @@
+{
+ "changes": [
+  {
+   "file": "src/ui/rulesBoard.ts",
+   "where": "GENDER_PAGES g5 看意思 · die：数字当名词，和多数树、花 · ex",
+   "kind": "不准确",
+   "priority": "中",
+   "current": "'die Eins|数字一；成绩一分'",
+   "proposed": "'die Eins|数字一；（成绩）最好的一等'",
+   "reason": "德国成绩 1 分是最好，6 分最差。写「成绩一分」，中国学生会理解成很差的分数，正好弄反。"
+  },
+  {
+   "file": "src/ui/rulesBoard.ts",
+   "where": "GENDER_PAGES g6 复合词 · 少数例外 · exc",
+   "kind": "遗漏例外",
+   "priority": "中",
+   "current": "der Mut（勇气），但 die Demut（谦卑）、die Anmut（优雅）、die Wehmut（伤感）；der Hochmut、der Übermut 照常。der Teil 和 das Teil 都有（das Ersatzteil 零件）。",
+   "proposed": "最常见的两个：der Mittwoch（虽然最后是 die Woche，星期都是 der）、die Antwort（虽然最后是 das Wort）。der Mut（勇气），但 die Demut（谦卑）、die Anmut（优雅）；der Hochmut、der Übermut 照常。der Teil 和 das Teil 都有（das Ersatzteil 零件）。",
+   "reason": "Mittwoch 和 Antwort 是 A1 词，学生按「看最后一个词」会写成 die Mittwoch、das Antwort。这两个比 Demut、Anmut 常用得多，应该先列。"
+  },
+  {
+   "file": "src/ui/rulesBoard.ts",
+   "where": "GENDER_PAGES g5 看意思 · das：金属和化学元素 · exc",
+   "kind": "遗漏例外",
+   "priority": "中",
+   "current": "合金不算：der Stahl、die Bronze。",
+   "proposed": "合金不算：der Stahl、die Bronze。-stoff 结尾的元素跟着 der Stoff 走：der Sauerstoff（氧）、der Wasserstoff（氢）。",
+   "reason": "标题写的是「化学元素」，但最常见的几个元素 Sauerstoff、Wasserstoff、Stickstoff 都是 der，不提会造成错误。"
+  },
+  {
+   "file": "src/ui/rulesBoard.ts",
+   "where": "GENDER_PAGES g4 der 的词尾 · -ist、-ant，和指人的 -ent · exc",
+   "kind": "不准确",
+   "priority": "中",
+   "current": "das Restaurant（法语借词，不是人）。不指人的 -ent 多是 das：das Talent、das Prozent。",
+   "proposed": "das Restaurant（法语借词，不是人）。不指人的 -ent 没有规律：das Talent、das Prozent，但 der Kontinent、der Akzent。",
+   "reason": "不指人的 -ent 词里，der Kontinent、der Akzent、der Advent 也很常见，说「多是 das」会让学生猜错。"
+  },
+  {
+   "file": "src/ui/rulesBoard.ts",
+   "where": "GENDER_PAGES g8 前缀 · 先分清：能分开的和不能分开的 · body",
+   "kind": "不准确",
+   "priority": "中",
+   "current": "不可分前缀（be- ver- ent- er- zer- miss- ge-）：重音不在前缀上，永远不分开，完成式不加 ge-（bezahlt、verstanden）。可分前缀（an auf aus ein mit vor zu ab zurück weg …）：重音在前缀上，现在时跑到句末，ge- 和 zu 夹在中间（angerufen、anzurufen）。",
+   "proposed": "不可分前缀（be- emp- ent- er- ge- miss- ver- zer-）：永远不分开，完成式不加 ge-（bezahlt、verstanden、empfohlen）。可分前缀（an auf aus ein mit vor zu ab zurück weg …）：重音在前缀上，主句里（现在时、过去时、命令式）跑到句末，从句里又连在一起（…, weil ich dich anrufe），ge- 和 zu 夹在中间（angerufen、anzurufen）。",
+   "reason": "原文漏了常用的 emp-（empfehlen）。「现在时跑到句末」也说得太窄：过去时和命令式里前缀同样分开，而从句里不分开，学生以后会写错。"
+  },
+  {
+   "file": "src/ui/rulesBoard.ts",
+   "where": "GENDER_PAGES g8 前缀 · Ur- · ex",
+   "kind": "例句问题",
+   "priority": "低",
+   "current": "'die Ursache|原因', 'der Urlaub|假期'",
+   "proposed": "'die Ursache|原因', 'die Urgroßmutter|曾祖母', 'der Urwald|原始森林'",
+   "reason": "Urlaub 来自 erlauben（准许），和「最早的、原来的」没有关系，放在这里会误导。Urgroßmutter、Urwald 才能直接看出这个意思。"
+  },
+  {
+   "file": "src/ui/rulesBoard.ts",
+   "where": "SOUND_PAGES s9 重音 · 不可分前缀不重读 · body",
+   "kind": "不准确",
+   "priority": "低",
+   "current": "be-、ge-、er-、ver-、zer-、ent-、emp-、miss- 都不重读，重音落在后面的词干上。",
+   "proposed": "be-、ge-、er-、ver-、zer-、ent-、emp- 都不重读，重音落在后面的词干上。miss- 常常重读：das Missverständnis、missverstehen。",
+   "reason": "miss- 在名词和 missverstehen 里都重读，和前缀页给的例子 Missverständnis 相矛盾。"
+  },
+  {
+   "file": "src/ui/rulesBoard.ts",
+   "where": "GENDER_PAGES g4 der 的词尾 · 动词变来的 -er · ex",
+   "kind": "例句问题",
+   "priority": "低",
+   "current": "'der Lehrer|老师', 'der Fahrer|司机', 'der Wecker|闹钟', 'der Computer|电脑'",
+   "proposed": "'der Lehrer|老师', 'der Fahrer|司机', 'der Wecker|闹钟', 'der Drucker|打印机'",
+   "reason": "Computer 是英语借词，不是德语动词词干加 -er。Drucker 来自 drucken，能清楚说明「工具」这一用法。"
+  },
+  {
+   "file": "src/ui/rulesBoard.ts",
+   "where": "GENDER_PAGES g5 看意思 · das：幼崽和小孩",
+   "kind": "遗漏例外",
+   "priority": "低",
+   "current": "",
+   "proposed": "exc: 'der Welpe（小狗）是 -e 指动物的那一类，是 der。'",
+   "reason": "Welpe 是日常常见的幼崽词，却是阳性，按这条规律会猜成 das。"
+  },
+  {
+   "file": "src/ui/rulesBoard.ts",
+   "where": "GENDER_PAGES g7 冠词变意思 · der Kiefer / die Kiefer · body",
+   "kind": "表述不清",
+   "priority": "低",
+   "current": "下巴骨 / 松树",
+   "proposed": "颌骨 / 松树",
+   "reason": "der Kiefer 指上下颌骨，不只是下巴，写「颌骨」更准确。"
+  }
+ ],
+ "summary": "整体质量很高：词性规律、例外和发音规则绝大部分准确，例词常用，中文说明也简洁易懂。最需要改的是几处会直接导致错误的地方。第一，「die Eins＝成绩一分」把德国评分方向弄反了。第二，复合词页漏了 A1 就会遇到的 der Mittwoch 和 die Antwort。第三，「化学元素是 das」没提 der Sauerstoff 这一批 -stoff 词。第四，不指人的 -ent「多是 das」说法不对。前缀页对可分动词的说明过于简化：只说了现在时，没提过去时和命令式，也没说从句里不分开，还漏了 emp-。其余几处是例词替换（Urlaub、Computer）和小的措辞调整。genderRules.ts 的提示文字没有发现问题。",
+ "_usage": {
+  "input": 38502,
+  "output": 12273,
+  "cost_usd": 0.399
+ }
+}

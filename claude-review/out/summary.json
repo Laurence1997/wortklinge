@@ -1,5 +1,5 @@
 {
- "cost_usd": 0.49,
+ "cost_usd": 52.06,
  "batches": [
   {
    "id": "msgbatch_01YTj7c6obxjcyWJ2GgZUK1C",
@@ -85,40 +85,171 @@
     "input_tokens": 18791,
     "output_tokens": 10664
    }
+  },
+  {
+   "id": "msgbatch_01GpNMXUnCQnfR8ZuRpSrJhE",
+   "kind": "review",
+   "part": "cards",
+   "n": 663,
+   "effort": "medium",
+   "cost": 12.32,
+   "est_cost": 26.566,
+   "failed": 0,
+   "collected": true,
+   "usage": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 2633390,
+    "output_tokens": 705317
+   }
+  },
+  {
+   "id": "msgbatch_013A5QboAj4SVixsgbRX8ytn",
+   "kind": "review",
+   "part": "misc",
+   "n": 58,
+   "effort": "medium",
+   "cost": 0.6813,
+   "est_cost": 2.258,
+   "failed": 0,
+   "collected": true,
+   "usage": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 209780,
+    "output_tokens": 26171
+   }
+  },
+  {
+   "id": "msgbatch_017ZQW9dpQUBHzwjEnU8ZGNK",
+   "kind": "review",
+   "part": "passages",
+   "n": 449,
+   "effort": "medium",
+   "cost": 7.1611,
+   "est_cost": 18.054,
+   "failed": 0,
+   "collected": true,
+   "usage": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 1776568,
+    "output_tokens": 360797
+   }
+  },
+  {
+   "id": "msgbatch_01JGbrUmw2gcEt8tbWHz26wv",
+   "kind": "review",
+   "part": "articles",
+   "n": 521,
+   "effort": "medium",
+   "cost": 13.7319,
+   "est_cost": 22.462,
+   "failed": 0,
+   "collected": true,
+   "usage": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 2917562,
+    "output_tokens": 789675
+   }
+  },
+  {
+   "id": "msgbatch_014MfB8ZbTuAPV6RQgPxpt9a",
+   "kind": "review",
+   "part": "letters",
+   "n": 18,
+   "effort": "medium",
+   "cost": 0.7261,
+   "est_cost": 0.792,
+   "failed": 0,
+   "collected": true,
+   "usage": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 106214,
+    "output_tokens": 51372
+   }
+  },
+  {
+   "id": "msgbatch_01P3DqkenBLyVWCwR7g2Tiyt",
+   "kind": "verify",
+   "part": "all",
+   "n": 363,
+   "effort": "high",
+   "cost": 15.8799,
+   "est_cost": 16.532,
+   "failed": 0,
+   "collected": true,
+   "usage": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 2414196,
+    "output_tokens": 1105152
+   }
   }
  ],
- "issues": 43,
+ "issues": 4093,
  "by_verdict": {
-  "采纳": 38,
-  "改后采纳": 4,
-  "不采纳": 1
+  "采纳": 3376,
+  "改后采纳": 465,
+  "不采纳": 252
  },
  "by_part_type": {
-  "articles/德语语法": 2,
-  "cards/挖空错": 3,
-  "misc/德语语法": 2,
-  "articles/不自然": 2,
-  "cards/词卡字段错": 3,
-  "cards/中文释义错": 7,
-  "cards/不自然": 3,
-  "articles/中文翻译错": 1,
-  "articles/其他": 1,
-  "articles/德语释义错": 1,
-  "misc/不自然": 3,
-  "passages/题目答案错": 1,
-  "articles/词卡字段错": 2,
-  "cards/其他": 3,
-  "passages/不自然": 4,
-  "cards/中文不通顺": 1,
-  "cards/中文翻译错": 2,
-  "articles/中文不通顺": 1,
-  "passages/中文翻译错": 1
+  "articles/德语语法": 204,
+  "articles/中文翻译错": 282,
+  "articles/中文释义错": 23,
+  "articles/其他": 189,
+  "articles/德语释义错": 79,
+  "cards/词卡字段错": 245,
+  "cards/中文释义错": 539,
+  "cards/德语语法": 42,
+  "cards/德语释义错": 184,
+  "cards/挖空错": 267,
+  "cards/拼写": 26,
+  "cards/不自然": 346,
+  "cards/中文翻译错": 184,
+  "cards/其他": 158,
+  "cards/用词不当": 18,
+  "letters/注释错": 32,
+  "misc/德语语法": 18,
+  "passages/德语语法": 39,
+  "passages/题目答案错": 126,
+  "passages/其他": 15,
+  "passages/中文翻译错": 147,
+  "articles/不自然": 99,
+  "letters/德语释义错": 1,
+  "letters/中文翻译错": 20,
+  "articles/词卡字段错": 51,
+  "articles/用词不当": 45,
+  "articles/中文不通顺": 89,
+  "articles/拼写": 35,
+  "articles/注释错": 32,
+  "cards/中文不通顺": 138,
+  "letters/德语语法": 5,
+  "letters/不自然": 14,
+  "misc/用词不当": 7,
+  "misc/拼写": 15,
+  "misc/不自然": 25,
+  "passages/用词不当": 24,
+  "passages/不自然": 211,
+  "passages/中文不通顺": 72,
+  "passages/拼写": 6,
+  "articles/题目答案错": 10,
+  "letters/用词不当": 6,
+  "letters/其他": 3,
+  "letters/中文不通顺": 11,
+  "letters/拼写": 3,
+  "misc/中文不通顺": 5,
+  "misc/词卡字段错": 1,
+  "misc/注释错": 1,
+  "misc/其他": 1
  },
  "reviewed_units": {
-  "cards": 12,
-  "misc": 3,
-  "passages": 3,
-  "articles": 2,
-  "letters": 0
+  "cards": 675,
+  "misc": 61,
+  "passages": 452,
+  "articles": 523,
+  "letters": 18
  }
 }

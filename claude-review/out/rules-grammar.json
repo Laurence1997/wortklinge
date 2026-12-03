@@ -1,0 +1,154 @@
+{
+ "changes": [
+  {
+   "file": "src/ui/rulesGrammar.ts",
+   "where": "c2 人称代词 · ihr 有两个",
+   "kind": "表述不清",
+   "priority": "中",
+   "current": "第一格 ihr = 你们；第三格 ihr = 她（给她）。看位置：句首或动词旁边当主语的是「你们」。",
+   "proposed": "第一格 ihr = 你们；第三格 ihr = 她（给她）。看动词：ihr 当主语时动词用 -t 形（ihr seid, ihr kommt）；前面已经有别的主语，ihr 就是「给她」。",
+   "reason": "「动词旁边」不能区分：Ich gebe ihr das Buch 里 ihr 也紧挨着动词。用动词词尾 -t 来判断主语更可靠。"
+  },
+  {
+   "file": "src/ui/rulesGrammar.ts",
+   "where": "c2 人称代词 · ihr 有两个 · 例句",
+   "kind": "例句问题",
+   "priority": "中",
+   "current": "Ihr seid spät.|你们迟到了。",
+   "proposed": "Ihr kommt zu spät.|你们迟到了。",
+   "reason": "Ihr seid spät 不是地道说法，「迟到」要说 zu spät kommen 或 zu spät sein。"
+  },
+  {
+   "file": "src/ui/rulesGrammar.ts",
+   "where": "c2 人称代词 · 反身动词也分 mich / mir",
+   "kind": "遗漏规则",
+   "priority": "中",
+   "current": "只有一个宾语时用 mich：Ich wasche mich. 另有一个东西做宾语时，自己退到第三格：Ich wasche mir die Hände.",
+   "proposed": "只有一个宾语时用 mich：Ich wasche mich. 另有一个东西做宾语时，自己退到第三格：Ich wasche mir die Hände. 只有 ich / du 看得出区别；er / sie / es / sie / Sie 两种情况都用 sich：Er wäscht sich die Hände.",
+   "reason": "学习者常把第三人称反身代词写成 ihn / ihm。需要说明第三人称和 Sie 一律用 sich。"
+  },
+  {
+   "file": "src/ui/rulesGrammar.ts",
+   "where": "c2 人称代词 · 反身动词 · 例句",
+   "kind": "例句问题",
+   "priority": "低",
+   "current": "Ich wasche mich.|我洗澡。",
+   "proposed": "Ich wasche mich.|我洗一洗（洗身子）。",
+   "reason": "「洗澡」德语通常说 duschen / baden。sich waschen 是擦洗、洗漱，译成洗澡容易让学习者用错词。"
+  },
+  {
+   "file": "src/ui/rulesGrammar.ts",
+   "where": "c1 冠词表 · 新增条目（放在口诀之后）",
+   "kind": "遗漏例外",
+   "priority": "中",
+   "current": "",
+   "proposed": "{ head: '有些阳性名词自己也变：-(e)n', body: 'der Junge、der Kollege、der Student、der Herr、der Nachbar 这类阳性名词，除了第一格都加 -(e)n。', ex: ['Ich kenne den Jungen.|我认识那个男孩。', 'Ich spreche mit dem Kollegen.|我和同事说话。', 'Guten Tag, Herr Müller! → Ich frage Herrn Müller.|我问米勒先生。'] }",
+   "reason": "弱变化阳性名词（Kollege、Herr、Student 等）在 A1–A2 日常用语里很常见。冠词表只讲冠词，学习者会写出 den Kollege、mit dem Student 这类错误。"
+  },
+  {
+   "file": "src/ui/rulesGrammar.ts",
+   "where": "c3 要第三格的动词 · 固定说法 head",
+   "kind": "表述不清",
+   "priority": "低",
+   "current": "固定说法：人放第三格，没有主语的人",
+   "proposed": "固定说法：人用第三格，不做主语",
+   "reason": "「没有主语的人」读不通。而且 Wie geht es dir / Das ist mir egal 本身是有主语的（es、das），意思应该是「人不做主语」。"
+  },
+  {
+   "file": "src/ui/rulesGrammar.ts",
+   "where": "c0 四个格 · 怎么判断",
+   "kind": "不准确",
+   "priority": "低",
+   "current": "① 名词前面有介词：格由介词定（看第 6–9 页）。② 没有介词：看动词。大多数动词要第四格；少数要第三格（第 4 页）；给东西类动词两个都要（第 5 页）。",
+   "proposed": "① 名词前面有介词：格由介词定（看第 6–11 页）。② 没有介词：看动词。大多数动词要第四格；少数要第三格（第 4 页）；给东西类动词两个都要（第 5 页）。③ 不带介词的时间说法用第四格：jeden Tag, nächsten Montag。",
+   "reason": "介词页实际是第 6–11 页（动词配介词、二格介词也在内）。jeden Tag、nächsten Montag 这类无介词时间第四格很常用，不说明会与「只有动词和介词决定格」冲突。"
+  },
+  {
+   "file": "src/ui/rulesGrammar.ts",
+   "where": "c0 四个格 · 第二格 Genitiv · 例句",
+   "kind": "补充例句",
+   "priority": "低",
+   "current": "ex: ['das Auto des Vaters|父亲的车', 'das Auto von meinem Vater|我父亲的车']",
+   "proposed": "ex: ['das Auto des Vaters|父亲的车', 'das Auto von meinem Vater|我父亲的车', 'Annas Auto|安娜的车']",
+   "reason": "人名加 -s（不加撇号）是口语里最常用的第二格，A1 就会遇到，应该给一个例子。"
+  },
+  {
+   "file": "src/ui/rulesGrammar.ts",
+   "where": "p2 四格介词 · 新增条目",
+   "kind": "遗漏例外",
+   "priority": "中",
+   "current": "",
+   "proposed": "{ head: 'bis 常不带冠词', body: 'bis 后面多半直接接时间、地名：bis Montag, bis morgen, bis Berlin。要带冠词时加 zu / in，格就跟 zu / in 走：bis zum Bahnhof（第三格）。', ex: ['Bis morgen!|明天见！', 'Ich fahre bis zum Bahnhof.|我坐到火车站。'] }",
+   "reason": "bis 被列为四格介词，但日常几乎总是 bis zum / bis zur（第三格）。不说明的话，学习者会写出 bis den Bahnhof。"
+  },
+  {
+   "file": "src/ui/rulesGrammar.ts",
+   "where": "p2 四格介词 · 每个是什么意思 · 例句",
+   "kind": "例句问题",
+   "priority": "低",
+   "current": "ohne einen Schirm|没带伞",
+   "proposed": "ohne meinen Mann|不带我丈夫",
+   "reason": "「没带伞」地道说法是 ohne Schirm，加 einen 显得生硬。换成带物主冠词的例子，既自然又能看出 -en 词尾。"
+  },
+  {
+   "file": "src/ui/rulesGrammar.ts",
+   "where": "p3 双向介词 · 新增条目（放在放下/放着之后）",
+   "kind": "遗漏规则",
+   "priority": "中",
+   "current": "",
+   "proposed": "{ head: '在里面走动不算「去」', body: '动作在同一个地方里进行、没有换到别处，还是问 Wo? → 第三格。', ex: ['Wir laufen im Park.|我们在公园里跑步。', 'Wir laufen in den Park.|我们跑进公园。'] }",
+   "reason": "中国学习者常以为「有动作就用第四格」。区分「在某处里活动」和「去某处」是双向介词最常见的错误点。"
+  },
+  {
+   "file": "src/ui/rulesGrammar.ts",
+   "where": "p4 时间和去处 · 时间",
+   "kind": "遗漏例外",
+   "priority": "中",
+   "current": "body: '星期、一天的时段、日期、周末：am；钟点：um；月份、季节、年份段：im。', … exc: '夜里：in der Nacht。'",
+   "proposed": "body: '星期、一天的时段、日期、周末：am；钟点：um；月份、季节：im。', … exc: '夜里：in der Nacht。年份不加介词：2020（或 im Jahr 2020），不说 in 2020。'",
+   "reason": "「年份段」含义不清。受英语影响，学习者普遍写 in 2020，这是德语里很典型的错误，需要明确说明。"
+  },
+  {
+   "file": "src/ui/rulesGrammar.ts",
+   "where": "p4 时间和去处 · 去、在、从：建筑和房间",
+   "kind": "遗漏例外",
+   "priority": "中",
+   "current": "body: '去：in + 第四格（ins Kino）；在：in + 第三格（im Kino）；从：aus（aus dem Kino）。'",
+   "proposed": "body: '去：in + 第四格（ins Kino）；在：in + 第三格（im Kino）；从：aus（aus dem Kino）。', exc: '只说去那个地方、不强调进到里面，常用 zu：zum Bahnhof, zur Schule, zur Arbeit。'",
+   "reason": "本页和 p1 都出现了 zur Post、zur Bank，与「建筑用 in」看起来矛盾。需要说明 zu 用于「去某地办事」，in 用于「进到里面」。"
+  },
+  {
+   "file": "src/ui/rulesGrammar.ts",
+   "where": "p5 动词配介词 · 问东西用 wo(r)+介词",
+   "kind": "遗漏规则",
+   "priority": "中",
+   "current": "Worauf wartest du?（等什么） / Auf wen wartest du?（等谁）。回答东西用 da(r)+介词：Ich warte darauf.",
+   "proposed": "Worauf wartest du?（等什么） / Auf wen wartest du?（等谁）。回答东西用 da(r)+介词：Ich warte darauf；回答人用介词+代词：Ich warte auf ihn。介词以元音开头才加 r：worauf, darüber；womit, dafür 不加。",
+   "reason": "学习者常把 darauf 用在人身上，也不清楚 r 什么时候加。标题写了 wo(r)，正文却没有解释。"
+  },
+  {
+   "file": "src/ui/rulesGrammar.ts",
+   "where": "p5 动词配介词 · 问东西用 wo(r)+介词 · 例句",
+   "kind": "补充例句",
+   "priority": "低",
+   "current": "ex: ['Worauf wartest du?|你在等什么？', 'Auf wen wartest du?|你在等谁？', 'Ich freue mich darauf.|我很期待。']",
+   "proposed": "ex: ['Worauf wartest du?|你在等什么？', 'Auf wen wartest du?|你在等谁？', 'Ich freue mich darauf.|我很期待。', 'Ich warte auf ihn.|我在等他。']",
+   "reason": "用一个例子配合上面补充的「回答人用介词+代词」规则。"
+  },
+  {
+   "file": "src/ui/rulesGrammar.ts",
+   "where": "p5 动词配介词 · + 第四格",
+   "kind": "遗漏规则",
+   "priority": "低",
+   "current": "'Lust haben auf + A|想要'] }",
+   "proposed": "'Lust haben auf + A|想要', 'sich erinnern an + A|记得', 'bitten um + A|请求'] }",
+   "reason": "sich erinnern an 和 bitten um 是 B1 最常用的搭配之一。erinnern an 还能说明 an 也可以接第四格，不只接第三格。"
+  }
+ ],
+ "summary": "整体质量较高：格的入门讲法贴近中国学习者，冠词表、代词表、三格/四格/双向介词的规则和例句基本正确。seit 配现在时、gefallen 别弄反、带冠词的国家名等提示都很实用。需要改的主要有几处：ihr 的判断方法「看位置」不可靠，例句 Ihr seid spät 不地道。缺少几个日常高频的例外：弱变化阳性名词（den Kollegen、Herrn）、bis 常接 zum、年份不说 in 2020、去某地用 zu 还是 in，以及「在某处里活动仍用第三格」。动词配介词页应补充「回答人用介词+代词」和 wo(r)- 加 r 的规则。其余是表述和例句的小修小补。",
+ "_usage": {
+  "input": 19012,
+  "output": 10779,
+  "cost_usd": 0.292
+ }
+}
