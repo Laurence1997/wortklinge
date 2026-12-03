@@ -582,7 +582,7 @@ const WRITTEN: DiaryPage[] = [
     "{damals} habe ich {irgendwie} gewusst: Lina geht {irgendwann}, {sobald} sie kann.",
   ] },
   { scene: 'r3-c8', lines: [
-    "letzte Woche war ich noch bei Konrad. Es fühlt sich an wie ein Jahr.",
+    "Letzte Woche war ich noch bei Konrad. Es fühlt sich an wie ein Jahr. Es fühlt sich an wie ein Jahr.",
     "{vorhin} hat Lina gesagt: „{diesmal} gehe ich {definitiv}.“",
     "Ich habe gefragt, ob sie {jemals} zurückkommt. Sie hat nicht geantwortet.",
     "{vermutlich} hat sie es selbst nicht gewusst.",
