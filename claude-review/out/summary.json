@@ -1,0 +1,124 @@
+{
+ "cost_usd": 0.49,
+ "batches": [
+  {
+   "id": "msgbatch_01YTj7c6obxjcyWJ2GgZUK1C",
+   "kind": "review",
+   "part": "cards",
+   "n": 12,
+   "effort": "medium",
+   "cost": 0.1871,
+   "est_cost": 0.481,
+   "failed": 0,
+   "collected": true,
+   "usage": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 48732,
+    "output_tokens": 8959
+   }
+  },
+  {
+   "id": "msgbatch_01BaJ4MKShoBiNZoJEEB3WBm",
+   "kind": "review",
+   "part": "misc",
+   "n": 3,
+   "effort": "medium",
+   "cost": 0.0367,
+   "est_cost": 0.116,
+   "failed": 0,
+   "collected": true,
+   "usage": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 10405,
+    "output_tokens": 1592
+   }
+  },
+  {
+   "id": "msgbatch_01SB5XYKjXEkyFGnKzGUdGc5",
+   "kind": "review",
+   "part": "passages",
+   "n": 3,
+   "effort": "medium",
+   "cost": 0.0562,
+   "est_cost": 0.121,
+   "failed": 0,
+   "collected": true,
+   "usage": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 11805,
+    "output_tokens": 3255
+   }
+  },
+  {
+   "id": "msgbatch_01YL5HXEojszi9ZMJfWfWLxJ",
+   "kind": "review",
+   "part": "articles",
+   "n": 2,
+   "effort": "medium",
+   "cost": 0.0629,
+   "est_cost": 0.088,
+   "failed": 0,
+   "collected": true,
+   "usage": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 12518,
+    "output_tokens": 3787
+   }
+  },
+  {
+   "id": "msgbatch_01XXjayfUynrLdyzQAH9uXyW",
+   "kind": "verify",
+   "part": "all",
+   "n": 3,
+   "effort": "high",
+   "cost": 0.1442,
+   "est_cost": 0.134,
+   "failed": 0,
+   "collected": true,
+   "usage": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 18791,
+    "output_tokens": 10664
+   }
+  }
+ ],
+ "issues": 43,
+ "by_verdict": {
+  "采纳": 38,
+  "改后采纳": 4,
+  "不采纳": 1
+ },
+ "by_part_type": {
+  "articles/德语语法": 2,
+  "cards/挖空错": 3,
+  "misc/德语语法": 2,
+  "articles/不自然": 2,
+  "cards/词卡字段错": 3,
+  "cards/中文释义错": 7,
+  "cards/不自然": 3,
+  "articles/中文翻译错": 1,
+  "articles/其他": 1,
+  "articles/德语释义错": 1,
+  "misc/不自然": 3,
+  "passages/题目答案错": 1,
+  "articles/词卡字段错": 2,
+  "cards/其他": 3,
+  "passages/不自然": 4,
+  "cards/中文不通顺": 1,
+  "cards/中文翻译错": 2,
+  "articles/中文不通顺": 1,
+  "passages/中文翻译错": 1
+ },
+ "reviewed_units": {
+  "cards": 12,
+  "misc": 3,
+  "passages": 3,
+  "articles": 2,
+  "letters": 0
+ }
+}
