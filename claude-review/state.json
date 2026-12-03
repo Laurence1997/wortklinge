@@ -10891,7 +10891,7 @@
    "model": "claude-opus-5-5",
    "est_cost": 10.035,
    "submitted": "2026-12-03 22:45:17",
-   "collected": false,
+   "collected": true,
    "keymap": {
     "r00-00000": [
      "data/wortschatz/artikel-b1.tsv:3#p3",
@@ -16633,7 +16633,15 @@
     "data/wortschatz/hoeren-6000.tsv:449#p1",
     "data/wortschatz/hoeren-b2.tsv:90#p1",
     "data/wortschatz/hoeren-b2.tsv:125#p1"
-   ]
+   ],
+   "cost": 5.9449,
+   "usage": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 1390272,
+    "output_tokens": 316437
+   },
+   "failed": 0
   }
  ],
  "requests_done": []
