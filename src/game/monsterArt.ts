@@ -6,6 +6,7 @@
 /** Art packs (Tiny Dungeon, Town, Farm, Battle) and 'c' = drawn in code (src/data/drawnArt.ts). */
 export type SheetId = 'd' | 't' | 'f' | 'b' | 'c';
 import { DRAWN, DRAWN_PAL } from '../data/drawnArt';
+import { spiritSprite } from './spiritArt';
 export type MonKind = 'food' | 'item' | 'animal' | 'person' | 'place' | 'abstract';
 export interface MonArt {
   sheet: SheetId;
@@ -44,13 +45,22 @@ export function monKind(cat: string | undefined): MonKind {
 
 /** 专属造型 (Lucas 2026-11-25): words whose very thing is in the art packs use that tile. */
 export const OWN_LOOKS = true;
+/** 言灵怪 (美术打磨 2026-12-03 草案). */
+export const SPIRITS = true;
+const SPIRIT: Record<string, string> = {};
 const EYES_ON: Record<string, boolean> = { food: true, item: true, place: true };
 
-export function wordArt(w: { id: string; cat?: string; look?: string }): MonArt {
+export function wordArt(w: { id: string; cat?: string; look?: string; pos?: string }): MonArt {
   const own = OWN_LOOKS && w.look ? /^([dtfb])(\d+)$/.exec(w.look) : null;
   if (own) return { sheet: own[1] as SheetId, n: +own[2], eyes: !!EYES_ON[monKind(w.cat)] };
   if (OWN_LOOKS && DRAWN[w.id]) return { sheet: 'c', n: 0, key: w.id };
-  const pool = KIND_POOL[monKind(w.cat)];
+  const kind = monKind(w.cat);
+  // 言灵怪: abstract words get their own code-drawn creature instead of 5 shared ghost tiles.
+  if (SPIRITS && kind === 'abstract') {
+    if (!SPIRIT[w.id]) SPIRIT[w.id] = spiritSprite(w.id, w.pos ?? 'n');
+    return { sheet: 'c', n: 0, key: w.id };
+  }
+  const pool = KIND_POOL[kind];
   let h = 0;
   for (const ch of w.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return pool[h % pool.length];
@@ -63,7 +73,7 @@ function drawnCanvas(id: string): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 16;
   const ctx = cv.getContext('2d')!;
-  (DRAWN[id] ?? '').split('/').forEach((row, y) =>
+  (DRAWN[id] ?? SPIRIT[id] ?? '').split('/').forEach((row, y) =>
     [...row].forEach((ch, x) => {
       if (ch === '.' || !DRAWN_PAL[ch]) return;
       ctx.fillStyle = DRAWN_PAL[ch];

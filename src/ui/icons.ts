@@ -162,7 +162,7 @@ export function monsterArt(b: Battle, boss = false): MonArt {
 }
 
 /** Map and battle look of a word's monster (宝箱怪 keep the chest). */
-export function wordArt(w: { id: string; family?: string; cat?: string }): MonArt {
+export function wordArt(w: { id: string; family?: string; cat?: string; pos?: string }): MonArt {
   if (w.family === 'truhe') return { sheet: 'd', n: 92 };
   return kindArt(w);
 }
