@@ -1,0 +1,2079 @@
+{
+ "entries": [
+  {
+   "id": "present",
+   "intro": "德语动词跟着主语换词尾。先记 sein 和 haben，再记普通动词那一套词尾。",
+   "one": "原形去掉 -en 是词干，按人称加 -e、-st、-t、-en、-t、-en。",
+   "why": "汉语说「我去、你去、他去」，动词不变。德语靠词尾标出是谁在做。英语只剩第三人称单数加 -s，德语几乎每个人称都有自己的词尾。sein 和 haben 用得最多，所以变得最不规则，英语的 be 也是这样。",
+   "pic": "动词像一件衣服，主语换了，就换一套词尾穿上。",
+   "pit": [
+    "✗ Er haben ein Auto. → ✓ Er hat ein Auto.：er / sie / es 要用 hat，不能用原形。",
+    "✗ Du arbeitst zu viel. → ✓ Du arbeitest zu viel.：词干以 -t、-d 结尾，前面要多加一个 e，不然念不出来。",
+    "✗ Wie heißst du? → ✓ Wie heißt du?：词干以 -s、-ß、-z 结尾，du 只加 -t。"
+   ],
+   "items": [
+    {
+     "head": "普通动词：词干 + 词尾",
+     "body": "原形去掉 -en 就是词干：wohnen → wohn-。然后按人称加词尾。",
+     "ex": [
+      "Ich wohne in Berlin.|我住在柏林。",
+      "Wohnst du auch hier?|你也住这儿吗？",
+      "Wir lernen Deutsch.|我们学德语。"
+     ],
+     "exc": "有些动词 du 和 er 还要换元音，比如 fahren → du fährst，见「强变化动词」那页。",
+     "table": [
+      [
+       "人称",
+       "词尾",
+       "wohnen"
+      ],
+      [
+       "ich",
+       "-e",
+       "wohne"
+      ],
+      [
+       "du",
+       "-st",
+       "wohnst"
+      ],
+      [
+       "er / sie / es",
+       "-t",
+       "wohnt"
+      ],
+      [
+       "wir",
+       "-en",
+       "wohnen"
+      ],
+      [
+       "ihr",
+       "-t",
+       "wohnt"
+      ],
+      [
+       "sie / Sie",
+       "-en",
+       "wohnen"
+      ]
+     ]
+    },
+    {
+     "head": "sein 和 haben：最常用，也最不规则",
+     "body": "这两个词天天用，整张表背下来。",
+     "ex": [
+      "Ich bin müde.|我累了。",
+      "Hast du Zeit?|你有空吗？",
+      "Sie hat zwei Kinder.|她有两个孩子。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "",
+       "sein",
+       "haben"
+      ],
+      [
+       "ich",
+       "bin",
+       "habe"
+      ],
+      [
+       "du",
+       "bist",
+       "hast"
+      ],
+      [
+       "er / sie / es",
+       "ist",
+       "hat"
+      ],
+      [
+       "wir",
+       "sind",
+       "haben"
+      ],
+      [
+       "ihr",
+       "seid",
+       "habt"
+      ],
+      [
+       "sie / Sie",
+       "sind",
+       "haben"
+      ]
+     ]
+    },
+    {
+     "head": "词干结尾不好念：加 e 或少个 s",
+     "body": "词干以 -t、-d 结尾（arbeiten、finden），du、er、ihr 前面多加一个 e。词干以 -s、-ß、-z 结尾（heißen、tanzen），du 只加 -t。",
+     "ex": [
+      "Du arbeitest zu viel.|你工作太多了。",
+      "Er findet den Schlüssel nicht.|他找不到钥匙。",
+      "Wie heißt du?|你叫什么名字？"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "wir、sie、Sie：都和原形一样",
+     "body": "wir、sie（他们）、Sie（您）三个都是原形，最好记。",
+     "ex": [
+      "Kommen Sie aus China?|您是中国人吗？",
+      "Die Kinder spielen draußen.|孩子们在外面玩。"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "modal",
+   "intro": "能、想、必须：情态动词放第二位，真正要做的事放句尾。",
+   "one": "情态动词变位放第二位，另一个动词用原形放句尾。",
+   "why": "情态动词只说态度：能、想、必须。真正做什么，要靠另一个动词。德语把这个动词的原形放到句尾，和情态动词一起把句子框起来，这就是句框。英语 I can swim 两个动词挨着，德语 Ich kann gut schwimmen 中间能插很多东西。",
+   "pic": "情态动词和句尾的原形像一对括号，中间夹着时间、地点、宾语。",
+   "pit": [
+    "✗ Ich muss kaufe Brot. → ✓ Ich muss Brot kaufen.：第二个动词用原形，放句尾。",
+    "✗ Er möchtet einen Kaffee. → ✓ Er möchte einen Kaffee.：情态动词的 er 和 ich 一样，不加 -t。",
+    "✗ Hier muss man nicht rauchen.（想说「不准抽」） → ✓ Hier darf man nicht rauchen.：muss nicht 是「不必」，「不准」要用 darf nicht。"
+   ],
+   "items": [
+    {
+     "head": "六个情态动词各管什么",
+     "body": "",
+     "ex": [
+      "Ich kann gut kochen.|我很会做饭。",
+      "Hier darf man nicht parken.|这里不许停车。",
+      "Ich möchte einen Termin machen.|我想约个时间。"
+     ],
+     "exc": "möchten 其实是 mögen 的虚拟形式，但日常就当一个独立的词用。",
+     "table": [
+      [
+       "动词",
+       "意思"
+      ],
+      [
+       "können",
+       "能、会"
+      ],
+      [
+       "müssen",
+       "必须"
+      ],
+      [
+       "dürfen",
+       "可以、被允许"
+      ],
+      [
+       "wollen",
+       "想要（口气硬）"
+      ],
+      [
+       "sollen",
+       "应该（别人要求的）"
+      ],
+      [
+       "möchten",
+       "想要（客气）"
+      ]
+     ]
+    },
+    {
+     "head": "变位：ich 和 er 一样",
+     "body": "单数常换元音，复数回到原形的元音。ich 和 er 都没有词尾。",
+     "ex": [
+      "Kannst du mir helfen?|你能帮我一下吗？",
+      "Er muss heute länger arbeiten.|他今天得加班。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "",
+       "können",
+       "müssen",
+       "wollen",
+       "möchten"
+      ],
+      [
+       "ich",
+       "kann",
+       "muss",
+       "will",
+       "möchte"
+      ],
+      [
+       "du",
+       "kannst",
+       "musst",
+       "willst",
+       "möchtest"
+      ],
+      [
+       "er / sie / es",
+       "kann",
+       "muss",
+       "will",
+       "möchte"
+      ],
+      [
+       "wir",
+       "können",
+       "müssen",
+       "wollen",
+       "möchten"
+      ],
+      [
+       "ihr",
+       "könnt",
+       "müsst",
+       "wollt",
+       "möchtet"
+      ],
+      [
+       "sie / Sie",
+       "können",
+       "müssen",
+       "wollen",
+       "möchten"
+      ]
+     ]
+    },
+    {
+     "head": "句框：原形放最后",
+     "body": "陈述句情态动词在第二位；问句情态动词放第一位。原形永远在最后。",
+     "ex": [
+      "Ich muss morgen früh zum Arzt gehen.|我明天一早得去看医生。",
+      "Wir wollen am Wochenende einen Ausflug machen.|我们周末想去郊游。",
+      "Darf ich hier rauchen?|我可以在这儿抽烟吗？"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "muss nicht 和 darf nicht",
+     "body": "müssen 加 nicht 是「不用」，dürfen 加 nicht 才是「不准」。",
+     "ex": [
+      "Du musst nicht kommen.|你不用来。",
+      "Du darfst nicht kommen.|你不能来。",
+      "Sie müssen heute nicht bezahlen.|您今天不用付钱。"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "sep",
+   "intro": "aufstehen、einkaufen 这种动词，平时会裂成两半。",
+   "one": "可分动词变位时前缀放句尾；放句尾当原形时连在一起。",
+   "why": "可分前缀很多本来就是独立的小词，比如 auf（向上）、an（挨上去）、ein（进去）、mit（一起）。它们在句子里还像一个单独的词，所以动词一变位，它就留在句尾，和动词组成句框。英语的 get up、pick up 也是动词加小词才是一个意思，只是德语把小词推到最后。",
+   "pic": "可分动词像一列火车：车头（动词）开到第二位，最后一节车厢（前缀）甩在句尾。",
+   "pit": [
+    "✗ Ich aufstehe um sieben. → ✓ Ich stehe um sieben auf.：动词变位时，前缀要分开放句尾。",
+    "✗ Ich muss früh stehen auf. → ✓ Ich muss früh aufstehen.：句尾用原形时，前缀不分开。",
+    "✗ Ich habe gestern geeinkauft. → ✓ Ich habe gestern eingekauft.：分词的 ge 夹在前缀和动词中间。"
+   ],
+   "items": [
+    {
+     "head": "现在时：前缀放句尾",
+     "body": "动词变位放第二位，前缀留在句子最后。",
+     "ex": [
+      "Ich stehe jeden Tag um sechs Uhr auf.|我每天六点起床。",
+      "Wann kommt der Zug an?|火车几点到？",
+      "Wir kaufen am Samstag ein.|我们周六去买东西。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "哪些前缀会分开",
+     "body": "重读的前缀会分开。最常见的这些：",
+     "ex": [
+      "Ich rufe dich morgen an.|我明天给你打电话。",
+      "Kommst du mit?|你一起来吗？"
+     ],
+     "exc": "be-、ver-、er-、ent-、zer-、ge- 开头的永远不分开：Ich verstehe dich. Ich bezahle.",
+     "table": [
+      [
+       "前缀",
+       "例子",
+       "意思"
+      ],
+      [
+       "an-",
+       "anrufen",
+       "打电话"
+      ],
+      [
+       "auf-",
+       "aufstehen",
+       "起床"
+      ],
+      [
+       "aus-",
+       "aussteigen",
+       "下车"
+      ],
+      [
+       "ein-",
+       "einkaufen",
+       "购物"
+      ],
+      [
+       "mit-",
+       "mitkommen",
+       "一起来"
+      ],
+      [
+       "zurück-",
+       "zurückkommen",
+       "回来"
+      ],
+      [
+       "fern-",
+       "fernsehen",
+       "看电视"
+      ]
+     ]
+    },
+    {
+     "head": "和情态动词一起：不分开",
+     "body": "句尾要放原形时，前缀和动词连在一起。",
+     "ex": [
+      "Ich muss morgen früh aufstehen.|我明天得早起。",
+      "Kannst du mich abholen?|你能来接我吗？"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "完成时：ge 夹在中间",
+     "body": "过去分词把 ge 放在前缀和动词中间。",
+     "ex": [
+      "Ich habe dich gestern angerufen.|我昨天给你打电话了。",
+      "Der Bus ist schon abgefahren.|公交车已经开走了。"
+     ],
+     "exc": "zu 也夹在中间：anzurufen，见「zu + 原形」那页。",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "imp",
+   "intro": "请别人做事，看对象分三种说法：对 Sie、对 du、对 ihr。",
+   "one": "Sie：动词放句首 + Sie；du：去掉 -st 和 du；ihr：去掉 ihr。",
+   "why": "命令式把「你」省掉了，因为听话的人就在面前。只有 Sie 必须留着，不说 Sie 就听不出是在客气地称「您」。动词放最前面，一开口对方就知道要他做什么。光说动词很冲，加 bitte、mal 能软很多。",
+   "pic": "动词抢到第一位，一张口就是要对方做的事。",
+   "pit": [
+    "✗ Du komm her! → ✓ Komm her!：对 du 的命令式不带 du。",
+    "✗ Fähr langsam! → ✓ Fahr langsam!：a → ä 的变音在命令式里不要。",
+    "✗ Gebe mir das Buch! → ✓ Gib mir das Buch!：e → i 的动词，命令式也要换。"
+   ],
+   "items": [
+    {
+     "head": "对 Sie：原形 + Sie",
+     "body": "动词原形放句首，后面紧跟 Sie。",
+     "ex": [
+      "Kommen Sie bitte herein.|请进。",
+      "Warten Sie bitte einen Moment.|请稍等一下。",
+      "Rufen Sie mich morgen an.|您明天给我打电话。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "对 du：du 的形式去掉 -st",
+     "body": "",
+     "ex": [
+      "Komm, wir gehen!|走，我们走吧。",
+      "Gib mir mal das Salz.|把盐递给我。"
+     ],
+     "exc": "a → ä 不变音：fahren → Fahr!，schlafen → Schlaf gut!。e → i / ie 照换：Nimm!、Lies!。sein → Sei ruhig!",
+     "table": [
+      [
+       "原形",
+       "du …",
+       "命令式"
+      ],
+      [
+       "kommen",
+       "du kommst",
+       "Komm!"
+      ],
+      [
+       "machen",
+       "du machst",
+       "Mach!"
+      ],
+      [
+       "arbeiten",
+       "du arbeitest",
+       "Arbeite!"
+      ],
+      [
+       "geben",
+       "du gibst",
+       "Gib!"
+      ],
+      [
+       "fahren",
+       "du fährst",
+       "Fahr!"
+      ]
+     ]
+    },
+    {
+     "head": "对 ihr：ihr 的形式去掉 ihr",
+     "body": "ihr kommt → Kommt!",
+     "ex": [
+      "Kommt, das Essen ist fertig!|来吃饭了！",
+      "Seid bitte leise!|请你们小声点。"
+     ],
+     "exc": "sein 三种：Seien Sie …、Sei …、Seid …",
+     "table": []
+    },
+    {
+     "head": "说得客气点：bitte、mal、doch",
+     "body": "在德国日常请人做事，几乎都带 bitte 或 mal。",
+     "ex": [
+      "Mach bitte das Fenster zu.|请把窗户关上。",
+      "Sag mal, hast du heute Zeit?|哎，你今天有空吗？",
+      "Kommen Sie doch mit!|您也一起来吧。"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "perfekt",
+   "intro": "日常说过去，德国人最常用完成时。",
+   "one": "haben 或 sein 变位放第二位，过去分词放句尾。",
+   "why": "完成时由两块组成：haben / sein 管人称，过去分词管意思，两块分开放，又是句框。大多数动词用 haben；位置变了（走、来、去）或状态变了（起床、睡着、变成）的用 sein，说的是人到了一个新地方、新状态。英语 I have eaten 也用 have，但德语口语里完成时就是普通的过去，不一定有「已经」的意思。",
+   "pic": "能画一个箭头，从 A 点挪到 B 点的动作，用 sein。",
+   "pit": [
+    "✗ Ich habe nach Berlin gefahren. → ✓ Ich bin nach Berlin gefahren.：位置变了，用 sein。",
+    "✗ Ich habe gestern gekauft Brot. → ✓ Ich habe gestern Brot gekauft.：分词放句尾。",
+    "✗ Ich habe in Shanghai gestudiert. → ✓ Ich habe in Shanghai studiert.：-ieren 结尾的动词，分词不加 ge-。"
+   ],
+   "items": [
+    {
+     "head": "结构：haben / sein + 分词",
+     "body": "",
+     "ex": [
+      "Ich habe gestern lange gearbeitet.|我昨天工作到很晚。",
+      "Hast du schon gegessen?|你吃过饭了吗？",
+      "Wir sind am Wochenende nach Hamburg gefahren.|我们周末去了汉堡。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "规则动词：ge- … -t",
+     "body": "ge + 词干 + t。词干以 -t、-d 结尾加 -et。",
+     "ex": [
+      "Was hast du am Wochenende gemacht?|你周末干什么了？",
+      "Ich habe ein Fahrrad gekauft.|我买了辆自行车。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "原形",
+       "分词"
+      ],
+      [
+       "machen",
+       "gemacht"
+      ],
+      [
+       "kaufen",
+       "gekauft"
+      ],
+      [
+       "wohnen",
+       "gewohnt"
+      ],
+      [
+       "arbeiten",
+       "gearbeitet"
+      ]
+     ]
+    },
+    {
+     "head": "强变化动词：ge- … -en，常换元音",
+     "body": "这些没规律，和原形一起背。最常用的几十个，用多了就顺口了。",
+     "ex": [
+      "Ich habe den Brief nicht geschrieben.|那封信不是我写的。",
+      "Hast du den Film gesehen?|你看过那部电影吗？"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "原形",
+       "分词"
+      ],
+      [
+       "essen",
+       "gegessen"
+      ],
+      [
+       "trinken",
+       "getrunken"
+      ],
+      [
+       "schreiben",
+       "geschrieben"
+      ],
+      [
+       "sehen",
+       "gesehen"
+      ],
+      [
+       "gehen",
+       "gegangen"
+      ],
+      [
+       "kommen",
+       "gekommen"
+      ]
+     ]
+    },
+    {
+     "head": "什么时候用 sein",
+     "body": "用 sein 的主要两类：位置变了（gehen、fahren、kommen、fliegen），状态变了（aufstehen、einschlafen、werden）。另外 sein、bleiben、passieren 也用 sein。",
+     "ex": [
+      "Ich bin um sieben aufgestanden.|我七点起的床。",
+      "Er ist zu Hause geblieben.|他待在家里了。",
+      "Was ist passiert?|发生什么了？"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "不加 ge- 的分词",
+     "body": "-ieren 结尾的动词，和 be-、ver-、er-、ent-、zer- 开头的动词，分词不加 ge-。可分动词 ge 夹在中间。",
+     "ex": [
+      "Das habe ich nicht verstanden.|这个我没听懂。",
+      "Ich habe schon bezahlt.|我已经付过钱了。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "原形",
+       "分词"
+      ],
+      [
+       "studieren",
+       "studiert"
+      ],
+      [
+       "bezahlen",
+       "bezahlt"
+      ],
+      [
+       "verstehen",
+       "verstanden"
+      ],
+      [
+       "einkaufen",
+       "eingekauft"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "praetSein",
+   "intro": "说过去，sein 和 haben 一般不用完成时，而用 war 和 hatte。",
+   "one": "说过去用 ich war、ich hatte，比 bin gewesen、habe gehabt 常用。",
+   "why": "完成时要两个词，ist gewesen、hat gehabt 又长又绕。sein 和 haben 太常用了，大家自然选短的 war、hatte。这是习惯，南德口语里也有人说 bin gewesen，但 war、hatte 在哪儿说都没错。",
+   "pic": "war 和 hatte 是一步到位的近路，ist gewesen 是绕远路。",
+   "pit": [
+    "✗ Ich bin gestern krank. → ✓ Ich war gestern krank.：说的是昨天，动词就要用过去，不能用现在时。",
+    "✗ Wir war im Kino. → ✓ Wir waren im Kino.：wir 和 sie 要加 -en。",
+    "✗ Er hattet keine Zeit. → ✓ Er hatte keine Zeit.：ich 和 er 一样，都是 hatte。"
+   ],
+   "items": [
+    {
+     "head": "war 和 hatte 的变位",
+     "body": "ich 和 er 一样，不加词尾。",
+     "ex": [
+      "Ich war letzte Woche krank.|我上周病了。",
+      "Wo warst du gestern?|你昨天去哪儿了？"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "",
+       "sein",
+       "haben"
+      ],
+      [
+       "ich",
+       "war",
+       "hatte"
+      ],
+      [
+       "du",
+       "warst",
+       "hattest"
+      ],
+      [
+       "er / sie / es",
+       "war",
+       "hatte"
+      ],
+      [
+       "wir",
+       "waren",
+       "hatten"
+      ],
+      [
+       "ihr",
+       "wart",
+       "hattet"
+      ],
+      [
+       "sie / Sie",
+       "waren",
+       "hatten"
+      ]
+     ]
+    },
+    {
+     "head": "最常说的几句",
+     "body": "",
+     "ex": [
+      "Wir hatten keine Zeit.|我们没时间。",
+      "Das Essen war super.|饭很好吃。",
+      "Ich hatte Glück.|我运气好。",
+      "Wie war dein Urlaub?|你假期过得怎么样？"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "和其他动词的完成时混着用",
+     "body": "一句话里，sein、haben 用 war、hatte，别的动词照样用完成时。",
+     "ex": [
+      "Ich war im Urlaub und habe viel gesehen.|我去度假了，看了很多东西。",
+      "Er hatte Hunger und hat eine Pizza bestellt.|他饿了，点了个披萨。"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "ablaut",
+   "intro": "有些动词在 du 和 er 这两个人称换元音，其他人称照常。",
+   "one": "强变化动词只在 du 和 er / sie / es 换元音，其他不变。",
+   "why": "这些都是德语里最老、最常用的动词，换元音是很早以前留下来的。现在时只有 du 和 er 两个人称换，要记的不多。从原形看不出换不换，只能跟着词记；好在同一种换法放一起记，很快。",
+   "pic": "变位表里只有 du 和 er 两行涂了颜色，只有这两行换元音。",
+   "pit": [
+    "✗ Er fahrt nach Hause. → ✓ Er fährt nach Hause.：a → ä，er 要变音。",
+    "✗ Ich gibe dir das. → ✓ Ich gebe dir das.：ich 不换元音，只有 du 和 er 换。",
+    "✗ Er nehmt den Bus. → ✓ Er nimmt den Bus.：nehmen 不光换元音，辅音也变。"
+   ],
+   "items": [
+    {
+     "head": "三种换法",
+     "body": "",
+     "ex": [
+      "Was isst du gern?|你喜欢吃什么？",
+      "Sie spricht gut Deutsch.|她德语说得很好。",
+      "Siehst du das Schild?|你看见那个牌子了吗？"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "换法",
+       "原形",
+       "du",
+       "er / sie / es"
+      ],
+      [
+       "e → i",
+       "geben",
+       "gibst",
+       "gibt"
+      ],
+      [
+       "e → i",
+       "essen",
+       "isst",
+       "isst"
+      ],
+      [
+       "e → ie",
+       "sehen",
+       "siehst",
+       "sieht"
+      ],
+      [
+       "e → ie",
+       "lesen",
+       "liest",
+       "liest"
+      ],
+      [
+       "a → ä",
+       "fahren",
+       "fährst",
+       "fährt"
+      ],
+      [
+       "a → ä",
+       "schlafen",
+       "schläfst",
+       "schläft"
+      ]
+     ]
+    },
+    {
+     "head": "只换 du 和 er",
+     "body": "ich、wir、ihr、sie 都用原形的元音。",
+     "ex": [
+      "Ich fahre mit dem Bus, aber er fährt mit dem Rad.|我坐公交，他骑自行车。",
+      "Wir lesen viel, er liest nie.|我们读很多书，他从来不读。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "先记最常用的这一批",
+     "body": "",
+     "ex": [
+      "Hilfst du mir?|你帮我一下好吗？",
+      "Er läuft jeden Morgen.|他每天早上跑步。"
+     ],
+     "exc": "不规则的单独记：nehmen → du nimmst、er nimmt；wissen → ich weiß、du weißt、er weiß；werden → du wirst、er wird。",
+     "table": [
+      [
+       "e → i",
+       "e → ie",
+       "a → ä，au → äu"
+      ],
+      [
+       "geben, essen, sprechen, helfen, treffen, nehmen",
+       "sehen, lesen, empfehlen",
+       "fahren, schlafen, tragen, waschen, laufen"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "praetModal",
+   "intro": "说过去「能、必须、想」，德国人多用 konnte、musste、wollte。",
+   "one": "情态动词过去式：去掉变音点，加 -te，ich 和 er 一样。",
+   "why": "和 war、hatte 一个道理：完成时要放三个动词（habe … arbeiten müssen），太绕，大家就用一个词的过去式。变音点去掉是规律：können → konnte，müssen → musste，dürfen → durfte。ich 和 er 都没有词尾，跟现在时的情态动词一样。",
+   "pic": "变音点像两颗小扣子，一到过去就掉了：können → konnte。",
+   "pit": [
+    "✗ Ich könnte gestern nicht kommen. → ✓ Ich konnte gestern nicht kommen.：带点的 könnte 是「要是能」，过去式没有点。",
+    "✗ Ich habe gestern arbeiten gemusst. → ✓ Ich musste gestern arbeiten.：完成时既绕又容易错，口语直接用 musste。",
+    "✗ Ich möchtete dich anrufen. → ✓ Ich wollte dich anrufen.：möchte 没有过去式，过去用 wollte。"
+   ],
+   "items": [
+    {
+     "head": "构成：去点，加 -te",
+     "body": "",
+     "ex": [
+      "Ich konnte gestern nicht kommen.|我昨天来不了。",
+      "Wir mussten eine Stunde warten.|我们等了一个小时。"
+     ],
+     "exc": "mögen 特别：mochte。möchte 没有过去式，说「当时想」用 wollte。",
+     "table": [
+      [
+       "原形",
+       "过去式（ich / er）"
+      ],
+      [
+       "können",
+       "konnte"
+      ],
+      [
+       "müssen",
+       "musste"
+      ],
+      [
+       "dürfen",
+       "durfte"
+      ],
+      [
+       "wollen",
+       "wollte"
+      ],
+      [
+       "sollen",
+       "sollte"
+      ],
+      [
+       "mögen",
+       "mochte"
+      ]
+     ]
+    },
+    {
+     "head": "变位",
+     "body": "ich 和 er 没有词尾，其他人称加 -st、-n、-t、-n。",
+     "ex": [
+      "Als Kind wollte ich Arzt werden.|小时候我想当医生。",
+      "Im Krankenhaus durfte ich nichts essen.|在医院里我什么都不能吃。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "",
+       "können",
+       "müssen"
+      ],
+      [
+       "ich",
+       "konnte",
+       "musste"
+      ],
+      [
+       "du",
+       "konntest",
+       "musstest"
+      ],
+      [
+       "er / sie / es",
+       "konnte",
+       "musste"
+      ],
+      [
+       "wir",
+       "konnten",
+       "mussten"
+      ],
+      [
+       "ihr",
+       "konntet",
+       "musstet"
+      ],
+      [
+       "sie / Sie",
+       "konnten",
+       "mussten"
+      ]
+     ]
+    },
+    {
+     "head": "konnte 和 könnte 别搞混",
+     "body": "没点的 konnte 是过去能；有点的 könnte 是虚拟式，用来客气或者说「也许」。",
+     "ex": [
+      "Ich konnte nicht schlafen.|我那时睡不着。",
+      "Könnten Sie mir helfen?|您能帮我一下吗？"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "k2",
+   "intro": "第二虚拟式说「不是真的」：愿望、假设，还有客气话。",
+   "one": "hätte、wäre、könnte 直接用，其他动词用 würde + 原形。",
+   "why": "直陈式说事实，虚拟式退一步，说「假如」「要是能」。退一步就不那么直接，所以请人帮忙时更客气，像汉语「能不能麻烦您」。英语也一样：I would like、could you。大部分动词自己的虚拟形式很少用，日常换成 würde + 原形；只有 sein、haben 和情态动词常用自己的形式。",
+   "pic": "直陈式站在现实里说话，虚拟式往后退一步，站在「假如」里说话。",
+   "pit": [
+    "✗ Wenn ich Zeit habe, würde ich kommen. → ✓ Wenn ich Zeit hätte, würde ich kommen.：假设的事不是真的，两半都要用虚拟式。",
+    "✗ Wenn ich Geld hätte, ich würde ein Auto kaufen. → ✓ Wenn ich Geld hätte, würde ich ein Auto kaufen.：从句在前，主句动词紧跟逗号。",
+    "✗ Ich würde mehr Zeit haben. → ✓ Ich hätte mehr Zeit.：haben、sein 直接用 hätte、wäre，不用 würde。"
+   ],
+   "items": [
+    {
+     "head": "形式：常用的几个",
+     "body": "差不多就是过去式加变音点：war → wäre，hatte → hätte，konnte → könnte，wurde → würde。",
+     "ex": [
+      "Das wäre schön.|那就太好了。",
+      "Ich hätte gern mehr Zeit.|我真希望有更多时间。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "",
+       "sein",
+       "haben",
+       "werden",
+       "können"
+      ],
+      [
+       "ich",
+       "wäre",
+       "hätte",
+       "würde",
+       "könnte"
+      ],
+      [
+       "du",
+       "wärst",
+       "hättest",
+       "würdest",
+       "könntest"
+      ],
+      [
+       "er / sie / es",
+       "wäre",
+       "hätte",
+       "würde",
+       "könnte"
+      ],
+      [
+       "wir",
+       "wären",
+       "hätten",
+       "würden",
+       "könnten"
+      ],
+      [
+       "ihr",
+       "wärt",
+       "hättet",
+       "würdet",
+       "könntet"
+      ],
+      [
+       "sie / Sie",
+       "wären",
+       "hätten",
+       "würden",
+       "könnten"
+      ]
+     ]
+    },
+    {
+     "head": "客气地请求",
+     "body": "在面包店、在政府部门、给陌生人打电话，都用这几句。",
+     "ex": [
+      "Ich hätte gern ein Brötchen.|我想要个小面包。",
+      "Könnten Sie mir bitte helfen?|您能帮我一下吗？",
+      "Würden Sie bitte das Fenster schließen?|麻烦您把窗户关上好吗？"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "愿望和建议",
+     "body": "sollte 表示「建议」，也很常用。",
+     "ex": [
+      "Ich wäre jetzt gern am Meer.|我真想现在在海边。",
+      "Du solltest mal zum Arzt gehen.|你该去看看医生。",
+      "An deiner Stelle würde ich das nicht machen.|我要是你，就不这么做。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "假设：wenn … hätte / wäre",
+     "body": "现实不是这样，wenn 从句和主句都用虚拟式。",
+     "ex": [
+      "Wenn ich mehr Zeit hätte, würde ich mehr Deutsch lernen.|要是时间多点，我会多学点德语。",
+      "Wenn das Wetter schön wäre, könnten wir grillen.|要是天气好，我们就能烧烤了。"
+     ],
+     "exc": "过去没发生的事要用 hätte / wäre + 分词，见「第二虚拟式过去时」。",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "future",
+   "intro": "werden + 原形能说以后的事，但德国人更常拿它来猜。",
+   "one": "werden 放第二位，原形放句尾；平时说将来多用现在时。",
+   "why": "德语现在时本来就能说将来，只要有 morgen、nächste Woche 这种时间词，和汉语「我明天去」一样。所以 werden 不是必须的，用了反而带上「一定会」「说定了」的口气。加 wohl、schon，就成了猜现在的事。",
+   "pic": "werden 像一副望远镜：能看远处（以后），也能在看不清时眯着眼猜（大概）。",
+   "pit": [
+    "✗ Ich werde morgen gehe zum Arzt. → ✓ Ich werde morgen zum Arzt gehen.：werden 后面的动词用原形，放句尾。",
+    "✗ Ich will morgen kommen.（想说「我会来」） → ✓ Ich komme morgen.：will 是「想要」，不是英语的 will。",
+    "✗ Du wirdst sehen. → ✓ Du wirst sehen.：werden 的 du 和 er 不规则：wirst、wird。"
+   ],
+   "items": [
+    {
+     "head": "werden 的变位",
+     "body": "",
+     "ex": [
+      "Du wirst sehen.|你等着瞧吧。",
+      "Es wird kalt.|天要冷了。"
+     ],
+     "exc": "werden 单用是「变成」：Er wird Arzt. Es wird kalt.",
+     "table": [
+      [
+       "",
+       "werden"
+      ],
+      [
+       "ich",
+       "werde"
+      ],
+      [
+       "du",
+       "wirst"
+      ],
+      [
+       "er / sie / es",
+       "wird"
+      ],
+      [
+       "wir",
+       "werden"
+      ],
+      [
+       "ihr",
+       "werdet"
+      ],
+      [
+       "sie / Sie",
+       "werden"
+      ]
+     ]
+    },
+    {
+     "head": "说以后：多用现在时",
+     "body": "有时间词，现在时就够了。",
+     "ex": [
+      "Ich rufe dich morgen an.|我明天给你打电话。",
+      "Nächste Woche fahren wir nach München.|下周我们去慕尼黑。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "werden：承诺、计划、预报",
+     "body": "想说得确定、正式一点，用 werden。",
+     "ex": [
+      "Ich werde dir helfen, versprochen.|我会帮你的，说话算数。",
+      "Ab Januar werde ich in Köln arbeiten.|从一月起我会在科隆工作。",
+      "Morgen wird es regnen.|明天会下雨。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "werden + wohl：猜现在",
+     "body": "",
+     "ex": [
+      "Er wird wohl noch im Büro sein.|他大概还在办公室。",
+      "Das wird schon stimmen.|应该没错。"
+     ],
+     "exc": "猜已经发生的事，用 werden + 分词 + haben / sein，见「将来完成时」。",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "passive",
+   "intro": "不说谁做的，只说事情怎么了，就用被动。",
+   "one": "werden 变位放第二位，过去分词放句尾；做事的人用 von。",
+   "why": "主动句的主角是做事的人，被动句把被做的东西拿到前面当主角。通知、说明、新闻里特别多，因为做事的人不重要，或者不知道是谁。汉语常常不用「被」（「房子在盖」），德语一定要有 werden。",
+   "pic": "主动句里做事的人站在台中央；被动句请他下台，或者让他站到 von 后面，被做的东西站到台中央。",
+   "pit": [
+    "✗ Das Haus ist gebaut.（想说「正在盖」） → ✓ Das Haus wird gebaut.：werden 是正在被做，sein 是已经做好的结果。",
+    "✗ Der Brief wird von mein Vater geschrieben. → ✓ Der Brief wird von meinem Vater geschrieben.：von 后面用第三格。",
+    "✗ Hier wird Deutsch gesprechen. → ✓ Hier wird Deutsch gesprochen.：被动用过去分词，强变化动词要换元音。"
+   ],
+   "items": [
+    {
+     "head": "现在时被动：werden + 分词",
+     "body": "",
+     "ex": [
+      "Das Paket wird morgen geliefert.|包裹明天送到。",
+      "Hier wird nicht geraucht.|这里不准抽烟。",
+      "Die Geschäfte werden um 20 Uhr geschlossen.|商店晚上八点关门。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "主动变被动",
+     "body": "主动句的第四格宾语，变成被动句的主语（第一格）。做事的人不重要就不说；要说，用 von + 第三格。",
+     "ex": [
+      "Der Arzt untersucht den Patienten.|医生给病人检查。",
+      "Der Patient wird vom Arzt untersucht.|病人由医生检查。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "过去：wurde + 分词",
+     "body": "",
+     "ex": [
+      "Ich wurde 1990 in Shanghai geboren.|我1990年生于上海。",
+      "Das Fahrrad wurde gestern gestohlen.|自行车昨天被偷了。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "",
+       "werden 过去式"
+      ],
+      [
+       "ich",
+       "wurde"
+      ],
+      [
+       "du",
+       "wurdest"
+      ],
+      [
+       "er / sie / es",
+       "wurde"
+      ],
+      [
+       "wir",
+       "wurden"
+      ],
+      [
+       "ihr",
+       "wurdet"
+      ],
+      [
+       "sie / Sie",
+       "wurden"
+      ]
+     ]
+    },
+    {
+     "head": "完成时被动：ist … worden",
+     "body": "完成时用 sein，分词用 worden，不是 geworden。",
+     "ex": [
+      "Mein Fahrrad ist gestohlen worden.|我的自行车被偷了。",
+      "Die Rechnung ist schon bezahlt worden.|账单已经付了。"
+     ],
+     "exc": "werden 单用（变成）的完成时才是 geworden：Er ist Arzt geworden.",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "zuInf",
+   "intro": "句子里出现第二个动作，常用 zu + 原形，放到最后。",
+   "one": "Lust、Zeit、vergessen、versuchen 后面的动作：zu + 原形放最后。",
+   "why": "zu + 原形就像英语的 to do：I forgot to call 是 Ich habe vergessen anzurufen。不同的是，德语把 zu + 原形放在这一段的最后。情态动词后面不加 zu，和英语 I must go 一样。um … zu 是「为了」，专门说目的。",
+   "pic": "zu + 原形是挂在句子后面的一节小车厢，用逗号连着。",
+   "pit": [
+    "✗ Ich muss zu arbeiten. → ✓ Ich muss arbeiten.：情态动词后面不加 zu。",
+    "✗ Ich habe vergessen, dich zu anrufen. → ✓ Ich habe vergessen, dich anzurufen.：可分动词 zu 夹在中间，连成一个词。",
+    "✗ Ich spare Geld, um mein Sohn studieren kann. → ✓ Ich spare Geld, damit mein Sohn studieren kann.：两边主语不同，不能用 um … zu，要用 damit。"
+   ],
+   "items": [
+    {
+     "head": "哪些词后面跟 zu",
+     "body": "表示想法、计划、开始、停止、难易的词：",
+     "ex": [
+      "Ich habe keine Lust, heute zu kochen.|我今天不想做饭。",
+      "Vergiss nicht, die Tür abzuschließen.|别忘了锁门。",
+      "Es ist nicht leicht, eine Wohnung zu finden.|找房子不容易。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "类型",
+       "例子"
+      ],
+      [
+       "名词",
+       "Lust haben, Zeit haben, Angst haben"
+      ],
+      [
+       "动词",
+       "vergessen, versuchen, anfangen, aufhören, vorhaben"
+      ],
+      [
+       "形容词",
+       "Es ist schwer / wichtig / schön"
+      ]
+     ]
+    },
+    {
+     "head": "可分动词：zu 夹在中间",
+     "body": "",
+     "ex": [
+      "Ich habe vergessen, dich anzurufen.|我忘了给你打电话。",
+      "Er hat versprochen, mich abzuholen.|他答应来接我。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "um … zu：为了",
+     "body": "主语相同用 um … zu；不同用 damit + 从句。",
+     "ex": [
+      "Ich lerne Deutsch, um in Deutschland zu arbeiten.|我学德语是为了在德国工作。",
+      "Ich gehe zur Bank, um Geld abzuheben.|我去银行取钱。",
+      "Ich erkläre es noch mal, damit du es verstehst.|我再解释一遍，好让你明白。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "不加 zu 的情况",
+     "body": "情态动词、将来时的 werden、lassen 后面都不加 zu；gehen 加原形（去做某事）也不加。",
+     "ex": [
+      "Ich muss heute arbeiten.|我今天得上班。",
+      "Wir gehen heute schwimmen.|我们今天去游泳。"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "plq",
+   "intro": "讲过去的两件事，先发生的那件再往后退一步。",
+   "one": "过去的过去：hatte / war + 过去分词。",
+   "why": "完成时和过去式都说「过去」。要说在那之前还有一件事，就把助动词也换成过去：hat → hatte，ist → war。用 haben 还是 sein，跟完成时一样选。汉语靠「已经」「之前」表示先后，德语放在动词上，和英语 had done 一样。",
+   "pic": "时间轴上两个点都在过去，离现在更远的那个点用 hatte / war。",
+   "pit": [
+    "✗ Nachdem ich gegessen habe, ging ich spazieren. → ✓ Nachdem ich gegessen hatte, ging ich spazieren.：讲过去时，先发生的那件用过去完成时。",
+    "✗ Ich hatte nach Berlin gefahren. → ✓ Ich war nach Berlin gefahren.：haben 还是 sein，跟完成时一样选。",
+    "✗ Gestern hatte ich Pizza gegessen. → ✓ Gestern habe ich Pizza gegessen.：只有一件事，没有「更早」，不用过去完成时。"
+   ],
+   "items": [
+    {
+     "head": "构成：把助动词换成过去",
+     "body": "",
+     "ex": [
+      "Ich hatte den Schlüssel vergessen.|我（之前）忘了带钥匙。",
+      "Er war schon gegangen.|他（那时）已经走了。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "完成时",
+       "过去完成时"
+      ],
+      [
+       "ich habe gegessen",
+       "ich hatte gegessen"
+      ],
+      [
+       "er ist gekommen",
+       "er war gekommen"
+      ],
+      [
+       "wir haben gewartet",
+       "wir hatten gewartet"
+      ]
+     ]
+    },
+    {
+     "head": "先发生的那件",
+     "body": "",
+     "ex": [
+      "Als wir am Bahnhof ankamen, war der Zug schon abgefahren.|我们到车站时，火车已经开走了。",
+      "Ich hatte den Schlüssel vergessen und musste warten.|我忘了带钥匙，只好等着。",
+      "Er war vorher noch nie in Deutschland gewesen.|他之前从没来过德国。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "常和 nachdem 一起用",
+     "body": "nachdem 从句里的事先发生，用过去完成时；主句用过去式。",
+     "ex": [
+      "Nachdem er gegessen hatte, ging er ins Bett.|他吃完饭就去睡了。",
+      "Nachdem sie angekommen war, rief sie mich an.|她到了以后给我打了电话。"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "lassen",
+   "intro": "lassen 是「让」：让别人替你做，或者允许别人做。",
+   "one": "lassen 变位放第二位，另一个动词用原形放句尾，不加 zu。",
+   "why": "lassen 像情态动词一样带一个原形，所以也是句框。它有两个意思：叫别人替我做（不是我亲手做），和允许、放任（让孩子玩）。汉语的「让」也有这两种意思。Lass das! 是「别动它、别弄了」。",
+   "pic": "你坐着不动，手一指，别人去干活，这就是 lassen。",
+   "pit": [
+    "✗ Ich repariere mein Auto.（其实是修车厂修的） → ✓ Ich lasse mein Auto reparieren.：不是自己动手，要用 lassen。",
+    "✗ Ich lasse mein Auto zu reparieren. → ✓ Ich lasse mein Auto reparieren.：lassen 后面不加 zu。",
+    "✗ Er lasst mich nicht schlafen. → ✓ Er lässt mich nicht schlafen.：du、er 要变音：lässt。"
+   ],
+   "items": [
+    {
+     "head": "让别人替我做",
+     "body": "",
+     "ex": [
+      "Ich lasse mir die Haare schneiden.|我去剪头发。",
+      "Wir lassen die Wohnung renovieren.|我们找人装修房子。",
+      "Ich lasse mein Fahrrad reparieren.|我把自行车拿去修。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "允许、让",
+     "body": "Lass uns … 就是「我们……吧」。",
+     "ex": [
+      "Lass mich mal sehen!|让我看看。",
+      "Meine Eltern lassen mich nicht allein reisen.|我爸妈不让我一个人旅行。",
+      "Lass uns gehen!|我们走吧。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "变位和完成时",
+     "body": "",
+     "ex": [
+      "Er lässt dich grüßen.|他让我向你问好。",
+      "Ich habe mein Auto reparieren lassen.|我把车拿去修了。"
+     ],
+     "exc": "带原形时，完成时用 lassen，不用 gelassen：Ich habe mein Auto reparieren lassen.",
+     "table": [
+      [
+       "",
+       "lassen"
+      ],
+      [
+       "ich",
+       "lasse"
+      ],
+      [
+       "du",
+       "lässt"
+      ],
+      [
+       "er / sie / es",
+       "lässt"
+      ],
+      [
+       "wir",
+       "lassen"
+      ],
+      [
+       "ihr",
+       "lasst"
+      ],
+      [
+       "sie / Sie",
+       "lassen"
+      ]
+     ]
+    },
+    {
+     "head": "sich lassen：能被……",
+     "body": "",
+     "ex": [
+      "Das lässt sich machen.|这能办到。",
+      "Das Fenster lässt sich nicht öffnen.|这窗户打不开。"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "praet",
+   "intro": "报纸、小说、童话讲过去，用过去式。",
+   "one": "规则动词加 -te，强变化动词换元音；ich 和 er 都没词尾。",
+   "why": "口语说过去多用完成时；写东西时，一个词的过去式更紧凑，读起来像在讲故事。规则动词的 -te 和英语的 -ed 是一个路子（spielen → spielte，play → played）。强变化动词英语也换元音（kommen → kam，come → came），很多能对上。",
+   "pic": "过去式是讲故事的声音：童话一开头就是 Es war einmal（从前有……）。",
+   "pit": [
+    "✗ Er kommte nach Hause. → ✓ Er kam nach Hause.：强变化动词换元音，不加 -te。",
+    "✗ Er gingt nach Hause. → ✓ Er ging nach Hause.：过去式的 ich 和 er 没有词尾。",
+    "✗ Sie arbeitte viel. → ✓ Sie arbeitete viel.：词干以 -t、-d 结尾，加 -ete。"
+   ],
+   "items": [
+    {
+     "head": "规则动词：词干 + te",
+     "body": "",
+     "ex": [
+      "Sie machte die Tür auf.|她打开了门。",
+      "Er arbeitete zehn Jahre bei Siemens.|他在西门子工作了十年。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "",
+       "machen",
+       "arbeiten"
+      ],
+      [
+       "ich",
+       "machte",
+       "arbeitete"
+      ],
+      [
+       "du",
+       "machtest",
+       "arbeitetest"
+      ],
+      [
+       "er / sie / es",
+       "machte",
+       "arbeitete"
+      ],
+      [
+       "wir",
+       "machten",
+       "arbeiteten"
+      ],
+      [
+       "ihr",
+       "machtet",
+       "arbeitetet"
+      ],
+      [
+       "sie / Sie",
+       "machten",
+       "arbeiteten"
+      ]
+     ]
+    },
+    {
+     "head": "强变化动词：换元音",
+     "body": "ich 和 er 光秃秃，其他人称加 -st、-en、-t、-en：du kamst，wir kamen。",
+     "ex": [
+      "Er ging nach Hause.|他回家了。",
+      "Wir fuhren nach Italien.|我们去了意大利。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "原形",
+       "过去式",
+       "分词"
+      ],
+      [
+       "kommen",
+       "kam",
+       "gekommen"
+      ],
+      [
+       "gehen",
+       "ging",
+       "gegangen"
+      ],
+      [
+       "sehen",
+       "sah",
+       "gesehen"
+      ],
+      [
+       "geben",
+       "gab",
+       "gegeben"
+      ],
+      [
+       "finden",
+       "fand",
+       "gefunden"
+      ],
+      [
+       "sprechen",
+       "sprach",
+       "gesprochen"
+      ],
+      [
+       "fahren",
+       "fuhr",
+       "gefahren"
+      ]
+     ]
+    },
+    {
+     "head": "混合动词：换元音又加 -te",
+     "body": "这几个两样都占，单独记。",
+     "ex": [
+      "Ich dachte, du kommst nicht.|我以为你不来了。",
+      "Er brachte Blumen mit.|他带了花来。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "原形",
+       "过去式"
+      ],
+      [
+       "denken",
+       "dachte"
+      ],
+      [
+       "bringen",
+       "brachte"
+      ],
+      [
+       "kennen",
+       "kannte"
+      ],
+      [
+       "wissen",
+       "wusste"
+      ]
+     ]
+    },
+    {
+     "head": "在哪儿会碰到",
+     "body": "",
+     "ex": [
+      "Es war einmal ein König.|从前有一个国王。",
+      "Der Zug kam mit zwanzig Minuten Verspätung an.|火车晚点二十分钟到达。",
+      "Sie öffnete die Tür und sah niemanden.|她打开门，一个人也没看见。"
+     ],
+     "exc": "口语里 war、hatte、情态动词和 es gab 也用过去式；其他动词口语一般说完成时。",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "modalCombo",
+   "intro": "情态动词碰上被动或完成时，句尾会堆两三个动词。",
+   "one": "情态动词放第二位，被动部分「分词 + werden」整块放句尾。",
+   "why": "情态动词照旧在第二位变位，其余动词排到句尾。被动的「分词 + werden」原样搬到句尾，werden 用原形。情态动词带着别的动词时，完成时不用 gemusst、gekonnt，而用原形，句尾出现两个原形。口语里一般用过去式 musste、konnte，就避开了。",
+   "pic": "句尾的动词像一串车厢，最后一节是挂钩：被动时是 werden，完成时是情态动词的原形。",
+   "pit": [
+    "✗ Das muss werden gemacht. → ✓ Das muss gemacht werden.：分词在前，werden 在最后。",
+    "✗ Das Formular muss bis Freitag abgeben werden. → ✓ Das Formular muss bis Freitag abgegeben werden.：被动要用分词，不是原形。",
+    "✗ Ich habe gestern arbeiten gemusst. → ✓ Ich habe gestern arbeiten müssen.：带别的动词时，情态动词完成时用原形；口语更常说 Ich musste gestern arbeiten."
+   ],
+   "items": [
+    {
+     "head": "情态动词 + 被动",
+     "body": "情态动词放第二位，分词 + werden 放句尾。通知、规定里很常见。",
+     "ex": [
+      "Das Formular muss bis Freitag abgegeben werden.|表格必须在周五前交。",
+      "Hier darf nicht geparkt werden.|这里不许停车。",
+      "Kann das repariert werden?|这个能修吗？"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "过去：musste / konnte … werden",
+     "body": "情态动词换成过去式，句尾不变。",
+     "ex": [
+      "Die Operation musste verschoben werden.|手术只好推迟了。",
+      "Das Problem konnte schnell gelöst werden.|问题很快就解决了。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "情态动词的完成时：两个原形",
+     "body": "情态动词带着别的动词时，完成时用「haben + 原形 + 情态动词原形」。口语一般用过去式，更省事。",
+     "ex": [
+      "Wir haben lange warten müssen.|我们不得不等了很久。",
+      "Er hat nicht kommen können.|他没能来。"
+     ],
+     "exc": "情态动词单独用、不带别的动词时，才用 gekonnt、gemusst：Das habe ich nicht gekonnt. 从句里 haben 放在两个原形前面：…, weil ich gestern habe arbeiten müssen.",
+     "table": [
+      [
+       "过去式（常用）",
+       "完成时"
+      ],
+      [
+       "Ich musste arbeiten.",
+       "Ich habe arbeiten müssen."
+      ],
+      [
+       "Er konnte nicht kommen.",
+       "Er hat nicht kommen können."
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "k1",
+   "intro": "新闻里转述别人的话，用第一虚拟式表示「这是他说的，不是我说的」。",
+   "one": "转述用 er sei、er habe；和直陈式一样时，换成 hätte。",
+   "why": "记者要和内容保持距离：我只报告某人说了什么，不担保是真的。第一虚拟式就是这个标记。汉语靠「据他说」「他称」，德语直接放在动词上。日常口语很少用，但读报纸、听新闻天天碰到。",
+   "pic": "第一虚拟式像隔着一层玻璃传话：话传到了，但中间隔着说话人，我不担保。",
+   "pit": [
+    "✗ Der Minister sagte, er ist zufrieden.（新闻稿里） → ✓ Der Minister sagte, er sei zufrieden.：书面转述要用第一虚拟式。",
+    "✗ Die Nachbarn sagen, sie haben nichts gehört.（想标出转述） → ✓ Die Nachbarn sagen, sie hätten nichts gehört.：sie haben 和直陈式一样，看不出是转述，换成第二虚拟式。",
+    "✗ Er sagte, dass er sei krank. → ✓ Er sagte, dass er krank sei.：用 dass 时动词放最后；不用 dass 时放第二位：er sei krank。"
+   ],
+   "items": [
+    {
+     "head": "形式：词干 + e",
+     "body": "最常见的是 er / sie / es 形式：原形去掉 -n 或 -en，加 -e。sein 不规则。",
+     "ex": [
+      "Er sagt, er habe keine Zeit.|他说他没时间。",
+      "Sie sagt, sie komme morgen.|她说她明天来。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "原形",
+       "er / sie / es"
+      ],
+      [
+       "sein",
+       "sei"
+      ],
+      [
+       "haben",
+       "habe"
+      ],
+      [
+       "können",
+       "könne"
+      ],
+      [
+       "werden",
+       "werde"
+      ],
+      [
+       "kommen",
+       "komme"
+      ],
+      [
+       "wissen",
+       "wisse"
+      ]
+     ]
+    },
+    {
+     "head": "新闻里的用法",
+     "body": "",
+     "ex": [
+      "Der Minister sagte, er sei mit dem Ergebnis zufrieden.|部长说，他对结果满意。",
+      "Die Polizei teilte mit, der Fahrer habe zu viel getrunken.|警方称，司机喝多了。",
+      "Sie behauptet, sie könne nichts dafür.|她声称这不怪她。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "看不出来就换第二虚拟式",
+     "body": "ich、wir、sie 的第一虚拟式常和直陈式一样，读者看不出是转述，就换成第二虚拟式。",
+     "ex": [
+      "Die Nachbarn sagen, sie hätten nichts gehört.|邻居们说他们什么都没听到。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "人称",
+       "第一虚拟式",
+       "换成"
+      ],
+      [
+       "ich",
+       "habe（= 直陈式）",
+       "hätte"
+      ],
+      [
+       "wir",
+       "haben（= 直陈式）",
+       "hätten"
+      ],
+      [
+       "sie",
+       "kommen（= 直陈式）",
+       "kämen / würden kommen"
+      ]
+     ]
+    },
+    {
+     "head": "转述过去：sei / habe + 分词",
+     "body": "",
+     "ex": [
+      "Er sagte, er habe den Brief nicht bekommen.|他说他没收到信。",
+      "Sie erzählte, sie sei gestern in Berlin gewesen.|她说她昨天在柏林。"
+     ],
+     "exc": "转述将来用 werde：Sie sagte, sie werde kommen. 转述要求用 solle：Er sagt, ich solle warten.",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "modalSubj",
+   "intro": "muss、dürfte、könnte 不光说「必须、能」，还能说「我猜」。",
+   "one": "muss 是肯定，dürfte 是很可能，könnte 是也许。",
+   "why": "情态动词本来说义务和能力，换个角度，就成了说话人有多大把握。英语也一样：He must be sick 是猜，不是命令他生病。德语按把握从大到小：muss、dürfte、könnte；kann nicht 是不可能。soll 和 will 另有一层：soll 是「听说」，will 是「他自己说」。",
+   "pic": "把握像一支温度计：muss 最高，dürfte 次之，könnte 在中间，kann nicht 是零。",
+   "pit": [
+    "✗ Er muss krank gewesen. → ✓ Er muss krank gewesen sein.：猜过去的事，句尾少不了 sein 或 haben。",
+    "✗ Er hat krank sein müssen.（想说「他之前肯定病了」） → ✓ Er muss krank gewesen sein.：推测过去用「分词 + sein / haben」，不是情态动词的完成时。",
+    "✗ Er will sehr reich sein.（想说「听说他很有钱」） → ✓ Er soll sehr reich sein.：soll 是「听说」，will 是「他自称」。"
+   ],
+   "items": [
+    {
+     "head": "把握有多大",
+     "body": "",
+     "ex": [
+      "Das muss ein Fehler sein.|这肯定是弄错了。",
+      "Es dürfte gleich regnen.|估计马上要下雨。",
+      "Das kann nicht sein.|这不可能。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "说法",
+       "把握",
+       "意思"
+      ],
+      [
+       "Er muss zu Hause sein.",
+       "很大",
+       "他肯定在家"
+      ],
+      [
+       "Er dürfte zu Hause sein.",
+       "较大",
+       "他很可能在家"
+      ],
+      [
+       "Er könnte zu Hause sein.",
+       "一般",
+       "他也许在家"
+      ],
+      [
+       "Er kann nicht zu Hause sein.",
+       "没有",
+       "他不可能在家"
+      ]
+     ]
+    },
+    {
+     "head": "猜过去：分词 + haben / sein",
+     "body": "情态动词还在第二位，句尾是「分词 + haben / sein」。haben 还是 sein，跟完成时一样选。",
+     "ex": [
+      "Er muss den Bus verpasst haben.|他肯定是没赶上公交。",
+      "Sie könnte schon gegangen sein.|她可能已经走了。",
+      "Das kann er nicht gesagt haben.|这话他不可能说过。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "soll 和 will：别人说的",
+     "body": "soll：我听别人说的。will：本人这么说，我不太信。",
+     "ex": [
+      "Das Restaurant soll sehr gut sein.|听说这家餐厅很好。",
+      "Er will das nicht gewusst haben.|他声称自己不知道这事。"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "fvg",
+   "intro": "书面语里，很多意思不用一个动词，而用「名词 + 几乎没意思的动词」来说。",
+   "one": "意思在名词里，动词只搭架子；整块记，别自己换动词。",
+   "why": "treffen、nehmen、stellen、bringen 在这里几乎没有本来的意思，真正的意思在名词上。所以对得上的是汉语「做出决定」「提出问题」「加以考虑」这种说法。哪个名词配哪个动词是习惯，没有道理，只能整块记。很多都能换成一个简单动词：eine Entscheidung treffen 就是 entscheiden。",
+   "pic": "名词是主菜，功能动词是盘子；盘子不能随便换，换了这道菜就不对了。",
+   "pit": [
+    "✗ eine Entscheidung machen → ✓ eine Entscheidung treffen：这是受英语 make a decision 影响，德语用 treffen。",
+    "✗ eine Frage fragen → ✓ eine Frage stellen：「提问题」用 stellen。",
+    "✗ Rücksicht haben auf die Nachbarn → ✓ auf die Nachbarn Rücksicht nehmen：「顾及」固定用 nehmen。"
+   ],
+   "items": [
+    {
+     "head": "最常见的一批",
+     "body": "",
+     "ex": [
+      "Ich muss bis morgen eine Entscheidung treffen.|我得在明天之前做决定。",
+      "Darf ich eine Frage stellen?|我可以问个问题吗？",
+      "Sie müssen beim Amt einen Antrag stellen.|您得去政府部门提交申请。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "结构",
+       "意思",
+       "简单说法"
+      ],
+      [
+       "eine Entscheidung treffen",
+       "做决定",
+       "entscheiden"
+      ],
+      [
+       "eine Frage stellen",
+       "提问",
+       "fragen"
+      ],
+      [
+       "einen Antrag stellen",
+       "提交申请",
+       "beantragen"
+      ],
+      [
+       "Rücksicht nehmen auf",
+       "顾及",
+       "—"
+      ],
+      [
+       "zur Verfügung stellen",
+       "提供",
+       "bereitstellen"
+      ],
+      [
+       "zum Ausdruck bringen",
+       "表达",
+       "ausdrücken"
+      ],
+      [
+       "in Betracht ziehen",
+       "考虑",
+       "erwägen"
+      ]
+     ]
+    },
+    {
+     "head": "介词 + 名词 + 动词",
+     "body": "很多是「介词 + 名词 + 动词」，介词也是固定的。",
+     "ex": [
+      "Wir stellen Ihnen ein Zimmer zur Verfügung.|我们给您提供一个房间。",
+      "Das Gesetz tritt im Januar in Kraft.|这项法律一月生效。",
+      "Er hat seine Meinung klar zum Ausdruck gebracht.|他清楚地表达了自己的看法。",
+      "Das kommt nicht in Frage.|这不可能。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "换个动词，主动变被动",
+     "body": "同一个名词，换个动词，就从「使别人」变成「自己处在」。",
+     "ex": [
+      "Der Chef setzt das Team unter Druck.|老板给团队施压。",
+      "Das Team steht unter Druck.|团队压力很大。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "使别人（主动）",
+       "自己处在（被动）"
+      ],
+      [
+       "unter Druck setzen",
+       "unter Druck stehen"
+      ],
+      [
+       "zur Diskussion stellen",
+       "zur Diskussion stehen"
+      ],
+      [
+       "in Bewegung setzen",
+       "in Bewegung kommen"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "passAlt",
+   "intro": "不用 werden，也能说「能被」「必须被」。",
+   "one": "sein + zu 是能被或必须被；sich lassen 是能被；-bar 是能被……的。",
+   "why": "werden 被动句子长，所以常有更短的说法。sein + zu 和英语 is to be done 一样，可以是「能」，也可以是「必须」，看上下文。lassen 本来是「让」，sich lassen 就是「让自己被……」，也就是「能被」。-bar 和英语 -able 一样：trinkbar 就是 drinkable。",
+   "pic": "-bar 就是德语的 -able：waschbar = washable，能洗的。",
+   "pit": [
+    "✗ Das Problem ist leicht lösen. → ✓ Das Problem ist leicht zu lösen.：sein 后面不能直接跟原形，要加 zu。",
+    "✗ Das lässt sich nicht zu ändern. → ✓ Das lässt sich nicht ändern.：lassen 后面不加 zu。",
+    "✗ Die Rechnung ist bis Montag zu bezahlt. → ✓ Die Rechnung ist bis Montag zu bezahlen.：zu 后面用原形，不是分词。"
+   ],
+   "items": [
+    {
+     "head": "sein + zu：能被 / 必须被",
+     "body": "有 leicht、schwer、nicht 这类词，多半是「能」；通知、规定里，多半是「必须」。",
+     "ex": [
+      "Das ist leicht zu verstehen.|这很好懂。",
+      "Die Miete ist bis zum 3. des Monats zu zahlen.|房租须在每月三号前付清。",
+      "Der Fehler war nicht zu sehen.|这个错误看不出来。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "haben + zu：必须做",
+     "body": "这里主语是做事的人，不是被动，但常和 sein + zu 放一起记。",
+     "ex": [
+      "Ich habe heute viel zu tun.|我今天事很多。",
+      "Sie haben den Antrag bis Freitag abzugeben.|您须在周五前交申请。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "sich lassen：能被",
+     "body": "",
+     "ex": [
+      "Das lässt sich leicht reparieren.|这个很容易修。",
+      "Die Tür lässt sich nicht öffnen.|门打不开。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "-bar：能被……的",
+     "body": "动词词干 + -bar，变成形容词。",
+     "ex": [
+      "Ich bin morgen telefonisch erreichbar.|我明天能打电话联系上。",
+      "Das Wasser ist nicht trinkbar.|这水不能喝。"
+     ],
+     "exc": "前面加 un- 是「不能被……的」：unlesbar、unvermeidbar。",
+     "table": [
+      [
+       "动词",
+       "-bar",
+       "意思"
+      ],
+      [
+       "essen",
+       "essbar",
+       "能吃的"
+      ],
+      [
+       "trinken",
+       "trinkbar",
+       "能喝的"
+      ],
+      [
+       "lesen",
+       "lesbar",
+       "看得清的"
+      ],
+      [
+       "erreichen",
+       "erreichbar",
+       "联系得上的"
+      ],
+      [
+       "bezahlen",
+       "bezahlbar",
+       "付得起的"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "futur2",
+   "intro": "werden + 分词 + haben / sein：日常多用来猜「已经发生了吧」。",
+   "one": "werden + 过去分词 + haben / sein：猜已经发生的事。",
+   "why": "werden 本身就能表示猜测：Er wird krank sein。把后面换成完成时的原形（verpasst haben），就是猜已经发生的事。也能说「到将来某个时候已经做完」，但口语一般用完成时加时间词：Bis Montag habe ich das erledigt。",
+   "pic": "站在现在，回头眯着眼看：「他大概已经到了吧。」",
+   "pit": [
+    "✗ Er wird schon angekommen. → ✓ Er wird schon angekommen sein.：句尾少不了 sein 或 haben。",
+    "✗ Er wird den Zug verpasst sein. → ✓ Er wird den Zug verpasst haben.：haben 还是 sein，跟完成时一样选。",
+    "✗ Bis morgen werde ich das gemacht. → ✓ Bis morgen werde ich das gemacht haben.：句尾要有 haben；口语更常说 Bis morgen habe ich das gemacht."
+   ],
+   "items": [
+    {
+     "head": "构成：werden + 完成时原形",
+     "body": "完成时的 hat / ist 换成 wird，haben / sein 用原形挪到最后。",
+     "ex": [
+      "Er wird den Bus verpasst haben.|他大概是没赶上公交。",
+      "Sie wird schon gegangen sein.|她应该已经走了。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "完成时",
+       "将来完成时"
+      ],
+      [
+       "Er hat den Bus verpasst.",
+       "Er wird den Bus verpasst haben."
+      ],
+      [
+       "Sie ist schon gegangen.",
+       "Sie wird schon gegangen sein."
+      ]
+     ]
+    },
+    {
+     "head": "猜已经发生的事",
+     "body": "常加 wohl、schon，口气更像猜。",
+     "ex": [
+      "Er wird wohl den Zug verpasst haben.|他大概是没赶上火车。",
+      "Sie wird schon nach Hause gegangen sein.|她应该已经回家了。",
+      "Du wirst dich verhört haben.|你大概听错了。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "将来某时已经完成",
+     "body": "书面一点的说法；口语多用完成时：Bis morgen habe ich es erledigt.",
+     "ex": [
+      "In zwei Stunden werden wir angekommen sein.|两个小时后我们就到了。",
+      "Bis Ende Juni werde ich die Prüfung bestanden haben.|到六月底我就考完了。"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "k2Past",
+   "intro": "说过去没发生的事：本来会、要是当时、早知道。",
+   "one": "hätte / wäre + 过去分词：过去本来会、但没发生的事。",
+   "why": "第二虚拟式说「不是真的」，加上完成时，就是「过去不是真的」。haben 还是 sein，跟完成时一样选，只是换成 hätte / wäre。汉语靠「本来」「要是早」，德语全放在动词上。常用来后悔、怪别人，或者说「差一点」。",
+   "pic": "过去有个岔路口，真走的是一条；hätte / wäre 说的是没走的那条。",
+   "pit": [
+    "✗ Wenn ich Zeit gehabt hätte, würde ich gekommen. → ✓ Wenn ich Zeit gehabt hätte, wäre ich gekommen.：过去的假设，主句也用 hätte / wäre + 分词。",
+    "✗ Ich hätte gekommen. → ✓ Ich wäre gekommen.：kommen 的完成时用 sein，这里就用 wäre。",
+    "✗ Du hättest mir das gesollt sagen. → ✓ Du hättest mir das sagen sollen.：情态动词用原形，放在最后。"
+   ],
+   "items": [
+    {
+     "head": "构成",
+     "body": "完成时的 habe / bin 换成 hätte / wäre。",
+     "ex": [
+      "Ich hätte dich angerufen.|我本来会给你打电话的。",
+      "Ich wäre gern gekommen.|我本来很想来的。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "完成时",
+       "第二虚拟式过去时"
+      ],
+      [
+       "ich habe gemacht",
+       "ich hätte gemacht"
+      ],
+      [
+       "ich bin gekommen",
+       "ich wäre gekommen"
+      ]
+     ]
+    },
+    {
+     "head": "后悔、怪别人、差一点",
+     "body": "带情态动词时，两个原形放最后：hätte … sagen sollen。",
+     "ex": [
+      "Ich hätte früher aufstehen sollen.|我本该早点起的。",
+      "Das hättest du mir sagen müssen.|这事你早该告诉我。",
+      "Fast wäre ich zu spät gekommen.|我差点迟到了。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "过去的假设：wenn … hätte / wäre",
+     "body": "wenn 从句和主句都用 hätte / wäre + 分词。",
+     "ex": [
+      "Wenn ich das gewusst hätte, wäre ich nicht gekommen.|早知道这样，我就不来了。",
+      "Wenn der Bus pünktlich gewesen wäre, hätte ich den Zug noch bekommen.|要是公交准点，我就赶上火车了。",
+      "Ohne deine Hilfe hätte ich das nicht geschafft.|没有你帮忙，我做不成这事。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "als ob：好像",
+     "body": "als ob 后面用第二虚拟式，动词放最后。说过去的事用 hätte / wäre + 分词。",
+     "ex": [
+      "Er tut so, als ob er nichts wüsste.|他装得好像什么都不知道。",
+      "Sie sah aus, als ob sie nicht geschlafen hätte.|她看起来像一夜没睡。"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  }
+ ],
+ "changes": []
+}
