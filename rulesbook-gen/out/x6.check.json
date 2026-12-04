@@ -1,0 +1,133 @@
+{
+ "entries": [
+  {
+   "id": "timePrep",
+   "intro": "「我两年前来的德国」「一周后再来」，这种话天天要说。这页把最常用的时间介词放在一起。",
+   "one": "两年前 vor zwei Jahren，一周后 in einer Woche，都接第三格。",
+   "why": "表时间的介词大多是从表地点的介词借来的：vor 本来是「在……前面」，in 本来是「在……里面」。地点分「在哪儿」和「去哪儿」，时间只有「在哪个点上」，所以 in、an、vor 表时间都用第三格。汉语把「前」「后」放在数字后面（两年前），德语把 vor 放在前面（vor zwei Jahren）。in einer Woche 和英语 in a week 一样，但英语 ago 放在后面，德语 vor 放在前面。",
+   "pic": "你站在「现在」这个点上：往过去数是 vor，往将来数是 in。seit 是一根从过去拉到你脚下、还在继续的线，für 是你往将来画出去的一段线。",
+   "pit": [
+    "✗ vor zwei Jahre → ✓ vor zwei Jahren：vor 接第三格，复数第三格要加 -n。",
+    "✗ Ich komme nach einer Woche zurück.（从现在算）→ ✓ Ich komme in einer Woche zurück.：从现在往后数用 in，nach 是从某件事算起「过了……」。",
+    "✗ Ich bin seit zwei Jahren nach Deutschland gekommen. → ✓ Ich bin vor zwei Jahren nach Deutschland gekommen.：「来」是一下子的事，用 vor；seit 只配一直在持续的事，比如 Ich wohne seit zwei Jahren hier."
+   ],
+   "items": [
+    {
+     "head": "以前和以后：vor 和 in",
+     "body": "从现在往回数用 vor，往后数用 in。两个都接第三格，所以复数名词要加 -n：Jahren、Tagen、Monaten。",
+     "ex": [
+      "Ich bin vor zwei Jahren nach Deutschland gekommen.|我两年前来的德国。",
+      "Der Bus ist vor fünf Minuten abgefahren.|公交车五分钟前开走了。",
+      "Ich komme in einer Woche zurück.|我一周后回来。",
+      "Das Essen ist in zehn Minuten fertig.|饭十分钟后就好。"
+     ],
+     "exc": "Wochen、Stunden、Minuten 的复数本来就以 -n 结尾，不用再加。",
+     "table": [
+      [
+       "介词",
+       "意思",
+       "例子"
+      ],
+      [
+       "vor",
+       "……以前",
+       "vor drei Tagen"
+      ],
+      [
+       "in",
+       "……以后（从现在算）",
+       "in drei Tagen"
+      ]
+     ]
+    },
+    {
+     "head": "某件事之前、之后：vor 和 nach",
+     "body": "vor 和 nach 后面也可以跟一件事，都接第三格：vor dem Essen 饭前，nach dem Kurs 下课后。nach 加一段时间，意思是从某件事算起「过了……」，常用在讲过去的事里，不是从现在往后数。",
+     "ex": [
+      "Vor dem Essen wasche ich mir die Hände.|饭前我洗手。",
+      "Nach dem Deutschkurs gehe ich einkaufen.|下了德语课我去买东西。",
+      "Nach einer Woche hat er eine Wohnung gefunden.|过了一周，他找到了房子。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "持续多久：seit 和 für",
+     "body": "seit：从过去开始，到现在还在继续，动词用现在时。英语说 I have lived here for two years，德语要用 seit，不能用 für。für：打算持续多久，多用在计划里。seit 接第三格，für 接第四格。",
+     "ex": [
+      "Ich wohne seit zwei Jahren in Köln.|我在科隆住了两年了（现在还住）。",
+      "Ich lerne seit März Deutsch.|我从三月开始学德语，一直学到现在。",
+      "Ich fahre für drei Wochen nach China.|我回中国待三周。"
+     ],
+     "exc": "已经结束的一段时间，一般直接说，不加介词：Ich war drei Wochen in China.",
+     "table": [
+      [
+       "介词",
+       "意思",
+       "例子"
+      ],
+      [
+       "seit",
+       "过去开始，现在还在",
+       "seit einem Jahr"
+      ],
+      [
+       "für",
+       "打算持续多久",
+       "für eine Woche"
+      ]
+     ]
+    },
+    {
+     "head": "从……起，到……：ab 和 von … bis",
+     "body": "ab 只说从什么时候开始；von … bis 把开始和结束都说出来。ab 和 bis 后面常常不加冠词：ab Montag、bis Freitag。要带冠词时，bis 后面先加 zu：bis zum Abend。",
+     "ex": [
+      "Ab Montag arbeite ich wieder.|从周一起我又上班了。",
+      "Die Praxis ist von acht bis zwölf Uhr geöffnet.|诊所八点到十二点开门。",
+      "Wir haben vom ersten bis zum fünften Mai Urlaub.|我们五月一号到五号休假。",
+      "Bis morgen!|明天见。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "表时间时，in、an、vor 用第三格",
+     "body": "地点那页里，in、an、vor 有两种格：在哪里用第三格，去哪里用第四格。表时间时没有「去哪里」，只用第三格。am 就是 an dem。",
+     "ex": [
+      "In der Woche habe ich wenig Zeit.|工作日我没什么时间。",
+      "Am Wochenende schlafe ich lange.|周末我睡懒觉。",
+      "Kommen Sie bitte zehn Minuten vor dem Termin.|请提前十分钟到。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "表时间（第三格）",
+       "表方向（第四格）"
+      ],
+      [
+       "vor dem Essen",
+       "vor das Haus"
+      ],
+      [
+       "in der Woche",
+       "in die Stadt"
+      ],
+      [
+       "am Montag",
+       "an die Wand"
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "changes": [
+  "why 从五句压到四句，去掉「一律」这种说满的话，改成「表时间都用第三格」并点明是和地点的「在哪儿/去哪儿」对比。",
+  "pic 里「回头数/往前数」容易把「往前」理解成过去，改成「往过去数/往将来数」。",
+  "第二块补上 vor、nach 接第三格；把 nach 加时间段的解释从「讲过去的事」改成「从某件事算起过了……，常用在讲过去的事里」，避免说过头。",
+  "第三块正文加了一句英语 for 的干扰：have lived for two years 德语要用 seit，不能用 für。",
+  "第四块补充 bis 带冠词时要加 zu（bis zum），和例句 vom ersten bis zum fünften Mai对上。",
+  "第五块标题去掉「一律」，正文补一句 am = an dem。",
+  "intro 小改语气，更口语。"
+ ]
+}
