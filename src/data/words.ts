@@ -14,7 +14,7 @@ function build(): Word[] {
   const situation = new Map<string, string>();
   for (const [, , , , sit, ids] of LEX_SCENES) for (const id of ids) situation.set(id, sit);
   const out: Word[] = LEX_ROWS.split('\n').map((line) => {
-    const [id, de, art, pl, zh, pos, family, lvl, zone, scene, region, erode, batch, after, digit, , , , , ex, sit, cat, look, refl, prep, goethe] = line.split('\t');
+    const [id, de, art, pl, zh, pos, family, lvl, zone, scene, region, erode, batch, after, digit, , rank, , , ex, sit, cat, look, refl, prep, goethe] = line.split('\t');
     const w: Word = { id, de, zh, pos: pos as Pos, family: family as FamilyId, lvl: +lvl, zone: zone as ZoneId, region: +region as RegionNo, scene };
     if (art) w.art = art as Article;
     if (pl === '+') w.plOnly = true;
@@ -30,6 +30,7 @@ function build(): Word[] {
     if (refl) w.refl = refl;
     if (prep) w.prep = prep;
     if (goethe) w.goethe = goethe as Word['goethe'];
+    if (+rank > 0) w.rank = +rank;
     // The word's own situation (列「情境」), else its scene's.
     if (pos === 'n' && !erode && w.pl && w.pl !== '-' && MOECHTE_SITUATIONS.has(sit || (situation.get(id) ?? ''))) w.moechte = true;
     return w;

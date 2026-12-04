@@ -27,6 +27,8 @@ export interface Word {
   prep?: string;
   /** Lowest Goethe-Zertifikat word list the lemma is on ('A1' / 'A2' / 'B1'); absent = none of them. */
   goethe?: 'A1' | 'A2' | 'B1';
+  /** Rank in the 8000-word frequency list (1 = most common); absent for words added outside it. */
+  rank?: number;
   /** Monster level = recommended level of the field it lives in. */
   lvl: number;
   zone: ZoneId;

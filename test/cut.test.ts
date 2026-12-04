@@ -7,7 +7,8 @@ import { typoOk } from '../src/core/cut';
 import { cutStatus, kindOf, needsVerify, stageOf, verifyOf } from '../src/core/srs';
 import { fieldCleared, pickSpawns, zoneWords } from '../src/core/spawn';
 import { dueCount } from '../src/core/dailies';
-import { answerScreen, claimScene, homeScene, pendingXp, sameMeaning, startScreen } from '../src/core/screen';
+import { answerScreen, claimScene, homeScene, pendingXp, sameMeaning, SCREEN_PARTICLES, startScreen } from '../src/core/screen';
+import { SCREEN_ORDER } from '../src/core/state';
 import { CONFIG, DAY, xpToNext } from '../src/core/config';
 import { dropPages } from '../src/core/diary';
 import { DIARY } from '../src/data/diary';
@@ -251,6 +252,31 @@ describe('主城全量筛选', () => {
     expect(startScreen(s, '1').current!.id).not.toBe(w.id);
   });
 
+  it('1.0.46: 语气词 first, then Goethe A1 → A2 → B1 → none, by frequency rank inside each', () => {
+    const s = game(3);
+    const run = startScreen(s, 'all');
+    const asked: string[] = [];
+    for (let i = 0; i < 400 && run.current; i++) {
+      asked.push(run.current.id);
+      answerScreen(s, run, '', true);
+    }
+    const ps = SCREEN_PARTICLES.filter((id) => WORD_BY_ID[id]);
+    expect(asked.slice(0, ps.length).sort()).toEqual([...ps].sort());
+    const rest = asked.slice(ps.length).map((id) => WORD_BY_ID[id]);
+    expect(rest.every((w) => w.goethe === 'A1')).toBe(true);
+    for (let i = 1; i < rest.length; i++) expect(rest[i].rank ?? 1e6).toBeGreaterThanOrEqual(rest[i - 1].rank ?? 1e6);
+  });
+
+  it('1.0.46: a cursor saved in the old order is reset on load; shown survives', () => {
+    const s = game(3);
+    const raw = JSON.parse(JSON.stringify(s));
+    raw.screen = { pending: { x: ['a'] }, cursor: { '1': 'tisch' }, shown: { tisch: 1 } };
+    const m = migrate(raw)!;
+    expect(m.screen).toEqual({ pending: { x: ['a'] }, cursor: {}, ord: SCREEN_ORDER, shown: { tisch: 1 } });
+    m.screen!.cursor['1'] = 'tisch';
+    expect(migrate(JSON.parse(JSON.stringify(m)))!.screen!.cursor['1']).toBe('tisch');
+  });
+
   it('a typo does not count in town', () => {
     const s = game(3);
     const run = startScreen(s, '1');
@@ -299,7 +325,7 @@ describe('存档', () => {
     const raw = JSON.parse(JSON.stringify(s));
     delete raw.screen;
     const m = migrate(raw)!;
-    expect(m.screen).toEqual({ pending: {}, cursor: {} });
+    expect(m.screen).toEqual({ pending: {}, cursor: {}, ord: SCREEN_ORDER });
     expect(m.words.lampe.pend).toBe(T0);
     expect(CONFIG.srs.recheck).toBe(30 * DAY);
     expect(WORDS.length).toBeGreaterThan(0);
