@@ -66,9 +66,17 @@ const tidy = (s: string) => s.replace(/\s+/g, ' ').replace(/\s+([.,!?])/g, '$1')
 /** Particles that change what a negation means (noch → nicht mehr, nur, auch → auch nicht): such sentences are skipped. */
 export const FOCUS_PARTICLE = /\b(noch|nur|auch|schon|immer|mal|gerade|wieder|sogar|jetzt)\b/i;
 
+/** A sentence that already says no (nicht, nie, nichts …): a kein in it would make a double negative. */
+const OTHER_NEG = /\b(nicht|nie|niemals|nichts|niemand|kein(e|en|em|er|es)?|ohne|weder|noch nie)\b/i;
+/** The slot right after a preposition (für einen, ohne einen …). */
+const PREP_BEFORE = /\b(für|ohne|gegen|durch|um|in|an|auf|über|unter|vor|hinter|neben|zwischen)\s*$/i;
+
 /** 否定 kein (5 级): a sentence with ein/eine/einen + this noun, turned into the negative. */
 export function keinTask(w: Word, rng: Rng, datOpen = false): GramTask | null {
-  const slots = nounSlots(w, datOpen).filter((x) => x.indef && !FOCUS_PARTICLE.test(x.before));
+  // 1.0.50 (语法体检): only the object (Akkusativ) of a sentence with no other negation. Turning a subject, a predicate
+  // (Plastik ist kein Stoff, der …) or a preposition's noun (wegen keiner Krankheit … nicht) negative changed the
+  // meaning or made a double negative.
+  const slots = nounSlots(w, datOpen).filter((x) => x.indef && x.c === 'acc' && !FOCUS_PARTICLE.test(x.before) && !OTHER_NEG.test(`${x.before} ${x.after}`) && !PREP_BEFORE.test(x.before));
   // Example sentences already written with kein count too ({keinen Ausweis}).
   const direct = (EXAMPLES[w.id] ?? [])
     .map(parse)
@@ -107,10 +115,20 @@ export function keinTask(w: Word, rng: Rng, datOpen = false): GramTask | null {
 
 /** 物主冠词 mein / dein (6 级): the noun's slot with 我的 / 你的. Same endings as ein. */
 export function meinTask(w: Word, rng: Rng, datOpen = false): GramTask | null {
-  const slots = nounSlots(w, datOpen).filter((x) => x.g !== 'pl');
-  if (!slots.length) return null;
-  const x = pick(rng, slots);
-  const [stem, zhp] = rng() < 0.6 ? ['mein', '我的'] : ['dein', '你的'];
+  // 1.0.50 (语法体检): «my» / «your» only where the sentence is about me or you (ich / du in it, or a request with mir),
+  // and only on an object (Akk. / Dat.: «Du bist dein Häftling» was the subject's own predicate). Slipped into any sentence it made nonsense (Deutschland ist meine
+  // Bundesrepublik). The person follows the sentence: an ich-sentence gets mein, a du-sentence dein.
+  const slots = nounSlots(w, datOpen).filter((x) => x.g !== 'pl' && x.c !== 'nom' && x.before.trim() !== '' && !/^[A-ZÄÖÜ]/.test(x.art));
+  const who = (x: NounSlot): 'mein' | 'dein' | null => {
+    const t = ` ${x.before} ${x.after} `.toLowerCase();
+    const ich = /[\s,]ich[\s,.!?]|[\s,](mir|mich)[\s,.!?]/.test(t);
+    const du = /[\s,]du[\s,.!?]|[\s,](dir|dich)[\s,.!?]/.test(t);
+    return ich && !du ? 'mein' : du && !ich ? 'dein' : null;
+  };
+  const ok = slots.filter((x) => who(x));
+  if (!ok.length) return null;
+  const x = pick(rng, ok);
+  const [stem, zhp] = who(x) === 'mein' ? ['mein', '我的'] : ['dein', '你的'];
   const ans = cap(stem + EIN_END[x.c][x.g], x.art);
   return {
     sys: 'mein',

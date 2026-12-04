@@ -101,10 +101,9 @@ export function praetModalTask(w: Word, rng: Rng): GramTask | null {
     const modal = m[2];
     const head = p.before.slice(0, m.index + m[1].length);
     const rest = p.before.slice(m.index + m[0].length).trim();
-    // Question with the modal first: «Möchtest du etwas …» → «___ du gestern etwas …».
-    const restToks = rest.split(' ');
-    const withTime = head.trim() === '' && restToks.length ? [restToks[0], 'gestern', ...restToks.slice(1)].join(' ') : `gestern ${rest}`;
-    cands.push({ before: head, modal, rest: `${withTime} ${p.blank}${p.after}`, zh: p.zh });
+    // 1.0.50 (语法体检 2026-12-04): no «gestern» slipped in any more. Put after the modal it broke the word order in about
+    // a third of the sentences (Auf dich konnte gestern ich …); the prompt says the sentence is now in the past instead.
+    cands.push({ before: head, modal, rest: `${rest} ${p.blank}${p.after}`, zh: p.zh });
   }
   if (!cands.length) return null;
   const c = pick(rng, cands);
@@ -113,7 +112,7 @@ export function praetModalTask(w: Word, rng: Rng): GramTask | null {
   const full = `${c.before}${cap(ans)} ${c.rest}`.replace(/\s+/g, ' ').trim();
   return {
     sys: 'praetModal',
-    prompt: `情态动词过去式：这件事发生在昨天（gestern），填过去式 · 昨天：${c.zh}`,
+    prompt: `情态动词过去式：把这句改成过去（以前的事），填情态动词的过去式 · ${c.zh}`,
     focus: `${c.before}___ ${c.rest}（${c.modal.toLowerCase()}）`.replace(/\s+/g, ' ').trim(),
     answer: cap(ans),
     tier: 1,

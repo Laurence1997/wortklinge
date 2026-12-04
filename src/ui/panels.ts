@@ -36,6 +36,8 @@ import { favour, FAVOUR, QUESTS, type QuestId } from '../core/quests';
 import { canCheck, chapterOf, chapterTasks, currentItem, currentTask, isDone, isMust, MAIN, MAIN_TASKS, mainTaskOfScene, taskMinutes, taskProgress, upcoming, type MainRun } from '../core/mainline';
 import { MAIN_CHAPTERS, type MainTask } from '../data/mainline';
 import { gramPageFor } from './rulesGrammar';
+import { weakGrams } from '../core/gram/pickGram';
+import { BOARDS } from '../core/gram/boards';
 import type { GramSys } from '../core/gram/task';
 import { gradeTyped } from '../core/grading';
 import { DEF_LANG_ZH, defDe, defHintLine, defLangOf, defTier, hidesZh, letterHint, meaningLine, meaningShort, SYN_NOTE, synonymHit, type DefLang } from '../core/dedef';
@@ -2295,6 +2297,26 @@ export class Panels {
         chart('新词和归名', [{ key: 'newWords', cls: 'c-new', name: '新词' }, { key: 'guiming', cls: 'c-gm', name: '归名' }], ''),
       ),
     );
+
+    // 语法弱项 (1.0.50, 语法体检 选 1): the grammar answered worst so far; these come up more often in fights.
+    const weak = weakGrams(s);
+    if (weak.length) {
+      wrap.append(
+        h('div.sl-head', h('h3', '语法弱项')),
+        h('p.small.muted', '答得最差的几种语法（至少做过 5 道、正确率不到 85%）。战斗里会多出这几种，答对就慢慢少出。'),
+        ...weak.map((g) => {
+          const name = BOARDS[g.sys]?.title.replace(/^规则怪谈 · /, '') ?? g.sys;
+          const page = gramPageFor(g.sys);
+          return h(
+            'div.row',
+            { style: 'gap:8px;align-items:center;margin:2px 0' },
+            h('b', name),
+            h('span.small.muted', `对 ${g.right} / ${g.asked}（${Math.round((100 * g.right) / g.asked)}%）`),
+            page ? h('button.btn.ghost.small', { onclick: () => this.showRules('book', page) }, '📜 看规律') : '',
+          );
+        }),
+      );
+    }
 
     // 每日明细: the old table, folded.
     const logDays = Object.keys(s.log).sort().reverse();

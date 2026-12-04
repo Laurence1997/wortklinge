@@ -65,6 +65,13 @@ export const BOARDS: Partial<Record<GramSys, Board>> = {
   k2Past: { title: '规则怪谈 · 本来会……', lines: ['过去没发生的事：hätte / wäre + 第二分词。', 'Ich hätte dich angerufen.（我本来会给你打电话。）Ich wäre gekommen.（我本来会来。）', 'als ob（好像）后面也用第二虚拟式：Er tut so, als ob er nichts wüsste.'], shows: /\b(hätte|wäre)\b[^.!?,]* ge[a-zäöüß]+(t|en)\b/ },
   b2Conj: { title: '规则怪谈 · sofern、indem、soweit', lines: ['sofern = 只要、如果；soweit = 就……而言（Soweit ich weiß …）', 'indem = 通过……的方式：Man lernt eine Sprache, indem man viel spricht.', 'wohingegen = 而（对比）。都是从句，动词放末尾。'], shows: /\b(sofern|indem|soweit|wohingegen)\b/i },
   concess: { title: '规则怪谈 · 虽然……但是', lines: ['zwar …, aber …：Die Wohnung ist zwar klein, aber gemütlich.', 'einerseits …, andererseits …（一方面……另一方面）', 'wenngleich = 尽管（从句，动词放末尾）。zwar 后面不用 sondern。'], shows: /\b(zwar|einerseits)\b/i },
+  // 1.0.50 语法体检 选 4
+  man: { title: '规则怪谈 · man 和 es gibt', lines: ['man（人们、大家）当主语，动词跟 er 一样变：man kann, man muss, man spricht。', 'es gibt（有）后面的东西用第四格：Es gibt einen Park. Hier gibt es keinen Supermarkt.'], shows: /\b(man|es gibt|gibt es)\b/i },
+  wissen: { title: '规则怪谈 · wissen 还是 kennen', lines: ['wissen = 知道一件事，后面常跟从句或 das / es：Ich weiß, wo er wohnt.', 'kennen = 认识、熟悉人、地方、东西：Ich kenne ihn. Kennst du Berlin?', 'wissen 现在时不规则：ich weiß, du weißt, er weiß。'], shows: /\b(weiß|weißt|kenne|kennst|kennt)\b/ },
+  doch: { title: '规则怪谈 · ja、nein、doch', lines: ['肯定问句用 ja / nein 回答：Kommst du? — Ja. / Nein.', '否定问句（带 nicht / kein）：同意否定说 nein，反驳、其实是肯定的说 doch。', 'Hast du keinen Hunger? — Doch, ich habe Hunger!（不，我饿）'] },
+  wfrage: { title: '规则怪谈 · wer、wen、wem', lines: ['问人也分格：主语 wer，第四格 wen，第三格 wem；问东西用 was。', 'Wer hilft dir? — Mein Bruder. Wen besuchst du? — Meine Oma. Wem hilfst du? — Meiner Mutter.', '看动词：helfen、gehören、gefallen 要第三格（wem），besuchen、sehen、fragen 要第四格（wen）。'] },
+  dieser: { title: '规则怪谈 · dieser、welcher、jeder', lines: ['dieser（这个）、welcher（哪个）、jeder（每个）的词尾和 der / die / das 一样。', 'der → dieser，die → diese，das → dieses，den → diesen，dem → diesem。', 'Welchen Bus nimmst du? Jeden Tag. Dieses Jahr.'], shows: /\b(dies|welch|jed)(er|e|es|en|em)\b/i },
+  daWo: { title: '规则怪谈 · darauf、worauf', lines: ['动词带介词（warten auf, denken an）时，指东西和事情不用 auf es，要说 da + 介词：Ich warte darauf.', '提问用 wo + 介词：Worauf wartest du? 介词以元音开头时中间加 r：darauf, daran, worüber。', '指人还是用介词 + 代词：Ich warte auf ihn. Auf wen wartest du?'], shows: /\b(da|wo)r?(auf|an|über|mit|für|von|zu|nach)\b/i },
   wordfam: { title: '规则怪谈 · 一个词根长出一家', lines: ['fahren → die Fahrt, der Fahrer, abfahren。', '认出词根，新词就不陌生。'] },
 };
 
@@ -116,4 +123,7 @@ export interface GramSave {
   prepStat?: Record<string, [number, number]>;
   /** 复习伙伴 (43): the 归名 word that fights along. */
   partner?: string;
+  /** 按需出语法 (1.0.50): grammar questions answered so far, and per grammar [right, asked, seq of the last]. */
+  seq?: number;
+  stat?: Record<string, [number, number, number]>;
 }

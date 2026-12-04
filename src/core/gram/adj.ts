@@ -39,7 +39,9 @@ export function adjTask(w: Word, rng: Rng, level: number): GramTask | null {
   const slots = nounSlots(w, level >= 15).filter((x) => !(x.indef && x.g === 'pl'));
   if (!slots.length) return null;
   const x = pick(rng, slots);
-  const [adj, zh] = pick(rng, ADJ);
+  // 1.0.50: the adjective follows the sentence (same sentence, same adjective), so each sentence is one question that
+  // Claude 复查 could read once.
+  const [adj, zh] = ADJ[hashStr(`${x.before}|${w.de}`) % ADJ.length];
   const ans = adj + adjEnding(x.indef, x.c, x.g);
   return {
     sys: 'adj',
@@ -54,4 +56,10 @@ export function adjTask(w: Word, rng: Rng, level: number): GramTask | null {
     zh: x.zh,
     wordId: w.id,
   };
+}
+
+function hashStr(t: string): number {
+  let h = 0;
+  for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) >>> 0;
+  return h;
 }
