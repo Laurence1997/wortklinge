@@ -6,7 +6,7 @@ import { RIFT } from '../core/rift';
 import { adventurersIn } from '../core/adventurers';
 // 0.5 小世界: point-and-click scenes on top of the 0.4 map. The world scene keeps drawing the map, monsters and
 // other players; this class owns where you stand (a scene), moving along the route, where monsters spawn
-// (4–6 per field scene since 1.0.35; the scene you stand in refills too) and the scene panel on the right.
+// (4 per field scene since 1.0.37; the scene you stand in refills too) and the scene panel on the right.
 import { DUNGEON } from '../data/dungeon';
 import { GRAM_DUNGEON } from '../core/gram/dungeons';
 import { PARTNER } from '../core/gram/partner';
@@ -183,7 +183,7 @@ export class NodeNav {
     if (sc.slots) return sc.slots;
     if (!this.open(sc)) return 0;
     const n = scenesOf(this.w.map.region).filter((x) => x.zone === sc.zone && !x.slots && x.type === 'field' && this.revealed(x) && this.open(x)).length;
-    // 1.0.35 (Lucas 2026-12-03 选 1): 4–6 per scene (6 stand spots), up to 48 in a zone.
+    // 1.0.37 (Lucas 2026-12-04 按推荐): 4 per scene (1.0.35 had 4–6, too crowded); zone cap 48 stays a ceiling.
     return Math.min(CONFIG.map.slotsMax, Math.max(CONFIG.map.slots, Math.ceil(CONFIG.map.zoneSlots / Math.max(1, n))));
   }
 
