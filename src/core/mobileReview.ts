@@ -9,7 +9,7 @@ import { CAMP } from './campCheck';
 import { xpToNext } from './config';
 import { isPlaced } from './placement';
 import { contextDue } from './srs';
-import { addXp, type GameState } from './state';
+import { addXp, dayKey, type GameState } from './state';
 import { WORD_BY_ID } from '../data/words';
 import { PREVIEW_KEEP, previewedIds } from './preview';
 export { isPreviewed, previewedIds } from './preview';
@@ -72,6 +72,10 @@ export function applyReviewEvent(s: GameState, ev: ReviewEvent): FoldReport['lin
     const ok = ev.result !== 'wrong';
     const q = { type: 'cloze', review: ev.word } as Question;
     const r = answerReview(s, q, ok, ev.result === 'shaky' ? 'shaky' : 'clean');
+    // 1.0.48 (Lucas 2026-12-04): the answer counts in that day's 答对 / 答错 (学习记录, 今日答对), on the day it was given.
+    const day = (s.log[dayKey(ev.at)] ??= { minutes: 0, kills: 0, correct: 0, wrong: 0, newWords: 0, guiming: 0 });
+    if (ok) day.correct += 1;
+    else day.wrong += 1;
     let xp = 0;
     let levels: number[] = [];
     if (ok) {

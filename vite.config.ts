@@ -24,6 +24,16 @@ export default defineConfig(({ mode }) => ({
     outDir: mode === 'single' ? 'dist-single' : 'dist',
     chunkSizeWarningLimit: 2000,
     // 手机复习页 (游戏设计 三): its own page at /m/, sharing the word data and rules with the game.
-    rollupOptions: mode === 'single' ? {} : { input: { main: resolve(__dirname, 'index.html'), m: resolve(__dirname, 'm/index.html') } },
+    rollupOptions:
+      mode === 'single'
+        ? {}
+        : {
+            input: { main: resolve(__dirname, 'index.html'), m: resolve(__dirname, 'm/index.html') },
+            // 1.0.49 (手机首次打开更快): the word data and the Supabase client get chunks of their own, so a release that only
+            // changes code keeps them cached in the browser instead of downloading ~1.9 MB again (phone and computer).
+            output: {
+              manualChunks: (id: string) => (id.includes('/src/data/lexicon.ts') ? 'lexicon' : id.includes('/node_modules/@supabase/') ? 'supabase' : undefined),
+            },
+          },
   },
 }));

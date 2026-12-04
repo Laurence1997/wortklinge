@@ -10,7 +10,7 @@ export interface StudyTotals {
   known: number;
   newWords: number;
   guiming: number;
-  /** Days in a row with play minutes, ending today (or yesterday while today has none yet). */
+  /** Days in a row with play minutes or answers, ending today (or yesterday while today has none yet). */
   streak: number;
   /** Right answers / all answers, 0–100; null before any answer. */
   accuracy: number | null;
@@ -39,8 +39,9 @@ function dayBefore(t: number, back: number): string {
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
 }
 
+/** A day counts as studied with play minutes or any answer (1.0.48: answers on the phone count, the phone has no minutes in the save). */
 function played(l: DayLog | undefined): boolean {
-  return !!l && (l.minutes ?? 0) > 0;
+  return !!l && ((l.minutes ?? 0) > 0 || (l.correct ?? 0) + (l.wrong ?? 0) > 0);
 }
 
 export function studyTotals(s: GameState, t = now(s)): StudyTotals {
