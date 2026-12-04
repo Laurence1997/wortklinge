@@ -1,0 +1,322 @@
+{
+ "entries": [
+  {
+   "id": "articleUse",
+   "intro": "汉语没有冠词，所以中国学生最常问：这里要不要冠词，用哪个？先记下面五条最常用的。",
+   "one": "第一次提到用 ein，双方都知道的用 der，职业和不可数的东西不用冠词。",
+   "why": "ein 是「一个」，对方还不知道是哪个；der 是「就是那个」，说的人和听的人都知道指谁。英语的 a 和 the 也是这么分的，懂英语的可以直接借过来。说职业、国籍时，德语把这个词当成身份标签直接放，不加冠词，这点和英语不同（英语说 I am a teacher）。水、咖啡、时间这类东西没法一个一个数，所以也不用「一个」。",
+   "pic": "ein 像把一样新东西第一次放上桌，der 像指着桌上大家都看见的那一个。",
+   "pit": [
+    "✗ Ich bin ein Student. → ✓ Ich bin Student.：说职业、身份，名词前面不加冠词。",
+    "✗ Ich habe Auto. → ✓ Ich habe ein Auto.：能数的东西，单数时前面要有冠词。",
+    "✗ Hast du eine Zeit? → ✓ Hast du Zeit?：时间不可数，不能说「一个时间」。"
+   ],
+   "items": [
+    {
+     "head": "第一次提到用 ein，再提到用 der",
+     "body": "新东西刚出场，对方还不知道是哪个，用 ein。说过一次以后，对方知道了，再说就用 der、die、das。",
+     "ex": [
+      "Ich habe eine Wohnung. Die Wohnung ist klein.|我有一套房子。房子很小。",
+      "Da ist ein Café. Das Café ist neu.|那儿有家咖啡馆。这家是新开的。",
+      "Ich habe gestern einen Film gesehen. Der Film war gut.|我昨天看了一部电影。电影不错。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "情况",
+       "用什么",
+       "例子"
+      ],
+      [
+       "第一次提到",
+       "ein",
+       "eine Wohnung"
+      ],
+      [
+       "已经知道是哪个",
+       "der / die / das",
+       "die Wohnung"
+      ],
+      [
+       "职业、国籍",
+       "不用",
+       "Ich bin Lehrerin."
+      ],
+      [
+       "不可数、泛指复数",
+       "不用",
+       "Kaffee, Zeit, Kinder"
+      ]
+     ]
+    },
+    {
+     "head": "双方都知道是哪个，用 der",
+     "body": "眼前的东西、只有一个的东西、大家都知道的那个地方，第一次说就用 der、die、das。",
+     "ex": [
+      "Mach bitte die Tür zu.|请把门关上。",
+      "Wo ist der Bahnhof?|火车站在哪儿？",
+      "Die Sonne scheint.|出太阳了。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "职业、国籍、身份：不用冠词",
+     "body": "在 sein、werden 后面，或者 als 后面，说「你是干什么的、哪国人」，名词直接放，前面什么都不加。",
+     "ex": [
+      "Ich bin Lehrerin.|我是老师。",
+      "Er ist Chinese.|他是中国人。",
+      "Sie wird Ärztin.|她要当医生了。",
+      "Sie arbeitet als Verkäuferin.|她在当售货员。"
+     ],
+     "exc": "前面有形容词就要加 ein：Er ist ein guter Koch.（他是个好厨师。）",
+     "table": []
+    },
+    {
+     "head": "不可数的东西、泛指的复数：不用冠词",
+     "body": "水、钱、时间、牛奶这类没法一个一个数的东西，还有泛指「一类东西」的复数，都不用冠词。要否定就用 kein。指具体的那一份，还是用 der：Der Kaffee ist kalt.（这咖啡凉了。）",
+     "ex": [
+      "Ich trinke Kaffee.|我喝咖啡。",
+      "Hast du Zeit?|你有时间吗？",
+      "Ich habe leider keine Zeit.|我可惜没时间。",
+      "Kinder spielen gern.|小孩都爱玩。"
+     ],
+     "exc": "在咖啡馆点单时是「一杯」，可以数：Ich nehme einen Kaffee.（我要一杯咖啡。）",
+     "table": []
+    },
+    {
+     "head": "城市、国家：一般不用冠词",
+     "body": "大多数城市和国家直接用名字。少数国家带冠词，比如 die Schweiz、die Türkei、die USA，这几个要连冠词一起记。",
+     "ex": [
+      "Ich wohne in Berlin.|我住在柏林。",
+      "Ich komme aus China.|我从中国来。",
+      "Er fährt in die Schweiz.|他去瑞士。",
+      "Sie kommt aus der Türkei.|她是从土耳其来的。"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "numbers",
+   "intro": "看价格、记电话、约时间都离不开数字。德语有两处和汉语想法不一样，这页专门讲。",
+   "one": "21 到 99 先说个位：einundzwanzig；halb acht 是七点半。",
+   "why": "德语的两位数先说个位，再用 und 连上十位：dreiundvierzig 就是「三和四十」。汉语和英语都是十位在前，所以听德语数字要在脑子里倒过来拼。halb acht 是「八点这个钟头已经走了一半」，所以是七点半；英式英语的 half eight 是八点半，正好相反，别混。车站、预约、通知里一般用 24 小时制，直接念数字，不容易出错。",
+   "pic": "halb acht：时针正从 7 往 8 走，刚走到一半。读 43 像先看右边再看左边：先 drei，再 vierzig。",
+   "pit": [
+    "✗ 把 halb acht 当成 8:30 → ✓ halb acht = 7:30：halb 是「往八点走了一半」。",
+    "✗ zwanzigeins → ✓ einundzwanzig：个位在前，中间加 und，连成一个词。",
+    "✗ Ich habe zwei Uhr gewartet. → ✓ Ich habe zwei Stunden gewartet.：Uhr 是几点钟，Stunde 是多少个小时。"
+   ],
+   "items": [
+    {
+     "head": "0–20：先背熟",
+     "body": "0 到 12 要单独背。13 到 19 是「个位 + zehn」。注意 sechzehn 去掉了 sechs 的 s，siebzehn 去掉了 sieben 的 en。",
+     "ex": [
+      "Ich habe zwei Kinder.|我有两个孩子。",
+      "Der Bus kommt in zwölf Minuten.|公交车十二分钟后到。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "数字",
+       "德语",
+       "数字",
+       "德语"
+      ],
+      [
+       "0",
+       "null",
+       "11",
+       "elf"
+      ],
+      [
+       "1",
+       "eins",
+       "12",
+       "zwölf"
+      ],
+      [
+       "2",
+       "zwei",
+       "13",
+       "dreizehn"
+      ],
+      [
+       "3",
+       "drei",
+       "14",
+       "vierzehn"
+      ],
+      [
+       "4",
+       "vier",
+       "15",
+       "fünfzehn"
+      ],
+      [
+       "5",
+       "fünf",
+       "16",
+       "sechzehn"
+      ],
+      [
+       "6",
+       "sechs",
+       "17",
+       "siebzehn"
+      ],
+      [
+       "7",
+       "sieben",
+       "18",
+       "achtzehn"
+      ],
+      [
+       "8",
+       "acht",
+       "19",
+       "neunzehn"
+      ],
+      [
+       "9",
+       "neun",
+       "20",
+       "zwanzig"
+      ],
+      [
+       "10",
+       "zehn",
+       "–",
+       "–"
+      ]
+     ]
+    },
+    {
+     "head": "21–99：个位在前，用 und 连",
+     "body": "先说个位，加 und，再说十位，写成一个词。十位要记：zwanzig、dreißig（不是 dreizig）、vierzig、fünfzig、sechzig、siebzig、achtzig、neunzig。sechzig 和 siebzig 跟 16、17 一样少了字母。",
+     "ex": [
+      "Das kostet dreiundvierzig Euro.|这个四十三欧。",
+      "Ich bin einunddreißig Jahre alt.|我三十一岁。",
+      "Meine Hausnummer ist siebenundachtzig.|我的门牌号是八十七。"
+     ],
+     "exc": "21、31 这类数里的 1 说 ein，不说 eins：einundzwanzig。",
+     "table": [
+      [
+       "数字",
+       "德语"
+      ],
+      [
+       "21",
+       "einundzwanzig"
+      ],
+      [
+       "30",
+       "dreißig"
+      ],
+      [
+       "43",
+       "dreiundvierzig"
+      ],
+      [
+       "67",
+       "siebenundsechzig"
+      ],
+      [
+       "99",
+       "neunundneunzig"
+      ]
+     ]
+    },
+    {
+     "head": "大数、价格和电话号码",
+     "body": "100 是 hundert，1000 是 tausend。百位、千位照常先说，只有最后两位要倒过来。价格 3,50 € 读成 drei Euro fünfzig。电话号码常一位一位读，有人两位一读，这时也是个位在前。",
+     "ex": [
+      "Die Miete ist achthundertfünfzig Euro.|房租八百五十欧。",
+      "Das macht drei Euro fünfzig.|一共三欧五十。",
+      "Meine Nummer ist null eins sieben sechs, zweiundvierzig, achtzehn.|我的号码是 0176 42 18。"
+     ],
+     "exc": "年份另有读法：1999 读 neunzehnhundertneunundneunzig，2000 年以后读 zweitausend…，比如 2024 是 zweitausendvierundzwanzig。",
+     "table": []
+    },
+    {
+     "head": "官方钟点：24 小时制",
+     "body": "车站、广播、预约、营业时间一般用 24 小时制：先说小时，加 Uhr，再说分钟。",
+     "ex": [
+      "Der Zug fährt um vierzehn Uhr dreißig ab.|火车十四点三十分开。",
+      "Ihr Termin ist am Montag um neun Uhr fünfzehn.|您的预约在周一九点十五分。",
+      "Wir haben bis achtzehn Uhr geöffnet.|我们营业到十八点。"
+     ],
+     "exc": "一点：有 Uhr 时说 ein Uhr，口语里不带 Uhr 就说 Es ist eins. 另外 Uhr 只表示几点钟，说「多少个小时」要用 Stunde：zwei Stunden。",
+     "table": []
+    },
+    {
+     "head": "口语钟点：Viertel 和 halb",
+     "body": "平时说话用 12 小时制，以一刻钟和半点为准。halb 总是指向下一个钟点：halb vier 是 3:30。要分清早晚，就加 morgens、abends：um acht Uhr abends。",
+     "ex": [
+      "Wie spät ist es? – Es ist halb acht.|几点了？——七点半。",
+      "Wir treffen uns um Viertel nach sechs.|我们六点一刻见。",
+      "Der Kurs fängt um Viertel vor neun an.|课八点三刻开始。"
+     ],
+     "exc": "有些地区说 viertel vier 表示 3:15，dreiviertel vier 表示 3:45。听到别慌，自己说 Viertel nach、Viertel vor 就行。",
+     "table": [
+      [
+       "时间",
+       "口语"
+      ],
+      [
+       "3:00",
+       "drei"
+      ],
+      [
+       "3:05",
+       "fünf nach drei"
+      ],
+      [
+       "3:15",
+       "Viertel nach drei"
+      ],
+      [
+       "3:25",
+       "fünf vor halb vier"
+      ],
+      [
+       "3:30",
+       "halb vier"
+      ],
+      [
+       "3:35",
+       "fünf nach halb vier"
+      ],
+      [
+       "3:45",
+       "Viertel vor vier"
+      ],
+      [
+       "3:50",
+       "zehn vor vier"
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "changes": [
+  "articleUse 的 one 把「指『那个』用 der」改成「双方都知道的用 der」，和正文第二块对齐。",
+  "articleUse 的 why 去掉职业不加冠词的「所以」式因果解释，改成「当成身份标签直接放」的说法，不硬讲道理。",
+  "articleUse 的 pic 改掉「随便指一个」：ein 在第一次提到时往往是特定的东西，只是对方还不知道，原比喻会误导。",
+  "articleUse 第三条坑把 Ich trinke ein Kaffee 换成 Hast du eine Zeit?：原句还夹着第四格错误（应为 einen），容易讲不清。",
+  "articleUse 职业那块补上 als 的用法，把和坑重复的 Ich bin Student 换成 Sie arbeitet als Verkäuferin。",
+  "articleUse 不可数那块补一个 kein 的例句，并说明指具体那份仍用 der（Der Kaffee ist kalt）。",
+  "articleUse 国家那块删掉不确定存在的「按意思分的规律」页引用，补一个 aus der Türkei 的例句。",
+  "numbers 的 intro 把「反着来」改成「想法不一样」，halb 其实不是顺序颠倒。",
+  "numbers 的 why 补上和英式英语 half eight（=8:30）正好相反的对比，并把「都用 24 小时制」改成「一般用」。",
+  "numbers 第三条坑换成 Uhr 和 Stunde 混用，这是中国学生更常见的错，ein Uhr 的内容已放在例外里。",
+  "numbers 0–20 的表补全了所有数字，并具体写明 sechzehn、siebzehn 去掉了哪些字母。",
+  "numbers 21–99 那块补充 sechzig、siebzig 也少字母。",
+  "numbers 大数那块的例外补上年份读法。",
+  "numbers 24 小时制那块的「都用」改成「一般用」，例外里补上 Uhr 和 Stunde 的区别。",
+  "numbers 口语钟点把「八点四十五」改成更口语的「八点三刻」，并补上用 morgens、abends 区分早晚。"
+ ]
+}
