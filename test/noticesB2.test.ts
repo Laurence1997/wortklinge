@@ -14,7 +14,7 @@ describe('B2 告示怪 / 信件怪', () => {
     let i = 0;
     const rng = () => ((i = (i + 0.37) % 1), i);
     expect(noticeFor('r13a', rng, 13)?.region).toBe(13);
-    expect(noticeFor('r9a', rng, 9)).toBeNull();
+    expect(noticeFor('r17a', rng, 17)).toBeNull(); // regions 1–12 have their own since 1.0.36
     const n = NOTICES_B2[0];
     expect(noticeTask(n, 0, rng).passage).toBe(n.text);
   });
