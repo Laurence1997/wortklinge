@@ -4,6 +4,8 @@ import { accentOf } from '../ui/theme';
 import { npcFigure } from '../ui/icons';
 import { RIFT } from '../core/rift';
 import { adventurersIn } from '../core/adventurers';
+import { activeGoes, errandsIn, favorOf, goTitle, isFieldScene, sceneHasTask, shortcutsFrom, soupFavor, spotsIn, troublesIn } from '../core/solve';
+import { REGION_PERSUADE } from '../data/persuadeRegions';
 // 0.5 小世界: point-and-click scenes on top of the 0.4 map. The world scene keeps drawing the map, monsters and
 // other players; this class owns where you stand (a scene), moving along the route, where monsters spawn
 // (4 per field scene since 1.0.37; the scene you stand in refills too) and the scene panel on the right.
@@ -277,6 +279,15 @@ export class NodeNav {
     step();
   }
 
+  /** 近路 (说服对象): straight to another scene of this region. */
+  jump(id: string): void {
+    const sc = SCENE_BY_ID[id];
+    if (!sc || this.hopping || this.w.ctrl.uiBlocking() || sc.region !== this.w.map.region) return;
+    this.here = sc;
+    this.place();
+    this.arrive();
+  }
+
   private arrive(): void {
     this.hopping = false;
     this.w.player.anims.stop();
@@ -356,6 +367,14 @@ export class NodeNav {
         this.labels.push(
           this.w.add
             .text(p.x - 11, p.y - 9, '★', { fontFamily: '"Courier New", monospace', fontSize: '10px', color: '#ffcf4a', fontStyle: 'bold', stroke: '#2d2118', strokeThickness: 3, resolution: 4 })
+            .setOrigin(0.5)
+            .setDepth(3002),
+        );
+      // 用德语解决问题 (2026-12-04): a 麻烦事 or 办事 waits here → a 「?」 on the right of the circle.
+      if (sceneHasTask(this.s, sc.id))
+        this.labels.push(
+          this.w.add
+            .text(p.x + 11, p.y - 9, '?', { fontFamily: '"Courier New", monospace', fontSize: '11px', color: '#4ad0ff', fontStyle: 'bold', stroke: '#2d2118', strokeThickness: 3, resolution: 4 })
             .setOrigin(0.5)
             .setDepth(3002),
         );
@@ -489,6 +508,19 @@ export class NodeNav {
     for (const n of npcs) things.push(h('button.btn', { onclick: ia('npc', n) }, n === 'weber' && this.s.flags.weber18 ? 'Frau Weber' : NPC_ZH[n]));
     // 游荡的冒险者: the AI players standing in this scene now (name plate always says AI).
     for (const a of adventurersIn(sc, !!sc.erodeSeg && erodeOpen(this.s, sc.erodeSeg))) things.push(h('button.btn.adv', { onclick: ia('adv', a.id), title: a.origin }, npcFigure(a.name, 1.5, 'adv-fig'), h('span.ai-tag', 'AI'), ` ${a.name}${a.erode ? '（被困的幸存者）' : ''}`));
+    // 用德语解决问题 (2026-12-04): 麻烦事, 办事, persuasion people, the soup, shortcuts, and 「📍」 for a search.
+    const ctrl = this.w.ctrl;
+    for (const t of troublesIn(this.s, sc.id)) things.push(h('button.btn.primary', { disabled: busy, onclick: () => ctrl.openTrouble(t.id) }, `❓ 麻烦：${t.title}（${t.who.split('（')[0]}）`));
+    for (const e of errandsIn(this.s, sc.id)) things.push(h('button.btn.primary', { disabled: busy, onclick: () => ctrl.openErrand(e.id) }, `📋 办事：${e.title}`));
+    for (const sp of spotsIn(sc.id)) {
+      const p = Object.values(REGION_PERSUADE).flat().find((x) => x.id === sp.id);
+      if (!p) continue;
+      const f = favorOf(this.s, sp.id);
+      things.push(h('button.btn', { disabled: busy, onclick: () => ctrl.openSpot(sp.id) }, `${f === 'full' ? '✓ ' : f === 'half' ? '½ ' : '🗣 '}${p.npc}：${p.title.split('：').pop()}`));
+    }
+    if (sc.id === 'r1-camp' && soupFavor(this.s)) things.push(h('button.btn', { disabled: busy, onclick: () => ctrl.takeSoupNow() }, '🥣 伙房：领一碗汤'));
+    for (const c of shortcutsFrom(this.s, sc.id)) things.push(h('button.btn', { disabled: busy, onclick: () => this.jump(c.to) }, `🚲 近路：直接去 ${SCENE_BY_ID[c.to].no} ${SCENE_BY_ID[c.to].zh}`));
+    if (isFieldScene(sc.id)) for (const id of activeGoes(this.s, sc.region)) things.push(h('button.btn.primary', { disabled: busy, onclick: () => ctrl.solveHere(id) }, `📍 就是这儿？· ${goTitle(id)}`));
     const eb = ERODE_DEFS.find((e) => e.scene === sc.id);
     if (sc.door) things.push(h('button.btn', { onclick: ia('door', sc.id) }, eb ? eb.doorAct : REGION_DEF[this.w.map.region] ? REGION_DEF[this.w.map.region]!.doorAct : this.w.map.region === 3 ? '走上末班站台' : this.w.map.region === 2 ? '推开秤房的门' : '敲门'));
     if (sc.gate) things.push(h('button.btn', { onclick: ia('gate', String(sc.gate)) }, GATE_ZH[sc.gate]));

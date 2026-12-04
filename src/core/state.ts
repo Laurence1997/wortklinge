@@ -112,6 +112,8 @@ export interface GameState {
   articlesDone?: Record<string, number>;
   /** 告示怪 / 信件怪 answered all right in one fight (1.0.35, Lucas 2026-12-03 选 1): id → time; they don't come back. */
   lettersDone?: Record<string, number>;
+  /** 用德语解决问题 (2026-12-04): 麻烦事 / 办事 / 线索 done, searches, 说服对象 favours. Optional: absent = nothing yet. */
+  solve?: import('./solve').SolveSave;
   /** 排行榜 counters (optional; refreshed before each save). */
   board?: import('./board').BoardSave;
   /** 学习主线 (1.0.31): finished tasks, grammar counts, 支线. Optional: absent = nothing yet. */

@@ -17,6 +17,9 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'ml2', zh: '主线 · 第 2 区', title: '「集市常客」', how: '做完学习主线第 2 区的 5 章' },
   { id: 'ml3', zh: '主线 · 第 3 区', title: '「会坐车的人」', how: '做完学习主线第 3 区的 5 章' },
   { id: 'mlA1', zh: 'A1 结业', title: '「A1 结业」', how: '学习主线 A1 全部完成（含突破试炼）' },
+  { id: 'solveVhs', zh: '办事 · 夜校报名', title: '「夜校新生」', how: '看懂告示、填好报名表，在窗口报上夜校德语课' },
+  { id: 'solveKonto', zh: '办事 · 开户', title: '「有账户的人」', how: '看懂告示、填好开户表，在银行开了学生账户' },
+  { id: 'solveFahrgast', zh: '办事 · 晚点退钱', title: '「会要回车钱的人」', how: '火车晚点后填好 Fahrgastrechte 表，要回了车钱' },
   { id: 'card1', zh: '第一张短句卡', title: '「拾句人」', how: '打散一只接句怪或残句，收下第一张短句卡' },
 ];
 
