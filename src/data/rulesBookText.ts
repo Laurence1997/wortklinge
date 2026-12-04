@@ -3530,13 +3530,244 @@ export const BOOK_TEXT: Record<string, BookText> = {
     ]
   },
   "suffix": {
-    "one": "后缀决定词性，也带意思：-ung、-heit、-keit 一定是 die。",
-    "why": "后缀像一个变身器：把动词、形容词，有时也把别的名词，变成新的名词，变完以后词性跟着后缀走，不跟原来的词。英语也这样：-ness、-tion、-er 一看就知道是名词。德语多了一步：很多后缀还带着固定的冠词，记住后缀，冠词多半也一起记住了。形容词也有自己的后缀：-lich、-ig、-bar、-los，看到它们多半是形容词，比如 freundlich、wichtig、arbeitslos。",
-    "pic": "后缀像车尾的牌照：不用看车头，看车尾多半就知道它是 der、die 还是 das 家的。",
+    "intro": "一个生词，先看词尾：常常能看出它是名词、形容词还是动词，意思也能猜个大概。",
+    "one": "看词尾认词类：-ung 是名词，-lich、-ig 是形容词，-ieren 是动词。",
+    "why": "德语造新词，很多时候是在词根后面加后缀。同一个词根，换个尾巴就换了词类：Freund（朋友）→ freundlich（友好的）→ die Freundschaft（友谊）。英语的 -ness、-ful、-less 是一个思路，汉语也有「-性」「-化」「-者」。有些后缀本身就有意思，-los 是「没有」，-bar 是「能被……的」，认识十来个，很多生词拆开就能看懂。",
+    "pic": "词根是一块砖，后缀是贴在砖上的标签：贴 -ung 就是名词，贴 -lich 就是形容词，贴 -ieren 就是动词。",
     "pit": [
-      "✗ das Zeitung → ✓ die Zeitung：-ung 结尾一律是 die。",
-      "✗ die Mädchen（一个女孩）→ ✓ das Mädchen：-chen 一律是 das，哪怕指女孩。",
-      "✗ Sie ist Lehrer. → ✓ Sie ist Lehrerin.：说女性的职业要加 -in。"
+      "✗ Das Wetter ist Sonne. → ✓ Das Wetter ist sonnig.：Sonne 是名词，说天气怎么样要用形容词，加 -ig。",
+      "✗ Ich bin Hunger. → ✓ Ich habe Hunger. / Ich bin hungrig.：Hunger 是名词，要么跟 haben 连用，要么换成形容词 hungrig。",
+      "✗ Ich habe gestern getelefoniert. → ✓ Ich habe gestern telefoniert.：-ieren 结尾的动词，过去分词不加 ge-。"
+    ],
+    "items": [
+      {
+        "head": "名词后缀：一张表看完",
+        "body": "这些后缀做出来的都是名词。-ung 常加在动词后面：wohnen → die Wohnung，ordnen → die Ordnung。冠词的规律和例外，见讲名词性别的那几页，这里只给个总览。",
+        "ex": [
+          "Danke für die Information.|谢谢你的信息。",
+          "Ich suche eine Wohnung.|我在找房子。",
+          "Meine Lehrerin kommt aus Polen.|我的女老师是波兰人。"
+        ],
+        "table": [
+          [
+            "后缀",
+            "意思",
+            "冠词",
+            "例子"
+          ],
+          [
+            "-ung",
+            "动作或结果",
+            "die",
+            "die Wohnung"
+          ],
+          [
+            "-heit / -keit",
+            "性质、状态",
+            "die",
+            "die Möglichkeit"
+          ],
+          [
+            "-schaft",
+            "关系、集体",
+            "die",
+            "die Freundschaft"
+          ],
+          [
+            "-ion",
+            "（外来词）",
+            "die",
+            "die Information"
+          ],
+          [
+            "-tät",
+            "（外来词）",
+            "die",
+            "die Universität"
+          ],
+          [
+            "-in",
+            "女性",
+            "die",
+            "die Lehrerin"
+          ],
+          [
+            "-chen / -lein",
+            "小的",
+            "das",
+            "das Brötchen"
+          ],
+          [
+            "-um",
+            "（外来词）",
+            "das",
+            "das Zentrum"
+          ],
+          [
+            "-er",
+            "做事的人",
+            "der",
+            "der Lehrer"
+          ],
+          [
+            "-ismus",
+            "主义、现象",
+            "der",
+            "der Tourismus"
+          ]
+        ]
+      },
+      {
+        "head": "-lich 和 -ig：名词变形容词",
+        "body": "名词后面加 -lich 或 -ig，常常就成了形容词，意思是「有……特点的」。有时元音要变音：Tag → täglich，Gefahr → gefährlich。哪个词用 -lich、哪个用 -ig，没有规则，见一个记一个。",
+        "ex": [
+          "Das Wetter ist heute sonnig.|今天天气晴朗。",
+          "Die Verkäuferin war sehr freundlich.|那个女售货员很友好。",
+          "Unsere Straße ist sehr ruhig.|我们这条街很安静。",
+          "Ich fahre täglich mit dem Bus.|我每天坐公交。"
+        ],
+        "exc": "-lich 加在颜色后面，意思是「有点」：rot → rötlich（发红的），blau → bläulich（发蓝的）。",
+        "table": [
+          [
+            "名词",
+            "形容词",
+            "意思"
+          ],
+          [
+            "der Freund",
+            "freundlich",
+            "友好的"
+          ],
+          [
+            "der Tag",
+            "täglich",
+            "每天的"
+          ],
+          [
+            "die Gefahr",
+            "gefährlich",
+            "危险的"
+          ],
+          [
+            "die Sonne",
+            "sonnig",
+            "晴朗的"
+          ],
+          [
+            "die Ruhe",
+            "ruhig",
+            "安静的"
+          ],
+          [
+            "der Hunger",
+            "hungrig",
+            "饿的"
+          ]
+        ]
+      },
+      {
+        "head": "-isch：国家和外来词",
+        "body": "国家变形容词，大多用 -isch：China → chinesisch，Italien → italienisch。很多外来词也用 -isch：praktisch、typisch、politisch。语言名称就是把它大写：Chinesisch、Englisch。",
+        "ex": [
+          "Ich koche gern chinesisch.|我喜欢做中国菜。",
+          "Das ist typisch deutsch.|这太德国了。",
+          "Die Tasche ist sehr praktisch.|这个包很实用。",
+          "Sprechen Sie Englisch?|您说英语吗？"
+        ],
+        "exc": "deutsch 没有 -isch。另外 -isch 有时带贬义：kindisch 是「幼稚的」，kindlich 是「孩子般的」，意思不一样。"
+      },
+      {
+        "head": "-los、-voll、-bar：没有、充满、能被",
+        "body": "这三个意思最清楚，几乎能直接拆开翻译。-los 和 -voll 有时是一对反义词：sinnlos（没意义）、sinnvoll（有意义）；但不是每个都有一对，kostenlos 就没有 kostenvoll。-bar 一般加在动词词干后面：trinken → trinkbar。",
+        "ex": [
+          "Der Eintritt ist kostenlos.|免费入场。",
+          "Ich bin ab neun Uhr erreichbar.|我九点以后联系得上。",
+          "Das ist nicht sinnvoll.|这样做没什么意义。",
+          "Das Wasser ist nicht trinkbar.|这水不能喝。"
+        ],
+        "exc": "-sam 和 -haft 也做形容词，但意思不整齐，常用的就几个，整词记：langsam（慢）、einsam（孤独）、gemeinsam（一起）、sparsam（节省）、ernsthaft（认真）、dauerhaft（长期）。",
+        "table": [
+          [
+            "后缀",
+            "意思",
+            "例子",
+            "中文"
+          ],
+          [
+            "-los",
+            "没有",
+            "kostenlos",
+            "免费的"
+          ],
+          [
+            "-los",
+            "没有",
+            "arbeitslos",
+            "失业的"
+          ],
+          [
+            "-voll",
+            "充满",
+            "wertvoll",
+            "珍贵的"
+          ],
+          [
+            "-voll",
+            "充满",
+            "sinnvoll",
+            "有意义的"
+          ],
+          [
+            "-bar",
+            "能被……",
+            "trinkbar",
+            "能喝的"
+          ],
+          [
+            "-bar",
+            "能被……",
+            "erreichbar",
+            "联系得上的"
+          ]
+        ]
+      },
+      {
+        "head": "-ieren：外来动词，分词不加 ge-",
+        "body": "-ieren 结尾的动词大多是外来词，都是规则变化，很好用。只有一点要记：过去分词不加 ge-，直接把 -ieren 换成 -iert。原因是重音：ge- 只加在重音落在第一个音节的动词上，而 -ieren 动词的重音在 -ie- 上，比如 telefoNIEren。",
+        "ex": [
+          "Ich habe gestern mit meiner Mutter telefoniert.|我昨天跟我妈通了电话。",
+          "Was ist passiert?|出什么事了？",
+          "Die Heizung funktioniert nicht.|暖气坏了。",
+          "Ich studiere Informatik.|我学计算机。"
+        ],
+        "exc": "passieren 完成时用 sein：Was ist passiert? 另外 frieren（冷）、verlieren（丢）只是碰巧以 -ieren 结尾，不算这一类，是不规则动词：hat gefroren，hat verloren。verloren 没有 ge- 是因为前缀 ver-，跟 -ieren 无关。",
+        "table": [
+          [
+            "原形",
+            "完成时"
+          ],
+          [
+            "telefonieren",
+            "hat telefoniert"
+          ],
+          [
+            "reparieren",
+            "hat repariert"
+          ],
+          [
+            "studieren",
+            "hat studiert"
+          ],
+          [
+            "funktionieren",
+            "hat funktioniert"
+          ],
+          [
+            "passieren",
+            "ist passiert"
+          ]
+        ]
+      }
     ]
   },
   "g6": {
@@ -5175,6 +5406,786 @@ export const BOOK_TEXT: Record<string, BookText> = {
             "wenngleich",
             "从句连词（书面）",
             "放句尾"
+          ]
+        ]
+      }
+    ]
+  },
+  "articleUse": {
+    "intro": "汉语没有冠词，所以中国学生最常问：这里要不要冠词，用哪个？先记下面五条最常用的。",
+    "one": "第一次提到用 ein，双方都知道的用 der，职业和不可数的东西不用冠词。",
+    "why": "ein 是「一个」，对方还不知道是哪个；der 是「就是那个」，说的人和听的人都知道指谁。英语的 a 和 the 也是这么分的，懂英语的可以直接借过来。说职业、国籍时，德语把这个词当成身份标签直接放，不加冠词，这点和英语不同（英语说 I am a teacher）。水、咖啡、时间这类东西没法一个一个数，所以也不用「一个」。",
+    "pic": "ein 像把一样新东西第一次放上桌，der 像指着桌上大家都看见的那一个。",
+    "pit": [
+      "✗ Ich bin ein Student. → ✓ Ich bin Student.：说职业、身份，名词前面不加冠词。",
+      "✗ Ich habe Auto. → ✓ Ich habe ein Auto.：能数的东西，单数时前面要有冠词。",
+      "✗ Hast du eine Zeit? → ✓ Hast du Zeit?：时间不可数，不能说「一个时间」。"
+    ],
+    "items": [
+      {
+        "head": "第一次提到用 ein，再提到用 der",
+        "body": "新东西刚出场，对方还不知道是哪个，用 ein。说过一次以后，对方知道了，再说就用 der、die、das。",
+        "ex": [
+          "Ich habe eine Wohnung. Die Wohnung ist klein.|我有一套房子。房子很小。",
+          "Da ist ein Café. Das Café ist neu.|那儿有家咖啡馆。这家是新开的。",
+          "Ich habe gestern einen Film gesehen. Der Film war gut.|我昨天看了一部电影。电影不错。"
+        ],
+        "table": [
+          [
+            "情况",
+            "用什么",
+            "例子"
+          ],
+          [
+            "第一次提到",
+            "ein",
+            "eine Wohnung"
+          ],
+          [
+            "已经知道是哪个",
+            "der / die / das",
+            "die Wohnung"
+          ],
+          [
+            "职业、国籍",
+            "不用",
+            "Ich bin Lehrerin."
+          ],
+          [
+            "不可数、泛指复数",
+            "不用",
+            "Kaffee, Zeit, Kinder"
+          ]
+        ]
+      },
+      {
+        "head": "双方都知道是哪个，用 der",
+        "body": "眼前的东西、只有一个的东西、大家都知道的那个地方，第一次说就用 der、die、das。",
+        "ex": [
+          "Mach bitte die Tür zu.|请把门关上。",
+          "Wo ist der Bahnhof?|火车站在哪儿？",
+          "Die Sonne scheint.|出太阳了。"
+        ]
+      },
+      {
+        "head": "职业、国籍、身份：不用冠词",
+        "body": "在 sein、werden 后面，或者 als 后面，说「你是干什么的、哪国人」，名词直接放，前面什么都不加。",
+        "ex": [
+          "Ich bin Lehrerin.|我是老师。",
+          "Er ist Chinese.|他是中国人。",
+          "Sie wird Ärztin.|她要当医生了。",
+          "Sie arbeitet als Verkäuferin.|她在当售货员。"
+        ],
+        "exc": "前面有形容词就要加 ein：Er ist ein guter Koch.（他是个好厨师。）"
+      },
+      {
+        "head": "不可数的东西、泛指的复数：不用冠词",
+        "body": "水、钱、时间、牛奶这类没法一个一个数的东西，还有泛指「一类东西」的复数，都不用冠词。要否定就用 kein。指具体的那一份，还是用 der：Der Kaffee ist kalt.（这咖啡凉了。）",
+        "ex": [
+          "Ich trinke Kaffee.|我喝咖啡。",
+          "Hast du Zeit?|你有时间吗？",
+          "Ich habe leider keine Zeit.|我可惜没时间。",
+          "Kinder spielen gern.|小孩都爱玩。"
+        ],
+        "exc": "在咖啡馆点单时是「一杯」，可以数：Ich nehme einen Kaffee.（我要一杯咖啡。）"
+      },
+      {
+        "head": "城市、国家：一般不用冠词",
+        "body": "大多数城市和国家直接用名字。少数国家带冠词，比如 die Schweiz、die Türkei、die USA，这几个要连冠词一起记。",
+        "ex": [
+          "Ich wohne in Berlin.|我住在柏林。",
+          "Ich komme aus China.|我从中国来。",
+          "Er fährt in die Schweiz.|他去瑞士。",
+          "Sie kommt aus der Türkei.|她是从土耳其来的。"
+        ]
+      }
+    ]
+  },
+  "numbers": {
+    "intro": "看价格、记电话、约时间都离不开数字。德语有两处和汉语想法不一样，这页专门讲。",
+    "one": "21 到 99 先说个位：einundzwanzig；halb acht 是七点半。",
+    "why": "德语的两位数先说个位，再用 und 连上十位：dreiundvierzig 就是「三和四十」。汉语和英语都是十位在前，所以听德语数字要在脑子里倒过来拼。halb acht 是「八点这个钟头已经走了一半」，所以是七点半；英式英语的 half eight 是八点半，正好相反，别混。车站、预约、通知里一般用 24 小时制，直接念数字，不容易出错。",
+    "pic": "halb acht：时针正从 7 往 8 走，刚走到一半。读 43 像先看右边再看左边：先 drei，再 vierzig。",
+    "pit": [
+      "✗ 把 halb acht 当成 8:30 → ✓ halb acht = 7:30：halb 是「往八点走了一半」。",
+      "✗ zwanzigeins → ✓ einundzwanzig：个位在前，中间加 und，连成一个词。",
+      "✗ Ich habe zwei Uhr gewartet. → ✓ Ich habe zwei Stunden gewartet.：Uhr 是几点钟，Stunde 是多少个小时。"
+    ],
+    "items": [
+      {
+        "head": "0–20：先背熟",
+        "body": "0 到 12 要单独背。13 到 19 是「个位 + zehn」。注意 sechzehn 去掉了 sechs 的 s，siebzehn 去掉了 sieben 的 en。",
+        "ex": [
+          "Ich habe zwei Kinder.|我有两个孩子。",
+          "Der Bus kommt in zwölf Minuten.|公交车十二分钟后到。"
+        ],
+        "table": [
+          [
+            "数字",
+            "德语",
+            "数字",
+            "德语"
+          ],
+          [
+            "0",
+            "null",
+            "11",
+            "elf"
+          ],
+          [
+            "1",
+            "eins",
+            "12",
+            "zwölf"
+          ],
+          [
+            "2",
+            "zwei",
+            "13",
+            "dreizehn"
+          ],
+          [
+            "3",
+            "drei",
+            "14",
+            "vierzehn"
+          ],
+          [
+            "4",
+            "vier",
+            "15",
+            "fünfzehn"
+          ],
+          [
+            "5",
+            "fünf",
+            "16",
+            "sechzehn"
+          ],
+          [
+            "6",
+            "sechs",
+            "17",
+            "siebzehn"
+          ],
+          [
+            "7",
+            "sieben",
+            "18",
+            "achtzehn"
+          ],
+          [
+            "8",
+            "acht",
+            "19",
+            "neunzehn"
+          ],
+          [
+            "9",
+            "neun",
+            "20",
+            "zwanzig"
+          ],
+          [
+            "10",
+            "zehn",
+            "–",
+            "–"
+          ]
+        ]
+      },
+      {
+        "head": "21–99：个位在前，用 und 连",
+        "body": "先说个位，加 und，再说十位，写成一个词。十位要记：zwanzig、dreißig（不是 dreizig）、vierzig、fünfzig、sechzig、siebzig、achtzig、neunzig。sechzig 和 siebzig 跟 16、17 一样少了字母。",
+        "ex": [
+          "Das kostet dreiundvierzig Euro.|这个四十三欧。",
+          "Ich bin einunddreißig Jahre alt.|我三十一岁。",
+          "Meine Hausnummer ist siebenundachtzig.|我的门牌号是八十七。"
+        ],
+        "exc": "21、31 这类数里的 1 说 ein，不说 eins：einundzwanzig。",
+        "table": [
+          [
+            "数字",
+            "德语"
+          ],
+          [
+            "21",
+            "einundzwanzig"
+          ],
+          [
+            "30",
+            "dreißig"
+          ],
+          [
+            "43",
+            "dreiundvierzig"
+          ],
+          [
+            "67",
+            "siebenundsechzig"
+          ],
+          [
+            "99",
+            "neunundneunzig"
+          ]
+        ]
+      },
+      {
+        "head": "大数、价格和电话号码",
+        "body": "100 是 hundert，1000 是 tausend。百位、千位照常先说，只有最后两位要倒过来。价格 3,50 € 读成 drei Euro fünfzig。电话号码常一位一位读，有人两位一读，这时也是个位在前。",
+        "ex": [
+          "Die Miete ist achthundertfünfzig Euro.|房租八百五十欧。",
+          "Das macht drei Euro fünfzig.|一共三欧五十。",
+          "Meine Nummer ist null eins sieben sechs, zweiundvierzig, achtzehn.|我的号码是 0176 42 18。"
+        ],
+        "exc": "年份另有读法：1999 读 neunzehnhundertneunundneunzig，2000 年以后读 zweitausend…，比如 2024 是 zweitausendvierundzwanzig。"
+      },
+      {
+        "head": "官方钟点：24 小时制",
+        "body": "车站、广播、预约、营业时间一般用 24 小时制：先说小时，加 Uhr，再说分钟。",
+        "ex": [
+          "Der Zug fährt um vierzehn Uhr dreißig ab.|火车十四点三十分开。",
+          "Ihr Termin ist am Montag um neun Uhr fünfzehn.|您的预约在周一九点十五分。",
+          "Wir haben bis achtzehn Uhr geöffnet.|我们营业到十八点。"
+        ],
+        "exc": "一点：有 Uhr 时说 ein Uhr，口语里不带 Uhr 就说 Es ist eins. 另外 Uhr 只表示几点钟，说「多少个小时」要用 Stunde：zwei Stunden。"
+      },
+      {
+        "head": "口语钟点：Viertel 和 halb",
+        "body": "平时说话用 12 小时制，以一刻钟和半点为准。halb 总是指向下一个钟点：halb vier 是 3:30。要分清早晚，就加 morgens、abends：um acht Uhr abends。",
+        "ex": [
+          "Wie spät ist es? – Es ist halb acht.|几点了？——七点半。",
+          "Wir treffen uns um Viertel nach sechs.|我们六点一刻见。",
+          "Der Kurs fängt um Viertel vor neun an.|课八点三刻开始。"
+        ],
+        "exc": "有些地区说 viertel vier 表示 3:15，dreiviertel vier 表示 3:45。听到别慌，自己说 Viertel nach、Viertel vor 就行。",
+        "table": [
+          [
+            "时间",
+            "口语"
+          ],
+          [
+            "3:00",
+            "drei"
+          ],
+          [
+            "3:05",
+            "fünf nach drei"
+          ],
+          [
+            "3:15",
+            "Viertel nach drei"
+          ],
+          [
+            "3:25",
+            "fünf vor halb vier"
+          ],
+          [
+            "3:30",
+            "halb vier"
+          ],
+          [
+            "3:35",
+            "fünf nach halb vier"
+          ],
+          [
+            "3:45",
+            "Viertel vor vier"
+          ],
+          [
+            "3:50",
+            "zehn vor vier"
+          ]
+        ]
+      }
+    ]
+  },
+  "einer": {
+    "intro": "前面说过的名词，后面不用再说一遍。冠词留下来，自己当代词用。",
+    "one": "名词省掉，冠词单独用：einer、eins、meins，词尾要补全。",
+    "why": "德语和英语一样，不爱重复名词。英语说 I have one、It's mine，汉语说「我有一个」「是我的」，德语就说 einer、meins。阴阳性和格本来靠冠词和名词一起表示，名词省掉以后，冠词得自己把词尾带全。所以名词前面没词尾的三处（阳性第一格、中性第一格和第四格）要补上 der、das 的尾巴：kein → keiner，mein → meins。",
+    "pic": "名词走了，冠词把 der、das 的尾巴借过来接在自己身上：kein Stift → keiner（der 的 -er），mein Handy → meins（das 的 -s）。",
+    "pit": [
+      "✗ Hast du einen Stift? – Ja, ich habe ein. → ✓ Ja, ich habe einen.：Stift 是阳性第四格，名词省掉了，-en 也不能丢。",
+      "✗ Ist das dein Handy? – Ja, das ist mein. → ✓ Ja, das ist meins.：单独用的时候，中性要补上 -s。",
+      "✗ Brauchst du Eier? – Nein, wir haben noch. → ✓ Nein, wir haben noch welche.：haben 后面不能空着，要用 welche 占住「一些」的位置。"
+    ],
+    "items": [
+      {
+        "head": "einer、eine、eins：「一个」",
+        "body": "指前面说过的那种东西里的「一个」，不是特定的哪一个。词尾和 ein 加名词时一样，只有两处不同：阳性第一格说 einer，中性第一格和第四格说 eins。",
+        "ex": [
+          "Hast du einen Stift? – Ja, ich habe einen.|你有笔吗？——有，我有一支。",
+          "Ich brauche eine Tüte. – Hier ist eine.|我需要一个袋子。——这儿有一个。",
+          "Gibt es hier ein Café? – Ja, da vorne ist eins.|这附近有咖啡馆吗？——有，前面就有一家。",
+          "Ich suche einen Parkplatz. – Da ist einer!|我在找停车位。——那儿有一个。"
+        ],
+        "exc": "中性书面也写 eines，口语几乎都说 eins。",
+        "table": [
+          [
+            "",
+            "第一格",
+            "第四格",
+            "第三格"
+          ],
+          [
+            "阳性",
+            "einer",
+            "einen",
+            "einem"
+          ],
+          [
+            "阴性",
+            "eine",
+            "eine",
+            "einer"
+          ],
+          [
+            "中性",
+            "eins",
+            "eins",
+            "einem"
+          ],
+          [
+            "复数",
+            "welche",
+            "welche",
+            "welchen"
+          ]
+        ]
+      },
+      {
+        "head": "welche：「一些」",
+        "body": "复数没有 ein，要说「一些」就用 welche。不可数的东西（牛奶、钱、时间）口语里也用 welche。",
+        "ex": [
+          "Brauchst du Eier? – Nein, wir haben noch welche.|要买鸡蛋吗？——不用，家里还有。",
+          "Brauchen wir Milch? – Nein, im Kühlschrank ist noch welche.|我们要买牛奶吗？——不用，冰箱里还有。",
+          "Ich habe keine Servietten mehr. Hast du welche?|我餐巾纸用完了。你有吗？"
+        ],
+        "exc": "不可数名词是阳性或中性时，welche 跟着变：Kaffee 是阳性，第四格说 Ich habe schon welchen；Brot 是中性，说 Da ist noch welches。"
+      },
+      {
+        "head": "keiner、meiner：同一套词尾",
+        "body": "kein 和 mein、dein、sein、ihr、unser、euer 单独用的时候，词尾和 einer 一样。跟名词前面比，只有三处不同：阳性第一格加 -er，中性第一格和第四格加 -s。其他地方都不变。",
+        "ex": [
+          "Ist hier noch ein Platz frei? – Nein, leider ist keiner mehr frei.|这儿还有空位吗？——没有了，一个都没了。",
+          "Wem gehört der Schlüssel? – Das ist meiner.|这钥匙是谁的？——是我的。",
+          "Ist das dein Handy? – Nein, das ist nicht meins.|这是你的手机吗？——不是，不是我的。",
+          "Ich habe keine Tasche dabei. Kannst du mir deine leihen?|我没带包。能把你的借我用一下吗？"
+        ],
+        "exc": "keiner 单独用也可以指「没人」：Es ist keiner da. = Es ist niemand da.",
+        "table": [
+          [
+            "",
+            "kein + 名词",
+            "kein 单独用",
+            "mein 单独用"
+          ],
+          [
+            "阳性第一格",
+            "kein Stift",
+            "keiner",
+            "meiner"
+          ],
+          [
+            "阳性第四格",
+            "keinen Stift",
+            "keinen",
+            "meinen"
+          ],
+          [
+            "阴性",
+            "keine Tasche",
+            "keine",
+            "meine"
+          ],
+          [
+            "中性",
+            "kein Handy",
+            "keins",
+            "meins"
+          ],
+          [
+            "复数",
+            "keine Eier",
+            "keine",
+            "meine"
+          ]
+        ]
+      },
+      {
+        "head": "der、die、das 单独用：「他、她、它」",
+        "body": "口语里，der、die、das 常单独用，指前面说过的人或东西，带一点「这个、那个」的指向感，常放在句首。形式大多和定冠词一样，阳性第四格是 den；只有复数第三格不同，说 denen。",
+        "ex": [
+          "Kennst du den Mann da? – Nein, den kenne ich nicht.|你认识那边那个男的吗？——不认识。",
+          "Wie ist die neue Kollegin? – Die ist total nett.|新来的女同事怎么样？——她人特别好。",
+          "Hast du den Film gesehen? – Ja, der war super.|你看那部电影了吗？——看了，特别好看。"
+        ],
+        "exc": "当着本人的面用 der、die 指他，听起来有点不客气，这时还是说 er、sie。"
+      }
+    ]
+  },
+  "wissen": {
+    "intro": "汉语一个「知道」，德语要分成两个词。看后面跟的是人和东西，还是一件事。",
+    "one": "kennen 后面跟人、地方、东西；wissen 后面跟一件事。",
+    "why": "kennen 是「认识、熟悉、听说过」，你跟这个人、这座城、这本书打过交道，所以后面直接跟名词。wissen 是「脑子里有这条信息」，信息就是一件事，所以后面通常是一个从句，或者用 das、es 代替这件事。汉语的「认识」基本就是 kennen，但汉语也说「你知道那家店吗」，这时德语还是 kennen，这里最容易错。英语一个 know 全包了，帮不上忙。",
+    "pic": "kennen 像一本相册，里面是照片：一个人、一座城、一本书。wissen 像一张便签，上面写着一句话：超市几点开门，他住在哪儿。",
+    "pit": [
+      "✗ Kennst du, wo der Bahnhof ist? → ✓ Weißt du, wo der Bahnhof ist?：后面是一句话（火车站在哪儿），要用 wissen。",
+      "✗ Ich weiß Herrn Müller. → ✓ Ich kenne Herrn Müller.：后面是一个人，要用 kennen。",
+      "✗ Er weißt das nicht. → ✓ Er weiß das nicht.：wissen 单数不规则，ich 和 er 都是 weiß，不加 -t。"
+    ],
+    "items": [
+      {
+        "head": "kennen：人、地方、东西",
+        "body": "kennen 现在时完全规则，后面直接跟一个名词或代词（第四格）。意思是「认识、熟悉、听说过」。",
+        "ex": [
+          "Ich kenne ihn schon lange.|我认识他很久了。",
+          "Kennst du Berlin?|你熟悉柏林吗？",
+          "Kennen Sie das Restaurant am Markt?|您知道市场边上那家饭店吗？",
+          "Das Buch kenne ich, aber ich habe es nicht gelesen.|这本书我知道，但我没读过。"
+        ]
+      },
+      {
+        "head": "wissen：一件事",
+        "body": "wissen 后面跟一个从句（dass、ob、wo、wann、wie……），或者用 das、es、etwas、nichts、alles 代替整件事。注意从句里的动词要放到最后。",
+        "ex": [
+          "Ich weiß nicht, wo der Bahnhof ist.|我不知道火车站在哪儿。",
+          "Weißt du, wann der Supermarkt aufmacht?|你知道超市几点开门吗？",
+          "Ich weiß, dass du morgen arbeiten musst.|我知道你明天得上班。",
+          "Das weiß ich nicht.|这个我不知道。"
+        ]
+      },
+      {
+        "head": "wissen 的变位",
+        "body": "wissen 单数不规则：ich 和 er 一样，都是 weiß，没有词尾，跟情态动词 ich muss、er muss 是一个路子。复数又正常了。kennen 现在时完全规则。",
+        "ex": [
+          "Weißt du das schon?|这事你已经知道了吗？",
+          "Sie weiß es auch nicht.|她也不知道。",
+          "Wir wissen noch nicht, wann wir kommen.|我们还不知道什么时候来。"
+        ],
+        "table": [
+          [
+            "人称",
+            "wissen",
+            "kennen"
+          ],
+          [
+            "ich",
+            "weiß",
+            "kenne"
+          ],
+          [
+            "du",
+            "weißt",
+            "kennst"
+          ],
+          [
+            "er / sie / es",
+            "weiß",
+            "kennt"
+          ],
+          [
+            "wir",
+            "wissen",
+            "kennen"
+          ],
+          [
+            "ihr",
+            "wisst",
+            "kennt"
+          ],
+          [
+            "sie / Sie",
+            "wissen",
+            "kennen"
+          ]
+        ]
+      },
+      {
+        "head": "同一个地方，两种问法",
+        "body": "问这个地方本身（你听说过吗、去过吗），用 kennen。问它在哪儿、几点开门，这是一件事，用 wissen。",
+        "ex": [
+          "Kennst du die Bäckerei Schmidt?|你知道施密特面包店吗？",
+          "Weißt du, wo die Bäckerei Schmidt ist?|你知道施密特面包店在哪儿吗？",
+          "Kennst du meine Kollegin?|你认识我的同事吗？",
+          "Weißt du, wie sie heißt?|你知道她叫什么吗？"
+        ],
+        "exc": "名字、地址、电话号码、答案这类词本身就是一条信息，也可以直接跟在 wissen 后面：Weißt du seine Adresse? Ich weiß die Antwort nicht."
+      }
+    ]
+  },
+  "timePrep": {
+    "intro": "「我两年前来的德国」「一周后再来」，这种话天天要说。这页把最常用的时间介词放在一起。",
+    "one": "两年前 vor zwei Jahren，一周后 in einer Woche，都接第三格。",
+    "why": "表时间的介词大多是从表地点的介词借来的：vor 本来是「在……前面」，in 本来是「在……里面」。地点分「在哪儿」和「去哪儿」，时间只有「在哪个点上」，所以 in、an、vor 表时间都用第三格。汉语把「前」「后」放在数字后面（两年前），德语把 vor 放在前面（vor zwei Jahren）。in einer Woche 和英语 in a week 一样，但英语 ago 放在后面，德语 vor 放在前面。",
+    "pic": "你站在「现在」这个点上：往过去数是 vor，往将来数是 in。seit 是一根从过去拉到你脚下、还在继续的线，für 是你往将来画出去的一段线。",
+    "pit": [
+      "✗ vor zwei Jahre → ✓ vor zwei Jahren：vor 接第三格，复数第三格要加 -n。",
+      "✗ Ich komme nach einer Woche zurück.（从现在算）→ ✓ Ich komme in einer Woche zurück.：从现在往后数用 in，nach 是从某件事算起「过了……」。",
+      "✗ Ich bin seit zwei Jahren nach Deutschland gekommen. → ✓ Ich bin vor zwei Jahren nach Deutschland gekommen.：「来」是一下子的事，用 vor；seit 只配一直在持续的事，比如 Ich wohne seit zwei Jahren hier."
+    ],
+    "items": [
+      {
+        "head": "以前和以后：vor 和 in",
+        "body": "从现在往回数用 vor，往后数用 in。两个都接第三格，所以复数名词要加 -n：Jahren、Tagen、Monaten。",
+        "ex": [
+          "Ich bin vor zwei Jahren nach Deutschland gekommen.|我两年前来的德国。",
+          "Der Bus ist vor fünf Minuten abgefahren.|公交车五分钟前开走了。",
+          "Ich komme in einer Woche zurück.|我一周后回来。",
+          "Das Essen ist in zehn Minuten fertig.|饭十分钟后就好。"
+        ],
+        "exc": "Wochen、Stunden、Minuten 的复数本来就以 -n 结尾，不用再加。",
+        "table": [
+          [
+            "介词",
+            "意思",
+            "例子"
+          ],
+          [
+            "vor",
+            "……以前",
+            "vor drei Tagen"
+          ],
+          [
+            "in",
+            "……以后（从现在算）",
+            "in drei Tagen"
+          ]
+        ]
+      },
+      {
+        "head": "某件事之前、之后：vor 和 nach",
+        "body": "vor 和 nach 后面也可以跟一件事，都接第三格：vor dem Essen 饭前，nach dem Kurs 下课后。nach 加一段时间，意思是从某件事算起「过了……」，常用在讲过去的事里，不是从现在往后数。",
+        "ex": [
+          "Vor dem Essen wasche ich mir die Hände.|饭前我洗手。",
+          "Nach dem Deutschkurs gehe ich einkaufen.|下了德语课我去买东西。",
+          "Nach einer Woche hat er eine Wohnung gefunden.|过了一周，他找到了房子。"
+        ]
+      },
+      {
+        "head": "持续多久：seit 和 für",
+        "body": "seit：从过去开始，到现在还在继续，动词用现在时。英语说 I have lived here for two years，德语要用 seit，不能用 für。für：打算持续多久，多用在计划里。seit 接第三格，für 接第四格。",
+        "ex": [
+          "Ich wohne seit zwei Jahren in Köln.|我在科隆住了两年了（现在还住）。",
+          "Ich lerne seit März Deutsch.|我从三月开始学德语，一直学到现在。",
+          "Ich fahre für drei Wochen nach China.|我回中国待三周。"
+        ],
+        "exc": "已经结束的一段时间，一般直接说，不加介词：Ich war drei Wochen in China.",
+        "table": [
+          [
+            "介词",
+            "意思",
+            "例子"
+          ],
+          [
+            "seit",
+            "过去开始，现在还在",
+            "seit einem Jahr"
+          ],
+          [
+            "für",
+            "打算持续多久",
+            "für eine Woche"
+          ]
+        ]
+      },
+      {
+        "head": "从……起，到……：ab 和 von … bis",
+        "body": "ab 只说从什么时候开始；von … bis 把开始和结束都说出来。ab 和 bis 后面常常不加冠词：ab Montag、bis Freitag。要带冠词时，bis 后面先加 zu：bis zum Abend。",
+        "ex": [
+          "Ab Montag arbeite ich wieder.|从周一起我又上班了。",
+          "Die Praxis ist von acht bis zwölf Uhr geöffnet.|诊所八点到十二点开门。",
+          "Wir haben vom ersten bis zum fünften Mai Urlaub.|我们五月一号到五号休假。",
+          "Bis morgen!|明天见。"
+        ]
+      },
+      {
+        "head": "表时间时，in、an、vor 用第三格",
+        "body": "地点那页里，in、an、vor 有两种格：在哪里用第三格，去哪里用第四格。表时间时没有「去哪里」，只用第三格。am 就是 an dem。",
+        "ex": [
+          "In der Woche habe ich wenig Zeit.|工作日我没什么时间。",
+          "Am Wochenende schlafe ich lange.|周末我睡懒觉。",
+          "Kommen Sie bitte zehn Minuten vor dem Termin.|请提前十分钟到。"
+        ],
+        "table": [
+          [
+            "表时间（第三格）",
+            "表方向（第四格）"
+          ],
+          [
+            "vor dem Essen",
+            "vor das Haus"
+          ],
+          [
+            "in der Woche",
+            "in die Stadt"
+          ],
+          [
+            "am Montag",
+            "an die Wand"
+          ]
+        ]
+      }
+    ]
+  },
+  "questions": {
+    "intro": "想问问题，先选对疑问词。德语的疑问词也分格、分方向，这页列出最常用的。",
+    "one": "疑问词放句首，动词第二；问人分 wer、wen、wem，问地方分 wo、wohin、woher。",
+    "why": "德语的格在疑问词上也看得出来。wer 是第一格，wen 是第四格，wem 是第三格，词尾和 der、den、dem 一样，都是 -r、-n、-m。汉语的「谁」不变，英语也只剩 who 和 whom，所以中国学生最容易一律用 wer。问地方也一样：汉语靠「在、去、从」区分，「哪儿」本身不变；德语把方向直接放进疑问词里。",
+    "pic": "wer、wen、wem 的尾巴和 der、den、dem 一模一样，疑问词跟着冠词变。wo 是地图上一个点，wohin 是箭头指向终点，woher 是箭头从起点出发。",
+    "pit": [
+      "✗ Wer hast du gestern gesehen? → ✓ Wen hast du gestern gesehen?：被看见的人是宾语，要用第四格 wen。",
+      "✗ Wo fährst du am Wochenende? → ✓ Wohin fährst du am Wochenende?：问「去哪儿」要用 wohin，wo 只问「在哪儿」。",
+      "✗ Was für ein Job suchst du? → ✓ Was für einen Job suchst du?：für 在这里不管格，ein 是 suchen 的宾语，要用第四格 einen。"
+    ],
+    "items": [
+      {
+        "head": "常用疑问词一览",
+        "body": "疑问词放第一位，变位动词紧跟在第二位，主语一般在动词后面。疑问词本身就是主语时，比如 Wer kommt?，后面直接跟动词。",
+        "ex": [
+          "Wann fährt der nächste Zug?|下一班火车几点开？",
+          "Wie viel kostet das?|这个多少钱？",
+          "Warum kommst du so spät?|你怎么来得这么晚？",
+          "Wie lange dauert der Kurs?|这个课上多久？"
+        ],
+        "exc": "问能数的复数用 wie viele：Wie viele Kinder haben Sie? 问不可数的、问价钱用 wie viel：Wie viel Zeit hast du?",
+        "table": [
+          [
+            "疑问词",
+            "问什么"
+          ],
+          [
+            "was",
+            "什么"
+          ],
+          [
+            "wann",
+            "什么时候"
+          ],
+          [
+            "wie",
+            "怎么样、怎么"
+          ],
+          [
+            "warum",
+            "为什么"
+          ],
+          [
+            "wie viel / wie viele",
+            "多少"
+          ],
+          [
+            "wie lange",
+            "多久"
+          ],
+          [
+            "wie oft",
+            "多久一次"
+          ]
+        ]
+      },
+      {
+        "head": "问人：wer、wen、wem",
+        "body": "判断用哪个，先用 er、ihn、ihm 回答一下：答案是 er，就问 wer；答案是 ihn，就问 wen；答案是 ihm，就问 wem。介词后面也一样，看介词要第几格。",
+        "ex": [
+          "Wer ist das?|这是谁？",
+          "Wen besuchst du am Wochenende?|你周末去看谁？",
+          "Wem gehört die Tasche?|这个包是谁的？",
+          "Mit wem wohnst du zusammen?|你跟谁一起住？"
+        ],
+        "exc": "问东西用 was，第一格和第四格都是 was。问东西又带介词时，一般用 wo- 加介词：Worauf wartest du?（见 daWo 页）",
+        "table": [
+          [
+            "格",
+            "问人",
+            "对照冠词"
+          ],
+          [
+            "第一格",
+            "wer",
+            "der"
+          ],
+          [
+            "第四格",
+            "wen",
+            "den"
+          ],
+          [
+            "第三格",
+            "wem",
+            "dem"
+          ],
+          [
+            "第二格（少用）",
+            "wessen",
+            "des"
+          ]
+        ]
+      },
+      {
+        "head": "wo、wohin、woher：在、去、从",
+        "body": "口语里常把 hin 和 her 拆开，放到句尾：Wo kommst du her? Wo gehst du hin? 意思不变。",
+        "ex": [
+          "Wo wohnst du?|你住在哪儿？",
+          "Wohin fährst du im Sommer?|你夏天去哪儿？",
+          "Woher kommen Sie?|您是从哪儿来的？",
+          "Wo gehst du hin?|你去哪儿？"
+        ],
+        "table": [
+          [
+            "疑问词",
+            "意思",
+            "回答举例"
+          ],
+          [
+            "wo",
+            "在哪儿",
+            "in Berlin, zu Hause"
+          ],
+          [
+            "wohin",
+            "去哪儿",
+            "nach Berlin, nach Hause"
+          ],
+          [
+            "woher",
+            "从哪儿来",
+            "aus China, von der Arbeit"
+          ]
+        ]
+      },
+      {
+        "head": "welcher：从几个里挑一个",
+        "body": "范围大致清楚，问「是哪一个」，就用 welcher。它的词尾和 der、die、das 一样变。",
+        "ex": [
+          "Welcher Bus fährt zum Bahnhof?|哪路公交车去火车站？",
+          "Welche Größe haben Sie?|您穿多大号？",
+          "Welches Zimmer ist frei?|哪个房间空着？",
+          "In welcher Straße wohnst du?|你住哪条街？"
+        ]
+      },
+      {
+        "head": "was für ein：问是哪一种",
+        "body": "问的是种类、样子。für 在这里不管格，ein 的格看它在句子里做什么。复数和不可数的东西没有 ein，只说 was für。",
+        "ex": [
+          "Was für ein Auto hast du?|你有一辆什么样的车？",
+          "Was für einen Job suchst du?|你在找什么样的工作？",
+          "In was für einer Wohnung wohnt ihr?|你们住什么样的房子？",
+          "Was für Musik hörst du gern?|你喜欢听什么音乐？"
+        ],
+        "table": [
+          [
+            "问法",
+            "回答"
+          ],
+          [
+            "Welchen Pullover nimmst du?",
+            "Den blauen."
+          ],
+          [
+            "Was for einen Pullover suchst du?",
+            "Einen warmen."
           ]
         ]
       }
