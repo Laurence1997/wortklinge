@@ -10,7 +10,7 @@ import { WORDS, WORD_BY_ID } from '../data/words';
 import { ERODE_DEF } from '../data/zones';
 
 /** 斩杀, 推定会 or at least 半名. */
-const halfOrBetter = (p: WordProgress | undefined) => !!p && (!!p.retired || !!p.placed || p.stage >= 2);
+export const halfOrBetter = (p: WordProgress | undefined) => !!p && (!!p.retired || !!p.placed || p.stage >= 2);
 
 /** The segment's boss door is behind the last new region (8 after 7, 11 after 10). */
 export function erodeOpen(s: GameState, seg: number): boolean {
