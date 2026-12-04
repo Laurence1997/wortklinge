@@ -5,7 +5,7 @@ import { CONFIG, xpToNext } from '../core/config';
 import { levelCapFor } from '../core/stages';
 import { studySeries, studyTotals } from '../core/studyLog';
 import { AFFIX_ZH, itemScore, LEGENDARY, mainStatText, QUALITY_ZH, requiredLevel, SLOT_ZH } from '../core/loot';
-import { cutStatus, gapZh, kindOf, reviewMon, stageOf } from '../core/srs';
+import { cutStatus, gapZh, kindOf, stageOf } from '../core/srs';
 import { affinityOf, attack, critChance, dayKey, maxHp, now } from '../core/state';
 import type { AffixKey, Item, Slot, Word, WordProgress } from '../core/types';
 import { has, UNLOCK } from '../core/unlocks';
@@ -67,7 +67,6 @@ export class Panels {
   open: PanelName | null = null;
   private lastRendered: PanelName | null = null;
   /** 单词本 ★: only the 学习主线 必会词 (游戏设计 学习主线). */
-  private wbMust = false;
 
   constructor(private ctrl: Controller) {
     cloud.onChange = () => {
@@ -374,13 +373,13 @@ export class Panels {
       if (this.saying !== null) window.setTimeout(() => (el.querySelector('input.buy-line') as HTMLInputElement | null)?.focus(), 0);
       return;
     }
-    const titles: Record<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve'>, string> = { hero: '角色与装备', talents: '技能与天赋', quests: '任务', codex: '图鉴', words: '单词本', rules: '规律', data: '学习记录', account: '账号与排行', settings: '设置', help: '怎么玩' };
+    const titles: Record<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'codex'>, string> = { hero: '角色与装备', talents: '技能与天赋', quests: '任务', words: '图鉴', rules: '规律', data: '学习记录', account: '账号与排行', settings: '设置', help: '怎么玩' };
     const tabs = h('div.tabs');
-    (Object.keys(titles) as Array<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve'>>).forEach((k) =>
+    (Object.keys(titles) as Array<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'codex'>>).forEach((k) =>
       tabs.append(h(`button.btn${this.open === k ? '.on' : ''}`, { onclick: () => this.show(k) }, titles[k])),
     );
-    panel.append(h('h2', h('span', titles[this.open as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
-    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.codex(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, this.ctrl.state.gram?.boards ?? []), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
+    panel.append(h('h2', h('span', titles[(this.open === 'codex' ? 'words' : this.open) as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'codex'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
+    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, this.ctrl.state.gram?.boards ?? []), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
     panel.append(body);
     clear(el).append(panel);
     if (keepTop) panel.scrollTop = keepTop;
@@ -697,10 +696,7 @@ export class Panels {
       );
     }
     const ids = Object.keys(s.quests ?? {}) as QuestId[];
-    if (!ids.length) {
-      wrap.append(h('p.muted', '还没有剧情任务。第 2 区（面包集市）开始有剧情任务。'));
-      return wrap;
-    }
+    if (!ids.length) wrap.append(h('p.muted', '还没有剧情任务。第 2 区（面包集市）开始有剧情任务。'));
     for (const id of ids) {
       const def = QUESTS[id];
       const p = s.quests![id]!;
@@ -715,7 +711,31 @@ export class Panels {
       if (id === 'konrad') body.append(h('div.small', `好感：${FAVOUR[favour(s)]}`));
       wrap.append(box);
     }
+    wrap.append(this.collectionBox());
     return wrap;
+  }
+
+  /** 成就 / 日记残页 / 纸条 (moved here from the old 图鉴 in 1.0.43), each folded with its progress. */
+  private collectionBox(): HTMLElement {
+    const s = this.ctrl.state;
+    const box = h('div', { style: 'margin-top:14px' }, h('h3', '收集'));
+    const got = ACHIEVEMENTS.filter((a) => s.flags[`ach_${a.id}`]).length;
+    const achBox = h('div.codex-ach', ...ACHIEVEMENTS.map((a) => {
+      const on = !!s.flags[`ach_${a.id}`];
+      return h(`div.codex-ach-item${on ? '.on' : ''}`, h('span', on ? '★' : '☆'), h('b', `${a.zh}${on ? a.title : ''}`), h('span.small.muted', a.how));
+    }));
+    box.append(h('details.sl-details', h('summary', `成就 ${got} / ${ACHIEVEMENTS.length}`), achBox));
+    const pages = DIARY.filter((p) => pageState(s, p.scene));
+    const diaryRow = h('div.row', { style: 'flex-wrap:wrap;gap:6px' });
+    if (!pages.length) diaryRow.append(h('span.small.muted', '一个场景的一组词全到半名，就掉一页邻居的日记。'));
+    for (const p of pages) {
+      const st = pageState(s, p.scene);
+      diaryRow.append(h(`button.btn.tiny${st === 2 ? '.ghost' : ''}`, { title: SCENE_BY_ID[p.scene]?.zh ?? '', onclick: () => this.showDiary(p.scene) }, `${pageRegion(p.scene)}-${pageNo(p.scene)}${st === 2 ? (s.flags[`diaryRead_${p.scene}`] ? ' ✓读' : ' ✓') : ' 待复原'}`));
+    }
+    box.append(h('details.sl-details', { open: pages.some((p) => pageState(s, p.scene) !== 2) }, h('summary', `日记残页 ${pages.length} / ${DIARY.length}`), diaryRow));
+    const notes = NOTES.filter((n) => s.flags[`note_${n.id}`]);
+    if (notes.length) box.append(h('details.sl-details', h('summary', `纸条 ${notes.length}`), ...notes.map((n) => h('p.small', `【${n.zh}】${n.text}`))));
+    return box;
   }
 
   private exam: Exam | null = null;
@@ -1034,7 +1054,7 @@ export class Panels {
     if (l.grammar) wrap.append(h('p.small', `语法：${l.grammar}`));
     if (isRead(s, l.id)) {
       if (l.clue) wrap.append(h('p.small', { style: 'color:var(--gold, #ffcf4a)' }, `线索：${l.clue}`));
-      wrap.append(h('p.small.muted', '已收进单词本的「档案」，可以随时重读。'));
+      wrap.append(h('p.small.muted', '已收进图鉴的「档案」，可以随时重读。'));
     } else wrap.append(h('button.btn.primary', { onclick: () => { this.ctrl.letterRead(l.id); this.render(); } }, `读完了，收进档案（经验 +${Math.round(LETTER_CFG.xpShare * 100)}% 到下一级）`));
     return wrap;
   }
@@ -1840,117 +1860,12 @@ export class Panels {
 
   // ---- Codex -------------------------------------------------------------------
 
-  // ---- 图鉴 (1.0.42, Lucas 2026-12-04 选 1): filters by 范围 / 状态 / 词性, wide cards with a progress bar ----
+  // ---- 单词本 filters (1.0.43; were the 图鉴 page in 1.0.42 drafts): 范围 / 状态 / 词性, wide cards with a progress bar ----
 
-  private codexScope: 'region' | 'all' = 'region';
-  private codexState: 'all' | 'due' | 'learning' | 'done' = 'all';
+  private codexScope: 'region' | 'all' | 'must' = 'region';
+  private codexState: 'all' | 'due' | 'shaky' | 'learning' | 'done' = 'all';
   private codexPos: 'all' | 'der' | 'die' | 'das' | 'verb' | 'other' = 'all';
   private codexOpen = new Set<string>();
-
-  private codex(): HTMLElement {
-    const s = this.ctrl.state;
-    const wrap = h('div.codex-page');
-    const t = now(s);
-    const region = Number(s.region) || 1;
-    const area = AREAS.find((a) => a.region === region);
-    const inScope = (w: Word) => this.codexScope === 'all' || (w.region ?? 1) === region;
-
-    // Counts for the scope (before the state / word-class filters).
-    let met = 0, learning = 0, done = 0, due = 0, unseen = 0;
-    for (const w of WORDS) {
-      if (!inScope(w)) continue;
-      const st = stageOf(s, w, t);
-      if (!st) { unseen++; continue; }
-      met++;
-      if (kindOf(s, w, t) === 'due') due++;
-      if (st === 3) done++;
-      else learning++;
-    }
-    const scopeZh = this.codexScope === 'all' ? '全部区' : `第 ${region} 区 · ${region === 1 ? '余烬营地' : area?.zh ?? ''}`;
-    wrap.append(h('p.small.muted', `${scopeZh}：遇见过 ${met} 个词，学习中 ${learning} 个，已归名 ${done} 个${due ? `，今天该复习 ${due} 个（去篝火守火人那里）` : ''}。`));
-
-    // 成就 / 日记残页 / 纸条: folded, so the word cards come first.
-    const got = ACHIEVEMENTS.filter((a) => s.flags[`ach_${a.id}`]).length;
-    const achBox = h('div.codex-ach', ...ACHIEVEMENTS.map((a) => {
-      const on = !!s.flags[`ach_${a.id}`];
-      return h(`div.codex-ach-item${on ? '.on' : ''}`, h('span', on ? '★' : '☆'), h('b', `${a.zh}${on ? a.title : ''}`), h('span.small.muted', a.how));
-    }));
-    wrap.append(h('details.sl-details', h('summary', `成就 ${got} / ${ACHIEVEMENTS.length}`), achBox));
-    const pages = DIARY.filter((p) => pageState(s, p.scene));
-    const diaryRow = h('div.row', { style: 'flex-wrap:wrap;gap:6px' });
-    if (!pages.length) diaryRow.append(h('span.small.muted', '一个场景的一组词全到半名，就掉一页邻居的日记。'));
-    for (const p of pages) {
-      const st = pageState(s, p.scene);
-      diaryRow.append(h(`button.btn.tiny${st === 2 ? '.ghost' : ''}`, { title: SCENE_BY_ID[p.scene]?.zh ?? '', onclick: () => this.showDiary(p.scene) }, `${pageRegion(p.scene)}-${pageNo(p.scene)}${st === 2 ? (s.flags[`diaryRead_${p.scene}`] ? ' ✓读' : ' ✓') : ' 待复原'}`));
-    }
-    wrap.append(h('details.sl-details', h('summary', `日记残页 ${pages.length} / ${DIARY.length}`), diaryRow));
-    const notes = NOTES.filter((n) => s.flags[`note_${n.id}`]);
-    if (notes.length) wrap.append(h('details.sl-details', h('summary', `纸条 ${notes.length}`), ...notes.map((n) => h('p.small', `【${n.zh}】${n.text}`))));
-
-    // Three filter groups.
-    const group = <T extends string>(label: string, cur: T, opts: Array<[T, string]>, set: (v: T) => void) =>
-      h('div.codex-filter', h('span.small.muted', label), ...opts.map(([v, zh]) => h(`button.chip${cur === v ? '.on' : ''}`, { onclick: () => { set(v); this.render(); } }, zh)));
-    wrap.append(
-      h(
-        'div.codex-filters',
-        group('范围', this.codexScope, [['region', '本区'], ['all', '全部']], (v) => (this.codexScope = v)),
-        group('状态', this.codexState, [['all', '全部'], ['due', `该复习${due ? ` ${due}` : ''}`], ['learning', '学习中'], ['done', '已归名']], (v) => (this.codexState = v)),
-        group('词性', this.codexPos, [['all', '全部'], ['der', 'der'], ['die', 'die'], ['das', 'das'], ['verb', '动词'], ['other', '其他']], (v) => (this.codexPos = v)),
-      ),
-    );
-
-    const grid = h('div.codex');
-    for (const w of WORDS) {
-      if (!inScope(w)) continue;
-      const st = stageOf(s, w, t);
-      if (!st) continue; // words not met yet are only counted (0.8.4)
-      const isDue = kindOf(s, w, t) === 'due';
-      if (this.codexState === 'due' && !isDue) continue;
-      if (this.codexState === 'learning' && st === 3) continue;
-      if (this.codexState === 'done' && st !== 3) continue;
-      const gg = genderOf(w);
-      const g = gg ? { m: 'der', f: 'die', n: 'das', pl: 'pl' }[gg] : null;
-      const pc = gg === 'm' ? 'der' : gg === 'f' || gg === 'pl' ? 'die' : gg === 'n' ? 'das' : w.pos === 'v' ? 'verb' : 'other';
-      if (this.codexPos !== 'all' && this.codexPos !== pc) continue;
-      const retired = !!s.words[w.id]?.retired;
-      const status = st === 3 ? (retired ? '已斩杀' : '已归名') : `归名 ${st}/3`;
-      const open = this.codexOpen.has(w.id);
-      const card = h(
-        `div.card.codex-card${isDue ? '.due' : ''}${st === 3 ? '.done' : ''}${open ? '.open' : ''}`,
-        {
-          title: '点一下听发音、看例句',
-          onclick: () => {
-            this.ctrl.speak(fullForm(w));
-            if (open) this.codexOpen.delete(w.id);
-            else this.codexOpen.add(w.id);
-            this.render();
-          },
-        },
-        h('span.codex-fam', FAMILIES[w.family].zh),
-        h('div.w', g ? h(`span.art-mark.${g}`) : '', h(`span${g ? '.art-' + g : ''}`, fullForm(w))),
-        ...this.meaningEls(w, true),
-        h('div.codex-prog', ...[1, 2, 3].map((i) => h(`i${i <= st ? '.on' : ''}`))),
-        h('div.codex-st', status, isDue ? h('b', ' · 该复习了') : ''),
-      );
-      if (open) {
-        if (w.pl && w.pl !== '-' && st >= 2) card.append(h('div.small.muted', `复数 die ${w.pl}`));
-        if (reflNote(w)) card.append(h('div.small.muted', reflNote(w)));
-        const ex = (EXAMPLES[w.id] ?? []).map(parse).find((x) => !!x);
-        if (ex) {
-          const de = `${ex.before}${ex.blank}${ex.after}`.replace(/\s+/g, ' ').trim();
-          card.append(
-            h('div.codex-ex', h('span', de), h('button.btn.ghost.tiny', { onclick: (e: Event) => { e.stopPropagation(); this.ctrl.speak(de); } }, '🔊')),
-            ex.zh ? h('div.small.muted', ex.zh) : '',
-          );
-        }
-      }
-      grid.append(card);
-    }
-    if (grid.childElementCount) wrap.append(grid);
-    else wrap.append(h('p.muted', met ? '没有符合这些条件的词。' : '这里的词还没遇见过。出去打几只吧。'));
-    if (this.codexScope === 'region' && unseen) wrap.append(h('p.small.muted', { style: 'margin-top:10px' }, `本区还有 ${unseen} 个词没遇见，在这一区的格子里打怪就会遇到。`));
-    return wrap;
-  }
 
   // ---- 词表导入 (2026-11-22): bring a word list from another app; only changes what you meet first ----
 
@@ -2004,90 +1919,126 @@ export class Panels {
 
   // ---- 单词本: what you know, what you're learning, what you keep getting wrong ----------------
 
-  /** 单词本 状态 (1.0.43): the 图鉴 progress bar for words on the way to 归名, plain words for the rest. */
-  private wbStatus(p: WordProgress, t: number, due: boolean): HTMLElement {
-    const plain: Record<string, string> = { 待验证: '明天再写一次确认', 复发中: '忘了，要重新打', '推定会（入学测试，等抽查）': '入学测试判会，等抽查' };
-    if (p.retired || p.stage === 3 || reviewMon(p, t) || p.pend || p.placed) {
-      const c = cutStatus(p, t);
-      return h('span.small', plain[c] ?? c);
-    }
-    return h('span.wb-st', h('span.codex-prog', ...[1, 2, 3].map((i) => h(`i${i <= p.stage ? '.on' : ''}`))), h('span.small', `归名 ${p.stage}/3`, due ? h('b.wb-due', ' · 该复习了') : ''));
-  }
-
   private wordbook(): HTMLElement {
+    // 单词本 (1.0.43, Lucas 2026-12-04): the old 图鉴 cards and filters, merged with the word list. One page for every
+    // word met; 成就 / 日记残页 / 纸条 moved to 任务 ·「剧情」.
     const s = this.ctrl.state;
     const t = now(s);
-    const wrap = h('div');
-    type Row = { w: Word; p: (typeof s.words)[string] };
-    const shaky: Row[] = [];
-    const wrote: Row[] = [];
-    const readOnly: Row[] = [];
-    const notYet: Row[] = [];
-    const known: Row[] = [];
-    const cut: Row[] = [];
+    const wrap = h('div.codex-page');
+    const region = Number(s.region) || 1;
+    const area = AREAS.find((a) => a.region === region);
+    const inScope = (w: Word) => (this.codexScope === 'all' ? true : this.codexScope === 'must' ? isMust(w.id) : (w.region ?? 1) === region);
+    const isShaky = (p: WordProgress) => !p.retired && ((p.wrong >= 2 && p.wrong / Math.max(1, p.correct + p.wrong) >= 0.34) || p.relapse > 0);
+
+    // Counts for the scope (before the state / word-class filters).
+    let met = 0, learning = 0, done = 0, due = 0, shaky = 0, unseen = 0;
     for (const w of WORDS) {
+      if (!inScope(w)) continue;
+      const st = stageOf(s, w, t);
+      if (!st) { unseen++; continue; }
+      met++;
       const p = s.words[w.id];
-      if (!p) continue;
-      if (this.wbMust && !isMust(w.id)) continue;
-      if (p.retired) {
-        cut.push({ w, p });
-        continue;
-      }
-      const tries = p.correct + p.wrong;
-      const weak = p.wrong >= 2 && p.wrong / Math.max(1, tries) >= 0.34;
-      if (weak || p.relapse > 0) shaky.push({ w, p });
-      else if (p.stage === 3) known.push({ w, p }); // 归名 is 熟练 whatever the counts say (试玩 74)
-      else if (p.write) wrote.push({ w, p });
-      else if (p.read) readOnly.push({ w, p });
-      else notYet.push({ w, p });
+      if (kindOf(s, w, t) === 'due') due++;
+      if (p && isShaky(p)) shaky++;
+      if (st === 3) done++;
+      else learning++;
     }
-    shaky.sort((a, b) => b.p.wrong - a.p.wrong);
-    for (const l of [wrote, readOnly, notYet]) l.sort((a, b) => a.p.due - b.p.due);
-    known.sort((a, b) => a.w.de.localeCompare(b.w.de, 'de'));
-    const learningN = wrote.length + readOnly.length + notYet.length;
+    const scopeZh = this.codexScope === 'all' ? '全部区' : this.codexScope === 'must' ? 'A1 主线必会词' : `第 ${region} 区 · ${region === 1 ? '余烬营地' : area?.zh ?? ''}`;
     const pendN = Object.values(s.words).filter((p) => p.pend).length;
     const claims = pendingScenes(s);
+    // Number tiles; a tile is also the 状态 filter.
+    const statTile = (n: number, label: string, st: typeof this.codexState, cls = '') =>
+      h(`button.wb-tile${this.codexState === st ? '.on' : ''}${cls}`, { onclick: () => { this.codexState = this.codexState === st && st !== 'all' ? 'all' : st; this.render(); } }, h('b', String(n)), h('span', label));
+    wrap.append(
+      h('div.small.muted', { style: 'margin-bottom:6px' }, scopeZh),
+      h(
+        'div.wb-tiles',
+        statTile(met, '见过', 'all'),
+        statTile(done, '已经会了', 'done'),
+        statTile(learning, '学习中', 'learning'),
+        statTile(shaky, '常错', 'shaky', shaky ? '.warn' : ''),
+        statTile(due, '今天该复习', 'due', due ? '.warn' : ''),
+      ),
+      h('p.small.muted', [pendN ? `有 ${pendN} 个词明天要再写一次确认。` : '', claims.length ? `待领经验：${claims.map((x) => x.zh).join('、')}（走到那里就领）。` : '', '该复习的词去篝火守火人那里复习。点卡片听发音、看例句。「认得」= 选择题答对过，「会写」= 默写、变位或整句写对过。'].join('')),
+    );
+
+    const group = <T extends string>(label: string, cur: T, opts: Array<[T, string]>, set: (v: T) => void) =>
+      h('div.codex-filter', h('span.small.muted', label), ...opts.map(([v, zh]) => h(`button.chip${cur === v ? '.on' : ''}`, { onclick: () => { set(v); this.render(); } }, zh)));
     wrap.append(
       h(
-        'div.tabs',
-        h(`button.btn${this.wbMust ? '' : '.on'}`, { onclick: () => { this.wbMust = false; this.render(); } }, '全部'),
-        h(`button.btn${this.wbMust ? '.on' : ''}`, { onclick: () => { this.wbMust = true; this.render(); } }, '★ 只看 A1 主线必会词'),
+        'div.codex-filters',
+        group('范围', this.codexScope, [['region', '本区'], ['all', '全部'], ['must', '★ 必会词']], (v) => (this.codexScope = v)),
+        group('词性', this.codexPos, [['all', '全部'], ['der', 'der'], ['die', 'die'], ['das', 'das'], ['verb', '动词'], ['other', '其他']], (v) => (this.codexPos = v)),
       ),
     );
-    wrap.append(
-      h('p', `见过 ${shaky.length + learningN + known.length + cut.length} 个词：已经会了 ${known.length + cut.length} 个，学习中 ${learningN} 个，常错 ${shaky.length} 个。`),
-      h('p.small.muted', [pendN ? `有 ${pendN} 个词明天要再写一次确认。` : '', claims.length ? `待领经验：${claims.map((x) => x.zh).join('、')}（走到那里就领）。` : '', '「认得」是选择题答对过，「会写」是默写、变位或整句写对过。'].join('')),
-    );
-    const table = (title: string, note: string, rows: Row[]) => {
-      if (!rows.length) return;
-      const tb = h('table.log.wb');
-      tb.append(h('tr', h('th', '德语'), h('th', '中文'), h('th', '复数'), h('th', '认得'), h('th', '会写'), h('th', '对 / 错'), h('th', '状态')));
-      for (const { w, p } of rows) {
-        const g = genderOf(w);
-        const gk = g ? { m: 'der', f: 'die', n: 'das', pl: 'pl' }[g] : null;
-        const due = p.due <= t && !p.retired;
-        tb.append(
-          h(
-            'tr',
-            h('td', h(`span${gk ? '.art-' + gk : ''}`, fullFormLong(w))),
-            h('td', ...this.meaningEls(w, true, true), p.mix?.length ? h('span.small.muted', { title: '词族秘境里答混过' }, ` · 易混：${p.mix.map((x) => WORD_BY_ID[x]?.de ?? x).join('、')}`) : ''),
-            h('td', w.pl && w.pl !== '-' ? `die ${w.pl}` : '—'),
-            h('td', p.read ? '✓' : '—'),
-            h('td', p.write ? '✓' : '—'),
-            h('td', `${p.correct} / ${p.wrong}`),
-            h('td', this.wbStatus(p, t, due)),
-          ),
-        );
+
+    type Row = { w: Word; p: WordProgress; st: number; isDue: boolean; weak: boolean };
+    const rows: Row[] = [];
+    for (const w of WORDS) {
+      if (!inScope(w)) continue;
+      const st = stageOf(s, w, t);
+      const p = s.words[w.id];
+      if (!st || !p) continue; // words not met yet are only counted (0.8.4)
+      const isDue = kindOf(s, w, t) === 'due';
+      const weak = isShaky(p);
+      if (this.codexState === 'due' && !isDue) continue;
+      if (this.codexState === 'shaky' && !weak) continue;
+      if (this.codexState === 'learning' && st === 3) continue;
+      if (this.codexState === 'done' && st !== 3) continue;
+      const gg = genderOf(w);
+      const pc = gg === 'm' ? 'der' : gg === 'f' || gg === 'pl' ? 'die' : gg === 'n' ? 'das' : w.pos === 'v' ? 'verb' : 'other';
+      if (this.codexPos !== 'all' && this.codexPos !== pc) continue;
+      rows.push({ w, p, st, isDue, weak });
+    }
+    // Due first, then the shaky ones, then learning by review time, then the words already known.
+    const rank = (r: Row) => (r.isDue ? 0 : r.weak ? 1 : r.st < 3 ? 2 : 3);
+    rows.sort((a, b) => rank(a) - rank(b) || a.p.due - b.p.due);
+
+    const grid = h('div.codex');
+    const plain: Record<string, string> = { 待验证: '明天再写一次确认', 复发中: '忘了，要重新打', '推定会（入学测试，等抽查）': '入学测试判会，等抽查' };
+    for (const { w, p, st, isDue, weak } of rows) {
+      const gg = genderOf(w);
+      const g = gg ? { m: 'der', f: 'die', n: 'das', pl: 'pl' }[gg] : null;
+      const status = p.retired ? '已斩杀' : st === 3 ? '已归名' : p.pend ? '明天再写一次确认' : `归名 ${st}/3`;
+      const open = this.codexOpen.has(w.id);
+      const card = h(
+        `div.card.codex-card${isDue ? '.due' : ''}${st === 3 ? '.done' : ''}${open ? '.open' : ''}`,
+        {
+          title: '点一下听发音、看例句',
+          onclick: () => {
+            this.ctrl.speak(fullForm(w));
+            if (open) this.codexOpen.delete(w.id);
+            else this.codexOpen.add(w.id);
+            this.render();
+          },
+        },
+        h('span.codex-fam', FAMILIES[w.family].zh),
+        h('div.w', g ? h(`span.art-mark.${g}`) : '', h(`span${g ? '.art-' + g : ''}`, fullForm(w))),
+        ...this.meaningEls(w, true),
+        w.pl && w.pl !== '-' ? h('div.small.muted.codex-pl', `复数 die ${w.pl}`) : '',
+        h('div.codex-prog', ...[1, 2, 3].map((i) => h(`i${i <= st ? '.on' : ''}`))),
+        h('div.codex-st', status, isDue ? h('b', ' · 该复习了') : weak ? h('b', ' · 常错') : ''),
+        h('div.codex-stat', h(`span${p.read ? '.on' : ''}`, `认得 ${p.read ? '✓' : '—'}`), h(`span${p.write ? '.on' : ''}`, `会写 ${p.write ? '✓' : '—'}`), h('span', `对 ${p.correct} / 错 ${p.wrong}`)),
+      );
+      if (open) {
+        const c = cutStatus(p, t);
+        if (c && c !== '学习中') card.append(h('div.small.muted', { style: 'margin-top:6px' }, plain[c] ?? c));
+        if (reflNote(w)) card.append(h('div.small.muted', reflNote(w)));
+        if (p.mix?.length) card.append(h('div.small.muted', `易混：${p.mix.map((x) => WORD_BY_ID[x]?.de ?? x).join('、')}`));
+        const ex = (EXAMPLES[w.id] ?? []).map(parse).find((x) => !!x);
+        if (ex) {
+          const de = `${ex.before}${ex.blank}${ex.after}`.replace(/\s+/g, ' ').trim();
+          card.append(
+            h('div.codex-ex', h('span', de), h('button.btn.ghost.tiny', { onclick: (e: Event) => { e.stopPropagation(); this.ctrl.speak(de); } }, '🔊')),
+            ex.zh ? h('div.small.muted', ex.zh) : '',
+          );
+        }
       }
-      wrap.append(h('h3', `${title}（${rows.length}）`), h('p.small.muted', note), tb);
-    };
-    table('常错', '错了两次以上、错的比例超过三分之一，或者归名后又忘过的词。多打几次这些怪。', shaky);
-    table('学习中 · 会写了', '写对过，还没归名。按复习时间排，最该复习的在前。', wrote);
-    table('学习中 · 认得，还不会写', '选择题答得出来，还没默写对过。归名的最后一击要默写。', readOnly);
-    table('学习中 · 还不认得', '见过，但还没答对过。', notYet);
-    table('熟练', '已经归名的词。教学里归名的词可能还没默写过。', known);
-    cut.sort((a, b) => a.w.de.localeCompare(b.w.de, 'de'));
-    table('已斩杀', '会写的词：不再进复习，也不当委托目标。练出来的斩杀 30 天后回响抽查一次，写对就永久斩杀；入学测试、主城筛选和直接叫名判会的词直接永久，不再抽查。', cut);
+      grid.append(card);
+    }
+    if (grid.childElementCount) wrap.append(grid);
+    else wrap.append(h('p.muted', met ? '没有符合这些条件的词。' : '这里的词还没遇见过。出去打几只吧。'));
+    if (this.codexScope === 'region' && unseen) wrap.append(h('p.small.muted', { style: 'margin-top:10px' }, `本区还有 ${unseen} 个词没遇见，在这一区的格子里打怪就会遇到。`));
     if (s.level >= SAYING_CFG.fromLevel) {
       const got = SAYINGS.filter((x) => s.sayings?.[x.id]);
       const phraseIds = new Set(phraseCards().map((x) => x.id));
@@ -2119,7 +2070,6 @@ export class Panels {
         wrap.append(h('h3', `俚语（${SLANG.filter((x) => s.slang?.[x.id]).length} / ${SLANG.length}）`), h('p.small.muted', '在这里选一条给「俚语」技能（要在技能格里带上）。只对写明的场合管用；用错场合会反噬：不生效，本场下一次答错伤害 +50%。'), st);
       }
     }
-    if (!Object.keys(s.words).length) wrap.append(h('p', '还没有见过的词。出去打几只怪吧。'));
     wrap.append(this.letterArchive());
     // Importing a word list is a one-off setup step: it sits at the end, after the player's own words (0.8 UI pass).
     wrap.append(this.importBox());
@@ -2536,8 +2486,7 @@ export class Panels {
       [['C'], '角色与装备'],
       ...(talents ? [[['T'], '技能与天赋'] as [string[], string]] : []),
       [['J'], '任务（学习主线）'],
-      [['B'], '图鉴'],
-      [['N'], '单词本'],
+      [['B', 'N'], '图鉴'],
       [['H'], '这页帮助'],
       [['Esc'], '关闭面板'],
     ];

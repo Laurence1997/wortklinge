@@ -316,8 +316,8 @@ export class Controller {
     sfx.levelUp();
     for (const p of ps) {
       const sc = SCENE_BY_ID[p.scene];
-      toast(`日记残页：第 ${pageRegion(p.scene)} 区第 ${pageNo(p.scene)} 页（${sc?.zh ?? p.scene}）。按 B 在图鉴里复原`, 'gold');
-      logLine(`掉落日记残页：${sc?.zh ?? p.scene} 这组词全到半名了。按 B 打开图鉴，把这一页填回去。`, 'good');
+      toast(`日记残页：第 ${pageRegion(p.scene)} 区第 ${pageNo(p.scene)} 页（${sc?.zh ?? p.scene}）。按 J 在任务的「剧情」页里复原`, 'gold');
+      logLine(`掉落日记残页：${sc?.zh ?? p.scene} 这组词全到半名了。按 J 打开任务的「剧情」页，把这一页填回去。`, 'good');
     }
     this.persist();
   }
@@ -398,7 +398,7 @@ export class Controller {
     if (!n || this.state.flags[`note_${id}`]) return;
     this.state.flags[`note_${id}`] = true;
     this.milestone(`note_${id}`);
-    window.setTimeout(() => say([{ who: SYS, text: `它散开的地方留下一张纸。【${n.zh}】` }, { who: '纸条', text: n.text }, { who: SYS, text: '纸条收进了图鉴。' }]), 400);
+    window.setTimeout(() => say([{ who: SYS, text: `它散开的地方留下一张纸。【${n.zh}】` }, { who: '纸条', text: n.text }, { who: SYS, text: '纸条收进了任务的「剧情」页。' }]), 400);
   }
 
   /** 剧情片段 (节奏表 45–50 分): the first time you reach the crossroads, the neighbour's door is in sight. */
@@ -1581,7 +1581,7 @@ export class Controller {
     for (const id of slangOwed(s, (q) => !!questState(s, q as QuestId)?.done)) {
       grantSlang(s, id);
       const c = CHARM_BY_ID[id];
-      toast(`俚语「${c.de}」：${c.zh}。在单词本最下面选它，再把「俚语」技能带进技能格。`, 'gold');
+      toast(`俚语「${c.de}」：${c.zh}。在图鉴最下面选它，再把「俚语」技能带进技能格。`, 'gold');
     }
   }
 
@@ -4019,8 +4019,7 @@ export class Controller {
     btn('角色', 'C', () => this.panels.toggle('hero'));
     if (this.state.level >= CONFIG.region2Level) btn('技能', 'T', () => this.panels.toggle('talents'), 'talents');
     btn('任务', 'J', () => this.panels.toggle('quests'));
-    btn('图鉴', 'B', () => this.panels.toggle('codex'));
-    btn('单词本', 'N', () => this.panels.toggle('words'));
+    btn('图鉴', 'B', () => this.panels.toggle('words'));
     btn('记录', '', () => this.panels.toggle('data'));
     btn('账号', '', () => this.panels.toggle('account'));
     btn('设置', '', () => this.panels.toggle('settings'));
@@ -4065,7 +4064,7 @@ export class Controller {
     if (this.battle || this.boss) return;
     const k = e.key.toLowerCase();
     if (k === 'c' || k === 'i') this.panels.toggle('hero');
-    else if (k === 'b') this.panels.toggle('codex');
+    else if (k === 'b') this.panels.toggle('words'); // 1.0.43: 图鉴 merged into 单词本; B still works
     else if (k === 'n') this.panels.toggle('words');
     // 1.0.12 试玩 #76: T / J only where the menu shows 技能 / 任务.
     else if (k === 't' && this.state.level >= CONFIG.region2Level) this.panels.toggle('talents');
