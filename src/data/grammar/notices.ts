@@ -20,6 +20,9 @@ export interface Notice {
   title: string;
   text: string;
   qs: NoticeQ[];
+  /** 线索 (用德语解决问题, 2026-12-04): the field scene the text points to; once the monster is beaten the player looks
+   *  for it on the map. The questions never ask for the place. */
+  goal?: string;
 }
 
 import { NOTICES_112, NOTICES_B2 } from './noticesB2-gen';
@@ -117,6 +120,68 @@ export const NOTICES: Notice[] = [
       { q: '去汉堡的车晚多久？', options: ['5 分钟', '20 分钟', '3 分钟'], answer: '20 分钟' },
       { q: '它从几站台开？', options: ['3 站台', '5 站台', '20 站台'], answer: '5 站台' },
       { q: '去科隆的车怎么了？', options: ['取消了', '提前了', '换站台了'], answer: '取消了' },
+    ],
+  },
+  // 线索 (用德语解决问题, Lucas 2026-12-04): each text names a place on the map (`goal`). Beat the monster, then walk
+  // there yourself and press 「📍 在这儿找」 (src/core/solve.ts). The questions never ask where.
+  {
+    id: 'clue-r2-oma', zone: 'kornspeicher', kind: 'letter', goal: 'r2-c6',
+    title: 'Ein Brief von Oma',
+    text: 'Lieber Leon,\nich habe ein Geschenk für dich versteckt.\nEs liegt im kalten Schlafzimmer, ganz am Ende vom Kornspeicher.\nViel Spaß beim Suchen!\nDeine Oma',
+    qs: [
+      { q: '这封信是谁写的？', options: ['奶奶', '妈妈', '邻居'], answer: '奶奶' },
+      { q: '信是写给谁的？', options: ['Leon', 'Lena', '奶奶'], answer: 'Leon' },
+      { q: '奶奶藏了什么？', options: ['一件礼物', '一把钥匙', '一些钱'], answer: '一件礼物' },
+    ],
+  },
+  {
+    id: 'clue-r2-tipp', zone: 'r2d', kind: 'notice', goal: 'r2-d6',
+    title: 'Flohmarkt-Tipp',
+    text: 'Flohmarkt-Tipp!\nDie besten Sachen gibt es nicht in der Mitte vom Platz.\nSie liegen am Ende vom Marktplatz, hinter dem Schild „Willkommen“.\nNur heute!',
+    qs: [
+      { q: '这张纸讲的是什么？', options: ['跳蚤市场的小提示', '一张罚单', '一份菜单'], answer: '跳蚤市场的小提示' },
+      { q: '最好的东西不在哪儿？', options: ['广场中间', '欢迎牌后面', '广场尽头'], answer: '广场中间' },
+      { q: '这条提示什么时候有效？', options: ['只有今天', '每个周末', '整个月'], answer: '只有今天' },
+    ],
+  },
+  {
+    id: 'clue-r2-schluessel', zone: 'r2e', kind: 'letter', goal: 'r2-e3',
+    title: 'Ihr Schlüssel',
+    text: 'Liebe Frau Hahn,\nIhr Schlüssel ist nicht weg!\nIch habe ihn gestern gefunden und an die Kasse vom alten Theater gelegt.\nDort ist er sicher.\nViele Grüße\nIhr Nachbar Herr Ott',
+    qs: [
+      { q: 'Hahn 太太丢了什么？', options: ['钥匙', '钱包', '手机'], answer: '钥匙' },
+      { q: '东西是什么时候找到的？', options: ['昨天', '今天', '上个星期'], answer: '昨天' },
+      { q: 'Ott 先生是 Hahn 太太的什么人？', options: ['邻居', '儿子', '同事'], answer: '邻居' },
+    ],
+  },
+  {
+    id: 'clue-r3-kita', zone: 'altstadt', kind: 'notice', goal: 'r3-b4',
+    title: 'Liebe Eltern',
+    text: 'Liebe Eltern,\nder Kindergarten ist im Moment leer.\nDie Spielsachen für das Sommerfest liegen aber noch im Kindergarten.\nBitte holt sie bis Freitag ab.\nDanke! Das Team',
+    qs: [
+      { q: '这张告示写给谁？', options: ['家长们', '孩子们', '老师们'], answer: '家长们' },
+      { q: '要去拿什么东西？', options: ['夏日节的玩具', '孩子的衣服', '书包'], answer: '夏日节的玩具' },
+      { q: '最晚哪天去拿？', options: ['星期五', '星期一', '夏天'], answer: '星期五' },
+    ],
+  },
+  {
+    id: 'clue-r3-sonne', zone: 'r3d', kind: 'letter', goal: 'r3-d3',
+    title: 'Für Max',
+    text: 'Lieber Max,\nich warte nicht im Hotel. Da ist es so kalt!\nIch sitze am Fluss in der Sonne – da ist es auch im Winter warm.\nKomm einfach!\nLea',
+    qs: [
+      { q: 'Lea 为什么不在旅馆等？', options: ['旅馆太冷', '旅馆太贵', '旅馆关门了'], answer: '旅馆太冷' },
+      { q: '现在是什么季节？', options: ['冬天', '夏天', '春天'], answer: '冬天' },
+      { q: 'Lea 想让 Max 做什么？', options: ['直接过来', '打电话', '在旅馆等'], answer: '直接过来' },
+    ],
+  },
+  {
+    id: 'clue-r3-licht', zone: 'r3e', kind: 'notice', goal: 'r3-e7',
+    title: 'An alle Reisenden',
+    text: 'An alle, die auf den Zug warten:\nGegenüber vom Wartesaal ist eine Wohnung mit Licht.\nHerr Lenz hat Tee und Decken für Sie.\nKlingeln Sie einfach!',
+    qs: [
+      { q: '这张告示写给谁？', options: ['等车的人', '车站员工', 'Lenz 先生'], answer: '等车的人' },
+      { q: 'Lenz 先生有什么？', options: ['茶和毯子', '车票和地图', '面包和水'], answer: '茶和毯子' },
+      { q: '告示让大家怎么做？', options: ['直接按门铃', '先打电话', '写信'], answer: '直接按门铃' },
     ],
   },
   ...NOTICES_112,

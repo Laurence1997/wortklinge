@@ -25,7 +25,9 @@ import type { Look } from '../core/look';
 // Phaser world to the DOM interface. Game rules live in src/core and stay pure.
 
 import { answerBoss, bossPay, EARLY_BOSS_LEVEL, startBoss, type BossFight } from '../core/boss';
-import { bonfireRefill, grantStarter, tabletHeal, useItem, CONSUMABLE, count as itemCount, buyConsumable, type Consumable } from '../core/items';
+import { addItem, bonfireRefill, grantStarter, tabletHeal, useItem, CONSUMABLE, count as itemCount, buyConsumable, type Consumable } from '../core/items';
+import { activateClue, ERRAND_BY_ID, effectZh, favorOf, finishSolve, goTitle, grantFavor, noteWins, payCost, startFight, startGo, startTalk, takeSoup, soupReadyIn, TIER_ZH, TROUBLE_BY_ID, tryGoal, SOLVE, type Tier } from '../core/solve';
+import { PERSUADE_SPOTS } from '../data/solve';
 import { alignPairs, dropLetter, phaseCase, canHint, hintOf, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, shoutLine, startBattle, type Battle, type Question, type TurnReport, type Tutorial } from '../core/combat';
 import { CONFIG, xpToNext } from '../core/config';
 import { favour, FAVOUR, KONRAD_WORDS, QUESTS, questEvent, questState, startQuest, type QuestEvent, type QuestId } from '../core/quests';
@@ -91,7 +93,7 @@ import { partnerChoices, partnerOf, setPartner } from '../core/gram/partner';
 import { allGems, craftGem, recarve, recarveChoices, GEM, GEM_KIND_ZH, gemGrammars, gemItems, gemText, gemTitle, setGem, unsetGem } from '../core/gems';
 import type { GramSys } from '../core/gram/task';
 import { PERSUADE, PERSUADE_SCENES, type PersuadeScene } from '../core/persuade';
-import { regionPersuade } from '../data/persuadeRegions';
+import { REGION_PERSUADE, regionPersuade } from '../data/persuadeRegions';
 import { ltCheck } from '../net/languageTool';
 import { berlinHour, CHARM, CHARM_BY_ID, equippedCharms, grantSlang, rotateCard, shoutCharm, SLANG, slangOwed, type ShoutResult } from '../core/charms';
 import { floorRun, floorsOf, GRAM_DUNGEON, markCleared, type DungeonKind, type Floor } from '../core/gram/dungeons';
@@ -454,12 +456,12 @@ export class Controller {
     return WORD_BY_ID[id];
   }
 
-  pickSpawns(zone: ZoneId, n: number, alive: Set<string>) {
+  pickSpawns(zone: ZoneId, n: number, alive: Set<string>, dueCap?: number) {
     // The tutorial bread only lives by the bonfire until it is named.
     if (!this.state.flags.brotDone) alive.add('brot');
     const s = this.state;
     const phraseOk = s.level >= SAYING_CFG.fromLevel && phraseCards().some((x) => !s.sayings?.[x.id]);
-    return pickSpawns(s, zone, n, alive, this.rng, { phraseOk });
+    return pickSpawns(s, zone, n, alive, this.rng, { phraseOk, dueCap });
   }
 
   /** Called by the scene after every full respawn. */
@@ -1456,6 +1458,11 @@ export class Controller {
         pack.forEach((x, i) => { if (!x.settled) this.settleKill(x, ents[i], true); });
         postFightHeal(s);
       } else this.settleKill(b, m);
+      // 用德语解决问题: wins count for a 麻烦事 being fought through; a beaten 线索 letter starts its search.
+      if (!this.dungeon && !this.gramRun && !this.inRift) {
+        if (b.letterMon && b.notice && activateClue(s, b.notice.id)) toast('信里写着一个地方。去地图上找找，在那一格按「📍 在这儿找」', 'gold');
+        this.solveWins(m.node ?? this.scene?.nodes?.here?.id, pack.length);
+      }
       if (b.elite && m.elite) {
         noteEliteWin(s, b.elite.scene);
         this.milestone('elite');
@@ -2728,6 +2735,170 @@ export class Controller {
   }
 
   // ---- 说服段 (21, AI 对话; the story's persuasion scenes use persuade() with their own scene) -------------------
+  // ---- 用德语解决问题 (游戏设计 十一, Lucas 2026-12-04「按推荐」): 麻烦事, 线索, 说服对象上地图, 办事 -------------
+
+  /** A 麻烦事 in the scene panel: choose 说 / 读 / 打. */
+  openTrouble(id: string): void {
+    const s = this.state;
+    const t = TROUBLE_BY_ID[id];
+    if (!t) return;
+    const lines: Line[] = [];
+    if (!s.flags.solveSeen) {
+      s.flags.solveSeen = true;
+      lines.push({ who: SYS, text: '【麻烦事】有人遇到了麻烦，你自己选怎么帮：说（用德语跟他讲清楚）、读（看他手里的纸条，自己在地图上找到地方）、打（在这一格打赢 3 只怪，奖励最少）。说错了只给参考说法、可以再说，不扣东西；说得更完整、更有礼貌，或者读完一次就找对，结果更好。' });
+    }
+    lines.push({ who: t.who, text: t.intro });
+    const go = s.solve?.go?.[id];
+    const fight = s.solve?.fight?.[id];
+    const choices = [
+      { label: '💬 说：用德语跟他讲清楚', act: () => this.panels.showSolve({ kind: 'talk', t, run: startTalk(t.talk), hold: false }) },
+      { label: go ? `📄 读：再看一遍${t.doc.kind}（已经在找了）` : `📄 读：看${t.doc.kind}，自己去找地方`, act: () => this.panels.showSolve({ kind: 'read', t, zh: !!go?.zh }) },
+      { label: fight !== undefined ? `⚔ 打：在这一格打赢 ${SOLVE.fightN} 只（已赢 ${fight}）` : `⚔ 打：在这一格打赢 ${SOLVE.fightN} 只怪（奖励最少）`, act: () => this.solveFight(id) },
+      { label: '先不管', act: () => undefined },
+    ];
+    say(lines, undefined, choices);
+  }
+
+  private solveFight(id: string): void {
+    startFight(this.state, id);
+    this.persist();
+    toast(`在这一格打赢 ${SOLVE.fightN} 只怪就算帮完（下档奖励）`);
+    this.scene?.nodes?.draw();
+  }
+
+  /** 读 → walking: every field scene of the region offers 「📍 就是这儿」. */
+  solveGo(id: string, zh: boolean): void {
+    startGo(this.state, id, zh);
+    this.persist();
+    toast('在地图上走到你觉得对的格子，按「📍 就是这儿」');
+    this.scene?.nodes?.draw();
+  }
+
+  /** 「📍」 pressed in a scene. */
+  solveHere(id: string): void {
+    const here = this.scene?.nodes?.here;
+    if (!here) return;
+    const r = tryGoal(this.state, id, here.id);
+    if (!r.right) {
+      this.persist();
+      sfx.wrong();
+      toast('不是这儿。再想想纸上写的地方（找到了结果降一档）');
+      this.scene?.nodes?.draw();
+      return;
+    }
+    const t = TROUBLE_BY_ID[id];
+    if (t) say([{ who: t.who, text: `「${t.thanks[0]}」\n（${t.thanks[1]}）` }], () => this.solveFinish(id, r.tier!));
+    else this.solveFinish(id, r.tier!);
+  }
+
+  /** Battle wins in a scene count for 打. */
+  private solveWins(scene: string | undefined, n: number): void {
+    for (const t of noteWins(this.state, scene, n)) {
+      say([{ who: t.who, text: `「${t.thanks[0]}」\n（${t.thanks[1]}）` }, { who: SYS, text: '你一路打过去，总算把事情办了。' }], () => this.solveFinish(t.id, 'low'));
+    }
+  }
+
+  /** Pay a finished 麻烦事 / 办事 / 线索. */
+  solveFinish(id: string, tier: Tier): void {
+    const s = this.state;
+    if (s.solve?.done[id]) return;
+    const r = finishSolve(s, id, tier);
+    const e = ERRAND_BY_ID[id];
+    const t = TROUBLE_BY_ID[id];
+    const what = e ? `办事「${e.title}」` : t ? `麻烦事「${t.title}」` : goTitle(id);
+    const got: string[] = [`${r.xp} 经验`];
+    if (r.gold) got.push(`${r.gold} 金币`);
+    if (r.item && addItem(s, r.item)) got.push(CONSUMABLE[r.item].zh);
+    if (r.gear) {
+      const it = makeItem(this.rng, s.level, r.gear);
+      if (s.bag.length < CONFIG.loot.bagSize) {
+        s.bag.push(it);
+        got.push(`${QUALITY_ZH[r.gear]}「${it.name}」`);
+      } else {
+        const g = 10 * CONFIG.gold.perKill(s.level);
+        s.gold += g;
+        got.push(`${g} 金币（背包满了，装备换成了钱）`);
+      }
+    }
+    if (r.chest) got.push('一个铁箱');
+    sfx.levelUp();
+    banner(`${TIER_ZH[tier]}档 · ${what}`, got.join('、'));
+    logLine(`完成${what}（${TIER_ZH[tier]}档）：${got.join('、')}`, 'good');
+    if (e) this.achieve(e.achieve);
+    if (r.chest) this.gotChest(r.chest, s.level);
+    for (const lv of r.levelUp.levels) this.onLevelUp(lv);
+    this.persist();
+    this.refresh();
+    this.scene?.nodes?.draw();
+    this.nextChest();
+  }
+
+  /** An 办事 in the scene panel. */
+  openErrand(id: string): void {
+    const e = ERRAND_BY_ID[id];
+    if (!e) return;
+    say([{ who: e.who, text: e.intro }], undefined, [
+      { label: '📄 开始办（看告示 → 填表 → 窗口）', act: () => this.panels.showSolve({ kind: 'errand', e, step: 'read', zh: false, qi: 0, qWrong: null, values: [], errs: [], hold: false }) },
+      { label: '先不办', act: () => undefined },
+    ]);
+  }
+
+  /** A persuasion person standing on the map: persuade (AI, 21+) for the full effect, or pay for half. */
+  openSpot(id: string): void {
+    const s = this.state;
+    const spot = PERSUADE_SPOTS.find((x) => x.id === id);
+    const region = Number(Object.keys(REGION_PERSUADE).find((r) => REGION_PERSUADE[+r].some((p) => p.id === id)) ?? 1);
+    const p = REGION_PERSUADE[region]?.find((x) => x.id === id);
+    if (!spot || !p) return;
+    const f = favorOf(s, id);
+    const full = effectZh(spot, 'full');
+    const half = effectZh(spot, 'half');
+    if (f === 'full') return say([{ who: p.npc, text: p.intro.split('。')[0] + '。' }, { who: SYS, text: `已经说服了：${full}。` }]);
+    const lines: Line[] = [{ who: SYS, text: `${p.intro}\n说服了：${full}。\n花钱了事：${half}。` }];
+    if (f === 'half') lines.push({ who: SYS, text: `你之前花钱了事（${half}）。说服他还能拿到完整的效果。` });
+    const cost = payCost(s);
+    const win = () => {
+      grantFavor(s, id, 'full');
+      toast(`说服成功：${full}`, 'gold');
+      logLine(`说服了 ${p.npc}：${full}`, 'good');
+      this.persist();
+      this.refresh();
+      this.scene?.nodes?.draw();
+    };
+    const choices = [];
+    if (s.level >= PERSUADE.from && s.owner) {
+      const g = regionGrammar(region, s.level, this.rng);
+      const run: PersuadeScene = g.length ? { ...p, scene: `${p.scene}说话时自然用到这些语法（别讲语法）：${g.join('、')}。` } : p;
+      choices.push({ label: '🗣 用德语说服他（AI）', act: () => this.persuade(run, win) });
+    } else choices.push({ label: s.level < PERSUADE.from ? `🗣 说服要 ${PERSUADE.from} 级` : '🗣 说服要登录（AI 在云端）', act: () => this.openSpot(id) });
+    if (!f)
+      choices.push({
+        label: `💰 花 ${cost} 金币了事（${spot.payZh}）`,
+        act: () => {
+          if (s.gold < cost) return toast(`钱不够：要 ${cost} 金币`);
+          s.gold -= cost;
+          grantFavor(s, id, 'half');
+          toast(`花钱了事：${half}`);
+          this.persist();
+          this.refresh();
+          this.scene?.nodes?.draw();
+        },
+      });
+    choices.push({ label: '先不', act: () => undefined });
+    say(lines, undefined, choices);
+  }
+
+  /** 伙房的汤 (说服对象 r1-suppe). */
+  takeSoupNow(): void {
+    const left = soupReadyIn(this.state);
+    if (left > 0) return toast(`汤还在锅里，约 ${Math.ceil(left / 60000)} 分钟后再来`);
+    const heal = takeSoup(this.state);
+    if (!heal) return;
+    say([{ who: 'Frau Albers（伙房）', text: `「Eine Suppe für dich. Guten Appetit!」生命 +${heal}。（每小时一碗）` }]);
+    this.persist();
+    this.refresh();
+  }
+
   openPersuade(): void {
     const s = this.state;
     if (!s.owner) return say([{ who: SYS, text: '说服段要登录才能用（AI 对话在云端）。' }]);

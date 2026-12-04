@@ -4,6 +4,8 @@ import { accentOf } from '../ui/theme';
 import { npcFigure } from '../ui/icons';
 import { RIFT } from '../core/rift';
 import { adventurersIn } from '../core/adventurers';
+import { activeGoes, errandsIn, favorOf, goTitle, isFieldScene, sceneHasTask, shortcutsFrom, soupFavor, spotsIn, troublesIn } from '../core/solve';
+import { REGION_PERSUADE } from '../data/persuadeRegions';
 // 0.5 小世界: point-and-click scenes on top of the 0.4 map. The world scene keeps drawing the map, monsters and
 // other players; this class owns where you stand (a scene), moving along the route, where monsters spawn
 // (4 per field scene since 1.0.37; the scene you stand in refills too) and the scene panel on the right.
@@ -20,7 +22,7 @@ import { has } from '../core/unlocks';
 import { dialogOpen, toast } from '../ui/feedback';
 import { needsVerify, stageOf } from '../core/srs';
 import { eligible, fieldCleared } from '../core/spawn';
-import { sceneProgress, sceneState } from '../core/sceneProgress';
+import { lockedReason, sceneProgress, sceneState } from '../core/sceneProgress';
 import { erodeOpen, purified } from '../core/erosion';
 import { challengeLevel } from '../core/challenge';
 import { fastTrackWord } from '../core/combat';
@@ -277,6 +279,15 @@ export class NodeNav {
     step();
   }
 
+  /** 近路 (说服对象): straight to another scene of this region. */
+  jump(id: string): void {
+    const sc = SCENE_BY_ID[id];
+    if (!sc || this.hopping || this.w.ctrl.uiBlocking() || sc.region !== this.w.map.region) return;
+    this.here = sc;
+    this.place();
+    this.arrive();
+  }
+
   private arrive(): void {
     this.hopping = false;
     this.w.player.anims.stop();
@@ -356,6 +367,14 @@ export class NodeNav {
         this.labels.push(
           this.w.add
             .text(p.x - 11, p.y - 9, '★', { fontFamily: '"Courier New", monospace', fontSize: '10px', color: '#ffcf4a', fontStyle: 'bold', stroke: '#2d2118', strokeThickness: 3, resolution: 4 })
+            .setOrigin(0.5)
+            .setDepth(3002),
+        );
+      // 用德语解决问题 (2026-12-04): a 麻烦事 or 办事 waits here → a 「?」 on the right of the circle.
+      if (sceneHasTask(this.s, sc.id))
+        this.labels.push(
+          this.w.add
+            .text(p.x + 11, p.y - 9, '?', { fontFamily: '"Courier New", monospace', fontSize: '11px', color: '#4ad0ff', fontStyle: 'bold', stroke: '#2d2118', strokeThickness: 3, resolution: 4 })
             .setOrigin(0.5)
             .setDepth(3002),
         );
@@ -489,6 +508,19 @@ export class NodeNav {
     for (const n of npcs) things.push(h('button.btn', { onclick: ia('npc', n) }, n === 'weber' && this.s.flags.weber18 ? 'Frau Weber' : NPC_ZH[n]));
     // 游荡的冒险者: the AI players standing in this scene now (name plate always says AI).
     for (const a of adventurersIn(sc, !!sc.erodeSeg && erodeOpen(this.s, sc.erodeSeg))) things.push(h('button.btn.adv', { onclick: ia('adv', a.id), title: a.origin }, npcFigure(a.name, 1.5, 'adv-fig'), h('span.ai-tag', 'AI'), ` ${a.name}${a.erode ? '（被困的幸存者）' : ''}`));
+    // 用德语解决问题 (2026-12-04): 麻烦事, 办事, persuasion people, the soup, shortcuts, and 「📍」 for a search.
+    const ctrl = this.w.ctrl;
+    for (const t of troublesIn(this.s, sc.id)) things.push(h('button.btn.primary', { disabled: busy, onclick: () => ctrl.openTrouble(t.id) }, `❓ 麻烦：${t.title}（${t.who.split('（')[0]}）`));
+    for (const e of errandsIn(this.s, sc.id)) things.push(h('button.btn.primary', { disabled: busy, onclick: () => ctrl.openErrand(e.id) }, `📋 办事：${e.title}`));
+    for (const sp of spotsIn(sc.id)) {
+      const p = Object.values(REGION_PERSUADE).flat().find((x) => x.id === sp.id);
+      if (!p) continue;
+      const f = favorOf(this.s, sp.id);
+      things.push(h('button.btn', { disabled: busy, onclick: () => ctrl.openSpot(sp.id) }, `${f === 'full' ? '✓ ' : f === 'half' ? '½ ' : '🗣 '}${p.npc}：${p.title.split('：').pop()}`));
+    }
+    if (sc.id === 'r1-camp' && soupFavor(this.s)) things.push(h('button.btn', { disabled: busy, onclick: () => ctrl.takeSoupNow() }, '🥣 伙房：领一碗汤'));
+    for (const c of shortcutsFrom(this.s, sc.id)) things.push(h('button.btn', { disabled: busy, onclick: () => this.jump(c.to) }, `🚲 近路：直接去 ${SCENE_BY_ID[c.to].no} ${SCENE_BY_ID[c.to].zh}`));
+    if (isFieldScene(sc.id)) for (const id of activeGoes(this.s, sc.region)) things.push(h('button.btn.primary', { disabled: busy, onclick: () => ctrl.solveHere(id) }, `📍 就是这儿？· ${goTitle(id)}`));
     const eb = ERODE_DEFS.find((e) => e.scene === sc.id);
     if (sc.door) things.push(h('button.btn', { onclick: ia('door', sc.id) }, eb ? eb.doorAct : REGION_DEF[this.w.map.region] ? REGION_DEF[this.w.map.region]!.doorAct : this.w.map.region === 3 ? '走上末班站台' : this.w.map.region === 2 ? '推开秤房的门' : '敲门'));
     if (sc.gate) things.push(h('button.btn', { onclick: ia('gate', String(sc.gate)) }, GATE_ZH[sc.gate]));
@@ -499,6 +531,7 @@ export class NodeNav {
       .filter(this.revealed)
       .sort((a, b) => a.no - b.no)
       .map((x) => h('button.btn', { disabled: busy, onclick: () => this.travel(x.id) }, `→ ${x.no} ${x.zh}`));
+    const locked = sc.type === 'field' ? this.lockedLine(sc, busy) : '';
     const kids: Array<HTMLElement | string> = [
       h(
         'div.sp-head',
@@ -511,6 +544,7 @@ export class NodeNav {
             'div.sp-sec',
             h('div.muted', mons.length ? '这里的怪（点它或按数字键开打）' : '这里暂时没有怪，去下一个场景'),
             sc.type === 'field' ? this.progressLine(sc) : '',
+            locked,
             fieldCleared(this.s, sc.zone)
               ? h('div.small', { style: 'color:var(--gold, #ffcf4a)' }, '这里的词你大多会了，去下一区吧，或者找主城考官考「分级考核」')
               : '',
@@ -529,7 +563,7 @@ export class NodeNav {
           ? h('div.sp-sec', ...mons.map((m, i) => h('button.btn.sp-mon', { disabled: busy, onclick: () => this.fight(m), 'data-uid': m.uid }, h('kbd', String(i + 1)), star.has(m.word.id) ? h('span.gold', ' ★') : '', ` ${m.label.text} `, h('span.muted', tag(m)))))
           : '',
       things.length ? h('div.sp-sec', h('div.muted', '这里有'), ...things) : '',
-      h('div.sp-sec', h('div.muted', this.hopping ? '赶路中……' : '出口（也可以点地图上的圆点，远处的会沿路自动走过去）'), ...exits, this.mainButton(busy), this.nextButton(busy)),
+      h('div.sp-sec', h('div.muted', this.hopping ? '赶路中……' : '出口（也可以点地图上的圆点，远处的会沿路自动走过去）'), ...exits, this.mainButton(busy), locked ? '' : this.nextButton(busy)),
       h('div.sp-sec', h('button.btn.ghost', { onclick: () => this.bigMap() }, '🗺 大地图（M）')),
     ];
     const sig = kids.map((k) => (typeof k === 'string' ? k : k.outerHTML)).join('');
@@ -549,6 +583,15 @@ export class NodeNav {
       st === 'done' ? `${side}这格的词都打过了（${pr.total} 个）${side ? ' ✓' : ''}` : `${side}这格的词：打过 ${pr.met} / ${pr.total}`,
       must ? h('span.gold', ` · 主线「${must.zh.split('：')[0]}」${isDone(this.s, must) ? ' ✓' : ''}`) : '',
     );
+  }
+
+  /** 1.0.40 (Lucas 2026-12-04): a scene with no new word you can meet now says why and puts 「去下一个」 right here. */
+  private lockedLine(sc: SceneDef, busy: boolean): HTMLElement | string {
+    const pr = sceneProgress(this.s, sc);
+    if (pr.open || sceneState(pr) === 'done') return '';
+    const why = lockedReason(this.s, sc);
+    if (!why) return '';
+    return h('div', h('div.small', { style: 'color:var(--gold, #b8963a)' }, why), this.nextButton(busy));
   }
 
   /** 区内路网 (方案 3): the first scene along this region's route that still has a word you can meet now. */

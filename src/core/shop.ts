@@ -5,6 +5,7 @@ import { hourGold } from './classes';
 import type { Verdict } from './grading';
 import { makeItem } from './loot';
 import type { Rng } from './rng';
+import { shopFactor } from './solve';
 import { gradeShopBuy, gradeShopSell, saidPrice, saidSellPrice, type ShopNoun } from './shopTalk';
 import type { GameState } from './state';
 import type { AffixKey, Item, Quality, Slot } from './types';
@@ -83,11 +84,12 @@ export function openShop(s: GameState, rng: Rng, t: number): ShopState {
 }
 
 export function price(s: GameState, it: Item): number {
-  return Math.max(1, Math.round(hourGold(s) * PRICE[it.quality]));
+  return Math.max(1, Math.round(hourGold(s) * PRICE[it.quality] * shopFactor(s)));
 }
 
 export function sellPrice(s: GameState, it: Item): number {
-  return Math.max(1, Math.round(price(s, it) * SELL_SHARE));
+  // The 说服 discount is for buying only: selling is priced off the full price.
+  return Math.max(1, Math.round(hourGold(s) * PRICE[it.quality] * SELL_SHARE));
 }
 
 /** First refresh each hour is free, then 0.05 hour-gold, doubling each time. */

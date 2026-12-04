@@ -7,6 +7,7 @@ import { CONFIG } from './config';
 import type { Verdict } from './grading';
 import { gradeShopBuy, saidPrice, type ShopNoun } from './shopTalk';
 import type { Rng } from './rng';
+import { shopFactor } from './solve';
 import { hintsPerFight, maxHp, type GameState } from './state';
 import { has } from './unlocks';
 
@@ -89,7 +90,7 @@ export function tabletHeal(s: GameState): number {
 }
 
 export function itemPrice(s: GameState, k: Consumable): number {
-  return Math.max(1, Math.round(hourGold(s) * (k === 'hint' ? CONFIG.items.hintPrice : CONFIG.items.tabletPrice)));
+  return Math.max(1, Math.round(hourGold(s) * (k === 'hint' ? CONFIG.items.hintPrice : CONFIG.items.tabletPrice) * shopFactor(s)));
 }
 
 export type BuyItemResult = { ok: true; paid: number; said: boolean } | { ok: false; reason: 'sentence' | 'gold' | 'full'; paid: number; verdict?: Verdict };

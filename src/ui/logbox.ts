@@ -32,12 +32,27 @@ export function mountLogBox(): { setVisible: (v: boolean) => void } {
   box.hidden = true;
   document.getElementById('ui')!.append(box);
   let logCount = -1;
-  const follow = (el: HTMLElement, fill: () => void) => {
-    // Keep the reader's place when they scrolled up; follow the newest line otherwise.
-    const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
-    fill();
-    if (atEnd) el.scrollTop = el.scrollHeight;
+  // Follow the newest line unless the reader scrolled up (1.0.41, Lucas 12-04「自动滑最底下」). Whether to follow is
+  // remembered from the reader's own scrolling, not measured when a line arrives: the box is hidden during battles
+  // (display:none), where every size reads 0 and scrollTop cannot be set, so the old "measure, fill, jump" left it
+  // stuck part-way after each fight and then took that for "scrolled up" and stopped following for good.
+  const stick = new WeakMap<HTMLElement, boolean>();
+  const toEnd = (el: HTMLElement) => {
+    if (el.clientHeight > 0 && stick.get(el) !== false) el.scrollTop = el.scrollHeight;
   };
+  const watch = (el: HTMLElement) => {
+    el.addEventListener('scroll', () => {
+      if (el.clientHeight > 0) stick.set(el, el.scrollHeight - el.scrollTop - el.clientHeight < 24);
+    }, { passive: true });
+    // Shown again (after a battle, a tab switch, unfolding) or resized: catch up to the newest line.
+    new ResizeObserver(() => toEnd(el)).observe(el);
+  };
+  const follow = (el: HTMLElement, fill: () => void) => {
+    fill();
+    toEnd(el);
+  };
+  watch(logBox);
+  watch(chatLog);
   const drawLog = () =>
     follow(logBox, () => {
       if (logCount !== gameLog.length || gameLog.length >= 200) {

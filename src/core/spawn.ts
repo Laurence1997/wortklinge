@@ -22,6 +22,8 @@ export interface SpawnPick {
   phrase?: boolean;
   /** 挑战怪 (rev 342): a harder word from the scene's challenge pool (your level + 2, ×1.75 XP). */
   challenge?: boolean;
+  /** 斩杀验证: a 待验证 / 回响 check (counts as a review for the per-scene limits, 1.0.40). */
+  verify?: boolean;
 }
 
 export function zoneWords(zone: ZoneId): Word[] {
@@ -41,7 +43,7 @@ export function eligible(s: GameState, w: Word): boolean {
   return laterReady(s, w); // 0.7/0.8: 蚀变 words and second batches (src/core/erosion.ts)
 }
 
-export function pickSpawns(s: GameState, zone: ZoneId, count: number, alive: Set<string>, rng: Rng, opts: { phraseOk?: boolean } = {}): SpawnPick[] {
+export function pickSpawns(s: GameState, zone: ZoneId, count: number, alive: Set<string>, rng: Rng, opts: { phraseOk?: boolean; dueCap?: number } = {}): SpawnPick[] {
   const t = now(s);
   // 斩杀 (0.6.x): retired words stay away (except their 回响 check), 待验证 ones for the rest of the day.
   const gone = (w: Word) => pendingToday(s.words[w.id], t) || (isRetired(s.words[w.id]) && !verifyOf(s.words[w.id], t));
@@ -69,12 +71,13 @@ export function pickSpawns(s: GameState, zone: ZoneId, count: number, alive: Set
   const out: SpawnPick[] = [];
   // Most overdue first. Leave room for one non-review monster so a big backlog never fills the field.
   due.sort((a, b) => s.words[a.id].due - s.words[b.id].due);
-  const dueSlots = count > 1 ? count - 1 : count;
+  // 1.0.40: a long candidate list (小世界 top-up) caps its reviews so new words still make the list.
+  const dueSlots = Math.min(count > 1 ? count - 1 : count, opts.dueCap ?? Infinity);
   for (const w of due.slice(0, dueSlots)) out.push({ word: w, kind: 'due' });
   // 斩杀: yesterday's 待验证 words (and due 回响 checks) come right after the reviews.
   for (const w of verify) {
     if (out.length >= dueSlots) break;
-    out.push({ word: w, kind: kindOf(s, w, t) === 'new' ? 'new' : kindOf(s, w, t) === 'due' ? 'due' : 'shadow' });
+    out.push({ word: w, kind: kindOf(s, w, t) === 'new' ? 'new' : kindOf(s, w, t) === 'due' ? 'due' : 'shadow', verify: true });
   }
 
   // New words in list order (easiest first). No daily cap (言灵过载 removed 2026-11-20).
@@ -127,7 +130,9 @@ export function pickSpawns(s: GameState, zone: ZoneId, count: number, alive: Set
     room--;
   };
   for (const w of due) add(w, 'due');
-  for (const w of verify) add(w, 'shadow');
+  for (const w of verify) {
+    if (room > 0 && !taken.has(w.id)) out.push({ word: w, kind: 'shadow', verify: true }), taken.add(w.id), room--;
+  }
   if (has(s.level, 'plural')) {
     let pl = Math.ceil(room / 3);
     const crowd = (x: Word) => (isRetired(s.words[x.id]) && !verifyOf(s.words[x.id], t)) || (!isRetired(s.words[x.id]) && kindOf(s, x, t) === 'guiming');

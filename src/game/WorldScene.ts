@@ -25,6 +25,9 @@ import { artKey, monsterCanvas, type SheetId } from './monsterArt';
 import { sfx } from './audio';
 import { CONFIG } from '../core/config';
 import { NodeNav } from './nodes';
+import { sceneProgress } from '../core/sceneProgress';
+import type { SpawnPick } from '../core/spawn';
+import type { SceneDef } from '../data/world';
 import { charRamp, mapRamp, mapShades, shadeRamp, type Ramp5 } from './palette';
 import { REGION_DEF } from '../data/zones';
 import { fieldPlatePref, placeFieldLabel, labelObstacles, placeZoneLabel, ZONE_LABEL_DEPTH, ZONE_LABEL_DEPTH_ROUTE, HUD_MAP_PX, type Box } from './zoneLabels';
@@ -358,14 +361,42 @@ export class WorldScene extends Phaser.Scene {
     if (need <= 0) return;
     // Words only stand in their home scene: place the usual picks that fit, then top up from a longer list.
     const first = this.ctrl.pickSpawns(zone, need, this.aliveIds());
-    const more = this.ctrl.pickSpawns(zone, need * 4, new Set([...this.aliveIds(), ...first.map((p) => p.word.id)]));
+    const more = this.ctrl.pickSpawns(zone, Math.max(need * 4, 24), new Set([...this.aliveIds(), ...first.map((p) => p.word.id)]), need);
+    // 1.0.40 (Lucas 2026-12-04 按推荐): new words first. A scene that still has new words you can meet now takes at
+    // most 2 reviews and at most (slots − 2) 旧识, so 2 places stay for new words; a scene with none takes reviews and
+    // at most 1 旧识 and leaves the rest empty (旧识 kills don't move 归名, a field full of them is running in place).
+    const rank = (p: SpawnPick) => (p.phrase ? 3 : p.kind === 'due' || p.verify ? 0 : p.kind === 'new' ? 1 : 2);
+    const picks = [...first, ...more].map((p, i) => ({ p, i })).sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i).map((x) => x.p);
+    const quota = new Map<string, { open: boolean; slots: number; rev: number; old: number }>();
+    const quotaOf = (sc: SceneDef) => {
+      let q = quota.get(sc.id);
+      if (!q) {
+        const ms = nav.monstersIn(sc).filter((m) => !m.isEcho && !m.elite && !m.rare && !m.phrase);
+        q = {
+          open: sc.type === 'field' && sceneProgress(this.ctrl.state, sc).open,
+          slots: nav.slotsOf(sc),
+          rev: ms.filter((m) => m.kind === 'due').length,
+          old: ms.filter((m) => m.kind === 'shadow').length,
+        };
+        quota.set(sc.id, q);
+      }
+      return q;
+    };
     let added = 0;
-    for (const p of [...first, ...more]) {
+    for (const p of picks) {
       if (added >= need) break;
       if (p.phrase && this.monsters.some((o) => o.phrase && o.zone === zone)) continue;
       if (!p.phrase && this.monsters.some((m) => m.word.id === p.word.id)) continue;
       const sp = nav.spot(zone, false, p.word.id, p.kind === 'due'); // 1.0.28 复习来找你: a due review comes to you
       if (!sp) continue;
+      if (!p.phrase && sp.sc.type === 'field') {
+        const q = quotaOf(sp.sc);
+        const r = rank(p);
+        if (r === 0 && q.open && q.rev >= 2) continue;
+        if (r === 2 && q.old >= (q.open ? Math.max(1, q.slots - 2) : 1)) continue;
+        if (r === 0) q.rev++;
+        else if (r === 2) q.old++;
+      }
       const m = this.addMonster(p.word, p.kind, zone, sp.x, sp.y);
       m.node = sp.sc.id;
       if (p.challenge) {
