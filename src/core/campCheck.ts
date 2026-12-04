@@ -10,7 +10,7 @@ import { noteRestMiss } from './restSummary';
 import { placedPick, isPlaced } from './placement';
 import type { Rng } from './rng';
 import { contextDueWords } from './srs';
-import { addXp, type GameState } from './state';
+import { addXp, todayLog, type GameState } from './state';
 import { WORD_BY_ID } from '../data/words';
 
 export const CAMP = {
@@ -79,6 +79,12 @@ export function answerCamp(s: GameState, run: CampRun, input: string, rng: Rng):
   const v = gradeQuestion(s, null as unknown as Battle, q, input);
   const ok = v.ok;
   const review = answerReview(s, q, ok);
+  // 1.0.48 (Lucas 2026-12-04): reviews at the 守火人 count in today's 答对 / 答错 (学习记录, 今日答对) like any answer.
+  if (review) {
+    const log = todayLog(s);
+    if (ok) log.correct += 1;
+    else log.wrong += 1;
+  }
   // 认过的词自动选相 (1.0.26): the reviewed noun's article written right proves its gender; a wrong gender takes it back.
   const rw = q.review ? WORD_BY_ID[q.review] : undefined;
   if (rw?.art) {

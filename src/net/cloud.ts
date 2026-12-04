@@ -337,7 +337,7 @@ let playBusy = false;
 export function notePlayMinute(): void {
   if (uid()) playPending = Math.min(playPending + 1, 30);
 }
-async function flushPlay(): Promise<void> {
+export async function flushPlay(): Promise<void> {
   if (!uid() || playBusy || playPending <= 0 || savesBlocked()) return;
   playBusy = true;
   try {

@@ -50,9 +50,9 @@ export function isTyping(): boolean {
 }
 
 /** ä ö ü ß buttons that type into the given input at the caret. */
-export function umlautButtons(input: HTMLInputElement | HTMLTextAreaElement): HTMLElement {
+export function umlautButtons(input: HTMLInputElement | HTMLTextAreaElement, chars: readonly string[] = ['ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü']): HTMLElement {
   const wrap = h('div.umlauts');
-  for (const ch of ['ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü']) {
+  for (const ch of chars) {
     wrap.append(
       h(
         'button.btn',

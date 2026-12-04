@@ -10,10 +10,12 @@ import { gradeCompose } from '../core/aiPractice';
 import { applyReviewEvent, foldReviews, mobileSeq, stillOpen, type ReviewEvent, type ReviewResult } from '../core/mobileReview';
 import { isPlaced } from '../core/placement';
 import { contextDueWords, gapZh } from '../core/srs';
-import { LEXICON, migrate, now, type GameState } from '../core/state';
+import { LEXICON, migrate, now, todayLog, type GameState } from '../core/state';
+import { studyTotals } from '../core/studyLog';
+import { openBook } from './book';
 import { AI_TUTOR, aiGrade, knownWords } from '../net/aiTutor';
 import { gradeLines } from '../core/aiVerdict';
-import { cloud, initCloud, sb, signOut } from '../net/cloud';
+import { cloud, flushPlay, initCloud, notePlayMinute, sb, signOut } from '../net/cloud';
 import { addReview, reviewsSince } from '../net/reviewLog';
 import { loginView } from '../ui/account';
 import { clear, h, umlautButtons } from '../ui/dom';
@@ -203,6 +205,24 @@ function voiceLine(): HTMLElement {
   return h('p#m-voice-note.m-hint', voiceNote);
 }
 
+/** ä ö ü ß only (case never counts), with the note that ae / oe / ue / ss count too (1.0.19). */
+const UMLAUTS = ['ä', 'ö', 'ü', 'ß'];
+function keys(input: HTMLInputElement | HTMLTextAreaElement): HTMLElement {
+  return h('div.m-keys', umlautButtons(input, UMLAUTS), h('small.m-muted', 'ae / oe / ue / ss 也算对，大小写不算错'));
+}
+
+// ---- 时长 (1.0.48, Lucas 2026-12-04 选 7): same rule as the computer. A minute counts while the page is in front and
+// was touched or typed in within 2 minutes; the server (play_tick) caps it at the real time, so the computer and the
+// phone open at once never count twice. It goes into 今日时长 / 总时长 / 连续天数; the save is still never written.
+let lastInput = 0;
+for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, () => (lastInput = Date.now()), { passive: true, capture: true });
+window.setInterval(() => {
+  if (cloud.session && document.visibilityState === 'visible' && Date.now() - lastInput < 120_000) notePlayMinute();
+}, 60_000);
+// Phones close pages without warning: report what was counted as soon as the page goes to the background.
+document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && void flushPlay());
+window.addEventListener('pagehide', () => void flushPlay());
+
 // ---- screens ----------------------------------------------------------------------------------------------------
 function header(): HTMLElement {
   const nick = cloud.profile?.nickname ?? cloud.session?.user.email ?? '';
@@ -219,25 +239,34 @@ function home(note = ''): void {
   const due = contextDueWords(s).filter((id) => WORD_BY_ID[id]).length;
   const placed = Object.values(s.words).filter(isPlaced).length;
   const ai = s.level >= AI_TUTOR.grade;
+  const st = studyTotals(s);
+  const today = todayLog(s);
   clear(app).append(
     header(),
     h(
       'main.m-main',
       note ? h('div.m-card.m-ok', note) : '',
-      h('div.m-card', h('div.m-big', `${s.name} · ${s.level} 级`), h('p', `到期语境复习 ${due} 个 · 推定会待抽查 ${placed} 个`)),
+      h('div.m-card', h('div.m-big', `${s.name} · ${s.level} 级`), h('p', `今天该复习 ${due} 个${placed ? ` · 入学测试判会、等抽查 ${placed} 个` : ''}`)),
+      h(
+        'div.m-card.m-stats',
+        h('div', h('b', `🔥 ${st.streak}`), h('small', '连续天数')),
+        h('div', h('b', String(st.known)), h('small', '确认会的词')),
+        h('div', h('b', st.accuracy === null ? '—' : `${st.accuracy}%`), h('small', '正确率')),
+        h('div', h('b', String(today.correct)), h('small', '今天答对')),
+      ),
       due || placed
         ? h('button.m-btn.m-primary', { onclick: () => startRound() }, `开始一组（${CAMP.round} 题）`)
-        : h('p.m-muted', '现在没有要复习的词。去电脑上打几只怪，学到的词过两天就会出现在这里。'),
+        : h('p.m-muted', '今天没有要复习的词。去电脑上打几只怪，学到的词过两天就会出现在这里。'),
       h('p.m-label', '单词快刷'),
-      h('div.m-row.m-two', h('button.m-btn', { onclick: () => startDrill('review') }, h('b', '单词复习'), h('small', due ? `学过的词 · ${due} 个到期` : '学过的词 · 今天没有到期')), h('button.m-btn', { onclick: () => startDrill('preview') }, h('b', '新词预习'), h('small', '游戏里接下来要遇到的'))),
+      h('div.m-row.m-two', h('button.m-btn', { onclick: () => startDrill('review') }, h('b', '单词复习'), h('small', due ? `学过的词 · 今天 ${due} 个该复习` : '学过的词 · 今天没有该复习的')), h('button.m-btn', { onclick: () => startDrill('preview') }, h('b', '新词预习'), h('small', '游戏里接下来要遇到的'))),
       h(
         'div.m-card.m-muted',
-        h('p', '和篝火守火人一样：到期的语境复习先出，推定会的抽查补满。不扣血、不限时，随时退出，答过的都算数。'),
+        h('p', '和篝火守火人一样：今天该复习的词先出，入学测试判会的词抽查补满。不扣血、不限时，随时退出，答过的都算数。'),
         h('p', ai ? `每组挑最多 ${MAX_COMPOSE} 个最需要的词（以前错过的、没造过句的优先），填对后再用它造一句，AI 批改，可以跳过。` : `${AI_TUTOR.grade} 级起，每组还会挑几个词让你用它造一句，AI 批改。`),
         h('p', '答错的词在这一组最后会再练一遍，这一遍只练习，不改复习时间。'),
-        h('p', `单词复习：学过的词 ${DRILL.size} 个一组，第一遍看中文补元音，第二遍听读音默写（名词带冠词），最后每个词配一句例句。到期的词听写写对算一次复习，其余只练习。`),
+        h('p', `单词复习：学过的词 ${DRILL.size} 个一组，第一遍看中文补元音，第二遍听读音默写（名词带冠词），最后每个词配一句例句。今天该复习的词听写写对算一次复习，其余只练习。`),
         h('p', `新词预习：游戏里接下来要遇到的 ${DRILL.size} 个新词，先看词、中文、读音和例句，再补元音、听写。回到游戏里第一次遇到它们时直接写，不出选择题；归名、升级还是在游戏里。`),
-        h('p', '这里不改存档，只记下你的答案，电脑上的游戏打开时会自动并入。'),
+        h('p', '这里不改存档，只记下你的答案，电脑上的游戏打开时会自动并入；答过的题也算进学习记录和今天答对，在这里学习的时间算进时长。'),
       ),
       speechAvailable()
         ? h(
@@ -246,10 +275,17 @@ function home(note = ''): void {
             h('span', '答完自动朗读整句（用手机自带的德语语音；随时可以点 🔊 重听）'),
           )
         : '',
+      h('button.m-btn', { onclick: () => book() }, '📖 语法书（7 章 86 条，可以搜）'),
       syncLine,
     ),
   );
   drawSync();
+}
+
+function book(): void {
+  if (!s) return;
+  atHome = true; // reading only: a new version may reload here
+  openBook({ app, header, say: (t) => say(t, true), back: () => home(), level: s.level, seen: s.gram?.boards ?? [] });
 }
 
 interface Round {
@@ -332,7 +368,7 @@ function ask(r: Round, q: Question, practice = false): void {
       q.defHint ? h('p.m-hint.m-mono', q.defHint) : '',
       zhRow,
       input,
-      umlautButtons(input),
+      keys(input),
       h('div.m-row', h('button.m-btn.m-primary', { onclick: () => input.value.trim() && go(input.value) }, '写'), h('button.m-btn', { onclick: () => go('') }, '不会'), h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')),
     ),
   );
@@ -349,7 +385,7 @@ function answer(r: Round, q: Question, text: string): void {
   if (v.ok && !placed && r.compose.has(id)) return compose(r, q, 0);
   if (!v.ok) r.retry.push(id);
   record(r, id, v.ok ? 'clean' : 'wrong', [
-    v.ok ? h('b', placed ? `✓ 抽查 · ${fullForm(w)}：确认会了，永久斩杀` : `✓ 复习 · ${fullForm(w)}`) : h('b', `没答上：${fullForm(w)}${placed ? '，会作为复习怪回到游戏里' : ' 复发了，会作为复习怪回到游戏里'}`),
+    v.ok ? h('b', placed ? `✓ 抽查 · ${fullForm(w)}：确认会了，已斩杀` : `✓ 复习 · ${fullForm(w)}`) : h('b', `没答上：${fullForm(w)}${placed ? '，会作为复习怪回到游戏里' : '，忘了，要重新打：会作为复习怪回到游戏里'}`),
     !v.ok ? h('p', `你写的：${text || '（空）'}`) : '',
     !v.ok ? h('p', h('b', `正确答案：${q.answer ?? ''}`)) : '',
     q.full ? sayLine(q.full) : sayLine(fullForm(w)),
@@ -386,14 +422,17 @@ function compose(r: Round, q: Question, tries: number, lines: HTMLElement[] = []
   const box = h('textarea.m-input', { rows: 3, autocapitalize: 'sentences', spellcheck: 'false', placeholder: `用 ${name} 写一句话` }) as HTMLTextAreaElement;
   box.value = draft;
   const msg = h('p.m-hint');
+  let busy = false;
   const send = async () => {
+    if (busy) return;
     const text = box.value.trim();
     const pre = gradeCompose(text, w);
     if (!pre.ok) return void (msg.textContent = pre.notes.join('；') || '再看看这句。');
     msg.textContent = 'AI 批改中…';
-    btn.disabled = true;
+    // 1.0.48: while the AI grades, 跳过造句 is off too (a tap there used to record the word twice and skip the next one).
+    busy = btn.disabled = skip.disabled = true;
     const g = await aiGrade(text, w, `用 ${name}（${w.zh}）写一句话`, s!.level, knownWords(s!));
-    btn.disabled = false;
+    busy = btn.disabled = skip.disabled = false;
     if ('error' in g) {
       const why = g.error === 'quota' ? '今天的 AI 次数用完了' : g.error === 'login' ? '登录过期了' : 'AI 暂时不可用';
       return record(r, w.id, 'clean', [h('b', `✓ 复习 · ${fullForm(w)}`), h('p.m-muted', `${why}，这题按填空算。`)]);
@@ -401,10 +440,11 @@ function compose(r: Round, q: Question, tries: number, lines: HTMLElement[] = []
     const out = gradeLines(g, text).map((l) => h('p', l.text));
     markComposed(w.id);
     if (g.ok) return record(r, w.id, 'clean', [h('b', `✓ 复习 · ${fullForm(w)} · 造句对了`), sayLine(text, 'p'), ...out]);
-    if (tries >= 1) return record(r, w.id, 'shaky', [h('b', `复习算勉强通过：${fullForm(w)}`), h('p', `你写的：${text}`), ...out, h('p.m-muted', '填空对了，造句还有问题：这个词会复习得勤一点，不算复发。')]);
+    if (tries >= 1) return record(r, w.id, 'shaky', [h('b', `复习算勉强通过：${fullForm(w)}`), h('p', `你写的：${text}`), ...out, h('p.m-muted', '填空对了，造句还有问题：这个词会复习得勤一点，不算忘了。')]);
     compose(r, q, tries + 1, [h('p', `你写的：${text}`), ...out, h('p.m-muted', '改一改再交一次。')], text);
   };
   const btn = h('button.m-btn.m-primary', { onclick: () => void send() }, tries ? '再交一次' : '交给 AI 批改') as HTMLButtonElement;
+  const skip = h('button.m-btn', { onclick: () => !busy && record(r, w.id, 'clean', [h('b', `✓ 复习 · ${fullForm(w)}`), h('p.m-muted', '跳过造句，按填空算。')]) }, '跳过造句') as HTMLButtonElement;
   clear(app).append(
     header(),
     h(
@@ -415,9 +455,9 @@ function compose(r: Round, q: Question, tries: number, lines: HTMLElement[] = []
       ...(lines.length ? [h('div.m-card.m-no', ...lines)] : []),
       h('p.m-prompt', `现在用 ${name}（${w.zh}）自己造一句。`),
       box,
-      umlautButtons(box),
+      keys(box),
       msg,
-      h('div.m-row', btn, h('button.m-btn', { onclick: () => record(r, w.id, 'clean', [h('b', `✓ 复习 · ${fullForm(w)}`), h('p.m-muted', '跳过造句，按填空算。')]) }, '跳过造句')),
+      h('div.m-row', btn, skip),
     ),
   );
   box.focus();
@@ -524,7 +564,7 @@ function drillStep(d: Drill): void {
     const next = () => drillStep({ ...d, at: d.at + 1 });
     const nb = h('button.m-btn.m-primary', { onclick: next }, '下一个');
     clear(fb).append(
-      h(`div.m-card.${v.ok ? 'm-ok' : 'm-no'}`, h('b', v.ok ? `✓ ${fullForm(w)}` : `✗ 正确：${fullForm(w)}`), !v.ok ? h('p', `你写的：${text || '（空）'}`) : '', ...v.notes.filter((n) => !n.includes(fullForm(w))).map((n) => h('p.m-muted', n)), counted ? h('p.m-muted', '这个词今天到期，算一次复习。') : ''),
+      h(`div.m-card.${v.ok ? 'm-ok' : 'm-no'}`, h('b', v.ok ? `✓ ${fullForm(w)}` : `✗ 正确：${fullForm(w)}`), !v.ok ? h('p', `你写的：${text || '（空）'}`) : '', ...v.notes.filter((n) => !n.includes(fullForm(w))).map((n) => h('p.m-muted', n)), counted ? h('p.m-muted', '这个词今天该复习，算一次复习。') : ''),
       h('div.m-row', nb),
       voiceLine(),
     );
@@ -547,7 +587,7 @@ function drillStep(d: Drill): void {
       h('p.m-prompt', zhWithPos(w)),
       d.pass === 1 ? h('div.m-focus.m-mono', vowelMask(w)) : h('div.m-row', replay),
       input,
-      umlautButtons(input),
+      keys(input),
       h('div.m-row', h('button.m-btn.m-primary', { onclick: () => input.value.trim() && go(input.value) }, '写'), h('button.m-btn', { onclick: () => go('') }, '不会'), h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')),
       fb,
     ),
@@ -580,7 +620,7 @@ function drillSummary(d: Drill): void {
         d.mode === 'preview'
           ? h('p.m-muted', '回到游戏里第一次遇到这些词时直接写，不出选择题。没写对也没关系，游戏里会给提示。')
           : d.counted.length
-            ? h('p.m-muted', `其中 ${d.counted.length} 个到期的词算了复习，电脑上的游戏会并入。`)
+            ? h('p.m-muted', `其中 ${d.counted.length} 个今天该复习的词算了复习，电脑上的游戏会并入。`)
             : '',
       ),
       h('p.m-muted', '每个词配一句游戏里的例句，点 🔊 听。'),
