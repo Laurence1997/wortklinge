@@ -3850,7 +3850,7 @@ export class Controller {
     btn('任务', 'J', () => this.panels.toggle('quests'));
     btn('图鉴', 'B', () => this.panels.toggle('codex'));
     btn('单词本', 'N', () => this.panels.toggle('words'));
-    btn('数据', '', () => this.panels.toggle('data'));
+    btn('记录', '', () => this.panels.toggle('data'));
     btn('账号', '', () => this.panels.toggle('account'));
     btn('设置', '', () => this.panels.toggle('settings'));
     btn('帮助', 'H', () => this.panels.toggle('help'));
