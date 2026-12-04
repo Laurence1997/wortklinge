@@ -18,7 +18,7 @@ import { normalize } from './grading';
 import { gramTaskOf } from './gram/hook';
 import { prepBlankTask } from './gram/prepBlank';
 import type { GramSys } from './gram/task';
-import { isPlaced } from './placement';
+import { isPlaced, regionFor } from './placement';
 import { pick, shuffle, type Rng } from './rng';
 import { sceneProgress, sceneState } from './sceneProgress';
 import { contextDueWords } from './srs';
@@ -133,9 +133,19 @@ function waiting(s: GameState, t: MainTask): boolean {
   return t.kind === 'gram' && (t.lv ?? 0) > s.level;
 }
 
+/** 1.0.52 (试玩 12-04, Lucas 选 1): the 入学测试 put you past it. Placed above 30: the whole A1 line; placed lower:
+ *  the chapters of the regions below the one you start in. Not done and not paid: the tracker just leaves them out,
+ *  and the full list (展开整条主线) still has them for anyone who wants to go back. */
+export function placedPast(s: GameState, t: MainTask): boolean {
+  const lv = s.placement?.level ?? 0;
+  if (lv <= 1) return false;
+  if (lv > 30) return true;
+  return chapterOf(t).region < regionFor(lv);
+}
+
 /** The task to show in the tracker: the first one not done, leaving out grammar not asked at this level yet. */
 export function currentTask(s: GameState): MainTask | null {
-  return MAIN_TASKS.find((t) => !isDone(s, t) && !waiting(s, t)) ?? null;
+  return MAIN_TASKS.find((t) => !isDone(s, t) && !waiting(s, t) && !placedPast(s, t)) ?? null;
 }
 
 /** The current task and the next `n` after it (not done, in order). */
@@ -143,7 +153,7 @@ export function upcoming(s: GameState, n = 2): MainTask[] {
   const cur = currentTask(s);
   if (!cur) return [];
   const i = MAIN_TASKS.indexOf(cur);
-  return [cur, ...MAIN_TASKS.slice(i + 1).filter((t) => !isDone(s, t)).slice(0, n)];
+  return [cur, ...MAIN_TASKS.slice(i + 1).filter((t) => !isDone(s, t) && !placedPast(s, t)).slice(0, n)];
 }
 
 export function chapterOf(t: MainTask) {

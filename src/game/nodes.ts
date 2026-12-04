@@ -563,7 +563,7 @@ export class NodeNav {
           ? h('div.sp-sec', ...mons.map((m, i) => h('button.btn.sp-mon', { disabled: busy, onclick: () => this.fight(m), 'data-uid': m.uid }, h('kbd', String(i + 1)), star.has(m.word.id) ? h('span.gold', ' ★') : '', ` ${m.label.text} `, h('span.muted', tag(m)))))
           : '',
       things.length ? h('div.sp-sec', h('div.muted', '这里有'), ...things) : '',
-      h('div.sp-sec', h('div.muted', this.hopping ? '赶路中……' : '出口（也可以点地图上的圆点，远处的会沿路自动走过去）'), ...exits, this.mainButton(busy), locked ? '' : this.nextButton(busy)),
+      h('div.sp-sec', h('div.muted', this.hopping ? '赶路中……' : '出口（也可以点地图上的圆点，远处的会沿路自动走过去）'), ...exits, this.goButton(busy, locked)),
       h('div.sp-sec', h('button.btn.ghost', { onclick: () => this.bigMap() }, '🗺 大地图（M）')),
     ];
     const sig = kids.map((k) => (typeof k === 'string' ? k : k.outerHTML)).join('');
@@ -591,7 +591,7 @@ export class NodeNav {
     if (pr.open || sceneState(pr) === 'done') return '';
     const why = lockedReason(this.s, sc);
     if (!why) return '';
-    return h('div', h('div.small', { style: 'color:var(--gold, #b8963a)' }, why), this.nextButton(busy));
+    return h('div', h('div.small', { style: 'color:var(--gold, #b8963a)' }, why), this.mainButton(busy) || this.nextButton(busy));
   }
 
   /** 区内路网 (方案 3): the first scene along this region's route that still has a word you can meet now. */
@@ -611,6 +611,13 @@ export class NodeNav {
     const sc = id ? SCENE_BY_ID[id] : null;
     if (!sc || !t || sc.region !== this.w.map.region || sc === this.here || !this.revealed(sc)) return '';
     return h('button.btn.primary', { disabled: busy, onclick: () => this.travel(sc.id), title: '沿着路走到当前主线任务的场景' }, `★ 主线：去 ${sc.no} ${sc.zh}`);
+  }
+
+  /** 1.0.52 (试玩 12-04, Lucas 选 1): one 「去哪」 button. The main-line scene wins; 「下一个没学完的格子」 only when
+   *  there is no main-line scene to walk to (none, another region, or you are standing in it). Shown once: in the
+   *  locked-scene line when there is one, else under the exits. */
+  private goButton(busy: boolean, locked: HTMLElement | string): HTMLElement | string {
+    return locked ? '' : this.mainButton(busy) || this.nextButton(busy); // a locked scene shows it in its own line
   }
 
   private nextButton(busy: boolean): HTMLElement | string {

@@ -220,6 +220,8 @@ export class Controller {
   // ---- 学习主线 (1.0.31) ----------------------------------------------------------------------------
 
   private mainTicking = false;
+  /** 低血提醒 asked since HP was last over half (not saved). */
+  private lowHpAsked = false;
   /** Look at the main line: finished tasks, 收尾 ready, chapters (iron chest), titles, 支线. */
   mainTickNow(): void {
     if (this.mainTicking) return;
@@ -786,6 +788,20 @@ export class Controller {
     this.milestone(m.phrase ? 'm_phrase' : m.rare ? 'm_rare' : m.isEcho ? 'm_echo' : `m_${m.word.pos ?? 'n'}`);
     let tutorial: Tutorial = null;
     if (lossTutorialDue(s, m.word.id, !!m.isEcho)) tutorial = 'loss';
+    // 1.0.52 低血提醒 (试玩 12-04, Lucas 选 1): field fights don't heal, and a loss leaves gold and XP on the monster. Under
+    // 30 % (from Lv3, when the bonfire rests) ask once before the next fight; asked again only after HP was back over half.
+    const hpMax = maxHp(s);
+    if (s.hp >= hpMax * 0.5) this.lowHpAsked = false;
+    if (!tutorial && !opts.trial && !this.lowHpAsked && has(s.level, 'bonfireRest') && s.hp < hpMax * 0.3) {
+      this.lowHpAsked = true;
+      const hub = AREAS.find((a) => a.region === (s.region ?? 1))?.hub;
+      const pills = itemCount(s, 'tablet');
+      say([{ who: SYS, text: `生命只剩 ${s.hp} / ${hpMax}。打输了，金币和经验会留在这只怪身上。先回篝火休息${pills ? `，或者开打后按 H 吃药片（还有 ${pills} 片）` : ''}？` }], undefined, [
+        { label: '回营地篝火', act: () => hub && this.scene?.nodes?.travel(hub) },
+        { label: '继续打', act: () => this.encounter(m, opts) },
+      ]);
+      return;
+    }
 
     // The forced loss uses a dog that bites three times (Lv4 lesson).
     if (tutorial === 'loss') {
