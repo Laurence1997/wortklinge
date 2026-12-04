@@ -106,18 +106,22 @@ export function showTitle(opts: {
   );
   // An existing character (or a cloud save we could not reach) takes the centre; creating a new one is folded away.
   const form = h('div');
+  const cont = () => {
+    el.hidden = true;
+    opts.onContinue();
+  };
+  const continueRow = h('div.actions', opts.existing ? h('button.btn.primary', { onclick: cont }, `继续：${opts.existing.name} · Lv ${opts.existing.level}`) : '');
+  // Shown under the form once a new character is being made over an existing save (1.0.39).
+  const backToSave = opts.existing ? (h('button.btn.ghost', { onclick: cont }, `算了，继续 ${opts.existing.name}`) as HTMLButtonElement) : null;
+  if (backToSave) backToSave.hidden = true;
+  const startBtn = h('button.btn' + (opts.existing ? '' : '.primary'), { onclick: () => start() }, '在篝火旁醒来') as HTMLButtonElement;
   const folded = !!opts.existing || !!opts.cloudFailed;
   form.hidden = folded;
   box.classList.toggle('wide', !folded);
   if (opts.existing) {
     // 6000 词导入 (the one save reset): say so here, before anything else, so a level-1 character is no surprise.
     if (opts.existing.flags?.reset6000) box.append(h('p.small', { style: 'color:var(--gold, #ffcf4a)' }, '这一版换成了 6000 词的新词表，旧存档按之前的通知清空了：角色名和账号保留，从 1 级重新开始（旧存档的备份留在这个浏览器里）。'));
-    box.append(
-      h(
-        'div.actions',
-        h('button.btn.primary', { onclick: () => { el.hidden = true; opts.onContinue(); } }, `继续：${opts.existing.name} · Lv ${opts.existing.level}`),
-      ),
-    );
+    box.append(continueRow);
   } else if (opts.cloudFailed) {
     box.append(
       h('p', '连不上云存档，现在读不到你的角色。请检查网络后重试；先别新建角色，以免盖掉云端的存档。'),
@@ -130,7 +134,15 @@ export function showTitle(opts: {
       unfold.remove();
       form.hidden = false;
       box.classList.add('wide');
-      name.focus();
+      // 1.0.39 (Lucas 12-04): with the save confirmed away, the form is the only thing to do here. The big 继续 folds
+      // into a small 「算了」 under the form and 在篝火旁醒来 becomes the main button, scrolled into view.
+      if (opts.existing) {
+        continueRow.hidden = true;
+        if (backToSave) backToSave.hidden = false;
+        startBtn.classList.add('primary');
+      }
+      name.focus({ preventScroll: true });
+      form.scrollIntoView({ block: 'start', behavior: 'smooth' });
     };
     // Lucas 11-26: a new character overwrites the save, so with a save present you first type its name to confirm.
     unfold.onclick = () => {
@@ -172,8 +184,9 @@ export function showTitle(opts: {
     ),
     h(
       'div.actions',
-      h('button.btn' + (opts.existing ? '' : '.primary'), { onclick: start }, '在篝火旁醒来'),
+      startBtn,
       h('button.btn.ghost', { onclick: () => file.click() }, '导入存档'),
+      backToSave ?? '',
       file,
     ),
   );

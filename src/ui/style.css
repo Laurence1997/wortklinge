@@ -204,7 +204,7 @@ label.toggle { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
 @keyframes float { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-40px); } }
 
 /* Boss stage */
-#boss { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 35%, #2a0710 0%, #0a0306 60%, #000 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; }
+#boss { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 35%, #2a0710 0%, #0a0306 60%, #000 100%); display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; gap: 16px; padding: 24px; }
 #boss .who { font-family: var(--mono); color: var(--red); letter-spacing: 3px; }
 #boss .figure { font-family: var(--mono); font-size: 64px; line-height: 1; color: #d8c8c0; text-shadow: 0 0 22px #ff1830; animation: breathe 2.4s infinite; }
 #boss .tagplate { margin-top: 6px; display: inline-block; padding: 4px 16px; border: 1px solid #6a5a50; background: #e8dccf; color: #222; font-family: var(--mono); min-width: 140px; text-align: center; }
@@ -220,7 +220,7 @@ label.toggle { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
 .timer.low > i { background: var(--red); }
 
 /* Title */
-#title { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 60%, #1c0509 0%, #07040a 70%); display: flex; align-items: center; justify-content: center; padding: 16px; }
+#title { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 60%, #1c0509 0%, #07040a 70%); display: flex; align-items: safe center; justify-content: center; padding: 16px; overflow-y: auto; } /* 1.0.39: taller than the screen → scroll, never cut off */
 #title .box { width: min(560px, 100%); text-align: center; }
 #title h1 { font-family: var(--mono); font-size: 46px; margin: 0; color: var(--red); text-shadow: 0 0 24px rgba(255,30,50,.55); letter-spacing: 4px; }
 #title h1 small { display: block; font-size: 18px; color: var(--ink); letter-spacing: 8px; margin-top: 6px; text-shadow: none; }
@@ -917,6 +917,9 @@ body.bright .st-foe.sel::after { background: var(--accent); box-shadow: 0 0 8px 
 /* 标题画面 (美术打磨 2026-12-03 草案) */
 #title .title-scene { display: block; width: min(720px, 92vw); height: auto; margin: 0 auto 14px; image-rendering: pixelated; border-radius: 6px; box-shadow: 0 0 0 3px #fffaf0, 0 0 0 4px #c9b28c, 0 10px 30px rgba(90, 50, 10, .25); }
 #title .box:has(.title-scene) { width: min(740px, 100%); }
+#title .box.wide:has(.title-scene) { width: min(820px, 100%); } /* 1.0.39: the open creation form keeps its width */
+#title .box { flex: none; }
+#title .hero-card { align-self: start; position: sticky; top: 0; min-height: 280px; } /* 1.0.39: no empty upper half */
 #title .box:has(.title-scene) .lore { margin: 10px 0 16px; }
 /* 装备栏 (美术打磨 2026-12-03 草案) */
 .eq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
