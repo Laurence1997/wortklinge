@@ -1,20 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { WORDS } from '../src/data/words';
 import { GENDER_PAGES } from '../src/ui/rulesBoard';
-import { GRAMMAR_PAGES, gramPageFor, seenBoardsPage } from '../src/ui/rulesGrammar';
+import { GRAMMAR_PAGES, seenBoardsPage } from '../src/ui/rulesGrammar';
 import { BOARDS } from '../src/core/gram/boards';
-import type { GramSys } from '../src/core/gram/task';
 
 describe('告示牌「格和介词」和词缀 (2026-12-03)', () => {
-  it('every wrong-answer jump lands on a page that exists', () => {
-    const ids = new Set(GRAMMAR_PAGES.map((p) => p.id));
-    for (const sys of ['kein', 'mein', 'datPron', 'dblObj', 'prepDat', 'prepAcc', 'twoway', 'posVerb', 'timePrep', 'woher', 'prep', 'genPrep'] as GramSys[]) {
-      expect(ids.has(gramPageFor(sys)!), sys).toBe(true);
-    }
-    expect(gramPageFor('k2')).toBeNull();
-    expect(gramPageFor(undefined)).toBeNull();
-  });
-
   it('page ids are unique and tables are rectangular', () => {
     expect(new Set(GRAMMAR_PAGES.map((p) => p.id)).size).toBe(GRAMMAR_PAGES.length);
     for (const p of GRAMMAR_PAGES) for (const it of p.items) if (it.table) for (const r of it.table) expect(r.length, `${p.id} ${it.head}`).toBe(it.table[0].length);

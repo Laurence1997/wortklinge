@@ -1061,6 +1061,35 @@ button.wb-tile.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--
 .codex-stat { display: flex; gap: 8px; font-size: 11px; color: var(--muted); margin-top: 2px; font-family: var(--mono); }
 .codex-stat span.on { color: var(--good); }
 
+/* 规律书 (1.0.46): table of contents on the left, the entry on the right. */
+.rules-board .rb-book { display: grid; grid-template-columns: 260px 1fr; gap: 14px; min-height: 0; }
+.rules-board .rb-toc { display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--line); padding-right: 10px; max-height: calc(100vh - 230px); overflow-y: auto; }
+.rules-board .rb-part { font-size: 12px; color: var(--muted); margin: 8px 0 2px; letter-spacing: .05em; }
+.rules-board .rb-part:first-child { margin-top: 0; }
+.rules-board .rb-ch { display: flex; justify-content: space-between; align-items: baseline; background: transparent; border: 0; padding: 4px 2px 0; color: var(--ink); font-weight: 700; font-size: 14px; cursor: pointer; text-align: left; }
+.rules-board .rb-ch:hover { color: var(--red); }
+.rules-board .rb-ch-n { font-weight: 400; font-size: 12px; color: var(--muted); }
+.rules-board .rb-bar { height: 3px; background: var(--line); border-radius: 2px; margin: 2px 0 4px; }
+.rules-board .rb-bar i { display: block; height: 3px; background: var(--red); border-radius: 2px; }
+.rules-board .rb-it { display: flex; justify-content: space-between; align-items: center; gap: 6px; background: transparent; border: 0; border-radius: 3px; padding: 3px 6px 3px 12px; color: var(--ink); font-size: 13px; cursor: pointer; text-align: left; }
+.rules-board .rb-it:hover { background: rgba(127, 127, 127, .08); }
+.rules-board .rb-it.cur { background: rgba(210, 105, 30, .14); color: var(--red); font-weight: 600; }
+.rules-board .rb-it.off { opacity: .5; }
+.rules-board .rb-tag { flex: none; font-size: 11px; color: var(--muted); border: 1px solid var(--line-hi); border-radius: 8px; padding: 0 5px; font-weight: 400; }
+.rules-board .rb-main { max-height: calc(100vh - 230px); overflow-y: auto; padding-right: 4px; }
+.rules-board .rb-crumb { font-size: 12px; color: var(--muted); }
+.rules-board .rb-one { border-left: 4px solid var(--red); background: rgba(210, 105, 30, .08); padding: 8px 12px; margin: 6px 0 8px; font-size: 15px; line-height: 1.6; font-weight: 600; }
+.rules-board .rb-card { border: 1px solid var(--line); border-radius: 4px; padding: 9px 12px; margin-bottom: 8px; line-height: 1.6; }
+.rules-board .rb-card > b { display: block; margin-bottom: 2px; font-size: 14px; }
+.rules-board .rb-why { background: rgba(195, 166, 118, .14); border-color: var(--line-hi); }
+.rules-board .rb-why > b { color: #8a5a14; }
+.rules-board .rb-pic { background: rgba(111, 160, 90, .1); border-color: rgba(111, 160, 90, .5); }
+.rules-board .rb-pic > b { color: #4f7f3a; }
+.rules-board .rb-pit { background: rgba(232, 120, 90, .08); border-color: rgba(232, 120, 90, .5); }
+.rules-board .rb-pit > b { color: #b8432a; }
+.rules-board .rb-board { border: 1px dashed var(--line-hi); border-radius: 4px; padding: 6px 12px; margin-bottom: 8px; line-height: 1.6; font-size: 14px; }
+.rules-board .rb-board summary { cursor: pointer; color: var(--muted); }
+.rules-board .rb-see { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 8px; }
 /* ---- 排行榜 1.0.45: rank cards, medals for the top three, your card pinned at the bottom ---- */
 .lb { display: flex; flex-direction: column; gap: 8px; }
 .lb-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -1098,6 +1127,8 @@ button.wb-tile.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--
 .lb-hide { margin-top: 4px; }
 .lb-sub .btn.on { border-color: var(--red); color: var(--red); font-weight: 600; }
 .lb-mine.lb-away { visibility: hidden; }
+.rules-board .rb-later { margin-bottom: 8px; }
+.rules-board .rb-later > summary { cursor: pointer; color: var(--muted); margin: 2px 0 8px; }
 
 /* ---- 全量筛选 1.0.46: the prompt and a big input are the main area; rules behind 「?」 ---- */
 .scr-title { display: inline-flex; align-items: center; gap: 10px; }

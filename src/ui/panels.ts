@@ -84,10 +84,10 @@ export class Panels {
 
   private bigmap: HTMLElement | null = null;
   /** 告示牌「德语小规律」: which section opens (the board at 余烬营地 opens der/die/das; the menu tab keeps the last). */
-  private rulesStart: { kind: RulesKind; page?: string } = { kind: 'gender' };
+  private rulesStart: { kind: RulesKind; page?: string } = { kind: 'book' };
 
   /** 告示牌 (Lucas 2026-11-28): der/die/das and pronunciation rules. */
-  showRules(kind: RulesKind = 'gender', page?: string): void {
+  showRules(kind: RulesKind = 'book', page?: string): void {
     this.rulesStart = { kind, page };
     this.show('rules');
   }
@@ -382,7 +382,7 @@ export class Panels {
       tabs.append(h(`button.btn${this.open === k ? '.on' : ''}`, { onclick: () => this.show(k) }, titles[k])),
     );
     panel.append(h('h2', h('span', titles[(this.open === 'codex' ? 'words' : this.open) as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'codex'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
-    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, this.ctrl.state.gram?.boards ?? []), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
+    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, this.ctrl.state.gram?.boards ?? [], this.ctrl.state.level), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
     panel.append(body);
     clear(el).append(panel);
     if (keepTop) panel.scrollTop = keepTop;
@@ -511,7 +511,7 @@ export class Panels {
     if (!done && t.kind === 'scene' && pr.ready) btns.push(h('button.btn.primary.small', { onclick: () => this.ctrl.mainFinale(t.id) }, t.talk ? '章末对话 ▶' : '收尾 ▶'));
     if (!done && canCheck(t) && !(t.kind === 'scene' && pr.ready)) btns.push(h('button.btn.ghost.small', { onclick: () => this.ctrl.mainCheck(t.id), title: `会了就直接考：${MAIN.checkN} 题对 ${MAIN.checkNeed} 题算完成，不挨打，没过不罚` }, '直接验收'));
     const page = t.kind === 'gram' ? gramPageFor((t.gram ?? []).find((k) => !k.includes(':')) as GramSys | undefined) : null;
-    if (page) btns.push(h('button.btn.ghost.small', { onclick: () => this.showRules('grammar', page) }, '📜 看规律'));
+    if (page) btns.push(h('button.btn.ghost.small', { onclick: () => this.showRules('book', page) }, '📜 看规律'));
     if (!done && t.kind === 'scene' && t === cur) btns.push(h('button.btn.ghost.small', { onclick: () => this.ctrl.mainGo() }, '去那里'));
     const min = done ? taskMinutes(s, t) : null;
     const what = t.kind === 'scene' ? (t.scenes ?? []).map((id) => SCENE_BY_ID[id]?.zh.split(' · ').pop()).join('、') : '';
@@ -2556,7 +2556,7 @@ export class Panels {
           ['复习', '到期的词攒到篝火守火人的「抽查和复习（N）」里，用例句挖空打字填回，战斗里不插题。一次写对的词 2 天、7 天、30 天各复习一次，三次都对就毕业；答错过的词间隔更密。'],
           ['遗忘之物', '头上有「!」的怪是复习答错或太久没复习的词，会刷到你附近，经验和掉落同普通怪。'],
           ['影子', '半透明的怪是还没到期的词：给金币和经验，但不推进归名。'],
-          ['德语小规律', '余烬营地的告示牌，或面板顶上的「规律」页：der/die/das 怎么猜和词缀、德语怎么读、格和介词。例词点一下能听；战斗里答错相关的题也会提醒你去看。'],
+          ['规律书', '面板顶上的「规律」页（余烬营地的告示牌也能打开）：一本按语法体系排的书，上篇词法、下篇句法，每条有一句话规律、为什么、形象地记和常见坑；还没学到的灰着，也能看。另有发音一栏。例词点一下能听；战斗里语法题答错，点「📜 看规律」直接跳到那一条。'],
           ['变音字母', '点 ä ö ü ß 按钮，或写 ae oe ue ss，大小写也不算错。'],
         ],
       },
