@@ -10,7 +10,7 @@ import { isPattern } from './satzmuster';
 import { CONFIG, levelGapMult, xpToNext } from './config';
 import { gradeTyped, type Verdict } from './grading';
 import { isRetired, retire, stageOf } from './srs';
-import { addXp, now, type GameState, type LevelUpResult } from './state';
+import { addXp, now, SCREEN_ORDER, type GameState, type LevelUpResult } from './state';
 import type { Word } from './types';
 import { hasArticleQuestion, posTag, WORDS } from '../data/words';
 import { HOME_SCENE, SCENE_BY_ID, type SceneDef } from '../data/world';
@@ -27,14 +27,16 @@ export function homeScene(wordId: string): SceneDef | undefined {
 export interface ScreenSave {
   /** 待领: scene id → word ids retired in town whose XP waits there. */
   pending: Record<string, string[]>;
-  /** Last word answered per scope (the next one follows it in word-list order). */
+  /** Last word answered per scope (the next one follows it in screenOrder). */
   cursor: Partial<Record<ScreenScope, string>>;
+  /** Which order the cursors were saved in (1.0.46 = SCREEN_ORDER; absent = the old word-list order). */
+  ord?: number;
   /** 审查修订 C2: words whose answer the screen showed (wrong or skipped): written right later → only 待验证. */
   shown?: Record<string, number>;
 }
 
 export function screenSave(s: GameState): ScreenSave {
-  s.screen ??= { pending: {}, cursor: {} };
+  s.screen ??= { pending: {}, cursor: {}, ord: SCREEN_ORDER };
   s.screen.pending ??= {};
   s.screen.cursor ??= {};
   return s.screen;
@@ -74,12 +76,31 @@ export interface ScreenRun {
   over: boolean;
 }
 
+/** 语气词 (Modalpartikeln) asked first (Lucas 2026-12-04「先刷掉语气词」): short, everywhere in spoken German. */
+export const SCREEN_PARTICLES = ['ja', 'doch', 'mal', 'denn', 'auch', 'nur', 'schon', 'eben', 'halt', 'wohl', 'eigentlich', 'einfach', 'etwa', 'bloss', 'ruhig', 'vielleicht', 'ueberhaupt', 'aber', 'gar'];
+const PARTICLE_SET = new Set(SCREEN_PARTICLES);
+const GOETHE_TIER: Record<string, number> = { A1: 0, A2: 1, B1: 2 };
+
+/** 1.0.46 (游戏设计 七「主城全量筛选」): 语气词 first, then easy to hard: Goethe A1 → A2 → B1 → none, inside each by
+ *  frequency rank (unranked last). Word id → position. */
+let ORDER: Map<string, number> | null = null;
+export function screenOrder(): Map<string, number> {
+  if (ORDER) return ORDER;
+  const key = (w: Word): [number, number, number] => [PARTICLE_SET.has(w.id) ? 0 : 1, PARTICLE_SET.has(w.id) ? 0 : GOETHE_TIER[w.goethe ?? ''] ?? 3, w.rank ?? 1e6];
+  const sorted = WORDS.map((w, i) => ({ w, i, k: key(w) })).sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || a.i - b.i);
+  ORDER = new Map(sorted.map((x, i) => [x.w.id, i]));
+  return ORDER;
+}
+
 function nextWord(s: GameState, run: ScreenRun): Word | null {
-  const pool = screenPool(s, run.scope).filter((w) => !run.asked.has(w.id));
+  const ord = screenOrder();
+  const pool = screenPool(s, run.scope)
+    .filter((w) => !run.asked.has(w.id))
+    .sort((a, b) => ord.get(a.id)! - ord.get(b.id)!);
   if (!pool.length) return null;
   const cur = screenSave(s).cursor[run.scope];
-  const at = cur ? WORDS.findIndex((w) => w.id === cur) : -1;
-  return pool.find((w) => WORDS.indexOf(w) > at) ?? pool[0];
+  const at = cur ? ord.get(cur) ?? -1 : -1;
+  return pool.find((w) => ord.get(w.id)! > at) ?? pool[0];
 }
 
 export function startScreen(s: GameState, scope: ScreenScope): ScreenRun {
