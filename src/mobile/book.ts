@@ -3,7 +3,11 @@
 // 规律 panel; grey entries are not asked in battles yet but always open.
 import { CHAPTERS, allEntries, boardsOf, entryById, isLit, type Entry } from '../ui/rulesBook';
 import { SOUND_PAGES, type Item, type Page } from '../ui/rulesBoard';
-import { clear, h } from '../ui/dom';
+import { clear, h, umlautButtons } from '../ui/dom';
+import { gramTaskOf } from '../core/gram/hook';
+import { gradeGram, type GramSys, type GramTask } from '../core/gram/task';
+import type { GameState } from '../core/state';
+import { WORDS, WORD_BY_ID } from '../data/words';
 
 const CH_NUM = ['', '一', '二', '三', '四', '五', '六', '七'];
 
@@ -15,6 +19,7 @@ export interface BookCtx {
   back: () => void;
   level: number;
   seen: readonly string[];
+  state: GameState;
 }
 
 /** Where the reader is, kept while the page is open (so 返回 lands where they were). */
@@ -108,6 +113,7 @@ function entry(ctx: BookCtx, id: string): void {
   if (later.length) kids.push(h('details.m-card', h('summary', `以后再看（${later.length} 条，少见一些或 B1 以后常见）`), ...later.map((it) => itemEl(ctx, it))));
   if (e.pit?.length) kids.push(h('div.m-card.m-no', h('b', '常见坑'), ...e.pit.map((p) => h('p', p))));
   for (const b of boardsOf(e)) kids.push(h('details.m-card', h('summary', `📜 规则怪谈：${b.title}${ctx.seen.includes(b.sys) ? '（战斗里见过）' : ''}`), ...b.lines.map((l) => h('p', l))));
+  if (e.boards?.length && practiceTasks(ctx, e.boards, 1).length) kids.push(h('button.m-btn.m-primary', { onclick: () => practice(ctx, e) }, '✎ 做几道这条的练习（只练习，不计分）'));
   const see = (e.see ?? []).map((x) => entryById(x)).filter((x): x is Entry => !!x);
   if (see.length) kids.push(h('p.m-label', '相关'), h('div', ...see.map((x) => h('button.m-book-it', { onclick: () => entry(ctx, x.id) }, h('span', `→ ${x.tab}`), h('small', `${CH_NUM[x.ch]}·${all.filter((y) => y.ch === x.ch).indexOf(x) + 1}`)))));
   const i = all.indexOf(e);
@@ -172,4 +178,87 @@ function itemEl(ctx: BookCtx, it: Item): HTMLElement {
     );
   if (it.exc) el.append(h('p.m-hint', h('span.m-tag', '例外'), it.exc));
   return el;
+}
+
+// ---- 语法书练习题 (1.0.49, Lucas 2026-12-04 选 12): a few tasks of the entry's grammar, made by the game's own generators
+// on words you have met (then any word) and graded by the game's rules. Practice only (规则 ①): no 答对, no review_log,
+// no 语法榜 / 语法秘境 progress, nothing in the save.
+const PRACTICE_N = 5;
+
+function practiceTasks(ctx: BookCtx, systems: GramSys[], n: number): GramTask[] {
+  const met = Object.keys(ctx.state.words).map((id) => WORD_BY_ID[id]).filter((w) => !!w);
+  const pool = [...shuffle(met), ...shuffle(WORDS.slice())].slice(0, 400);
+  const out: GramTask[] = [];
+  const seen = new Set<string>();
+  for (const w of pool) {
+    for (const sys of shuffle(systems.slice())) {
+      const t = gramTaskOf(ctx.state, sys, w, Math.random);
+      if (t && !seen.has(t.focus)) {
+        seen.add(t.focus);
+        out.push(t);
+        break;
+      }
+    }
+    if (out.length >= n) break;
+  }
+  return out;
+}
+
+function shuffle<T>(a: T[]): T[] {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function practice(ctx: BookCtx, e: Entry): void {
+  const tasks = practiceTasks(ctx, e.boards ?? [], PRACTICE_N);
+  let i = 0;
+  let right = 0;
+  const step = (): void => {
+    if (i >= tasks.length)
+      return shell(
+        ctx,
+        h('div.m-card.m-ok', h('b', `练完了：对 ${right} / ${tasks.length}`), h('p.m-muted', '只是练习，不改进度、不算答对。')),
+        h('div.m-row', h('button.m-btn.m-primary', { onclick: () => practice(ctx, e) }, '再来几道'), h('button.m-btn', { onclick: () => entry(ctx, e.id) }, '回到这一条')),
+      );
+    const t = tasks[i];
+    const fb = h('div');
+    let done = false;
+    const go = (text: string) => {
+      if (done) return;
+      done = true;
+      const v = gradeGram(t, text);
+      if (v.ok) right++;
+      if (t.full) ctx.say(t.full);
+      clear(fb).append(
+        h(`div.m-card.${v.ok ? 'm-ok' : 'm-no'}`, h('b', v.ok ? '✓ 对了' : `✗ 正确：${t.answer}`), !v.ok && text ? h('p', `你写的：${text}`) : '', t.full ? h('p', t.full) : '', t.zh ? h('p.m-muted', t.zh) : '', !v.ok && t.rule ? h('p.m-hint', t.rule) : ''),
+        h('div.m-row', h('button.m-btn.m-primary', { onclick: () => ((i += 1), step()) }, i + 1 < tasks.length ? '下一题' : '做完了')),
+      );
+      fb.querySelector('button')?.focus();
+    };
+    const kids: Array<HTMLElement | string> = [
+      h('p.m-muted', `${e.tab} · 练习 ${i + 1} / ${tasks.length} · 只练习，不计分`),
+      h('p.m-prompt', t.prompt),
+      t.passage ? h('div.m-card', t.passage) : '',
+      h('div.m-focus', t.focus),
+    ];
+    if (t.options) kids.push(h('div.m-row', ...t.options.map((o) => h('button.m-btn', { onclick: () => go(o) }, o))));
+    else {
+      const input = h('input.m-input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'done', placeholder: '打出答案' }) as HTMLInputElement;
+      input.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' && input.value.trim()) {
+          ev.preventDefault();
+          go(input.value);
+        }
+      });
+      kids.push(input, h('div.m-keys', umlautButtons(input, ['ä', 'ö', 'ü', 'ß']), h('small.m-muted', 'ae / oe / ue / ss 也算对')), h('div.m-row', h('button.m-btn.m-primary', { onclick: () => input.value.trim() && go(input.value) }, '写'), h('button.m-btn', { onclick: () => go('') }, '不会')));
+      window.setTimeout(() => input.focus(), 0);
+    }
+    kids.push(fb, h('div.m-row', h('button.m-btn.m-ghost', { onclick: () => entry(ctx, e.id) }, '← 回到这一条')));
+    shell(ctx, ...kids);
+  };
+  if (!tasks.length) return entry(ctx, e.id);
+  step();
 }

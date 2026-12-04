@@ -98,3 +98,4 @@ a { color: var(--red); }
 .m-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .m-chip { font: inherit; font-size: 14px; min-height: 36px; padding: 4px 10px; border-radius: 18px; border: 1px solid var(--line); background: var(--btn); color: var(--fg); }
 .m-chip.on { background: var(--red); border-color: var(--red); color: #fff; }
+.m-listen p { font-size: 18px; }
