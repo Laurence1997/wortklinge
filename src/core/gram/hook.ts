@@ -60,8 +60,15 @@ const mix =
   (hand: Gen | null, ...autos: Many[]): Gen =>
   (s, w, rng) => {
     const xs: GramTask[] = [];
-    const h = hand?.(s, w, rng);
-    if (h) xs.push(h);
+    // A hand-written generator draws one at random: a few more draws when the one drawn is blocked.
+    for (let i = 0; hand && i < 6; i++) {
+      const h = hand(s, w, rng);
+      if (!h) break;
+      if (!gramBlocked(h)) {
+        xs.push(h);
+        break;
+      }
+    }
     for (const a of autos) xs.push(...a(w, s.level));
     const ok = xs.filter((t) => !gramBlocked(t));
     return ok.length ? ok[Math.floor(rng() * ok.length)] : null;
