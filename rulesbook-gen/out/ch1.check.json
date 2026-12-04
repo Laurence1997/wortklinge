@@ -1,0 +1,1177 @@
+{
+ "entries": [
+  {
+   "id": "g0",
+   "intro": "der、die、das 大部分得跟着词一起记，但有不少规律能帮你猜，而且越到后面越准：B1、B2 的长词多半带后缀，或者是复合词，看词尾就能定。下面每条都标了「都是」还是「多半是」，后面的数字是这个游戏词表里实际数出来的。",
+   "one": "名词连冠词一起背；词尾、复合词、意思能帮你猜。",
+   "why": "德语的词性大多是历史留下来的，跟东西本身是男是女关系不大，所以 der Löffel、die Gabel、das Messer 三样餐具三个词性。汉语没有词性，英语早就丢了，所以对我们是全新的东西。好消息是后缀和复合词有规律：词尾定词性，复合词看最后一个词。",
+   "pic": "给三个冠词各配一种颜色：der 蓝、die 红、das 绿。背单词时把整个词想成那个颜色，比如一本绿色的 Buch、一盏红色的 Lampe。",
+   "pit": [
+    "✗ 只背 Tisch → ✓ 背 der Tisch, die Tische：不带冠词背，后面变格和形容词词尾都定不下来。",
+    "✗ die Türschlüssel → ✓ der Türschlüssel：复合词跟最后一个词走，不跟第一个。",
+    "✗ die Mädchen（指一个女孩）→ ✓ das Mädchen：词尾比自然性别优先，-chen 一定是 das。"
+   ],
+   "items": []
+  },
+  {
+   "id": "plural",
+   "intro": "复数词尾要跟单词一起记，但有几条规律能帮你先猜个大概。",
+   "one": "复数冠词一律 die；词尾有 -e、-er、-(e)n、-s、不加五种。",
+   "why": "德语复数没有一条总规则，是好几种老的变法混在一起留下来的。英语几乎都加 -s，德语加 -s 反而是少数，多用在外来词上。但有两条很管用：阴性名词多加 -(e)n，-er、-el、-en 结尾的阳性和中性多半不加。冠词倒很省事，复数不分性别，一律 die。",
+   "pic": "复数像所有人走进同一个大房间：进门以后不分男女，门牌上只写 die。",
+   "pit": [
+    "✗ die Tischs → ✓ die Tische：-s 主要给外来词，德语本族词很少加 -s。",
+    "✗ das Kinder → ✓ die Kinder：单数是 das，复数照样用 die。",
+    "✗ mit den Kinder → ✓ mit den Kindern：复数第三格，名词还要加 -n。"
+   ],
+   "items": [
+    {
+     "head": "复数冠词一律 die",
+     "body": "单数是 der、die 还是 das，到了复数都变成 die。不定冠词 ein 没有复数，直接不用；否定用 keine。",
+     "ex": [
+      "Die Kinder spielen im Garten.|孩子们在花园里玩。",
+      "Ich habe zwei Brüder.|我有两个兄弟。",
+      "Wir haben keine Kinder.|我们没有孩子。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "单数",
+       "复数"
+      ],
+      [
+       "der Tisch",
+       "die Tische"
+      ],
+      [
+       "die Lampe",
+       "die Lampen"
+      ],
+      [
+       "das Buch",
+       "die Bücher"
+      ]
+     ]
+    },
+    {
+     "head": "五种词尾",
+     "body": "复数一共就这五种做法，有的还要把元音变音（a → ä，o → ö，u → ü）。",
+     "ex": [
+      "Ich brauche zwei Stühle.|我需要两把椅子。",
+      "Die Bücher liegen auf dem Tisch.|书在桌子上。",
+      "Wo sind die Autos?|车都在哪儿？"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "词尾",
+       "单数",
+       "复数"
+      ],
+      [
+       "-e",
+       "der Tag",
+       "die Tage"
+      ],
+      [
+       "-e + 变音",
+       "der Stuhl",
+       "die Stühle"
+      ],
+      [
+       "-er + 变音",
+       "das Buch",
+       "die Bücher"
+      ],
+      [
+       "-(e)n",
+       "die Frau",
+       "die Frauen"
+      ],
+      [
+       "-s",
+       "das Auto",
+       "die Autos"
+      ],
+      [
+       "不加",
+       "der Lehrer",
+       "die Lehrer"
+      ],
+      [
+       "不加 + 变音",
+       "der Apfel",
+       "die Äpfel"
+      ]
+     ]
+    },
+    {
+     "head": "先猜的几条",
+     "body": "① 阴性名词多半加 -(e)n：die Wohnung – die Wohnungen，die Straße – die Straßen。② -er、-el、-en 结尾的阳性和中性多半不加：der Lehrer、das Zimmer、der Wagen。③ -chen、-lein 不加：das Mädchen – die Mädchen。④ 以 -a、-o、-i、-u、-y 结尾的词多加 -s：die Oma、das Kino、das Taxi、das Handy。⑤ 女性的 -in 变成 -innen：die Lehrerin – die Lehrerinnen。",
+     "ex": [
+      "Die Wohnungen hier sind teuer.|这里的房子很贵。",
+      "Unsere Lehrerinnen sind sehr nett.|我们的女老师们人都很好。",
+      "Wo sind die Mädchen?|女孩们在哪儿？"
+     ],
+     "exc": "die Mutter – die Mütter、die Tochter – die Töchter 是阴性，却只变音不加词尾；die Hand – die Hände、die Stadt – die Städte 是 -e 加变音；die Firma – die Firmen、das Thema – die Themen 不加 -s。",
+     "table": []
+    },
+    {
+     "head": "第三格复数再加 -n",
+     "body": "复数第三格，冠词是 den，名词后面再加 -n。名词已经以 -n 或 -s 结尾的，就不再加。",
+     "ex": [
+      "Ich spiele mit den Kindern.|我和孩子们玩。",
+      "Er hilft seinen Freunden.|他帮他的朋友们。",
+      "Wir sprechen mit den Lehrerinnen.|我们和女老师们谈话。"
+     ],
+     "exc": "den Frauen、den Autos 不再加 -n。",
+     "table": []
+    },
+    {
+     "head": "有的词只有复数，有的没有复数",
+     "body": "die Leute、die Eltern、die Ferien 只用复数。das Obst、die Milch、das Geld 这类东西一般不说复数。",
+     "ex": [
+      "Meine Eltern wohnen in China.|我父母住在中国。",
+      "Die Leute hier sind freundlich.|这里的人很友好。",
+      "Wann sind die Ferien?|假期是什么时候？"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "g1",
+   "intro": "这一页最值得先记，几乎没有例外，而且这些词尾到了 B1、B2 越来越多。",
+   "one": "-ung、-heit、-keit、-schaft、-tion、-tät 结尾的名词几乎都是 die。",
+   "why": "德语里后缀决定词性，前面的词根原来是什么都不管。-ung、-heit、-keit 把动词、形容词变成抽象名词，这些后缀本身是阴性，所以整个词都是 die。英语里也能对上：-tion、-ty、-ence 结尾的词，到德语里基本都是阴性。",
+   "pic": "后缀像词尾盖的一个章：盖上 -ung、-heit、-tion，整个词就归 die 管，前面是什么都不算数。",
+   "pit": [
+    "✗ das Wohnung → ✓ die Wohnung：-ung 结尾是 die。",
+    "✗ das Information → ✓ die Information：-tion 结尾是 die，和英语 -tion 对得上。",
+    "✗ die Termin → ✓ der Termin：只有指女性的 -in 是 die，Termin 的 -in 不是后缀。"
+   ],
+   "items": []
+  },
+  {
+   "id": "g2",
+   "intro": "准确率低一些，但遇到没把握的词，先猜 die 很划算。",
+   "one": "-e 结尾的名词先猜 die，大约八九成能对。",
+   "why": "-e 结尾的名词很多是从动词、形容词变来的，这批词大多是阴性。-ie、-ik、-ur、-anz 多是外来词，对应英语的 -y、-ic、-ure、-ance，在德语里多是阴性。但这一页是「多半」不是「一定」，例外要一个个记。",
+   "pic": "把 -e 想成一个红色小尾巴（die 的颜色）：看到它先举红牌，再想一想它是不是指男人或动物。",
+   "pit": [
+    "✗ die Junge → ✓ der Junge：指男人和某些动物的 -e 词是 der。",
+    "✗ die Käse → ✓ der Käse：der Name、der Käse 这几个要单独记。",
+    "✗ die Auge → ✓ das Auge：das Auge、das Ende 是最常见的 das。"
+   ],
+   "items": []
+  },
+  {
+   "id": "g3",
+   "intro": "",
+   "one": "-chen、-lein 和动词原形当名词都是 das；-um、-ment 多半是。",
+   "why": "-chen、-lein 是把东西说小的后缀，带这两个后缀的词一律中性，所以连女孩都是 das Mädchen。-um、-ma 是拉丁语、希腊语里中性名词的词尾，到德语里还是中性。动词原形当名词，说的是「这件事」，有点像英语的 swimming、reading，德语一律给 das。",
+   "pic": "-chen 像一面缩小镜：什么东西放进去变小，出来都是 das，连 Mädchen 也一样。",
+   "pit": [
+    "✗ die Mädchen（指一个女孩）→ ✓ das Mädchen：-chen 一定是 das，比自然性别优先。",
+    "✗ der Essen → ✓ das Essen：动词原形当名词一律 das。",
+    "✗ das Raum → ✓ der Raum：-aum 是本族词，不算 -um。"
+   ],
+   "items": []
+  },
+  {
+   "id": "g4",
+   "intro": "",
+   "one": "-ling、-ismus、-eur、-ist 和「做事的人」-er 多半是 der。",
+   "why": "这里很多后缀是用来指人的：-er、-ist、-eur、-ant、-or 都是「做……的人」，和英语的 -er、-ist、-or 对得上。后缀做出来的是阳性形式，指女性要再加 -in，变成 die。-ling、-ismus 的后缀本身就是阳性。",
+   "pic": "把这些词尾想成职业胸牌：Lehrer、Fahrer、Polizist、Friseur，戴上胸牌先是 der，换成女的就在胸牌后面再缝一个 -in。",
+   "pit": [
+    "✗ der Fenster → ✓ das Fenster：不是动词变来的 -er 没有规律，要单独记。",
+    "✗ die Student（指女生）→ ✓ die Studentin：指女性要加 -in。",
+    "✗ der Restaurant → ✓ das Restaurant：法语借词，不指人，不算 -ant。"
+   ],
+   "items": []
+  },
+  {
+   "id": "g5",
+   "intro": "这些不看词尾，看词是什么东西。",
+   "one": "星期、月份、季节、天气、酒多是 der；金属、幼崽是 das。",
+   "why": "有一部分能讲出道理：星期大多带 -tag，跟着 der Tag 走（der Mittwoch 不带 -tag，也是 der）；汽车跟 der Wagen；-stoff 结尾的元素跟 der Stoff。别的大多是习惯，没有道理可讲，按类记比一个个记省事。人按自然性别，但词尾优先，所以 das Mädchen。",
+   "pic": "把意思当成抽屉：日历、天气、酒放进 der 的抽屉，金子、银子和小宝宝放进 das 的抽屉。",
+   "pit": [
+    "✗ der Bier → ✓ das Bier：酒多是 der，啤酒是最常见的例外。",
+    "✗ Der Nacht war kalt. → ✓ Die Nacht war kalt.：一天里的时段只有 Nacht 是 die。",
+    "✗ der Kind → ✓ das Kind：小孩和幼崽是 das。"
+   ],
+   "items": []
+  },
+  {
+   "id": "c1",
+   "intro": "只需要盯住两行：第四格只有阳性变（den / einen）；第三格全变（dem / der / dem / den）。kein、mein、dein、unser 的词尾和 ein 一样。",
+   "one": "第四格只有阳性变 den；第三格全变：dem、der、dem、den。",
+   "why": "德语靠冠词告诉你谁做事、谁被做、给了谁，所以语序可以比较自由。汉语和英语主要靠语序，所以我们不习惯去看冠词。表看着大，其实很多格子跟第一格一样：阴性、中性、复数的第四格都不变，只有阳性 der 变 den。",
+   "pic": "到了第四格，只有阳性换衣服（der 换成 den），其他人站着不动；到了第三格，所有人都换衣服。",
+   "pit": [
+    "✗ Ich sehe der Mann. → ✓ Ich sehe den Mann.：sehen 后面是第四格，阳性要变 den。",
+    "✗ mit die Kinder → ✓ mit den Kindern：mit 接第三格，复数是 den，名词再加 -n。",
+    "✗ mit ein Freund → ✓ mit einem Freund：第三格阳性 ein 要变 einem。"
+   ],
+   "items": []
+  },
+  {
+   "id": "kein",
+   "intro": "「没有」怎么说：名词用 kein，别的用 nicht。",
+   "one": "名词前是 ein 或没有冠词，否定用 kein，不用 nicht。",
+   "why": "可以把 kein 看成 ein 前面加了个 k，意思是「一个都没有」，所以它的词尾和 ein 完全一样。英语里对应 no：I have no time = Ich habe keine Zeit。nicht 否定动作、形容词和带 der 的名词，kein 只管不带定冠词的名词。",
+   "pic": "ein 是一个，kein 是零个：在 ein 前面加个 k，数量清零，词尾原样不动。",
+   "pit": [
+    "✗ Ich habe nicht Zeit. → ✓ Ich habe keine Zeit.：不带冠词的名词也用 kein 否定。",
+    "✗ Ich habe nicht ein Auto. → ✓ Ich habe kein Auto.：ein 加名词要否定，直接把 ein 换成 kein。",
+    "✗ Ich habe kein Hunger. → ✓ Ich habe keinen Hunger.：Hunger 是阳性，第四格要 keinen。"
+   ],
+   "items": [
+    {
+     "head": "把 ein 换成 kein",
+     "body": "句子里有 ein、eine、einen，否定时直接换成 kein、keine、keinen，词尾照抄。复数没有 ein，否定用 keine。",
+     "ex": [
+      "Ich habe ein Auto.|我有一辆车。",
+      "Ich habe kein Auto.|我没有车。",
+      "Hast du einen Termin? Nein, ich habe keinen Termin.|你有预约吗？没有，我没有预约。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "",
+       "阳性",
+       "阴性",
+       "中性",
+       "复数"
+      ],
+      [
+       "第一格",
+       "kein",
+       "keine",
+       "kein",
+       "keine"
+      ],
+      [
+       "第四格",
+       "keinen",
+       "keine",
+       "kein",
+       "keine"
+      ],
+      [
+       "第三格",
+       "keinem",
+       "keiner",
+       "keinem",
+       "keinen"
+      ]
+     ]
+    },
+    {
+     "head": "没有冠词的名词也用 kein",
+     "body": "Zeit、Geld、Lust、Hunger 这类不数个数的东西，还有复数，前面本来就没有冠词，否定也用 kein。",
+     "ex": [
+      "Ich habe keine Zeit.|我没时间。",
+      "Er hat kein Geld.|他没钱。",
+      "Ich habe heute keine Lust.|我今天没心情。",
+      "Wir haben keine Kinder.|我们没有孩子。"
+     ],
+     "exc": "说「不会某种语言」常说 Ich spreche kein Deutsch。",
+     "table": []
+    },
+    {
+     "head": "什么时候用 nicht",
+     "body": "名词前是 der、die、das 或 mein 这类，或者否定的是动词、形容词，用 nicht。具体放哪里见「nicht 放哪里」那一页。",
+     "ex": [
+      "Das ist nicht mein Handy.|这不是我的手机。",
+      "Ich finde den Schlüssel nicht.|我找不到钥匙。",
+      "Das Essen ist nicht teuer.|这饭不贵。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "后面不跟名词：keinen、keins",
+     "body": "名词已经说过了，回答时可以只说 kein，但要带上词尾：阳性第四格 keinen，中性 keins，阴性和复数 keine。",
+     "ex": [
+      "Hast du einen Stift? Nein, ich habe keinen.|你有笔吗？没有。",
+      "Ist noch Brot da? Nein, es ist keins mehr da.|还有面包吗？没有了。",
+      "Brauchst du eine Tüte? Nein, ich brauche keine.|你要袋子吗？不要。"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "mein",
+   "intro": "「谁的」放在名词前面，变法和 ein 一样。",
+   "one": "词干看主人是谁，词尾看名词，变法和 ein 一模一样。",
+   "why": "物主冠词站在冠词的位置上，所以词尾照 ein 走：ein Bruder → mein Bruder，einen Schlüssel → meinen Schlüssel。要分清两件事：词干看「谁的」（他的 sein，她的 ihr），词尾看后面名词的性和格。英语的 his、her 也看主人，但词尾不变；德语两头都要看。",
+   "pic": "mein 像一根两头的插头：前半截插在主人身上（我、你、他），后半截插在名词身上（阳性还是阴性、第几格）。",
+   "pit": [
+    "✗ Er besucht ihre Mutter.（想说他自己的妈妈）→ ✓ Er besucht seine Mutter.：主人是男的就用 sein，不看后面名词是阴性。",
+    "✗ Ich suche mein Schlüssel. → ✓ Ich suche meinen Schlüssel.：Schlüssel 是阳性第四格，要 meinen。",
+    "✗ Wo ist deine Vater? → ✓ Wo ist dein Vater?：阳性第一格没有词尾，和 ein 一样。"
+   ],
+   "items": [
+    {
+     "head": "谁的：七个词干",
+     "body": "先按主人选词干。Ihr 大写是「您的」。",
+     "ex": [
+      "Das ist mein Bruder.|这是我兄弟。",
+      "Wie ist Ihr Name?|您叫什么名字？",
+      "Wo wohnt eure Tochter?|你们的女儿住在哪儿？"
+     ],
+     "exc": "euer 加词尾时去掉中间的 e：eure、euren、eurem。",
+     "table": [
+      [
+       "人称",
+       "物主冠词",
+       "例子"
+      ],
+      [
+       "ich",
+       "mein",
+       "mein Bruder"
+      ],
+      [
+       "du",
+       "dein",
+       "dein Handy"
+      ],
+      [
+       "er / es",
+       "sein",
+       "sein Auto"
+      ],
+      [
+       "sie（她）",
+       "ihr",
+       "ihr Mann"
+      ],
+      [
+       "wir",
+       "unser",
+       "unser Sohn"
+      ],
+      [
+       "ihr（你们）",
+       "euer",
+       "euer Lehrer"
+      ],
+      [
+       "sie（他们）/ Sie",
+       "ihr / Ihr",
+       "Ihr Name"
+      ]
+     ]
+    },
+    {
+     "head": "词尾跟 ein 一样",
+     "body": "词尾看后面名词的性和格，跟主人是谁没关系。",
+     "ex": [
+      "Meine Mutter kommt morgen.|我妈妈明天来。",
+      "Ich suche meinen Schlüssel.|我在找我的钥匙。",
+      "Ich wohne bei meinem Onkel.|我住在我叔叔家。",
+      "Er spielt mit seinen Kindern.|他和他的孩子们玩。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "",
+       "阳性",
+       "阴性",
+       "中性",
+       "复数"
+      ],
+      [
+       "第一格",
+       "mein",
+       "meine",
+       "mein",
+       "meine"
+      ],
+      [
+       "第四格",
+       "meinen",
+       "meine",
+       "mein",
+       "meine"
+      ],
+      [
+       "第三格",
+       "meinem",
+       "meiner",
+       "meinem",
+       "meinen"
+      ]
+     ]
+    },
+    {
+     "head": "sein 还是 ihr：看主人",
+     "body": "「他的」用 sein，「她的」和「他们的」用 ihr，跟后面的名词是阴是阳没关系。",
+     "ex": [
+      "Peter und seine Frau|彼得和他太太",
+      "Anna und ihr Mann|安娜和她丈夫",
+      "Ist das Ihr Koffer?|这是您的箱子吗？"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "dieser",
+   "intro": "会变 der，就会变 dieser、welcher、jeder。",
+   "one": "dieser、welcher、jeder 的尾巴和 der、die、das 的尾巴一样。",
+   "why": "把 der 的尾巴拆下来装到 dies- 上：der → dieser，die → diese，den → diesen，dem → diesem。只有 das 对应的是 -es：dieses。它们和 der 一样是「指定的那个」，所以变法也照 der。英语的 this、which、every 不变，德语要跟着名词变。",
+   "pic": "dieser 就是给 der 换了个头 dies-，尾巴原样留着；只有 das 的尾巴要写成 -es。",
+   "pit": [
+    "✗ dieses Mann → ✓ dieser Mann：Mann 是阳性，对应 der，用 -er。",
+    "✗ Welche Bus fährt zum Bahnhof? → ✓ Welcher Bus fährt zum Bahnhof?：Bus 是阳性第一格，要 -er。",
+    "✗ jeder Tage → ✓ jeden Tag：jeder 只用单数，「每天」用第四格 jeden Tag。"
+   ],
+   "items": [
+    {
+     "head": "词尾对照 der",
+     "body": "拿 der 那张表，把 d- 后面的尾巴换到 dies- 上。",
+     "ex": [
+      "Dieser Pullover ist zu teuer.|这件毛衣太贵了。",
+      "Ich nehme diese Jacke.|我要这件外套。",
+      "In diesem Haus wohnen viele Familien.|这栋楼里住着很多家庭。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "",
+       "阳性",
+       "阴性",
+       "中性",
+       "复数"
+      ],
+      [
+       "第一格",
+       "dieser",
+       "diese",
+       "dieses",
+       "diese"
+      ],
+      [
+       "第四格",
+       "diesen",
+       "diese",
+       "dieses",
+       "diese"
+      ],
+      [
+       "第三格",
+       "diesem",
+       "dieser",
+       "diesem",
+       "diesen"
+      ],
+      [
+       "第二格",
+       "dieses",
+       "dieser",
+       "dieses",
+       "dieser"
+      ]
+     ]
+    },
+    {
+     "head": "welcher：问「哪一个」",
+     "body": "词尾和 dieser 完全一样。",
+     "ex": [
+      "Welcher Bus fährt zum Bahnhof?|哪路车去火车站？",
+      "Welche Größe haben Sie?|您穿多大号？",
+      "Welches Kleid gefällt dir?|你喜欢哪条裙子？",
+      "In welchem Stock wohnst du?|你住几楼？"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "jeder：每一个，只用单数",
+     "body": "词尾也和 dieser 一样。想说「所有的」用复数 alle。",
+     "ex": [
+      "Ich gehe jeden Tag spazieren.|我每天去散步。",
+      "Jedes Kind bekommt ein Geschenk.|每个孩子都有一份礼物。",
+      "Alle Kinder bekommen ein Geschenk.|所有孩子都有礼物。"
+     ],
+     "exc": "jeder 没有复数。",
+     "table": []
+    },
+    {
+     "head": "后面的形容词",
+     "body": "dieser、welcher、jeder 已经把尾巴露出来了，后面的形容词就只加 -e 或 -en，和 der 后面一样。",
+     "ex": [
+      "Dieser neue Laptop ist super.|这台新笔记本电脑很棒。",
+      "Ich mag diesen kleinen Laden.|我喜欢这家小店。",
+      "Welche roten Schuhe meinst du?|你说的是哪双红鞋？"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "ordinal",
+   "intro": "几号、几楼、第几个，都要用序数词。",
+   "one": "1 到 19 加 -te，20 以上加 -ste；日期、楼层用序数词。",
+   "why": "序数词就是数词后面加个尾巴：小数字加 -t，大数字加 -st，和英语 fourth、twentieth 加 -th 一个思路。它们其实是形容词，所以前面有 der、am 时尾巴还要变：der dritte、am dritten。年龄不用序数词，和英语一样说「多少岁」。",
+   "pic": "日期和楼层都是在排队：今天排在这个月第几位，你家排在第几层，排队的就用序数词。",
+   "pit": [
+    "✗ am drei Mai → ✓ am dritten Mai：日期用序数词，am 后面还要加 -en。",
+    "✗ der dreite → ✓ der dritte：erste、dritte、siebte、achte 不规则。",
+    "✗ in 2020 → ✓ 2020 / im Jahr 2020：年份前面不能只加 in。"
+   ],
+   "items": [
+    {
+     "head": "怎么变出序数词",
+     "body": "1 到 19：数词加 -te；20 以上：数词加 -ste。写的时候数字后面加个点：3. 就是 dritte。",
+     "ex": [
+      "Das ist mein erstes Auto.|这是我的第一辆车。",
+      "Nehmen Sie die zweite Straße links.|您走左边第二条街。",
+      "Ich wohne im dritten Stock.|我住四楼。"
+     ],
+     "exc": "erste、dritte、siebte 要单独记，achte 只加一个 t。德国的 Erdgeschoss 是中国说的一楼，所以 im dritten Stock 是中国的四楼。",
+     "table": [
+      [
+       "数字",
+       "序数词"
+      ],
+      [
+       "1.",
+       "erste"
+      ],
+      [
+       "2.",
+       "zweite"
+      ],
+      [
+       "3.",
+       "dritte"
+      ],
+      [
+       "4.",
+       "vierte"
+      ],
+      [
+       "7.",
+       "siebte"
+      ],
+      [
+       "8.",
+       "achte"
+      ],
+      [
+       "19.",
+       "neunzehnte"
+      ],
+      [
+       "20.",
+       "zwanzigste"
+      ],
+      [
+       "21.",
+       "einundzwanzigste"
+      ]
+     ]
+    },
+    {
+     "head": "日期",
+     "body": "「今天是几号」用 der，「在几号」用 am，尾巴变成 -en。月份可以说名字，也可以说序数词。",
+     "ex": [
+      "Heute ist der dritte Oktober.|今天是十月三号。",
+      "Ich habe am zwölften Mai Geburtstag.|我五月十二号过生日。",
+      "Der Termin ist am ersten Juni.|预约在六月一号。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "写法",
+       "读法"
+      ],
+      [
+       "der 3. Oktober",
+       "der dritte Oktober"
+      ],
+      [
+       "am 12.5.",
+       "am zwölften Fünften"
+      ],
+      [
+       "vom 1. bis 5. Juni",
+       "vom ersten bis fünften Juni"
+      ]
+     ]
+    },
+    {
+     "head": "年份",
+     "body": "1100 到 1999 年按「几百」读：1990 读 neunzehnhundertneunzig。2000 年以后按普通数字读：2024 读 zweitausendvierundzwanzig。年份前面要么什么都不加，要么说 im Jahr。",
+     "ex": [
+      "Ich bin 1995 geboren.|我1995年出生。",
+      "Ich bin 2015 nach Deutschland gekommen.|我2015年来的德国。",
+      "Im Jahr 2020 war alles anders.|2020年什么都不一样。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "年龄用普通数字",
+     "body": "说岁数用普通数字，不用序数词。只有说「第几个生日」时才用序数词。",
+     "ex": [
+      "Ich bin 32 Jahre alt.|我三十二岁。",
+      "Wie alt ist dein Sohn?|你儿子几岁？",
+      "Er wird morgen fünf.|他明天满五岁。",
+      "Zu meinem dreißigsten Geburtstag mache ich eine Party.|我三十岁生日要开个派对。"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "adj",
+   "intro": "判断形容词词尾，先问一句：冠词有没有把性别露出来。",
+   "one": "冠词露了性别，形容词加 -e/-en；没露，形容词替它露。",
+   "why": "德语要在名词前面把性、数、格露出来一次。冠词已经露了（der、dem、einen），形容词就只用简单的 -e 或 -en；冠词没露（ein 在阳性第一格、中性第一四格没词尾，或者根本没冠词），形容词就要把 der、das 的尾巴补上：ein guter Wein，ein gutes Bier。汉语和英语的形容词都不变，所以这对我们是新东西。",
+   "pic": "冠词和形容词两个人值班：冠词在岗（der、dem），形容词就歇着，只写 -e、-en；冠词缺岗（ein、没冠词），形容词就得顶上去，亮出 -er、-es。",
+   "pit": [
+    "✗ ein gut Wein → ✓ ein guter Wein：ein 没露出阳性，形容词要补 -er。",
+    "✗ der guter Wein → ✓ der gute Wein：der 已经露了，形容词只加 -e。",
+    "✗ Der Kaffee ist heißer. → ✓ Der Kaffee ist heiß.：sein 后面的形容词不加词尾，加 -er 就成了「更热」。"
+   ],
+   "items": [
+    {
+     "head": "sein 后面不加词尾",
+     "body": "形容词放在 sein、werden、finden 这类动词后面，原样不动。只有放在名词前面才加词尾。",
+     "ex": [
+      "Die Wohnung ist groß.|这套房子很大。",
+      "Ich finde den Film langweilig.|我觉得这部电影很无聊。",
+      "Das ist eine große Wohnung.|这是一套大房子。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "der、dieser 后面：-e 或 -en",
+     "body": "第一格单数全是 -e，阴性和中性第四格也是 -e，其余都是 -en。",
+     "ex": [
+      "Der neue Kollege ist nett.|新同事人很好。",
+      "Ich nehme die rote Jacke.|我要那件红外套。",
+      "Mit dem neuen Handy bin ich zufrieden.|我对新手机很满意。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "",
+       "阳性",
+       "阴性",
+       "中性",
+       "复数"
+      ],
+      [
+       "第一格",
+       "der alte Mann",
+       "die alte Frau",
+       "das alte Haus",
+       "die alten Leute"
+      ],
+      [
+       "第四格",
+       "den alten Mann",
+       "die alte Frau",
+       "das alte Haus",
+       "die alten Leute"
+      ],
+      [
+       "第三格",
+       "dem alten Mann",
+       "der alten Frau",
+       "dem alten Haus",
+       "den alten Leuten"
+      ]
+     ]
+    },
+    {
+     "head": "ein、mein、kein 后面：没露的地方补上",
+     "body": "阳性第一格 ein、中性第一四格 ein 没有词尾，形容词就补上 der、das 的尾巴：-er、-es。其余格子和 der 后面一样。",
+     "ex": [
+      "Das ist ein guter Tipp.|这是个好建议。",
+      "Ich suche eine kleine Wohnung.|我在找一套小房子。",
+      "Er hat ein neues Auto.|他有一辆新车。",
+      "Ich habe keinen großen Hunger.|我不太饿。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "",
+       "阳性",
+       "阴性",
+       "中性",
+       "复数"
+      ],
+      [
+       "第一格",
+       "ein guter Wein",
+       "eine gute Idee",
+       "ein gutes Bier",
+       "meine guten Freunde"
+      ],
+      [
+       "第四格",
+       "einen guten Wein",
+       "eine gute Idee",
+       "ein gutes Bier",
+       "meine guten Freunde"
+      ],
+      [
+       "第三格",
+       "einem guten Wein",
+       "einer guten Idee",
+       "einem guten Bier",
+       "meinen guten Freunden"
+      ]
+     ]
+    },
+    {
+     "head": "没有冠词：形容词带 der 的尾巴",
+     "body": "前面什么冠词都没有，形容词自己扛：阳性 -er，阴性 -e，中性 -es，复数 -e；第三格是 -em、-er、-em、-en。",
+     "ex": [
+      "Ich trinke gern heißen Tee.|我喜欢喝热茶。",
+      "Frisches Brot schmeckt am besten.|新鲜面包最好吃。",
+      "Mit freundlichen Grüßen|此致敬礼（信尾）"
+     ],
+     "exc": "第二格阳性和中性是 -en，不是 -es：trotz schlechten Wetters。",
+     "table": [
+      [
+       "",
+       "阳性",
+       "阴性",
+       "中性",
+       "复数"
+      ],
+      [
+       "第一格",
+       "heißer Tee",
+       "kalte Milch",
+       "frisches Brot",
+       "alte Freunde"
+      ],
+      [
+       "第四格",
+       "heißen Tee",
+       "kalte Milch",
+       "frisches Brot",
+       "alte Freunde"
+      ],
+      [
+       "第三格",
+       "heißem Tee",
+       "kalter Milch",
+       "frischem Brot",
+       "alten Freunden"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "compare",
+   "intro": "比较级和英语很像，但德语长词也直接加 -er。",
+   "one": "比较级加 -er，后面用 als；一样用 so … wie。",
+   "why": "思路和英语一样：small – smaller – smallest，德语 klein – kleiner – am kleinsten。不同的是德语长形容词也直接加 -er（interessanter），不像英语说 more interesting。单音节词常常变音：alt – älter，groß – größer。",
+   "pic": "als 是天平往一边倒，so … wie 是天平两边一样平。",
+   "pit": [
+    "✗ Er ist größer wie ich. → ✓ Er ist größer als ich.：比较级后面用 als，so … wie 才用 wie。",
+    "✗ mehr interessant → ✓ interessanter：德语长形容词也直接加 -er。",
+    "✗ am gutesten → ✓ am besten：gut 的变化不规则：gut – besser – am besten。"
+   ],
+   "items": [
+    {
+     "head": "比较级：-er + als",
+     "body": "形容词后面加 -er，比的对象放在 als 后面。",
+     "ex": [
+      "Berlin ist größer als München.|柏林比慕尼黑大。",
+      "Mein Bruder ist älter als ich.|我哥哥比我大。",
+      "Der Zug ist schneller als der Bus.|火车比大巴快。",
+      "Das Buch ist interessanter als der Film.|书比电影有意思。"
+     ],
+     "exc": "很多单音节词要变音：alt – älter，jung – jünger，groß – größer，warm – wärmer，kurz – kürzer。但也有不变的：klein – kleiner，schnell – schneller。",
+     "table": []
+    },
+    {
+     "head": "最高级：am …-sten",
+     "body": "放在 sein 后面或者说动作时，用 am …-sten。单音节词以 -d、-t、-s、-ß、-z 结尾的，多加 -esten：am ältesten，am kürzesten。",
+     "ex": [
+      "Im Januar ist es am kältesten.|一月最冷。",
+      "Wer läuft am schnellsten?|谁跑得最快？",
+      "Mit dem Fahrrad bin ich am schnellsten.|骑自行车我最快。"
+     ],
+     "exc": "groß 只加 -ten：am größten。",
+     "table": []
+    },
+    {
+     "head": "不规则的几个",
+     "body": "这几个最常用，要整组背。",
+     "ex": [
+      "Ich trinke lieber Tee als Kaffee.|比起咖啡，我更爱喝茶。",
+      "Am liebsten esse ich Nudeln.|我最爱吃面条。",
+      "Heute geht es mir besser.|我今天好多了。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "原级",
+       "比较级",
+       "最高级"
+      ],
+      [
+       "gut",
+       "besser",
+       "am besten"
+      ],
+      [
+       "viel",
+       "mehr",
+       "am meisten"
+      ],
+      [
+       "gern",
+       "lieber",
+       "am liebsten"
+      ],
+      [
+       "groß",
+       "größer",
+       "am größten"
+      ],
+      [
+       "hoch",
+       "höher",
+       "am höchsten"
+      ],
+      [
+       "nah",
+       "näher",
+       "am nächsten"
+      ]
+     ]
+    },
+    {
+     "head": "一样：so … wie",
+     "body": "两边一样就用 so … wie，前面加 nicht 就是「没有那么……」。",
+     "ex": [
+      "Er ist so groß wie sein Vater.|他和他爸爸一样高。",
+      "Es ist nicht so teuer, wie ich dachte.|没我想的那么贵。",
+      "Komm so schnell wie möglich.|尽快来。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "放在名词前：还要加形容词词尾",
+     "body": "比较级、最高级放在名词前面，照样加形容词词尾，这时最高级不用 am。",
+     "ex": [
+      "Ich suche eine größere Wohnung.|我在找一套大一点的房子。",
+      "Das ist das beste Restaurant hier.|这是这里最好的餐馆。",
+      "Wir nehmen den nächsten Zug.|我们坐下一班火车。"
+     ],
+     "exc": "名词前不用 am：der schnellste Zug，不说 der am schnellsten Zug。",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "g7",
+   "intro": "这几对要一起记，单独背其中一个容易混。",
+   "one": "有些词换个冠词就换了意思，要成对记。",
+   "why": "有的本来是两个不同的词，碰巧写成一样；有的是一个词分出两个意思，各自定了冠词。汉语靠上下文分「行（háng）」和「行（xíng）」，德语靠冠词来分。这里没有规律可讲，只能成对记，最好每一对配一幅画。",
+   "pic": "把每一对编进一幅画：领导（der Leiter）爬梯子（die Leiter）；握着方向盘（das Steuer）开车去交税（die Steuer）。",
+   "pit": [
+    "✗ Wir fahren an den See.（想说去海边）→ ✓ Wir fahren ans Meer.：der See 是湖，海是 die See，日常多说 das Meer。",
+    "✗ die Leiter der Abteilung（指部门领导）→ ✓ der Leiter der Abteilung：指人是 der，die Leiter 是梯子。",
+    "✗ der Gehalt（指工资）→ ✓ das Gehalt：工资是 das，der Gehalt 是含量。"
+   ],
+   "items": []
+  },
+  {
+   "id": "partAdj",
+   "intro": "动词也能当形容词用：正在做的，和已经做完的。",
+   "one": "正在做用 -end 分词，已经做完用过去分词，放名词前加词尾。",
+   "why": "分词本来是动词的形式，放到名词前面就当形容词用，所以要像形容词一样加词尾。第一分词是原形加 -d（schlafend），意思是「正在……的」，像英语 sleeping；第二分词就是完成时那个形式（gekocht），多表示「已经被……的」，像英语 cooked。汉语都只说「的」，德语要分正在进行还是已经完成。",
+   "pic": "第一分词是视频，还在播放（das weinende Kind，孩子正在哭）；第二分词是照片，事情已经定格（das gekochte Ei，蛋已经煮好）。",
+   "pit": [
+    "✗ das kochende Ei（想说煮好的蛋）→ ✓ das gekochte Ei：已经煮好是完成，用第二分词。",
+    "✗ die schlafen Stadt → ✓ die schlafende Stadt：第一分词是原形加 -d，再加词尾。",
+    "✗ ein gebrauchte Auto → ✓ ein gebrauchtes Auto：分词当形容词，也按 ein 后面的规则加词尾。"
+   ],
+   "items": [
+    {
+     "head": "第一分词：原形 + d，正在进行",
+     "body": "原形后面加 -d：schlafen → schlafend，steigen → steigend。表示名词自己正在做这件事。",
+     "ex": [
+      "Vorsicht, kochendes Wasser!|小心，开水！",
+      "Das weinende Kind sucht seine Mutter.|那个在哭的孩子在找妈妈。",
+      "Die steigenden Preise machen mir Sorgen.|物价一直涨，我很担心。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "第二分词：已经做完或被做了",
+     "body": "就是完成时用的过去分词。及物动词的第二分词多是被动的意思：das gekochte Ei 是「被煮好的蛋」。",
+     "ex": [
+      "Ich esse gern gekochte Eier.|我爱吃煮鸡蛋。",
+      "Die reservierten Plätze sind dort.|订好的座位在那边。",
+      "Ich kaufe ein gebrauchtes Fahrrad.|我买一辆二手自行车。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "词尾和普通形容词一样",
+     "body": "分词放在名词前，就按形容词词尾的规则走：看冠词露没露。",
+     "ex": [
+      "Wir suchen eine möblierte Wohnung.|我们在找一套带家具的房子。",
+      "Er hat einen gut bezahlten Job.|他有一份收入不错的工作。",
+      "Das ist ein spannender Film.|这是一部很紧张刺激的电影。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "",
+       "第一分词",
+       "第二分词"
+      ],
+      [
+       "der / die / das",
+       "der lachende Mann",
+       "das gekochte Ei"
+      ],
+      [
+       "ein / eine",
+       "ein lachender Mann",
+       "ein gekochtes Ei"
+      ],
+      [
+       "没有冠词",
+       "lachende Kinder",
+       "gekochte Eier"
+      ]
+     ]
+    },
+    {
+     "head": "不在名词前时",
+     "body": "放在 sein 后面不加词尾。第一分词还能直接放在动词旁边，说「……着做某事」。分词前面再带一长串的，见「长分词定语」那一页。",
+     "ex": [
+      "Die Wohnung ist möbliert.|这套房子带家具。",
+      "Ich bin verheiratet.|我结婚了。",
+      "Er kam lachend ins Zimmer.|他笑着走进房间。"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "nomAdj",
+   "intro": "形容词后面的名词省掉了，形容词就自己当名词用。",
+   "one": "形容词当名词要大写，词尾照形容词变：der Deutsche、ein Deutscher。",
+   "why": "名词省掉了，形容词站到名词的位置上，但它还是按形容词的规则加词尾。所以 der Deutsche、ein Deutscher、die Deutschen 是同一个词的几种样子。英语也有 the rich（富人）这种说法，但英语不变词尾。",
+   "pic": "形容词后面站着一个隐身的名词：der Deutsche (Mann)、die Kranke (Frau)、etwas Gutes (Ding)。名词隐身了，形容词照样按它加词尾。",
+   "pit": [
+    "✗ Er ist ein Deutsche. → ✓ Er ist ein Deutscher.：ein 没露出阳性，要补 -er，和 ein guter Mann 一样。",
+    "✗ etwas gutes → ✓ etwas Gutes：当名词用要大写，还要加 -es。",
+    "✗ die Deutsche（指很多德国人）→ ✓ die Deutschen：复数在 die 后面加 -en。"
+   ],
+   "items": [
+    {
+     "head": "指人：der Deutsche、ein Deutscher",
+     "body": "常见的有：der Deutsche、der Bekannte（熟人）、der Verwandte（亲戚）、der Erwachsene（成年人）、der Angestellte（职员）、der Kranke（病人）、der Jugendliche（青少年）。",
+     "ex": [
+      "Mein Nachbar ist Deutscher.|我邻居是德国人。",
+      "Viele Deutsche fahren im Sommer nach Italien.|很多德国人夏天去意大利。",
+      "Ich habe einen Bekannten in Hamburg.|我在汉堡有个熟人。"
+     ],
+     "exc": "der Chinese 不属于这一类，它是 n 变化名词：ein Chinese，不说 ein Chineser。",
+     "table": [
+      [
+       "",
+       "男",
+       "女",
+       "复数"
+      ],
+      [
+       "der / die",
+       "der Deutsche",
+       "die Deutsche",
+       "die Deutschen"
+      ],
+      [
+       "ein / eine",
+       "ein Deutscher",
+       "eine Deutsche",
+       "Deutsche"
+      ]
+     ]
+    },
+    {
+     "head": "第三格、第四格也照变",
+     "body": "跟形容词放在名词前一模一样，只是名词不出现。",
+     "ex": [
+      "Ich wohne bei Verwandten.|我住在亲戚家。",
+      "Das Ticket ist für Erwachsene.|这是成人票。",
+      "Ich habe mit einem Angestellten gesprochen.|我跟一个工作人员谈过了。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "etwas、nichts、viel + 形容词 + -es",
+     "body": "说「有点……的东西」「没什么……的」，形容词大写，加 -es。",
+     "ex": [
+      "Gibt es etwas Neues?|有什么新鲜事吗？",
+      "Heute gibt es nichts Interessantes im Fernsehen.|今天电视上没什么好看的。",
+      "Ich möchte etwas Warmes trinken.|我想喝点热的。"
+     ],
+     "exc": "alles 后面是 -e：Alles Gute zum Geburtstag!",
+     "table": []
+    },
+    {
+     "head": "das Gute：「……的事」",
+     "body": "das 加大写的形容词，说的是一件抽象的事。最高级也常这样用。",
+     "ex": [
+      "Das Gute ist, dass wir Zeit haben.|好在我们有时间。",
+      "Das Wichtigste ist die Gesundheit.|最重要的是健康。",
+      "Das Beste kommt noch.|最好的还在后头。"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "nDecl",
+   "intro": "一小批阳性名词自己也要变，变法只有一个：加 -(e)n。",
+   "one": "这批阳性名词除了第一格单数，全部加 -(e)n。",
+   "why": "这是一批老阳性名词留下的变法，多半指人或动物：很多以 -e 结尾（der Kunde、der Junge、der Löwe），还有外来的 -ent、-ant、-ist（der Student、der Polizist）。说 den Kunde 别人也听得懂，但德国人听着就是错的，写信、考试都会扣分。好在规则很简单：只有第一格是原形，其余全带 -(e)n。",
+   "pic": "第一格时 -n 尾巴藏起来，只要一离开主语的位置，尾巴就露出来：der Kunde，den Kunden，dem Kunden，des Kunden。",
+   "pit": [
+    "✗ Ich frage den Kunde. → ✓ Ich frage den Kunden.：Kunde 是 n 变化名词，第四格要加 -n。",
+    "✗ mit dem Student → ✓ mit dem Studenten：-ent 结尾指人的阳性词也是这一类。",
+    "✗ Ich spreche mit Herr Müller. → ✓ Ich spreche mit Herrn Müller.：Herr 除了第一格都要加 -n。"
+   ],
+   "items": [
+    {
+     "head": "怎么变",
+     "body": "只有第一格单数是原形，其余格子全是 -(e)n，复数也是。",
+     "ex": [
+      "Der Kunde wartet schon.|顾客已经在等了。",
+      "Kennst du den neuen Kollegen?|你认识那个新同事吗？",
+      "Ich gebe dem Jungen ein Eis.|我给那个男孩一个冰淇淋。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "",
+       "单数",
+       "复数"
+      ],
+      [
+       "第一格",
+       "der Kunde",
+       "die Kunden"
+      ],
+      [
+       "第四格",
+       "den Kunden",
+       "die Kunden"
+      ],
+      [
+       "第三格",
+       "dem Kunden",
+       "den Kunden"
+      ],
+      [
+       "第二格",
+       "des Kunden",
+       "der Kunden"
+      ]
+     ]
+    },
+    {
+     "head": "哪些词属于这一类",
+     "body": "① 指男人或雄性动物的 -e 词：der Junge、der Kunde、der Kollege、der Neffe、der Löwe、der Affe，还有国籍 der Chinese、der Franzose、der Türke。② 外来的 -ent、-ant、-ist 指人：der Student、der Patient、der Praktikant、der Polizist、der Tourist。③ 要单独记的几个：der Mensch、der Herr、der Nachbar。",
+     "ex": [
+      "Der Arzt untersucht den Patienten.|医生在给病人做检查。",
+      "Wir haben einen netten Nachbarn.|我们有个很好的邻居。",
+      "Frag doch mal einen Polizisten.|你去问问警察吧。"
+     ],
+     "exc": "不是所有 -e 结尾的阳性词都这样变：der Käse 就不变，是 den Käse。",
+     "table": []
+    },
+    {
+     "head": "Herr 和 Name 要特别记",
+     "body": "Herr 单数加 -n（Herrn），复数加 -en（Herren）。der Name、der Gedanke、der Glaube 第二格还要再加 -s：des Namens。",
+     "ex": [
+      "Ich habe einen Termin bei Herrn Müller.|我约了米勒先生。",
+      "Meine Damen und Herren|女士们，先生们",
+      "Wie schreibt man den Namen?|这个名字怎么写？"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "",
+       "Herr",
+       "Name"
+      ],
+      [
+       "第一格",
+       "der Herr",
+       "der Name"
+      ],
+      [
+       "第四格",
+       "den Herrn",
+       "den Namen"
+      ],
+      [
+       "第三格",
+       "dem Herrn",
+       "dem Namen"
+      ],
+      [
+       "第二格",
+       "des Herrn",
+       "des Namens"
+      ],
+      [
+       "复数",
+       "die Herren",
+       "die Namen"
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "changes": [
+  "g0 pic：「一张绿色的 Buch」量词不对，改成「一本」。",
+  "g1 one：-ung 有 der Sprung 等例外，「一定是 die」改成「几乎都是 die」。",
+  "g1 pit：der Wohnung 本身是合法的第二、三格形式，错例改成 das Wohnung，说明里去掉「一定」。",
+  "g3 one：-um 有 der Konsum、-ment 有 der Moment，改成区分「-chen、-lein、动词名词都是 das」和「-um、-ment 多半是」。",
+  "g5 why：der Mittwoch 不带 -tag，「星期都带 -tag」改成「大多带」，并点明 Mittwoch 也是 der。",
+  "g5 pit：der Nacht 是合法的第二、三格形式，错例改成整句 Der Nacht war kalt. → Die Nacht war kalt.",
+  "kein：Ich habe heute keine Lust 原译「我今天不想去」多加了意思，改成「我今天没心情」。",
+  "compare：最高级加 -esten 的规则限定为单音节词，避免 spannend → am spannendsten 这类反例。",
+  "nDecl why：「考试一定扣分」说过头，改成「都会扣分」。",
+  "其余条目检查过德语、规则、翻译和级别，没有问题，原样保留；hasPage=true 的条目 items 均为空数组。"
+ ]
+}
