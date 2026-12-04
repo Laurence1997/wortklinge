@@ -20,7 +20,7 @@ import { has } from '../core/unlocks';
 import { dialogOpen, toast } from '../ui/feedback';
 import { needsVerify, stageOf } from '../core/srs';
 import { eligible, fieldCleared } from '../core/spawn';
-import { sceneProgress, sceneState } from '../core/sceneProgress';
+import { lockedReason, sceneProgress, sceneState } from '../core/sceneProgress';
 import { erodeOpen, purified } from '../core/erosion';
 import { challengeLevel } from '../core/challenge';
 import { fastTrackWord } from '../core/combat';
@@ -499,6 +499,7 @@ export class NodeNav {
       .filter(this.revealed)
       .sort((a, b) => a.no - b.no)
       .map((x) => h('button.btn', { disabled: busy, onclick: () => this.travel(x.id) }, `→ ${x.no} ${x.zh}`));
+    const locked = sc.type === 'field' ? this.lockedLine(sc, busy) : '';
     const kids: Array<HTMLElement | string> = [
       h(
         'div.sp-head',
@@ -511,6 +512,7 @@ export class NodeNav {
             'div.sp-sec',
             h('div.muted', mons.length ? '这里的怪（点它或按数字键开打）' : '这里暂时没有怪，去下一个场景'),
             sc.type === 'field' ? this.progressLine(sc) : '',
+            locked,
             fieldCleared(this.s, sc.zone)
               ? h('div.small', { style: 'color:var(--gold, #ffcf4a)' }, '这里的词你大多会了，去下一区吧，或者找主城考官考「分级考核」')
               : '',
@@ -529,7 +531,7 @@ export class NodeNav {
           ? h('div.sp-sec', ...mons.map((m, i) => h('button.btn.sp-mon', { disabled: busy, onclick: () => this.fight(m), 'data-uid': m.uid }, h('kbd', String(i + 1)), star.has(m.word.id) ? h('span.gold', ' ★') : '', ` ${m.label.text} `, h('span.muted', tag(m)))))
           : '',
       things.length ? h('div.sp-sec', h('div.muted', '这里有'), ...things) : '',
-      h('div.sp-sec', h('div.muted', this.hopping ? '赶路中……' : '出口（也可以点地图上的圆点，远处的会沿路自动走过去）'), ...exits, this.mainButton(busy), this.nextButton(busy)),
+      h('div.sp-sec', h('div.muted', this.hopping ? '赶路中……' : '出口（也可以点地图上的圆点，远处的会沿路自动走过去）'), ...exits, this.mainButton(busy), locked ? '' : this.nextButton(busy)),
       h('div.sp-sec', h('button.btn.ghost', { onclick: () => this.bigMap() }, '🗺 大地图（M）')),
     ];
     const sig = kids.map((k) => (typeof k === 'string' ? k : k.outerHTML)).join('');
@@ -549,6 +551,15 @@ export class NodeNav {
       st === 'done' ? `${side}这格的词都打过了（${pr.total} 个）${side ? ' ✓' : ''}` : `${side}这格的词：打过 ${pr.met} / ${pr.total}`,
       must ? h('span.gold', ` · 主线「${must.zh.split('：')[0]}」${isDone(this.s, must) ? ' ✓' : ''}`) : '',
     );
+  }
+
+  /** 1.0.40 (Lucas 2026-12-04): a scene with no new word you can meet now says why and puts 「去下一个」 right here. */
+  private lockedLine(sc: SceneDef, busy: boolean): HTMLElement | string {
+    const pr = sceneProgress(this.s, sc);
+    if (pr.open || sceneState(pr) === 'done') return '';
+    const why = lockedReason(this.s, sc);
+    if (!why) return '';
+    return h('div', h('div.small', { style: 'color:var(--gold, #b8963a)' }, why), this.nextButton(busy));
   }
 
   /** 区内路网 (方案 3): the first scene along this region's route that still has a word you can meet now. */

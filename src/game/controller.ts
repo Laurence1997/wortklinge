@@ -454,12 +454,12 @@ export class Controller {
     return WORD_BY_ID[id];
   }
 
-  pickSpawns(zone: ZoneId, n: number, alive: Set<string>) {
+  pickSpawns(zone: ZoneId, n: number, alive: Set<string>, dueCap?: number) {
     // The tutorial bread only lives by the bonfire until it is named.
     if (!this.state.flags.brotDone) alive.add('brot');
     const s = this.state;
     const phraseOk = s.level >= SAYING_CFG.fromLevel && phraseCards().some((x) => !s.sayings?.[x.id]);
-    return pickSpawns(s, zone, n, alive, this.rng, { phraseOk });
+    return pickSpawns(s, zone, n, alive, this.rng, { phraseOk, dueCap });
   }
 
   /** Called by the scene after every full respawn. */
