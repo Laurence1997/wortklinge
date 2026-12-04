@@ -60,6 +60,7 @@ Two kinds of question deliberately change the original sentence, so their zh is 
 - sys praetModal: the German is moved to the past (konnte, musste, wollte …); zh is the present original.
 - sys mein: «mein» / «dein» is put in place of the original article; zh is the original without «my» / «your».
 - sys adj: an adjective is inserted; zh doesn't have it.
+- sys man covers both «man» as subject and «es gibt» + accusative.
 For these, judge whether the changed German is natural and makes sense, not whether it matches zh word for word.
 
 Flag an item ONLY if a careful teacher would not want a learner to see it:
