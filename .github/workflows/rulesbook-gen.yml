@@ -1,0 +1,35 @@
+name: 规律书文本 (one-off, Claude API)
+
+# One-off: drafts and reviews the 规律书 text with Lucas's time-limited API credit (2026-12). Report-only: writes
+# rulesbook-gen/out back to this branch. Started by pushing rulesbook-gen/request.json. Remove before merging to main.
+on:
+  push:
+    branches: ['claude/project-thread-vd38x4']
+    paths: ['rulesbook-gen/request.json']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rulesbook-gen
+  cancel-in-progress: false
+
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'anthropic>=0.60'
+      - name: Git identity
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898732+github-actions[bot]@users.noreply.github.com'
+      - name: Generate
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          RB_AUTOCOMMIT: '1'
+        run: python scripts/rulesbook/gen.py "$(python -c "import json;print(json.load(open('rulesbook-gen/request.json'))['cmd'])")"
