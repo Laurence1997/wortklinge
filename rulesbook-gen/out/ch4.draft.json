@@ -1,0 +1,189 @@
+{
+ "entries": [
+  {
+   "id": "g8",
+   "intro": "后缀多半决定词性，前缀多半改变意思。认得前缀，一个动词能长出一串新词。前缀的意思只是大方向，不是每个词都对得上，当记忆钩子用。",
+   "one": "前缀改动词的意思；重音在前缀上就可分，不在就不可分。",
+   "why": "an、auf、aus、mit 这些可分前缀本身就是独立的小词，能单独用，所以能重读，也能离开动词跑到句尾。be-、ver-、er- 这些单独不成词，只能粘在动词上，所以永远不分开。英语也有类似的：ring you up、get up，up 也跑到后面。不同的是德语跑得更远，一直到句尾。",
+   "pic": "可分前缀像带磁铁的贴纸：主句里被拉到句尾，从句里又吸回动词身上。不可分前缀像焊死的零件，怎么都拆不下来。",
+   "pit": [
+    "✗ Ich habe schon gebezahlt. → ✓ Ich habe schon bezahlt.：be- 不可分，完成式不加 ge-。",
+    "✗ Ich anrufe dich morgen. → ✓ Ich rufe dich morgen an.：an- 可分，主句里前缀放到句尾。",
+    "✗ Ich habe den Text übergesetzt. → ✓ Ich habe den Text übersetzt.：「翻译」的 übersetzen 重音不在 über 上，不可分。"
+   ],
+   "items": []
+  },
+  {
+   "id": "suffix",
+   "intro": "",
+   "one": "后缀决定词性，也带意思：-ung、-heit、-keit 一定是 die。",
+   "why": "后缀像一个变身器：把动词、形容词变成名词，变完以后词性跟着后缀走，不跟原来的词。英语也这样：-ness、-tion、-er 一看就知道是名词。德语多了一步：每个后缀还固定带着自己的冠词，所以记住后缀，冠词也一起记住了。",
+   "pic": "后缀像车尾的牌照：不用看车头，看车尾就知道它是 der、die 还是 das 家的。",
+   "pit": [
+    "✗ das Zeitung → ✓ die Zeitung：-ung 结尾一律是 die。",
+    "✗ die Mädchen（一个女孩）→ ✓ das Mädchen：-chen 一律是 das，哪怕指女孩。",
+    "✗ Sie ist Lehrer. → ✓ Sie ist Lehrerin.：说女性的职业要加 -in。"
+   ],
+   "items": []
+  },
+  {
+   "id": "g6",
+   "intro": "德语长词多半是几个词拼起来的。冠词只看最后一个词，前面的不管。这是全书最稳的一条规律。",
+   "one": "复合词看最后一个词：冠词和基本意思都由它定。",
+   "why": "德语把说明的词放前面，核心的词放最后，这一点和汉语一样：「火车站」是一种站，「手套」是一种套。英语常分开写（front door），德语拼成一个词（Haustür）。所以读长词要从后往前看，先找核心，再看前面说明的是什么。",
+   "pic": "就像中文的「火车站」：核心是最后的「站」，前面的「火车」只说明是什么站。冠词也只听最后那个字的。",
+   "pit": [
+    "✗ das Haustür → ✓ die Haustür：只看最后的 die Tür，前面的 das Haus 不管用。",
+    "✗ die Handschuh → ✓ der Handschuh：最后是 der Schuh，前面的 die Hand 不算。",
+    "✗ der Geburttag → ✓ der Geburtstag：中间的连接音 -s- 不能丢。"
+   ],
+   "items": []
+  },
+  {
+   "id": "wordfam",
+   "intro": "一个词根加前缀、加后缀、再拼别的词，就长出一整家。认得词根，新词能猜个大概。",
+   "one": "先认词根：前缀改方向，后缀改词性，意思大体还在。",
+   "why": "德语造新词主要靠拼：同一个词根加前缀、加后缀，或者和别的词连起来。汉语也类似，「开」能长出「开车、开门、开始」。有些词根在变成名词时会换元音，比如 fliegen → Flug，但前后的辅音基本不变，所以还认得出来。",
+   "pic": "词根像树干，前缀、后缀和拼上去的词是枝叶：叶子长得各不一样，都长在同一根干上。",
+   "pit": [
+    "✗ die Sprechung → ✓ die Sprache / das Gespräch：不是每个动词都能加 -ung，词族里有现成的词就用现成的。",
+    "✗ der Flieg → ✓ der Flug：fliegen 变名词时换了元音。",
+    "✗ der Fahrt → ✓ die Fahrt：同一家的词冠词各不相同，不能照着 der Fahrer 猜。"
+   ],
+   "items": [
+    {
+     "head": "一个词根，几种长法",
+     "body": "拿 fahren 来看：加后缀变名词，加前缀改方向，再拼上别的词变成新东西。意思都绕着「开车、坐车走」转。",
+     "ex": [
+      "Der Zug fährt um acht Uhr ab.|火车八点发车。",
+      "Die Abfahrt ist um acht Uhr.|发车时间是八点。",
+      "Ich brauche noch eine Fahrkarte.|我还得买张车票。",
+      "Gute Fahrt!|一路顺风。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "词",
+       "怎么来的",
+       "意思"
+      ],
+      [
+       "fahren",
+       "词根",
+       "开车、坐车走"
+      ],
+      [
+       "die Fahrt",
+       "+ -t",
+       "行程"
+      ],
+      [
+       "der Fahrer",
+       "+ -er",
+       "司机"
+      ],
+      [
+       "abfahren",
+       "ab- +",
+       "出发"
+      ],
+      [
+       "die Abfahrt",
+       "ab- + -t",
+       "出发、发车"
+      ],
+      [
+       "die Fahrkarte",
+       "+ Karte",
+       "车票"
+      ]
+     ]
+    },
+    {
+     "head": "元音会变，看辅音认亲戚",
+     "body": "很多常用动词变成名词时会换元音。认的时候看辅音：fliegen 和 Flug 里都有 f-l-g，sprechen 和 Sprache 里都有 s-p-r-ch。",
+     "ex": [
+      "Wie war dein Flug?|你这趟飞得怎么样？",
+      "Danke für deine Hilfe.|谢谢你帮忙。",
+      "Der Zug hat Verspätung.|火车晚点了。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "动词",
+       "名词"
+      ],
+      [
+       "fliegen",
+       "der Flug"
+      ],
+      [
+       "sprechen",
+       "die Sprache, das Gespräch"
+      ],
+      [
+       "trinken",
+       "das Getränk"
+      ],
+      [
+       "helfen",
+       "die Hilfe"
+      ],
+      [
+       "ziehen",
+       "der Zug"
+      ]
+     ]
+    },
+    {
+     "head": "一家人，冠词各管各",
+     "body": "词族只帮你猜意思，不帮你猜冠词。冠词要看后缀或者最后一个词，没有规律的就单独记。",
+     "ex": [
+      "Der Fahrer ist sehr nett.|司机人很好。",
+      "Die Fahrt dauert zwei Stunden.|路上要两个小时。",
+      "Mein Fahrrad ist kaputt.|我的自行车坏了。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "词",
+       "冠词",
+       "怎么知道"
+      ],
+      [
+       "Fahrer",
+       "der",
+       "-er 做事的人"
+      ],
+      [
+       "Fahrkarte",
+       "die",
+       "看最后的 Karte"
+      ],
+      [
+       "Fahrrad",
+       "das",
+       "看最后的 Rad"
+      ],
+      [
+       "Fahrt",
+       "die",
+       "单独记"
+      ]
+     ]
+    },
+    {
+     "head": "碰到长词：先拆，再猜",
+     "body": "不认识的长词先拆开，找出认识的词根，再看前缀和后缀。Abfahrtszeit 拆开是 ab + fahr + t + s + Zeit，就是「发车时间」。",
+     "ex": [
+      "Die Abfahrtszeiten stehen auf dem Plan.|发车时间写在时刻表上。",
+      "Ich suche eine Mitfahrgelegenheit nach Berlin.|我在找去柏林的顺风车。"
+     ],
+     "exc": "词根只给大方向，有些词意思走远了：erfahren 是「得知、经历」，跟开车没关系。",
+     "table": []
+    }
+   ]
+  }
+ ],
+ "changes": []
+}
