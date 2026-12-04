@@ -1,0 +1,172 @@
+{
+ "entries": [
+  {
+   "id": "questions",
+   "intro": "想问问题，先选对疑问词。德语的疑问词也分格、分方向。这页把常用的一次列全。",
+   "one": "疑问词放句首，动词第二；问人分 wer、wen、wem，问地方分 wo、wohin、woher。",
+   "why": "德语的格在疑问词上也看得出来。wer 是第一格，wen 是第四格，wem 是第三格，词尾和 der、den、dem 一样，都是 -r、-n、-m。汉语的「谁」不变，英语也只剩 who 和 whom，所以中国学生最容易在这里一律用 wer。wo、wohin、woher 和介词那章的「在、去、从」是一回事：德语会把方向说清楚，汉语一个「哪儿」就全包了。",
+   "pic": "wer、wen、wem 的尾巴和 der、den、dem 一模一样，疑问词也跟着冠词变。wo 是站在原地不动，wohin 是箭头从我这儿飞出去，woher 是箭头朝我飞过来。",
+   "pit": [
+    "✗ Wer hast du gestern gesehen? → ✓ Wen hast du gestern gesehen?：被看见的人是宾语，要用第四格 wen。",
+    "✗ Wo fährst du am Wochenende? → ✓ Wohin fährst du am Wochenende?：问「去哪儿」要用 wohin，wo 只问「在哪儿」。",
+    "✗ Was für ein Job suchst du? → ✓ Was für einen Job suchst du?：für 在这里不管格，ein 是 suchen 的宾语，要用第四格 einen。"
+   ],
+   "items": [
+    {
+     "head": "常用疑问词一览",
+     "body": "疑问词放第一位，变位动词紧跟在第二位，主语放在后面。",
+     "ex": [
+      "Wann fährt der nächste Zug?|下一班火车几点开？",
+      "Wie viel kostet das?|这个多少钱？",
+      "Warum kommst du so spät?|你怎么来得这么晚？",
+      "Wie lange dauert der Kurs?|这个课上多久？"
+     ],
+     "exc": "问能数的复数用 wie viele：Wie viele Kinder haben Sie? 问不可数的、问价钱用 wie viel：Wie viel Zeit hast du?",
+     "table": [
+      [
+       "疑问词",
+       "问什么"
+      ],
+      [
+       "was",
+       "什么"
+      ],
+      [
+       "wann",
+       "什么时候"
+      ],
+      [
+       "wie",
+       "怎么样、怎么"
+      ],
+      [
+       "warum",
+       "为什么"
+      ],
+      [
+       "wie viel / wie viele",
+       "多少"
+      ],
+      [
+       "wie lange",
+       "多久"
+      ],
+      [
+       "wie oft",
+       "多常"
+      ]
+     ]
+    },
+    {
+     "head": "问人：wer、wen、wem",
+     "body": "判断用哪个，先用 er、ihn、ihm 回答一下：答案是 er，就问 wer；答案是 ihn，就问 wen；答案是 ihm，就问 wem。介词后面也一样，看介词要第几格。",
+     "ex": [
+      "Wer ist das?|这是谁？",
+      "Wen besuchst du am Wochenende?|你周末去看谁？",
+      "Wem gehört die Tasche?|这个包是谁的？",
+      "Mit wem wohnst du zusammen?|你跟谁一起住？"
+     ],
+     "exc": "问东西用 was，第一格和第四格都是 was。问东西又带介词时，一般用 wo- 加介词：Worauf wartest du?（见 daWo 页）",
+     "table": [
+      [
+       "格",
+       "问人",
+       "对照冠词"
+      ],
+      [
+       "第一格",
+       "wer",
+       "der"
+      ],
+      [
+       "第四格",
+       "wen",
+       "den"
+      ],
+      [
+       "第三格",
+       "wem",
+       "dem"
+      ],
+      [
+       "第二格",
+       "wessen",
+       "des"
+      ]
+     ]
+    },
+    {
+     "head": "wo、wohin、woher：在、去、从",
+     "body": "口语里常把 hin 和 her 拆开，放到句尾：Wo kommst du her? Wo gehst du hin? 意思不变。",
+     "ex": [
+      "Wo wohnst du?|你住在哪儿？",
+      "Wohin fährst du im Sommer?|你夏天去哪儿？",
+      "Woher kommen Sie?|您是从哪儿来的？",
+      "Wo gehst du hin?|你去哪儿？"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "疑问词",
+       "意思",
+       "回答举例"
+      ],
+      [
+       "wo",
+       "在哪儿",
+       "in Berlin, zu Hause"
+      ],
+      [
+       "wohin",
+       "去哪儿",
+       "nach Berlin, nach Hause"
+      ],
+      [
+       "woher",
+       "从哪儿来",
+       "aus China, von der Arbeit"
+      ]
+     ]
+    },
+    {
+     "head": "welcher：从几个里挑一个",
+     "body": "已经摆在眼前、或者大家都知道有哪几个，问「是哪一个」，就用 welcher。它和 der 一样变（见 dieser 页）。",
+     "ex": [
+      "Welcher Bus fährt zum Bahnhof?|哪路公交车去火车站？",
+      "Welche Größe haben Sie?|您穿多大号？",
+      "Welches Zimmer ist frei?|哪个房间空着？",
+      "In welcher Straße wohnst du?|你住哪条街？"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "was für ein：问是哪一种",
+     "body": "问的是种类、样子，答案不在已知的几个里。für 在这里不管格，ein 的格看它在句子里做什么。复数和不可数的东西没有 ein，只说 was für。",
+     "ex": [
+      "Was für ein Auto hast du?|你开的是什么车？",
+      "Was für einen Job suchst du?|你在找什么样的工作？",
+      "In was für einer Wohnung wohnt ihr?|你们住什么样的房子？",
+      "Was für Musik hörst du gern?|你喜欢听什么音乐？"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "问法",
+       "回答"
+      ],
+      [
+       "Welchen Pullover nimmst du?",
+       "Den blauen."
+      ],
+      [
+       "Was für einen Pullover suchst du?",
+       "Einen warmen."
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "changes": []
+}
