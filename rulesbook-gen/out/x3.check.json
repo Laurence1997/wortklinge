@@ -1,0 +1,110 @@
+{
+ "entries": [
+  {
+   "id": "wissen",
+   "intro": "汉语一个「知道」，德语要分成两个词。看后面跟的是人和东西，还是一件事。",
+   "one": "kennen 后面跟人、地方、东西；wissen 后面跟一件事。",
+   "why": "kennen 是「认识、熟悉、听说过」，你跟这个人、这座城、这本书打过交道，所以后面直接跟名词。wissen 是「脑子里有这条信息」，信息就是一件事，所以后面通常是一个从句，或者用 das、es 代替这件事。汉语的「认识」基本就是 kennen，但汉语也说「你知道那家店吗」，这时德语还是 kennen，这里最容易错。英语一个 know 全包了，帮不上忙。",
+   "pic": "kennen 像一本相册，里面是照片：一个人、一座城、一本书。wissen 像一张便签，上面写着一句话：超市几点开门，他住在哪儿。",
+   "pit": [
+    "✗ Kennst du, wo der Bahnhof ist? → ✓ Weißt du, wo der Bahnhof ist?：后面是一句话（火车站在哪儿），要用 wissen。",
+    "✗ Ich weiß Herrn Müller. → ✓ Ich kenne Herrn Müller.：后面是一个人，要用 kennen。",
+    "✗ Er weißt das nicht. → ✓ Er weiß das nicht.：wissen 单数不规则，ich 和 er 都是 weiß，不加 -t。"
+   ],
+   "items": [
+    {
+     "head": "kennen：人、地方、东西",
+     "body": "kennen 现在时完全规则，后面直接跟一个名词或代词（第四格）。意思是「认识、熟悉、听说过」。",
+     "ex": [
+      "Ich kenne ihn schon lange.|我认识他很久了。",
+      "Kennst du Berlin?|你熟悉柏林吗？",
+      "Kennen Sie das Restaurant am Markt?|您知道市场边上那家饭店吗？",
+      "Das Buch kenne ich, aber ich habe es nicht gelesen.|这本书我知道，但我没读过。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "wissen：一件事",
+     "body": "wissen 后面跟一个从句（dass、ob、wo、wann、wie……），或者用 das、es、etwas、nichts、alles 代替整件事。注意从句里的动词要放到最后。",
+     "ex": [
+      "Ich weiß nicht, wo der Bahnhof ist.|我不知道火车站在哪儿。",
+      "Weißt du, wann der Supermarkt aufmacht?|你知道超市几点开门吗？",
+      "Ich weiß, dass du morgen arbeiten musst.|我知道你明天得上班。",
+      "Das weiß ich nicht.|这个我不知道。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "wissen 的变位",
+     "body": "wissen 单数不规则：ich 和 er 一样，都是 weiß，没有词尾，跟情态动词 ich muss、er muss 是一个路子。复数又正常了。kennen 现在时完全规则。",
+     "ex": [
+      "Weißt du das schon?|这事你已经知道了吗？",
+      "Sie weiß es auch nicht.|她也不知道。",
+      "Wir wissen noch nicht, wann wir kommen.|我们还不知道什么时候来。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "人称",
+       "wissen",
+       "kennen"
+      ],
+      [
+       "ich",
+       "weiß",
+       "kenne"
+      ],
+      [
+       "du",
+       "weißt",
+       "kennst"
+      ],
+      [
+       "er / sie / es",
+       "weiß",
+       "kennt"
+      ],
+      [
+       "wir",
+       "wissen",
+       "kennen"
+      ],
+      [
+       "ihr",
+       "wisst",
+       "kennt"
+      ],
+      [
+       "sie / Sie",
+       "wissen",
+       "kennen"
+      ]
+     ]
+    },
+    {
+     "head": "同一个地方，两种问法",
+     "body": "问这个地方本身（你听说过吗、去过吗），用 kennen。问它在哪儿、几点开门，这是一件事，用 wissen。",
+     "ex": [
+      "Kennst du die Bäckerei Schmidt?|你知道施密特面包店吗？",
+      "Weißt du, wo die Bäckerei Schmidt ist?|你知道施密特面包店在哪儿吗？",
+      "Kennst du meine Kollegin?|你认识我的同事吗？",
+      "Weißt du, wie sie heißt?|你知道她叫什么吗？"
+     ],
+     "exc": "名字、地址、电话号码、答案这类词本身就是一条信息，也可以直接跟在 wissen 后面：Weißt du seine Adresse? Ich weiß die Antwort nicht.",
+     "table": []
+    }
+   ]
+  }
+ ],
+ "changes": [
+  "kennen 只是现在时规则（过去时 kannte、gekannt 不规则），把「规则动词」「完全规则」改成「现在时完全规则」。",
+  "why 里 kennen 的意思从「见过、熟悉」改成「认识、熟悉、听说过」，和例句「这本书我知道但没读过」一致。",
+  "why 补了一句：汉语也说「知道那家店」，这时德语用 kennen，点出最容易错的地方。",
+  "第三条坑从 Er wisst 改成 Er weißt，后者才是学生最常见的错。",
+  "wissen 一块补了一句「从句里动词放到最后」，和例句对上。",
+  "变位说明里点明 wissen 跟情态动词变位一个路子。",
+  "intro 改得更直接：人和东西 vs 一件事。"
+ ]
+}
