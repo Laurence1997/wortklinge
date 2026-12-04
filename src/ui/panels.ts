@@ -57,8 +57,10 @@ import { matchRows, mergeImport, readTable } from '../core/wordImport';
 import { checkJournal, type JournalHint } from '../core/journal';
 import { ensureShop, price, refreshCost, sellPrice, SLOT_NOUN } from '../core/shop';
 import { buyPattern, saidPrice, saidSellPrice, SELL_PATTERN } from '../core/shopTalk';
+import { solveBody, solveTitle, type SolveView } from './solveUi';
+import { regionSolveList, shopFactor } from '../core/solve';
 
-export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp' | 'rest' | 'mainrun';
+export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp' | 'rest' | 'mainrun' | 'solve';
 
 export class Panels {
   open: PanelName | null = null;
@@ -139,6 +141,7 @@ export class Panels {
       this.journalState = null;
     }
     if (this.open === 'letter') this.letter = null;
+    if (this.open === 'solve') this.solveView = null;
     if (this.open === 'quiz' && this.quiz) {
       const q = this.quiz;
       this.quiz = null;
@@ -179,6 +182,29 @@ export class Panels {
       const run = this.mainRun;
       const tk = MAIN_TASKS.find((x) => x.id === run.task)!;
       panel.append(h('h2', h('span', `${run.mode === 'check' ? '直接验收' : run.mode === 'talk' ? '章末对话' : '收尾'} · ${tk.zh.split('：')[0]}`), h('button.btn.ghost', { onclick: () => this.close() }, '先不做 Esc')), this.mainRunBody());
+      clear(el).append(panel);
+      el.onclick = null;
+      window.setTimeout(() => (el.querySelector('textarea.duel, button.duel-next, button.ml-opt') as HTMLElement | null)?.focus(), 0);
+      return;
+    }
+    if (this.open === 'solve' && this.solveView) {
+      const v = this.solveView;
+      panel.append(
+        h('h2', h('span', solveTitle(v)), h('button.btn.ghost', { onclick: () => this.close() }, '先不做 Esc')),
+        solveBody(v, {
+          render: () => this.render(),
+          close: () => this.close(),
+          speak: (de) => this.ctrl.speak(de),
+          finish: (id, tier) => {
+            this.close();
+            this.ctrl.solveFinish(id, tier);
+          },
+          go: (id, zh) => {
+            this.close();
+            this.ctrl.solveGo(id, zh);
+          },
+        }),
+      );
       clear(el).append(panel);
       el.onclick = null;
       window.setTimeout(() => (el.querySelector('textarea.duel, button.duel-next, button.ml-opt') as HTMLElement | null)?.focus(), 0);
@@ -348,13 +374,13 @@ export class Panels {
       if (this.saying !== null) window.setTimeout(() => (el.querySelector('input.buy-line') as HTMLInputElement | null)?.focus(), 0);
       return;
     }
-    const titles: Record<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun'>, string> = { hero: '角色与装备', talents: '技能与天赋', quests: '任务', codex: '图鉴', words: '单词本', rules: '规律', data: '数据与存档', account: '账号与排行', settings: '设置', help: '怎么玩' };
+    const titles: Record<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve'>, string> = { hero: '角色与装备', talents: '技能与天赋', quests: '任务', codex: '图鉴', words: '单词本', rules: '规律', data: '数据与存档', account: '账号与排行', settings: '设置', help: '怎么玩' };
     const tabs = h('div.tabs');
-    (Object.keys(titles) as Array<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun'>>).forEach((k) =>
+    (Object.keys(titles) as Array<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve'>>).forEach((k) =>
       tabs.append(h(`button.btn${this.open === k ? '.on' : ''}`, { onclick: () => this.show(k) }, titles[k])),
     );
-    panel.append(h('h2', h('span', titles[this.open as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
-    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.codex(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, this.ctrl.state.gram?.boards ?? []), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
+    panel.append(h('h2', h('span', titles[this.open as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
+    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.codex(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, this.ctrl.state.gram?.boards ?? []), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
     panel.append(body);
     clear(el).append(panel);
     if (keepTop) panel.scrollTop = keepTop;
@@ -529,6 +555,14 @@ export class Panels {
     return wrap;
   }
 
+  /** 用德语解决问题: a 麻烦事 page (说 / 读) or an 办事 (src/ui/solveUi.ts). */
+  private solveView: SolveView | null = null;
+
+  showSolve(v: SolveView): void {
+    this.solveView = v;
+    this.show('solve');
+  }
+
   /** Start a 收尾 / 直接验收 run (the controller built it). */
   showMainRun(run: MainRun): void {
     this.mainRun = run;
@@ -642,9 +676,19 @@ export class Panels {
   private storyBody(): HTMLElement {
     const s = this.ctrl.state;
     const wrap = h('div');
+    // 用德语解决问题 (2026-12-04): this region's 麻烦事, 办事 and the clues being looked for.
+    const region = s.region ?? 1;
+    const list = region <= 3 ? regionSolveList(s, region) : [];
+    if (list.length) {
+      wrap.append(
+        h('h3', `用德语解决问题 · 第 ${region} 区`),
+        h('p.small.muted', '麻烦事：说、读、打三选一；办事：看告示 → 填表 → 窗口；线索：读懂的信里写着地方，自己去找。地图格子上的「?」就是还没做的麻烦事和办事。'),
+        ...list.map((x) => h('div.small', `${x.kind} · ${x.title}${x.scene ? `（${SCENE_BY_ID[x.scene]?.zh ?? ''}）` : ''} — ${x.state}`)),
+      );
+    }
     const ids = Object.keys(s.quests ?? {}) as QuestId[];
     if (!ids.length) {
-      wrap.append(h('p.muted', '还没有任务。第 2 区（面包集市）开始有任务。'));
+      wrap.append(h('p.muted', '还没有剧情任务。第 2 区（面包集市）开始有剧情任务。'));
       return wrap;
     }
     for (const id of ids) {
@@ -1547,6 +1591,7 @@ export class Panels {
         h('button.btn.small', { disabled: s.gold < rc, onclick: () => { this.ctrl.shopRefresh(); } }, rc ? `刷新货架（${rc} 金币）` : '刷新货架（这小时免费）'),
       ),
       h('p.small.muted', `直接点「买」「卖」就行。点「用德语说」用德语跟 Mira 讲，说对了买打九折、卖多给一成。你这一级（${pat.cefr}）买东西说「${pat.show}」，卖东西说「${SELL_PATTERN.show}」。`),
+      shopFactor(s) < 1 ? h('p.small', `本区买东西再打 ${Math.round(shopFactor(s) * 100) / 10} 折（地图上帮你的人，已算进价格）。`) : '',
     );
     // Wishlist.
     const wishSlot = h('select', { onchange: (e: Event) => { shop.wish.slot = ((e.target as HTMLSelectElement).value || undefined) as Slot | undefined; this.ctrl.persist(); } }) as HTMLSelectElement;
