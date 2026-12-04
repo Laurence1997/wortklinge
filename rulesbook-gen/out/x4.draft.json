@@ -1,0 +1,249 @@
+{
+ "entries": [
+  {
+   "id": "suffix",
+   "intro": "一个生词，先看词尾：常常能看出它是名词、形容词还是动词，意思也能猜个大概。",
+   "one": "看词尾认词类：-ung 是名词，-lich、-ig 是形容词，-ieren 是动词。",
+   "why": "德语造新词，很多时候是在词根后面加后缀。同一个词根，换个尾巴就换了词类：Freund（朋友）→ freundlich（友好的）→ die Freundschaft（友谊）。这和英语的 -ness、-ful、-less 是一个思路，汉语也有「-性」「-化」「无-」。有些后缀本身就有意思，-los 就是「没有」，-bar 就是「能被」，认识十来个，很多生词拆开就能看懂。",
+   "pic": "词根是一块砖，后缀是贴在砖上的标签：贴 -ung 就是名词，贴 -lich 就是形容词，贴 -ieren 就是动词。",
+   "pit": [
+    "✗ Das Wetter ist Sonne. → ✓ Das Wetter ist sonnig.：Sonne 是名词，说天气怎么样要用形容词，加 -ig。",
+    "✗ Er ist sehr Freund. → ✓ Er ist sehr freundlich.：形容一个人要用形容词，Freund 加 -lich 才是「友好的」。",
+    "✗ Ich habe gestern getelefoniert. → ✓ Ich habe gestern telefoniert.：-ieren 结尾的动词，过去分词不加 ge-。"
+   ],
+   "items": [
+    {
+     "head": "名词后缀：一张表看完",
+     "body": "这些后缀做出来的都是名词。冠词有哪些例外、怎么记，见第一章 g1–g4 那几页，这里只给个总览。",
+     "ex": [
+      "Danke für die Information.|谢谢你的信息。",
+      "Ich suche eine Wohnung.|我在找房子。",
+      "Meine Lehrerin kommt aus Polen.|我的女老师是波兰人。"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "后缀",
+       "意思",
+       "冠词",
+       "例子"
+      ],
+      [
+       "-ung",
+       "动作或结果",
+       "die",
+       "die Wohnung"
+      ],
+      [
+       "-heit / -keit",
+       "性质、状态",
+       "die",
+       "die Möglichkeit"
+      ],
+      [
+       "-schaft",
+       "关系、集体",
+       "die",
+       "die Freundschaft"
+      ],
+      [
+       "-ion",
+       "外来词",
+       "die",
+       "die Information"
+      ],
+      [
+       "-tät",
+       "外来词",
+       "die",
+       "die Universität"
+      ],
+      [
+       "-in",
+       "女性",
+       "die",
+       "die Lehrerin"
+      ],
+      [
+       "-chen / -lein",
+       "小的",
+       "das",
+       "das Brötchen"
+      ],
+      [
+       "-um",
+       "外来词",
+       "das",
+       "das Zentrum"
+      ],
+      [
+       "-er",
+       "做事的人",
+       "der",
+       "der Lehrer"
+      ],
+      [
+       "-ismus",
+       "主义、现象",
+       "der",
+       "der Tourismus"
+      ]
+     ]
+    },
+    {
+     "head": "-lich 和 -ig：名词变形容词",
+     "body": "名词后面加 -lich 或 -ig，就成了形容词，意思是「有……特点的」。有时元音要变音：Tag → täglich。哪个词用 -lich、哪个用 -ig，没有规则，见一个记一个。",
+     "ex": [
+      "Das Wetter ist heute sonnig.|今天天气晴朗。",
+      "Die Verkäuferin war sehr freundlich.|那个女售货员很友好。",
+      "Unsere Straße ist sehr ruhig.|我们这条街很安静。",
+      "Ich fahre täglich mit dem Bus.|我每天坐公交。"
+     ],
+     "exc": "-lich 加在颜色后面，意思是「有点」：rot → rötlich（发红的）。",
+     "table": [
+      [
+       "名词",
+       "形容词",
+       "意思"
+      ],
+      [
+       "der Freund",
+       "freundlich",
+       "友好的"
+      ],
+      [
+       "der Tag",
+       "täglich",
+       "每天的"
+      ],
+      [
+       "die Gefahr",
+       "gefährlich",
+       "危险的"
+      ],
+      [
+       "die Sonne",
+       "sonnig",
+       "晴朗的"
+      ],
+      [
+       "die Ruhe",
+       "ruhig",
+       "安静的"
+      ],
+      [
+       "der Hunger",
+       "hungrig",
+       "饿的"
+      ]
+     ]
+    },
+    {
+     "head": "-isch：国家和外来词",
+     "body": "国家变形容词，大多用 -isch：China → chinesisch，Italien → italienisch。很多外来词也用 -isch：praktisch、typisch、politisch。语言名称就是把它大写：Chinesisch、Englisch。",
+     "ex": [
+      "Ich koche gern chinesisch.|我喜欢做中国菜。",
+      "Das ist typisch deutsch.|这太德国了。",
+      "Die Tasche ist sehr praktisch.|这个包很实用。",
+      "Sprechen Sie Englisch?|您说英语吗？"
+     ],
+     "exc": "deutsch 没有 -isch。另外 -isch 有时带贬义：kindisch 是「幼稚的」，kindlich 是「孩子般的」，意思不一样。",
+     "table": []
+    },
+    {
+     "head": "-los、-voll、-bar：没有、充满、能被",
+     "body": "这三个意思最清楚，几乎能直接拆开翻译。-los 和 -voll 常常是一对反义词：sinnlos（没意义）、sinnvoll（有意义）。-bar 一般加在动词词干后面：trinken → trinkbar。",
+     "ex": [
+      "Der Eintritt ist kostenlos.|免费入场。",
+      "Ich bin ab neun Uhr erreichbar.|我九点以后联系得上。",
+      "Das ist nicht sinnvoll.|这样做没意义。",
+      "Das Wasser ist nicht trinkbar.|这水不能喝。"
+     ],
+     "exc": "-sam 和 -haft 也做形容词，但意思不整齐，常用的就几个，整词记：langsam（慢）、einsam（孤独）、gemeinsam（一起）、sparsam（节省）、ernsthaft（认真）、dauerhaft（长期）。",
+     "table": [
+      [
+       "后缀",
+       "意思",
+       "例子",
+       "中文"
+      ],
+      [
+       "-los",
+       "没有",
+       "kostenlos",
+       "免费的"
+      ],
+      [
+       "-los",
+       "没有",
+       "arbeitslos",
+       "失业的"
+      ],
+      [
+       "-voll",
+       "充满",
+       "wertvoll",
+       "珍贵的"
+      ],
+      [
+       "-voll",
+       "充满",
+       "sinnvoll",
+       "有意义的"
+      ],
+      [
+       "-bar",
+       "能被……",
+       "trinkbar",
+       "能喝的"
+      ],
+      [
+       "-bar",
+       "能被……",
+       "erreichbar",
+       "联系得上的"
+      ]
+     ]
+    },
+    {
+     "head": "-ieren：外来动词，分词不加 ge-",
+     "body": "-ieren 结尾的动词大多是外来词，全是规则变化，很好用。只有一点要记：过去分词不加 ge-，直接把 -ieren 换成 -iert。",
+     "ex": [
+      "Ich habe gestern mit meiner Mutter telefoniert.|我昨天跟我妈通了电话。",
+      "Was ist passiert?|出什么事了？",
+      "Die Heizung funktioniert nicht.|暖气不热了。",
+      "Ich studiere Informatik.|我学计算机。"
+     ],
+     "exc": "passieren 完成时用 sein：Was ist passiert? 另外 verlieren、frieren 只是碰巧以 -ieren 结尾，不算这一类：verloren、gefroren。",
+     "table": [
+      [
+       "原形",
+       "完成时"
+      ],
+      [
+       "telefonieren",
+       "hat telefoniert"
+      ],
+      [
+       "reparieren",
+       "hat repariert"
+      ],
+      [
+       "studieren",
+       "hat studiert"
+      ],
+      [
+       "funktionieren",
+       "hat funktioniert"
+      ],
+      [
+       "passieren",
+       "ist passiert"
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "changes": []
+}
