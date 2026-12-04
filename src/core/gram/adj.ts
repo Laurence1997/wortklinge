@@ -5,6 +5,9 @@ import { pick, type Rng } from '../rng';
 import type { Word } from '../types';
 import type { GramTask } from './task';
 import { nounSlots } from './a1';
+import { fnv } from './block';
+import { ADJ_ZH } from './adjList';
+import { ADJ_PICK } from '../../data/grammar/adjPick';
 
 type G = 'm' | 'f' | 'n' | 'pl';
 type C = 'nom' | 'acc' | 'dat';
@@ -31,15 +34,24 @@ const ADJ: Array<[string, string]> = [
 
 const tidy = (s: string) => s.replace(/\s+/g, ' ').replace(/\s+([.,!?])/g, '$1').trim();
 
+/** The key of one noun slot of an example sentence (scripts/claude-review/adj_export.ts writes the same). */
+export function adjSlotKey(noun: string, x: { before: string; art: string; after: string }): string {
+  return fnv(`${x.before}|${x.art}|${noun}|${x.after}`);
+}
+
 export function adjEnding(indef: boolean, c: C, g: G): string {
   return (indef ? MIXED : WEAK)[c][g];
 }
 
 export function adjTask(w: Word, rng: Rng, level: number): GramTask | null {
-  const slots = nounSlots(w, level >= 15).filter((x) => !(x.indef && x.g === 'pl'));
+  // 1.0.50: Claude picked an adjective that fits each sentence (adjPick.ts); '' = none fits or the ending this
+  // generator would expect is wrong there (der/das Blog …), so the sentence is skipped. A sentence added later falls
+  // back to one of the five all-purpose adjectives.
+  const slots = nounSlots(w, level >= 15).filter((x) => !(x.indef && x.g === 'pl') && ADJ_PICK[adjSlotKey(w.de, x)] !== '');
   if (!slots.length) return null;
   const x = pick(rng, slots);
-  const [adj, zh] = pick(rng, ADJ);
+  const picked = ADJ_PICK[adjSlotKey(w.de, x)];
+  const [adj, zh] = picked && ADJ_ZH[picked] ? [picked, ADJ_ZH[picked]] : ADJ[hashStr(`${x.before}|${w.de}`) % ADJ.length];
   const ans = adj + adjEnding(x.indef, x.c, x.g);
   return {
     sys: 'adj',
@@ -54,4 +66,10 @@ export function adjTask(w: Word, rng: Rng, level: number): GramTask | null {
     zh: x.zh,
     wordId: w.id,
   };
+}
+
+function hashStr(t: string): number {
+  let h = 0;
+  for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) >>> 0;
+  return h;
 }

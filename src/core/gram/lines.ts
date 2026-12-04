@@ -171,7 +171,11 @@ const TWOWAY: Spec = {
   prompt: '双向介词：填冠词（Wo? 第三格 / Wohin? 第四格）',
   rule: '双向介词（in, an, auf, über, unter, vor, hinter, neben, zwischen）：在哪里（Wo?）用第三格，去哪里、放到哪里（Wohin?）用第四格。',
   // vor + time (vor einem Jahr) and fixed phrases are not places.
-  skip: (m, de) => (m[1] === 'vor' && /\b(Jahr|Jahren|Monat|Monaten|Woche|Wochen|Tag|Tagen|Stunde|Stunden|Minute|Minuten)\b/.test(de.slice(m.index))) || prepObjectVerb(m[1], m[2], de),
+  // 1.0.50 (语法体检): «es kommt auf … an» (it depends on) is no place either.
+  skip: (m, de) =>
+    (m[1] === 'vor' && /\b(Jahr|Jahren|Monat|Monaten|Woche|Wochen|Tag|Tagen|Stunde|Stunden|Minute|Minuten)\b/.test(de.slice(m.index))) ||
+    prepObjectVerb(m[1], m[2], de) ||
+    (m[1] === 'auf' && /\b(kommt|kommen|kam|ankommen)\b/.test(de) && /\ban[.!?,]|\bankommen\b/.test(de)),
 };
 
 const PLACES = 'Arzt|Ärztin|Zahnarzt|Bäcker|Metzger|Friseur|Amt|Bahnhof|Supermarkt|Markt|Post|Bank|Apotheke|Flughafen|Rathaus|Kino|Training|Arbeit|Schule|Uni|Universität|Haltestelle|Kiosk|Hausarzt|Notarzt|Notaufnahme|Bürgeramt|Jobcenter|Ausländerbehörde|Konsulat|Fitnessstudio|Schwimmbad|Strand|Sport|Kurs|Unterricht|Kindergarten|Kita|Krankenhaus|Termin';
@@ -182,6 +186,8 @@ const WOHER: Spec = {
   prompt: '去哪 / 在哪 / 从哪：选介词',
   rule: '去哪里：zum / zur（zum Arzt）；在哪里：beim / bei der（beim Arzt）；从哪里来：vom / von der（vom Arzt）。',
   options: (a) => (a.toLowerCase() === 'zur' ? ['zur', 'bei der', 'von der'] : ['zum', 'beim', 'vom']),
+  // 1.0.50 (语法体检): «der Eingang vom Kino» is «of the cinema», not «from where» (and beim would fit as well).
+  skip: (m, de) => m[1] === 'vom' && /[a-zäöüß,] [A-ZÄÖÜ][a-zäöüß]+ $/.test(de.slice(0, m.index)),
 };
 
 const POS_PAIR: Record<string, string> = { stelle: 'stehe', stellst: 'stehst', stellt: 'steht', stellen: 'stehen', lege: 'liege', legst: 'liegst', legt: 'liegt', legen: 'liegen' };

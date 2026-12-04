@@ -1,0 +1,44 @@
+name: 形容词挑词 (one-off, 1.0.50)
+
+# Claude picks a fitting adjective for every 形容词词尾 sentence (claude-review/adj/slots.jsonl from adj_export.ts) and
+# writes src/data/grammar/adjPick.ts back to this branch. Started by pushing a change to claude-review/adj/request.json.
+on:
+  push:
+    branches: ['claude/project-thread-m9tqv7']
+    paths: ['claude-review/adj/request.json']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: adj-pick
+  cancel-in-progress: false
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'anthropic>=0.60'
+      - name: Git identity
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898732+github-actions[bot]@users.noreply.github.com'
+      - name: Pick
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CR_AUTOCOMMIT: '1'
+        run: |
+          export GRAM_BUDGET_USD=$(python -c "import json;print(json.load(open('claude-review/adj/request.json')).get('budget') or 5)")
+          timeout 17000 python scripts/claude-review/adj_pick.py auto
+      - name: Commit results back
+        if: always()
+        run: |
+          python scripts/claude-review/adj_pick.py apply || true
+          git add claude-review/adj src/data/grammar/adjPick.ts
+          git commit -m "adj-pick: results $(date -u +%F' '%H:%M)" || exit 0
+          for i in 1 2 3; do git pull --rebase --autostash && git push && break; sleep 5; done

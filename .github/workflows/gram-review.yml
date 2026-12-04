@@ -1,0 +1,46 @@
+name: 语法题复查 (one-off, 1.0.50)
+
+# Claude reads every grammar question the game generates (claude-review/gram/tasks.jsonl, from gram_export.ts) and
+# lists the bad ones. Report-only: writes claude-review/gram back to this branch. Started by pushing a change to
+# claude-review/gram/request.json ({"limit": N} for a trial run; no limit = everything not reviewed yet).
+on:
+  push:
+    branches: ['claude/project-thread-m9tqv7']
+    paths: ['claude-review/gram/request.json']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gram-review
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'anthropic>=0.60'
+      - name: Git identity
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898732+github-actions[bot]@users.noreply.github.com'
+      - name: Review
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CR_AUTOCOMMIT: '1'
+        run: |
+          export GRAM_LIMIT=$(python -c "import json;print(json.load(open('claude-review/gram/request.json')).get('limit') or '')")
+          export GRAM_BUDGET_USD=$(python -c "import json;print(json.load(open('claude-review/gram/request.json')).get('budget') or 20)")
+          timeout 17000 python scripts/claude-review/gram_review.py auto
+      - name: Commit results back
+        if: always()
+        run: |
+          python scripts/claude-review/gram_review.py report || true
+          git add claude-review/gram
+          git commit -m "gram-review: results $(date -u +%F' '%H:%M)" || exit 0
+          for i in 1 2 3; do git pull --rebase --autostash && git push && break; sleep 5; done

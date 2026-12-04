@@ -72,7 +72,14 @@ export type GramSys =
   | 'timeline'
   | 'register'
   | 'listen'
-  | 'blind';
+  | 'blind'
+  // 1.0.50 语法体检 选 4: A1–A2 grammar the 语法书 taught but no question asked.
+  | 'wissen'
+  | 'man'
+  | 'doch'
+  | 'wfrage'
+  | 'dieser'
+  | 'daWo';
 
 export interface GramTask {
   sys: GramSys;

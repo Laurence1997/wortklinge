@@ -67,7 +67,7 @@ export const ENTRY_DEFS: EntryDef[] = [
   { id: 'mein', ch: 1, tab: 'mein、dein：物主冠词', title: '物主冠词：mein、dein、sein、ihr', cefr: 'A1', lv: 6, boards: ['mein'], see: ['c1'] },
   { id: 'numbers', ch: 1, tab: '数字和钟点', title: '数字和钟点：个位在前，halb acht 是七点半', cefr: 'A1', lv: 10, see: ['ordinal', 'p4'] },
   { id: 'ordinal', ch: 1, tab: '数字、日期和年龄', title: '序数词、日期和年龄', cefr: 'A1', lv: 10, see: ['p4'] },
-  { id: 'dieser', ch: 1, tab: 'dieser、welcher、jeder', title: 'dieser、welcher、jeder：跟 der 一样变', cefr: 'A2', lv: 31, see: ['c1', 'adj'] },
+  { id: 'dieser', ch: 1, tab: 'dieser、welcher、jeder', title: 'dieser、welcher、jeder：跟 der 一样变', cefr: 'A2', lv: 31, boards: ['dieser'], see: ['c1', 'adj'] },
   { id: 'adj', ch: 1, tab: '形容词词尾', title: '形容词词尾：冠词露了，形容词就省事', cefr: 'A2', lv: 41, boards: ['adj'], see: ['c1', 'dieser'] },
   { id: 'compare', ch: 1, tab: '比较级和最高级', title: '比较级和最高级', cefr: 'A2', lv: 41, boards: ['compare'] },
   { id: 'g7', ch: 1, tab: '冠词不同意思不同', cefr: 'B1', lv: 81 },
@@ -78,15 +78,15 @@ export const ENTRY_DEFS: EntryDef[] = [
   // 二 代词
   { id: 'c2', ch: 2, tab: '人称代词表', cefr: 'A1', lv: 7, see: ['c3', 'mirror'] },
   { id: 'einer', ch: 2, tab: 'einer、eins、meins', title: 'einer、eins、meins：名词省掉以后', cefr: 'A2', lv: 31, see: ['c2', 'mein', 'kein'] },
-  { id: 'man', ch: 2, tab: 'man、jemand、es gibt', title: 'man、jemand、niemand 和 es gibt', cefr: 'A1', lv: 5, see: ['esPlace'] },
+  { id: 'man', ch: 2, tab: 'man、jemand、es gibt', title: 'man、jemand、niemand 和 es gibt', cefr: 'A1', lv: 5, boards: ['man'], see: ['esPlace'] },
   { id: 'mirror', ch: 2, tab: '反身代词', title: '反身代词：mich、dich、sich', cefr: 'A2', lv: 35, boards: ['mirror'], see: ['c2'] },
-  { id: 'daWo', ch: 2, tab: 'darauf、worauf', title: 'da- 和 wo- 加介词：darauf、worauf', cefr: 'A2', lv: 41, see: ['p5'] },
+  { id: 'daWo', ch: 2, tab: 'darauf、worauf', title: 'da- 和 wo- 加介词：darauf、worauf', cefr: 'A2', lv: 41, boards: ['daWo'], see: ['p5'] },
   { id: 'relative', ch: 2, tab: '关系代词', title: '关系代词和关系从句', cefr: 'B1', lv: 63, boards: ['relative'], see: ['subClause', 'c1'] },
   { id: 'esPlace', ch: 2, tab: 'es 占位', title: 'es 占位：Es freut mich, dass …', cefr: 'B1', lv: 81, see: ['man', 'subClause'] },
 
   // 三 动词
   { id: 'present', ch: 3, tab: '现在时变位、sein、haben', title: '现在时变位，和 sein、haben', cefr: 'A1', lv: 1, see: ['ablaut', 'v2'] },
-  { id: 'wissen', ch: 3, tab: 'wissen 还是 kennen', title: 'wissen 还是 kennen：知道一件事，认识一个人', cefr: 'A1', lv: 1, see: ['present', 'subClause'] },
+  { id: 'wissen', ch: 3, tab: 'wissen 还是 kennen', title: 'wissen 还是 kennen：知道一件事，认识一个人', cefr: 'A1', lv: 1, boards: ['wissen'], see: ['present', 'subClause'] },
   { id: 'ablaut', ch: 3, tab: '强变化动词换元音', title: '强变化动词：du 和 er 换元音', cefr: 'A1', lv: 24, boards: ['ablaut'], see: ['present'] },
   { id: 'modal', ch: 3, tab: '情态动词', title: '情态动词：muss、kann、möchte', cefr: 'A1', lv: 8, boards: ['modal'], see: ['klammer'] },
   { id: 'sep', ch: 3, tab: '可分动词', title: '可分动词：前缀跑到句尾', cefr: 'A1', lv: 12, boards: ['sep'], see: ['g8', 'klammer'] },
@@ -133,10 +133,10 @@ export const ENTRY_DEFS: EntryDef[] = [
 
   // 七 语序和从句
   { id: 'v2', ch: 7, tab: '动词第二位和疑问句', title: '动词放第二位，疑问句', cefr: 'A1', lv: 1, see: ['klammer', 'subClause'] },
-  { id: 'questions', ch: 7, tab: '疑问词', title: '疑问词：wer、wen、wem、welcher、was für ein', cefr: 'A1', lv: 1, see: ['v2', 'indirect', 'daWo'] },
+  { id: 'questions', ch: 7, tab: '疑问词', title: '疑问词：wer、wen、wem、welcher、was für ein', cefr: 'A1', lv: 1, boards: ['wfrage'], see: ['v2', 'indirect', 'daWo'] },
   { id: 'klammer', ch: 7, tab: '句框', title: '句框：另一半动词放句尾', cefr: 'A1', lv: 8, see: ['modal', 'sep', 'perfekt'] },
   { id: 'nicht', ch: 7, tab: 'nicht 放哪里', title: 'nicht 放哪里', cefr: 'A1', lv: 5, boards: ['nicht'], see: ['kein', 'doch'] },
-  { id: 'doch', ch: 7, tab: 'ja、nein、doch', title: 'ja、nein、doch：回答否定问句', cefr: 'A1', lv: 5, see: ['nicht'] },
+  { id: 'doch', ch: 7, tab: 'ja、nein、doch', title: 'ja、nein、doch：回答否定问句', cefr: 'A1', lv: 5, boards: ['doch'], see: ['nicht'] },
   { id: 'conj', ch: 7, tab: '连词总表', title: '连词总表：动词放哪里分三类', cefr: 'A2', lv: 23, see: ['subClause', 'connAdv', 'dblConj'] },
   { id: 'subClause', ch: 7, tab: '从句动词放最后', title: '从句：变位动词放最后', cefr: 'A2', lv: 23, see: ['conj', 'relative', 'indirect'] },
   { id: 'particles', ch: 7, tab: '语气词', title: '语气词：doch、mal、ja、denn', cefr: 'A2', lv: 45 },

@@ -38,7 +38,8 @@ import { QTYPES, type QKey } from '../data/questionTypes';
 import { critRunNeeded, litStars, rank, resMax, STAR_BONUS, wrongHitShare } from './classes';
 import { gradeStorm, stormForms, type StormForm } from './storm';
 import { gradeGram, gramKey, type GramTask } from './gram/task';
-import { gramFor } from './gram/hook';
+import { gramFor, GRAM_LV } from './gram/hook';
+import { noteGram } from './gram/pickGram';
 import { boardDue, markBoard, type ShownBoard } from './gram/boards';
 import { notePrep, prepBlankTask, PREP_CFG } from './gram/prepBlank';
 import { dungeonTask } from './gram/dungeons';
@@ -2523,6 +2524,8 @@ export function resolveTurn(
     if (q.gram && !q.gram.pb?.blank) b.gramAsked = (b.gramAsked ?? 0) + 1;
     // 介词空 / 介词秘境: per-preposition and per-kind accuracy (more questions where you miss, 3-choice below 60%).
     if (q.gram?.pb && !q.whispered) notePrep(s, q.gram.pb, ok);
+    // 按需出语法 (1.0.50): right / asked per grammar, so weak and long-unseen grammar comes first.
+    if (q.gram && !q.gram.pb && !q.whispered && GRAM_LV[q.gram.sys] !== undefined) noteGram(s, q.gram.sys, ok);
     if (q.gram?.sys === 'notice' && b.notice) {
       // C1 文章: which content questions were answered right (a hint or a miss ends the article bonus).
       const n = noticeById(b.notice.id);

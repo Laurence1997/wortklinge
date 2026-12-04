@@ -1,0 +1,63 @@
+// 语法书里讲了、游戏里没题的 A1–A2 语法 (1.0.50, Lucas 2026-12-04 语法体检 选 4). Most of them are found in the word's own
+// example sentences (src/core/gram/basics.ts); the two that example sentences can't show — answering a negative
+// question with doch, and asking wer / wen / wem — are short hand-written dialogues hung on the word they use.
+
+/** doch (19 级): [word the dialogue hangs on, question, reply with ___, answer, Chinese]. */
+export const DOCH_ITEMS: Array<[string, string, string, 'Ja' | 'Nein' | 'Doch', string]> = [
+  ['kommen', 'Kommst du nicht mit?', '___, ich komme gern mit.', 'Doch', '你不一起来吗？——不，我很乐意一起去。'],
+  ['kommen', 'Kommst du nicht mit?', '___, ich habe heute keine Zeit.', 'Nein', '你不一起来吗？——对，我今天没时间。'],
+  ['kommen', 'Kommst du mit?', '___, gern!', 'Ja', '你一起来吗？——好啊！'],
+  ['Hunger', 'Hast du keinen Hunger?', '___, ich habe großen Hunger.', 'Doch', '你不饿吗？——不，我很饿。'],
+  ['Hunger', 'Hast du keinen Hunger?', '___, ich habe schon gegessen.', 'Nein', '你不饿吗？——对，我已经吃过了。'],
+  ['Hunger', 'Hast du Hunger?', '___, ich möchte etwas essen.', 'Ja', '你饿吗？——饿，我想吃点东西。'],
+  ['Zeit', 'Hast du heute keine Zeit?', '___, am Nachmittag habe ich Zeit.', 'Doch', '你今天没时间吗？——不，下午有。'],
+  ['Zeit', 'Hast du heute keine Zeit?', '___, leider nicht.', 'Nein', '你今天没时间吗？——对，可惜没有。'],
+  ['verstehen', 'Verstehst du das nicht?', '___, jetzt verstehe ich es.', 'Doch', '你不明白吗？——不，现在我明白了。'],
+  ['verstehen', 'Verstehen Sie mich?', '___, sehr gut.', 'Ja', '您听得懂我说话吗？——懂，很清楚。'],
+  ['trinken', 'Trinkst du keinen Kaffee?', '___, ich trinke nur Tee.', 'Nein', '你不喝咖啡吗？——对，我只喝茶。'],
+  ['trinken', 'Trinkst du keinen Kaffee?', '___, aber nur morgens.', 'Doch', '你不喝咖啡吗？——喝啊，不过只在早上喝。'],
+  ['sprechen', 'Sprichst du kein Deutsch?', '___, ein bisschen.', 'Doch', '你不会说德语吗？——会，会一点。'],
+  ['sprechen', 'Sprichst du Deutsch?', '___, ein bisschen.', 'Ja', '你会说德语吗？——会一点。'],
+  ['fertig', 'Bist du noch nicht fertig?', '___, ich brauche noch zehn Minuten.', 'Nein', '你还没好吗？——对，我还要十分钟。'],
+  ['fertig', 'Bist du noch nicht fertig?', '___, wir können gehen.', 'Doch', '你还没好吗？——好了，我们可以走了。'],
+  ['müde', 'Bist du nicht müde?', '___, ich gehe gleich ins Bett.', 'Doch', '你不累吗？——累，我马上去睡。'],
+  ['müde', 'Bist du müde?', '___, ich bin ganz wach.', 'Nein', '你累吗？——不累，我很清醒。'],
+  ['Auto', 'Hast du kein Auto?', '___, ich fahre immer mit dem Fahrrad.', 'Nein', '你没有车吗？——对，我一直骑自行车。'],
+  ['Auto', 'Hast du kein Auto?', '___, aber es ist in der Werkstatt.', 'Doch', '你没有车吗？——有，不过在修车厂。'],
+  ['arbeiten', 'Arbeitest du heute nicht?', '___, ich habe frei.', 'Nein', '你今天不上班吗？——对，我休息。'],
+  ['arbeiten', 'Arbeitest du heute nicht?', '___, aber erst ab zwölf.', 'Doch', '你今天不上班吗？——上，不过十二点才开始。'],
+  ['mögen', 'Magst du keine Pizza?', '___, ich liebe Pizza!', 'Doch', '你不喜欢披萨吗？——喜欢，我超爱披萨！'],
+  ['Geld', 'Hast du kein Bargeld dabei?', '___, nur meine Karte.', 'Nein', '你没带现金吗？——对，只带了卡。'],
+  ['schmecken', 'Schmeckt dir die Suppe nicht?', '___, sie ist sehr lecker.', 'Doch', '你觉得汤不好喝吗？——不，很好喝。'],
+  ['wohnen', 'Wohnst du nicht mehr in Berlin?', '___, ich bin nach Hamburg gezogen.', 'Nein', '你不住在柏林了吗？——对，我搬到汉堡了。'],
+  ['wohnen', 'Wohnst du in Berlin?', '___, schon seit drei Jahren.', 'Ja', '你住在柏林吗？——是的，已经三年了。'],
+  ['kennen', 'Kennst du ihn nicht?', '___, er ist mein Nachbar.', 'Doch', '你不认识他吗？——认识，他是我邻居。'],
+];
+
+/** wer / wen / wem / was (22 级): [word, question with ___, the answer that shows the case, answer, Chinese]. */
+export const WFRAGE_ITEMS: Array<[string, string, string, 'Wer' | 'Wen' | 'Wem' | 'Was', string]> = [
+  ['helfen', '___ hilfst du?', 'Ich helfe meiner Mutter.', 'Wem', '你帮谁？——我帮我妈妈。'],
+  ['helfen', '___ hilft dir?', 'Mein Bruder hilft mir.', 'Wer', '谁帮你？——我哥哥帮我。'],
+  ['besuchen', '___ besuchst du am Wochenende?', 'Ich besuche meine Oma.', 'Wen', '你周末去看谁？——我去看奶奶。'],
+  ['besuchen', '___ besucht dich heute?', 'Meine Freundin besucht mich.', 'Wer', '今天谁来看你？——我女朋友。'],
+  ['anrufen', '___ rufst du an?', 'Ich rufe den Arzt an.', 'Wen', '你给谁打电话？——我给医生打电话。'],
+  ['gehören', '___ gehört das Handy?', 'Es gehört meinem Kollegen.', 'Wem', '这手机是谁的？——是我同事的。'],
+  ['gefallen', '___ gefällt der Film nicht?', 'Meinem Vater gefällt er nicht.', 'Wem', '谁不喜欢这部电影？——我爸不喜欢。'],
+  ['danken', '___ dankst du?', 'Ich danke meinem Lehrer.', 'Wem', '你感谢谁？——我感谢我的老师。'],
+  ['treffen', '___ triffst du heute Abend?', 'Ich treffe meine Freunde.', 'Wen', '你今晚见谁？——我见朋友。'],
+  ['fragen', '___ fragst du?', 'Ich frage die Verkäuferin.', 'Wen', '你问谁？——我问售货员。'],
+  ['kennen', '___ kennst du hier?', 'Ich kenne nur Anna.', 'Wen', '你在这儿认识谁？——我只认识安娜。'],
+  ['einladen', '___ lädst du zur Party ein?', 'Ich lade meine Nachbarn ein.', 'Wen', '你邀请谁来派对？——我邀请邻居。'],
+  ['schreiben', '___ schreibst du eine E-Mail?', 'Ich schreibe meinem Chef.', 'Wem', '你给谁写邮件？——我给老板写。'],
+  ['kommen', '___ kommt heute zum Essen?', 'Peter und Lisa kommen.', 'Wer', '今天谁来吃饭？——彼得和丽莎。'],
+  ['wohnen', '___ wohnt in der Wohnung über dir?', 'Eine Familie mit zwei Kindern.', 'Wer', '谁住在你楼上？——一家四口。'],
+  ['suchen', '___ suchst du?', 'Ich suche meinen Schlüssel.', 'Was', '你在找什么？——我在找钥匙。'],
+  ['suchen', '___ suchst du?', 'Ich suche meinen Sohn.', 'Wen', '你在找谁？——我在找我儿子。'],
+  ['brauchen', '___ brauchst du noch?', 'Ich brauche noch Milch.', 'Was', '你还需要什么？——还需要牛奶。'],
+  ['geben', '___ gibst du das Geschenk?', 'Ich gebe es meiner Schwester.', 'Wem', '你把礼物给谁？——给我妹妹。'],
+  ['sehen', '___ siehst du dort?', 'Ich sehe den Bus.', 'Was', '你在那儿看见什么？——我看见公交车。'],
+  ['lieben', '___ liebt sie?', 'Sie liebt ihren Mann.', 'Wen', '她爱谁？——她爱她丈夫。'],
+  ['antworten', '___ antwortest du nicht?', 'Ich antworte meinem Ex nicht.', 'Wem', '你不回谁的话？——我不回前任。'],
+  ['bezahlen', '___ bezahlt die Rechnung?', 'Der Chef bezahlt.', 'Wer', '谁付账？——老板付。'],
+  ['bringen', '___ bringst du den Kuchen?', 'Ich bringe ihn meiner Oma.', 'Wem', '你把蛋糕带给谁？——带给奶奶。'],
+];
