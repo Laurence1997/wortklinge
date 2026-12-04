@@ -1,0 +1,282 @@
+{
+ "entries": [
+  {
+   "id": "p4",
+   "intro": "",
+   "one": "钟点用 um，日子用 am，月份季节用 im；去人那儿 zum，在 beim，从 vom。",
+   "why": "am 是 an dem 的缩写，im 是 in dem 的缩写。一天像一个点，时间贴在上面，用 an；一个月、一个季节是一段时间，人在里面，用 in；钟点用 um，可以想成围着表盘上那个点。地点分三步：去、在、从，人那儿用 zu / bei / von，城市国家用 nach / in / aus，跟英语 to / at / from 的思路很像。",
+   "pic": "想象一本日历：哪一天是一个小格子，am 贴在格子上；一整个月是一大片，im 站在里面；钟点是表盘上的一个点，um 围着它转。",
+   "pit": [
+    "✗ in Montag → ✓ am Montag：星期、具体哪一天都用 am。",
+    "✗ Ich fahre zu Berlin. → ✓ Ich fahre nach Berlin.：去城市、国家用 nach，zu 用在人和店。",
+    "✗ Ich gehe zu Hause. → ✓ Ich gehe nach Hause.：zu Hause 是「在家」，回家要说 nach Hause。"
+   ],
+   "items": []
+  },
+  {
+   "id": "p1",
+   "intro": "这七个后面不管什么情况都用第三格，最好整串背下来：aus – bei – mit – nach – seit – von – zu（再加 gegenüber）。",
+   "one": "aus bei mit nach seit von zu，后面永远第三格，跟动作方向无关。",
+   "why": "这是习惯，没有道理可讲，只能记住。要特别小心 zu 和 nach：它们表示「去」，但还是第三格，别拿双向介词「去哪里 = 第四格」那一套去套。好记的办法：每天念几遍「aus-bei-mit-nach-seit-von-zu」，像念电话号码，念顺了就不会忘。",
+   "pic": "把这七个想成一支小队，队服背后都印着大大的「3」。不管走到哪儿，衣服都不换。",
+   "pit": [
+    "✗ mit meinen Freund → ✓ mit meinem Freund：mit 后面是第三格，阳性要用 meinem。",
+    "✗ Ich gehe zu die Arbeit. → ✓ Ich gehe zur Arbeit.：zu 接第三格，zu der 缩成 zur。",
+    "✗ Ich wohne seit zwei Jahre hier. → ✓ Ich wohne seit zwei Jahren hier.：复数第三格名词要加 -n。"
+   ],
+   "items": []
+  },
+  {
+   "id": "p2",
+   "intro": "五个：durch – für – gegen – ohne – um（再加 bis）。只有阳性看得出来：den / einen / meinen。",
+   "one": "durch für gegen ohne um，后面永远第四格；阳性变 den、einen。",
+   "why": "这也是习惯，没有道理，记住就行。好在跟英语很像：英语说 for me、without him，不说 for I；德语这五个后面也是「宾语」那一格，für mich、ohne ihn。名词只有阳性会变，错了常常听不出来，但一碰到阳性名词或代词就露馅。",
+   "pic": "记一个假词 FUDGO：für、um、durch、gegen、ohne，念起来像 fudge（软糖）。",
+   "pit": [
+    "✗ für mir → ✓ für mich：für 接第四格，ich 的第四格是 mich。",
+    "✗ ohne meinem Mann → ✓ ohne meinen Mann：ohne 永远第四格，阳性是 meinen。",
+    "✗ Das ist für der Chef. → ✓ Das ist für den Chef.：阳性的 der 到了第四格要变 den。"
+   ],
+   "items": []
+  },
+  {
+   "id": "p3",
+   "intro": "in、an、auf、über、unter、vor、hinter、neben、zwischen：问 Wo?（在哪里）用第三格，问 Wohin?（去哪里、放到哪里）用第四格。",
+   "one": "待在一个地方用第三格，换到另一个地方用第四格。",
+   "why": "第三格说「位置」，第四格说「方向、目标」。汉语靠换词：「在桌上」和「放到桌上」；英语也换词：in 和 into，on 和 onto。德语不换介词，换格。所以先问自己：东西有没有从一个地方到另一个地方去？有就是第四格。",
+   "pic": "静止在盒子里 = 第三格；一支箭头飞进盒子 = 第四格。",
+   "pit": [
+    "✗ Ich gehe in der Küche. → ✓ Ich gehe in die Küche.：去厨房是换地方，用第四格。",
+    "✗ Ich lege das Handy auf dem Tisch. → ✓ Ich lege das Handy auf den Tisch.：legen 是把东西放过去，是动作，用第四格。",
+    "✗ Das Bild hängt an die Wand. → ✓ Das Bild hängt an der Wand.：这里的 hängen 是挂在那儿的状态，用第三格。"
+   ],
+   "items": []
+  },
+  {
+   "id": "p5",
+   "intro": "这类搭配没有道理可讲，整块记。双向介词在这里大多跟第四格（auf、über 几乎都是）。更多在介词秘境里练。",
+   "one": "动词、介词、格三样一起背：warten auf + 第四格。",
+   "why": "这些搭配大多是习惯，跟汉语、英语都对不上：汉语「等公交」不用介词，英语 wait for，德语却是 warten auf。小规律有一条：这类搭配里 auf 和 über 几乎都接第四格；另外 sich freuen auf 是盼着将来的事，sich freuen über 是为已经有的事高兴。背的时候别只背 warten auf，要背整句：Ich warte auf den Bus。",
+   "pic": "动词和介词像拴在同一个钥匙圈上的两把钥匙，拿起一把，另一把就跟着出来。",
+   "pit": [
+    "✗ Ich warte für den Bus. → ✓ Ich warte auf den Bus.：这是英语 wait for 带来的错，德语用 auf。",
+    "✗ Ich freue mich auf dem Wochenende. → ✓ Ich freue mich auf das Wochenende.：这类搭配里的 auf 接第四格。",
+    "✗ Ich interessiere mich an Musik. → ✓ Ich interessiere mich für Musik.：sich interessieren 固定配 für。"
+   ],
+   "items": []
+  },
+  {
+   "id": "p6",
+   "intro": "",
+   "one": "wegen、trotz、während 后面用第二格：wegen des Regens。",
+   "why": "第二格就是「谁的」。可以这样记：这几个词翻成中文常带一个「的」，比如由于下雨的缘故、在工作的期间。口语里 wegen 和 trotz 常听到第三格（wegen dem Regen），但写邮件、考试要用第二格。阳性和中性名词在第二格还要加 -s 或 -es。",
+   "pic": "中文里冒出一个「……的」，德语就用第二格：wegen = 因为……的缘故，trotz = 不顾……的，während = 在……的期间。",
+   "pit": [
+    "✗ wegen des Regen → ✓ wegen des Regens：阳性、中性名词第二格要加 -s。",
+    "✗ Wegen ich krank bin, komme ich nicht. → ✓ Weil ich krank bin, komme ich nicht.：wegen 是介词，后面接名词；接句子要用 weil。",
+    "✗ Trotz es regnet, gehen wir raus. → ✓ Obwohl es regnet, gehen wir raus.：trotz 后面只能接名词，接句子用 obwohl。"
+   ],
+   "items": []
+  },
+  {
+   "id": "nomPrep",
+   "intro": "报纸、公文、学术文章里常见的介词，大多接第二格。日常口语里很少用。",
+   "one": "aufgrund、infolge 这类书面介词接第二格；没冠词时改用 von。",
+   "why": "这些词很多是「介词 + 名词」长在一起的：auf + Grund 成了 aufgrund，mit + Hilfe 成了 mithilfe，in + Folge 成了 infolge，an + Hand 成了 anhand。里面藏着一个名词，后面跟的就是「谁的」，所以用第二格。在德国，Jobcenter、银行、德铁的通知里常能看到它们。",
+   "pic": "把每个词拆开，里面都藏着一个名词：aufgrund 里有 Grund（原因），mithilfe 里有 Hilfe（帮助）。名词后面跟着「谁的」，就是第二格。",
+   "pit": [
+    "✗ aufgrund dem Wetter → ✓ aufgrund des Wetters：书面介词接第二格，不接第三格。",
+    "✗ mithilfe Freunde → ✓ mithilfe von Freunden：没有冠词时第二格看不出来，改用 von + 第三格。",
+    "✗ Aufgrund ich krank war, … → ✓ Weil ich krank war, … / Aufgrund meiner Krankheit …：介词后面只接名词，接句子要用 weil。"
+   ],
+   "items": [
+    {
+     "head": "先拆开看：里面藏着名词",
+     "body": "认出里面的名词，意思就好猜了。",
+     "ex": [
+      "aufgrund des Wetters|由于天气",
+      "mithilfe eines Wörterbuchs|借助一本词典"
+     ],
+     "exc": "mithilfe 也可以分开写：mit Hilfe。",
+     "table": [
+      [
+       "介词",
+       "里面的名词",
+       "意思"
+      ],
+      [
+       "aufgrund",
+       "Grund",
+       "由于"
+      ],
+      [
+       "infolge",
+       "Folge",
+       "由于……的结果"
+      ],
+      [
+       "angesichts",
+       "Angesicht",
+       "鉴于"
+      ],
+      [
+       "mithilfe",
+       "Hilfe",
+       "借助"
+      ],
+      [
+       "anhand",
+       "Hand",
+       "根据"
+      ]
+     ]
+    },
+    {
+     "head": "说原因：aufgrund、infolge、angesichts",
+     "body": "aufgrund 就是书面的 wegen。infolge 强调「……造成的后果」，后面多接事件，比如罢工、暴风雨、事故。angesichts 是「面对……这种情况」。",
+     "ex": [
+      "Aufgrund des Streiks fallen heute viele Züge aus.|由于罢工，今天很多火车取消。",
+      "Infolge des Sturms ist der Strom ausgefallen.|暴风雨导致停电了。",
+      "Angesichts der hohen Preise kaufen viele Leute weniger.|面对高物价，很多人买得少了。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "说方法和根据：mithilfe、anhand",
+     "body": "mithilfe：靠什么、靠谁帮忙做成。anhand：拿着材料、例子来看、来判断。",
+     "ex": [
+      "Mithilfe einer App habe ich die Wohnung gefunden.|借助一个应用，我找到了房子。",
+      "Anhand der Unterlagen prüfen wir Ihren Antrag.|我们根据材料审核您的申请。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "说「关于」：bezüglich、hinsichtlich",
+     "body": "公函、邮件里很常见。自己说话时一般用 wegen 或 zu 就够了。",
+     "ex": [
+      "Bezüglich Ihrer Anfrage melden wir uns morgen bei Ihnen.|关于您的询问，我们明天回复您。",
+      "Hinsichtlich der Kosten gibt es noch Fragen.|关于费用还有一些问题。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "没有冠词：换成 von",
+     "body": "名词前面没有冠词、也没有形容词时，第二格看不出来，就用 von + 第三格。",
+     "ex": [
+      "aufgrund von Bauarbeiten|由于施工",
+      "mithilfe von Freunden|在朋友的帮助下",
+      "anhand von Beispielen|根据例子"
+     ],
+     "exc": "有形容词时可以直接用第二格：aufgrund starken Regens。",
+     "table": []
+    }
+   ]
+  },
+  {
+   "id": "hinHer",
+   "intro": "hin 和 her 用来看方向：以说话的人为中心，是靠近还是离开。",
+   "one": "her 是朝说话人过来，hin 是从说话人这边过去。",
+   "why": "德语说移动时喜欢标清方向，中心点就是说话的人。汉语其实也一样：「进来 / 进去」「上来 / 上去」，her 就是「来」，hin 就是「去」。英语没这么整齐，多靠 come 和 go 区分。woher（从哪来）和 wohin（去哪儿）也是这个道理。",
+   "pic": "你站在中间：her 是箭头朝你飞来（来），hin 是箭头从你身边飞走（去）。",
+   "pit": [
+    "✗ Komm hier! → ✓ Komm her!：hier 是「在这儿」，没有方向；叫人过来要用 her。",
+    "✗ Komm hinein!（你在屋里叫人进来） → ✓ Komm herein!：人朝你这边来，用 her。",
+    "✗ Woher gehst du? → ✓ Wohin gehst du?：woher 问从哪来，问去哪儿要用 wohin。"
+   ],
+   "items": [
+    {
+     "head": "基本：her 来，hin 去",
+     "body": "跟 wo 连在一起就是两个问句：woher 从哪来，wohin 去哪儿。口语里常拆开说，把 her 和 hin 放到句尾。",
+     "ex": [
+      "Komm her!|过来！",
+      "Woher kommst du?|你从哪来？",
+      "Wo kommst du her?|你从哪来？",
+      "Wo willst du hin?|你想去哪儿？"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "加在方向词前：herein、hinaus",
+     "body": "her 和 hin 后面加上 ein、aus、auf 这些方向，就成了「进来 / 出去 / 上来 / 下去」。",
+     "ex": [
+      "Kommen Sie herein!|请进！",
+      "Ich gehe kurz hinaus.|我出去一下。",
+      "Kannst du mal herunterkommen?|你能下来一下吗？"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "方向",
+       "her-（来）",
+       "hin-（去）"
+      ],
+      [
+       "进",
+       "herein",
+       "hinein"
+      ],
+      [
+       "出",
+       "heraus",
+       "hinaus"
+      ],
+      [
+       "上",
+       "herauf",
+       "hinauf"
+      ],
+      [
+       "下",
+       "herunter",
+       "hinunter"
+      ],
+      [
+       "过",
+       "herüber",
+       "hinüber"
+      ]
+     ]
+    },
+    {
+     "head": "口语：都缩成 r-",
+     "body": "日常说话里，herein 和 hinein 都说 rein，heraus 和 hinaus 都说 raus，还有 rauf、runter、rüber。来还是去，这时多靠动词看：kommen 是来，gehen 是去。",
+     "ex": [
+      "Komm rein!|进来！",
+      "Ich gehe kurz raus.|我出去一下。",
+      "Kannst du runterkommen?|你能下来吗？",
+      "Wir gehen rauf.|我们上去。"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "hierher、dorthin 和 hingehen",
+     "body": "hin 和 her 还能跟地点词连在一起：hierher 到这儿来，dorthin 到那儿去。也能当可分动词的前缀：hingehen 去那儿，herkommen 过来。",
+     "ex": [
+      "Wie komme ich dorthin?|我怎么去那儿？",
+      "Komm mal hierher!|到这儿来一下！",
+      "Die Party ist am Samstag. Gehst du hin?|派对在周六，你去吗？"
+     ],
+     "exc": "",
+     "table": []
+    }
+   ]
+  }
+ ],
+ "changes": [
+  "p4：why 压缩到三句；um「围着表上那个点」原来像在讲来历，改成明说是帮助记忆的想法，避免编造。",
+  "p1：第三条坑把对错两句的语序统一成 seit zwei Jahre hier → seit zwei Jahren hier，只对比一个错误点。",
+  "p2：why 里「只有阳性会变」改成「名词只有阳性会变」，代词其实也会变；第三条坑的解释改得更顺。",
+  "p5：why 合并成三句；pic「两个钥匙」量词改为「两把钥匙」。",
+  "p6：why 里「自带一个『的』」明确为记忆办法，并删去不太自然的「不顾天冷的情况」，删掉重复的「口语里第二格越来越少」。",
+  "nomPrep：why 删去「跟 wegen、trotz 一个思路」（这两个词的来历不同，不好硬套）；「天天能看到」改为「常能看到」。",
+  "nomPrep：infolge 说明里「前面多是事件」改为「后面多接事件」；bezüglich 例句补 bei Ihnen，更像真实公函。",
+  "hinHer：why 压到四句；第三条坑的解释从「gehen 是离开」改成「woher 问从哪来，问去哪儿用 wohin」，更准确。",
+  "hinHer：第一块 body 讲到口语把 her / hin 放句尾，例句补上 Wo kommst du her?，替换 Wohin fährst du?，跟讲解对上。",
+  "hinHer：口语缩写那块「靠 kommen 和 gehen 看」改为「多靠动词看」，不说过头。"
+ ]
+}
