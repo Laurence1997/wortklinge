@@ -111,3 +111,22 @@ export function stampBoard(s: GameState): BoardSave {
   b.cefrPct = c.nextPct;
   return b;
 }
+
+/** 排行榜改版 (1.0.45): your own numbers for the pinned「你」card when you are not in the fetched rows (hidden, below
+ *  the server's limit, or nothing yet today). Same counting as stampBoard; the time numbers come from the day log,
+ *  so they can differ a little from the server-timed minutes. Writes nothing. */
+export function localBoard(s: GameState): Record<BoardKind, { score: number; extra: number }> {
+  const today = todayLog(s);
+  let tmin = 0;
+  for (const l of Object.values(s.log ?? {})) tmin += l.minutes ?? 0;
+  const gramN = s.board?.gramN ?? 0;
+  const c = cefrStat(s);
+  return {
+    daily: { score: today.correct, extra: 0 },
+    total: { score: Object.values(s.words).filter(confirmed).length, extra: s.level },
+    gram: { score: starsPassed(s).length + STAGES.filter((x) => stagePassed(s.flags, x.stage)).length, extra: gramN ? Math.round((100 * (s.board?.gramOk ?? 0)) / gramN) : 0 },
+    dmin: { score: today.minutes ?? 0, extra: 0 },
+    tmin: { score: tmin, extra: 0 },
+    cefr: { score: c.level, extra: c.nextPct },
+  };
+}
