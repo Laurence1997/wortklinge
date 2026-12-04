@@ -41,8 +41,8 @@ import { gradeTyped } from '../core/grading';
 import { DEF_LANG_ZH, defDe, defHintLine, defLangOf, defTier, hidesZh, letterHint, meaningLine, meaningShort, SYN_NOTE, synonymHit, type DefLang } from '../core/dedef';
 import { recordAnswer, reviewedByWriting } from '../core/srs';
 import { onlineNicks, track } from '../net/social';
-import { BOARD, BOARD_ZH, cefrName, cefrStat, type BoardKind } from '../core/board';
-import { cloud, leaderboard, mustChangePassword, push, setNickname, signOut } from '../net/cloud';
+import { BOARD, cefrName, cefrStat, localBoard, type BoardKind } from '../core/board';
+import { cloud, leaderboard, mustChangePassword, push, setNickname, signOut, type BoardRow } from '../net/cloud';
 import { loginView } from './account';
 import { toast } from './feedback';
 import { ACHIEVEMENTS, NOTES } from '../data/achievements';
@@ -373,7 +373,7 @@ export class Panels {
       if (this.saying !== null) window.setTimeout(() => (el.querySelector('input.buy-line') as HTMLInputElement | null)?.focus(), 0);
       return;
     }
-    const titles: Record<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'codex'>, string> = { hero: '角色与装备', talents: '技能与天赋', quests: '任务', words: '图鉴', rules: '规律', data: '学习记录', account: '账号与排行', settings: '设置', help: '怎么玩' };
+    const titles: Record<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'codex'>, string> = { hero: '角色与装备', talents: '技能与天赋', quests: '任务', words: '图鉴', rules: '规律', data: '学习记录', account: '排行榜', settings: '设置', help: '怎么玩' };
     const tabs = h('div.tabs');
     (Object.keys(titles) as Array<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'codex'>>).forEach((k) =>
       tabs.append(h(`button.btn${this.open === k ? '.on' : ''}`, { onclick: () => this.show(k) }, titles[k])),
@@ -2093,11 +2093,6 @@ export class Panels {
       wrap.append(h('h3', '选一个外观'), h('p.small.muted', '你在地图上的样子。之后在篝火旁可以免费改。'), pick.el, h('button.btn.primary', { onclick: () => { this.ctrl.setLook(pick.value()); this.render(); } }, '就这样'));
       return wrap;
     }
-    const st = { off: '未同步', syncing: '同步中…', ok: `已同步${cloud.lastSync ? `（${new Date(cloud.lastSync).toLocaleTimeString().slice(0, 5)}）` : ''}`, offline: '连不上服务器，先存在本地，联网后自动同步' }[cloud.status];
-    wrap.append(
-      h('p.small', `已登录：${cloud.session.user.email ?? ''} · 云存档：${st}`),
-      h('div.row', h('button.btn', { onclick: async () => { this.ctrl.persist(); await push(s); } }, '立即同步'), h('button.btn.ghost', { onclick: async () => { this.ctrl.persist(); await push(s); await signOut(); location.reload(); } }, '退出登录')),
-    );
     if (!cloud.profile) {
       const nick = h('input', { placeholder: '昵称（1–16 个字）', maxlength: 16, value: s.name }) as HTMLInputElement;
       const msg = h('p.small');
@@ -2108,54 +2103,119 @@ export class Panels {
       wrap.append(h('h3', '起个昵称'), h('p.small.muted', '排行榜和聊天只显示昵称和等级，不显示邮箱。'), h('div.row', nick, h('button.btn.primary', { onclick: () => void saveNick() }, '保存')), msg);
       return wrap;
     }
-    wrap.append(h('h3', `排行榜 · 你是 ${cloud.profile.nickname}`));
-    // 德语水平 (Lucas 2026-12-03): your own band, from words you have shown you know (推定会 does not count yet).
-    const cs = cefrStat(s);
+    wrap.append(this.boardView());
+    return wrap;
+  }
+
+  // ---- 排行榜 (1.0.45, Lucas 2026-12-04 选推荐): three tabs, rank cards, your card pinned at the bottom ----
+
+  private lbPage: 'today' | 'total' | 'cefr' = 'today';
+  private lbKind: Record<'today' | 'total', BoardKind> = { today: 'daily', total: 'total' };
+  private lbHelp = false;
+
+  private boardView(): HTMLElement {
+    const s = this.ctrl.state;
+    const box = h('div.lb');
+    const nick = cloud.profile?.nickname ?? s.name;
     const share = Math.round(BOARD.cefrShare * 100);
-    wrap.append(
-      h('p.small', `你的德语水平：${cefrName(cs.level)}${cs.level < 4 ? `（${cs.bands[cs.level].name} 已确认 ${cs.nextPct}%，到 ${share}% 算达到）` : ''}`),
-      h('p.small.muted', cs.bands.map((b) => `${b.name} ${b.ok}/${b.all}`).join(' · ') + '。只算你在游戏里证明过会的词；入学测试「推定会」的词要在战斗、抽查或鉴词里确认后才算。'),
-    );
-    const kinds: BoardKind[] = ['daily', 'total', 'gram', 'dmin', 'tmin', 'cefr'];
-    const HEAD: Record<BoardKind, [string, string]> = { daily: ['今天答对', ''], total: ['已归名', '等级'], gram: ['语法试炼', '语法正确率'], dmin: ['今天分钟', ''], tmin: ['总时长', ''], cefr: ['德语水平', '下一档已确认'] };
+    const kindOf = (): BoardKind => (this.lbPage === 'cefr' ? 'cefr' : this.lbKind[this.lbPage]);
+    // The other number on each card: 答对 ↔ 今天时长, 已归名 ↔ 总时长; 语法 and 水平 carry their own (extra).
+    const PAIR: Partial<Record<BoardKind, BoardKind>> = { daily: 'dmin', dmin: 'daily', total: 'tmin', tmin: 'total' };
     const NOTE: Record<BoardKind, string> = {
-      daily: '今天（柏林时间）答对的题数，零点清零。只比学习量。',
-      total: '确认会的词数：归名，或在考核、鉴词里写对直接毕业的词。入学测试推定会、还没抽查过的词不算。',
-      gram: `通过的语法星位试炼和阶段突破数；答过 ${BOARD.gramMin} 道语法题才上榜，旁边是语法题正确率。`,
-      dmin: '今天（柏林时间）实际玩的分钟数：页面开着、2 分钟内有操作才算，由服务器计时，每 5 分钟更新一次。只是鼓励，不给经验。',
-      tmin: '从开始玩到现在实际玩的总时长（同样只算有操作的分钟；以前的时长从你的每日记录导入）。只是鼓励，不给经验。',
-      cefr: `按每一档（A1 1–30 级、A2 31–80 级、B1 81–120 级、B2 121–200 级的词）你证明过会的词算：一档确认会 ${share}% 就算达到这一档。推定会的词不算。`,
+      daily: '今日 · 答对：今天（柏林时间）答对的题数，零点清零。只比学习量。',
+      dmin: '今日 · 时长：今天（柏林时间）实际玩的分钟数，页面开着、2 分钟内有操作才算，由服务器每 5 分钟计一次。只是鼓励，不给经验。',
+      total: '总榜 · 归名：确认会的词数（归名，或在考核、鉴词里写对直接毕业的词）。入学测试推定会、还没抽查过的词不算。',
+      tmin: '总榜 · 时长：从开始玩到现在实际玩的总时长（同样只算有操作的分钟）。只是鼓励，不给经验。',
+      gram: `总榜 · 语法：通过的语法星位试炼和阶段突破数；答过 ${BOARD.gramMin} 道语法题才上榜，小字是语法题正确率。`,
+      cefr: `水平榜：按每一档（A1 1–30 级、A2 31–80 级、B1 81–120 级、B2 121–200 级的词）你证明过会的词算，一档确认会 ${share}% 就算达到。推定会的词不算。小字是下一档已确认的比例。`,
     };
+    const SUB_ZH: Partial<Record<BoardKind, string>> = { daily: '答对', dmin: '时长', total: '归名', tmin: '时长', gram: '语法' };
     const hm = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} 小时 ${m % 60} 分` : `${m} 分`);
-    const cell = (k: BoardKind, r: { score: number; extra: number }): [string | number, string | number | null] => {
-      if (k === 'cefr') return [cefrName(r.score), r.score >= 4 ? '—' : `${r.extra}%`];
-      if (k === 'tmin') return [hm(r.score), null];
-      if (k === 'gram') return [r.score, `${r.extra}%`];
-      return [r.score, HEAD[k][1] ? r.extra : null];
+    const big = (k: BoardKind, score: number): HTMLElement => {
+      if (k === 'dmin' || k === 'tmin') return score >= 60 ? h('div.lb-big', String(Math.floor(score / 60)), h('small', '小时'), String(score % 60), h('small', '分')) : h('div.lb-big', String(score), h('small', '分'));
+      if (k === 'cefr') return h(`div.lb-big${score ? '' : '.lb-start'}`, score ? cefrName(score) : '起步');
+      return h('div.lb-big', String(score), h('small', k === 'daily' ? '题' : k === 'total' ? '词' : '项'));
     };
-    const table = h('table.log');
-    const note = h('p.small.muted');
-    const tabs = h('div.row');
-    const load = (k: BoardKind) => {
-      tabs.replaceChildren(...kinds.map((x) => h(`button.btn.small${x === k ? '.primary' : ''}`, { onclick: () => load(x) }, BOARD_ZH[x])));
-      note.textContent = NOTE[k] + (k === 'dmin' || k === 'tmin' ? '' : ' 数据在你同步存档时更新（最多晚半分钟）。') + ' 黑色带 ● 的在线，灰色的离线。';
-      clear(table).append(h('tr', h('td', { colspan: 4 }, '加载中…')));
-      leaderboard(k)
-        .then((rows) => {
-          const [a1, a2] = HEAD[k];
-          clear(table).append(h('tr', h('th', '#'), h('th', '昵称'), h('th', a1), a2 ? h('th', a2) : null));
-          if (!rows.length) table.append(h('tr', h('td', { colspan: 4 }, '还没有人上榜。')));
-          // 在线黑色、离线灰色 (Lucas 2026-12-03), from the chat channel's presence.
-          const online = onlineNicks();
-          for (const r of rows) {
-            const [c1, c2] = cell(k, r);
-            const off = online ? !online.has(r.nickname.toLowerCase()) : false;
-            const lv = k !== 'cefr' && r.cefr != null ? ` · ${cefrName(r.cefr)}` : '';
-            table.append(h(`tr${r.me ? '.me' : ''}${off ? '.offline' : ''}`, { title: off ? '离线' : online ? '在线' : '' }, h('td', r.pos), h('td', `${online && !off ? '● ' : ''}${r.nickname} Lv${r.level}${lv}${r.me ? '（你）' : ''}`), h('td', c1), a2 ? h('td', c2 ?? '') : null));
-          }
-        })
-        .catch(() => clear(table).append(h('tr', h('td', { colspan: 4 }, '排行榜加载失败，可能是断网了。'))));
+    const sub = (k: BoardKind, r: { score: number; extra: number }, other: number | undefined): string => {
+      if (k === 'cefr') return r.score >= 4 ? '最高档' : `${cefrName(r.score + 1)} 已确认 ${r.extra}%`;
+      if (k === 'gram') return `正确率 ${r.extra}%`;
+      if (other === undefined) return '—';
+      return { daily: `今天 ${hm(other)}`, dmin: `答对 ${other} 题`, total: `总时长 ${hm(other)}`, tmin: `已归名 ${other} 词` }[k as 'daily'] ?? '';
     };
+
+    // Top bar: title, page tabs, 「?」.
+    const pages: Array<['today' | 'total' | 'cefr', string]> = [['today', '今日'], ['total', '总榜'], ['cefr', '水平榜']];
+    const help = h('div.lb-help');
+    const helpBtn = h(`button.btn.tiny.lb-q${this.lbHelp ? '.on' : ''}`, { title: '这一页怎么算', onclick: () => { this.lbHelp = !this.lbHelp; this.render(); } }, '?');
+    box.append(
+      h('div.lb-top', h('span.lb-you', `你是 ${nick}`), h('div.lb-tabs', ...pages.map(([p, zh]) => h(`button.chip${this.lbPage === p ? '.on' : ''}`, { onclick: () => { this.lbPage = p; this.render(); } }, zh))), helpBtn),
+    );
+    const k = kindOf();
+    if (this.lbPage !== 'cefr') {
+      const opts: BoardKind[] = this.lbPage === 'today' ? ['daily', 'dmin'] : ['total', 'tmin', 'gram'];
+      box.append(h('div.lb-sub', h('span.small.muted', '按'), ...opts.map((x) => h(`button.btn.tiny${x === k ? '.on' : ''}`, { onclick: () => { this.lbKind[this.lbPage as 'today' | 'total'] = x; this.render(); } }, SUB_ZH[x]!)), h('span.small.muted', '排')));
+    }
+    if (this.lbHelp) {
+      const cs = cefrStat(s);
+      help.append(
+        h('p', NOTE[k]),
+        h('p.small.muted', (k === 'dmin' || k === 'tmin' ? '服务器每 5 分钟更新一次。' : '数据在你同步存档时更新，最多晚半分钟。') + ' 昵称后的绿点是在线的人；🔥 是连续玩了几天（3 天起显示）。'),
+        h('p.small.muted', `你的各档已确认：${cs.bands.map((b) => `${b.name} ${b.ok}/${b.all}`).join(' · ')}。只算你在游戏里证明过会的词。`),
+      );
+      box.append(help);
+    }
+
+    const list = h('div.lb-list', h('p.small.muted', '加载中…'));
+    const mine = h('div.lb-mine');
+    box.append(list, mine);
+
+    const card = (r: { pos: number | string; nickname: string; level: number; score: number; extra: number; streak?: number | null }, other: number | undefined, opts: { me?: boolean; online?: boolean; pinned?: boolean }) => {
+      const medal = typeof r.pos === 'number' && r.pos <= 3 ? `.lb-m${r.pos}` : '';
+      return h(
+        `div.lb-row${opts.me ? '.me' : ''}${opts.pinned ? '.pinned' : ''}`,
+        h(`span.lb-pos${medal}${typeof r.pos === 'string' ? '.lb-pos-txt' : ''}`, String(r.pos)),
+        h(
+          'div.lb-who',
+          h('div.lb-name', h('b', r.nickname), opts.online ? h('i.lb-on', { title: '在线' }) : '', opts.me ? h('span.lb-tag', '你') : '', (r.streak ?? 0) >= 3 ? h('span.lb-fire', { title: `连续 ${r.streak} 天` }, `🔥${r.streak}`) : ''),
+          h('div.lb-lv', `Lv ${r.level}`),
+        ),
+        h('div.lb-score', big(k, r.score), h('div.lb-sub2', sub(k, r, other))),
+      );
+    };
+
+    const pair = PAIR[k];
+    const LIM = 100;
+    const SHOW = 30;
+    Promise.all([leaderboard(k, LIM), pair ? leaderboard(pair, LIM).catch(() => [] as BoardRow[]) : Promise.resolve([] as BoardRow[])])
+      .then(([rows, pairRows]) => {
+        const otherOf = new Map(pairRows.map((r) => [r.nickname.toLowerCase(), r.score]));
+        const otherFor = (n: string) => (pair ? otherOf.get(n.toLowerCase()) : undefined);
+        const online = onlineNicks();
+        clear(list);
+        if (!rows.length) list.append(h('p.small.muted.lb-empty', '还没有人上榜。'));
+        let meCard: HTMLElement | null = null;
+        for (const r of rows.slice(0, SHOW)) {
+          const c = card(r, otherFor(r.nickname), { me: r.me, online: !!online?.has(r.nickname.toLowerCase()) });
+          if (r.me) meCard = c;
+          list.append(c);
+        }
+        // The pinned card hides while your own card in the list is on screen.
+        if (meCard && typeof IntersectionObserver !== 'undefined') {
+          const io = new IntersectionObserver((es) => mine.classList.toggle('lb-away', es.some((e) => e.isIntersecting)), { threshold: 0.6 });
+          io.observe(meCard);
+        }
+        // Your card, always at the bottom: the server row when you are in the fetched rows, else your local numbers.
+        const meRow = rows.find((r) => r.me);
+        const loc = localBoard(s);
+        if (meRow) {
+          mine.append(card(meRow, otherFor(meRow.nickname) ?? (pair ? loc[pair].score : undefined), { me: true, pinned: true }));
+        } else {
+          const pos = s.settings.hideBoard ? '隐身中' : '未上榜';
+          mine.append(card({ pos, nickname: nick, level: s.level, score: loc[k].score, extra: loc[k].extra }, pair ? loc[pair].score : undefined, { me: true, pinned: true }));
+        }
+      })
+      .catch(() => clear(list).append(h('p.small.muted', '排行榜加载失败，可能是断网了。')));
+
     const hide = h('input', { type: 'checkbox' }) as HTMLInputElement;
     hide.checked = !!s.settings.hideBoard;
     hide.onchange = () => {
@@ -2164,9 +2224,8 @@ export class Panels {
       void track();
       void push(s);
     };
-    wrap.append(tabs, table, note, h('label.toggle', hide, h('span', '隐身'), h('span.small.muted', '不上排行榜，也不算进「当前在线」；聊天照样能看能说')));
-    load('daily');
-    return wrap;
+    box.append(h('label.toggle.lb-hide', hide, h('span', '隐身'), h('span.small.muted', '不上排行榜，也不算进「当前在线」；聊天照样能看能说')));
+    return box;
   }
 
   // ---- 学习记录 (1.0.42, Lucas 2026-12-04「按推荐」; was 「数据与存档」) ----
@@ -2396,6 +2455,7 @@ export class Panels {
     wrap.append(
       h(
         'div.set-groups',
+        this.accountGroup(group),
         group('声音', toggle('朗读怪物的台词', 'tts', this.ctrl.voiceNote()), slider('音乐', 'music'), slider('音效', 'sfx')),
         group(
           '显示',
@@ -2409,6 +2469,19 @@ export class Panels {
       ),
     );
     return wrap;
+  }
+
+  /** 1.0.45: login state, 立即同步 and 退出登录 moved here from the leaderboard. */
+  private accountGroup(group: (title: string, ...rows: Array<HTMLElement | ''>) => HTMLElement): HTMLElement | '' {
+    const s = this.ctrl.state;
+    if (!cloud.session) return '';
+    const st = { off: '未同步', syncing: '同步中…', ok: `已同步${cloud.lastSync ? `（${new Date(cloud.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}）` : ''}`, offline: '连不上服务器，先存在本地，联网后自动同步' }[cloud.status];
+    return group(
+      '账号',
+      h('p.small', `已登录：${cloud.session.user.email ?? ''}${cloud.profile ? ` · 昵称 ${cloud.profile.nickname}` : ''}`),
+      h('p.small.muted', `云存档：${st}`),
+      h('div.row', h('button.btn', { onclick: async () => { this.ctrl.persist(); await push(s); this.render(); } }, '立即同步'), h('button.btn.ghost', { onclick: async () => { this.ctrl.persist(); await push(s); await signOut(); location.reload(); } }, '退出登录')),
+    );
   }
 
   /** 发音训练 (2026-11-23): opt-in phoneme model for reading 回音怪 pairs aloud. */
