@@ -6,7 +6,7 @@ import { GRAM_BLOCK } from '../../data/grammar/gramBlock';
 import type { GramTask } from './task';
 
 /** FNV-1a 32-bit, hex: short and stable across runs (the review script writes the same keys). */
-function fnv(s: string): string {
+export function fnv(s: string): string {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
