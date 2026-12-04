@@ -5,9 +5,10 @@
 import { h } from './dom';
 import { speak } from '../game/audio';
 import { ruleById, ruleStats } from '../core/genderRules';
-import { GRAMMAR_PAGES, seenBoardsPage, type GramPage } from './rulesGrammar';
+import { CHAPTERS, allEntries, boardsOf, entryById, isLit } from './rulesBook';
 
-export type RulesKind = 'gender' | 'sound' | 'grammar';
+/** 'book' = the grammar book; 'gender' and 'grammar' are old names for it (old callers, saved links). */
+export type RulesKind = 'book' | 'gender' | 'sound' | 'grammar';
 
 export interface Item {
   head: string;
@@ -318,42 +319,110 @@ export const SOUND_PAGES: Page[] = [
   },
 ];
 
-/** The board, page by page. `kind` picks the section; `page` the page id inside it (updated as the reader turns pages). */
-/** `seen` = the 规则怪谈 boards this save has shown (s.gram.boards): the last 格和介词 page lists them to read again. */
-export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: 'gender' }, seen: readonly string[] = []): HTMLElement {
+/** The 规律 panel: the grammar book (rulesBook.ts) or the pronunciation pages. `start` remembers where the reader is
+ * (the caller keeps the object, so a re-render of the menu keeps the page). Old kinds 'gender' / 'grammar' open the book.
+ * `seen` = 规则怪谈 boards this save has shown; `level` = the player's level (entries above it are grey, still open). */
+export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: 'book' }, seen: readonly string[] = [], level = 1): HTMLElement {
   const wrap = h('div.rules-board');
-  // The caller's object remembers where the reader is, so a re-render of the menu keeps the page.
-  let kind = start.kind;
+  const ENTRIES = allEntries();
+  let kind: 'book' | 'sound' = start.kind === 'sound' ? 'sound' : 'book';
   let pageId = start.page;
+  let openCh: number | null = null;
+  const go = (id: string) => ((pageId = id), (openCh = null), render());
   const render = () => {
-    const pages: Page[] = kind === 'gender' ? GENDER_PAGES : kind === 'sound' ? SOUND_PAGES : [...GRAMMAR_PAGES, seenBoardsPage(seen)];
-    const page = pages.find((p) => p.id === pageId) ?? pages[0];
-    pageId = page.id;
     start.kind = kind;
-    start.page = pageId;
     const kinds = h(
       'div.row.rb-kinds',
-      h(`button.btn.small${kind === 'gender' ? '.primary' : ''}`, { onclick: () => ((kind = 'gender'), (pageId = undefined), render()) }, 'der / die / das 和词缀'),
+      h(`button.btn.small${kind === 'book' ? '.primary' : ''}`, { onclick: () => ((kind = 'book'), (pageId = undefined), render()) }, '语法书'),
       h(`button.btn.small${kind === 'sound' ? '.primary' : ''}`, { onclick: () => ((kind = 'sound'), (pageId = undefined), render()) }, '发音'),
-      h(`button.btn.small${kind === 'grammar' ? '.primary' : ''}`, { onclick: () => ((kind = 'grammar'), (pageId = undefined), render()) }, '格和介词'),
-      h('span.small.muted', '　点德语可以听读音'),
+      h('span.small.muted', kind === 'book' ? `　已点亮 ${ENTRIES.filter((e) => isLit(e, level, seen)).length} / ${ENTRIES.length} 条 · 灰色的是还没学到的，也能点开看 · 点德语听读音` : '　点德语可以听读音'),
     );
-    const tabs = h('div.rb-tabs', ...pages.map((p, i) => h(`button.btn.small${p.id === page.id ? '.on' : '.ghost'}`, { onclick: () => ((pageId = p.id), render()) }, `${i + 1} ${p.tab}`)));
-    const lv = (page as GramPage).lv;
-    const body = h('div.rb-page', h('h3', page.title, lv ? h('span.rb-lv', { title: '只是提示，现在就能看' }, `${lv} 级起战斗里会考`) : ''), page.intro ? h('p.rb-intro', page.intro) : '');
-    for (const it of page.items) body.append(itemEl(it));
-    const i = pages.indexOf(page);
-    const nav = h(
-      'div.row.rb-nav',
-      i > 0 ? h('button.btn.small.ghost', { onclick: () => ((pageId = pages[i - 1].id), render()) }, `← ${pages[i - 1].tab}`) : h('span'),
-      i < pages.length - 1 ? h('button.btn.small', { onclick: () => ((pageId = pages[i + 1].id), render()) }, `${pages[i + 1].tab} →`) : h('span'),
+    if (kind === 'sound') {
+      const pages = SOUND_PAGES;
+      const page = pages.find((p) => p.id === pageId) ?? pages[0];
+      pageId = page.id;
+      start.page = pageId;
+      const tabs = h('div.rb-tabs', ...pages.map((p, i) => h(`button.btn.small${p.id === page.id ? '.on' : '.ghost'}`, { onclick: () => ((pageId = p.id), render()) }, `${i + 1} ${p.tab}`)));
+      const body = h('div.rb-page', h('h3', page.title), page.intro ? h('p.rb-intro', page.intro) : '');
+      for (const it of page.items) body.append(itemEl(it));
+      const i = pages.indexOf(page);
+      const nav = h(
+        'div.row.rb-nav',
+        i > 0 ? h('button.btn.small.ghost', { onclick: () => ((pageId = pages[i - 1].id), render()) }, `← ${pages[i - 1].tab}`) : h('span'),
+        i < pages.length - 1 ? h('button.btn.small', { onclick: () => ((pageId = pages[i + 1].id), render()) }, `${pages[i + 1].tab} →`) : h('span'),
+      );
+      wrap.replaceChildren(kinds, tabs, body, nav);
+      wrap.scrollTop = 0;
+      return;
+    }
+    const e = entryById(pageId) ?? ENTRIES[0];
+    pageId = e.id;
+    start.page = pageId;
+    const shownCh = openCh ?? e.ch;
+    // Table of contents: two parts, seven chapters; the open chapter lists its entries.
+    const toc = h('nav.rb-toc');
+    let part = '';
+    for (const c of CHAPTERS) {
+      if (c.part !== part) toc.append(h('div.rb-part', c.part === '词法' ? '上篇 · 词法' : '下篇 · 句法'));
+      part = c.part;
+      const list = ENTRIES.filter((x) => x.ch === c.n);
+      const lit = list.filter((x) => isLit(x, level, seen)).length;
+      toc.append(
+        h(
+          `button.rb-ch${c.n === shownCh ? '.open' : ''}`,
+          { onclick: () => ((openCh = c.n === shownCh ? -1 : c.n), render()) },
+          h('span', `${CH_NUM[c.n]} ${c.title}`),
+          h('span.rb-ch-n', `${lit}/${list.length}`),
+        ),
+        h('div.rb-bar', h('i', { style: `width:${Math.round((100 * lit) / list.length)}%` })),
+      );
+      if (c.n === shownCh)
+        list.forEach((x, i) =>
+          toc.append(
+            h(
+              `button.rb-it${x.id === e.id ? '.cur' : ''}${isLit(x, level, seen) ? '' : '.off'}`,
+              { title: isLit(x, level, seen) ? '' : `${x.lv} 级起战斗里会考，现在也能看`, onclick: () => go(x.id) },
+              h('span', `${i + 1} ${x.tab}`),
+              h('span.rb-tag', `${x.cefr}·${x.lv}`),
+            ),
+          ),
+        );
+    }
+    const main = h('div.rb-page.rb-main');
+    const ch = CHAPTERS.find((c) => c.n === e.ch)!;
+    const idx = ENTRIES.filter((x) => x.ch === e.ch).indexOf(e) + 1;
+    main.append(
+      h('div.rb-crumb', `${ch.part} › ${CH_NUM[ch.n]} ${ch.title} › ${idx}`),
+      h('h3', e.title, h('span.rb-lv', { title: '只是提示，现在就能看' }, `${e.cefr} · ${e.lv <= 1 ? '一开始就用' : `${e.lv} 级起战斗里会考`}`)),
     );
-    wrap.replaceChildren(kinds, tabs, body, nav);
-    wrap.scrollTop = 0;
+    if (e.intro) main.append(h('p.rb-intro', e.intro));
+    if (e.one) main.append(h('div.rb-one', e.one));
+    if (e.why) main.append(h('div.rb-card.rb-why', h('b', '为什么'), h('div', e.why)));
+    if (e.pic) main.append(h('div.rb-card.rb-pic', h('b', '形象地记'), h('div', e.pic)));
+    for (const it of e.items) main.append(itemEl(it));
+    if (e.pit?.length) main.append(h('div.rb-card.rb-pit', h('b', '常见坑'), ...e.pit.map((p) => h('div', p))));
+    for (const b of boardsOf(e)) {
+      const met = seen.includes(b.sys);
+      main.append(h('details.rb-board', h('summary', `📜 规则怪谈：${b.title}${met ? '（战斗里见过）' : ''}`), ...b.lines.map((l) => h('div', l))));
+    }
+    const see = (e.see ?? []).map((id) => entryById(id)).filter((x) => !!x);
+    if (see.length) main.append(h('div.rb-see', h('span.small.muted', '相关：'), ...see.map((x) => h('button.btn.small.ghost', { onclick: () => go(x!.id) }, `→ ${x!.tab}（${CH_NUM[x!.ch]}·${ENTRIES.filter((y) => y.ch === x!.ch).indexOf(x!) + 1}）`))));
+    const i = ENTRIES.indexOf(e);
+    main.append(
+      h(
+        'div.row.rb-nav',
+        i > 0 ? h('button.btn.small.ghost', { onclick: () => go(ENTRIES[i - 1].id) }, `← ${ENTRIES[i - 1].tab}`) : h('span'),
+        i < ENTRIES.length - 1 ? h('button.btn.small', { onclick: () => go(ENTRIES[i + 1].id) }, `${ENTRIES[i + 1].tab} →`) : h('span'),
+      ),
+    );
+    wrap.replaceChildren(kinds, h('div.rb-book', toc, main));
+    main.scrollTop = 0;
   };
   render();
   return wrap;
 }
+
+const CH_NUM = ['', '一', '二', '三', '四', '五', '六', '七'];
 
 function itemEl(it: Item): HTMLElement {
   const el = h('div.rb-item');

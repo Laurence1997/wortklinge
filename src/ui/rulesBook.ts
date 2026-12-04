@@ -54,17 +54,20 @@ export interface EntryDef {
 export const ENTRY_DEFS: EntryDef[] = [
   // 一 名词、冠词和形容词
   { id: 'g0', ch: 1, tab: '名词有三种性', cefr: 'A1', lv: 1, see: ['g1', 'g6', 'plural'] },
-  { id: 'plural', ch: 1, tab: '复数怎么变', title: '复数：五种词尾，冠词一律 die', cefr: 'A1', lv: 11, see: ['g0', 'c1'] },
+  { id: 'articleUse', ch: 1, tab: 'der、ein 还是不用', title: '什么时候用 der，什么时候用 ein，什么时候不用冠词', cefr: 'A1', lv: 1, see: ['g0', 'kein', 'c1'] },
+  { id: 'g6', ch: 1, tab: '复合词', cefr: 'A1', lv: 1, see: ['g0'] },
   { id: 'g1', ch: 1, tab: '一定是 die 的词尾', cefr: 'A1', lv: 1, boards: ['artSuffix'], see: ['g2', 'suffix'] },
   { id: 'g2', ch: 1, tab: '多半是 die 的词尾', cefr: 'A1', lv: 1, see: ['g1'] },
   { id: 'g3', ch: 1, tab: 'das 的词尾', cefr: 'A1', lv: 1, see: ['g4'] },
   { id: 'g4', ch: 1, tab: 'der 的词尾', cefr: 'A2', lv: 1, see: ['g3'] },
   { id: 'g5', ch: 1, tab: '按意思分', cefr: 'A1', lv: 1 },
+  { id: 'plural', ch: 1, tab: '复数怎么变', title: '复数：五种词尾，冠词一律 die', cefr: 'A1', lv: 11, see: ['g0', 'c1'] },
   { id: 'c1', ch: 1, tab: '冠词变格表', cefr: 'A1', lv: 7, see: ['c0', 'kein', 'mein', 'adj'] },
   { id: 'kein', ch: 1, tab: 'kein：没有', title: 'kein：名词的否定', cefr: 'A1', lv: 5, boards: ['kein'], see: ['nicht', 'c1'] },
   { id: 'mein', ch: 1, tab: 'mein、dein：物主冠词', title: '物主冠词：mein、dein、sein、ihr', cefr: 'A1', lv: 6, boards: ['mein'], see: ['c1'] },
-  { id: 'dieser', ch: 1, tab: 'dieser、welcher、jeder', title: 'dieser、welcher、jeder：跟 der 一样变', cefr: 'A2', lv: 31, see: ['c1', 'adj'] },
+  { id: 'numbers', ch: 1, tab: '数字和钟点', title: '数字和钟点：个位在前，halb acht 是七点半', cefr: 'A1', lv: 10, see: ['ordinal', 'p4'] },
   { id: 'ordinal', ch: 1, tab: '数字、日期和年龄', title: '序数词、日期和年龄', cefr: 'A1', lv: 10, see: ['p4'] },
+  { id: 'dieser', ch: 1, tab: 'dieser、welcher、jeder', title: 'dieser、welcher、jeder：跟 der 一样变', cefr: 'A2', lv: 31, see: ['c1', 'adj'] },
   { id: 'adj', ch: 1, tab: '形容词词尾', title: '形容词词尾：冠词露了，形容词就省事', cefr: 'A2', lv: 41, boards: ['adj'], see: ['c1', 'dieser'] },
   { id: 'compare', ch: 1, tab: '比较级和最高级', title: '比较级和最高级', cefr: 'A2', lv: 41, boards: ['compare'] },
   { id: 'g7', ch: 1, tab: '冠词不同意思不同', cefr: 'B1', lv: 81 },
@@ -74,6 +77,7 @@ export const ENTRY_DEFS: EntryDef[] = [
 
   // 二 代词
   { id: 'c2', ch: 2, tab: '人称代词表', cefr: 'A1', lv: 7, see: ['c3', 'mirror'] },
+  { id: 'einer', ch: 2, tab: 'einer、eins、meins', title: 'einer、eins、meins：名词省掉以后', cefr: 'A2', lv: 31, see: ['c2', 'mein', 'kein'] },
   { id: 'man', ch: 2, tab: 'man、jemand、es gibt', title: 'man、jemand、niemand 和 es gibt', cefr: 'A1', lv: 5, see: ['esPlace'] },
   { id: 'mirror', ch: 2, tab: '反身代词', title: '反身代词：mich、dich、sich', cefr: 'A2', lv: 35, boards: ['mirror'], see: ['c2'] },
   { id: 'daWo', ch: 2, tab: 'darauf、worauf', title: 'da- 和 wo- 加介词：darauf、worauf', cefr: 'A2', lv: 41, see: ['p5'] },
@@ -82,12 +86,13 @@ export const ENTRY_DEFS: EntryDef[] = [
 
   // 三 动词
   { id: 'present', ch: 3, tab: '现在时变位、sein、haben', title: '现在时变位，和 sein、haben', cefr: 'A1', lv: 1, see: ['ablaut', 'v2'] },
+  { id: 'wissen', ch: 3, tab: 'wissen 还是 kennen', title: 'wissen 还是 kennen：知道一件事，认识一个人', cefr: 'A1', lv: 1, see: ['present', 'subClause'] },
+  { id: 'ablaut', ch: 3, tab: '强变化动词换元音', title: '强变化动词：du 和 er 换元音', cefr: 'A1', lv: 24, boards: ['ablaut'], see: ['present'] },
   { id: 'modal', ch: 3, tab: '情态动词', title: '情态动词：muss、kann、möchte', cefr: 'A1', lv: 8, boards: ['modal'], see: ['klammer'] },
   { id: 'sep', ch: 3, tab: '可分动词', title: '可分动词：前缀跑到句尾', cefr: 'A1', lv: 12, boards: ['sep'], see: ['g8', 'klammer'] },
   { id: 'imp', ch: 3, tab: '命令式', title: '命令式：请人做事', cefr: 'A1', lv: 14, boards: ['imp'] },
   { id: 'perfekt', ch: 3, tab: '完成时', title: '完成时：haben / sein + 过去分词', cefr: 'A1', lv: 21, see: ['ablaut', 'klammer', 'g8'] },
   { id: 'praetSein', ch: 3, tab: 'war、hatte', title: '说过去：war 和 hatte', cefr: 'A2', lv: 21, boards: ['praetSein'], see: ['perfekt'] },
-  { id: 'ablaut', ch: 3, tab: '强变化动词换元音', title: '强变化动词：du 和 er 换元音', cefr: 'A2', lv: 24, boards: ['ablaut'], see: ['present'] },
   { id: 'praetModal', ch: 3, tab: 'konnte、musste', title: '情态动词过去式：konnte、musste', cefr: 'A2', lv: 33, boards: ['praetModal'] },
   { id: 'k2', ch: 3, tab: '第二虚拟式', title: '第二虚拟式：hätte、wäre、würde', cefr: 'B1', lv: 55, boards: ['k2'] },
   { id: 'future', ch: 3, tab: '将来时', title: '将来时 werden：以后和猜测', cefr: 'B1', lv: 61, boards: ['future'], see: ['futur2'] },
@@ -105,29 +110,30 @@ export const ENTRY_DEFS: EntryDef[] = [
   { id: 'k2Past', ch: 3, tab: '虚拟式过去时', title: '第二虚拟式过去时：本来会……', cefr: 'B2', lv: 161, boards: ['k2Past'], see: ['k2'] },
 
   // 四 构词
-  { id: 'g8', ch: 4, tab: '前缀', cefr: 'A2', lv: 12, see: ['sep'] },
+  { id: 'g8', ch: 4, tab: '前缀', cefr: 'A2', lv: 12, see: ['sep', 'hinHer'] },
+  { id: 'hinHer', ch: 4, tab: 'hin 和 her', title: 'hin 和 her：离开还是过来', cefr: 'B1', lv: 141, boards: ['hinHer'] },
   { id: 'suffix', ch: 4, tab: '后缀的意思', title: '后缀：看词尾猜意思', cefr: 'A2', lv: 1, see: ['g1', 'g3', 'g4'] },
-  { id: 'g6', ch: 4, tab: '复合词', cefr: 'A1', lv: 1, see: ['g0'] },
   { id: 'wordfam', ch: 4, tab: '词族', title: '词族：一个词根长出一家', cefr: 'A2', lv: 37, boards: ['wordfam'], see: ['g8', 'suffix'] },
 
   // 五 格由谁决定
-  { id: 'c0', ch: 5, tab: '四个格', cefr: 'A1', lv: 7, see: ['c1', 'c2'] },
+  { id: 'c0', ch: 5, tab: '四个格', cefr: 'A1', lv: 7, see: ['c1', 'c2', 'c3', 'c4', 'p1', 'p2', 'p3'] },
   { id: 'c3', ch: 5, tab: '要第三格的动词', cefr: 'A1', lv: 15, boards: ['datPron'], see: ['c2'] },
   { id: 'c4', ch: 5, tab: '给谁什么', cefr: 'A2', lv: 35, boards: ['dblObj'], see: ['mittelfeld'] },
   { id: 'genitive', ch: 5, tab: '第二格：谁的', title: '第二格：谁的', cefr: 'B1', lv: 81, boards: ['genitive'], see: ['p6', 'c1'] },
 
   // 六 介词
   { id: 'p4', ch: 6, tab: '时间和去处', cefr: 'A1', lv: 10, boards: ['timePrep', 'woher'], see: ['ordinal'] },
+  { id: 'timePrep', ch: 6, tab: 'vor、in、seit、ab', title: '时间介词：vor 两年前，in 一周后', cefr: 'A1', lv: 10, see: ['p4', 'ordinal'] },
   { id: 'p1', ch: 6, tab: '三格介词', cefr: 'A1', lv: 15, boards: ['prepDat'], see: ['p2', 'p3'] },
   { id: 'p2', ch: 6, tab: '四格介词', cefr: 'A1', lv: 15, boards: ['prepAcc'], see: ['p1', 'p3'] },
   { id: 'p3', ch: 6, tab: '双向介词', cefr: 'A2', lv: 32, boards: ['twoway', 'posVerb'], see: ['p1', 'p2'] },
   { id: 'p5', ch: 6, tab: '动词配介词', cefr: 'A2', lv: 41, boards: ['prep'], see: ['daWo'] },
   { id: 'p6', ch: 6, tab: '二格介词', cefr: 'B1', lv: 91, boards: ['genPrep'], see: ['genitive', 'nomPrep'] },
   { id: 'nomPrep', ch: 6, tab: '书面介词', title: '书面介词：aufgrund、infolge', cefr: 'B2', lv: 135, boards: ['nomPrep'], see: ['p6'] },
-  { id: 'hinHer', ch: 6, tab: 'hin 和 her', title: 'hin 和 her：离开还是过来', cefr: 'B2', lv: 141, boards: ['hinHer'] },
 
   // 七 语序和从句
   { id: 'v2', ch: 7, tab: '动词第二位和疑问句', title: '动词放第二位，疑问句', cefr: 'A1', lv: 1, see: ['klammer', 'subClause'] },
+  { id: 'questions', ch: 7, tab: '疑问词', title: '疑问词：wer、wen、wem、welcher、was für ein', cefr: 'A1', lv: 1, see: ['v2', 'indirect', 'daWo'] },
   { id: 'klammer', ch: 7, tab: '句框', title: '句框：另一半动词放句尾', cefr: 'A1', lv: 8, see: ['modal', 'sep', 'perfekt'] },
   { id: 'nicht', ch: 7, tab: 'nicht 放哪里', title: 'nicht 放哪里', cefr: 'A1', lv: 5, boards: ['nicht'], see: ['kein', 'doch'] },
   { id: 'doch', ch: 7, tab: 'ja、nein、doch', title: 'ja、nein、doch：回答否定问句', cefr: 'A1', lv: 5, see: ['nicht'] },
@@ -152,39 +158,42 @@ export interface Entry extends EntryDef {
   intro?: string;
   one?: string;
   why?: string;
+  pic?: string;
   pit?: string[];
   items: Item[];
 }
 
-const OLD_PAGES: Record<string, Page> = Object.fromEntries([...GENDER_PAGES, ...GRAMMAR_PAGES].map((p) => [p.id, p]));
-
-/** 后缀的意思: built from the suffix items of the gender pages, so the meaning is written once. */
-function suffixItems(): Item[] {
-  const out: Item[] = [];
-  for (const id of ['g1', 'g2', 'g3', 'g4']) {
-    for (const it of OLD_PAGES[id]?.items ?? []) if (it.mean) out.push({ head: it.head, mean: it.mean, ex: it.ex?.slice(0, 3), body: `词性见「${OLD_PAGES[id].tab}」` });
-  }
-  return out;
-}
+// Built on first use: rulesBoard.ts (GENDER_PAGES) imports this module too, so nothing here may run at load time.
+let OLD_PAGES: Record<string, Page> = {};
 
 function build(d: EntryDef): Entry {
   const old = OLD_PAGES[d.id];
   const t = BOOK_TEXT[d.id] ?? {};
-  const items = d.id === 'suffix' ? suffixItems() : [...(old?.items ?? []), ...(t.items ?? [])];
-  return { ...d, title: d.title ?? old?.title ?? d.tab, intro: t.intro ?? old?.intro, one: t.one, why: t.why, pit: t.pit, items };
+  const items = [...(old?.items ?? []), ...(t.items ?? [])];
+  return { ...d, title: d.title ?? old?.title ?? d.tab, intro: t.intro ?? old?.intro, one: t.one, why: t.why, pic: t.pic, pit: t.pit, items };
 }
 
-export const ENTRIES: Entry[] = ENTRY_DEFS.map(build);
-const BY_ID = new Map(ENTRIES.map((e) => [e.id, e]));
+let CACHE: { list: Entry[]; byId: Map<string, Entry> } | null = null;
+
+/** Every entry, in reading order. */
+export function allEntries(): Entry[] {
+  if (!CACHE) {
+    OLD_PAGES = Object.fromEntries([...GENDER_PAGES, ...GRAMMAR_PAGES].map((p) => [p.id, p]));
+    const list = ENTRY_DEFS.map(build);
+    CACHE = { list, byId: new Map(list.map((e) => [e.id, e])) };
+  }
+  return CACHE.list;
+}
 
 export function entryById(id: string | undefined): Entry | undefined {
-  return id ? BY_ID.get(id) : undefined;
+  allEntries();
+  return id ? CACHE!.byId.get(id) : undefined;
 }
 
 /** 答错跳转: the entry that explains this grammar system, if any. */
 export function entryForSys(sys: GramSys | undefined): string | null {
   if (!sys) return null;
-  return ENTRIES.find((e) => e.boards?.includes(sys))?.id ?? null;
+  return ENTRY_DEFS.find((e) => e.boards?.includes(sys))?.id ?? null;
 }
 
 /** Lit = battles already ask it at this level, or one of its boards has been shown. */

@@ -1544,7 +1544,7 @@ export class BattleUI {
       for (const n of r.verdict.notes) fb.append(h('span.note', n));
       // 告示牌「格和介词」 (Lucas 2026-12-03): a wrong case / preposition answer opens the page that explains it.
       const gp = !r.correct ? gramPageFor(qq.gram?.sys) : null;
-      if (gp) fb.append(h('button.btn.small.ghost', { onclick: () => (window.clearTimeout(this.autoTimer), this.ctrl.panels.showRules('grammar', gp)) }, '📜 看规律'));
+      if (gp) fb.append(h('button.btn.small.ghost', { onclick: () => (window.clearTimeout(this.autoTimer), this.ctrl.panels.showRules('book', gp)) }, '📜 看规律'));
       if (r.readRight) fb.append(h('span.note', '读懂了它：连击 +1'));
       if (this.voicedFull) fb.append(h('span.note', `它刚才念的是：${this.voicedFull}`));
       fb.append(this.shadowRow());

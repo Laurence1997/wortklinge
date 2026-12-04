@@ -235,6 +235,51 @@ spec：
     save(f'ch{n}.json', data)
 
 
+EXTRA = ['articleUse', 'numbers', 'einer', 'wissen', 'suffix', 'timePrep', 'questions']
+
+
+def extra():
+    """Round 2 (after the audit): the entries the audit asked for, plus the suffix page rewritten. Draft + check."""
+    full = json.loads((GEN / 'spec2.json').read_text())
+    chs = [{'chapter': c['chapter'], 'entries': [e for e in c['entries'] if e['id'] in EXTRA]} for c in full]
+    chs = [c for c in chs if c['entries']]
+    audit = json.loads((OUT / 'audit.json').read_text())
+
+    def one(ch):
+        n = ch['chapter']['n']
+        if not (OUT / f'x{n}.draft.json').exists():
+            notes = [f for f in audit['findings'] if f['id'].startswith('new:') or f['id'] in ('suffix', 'p4')]
+            user = f"""全书目录（第二版，供你知道别的章讲什么，避免重复）：
+{toc2(full)}
+
+审稿人（老师、教育学家、心理学家）审完全书后，要求补下面这些条目。这是审稿意见，照着写：
+{json.dumps(notes, ensure_ascii=False)}
+
+请给第 {n} 章的这些新条目写 intro / one / why / pic / pit / items（它们都是 hasPage=false，要写完整 items）。suffix 页重写：名词后缀压成一张表（后缀 | 意思 | 冠词），不要逐条长篇，词性细节只说「见第一章词尾几页」；重点写形容词后缀（-lich -ig -isch -los -voll -bar -sam -haft）和动词后缀 -ieren。changes 留空数组。
+
+{chapter_brief(ch)}"""
+            save(f'x{n}.draft.json', ask(PERSONA + '\n\n' + STYLE, user, CHAPTER_SCHEMA))
+        if not (OUT / f'x{n}.check.json').exists():
+            draft = json.loads((OUT / f'x{n}.draft.json').read_text())
+            user = f"""你现在当审稿人，严查下面这些新条目：德语对不对、地道不地道；规律有没有说过头；中文和「为什么」有没有编造；「形象地记」准不准；难度和级别是否相符；文风去掉 AI 腔。把改好后的完整内容返回（同样结构，条目都在），changes 一条一句写改了什么。
+
+spec：
+{chapter_brief(ch)}
+
+draft：
+{json.dumps(draft['entries'], ensure_ascii=False)}"""
+            save(f'x{n}.check.json', ask(PERSONA + '\n\n' + STYLE, user, CHAPTER_SCHEMA))
+
+    with ThreadPoolExecutor(4) as ex:
+        list(ex.map(one, chs))
+    checkpoint('rulesbook-gen: extra done')
+    print(json.dumps(COST))
+
+
+def toc2(full):
+    return '\n'.join(f"{c['chapter']['n']} {c['chapter']['title']}：" + '、'.join(f"{e['id']} {e['title']}（{e['cefr']}·{e['level']}级）" for e in c['entries']) for c in full)
+
+
 def run_all():
     chs = spec()
     with ThreadPoolExecutor(4) as ex:
@@ -251,4 +296,4 @@ def run_all():
 
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'all'
-    {'all': run_all, 'audit': audit}[cmd]()
+    {'all': run_all, 'audit': audit, 'extra': extra}[cmd]()

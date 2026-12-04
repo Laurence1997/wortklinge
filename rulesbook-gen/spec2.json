@@ -1,0 +1,2975 @@
+[
+ {
+  "chapter": {
+   "n": 1,
+   "part": "词法",
+   "title": "名词、冠词和形容词",
+   "sub": "名词有性和数，冠词和形容词跟着它变。"
+  },
+  "entries": [
+   {
+    "id": "g0",
+    "title": "词性：怎么用这几页",
+    "cefr": "A1",
+    "level": 1,
+    "see": [
+     "g1",
+     "g6",
+     "plural"
+    ],
+    "hasPage": true,
+    "intro": "der、die、das 大部分得跟着词一起记，但有不少规律能帮你猜，而且越到后面越准：B1、B2 的长词多半带后缀，或者是复合词，看词尾就能定。下面每条都标了「都是」还是「多半是」，后面的数字是这个游戏词表里实际数出来的。",
+    "items": [
+     {
+      "head": "记名词永远连冠词一起记",
+      "body": "背 der Tisch，不背 Tisch。打字题也要带冠词。",
+      "ex": [
+       "der Tisch|桌子",
+       "die Lampe|灯",
+       "das Buch|书"
+      ]
+     },
+     {
+      "head": "先看词尾，再看是不是复合词，最后看意思",
+      "body": "① 词尾最稳：-ung 一定是 die，-chen 一定是 das。② 复合词跟最后一个词：die Tür + der Schlüssel = der Türschlüssel。③ 有些词按意思就能猜：星期、月份、季节、方向、天气多是 der（der Montag、der Mai、der Sommer、der Norden、der Regen）；酒多是 der（der Wein，例外 das Bier）；金属多是 das（das Gold）；动词原形当名词一律 das（das Essen）。三样都对不上的，就是要硬记的那一批。",
+      "ex": [
+       "die Zeitung|报纸",
+       "das Mädchen|女孩",
+       "der Türschlüssel|门钥匙",
+       "der Montag|星期一",
+       "der Wein|葡萄酒",
+       "das Bier|啤酒",
+       "das Gold|金",
+       "das Essen|饭"
+      ]
+     },
+     {
+      "head": "复数一律 die",
+      "body": "不管单数是什么，复数的定冠词都是 die（第三格 den）。",
+      "ex": [
+       "der Tisch → die Tische",
+       "das Kind → die Kinder",
+       "die Frau → die Frauen"
+      ]
+     },
+     {
+      "head": "战斗里会提醒你",
+      "body": "选错相、冠词写错，或者第一次见到一个新名词时，如果这个词归哪条规律，反馈里会顺带写出来；是例外也会告诉你。不归任何规律的词不显示。"
+     }
+    ],
+    "boards": []
+   },
+   {
+    "id": "articleUse",
+    "title": "什么时候用 der，什么时候用 ein，什么时候不用冠词",
+    "cefr": "A1",
+    "level": 1,
+    "see": [
+     "g0",
+     "kein",
+     "c1"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "g6",
+    "title": "复合词：看最后一个词",
+    "cefr": "A1",
+    "level": 1,
+    "see": [
+     "g0"
+    ],
+    "hasPage": true,
+    "intro": "德语长词多半是几个词拼起来的。冠词只看最后一个词，前面的不管。这是全书最稳的一条规律。",
+    "items": [
+     {
+      "head": "最后一个词决定一切",
+      "ex": [
+       "das Haus + die Tür = die Haustür",
+       "die Hand + der Schuh = der Handschuh",
+       "die Kinder + der Garten = der Kindergarten",
+       "die Stadt + der Plan = der Stadtplan"
+      ]
+     },
+     {
+      "head": "中间加的 -s-、-n- 不影响",
+      "body": "拼起来时常多一个连接音，冠词照样看最后一个词。",
+      "ex": [
+       "die Geburt + der Tag = der Geburtstag",
+       "die Sonne + die Brille = die Sonnenbrille",
+       "das Schwein + das Fleisch = das Schweinefleisch"
+      ]
+     },
+     {
+      "head": "缩写跟原词走",
+      "ex": [
+       "die Uni ← die Universität",
+       "das Labor ← das Laboratorium",
+       "die Kita ← die Kindertagesstätte",
+       "der Pkw ← der Personenkraftwagen"
+      ]
+     },
+     {
+      "head": "少数例外",
+      "exc": "最常见的两个：der Mittwoch（虽然最后是 die Woche，星期都是 der）、die Antwort（虽然最后是 das Wort）。der Mut（勇气），但 die Demut（谦卑）、die Anmut（优雅）、die Wehmut（伤感）；der Hochmut、der Übermut 照常。der Teil 和 das Teil 都有（das Ersatzteil 零件）。"
+     }
+    ],
+    "boards": []
+   },
+   {
+    "id": "g1",
+    "title": "这些词尾一定是 die（阴性）",
+    "cefr": "A1",
+    "level": 1,
+    "see": [
+     "g2",
+     "suffix"
+    ],
+    "hasPage": true,
+    "intro": "这一页最值得先记，几乎没有例外，而且这些词尾到了 B1、B2 越来越多。",
+    "items": [
+     {
+      "head": "-ung",
+      "mean": "动词变名词，表示这个动作或它的结果，像中文的「…的行为 / …的结果」。wohnen 住 → Wohnung，meinen 认为 → Meinung，erfahren 经历 → Erfahrung。",
+      "rule": "ung",
+      "ex": [
+       "die Wohnung|住房",
+       "die Zeitung|报纸",
+       "die Meinung|看法",
+       "die Erfahrung|经验"
+      ],
+      "exc": "der Sprung、der Schwung 这种单音节词的 -ung 不是后缀（来自 springen、schwingen），所以是 der。"
+     },
+     {
+      "head": "-heit、-keit",
+      "mean": "形容词变抽象名词，相当于「…性、…度」。frei → Freiheit，gesund → Gesundheit；-keit 多接在 -ig、-lich、-bar、-sam 后面：möglich → Möglichkeit，schwierig → Schwierigkeit。",
+      "rule": "heit",
+      "ex": [
+       "die Freiheit|自由",
+       "die Gesundheit|健康",
+       "die Möglichkeit|可能性",
+       "die Schwierigkeit|困难"
+      ]
+     },
+     {
+      "head": "-schaft",
+      "mean": "一群人的整体，或一种关系、状态、领域，像「…界、…关系」。Freund → Freundschaft，Mann → Mannschaft，wissen → Wissenschaft。",
+      "rule": "schaft",
+      "ex": [
+       "die Freundschaft|友谊",
+       "die Mannschaft|球队",
+       "die Wissenschaft|科学"
+      ]
+     },
+     {
+      "head": "-tion、-sion",
+      "mean": "拉丁语来的，和英语 -tion 一样，表示动作或结果，多对应 -ieren 动词：informieren → Information，diskutieren → Diskussion。",
+      "rule": "tion",
+      "ex": [
+       "die Information|信息",
+       "die Station|站",
+       "die Diskussion|讨论"
+      ],
+      "exc": "只算 -tion、-sion。别的 -ion 不一定：der Spion（间谍）、das Stadion（体育场）。"
+     },
+     {
+      "head": "-tät（-ität）",
+      "mean": "拉丁语来的，对应英语 -ty，表示性质：Qualität = quality，Realität = reality，Universität = university。",
+      "rule": "taet",
+      "ex": [
+       "die Universität|大学",
+       "die Qualität|质量",
+       "die Realität|现实"
+      ]
+     },
+     {
+      "head": "-enz",
+      "mean": "对应英语 -ence，多和 -ent 形容词、-ieren 动词成对：konkurrieren → Konkurrenz，Tendenz = tendency。",
+      "rule": "enz",
+      "ex": [
+       "die Konferenz|会议",
+       "die Konkurrenz|竞争",
+       "die Tendenz|趋势"
+      ]
+     },
+     {
+      "head": "-ade、-age、-ette",
+      "mean": "法语来的。-ade 常是饮料或一场行动（Limonade、Blockade）；-age 多表示地方、集合或费用（Garage、Etage）；-ette 原本是「小…」（Toilette 原意小布巾）。",
+      "rule": "ade",
+      "ex": [
+       "die Limonade|汽水",
+       "die Garage|车库",
+       "die Etage|楼层",
+       "die Toilette|厕所"
+      ],
+      "exc": "das Image（形象）照英语读，不算这类。die Frage、die Lage、die Kette 是德语本族词，不是外来词；它们用 die，是因为以 -e 结尾。"
+     },
+     {
+      "head": "-erei、-elei",
+      "mean": "做某种手艺的店，或「一直在做、有点烦人」的事：backen → Bäckerei（面包店），Bücherei（图书馆）；fragen → Fragerei（问个没完）。",
+      "rule": "erei",
+      "ex": [
+       "die Bäckerei|面包店",
+       "die Metzgerei|肉铺",
+       "die Bücherei|图书馆"
+      ]
+     },
+     {
+      "head": "-in（指女性）",
+      "mean": "把指人的阳性名词变成女性：Lehrer → Lehrerin，Arzt → Ärztin（常加变音）。",
+      "rule": "fem",
+      "ex": [
+       "die Lehrerin|女老师",
+       "die Ärztin|女医生",
+       "die Freundin|女朋友"
+      ],
+      "exc": "只算指女性的 -in。别的 -in 不算：der Termin、der Wein、das Benzin。"
+     }
+    ],
+    "boards": [
+     {
+      "sys": "artSuffix",
+      "title": "看词尾猜冠词",
+      "lines": [
+       "-ung、-heit、-keit、-schaft、-tion、-tät、-ei、-ik：die。",
+       "-chen、-lein、-ment、-um：das（das Mädchen 也是 das；例外 der Moment）。",
+       "-ling、-ismus：der。词尾规律有例外，例外照旧记。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "g2",
+    "title": "这些词尾多半是 die",
+    "cefr": "A1",
+    "level": 1,
+    "see": [
+     "g1"
+    ],
+    "hasPage": true,
+    "intro": "准确率低一些，但遇到没把握的词，先猜 die 很划算。",
+    "items": [
+     {
+      "head": "-e（两个音节以上）",
+      "mean": "很多是动词或形容词变来的名词：sprechen → Sprache，warm → Wärme，groß → Größe（形容词变来的常加变音，意思是「…的程度」）。",
+      "rule": "e",
+      "body": "最大的一类。德语里 -e 结尾的名词大约八九成是 die。",
+      "ex": [
+       "die Straße|街道",
+       "die Tasche|包",
+       "die Woche|星期",
+       "die Sprache|语言"
+      ],
+      "exc": "三类常见例外：① 指男人和某些动物的词是 der（der Junge、der Kunde、der Kollege、der Löwe、der Affe）；② der Name、der Gedanke、der Glaube、der Wille、der Käse；③ das Auge、das Ende、das Interesse，和 Ge-…-e 的集合词（das Gebäude、das Gemüse）。der Kaffee、der Tee、der See 的 -ee 不算 -e。"
+     },
+     {
+      "head": "-ie",
+      "mean": "多是希腊、拉丁、法语来的，学科常用 -logie（Biologie）、-graphie，对应英语 -y：Energie = energy，Familie = family。",
+      "rule": "ie",
+      "ex": [
+       "die Familie|家庭",
+       "die Biologie|生物学",
+       "die Energie|能量"
+      ],
+      "exc": "das Knie、das Genie；英语借词指人的是 der（der Hippie、der Junkie）。"
+     },
+     {
+      "head": "-ik",
+      "mean": "学科、技术或方法，对应英语 -ic(s)：Musik = music，Politik = politics，Technik = technique。",
+      "rule": "ik",
+      "ex": [
+       "die Musik|音乐",
+       "die Politik|政治",
+       "die Technik|技术"
+      ],
+      "exc": "der Streik、das Plastik；海洋 der Atlantik、der Pazifik。"
+     },
+     {
+      "head": "-ur（外来词）",
+      "mean": "拉丁、法语来的，对应英语 -ure：Natur = nature，Kultur = culture，Temperatur = temperature。",
+      "rule": "ur",
+      "ex": [
+       "die Natur|自然",
+       "die Kultur|文化",
+       "die Temperatur|温度"
+      ],
+      "exc": "der Flur、das Abitur。注意 -eur 是另一回事，是 der（der Friseur）。"
+     },
+     {
+      "head": "-anz（外来词）",
+      "mean": "对应英语 -ance，多和 -ant 形容词成对：tolerant → Toleranz，distant → Distanz。",
+      "rule": "anz",
+      "ex": [
+       "die Distanz|距离",
+       "die Toleranz|宽容",
+       "die Bilanz|结算"
+      ],
+      "exc": "德语本族的单音节词不算：der Tanz、der Glanz、der Schwanz。"
+     }
+    ],
+    "boards": []
+   },
+   {
+    "id": "g3",
+    "title": "这些多半是 das（中性）",
+    "cefr": "A1",
+    "level": 1,
+    "see": [
+     "g4"
+    ],
+    "hasPage": true,
+    "items": [
+     {
+      "head": "-chen、-lein（小称）",
+      "mean": "「小…」，表示小或者亲切；常把元音变音：Haus → Häuschen，Brot → Brötchen，Frau → Fräulein。",
+      "rule": "chen",
+      "body": "把东西说小的后缀，一定是 das，哪怕指的是女孩。所以是 das Mädchen。",
+      "ex": [
+       "das Mädchen|女孩",
+       "das Brötchen|小面包",
+       "das Häuschen|小房子",
+       "das Fräulein|小姐"
+      ],
+      "exc": "der Kuchen、der Knochen 的 -chen 本来就是词的一部分，不是小称。"
+     },
+     {
+      "head": "-um（拉丁来源）",
+      "mean": "拉丁语中性名词的词尾，多是机构、地方或抽象事物：Museum、Zentrum、Studium。复数常变成 -en：die Museen、die Zentren。",
+      "rule": "um",
+      "ex": [
+       "das Museum|博物馆",
+       "das Zentrum|中心",
+       "das Studium|大学学业",
+       "das Datum|日期"
+      ],
+      "exc": "-aum 是本族词，是 der：der Raum、der Baum、der Traum。还有 der Konsum。"
+     },
+     {
+      "head": "-ment",
+      "mean": "法语、拉丁来的，表示工具、结果或行为，对应英语 -ment：Dokument = document，Instrument = instrument。",
+      "rule": "ment",
+      "ex": [
+       "das Dokument|文件",
+       "das Instrument|乐器",
+       "das Experiment|实验"
+      ],
+      "exc": "der Moment（片刻）。"
+     },
+     {
+      "head": "-ett",
+      "mean": "法语 -et / -ette 来的，原本是「小…」：Tablett（小板子 → 托盘），Etikett（标签）。",
+      "rule": "ett",
+      "ex": [
+       "das Ballett|芭蕾",
+       "das Tablett|托盘",
+       "das Etikett|标签"
+      ],
+      "exc": "das Bett、das Brett 是本族词，不算这类。"
+     },
+     {
+      "head": "-ma（希腊来源）",
+      "mean": "希腊语中性名词，复数常变 -men：das Thema → die Themen，das Klima → die Klimata / Klimas。",
+      "rule": "ma",
+      "ex": [
+       "das Thema|话题",
+       "das Klima|气候",
+       "das Drama|戏剧"
+      ],
+      "exc": "die Firma；指女性的 die Mama、die Oma。"
+     },
+     {
+      "head": "-tum",
+      "mean": "一种状态、身份或一类东西的整体：eigen 自己的 → Eigentum（财产），wachsen → Wachstum（增长），Christ → Christentum。",
+      "rule": "tum",
+      "ex": [
+       "das Eigentum|财产",
+       "das Wachstum|增长",
+       "das Christentum|基督教"
+      ],
+      "exc": "der Reichtum、der Irrtum。"
+     },
+     {
+      "head": "动词原形当名词",
+      "body": "任何动词原形大写就成了名词，一律 das。",
+      "ex": [
+       "das Essen|饭",
+       "das Leben|生活",
+       "das Schwimmen|游泳",
+       "das Lesen|阅读"
+      ],
+      "exc": "本来就是名词、碰巧像动词的不算：der Laden、der Schaden、der Regen。"
+     },
+     {
+      "head": "Ge- 开头的集合名词",
+      "mean": "Ge- 把很多同类东西合成一个整体，或表示一个动作的结果：Berg 山 → Gebirge（山脉），bauen → Gebäude（建筑），trinken → Getränk（饮料）。",
+      "body": "把一堆东西说成一个整体的 Ge- 词常是 das，尤其是 Ge-…-e。",
+      "ex": [
+       "das Gebäude|建筑",
+       "das Gemüse|蔬菜",
+       "das Gebirge|山脉",
+       "das Getränk|饮料"
+      ],
+      "exc": "这条例外很多，只当提示：die Geschichte、der Gedanke、die Gefahr、der Geschmack。"
+     },
+     {
+      "head": "-nis",
+      "mean": "动词或形容词变来，表示结果、状态或地方：ergeben → Ergebnis（结果），erlauben → Erlaubnis（许可），geheim → Geheimnis（秘密）。",
+      "body": "大约三分之二是 das。",
+      "ex": [
+       "das Ergebnis|结果",
+       "das Zeugnis|成绩单",
+       "das Geheimnis|秘密"
+      ],
+      "exc": "不少是 die：die Erlaubnis、die Kenntnis、die Erkenntnis、die Wildnis。"
+     },
+     {
+      "head": "-o（多是外来词的缩写）",
+      "mean": "多是长词的缩写或意大利语、西班牙语借词：Auto ← Automobil，Foto ← Fotografie，Kino ← Kinematograph；跟着原词的词性走。",
+      "body": "大约七成是 das。",
+      "ex": [
+       "das Auto|汽车",
+       "das Büro|办公室",
+       "das Kino|电影院",
+       "das Foto|照片",
+       "das Radio|收音机"
+      ],
+      "exc": "der Euro、der Zoo、der Kakao、der Espresso；die Disco、die Demo、die Info（原词是阴性）。"
+     }
+    ],
+    "boards": []
+   },
+   {
+    "id": "g4",
+    "title": "这些多半是 der（阳性）",
+    "cefr": "A2",
+    "level": 1,
+    "see": [
+     "g3"
+    ],
+    "hasPage": true,
+    "items": [
+     {
+      "head": "-ling",
+      "mean": "「…样的人或东西」，常带一点点小或贬的味道：lehren → Lehrling（学徒），fliehen → Flüchtling（难民），früh → Frühling（春天）。",
+      "rule": "ling",
+      "ex": [
+       "der Frühling|春天",
+       "der Schmetterling|蝴蝶",
+       "der Lehrling|学徒",
+       "der Flüchtling|难民"
+      ]
+     },
+     {
+      "head": "-ismus",
+      "mean": "主义、思潮或现象，对应英语 -ism：Tourismus = tourism，Kapitalismus = capitalism。",
+      "rule": "ismus",
+      "ex": [
+       "der Tourismus|旅游业",
+       "der Kapitalismus|资本主义",
+       "der Rassismus|种族主义"
+      ]
+     },
+     {
+      "head": "-eur（职业）",
+      "mean": "法语来的「做…的人」，对应英语 -eur / -er：Friseur（理发师），Ingenieur = engineer。女性 -eurin：Friseurin。",
+      "rule": "eur",
+      "ex": [
+       "der Friseur|理发师",
+       "der Ingenieur|工程师",
+       "der Regisseur|导演"
+      ]
+     },
+     {
+      "head": "-ist、-ant，和指人的 -ent",
+      "mean": "拉丁、希腊来的「做…的人、属于…的人」，对应英语 -ist / -ant / -ent：Tourist、Polizist、Student = student。女性加 -in：Studentin。",
+      "rule": "ist",
+      "ex": [
+       "der Polizist|警察",
+       "der Tourist|游客",
+       "der Elefant|大象",
+       "der Student|大学生"
+      ],
+      "exc": "das Restaurant（法语借词，不是人）。不指人的 -ent 没有规律：das Talent、das Prozent，但 der Kontinent、der Akzent。"
+     },
+     {
+      "head": "-or（外来词）",
+      "mean": "拉丁来的「做…的人或机器」，对应英语 -or：Autor = author，Motor = motor。复数常是 -oren，重音后移：die Doktoren。",
+      "rule": "or",
+      "ex": [
+       "der Motor|发动机",
+       "der Doktor|博士",
+       "der Autor|作者"
+      ],
+      "exc": "das Labor（Laboratorium 的缩写）；单音节的 das Tor、das Moor 不算。"
+     },
+     {
+      "head": "-ig、-ich",
+      "mean": "老的本族词尾，现在不再造新词，只是记住这些词是 der 就行。",
+      "rule": "ig",
+      "ex": [
+       "der König|国王",
+       "der Honig|蜂蜜",
+       "der Essig|醋",
+       "der Teppich|地毯"
+      ],
+      "exc": "das Sandwich（英语借词）。"
+     },
+     {
+      "head": "动词变来的 -er（做事的人或工具）",
+      "mean": "「做…的人 / 东西」，和英语 -er 一样：lehren → Lehrer，fahren → Fahrer，wecken 叫醒 → Wecker。",
+      "rule": "agent",
+      "body": "动词词干 + -er 指「做这件事的人或东西」，几乎都是 der。",
+      "ex": [
+       "der Lehrer|老师",
+       "der Fahrer|司机",
+       "der Wecker|闹钟",
+       "der Drucker|打印机"
+      ],
+      "exc": "不是从动词来的 -er 很多不是 der：das Zimmer、das Fenster、das Wasser、das Messer、die Mutter、die Butter、die Nummer。"
+     },
+     {
+      "head": "指男人和某些动物的 -e",
+      "mean": "不是后缀，是一批老词留下的词尾，多指男人、国籍和动物（der Chinese、der Franzose）。",
+      "rule": "nmasc",
+      "body": "这批词是 -e→die 的反面，变格也特别（第二、三、四格加 -n：den Kunden）。",
+      "ex": [
+       "der Junge|男孩",
+       "der Kunde|顾客",
+       "der Kollege|同事",
+       "der Löwe|狮子",
+       "der Affe|猴子"
+      ]
+     },
+     {
+      "head": "-en（不是动词原形）",
+      "mean": "老的本族词尾，没有固定意思，不再造新词。",
+      "body": "一半左右是 der，没那么可靠。",
+      "ex": [
+       "der Garten|花园",
+       "der Wagen|车",
+       "der Hafen|港口",
+       "der Boden|地面"
+      ],
+      "exc": "动词原形当名词的是 das（das Essen）；也有 das Zeichen、das Kissen、das Becken。"
+     }
+    ],
+    "boards": []
+   },
+   {
+    "id": "g5",
+    "title": "按意思分的规律",
+    "cefr": "A1",
+    "level": 1,
+    "see": [],
+    "hasPage": true,
+    "intro": "这些不看词尾，看词是什么东西。",
+    "items": [
+     {
+      "head": "der：星期、月份、季节、一天里的时段",
+      "rule": "day",
+      "ex": [
+       "der Montag|星期一",
+       "der Mai|五月",
+       "der Sommer|夏天",
+       "der Abend|晚上"
+      ],
+      "exc": "die Nacht；das Frühjahr（最后一部分是 das Jahr）。"
+     },
+     {
+      "head": "der：方位和天气",
+      "rule": "dir",
+      "ex": [
+       "der Norden|北方",
+       "der Regen|雨",
+       "der Schnee|雪",
+       "der Wind|风"
+      ],
+      "exc": "das Gewitter；die Sonne、die Wolke 是东西，不是天气现象。"
+     },
+     {
+      "head": "der：酒",
+      "rule": "drink",
+      "ex": [
+       "der Wein|葡萄酒",
+       "der Sekt|起泡酒",
+       "der Schnaps|烈酒"
+      ],
+      "exc": "das Bier！最常见的一个。"
+     },
+     {
+      "head": "der：汽车牌子；die：摩托车和飞机牌子",
+      "body": "跟着 der Wagen、die Maschine 走。",
+      "ex": [
+       "der BMW",
+       "der Audi",
+       "die Boeing"
+      ]
+     },
+     {
+      "head": "das：金属和化学元素",
+      "rule": "metal",
+      "ex": [
+       "das Gold|金",
+       "das Silber|银",
+       "das Eisen|铁",
+       "das Kupfer|铜"
+      ],
+      "exc": "合金不算：der Stahl、die Bronze。-stoff 结尾的元素跟着 der Stoff 走：der Sauerstoff（氧）、der Wasserstoff（氢）。"
+     },
+     {
+      "head": "das：幼崽和小孩",
+      "rule": "young",
+      "ex": [
+       "das Kind|孩子",
+       "das Baby|婴儿",
+       "das Kalb|小牛",
+       "das Lamm|小羊"
+      ],
+      "exc": "der Welpe（小狗）不算：它属于指动物的 -e 词，和 der Löwe 一样是 der。"
+     },
+     {
+      "head": "das：大多数国家和城市",
+      "body": "平时不加冠词：Deutschland、Berlin。前面有形容词时才看得到：das schöne Berlin。",
+      "ex": [
+       "Deutschland",
+       "das alte Wien"
+      ],
+      "exc": "要带冠词的国家要单独记：die Schweiz、die Türkei、der Iran、die USA（复数）。"
+     },
+     {
+      "head": "das：颜色、语言、字母当名词",
+      "ex": [
+       "das Rot|红色",
+       "das Deutsch|德语",
+       "das A|字母 A"
+      ]
+     },
+     {
+      "head": "das：分数",
+      "rule": "frac",
+      "ex": [
+       "das Drittel|三分之一",
+       "das Viertel|四分之一"
+      ],
+      "exc": "die Hälfte（一半）。"
+     },
+     {
+      "head": "die：数字当名词，和多数树、花",
+      "ex": [
+       "die Eins|数字一；（成绩）最好的一等",
+       "die Zwei|二",
+       "die Eiche|橡树",
+       "die Rose|玫瑰",
+       "die Tulpe|郁金香"
+      ],
+      "exc": "der Baum 本身是 der；der Ahorn（枫树）。"
+     },
+     {
+      "head": "人：按自然性别",
+      "body": "男人 der，女人 die。",
+      "ex": [
+       "der Mann|男人",
+       "der Vater|父亲",
+       "die Frau|女人",
+       "die Tochter|女儿"
+      ],
+      "exc": "das Mädchen（-chen 优先）、das Kind、das Baby、das Mitglied（成员）；不分男女的 die Person、die Geisel（人质）、die Waise（孤儿）。"
+     }
+    ],
+    "boards": []
+   },
+   {
+    "id": "plural",
+    "title": "复数：五种词尾，冠词一律 die",
+    "cefr": "A1",
+    "level": 11,
+    "see": [
+     "g0",
+     "c1"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "c1",
+    "title": "冠词变格表",
+    "cefr": "A1",
+    "level": 7,
+    "see": [
+     "c0",
+     "kein",
+     "mein",
+     "adj"
+    ],
+    "hasPage": true,
+    "intro": "只需要盯住两行：第四格只有阳性变（den / einen）；第三格全变（dem / der / dem / den）。kein、mein、dein、unser 的词尾和 ein 一样。",
+    "items": [
+     {
+      "head": "定冠词 der / die / das",
+      "table": [
+       [
+        "",
+        "阳性",
+        "阴性",
+        "中性",
+        "复数"
+       ],
+       [
+        "第一格",
+        "der",
+        "die",
+        "das",
+        "die"
+       ],
+       [
+        "第四格",
+        "den",
+        "die",
+        "das",
+        "die"
+       ],
+       [
+        "第三格",
+        "dem",
+        "der",
+        "dem",
+        "den (+n)"
+       ],
+       [
+        "第二格",
+        "des (+s)",
+        "der",
+        "des (+s)",
+        "der"
+       ]
+      ],
+      "ex": [
+       "der Tisch → den Tisch → dem Tisch|桌子",
+       "die Tür → die Tür → der Tür|门",
+       "die Kinder → den Kindern|孩子们"
+      ]
+     },
+     {
+      "head": "不定冠词 ein / kein / mein",
+      "table": [
+       [
+        "",
+        "阳性",
+        "阴性",
+        "中性",
+        "复数"
+       ],
+       [
+        "第一格",
+        "ein",
+        "eine",
+        "ein",
+        "keine"
+       ],
+       [
+        "第四格",
+        "einen",
+        "eine",
+        "ein",
+        "keine"
+       ],
+       [
+        "第三格",
+        "einem",
+        "einer",
+        "einem",
+        "keinen (+n)"
+       ],
+       [
+        "第二格",
+        "eines",
+        "einer",
+        "eines",
+        "keiner"
+       ]
+      ],
+      "ex": [
+       "mit einem Freund|和一个朋友",
+       "mit meiner Mutter|和我妈妈",
+       "Ich habe keinen Hunger.|我不饿。"
+      ]
+     },
+     {
+      "head": "口诀：第三格看词尾 -m、-r、-m、-n",
+      "body": "阳性中性 -m（dem, einem, meinem），阴性 -r（der, einer, meiner），复数 -n，名词本身也加 -n（den Kindern, mit Freunden）。",
+      "exc": "已经以 -n 或 -s 结尾的复数不再加：den Frauen, den Autos。"
+     },
+     {
+      "head": "有些阳性名词自己也变：-(e)n",
+      "body": "der Junge、der Kollege、der Student、der Herr、der Nachbar 这类阳性名词，除了第一格都加 -(e)n。",
+      "ex": [
+       "Ich kenne den Jungen.|我认识那个男孩。",
+       "Ich spreche mit dem Kollegen.|我和同事说话。",
+       "Ich frage Herrn Müller.|我问米勒先生。"
+      ]
+     }
+    ],
+    "boards": []
+   },
+   {
+    "id": "kein",
+    "title": "kein：名词的否定",
+    "cefr": "A1",
+    "level": 5,
+    "see": [
+     "nicht",
+     "c1"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "kein",
+      "title": "「没有」要说 kein",
+      "lines": [
+       "名词前是 ein / eine / einen 时，否定不用 nicht，用 kein。",
+       "kein 的词尾跟 ein 一样：kein / keine / keinen / keinem。",
+       "不带冠词的名词、复数也用 kein：Ich habe keine Zeit. Ich habe keine Kinder."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "mein",
+    "title": "物主冠词：mein、dein、sein、ihr",
+    "cefr": "A1",
+    "level": 6,
+    "see": [
+     "c1"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "mein",
+      "title": "我的、你的",
+      "lines": [
+       "mein（我的）、dein（你的）放在名词前，词尾和 ein 一模一样。",
+       "mein Bruder / meine Mutter / meinen Schlüssel / mit meinem Freund。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "numbers",
+    "title": "数字和钟点：个位在前，halb acht 是七点半",
+    "cefr": "A1",
+    "level": 10,
+    "see": [
+     "ordinal",
+     "p4"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "ordinal",
+    "title": "序数词、日期和年龄",
+    "cefr": "A1",
+    "level": 10,
+    "see": [
+     "p4"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "dieser",
+    "title": "dieser、welcher、jeder：跟 der 一样变",
+    "cefr": "A2",
+    "level": 31,
+    "see": [
+     "c1",
+     "adj"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "adj",
+    "title": "形容词词尾：冠词露了，形容词就省事",
+    "cefr": "A2",
+    "level": 41,
+    "see": [
+     "c1",
+     "dieser"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "adj",
+      "title": "形容词的尾巴",
+      "lines": [
+       "形容词放在名词前要加词尾。",
+       "der 后面多半是 -e / -en；ein / mein 没词尾时，形容词替它露出性别：ein guter Tee, ein gutes Brot；其余多是 -en：einen guten Tee。",
+       "没有冠词时形容词带 der 的词尾：heißer Tee, kalte Milch。sein 后面不加词尾：Der Tee ist heiß."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "compare",
+    "title": "比较级和最高级",
+    "cefr": "A2",
+    "level": 41,
+    "see": [],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "compare",
+      "title": "比一比",
+      "lines": [
+       "比较级：形容词 + er + als：Berlin ist größer als Köln。单音节常变音：alt → älter。",
+       "最高级：am + (e)sten：am schnellsten。不规则：gut – besser – am besten，viel – mehr – am meisten，gern – lieber – am liebsten。",
+       "一样：so … wie：so groß wie。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "g7",
+    "title": "同一个词，冠词不同，意思不同",
+    "cefr": "B1",
+    "level": 81,
+    "see": [],
+    "hasPage": true,
+    "intro": "这几对要一起记，单独背其中一个容易混。",
+    "items": [
+     {
+      "head": "der See / die See",
+      "body": "湖 / 海（die Ostsee、die Nordsee）",
+      "ex": [
+       "der See",
+       "die See"
+      ]
+     },
+     {
+      "head": "der Leiter / die Leiter",
+      "body": "领导 / 梯子",
+      "ex": [
+       "der Leiter",
+       "die Leiter"
+      ]
+     },
+     {
+      "head": "das Steuer / die Steuer",
+      "body": "方向盘 / 税",
+      "ex": [
+       "das Steuer",
+       "die Steuer"
+      ]
+     },
+     {
+      "head": "die Band / das Band / der Band",
+      "body": "乐队 / 带子 / （书的）一卷",
+      "ex": [
+       "die Band",
+       "das Band",
+       "der Band"
+      ]
+     },
+     {
+      "head": "der Teil / das Teil",
+      "body": "部分 / 零件、一件东西",
+      "ex": [
+       "der Teil",
+       "das Teil"
+      ]
+     },
+     {
+      "head": "das Gehalt / der Gehalt",
+      "body": "工资 / 含量",
+      "ex": [
+       "das Gehalt",
+       "der Gehalt"
+      ]
+     },
+     {
+      "head": "der Kiefer / die Kiefer",
+      "body": "颌骨 / 松树",
+      "ex": [
+       "der Kiefer",
+       "die Kiefer"
+      ]
+     },
+     {
+      "head": "das Schild / der Schild",
+      "body": "牌子 / 盾",
+      "ex": [
+       "das Schild",
+       "der Schild"
+      ]
+     },
+     {
+      "head": "der Moment / das Moment",
+      "body": "片刻 / 因素",
+      "ex": [
+       "der Moment",
+       "das Moment"
+      ]
+     },
+     {
+      "head": "die Mark / das Mark",
+      "body": "马克（旧货币） / 骨髓",
+      "ex": [
+       "die Mark",
+       "das Mark"
+      ]
+     }
+    ],
+    "boards": []
+   },
+   {
+    "id": "partAdj",
+    "title": "分词当形容词：die schlafende Stadt",
+    "cefr": "B1",
+    "level": 81,
+    "see": [
+     "adj",
+     "perfekt",
+     "longAttr"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "nomAdj",
+    "title": "形容词变名词：der Deutsche、etwas Gutes",
+    "cefr": "B1",
+    "level": 101,
+    "see": [
+     "adj"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "nomAdj",
+      "title": "形容词变名词",
+      "lines": [
+       "形容词当名词用要大写，词尾照形容词变：der Deutsche, ein Deutscher。",
+       "etwas / nichts / viel + 形容词 + es：etwas Gutes, nichts Neues。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "nDecl",
+    "title": "n 变化名词：den Kunden、dem Herrn",
+    "cefr": "B1",
+    "level": 101,
+    "see": [
+     "c1"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "nDecl",
+      "title": "n 变化名词",
+      "lines": [
+       "一些阳性名词（多指人）除了第一格单数都加 -(e)n：",
+       "der Kunde → den / dem / des Kunden；der Herr → den Herrn。",
+       "常见：Kollege, Kunde, Junge, Nachbar, Mensch, Student, Patient；Name 属格是 des Namens。"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "chapter": {
+   "n": 2,
+   "part": "词法",
+   "title": "代词",
+   "sub": "代替名词的小词，也跟着格变。"
+  },
+  "entries": [
+   {
+    "id": "c2",
+    "title": "人称代词：ich – mich – mir",
+    "cefr": "A1",
+    "level": 7,
+    "see": [
+     "c3",
+     "mirror"
+    ],
+    "hasPage": true,
+    "intro": "最常用的第三格就是代词。mir / dir 比 dem / der 出现得还多，整行记住。",
+    "items": [
+     {
+      "head": "代词表",
+      "table": [
+       [
+        "第一格",
+        "ich",
+        "du",
+        "er",
+        "sie",
+        "es",
+        "wir",
+        "ihr",
+        "sie / Sie"
+       ],
+       [
+        "第四格",
+        "mich",
+        "dich",
+        "ihn",
+        "sie",
+        "es",
+        "uns",
+        "euch",
+        "sie / Sie"
+       ],
+       [
+        "第三格",
+        "mir",
+        "dir",
+        "ihm",
+        "ihr",
+        "ihm",
+        "uns",
+        "euch",
+        "ihnen / Ihnen"
+       ]
+      ],
+      "ex": [
+       "Er sieht mich.|他看见我。",
+       "Er hilft mir.|他帮我。",
+       "Ich rufe dich an.|我给你打电话。",
+       "Ich danke dir.|谢谢你。"
+      ]
+     },
+     {
+      "head": "mich 还是 mir",
+      "body": "看动词要哪一格：sehen、fragen、besuchen、anrufen、lieben 要第四格 → mich / dich；helfen、danken、gefallen、antworten 要第三格 → mir / dir。介词也一样：für mich（四格），mit mir（三格）。",
+      "ex": [
+       "Das ist für mich.|这是给我的。",
+       "Komm mit mir!|跟我来！"
+      ]
+     },
+     {
+      "head": "反身动词也分 mich / mir",
+      "body": "只有一个宾语时用 mich：Ich wasche mich. 另有一个东西做宾语时，自己退到第三格：Ich wasche mir die Hände. 只有 ich / du 看得出区别；er / sie / es / sie / Sie 两种情况都用 sich：Er wäscht sich die Hände.",
+      "ex": [
+       "Ich wasche mich.|我洗洗身子。",
+       "Ich wasche mir die Hände.|我洗手。",
+       "Ich kaufe mir ein Fahrrad.|我给自己买辆自行车。"
+      ]
+     },
+     {
+      "head": "ihr 有两个",
+      "body": "第一格 ihr = 你们；第三格 ihr = 她（给她）。看动词：ihr 当主语时动词用 -t 形（ihr seid, ihr kommt）；前面已经有别的主语，ihr 就是「给她」。",
+      "ex": [
+       "Ihr kommt zu spät.|你们迟到了。",
+       "Ich gebe ihr das Buch.|我把书给她。"
+      ]
+     }
+    ],
+    "boards": []
+   },
+   {
+    "id": "einer",
+    "title": "einer、eins、meins：名词省掉以后",
+    "cefr": "A2",
+    "level": 31,
+    "see": [
+     "c2",
+     "mein",
+     "kein"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "man",
+    "title": "man、jemand、niemand 和 es gibt",
+    "cefr": "A1",
+    "level": 5,
+    "see": [
+     "esPlace"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "mirror",
+    "title": "反身代词：mich、dich、sich",
+    "cefr": "A2",
+    "level": 35,
+    "see": [
+     "c2"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "mirror",
+      "title": "镜子里的自己",
+      "lines": [
+       "反身动词：动作回到自己身上，要配 mich / dich / sich。",
+       "Ich freue mich. Er wäscht sich.",
+       "ich → mich，du → dich，er / sie / es / Sie → sich，wir → uns，ihr → euch。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "daWo",
+    "title": "da- 和 wo- 加介词：darauf、worauf",
+    "cefr": "A2",
+    "level": 41,
+    "see": [
+     "p5"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "relative",
+    "title": "关系代词和关系从句",
+    "cefr": "B1",
+    "level": 63,
+    "see": [
+     "subClause",
+     "c1"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "relative",
+      "title": "关系从句",
+      "lines": [
+       "用 der / die / das 接着解释前面的名词，从句里动词放末尾。",
+       "性和数跟前面的名词，格看它在从句里做什么：",
+       "der Mann, der hier wohnt / den ich kenne / dem ich helfe。",
+       "复数第三格是 denen：die Kinder, denen ich helfe。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "esPlace",
+    "title": "es 占位：Es freut mich, dass …",
+    "cefr": "B1",
+    "level": 81,
+    "see": [
+     "man",
+     "subClause"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   }
+  ]
+ },
+ {
+  "chapter": {
+   "n": 3,
+   "part": "词法",
+   "title": "动词",
+   "sub": "变位、时态、语态和虚拟式：德语句子的发动机。"
+  },
+  "entries": [
+   {
+    "id": "present",
+    "title": "现在时变位，和 sein、haben",
+    "cefr": "A1",
+    "level": 1,
+    "see": [
+     "ablaut",
+     "v2"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "wissen",
+    "title": "wissen 还是 kennen：知道一件事，认识一个人",
+    "cefr": "A1",
+    "level": 1,
+    "see": [
+     "present",
+     "subClause"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "ablaut",
+    "title": "强变化动词：du 和 er 换元音",
+    "cefr": "A1",
+    "level": 24,
+    "see": [
+     "present"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "ablaut",
+      "title": "变音的血统",
+      "lines": [
+       "强变化动词 du / er 换元音，分成几族：e → i（geben → gibt），e → ie（sehen → sieht），a → ä（fahren → fährt）。",
+       "同族的动词变法基本一样，学会一个，同族都会；个别例外照记（nehmen → nimmt）。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "modal",
+    "title": "情态动词：muss、kann、möchte",
+    "cefr": "A1",
+    "level": 8,
+    "see": [
+     "klammer"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "modal",
+      "title": "情态动词把动词赶到句尾",
+      "lines": [
+       "muss、kann、möchte、will 变位，放第二位。",
+       "真正要做的那个动词用原形，放到句子最后。",
+       "Ich muss heute Brot kaufen."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "sep",
+    "title": "可分动词：前缀跑到句尾",
+    "cefr": "A1",
+    "level": 12,
+    "see": [
+     "g8",
+     "klammer"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "sep",
+      "title": "可分动词会裂开",
+      "lines": [
+       "aufstehen、einkaufen、anrufen：现在时前缀掉到句末。",
+       "Ich stehe um sieben Uhr auf.",
+       "和情态动词一起用时不裂开：Ich muss früh aufstehen."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "imp",
+    "title": "命令式：请人做事",
+    "cefr": "A1",
+    "level": 14,
+    "see": [],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "imp",
+      "title": "礼貌地请人做事",
+      "lines": [
+       "Sie 的命令式：动词原形放句首，后面跟 Sie。",
+       "Geben Sie mir bitte einen Kaffee.（要的东西用第四格）"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "perfekt",
+    "title": "完成时：haben / sein + 过去分词",
+    "cefr": "A1",
+    "level": 21,
+    "see": [
+     "ablaut",
+     "klammer",
+     "g8"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "praetSein",
+    "title": "说过去：war 和 hatte",
+    "cefr": "A2",
+    "level": 21,
+    "see": [
+     "perfekt"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "praetSein",
+      "title": "说过去：war 和 hatte",
+      "lines": [
+       "说过去，sein 和 haben 一般用 war / hatte，比 ist gewesen / hat gehabt 常用得多。",
+       "Ich war krank. Ich hatte keine Zeit.",
+       "ich / er war，du warst，wir / sie waren；hatte 同样：du hattest，wir hatten。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "praetModal",
+    "title": "情态动词过去式：konnte、musste",
+    "cefr": "A2",
+    "level": 33,
+    "see": [],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "praetModal",
+      "title": "konnte、musste、wollte",
+      "lines": [
+       "情态动词的过去多用过去式：去掉变音，加 -te。",
+       "können → konnte，müssen → musste，wollen → wollte。",
+       "ich / er konnte（没有词尾），du konntest，wir konnten。例外：mögen → mochte。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "k2",
+    "title": "第二虚拟式：hätte、wäre、würde",
+    "cefr": "B1",
+    "level": 55,
+    "see": [],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "k2",
+      "title": "如果、要是、劳驾",
+      "lines": [
+       "第二虚拟式说愿望、假设和客气话。",
+       "haben → hätte，sein → wäre，können → könnte；其余多用 würde + 原形。",
+       "Ich hätte gern einen Kaffee. Wenn ich Zeit hätte, würde ich kommen."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "future",
+    "title": "将来时 werden：以后和猜测",
+    "cefr": "B1",
+    "level": 61,
+    "see": [
+     "futur2"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "future",
+      "title": "werden 说以后和猜测",
+      "lines": [
+       "werden 变位放第二位，动词原形放句末：Ich werde morgen anrufen.",
+       "也用来猜测，常加 wohl：Er wird wohl krank sein.（他大概病了）",
+       "日常说将来多用现在时加时间词，werden 更正式、更确定。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "passive",
+    "title": "被动：werden + 过去分词",
+    "cefr": "B1",
+    "level": 65,
+    "see": [
+     "passAlt",
+     "modalCombo"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "passive",
+      "title": "被动：werden + 分词",
+      "lines": [
+       "重点在「被做了什么」，不在谁做：Das Haus wird gebaut.",
+       "werden 变位放第二位，第二分词放句末。",
+       "谁做的用 von + 第三格：Der Brief wird von meiner Mutter geschrieben."
+      ]
+     },
+     {
+      "sys": "passPast",
+      "title": "被动过去式",
+      "lines": [
+       "过去的被动：wurde / wurden + 第二分词。",
+       "Die Brücke wurde 1900 gebaut.",
+       "报纸和书面语里很常见。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "zuInf",
+    "title": "zu + 原形、um … zu",
+    "cefr": "B1",
+    "level": 67,
+    "see": [],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "zuInf",
+      "title": "zu + 原形、um … zu",
+      "lines": [
+       "Ich habe Lust / keine Zeit / vor … 后面的动作：zu + 原形放句末。",
+       "为了：主语相同 um … zu（Ich lerne, um in Deutschland zu arbeiten.），不同用 damit。",
+       "虽然：obwohl + 从句，动词放末尾。",
+       "可分动词 zu 夹在中间：Ich habe keine Zeit, dich anzurufen."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "plq",
+    "title": "过去完成时：过去的过去",
+    "cefr": "B1",
+    "level": 71,
+    "see": [
+     "nachdem"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "plq",
+      "title": "过去的过去",
+      "lines": [
+       "两件过去的事，先发生的那件用过去完成时：hatte / war + 第二分词。",
+       "Als wir ankamen, war der Zug schon abgefahren.",
+       "常和 nachdem 一起用。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "lassen",
+    "title": "lassen：让别人做",
+    "cefr": "B1",
+    "level": 75,
+    "see": [],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "lassen",
+      "title": "lassen：让别人做",
+      "lines": [
+       "lassen + 原形 = 让别人做 / 让某事发生：Ich lasse mein Auto reparieren.",
+       "lassen 变位放第二位，原形放句末。du lässt, er lässt。",
+       "sich lassen = 能被……：Das lässt sich machen."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "praet",
+    "title": "书面的过去式",
+    "cefr": "B1",
+    "level": 81,
+    "see": [
+     "praetSein"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "praet",
+      "title": "书面的过去式",
+      "lines": [
+       "故事、报纸里说过去用过去式。",
+       "规则动词：词干 + te（machte）；强变化动词换元音（kam, ging）。",
+       "ich 和 er 同形，不再加人称词尾：ich machte, er kam。词干以 -t / -d 结尾加 -ete：arbeitete。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "modalCombo",
+    "title": "情态动词和完成时、被动叠用",
+    "cefr": "B1",
+    "level": 81,
+    "see": [
+     "modal",
+     "perfekt",
+     "passive"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "k1",
+    "title": "第一虚拟式：转述别人的话",
+    "cefr": "B2",
+    "level": 121,
+    "see": [],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "k1",
+      "title": "他说他是……",
+      "lines": [
+       "转述别人的话（书面、新闻）用第一虚拟式：er sei, er habe, er könne, er werde。",
+       "Er sagte, er sei krank. = 他说他病了（我只是转述）。",
+       "第一虚拟式和直陈式一样时（wir haben）换成第二虚拟式（wir hätten）。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "modalSubj",
+    "title": "情态动词表推测：Er muss krank sein",
+    "cefr": "B2",
+    "level": 121,
+    "see": [
+     "modal",
+     "futur2"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "fvg",
+    "title": "功能动词结构：名词定动词",
+    "cefr": "B2",
+    "level": 125,
+    "see": [],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "fvg",
+      "title": "名词定动词",
+      "lines": [
+       "eine Entscheidung treffen（做决定）、Rücksicht nehmen（顾及）",
+       "zur Verfügung stellen（提供）、zum Ausdruck bringen（表达）、in Betracht ziehen（考虑）",
+       "功能动词结构是固定搭配，整块记。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "passAlt",
+    "title": "不用 werden 的被动",
+    "cefr": "B2",
+    "level": 131,
+    "see": [
+     "passive"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "passAlt",
+      "title": "不用 werden 的被动",
+      "lines": [
+       "sein + zu + 不定式 = 能被 / 必须被：Das ist leicht zu erklären.（haben + zu = 必须做：Ich habe viel zu tun.）",
+       "sich lassen + 不定式 = 能被：Das lässt sich reparieren.",
+       "动词词干 + -bar = 能被……的：lesbar, bezahlbar, unvermeidbar。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "futur2",
+    "title": "将来完成时：猜已经发生的事",
+    "cefr": "B2",
+    "level": 141,
+    "see": [
+     "future",
+     "modalSubj"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "k2Past",
+    "title": "第二虚拟式过去时：本来会……",
+    "cefr": "B2",
+    "level": 161,
+    "see": [
+     "k2"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "k2Past",
+      "title": "本来会……",
+      "lines": [
+       "过去没发生的事：hätte / wäre + 第二分词。",
+       "Ich hätte dich angerufen.（我本来会给你打电话。）Ich wäre gekommen.（我本来会来。）",
+       "als ob（好像）后面也用第二虚拟式：Er tut so, als ob er nichts wüsste."
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "chapter": {
+   "n": 4,
+   "part": "词法",
+   "title": "构词",
+   "sub": "前缀、后缀和复合词：看懂一个词怎么拼出来。"
+  },
+  "entries": [
+   {
+    "id": "g8",
+    "title": "前缀：看前面猜意思",
+    "cefr": "A2",
+    "level": 12,
+    "see": [
+     "sep",
+     "hinHer"
+    ],
+    "hasPage": true,
+    "intro": "后缀多半决定词性，前缀多半改变意思。认得前缀，一个动词能长出一串新词。前缀的意思只是大方向，不是每个词都对得上，当记忆钩子用。",
+    "items": [
+     {
+      "head": "先分清：能分开的和不能分开的",
+      "body": "不可分前缀（be- emp- ent- er- ge- miss- ver- zer-）：永远不分开，完成式不加 ge-（bezahlt、verstanden、empfohlen）。可分前缀（an auf aus ein mit vor zu ab zurück weg …）：重音在前缀上，主句里（现在时、过去时、命令式）跑到句末，从句里又连在一起（…, weil ich dich anrufe），ge- 和 zu 夹在中间（angerufen、anzurufen）。",
+      "ex": [
+       "Ich bezahle.|我付钱。",
+       "Ich rufe dich an.|我给你打电话。",
+       "Ich habe angerufen.|我打过电话了。"
+      ]
+     },
+     {
+      "head": "be-",
+      "mean": "让动词直接带第四格宾语，常把「对…做」变成「做…」：antworten auf die Frage → die Frage beantworten。",
+      "ex": [
+       "besuchen|拜访",
+       "bezahlen|付钱",
+       "bekommen|得到",
+       "beantworten|回答"
+      ]
+     },
+     {
+      "head": "ver-",
+      "mean": "常见三种：① 做错、弄坏（verschlafen 睡过头）；② 变成（verbessern 改好）；③ 离开、用掉、不见（verkaufen 卖掉、verlieren 丢）。",
+      "ex": [
+       "verschlafen|睡过头",
+       "vergessen|忘记",
+       "verkaufen|卖",
+       "verlieren|丢失",
+       "verbieten|禁止"
+      ]
+     },
+     {
+      "head": "ent-",
+      "mean": "去掉、离开，或者开始出现：decken 盖 → entdecken 揭开 → 发现。",
+      "ex": [
+       "entdecken|发现",
+       "entlassen|解雇",
+       "entkommen|逃脱",
+       "entstehen|产生"
+      ]
+     },
+     {
+      "head": "er-",
+      "mean": "做到、有了结果：reichen 够得着 → erreichen 达到；klar → erklären 讲清楚。",
+      "ex": [
+       "erreichen|达到",
+       "erklären|解释",
+       "erfinden|发明",
+       "erkennen|认出"
+      ]
+     },
+     {
+      "head": "zer-",
+      "mean": "弄碎、弄散。",
+      "ex": [
+       "zerstören|摧毁",
+       "zerbrechen|打碎"
+      ]
+     },
+     {
+      "head": "miss-",
+      "mean": "错、不好，像英语 mis-。",
+      "ex": [
+       "missverstehen|误解",
+       "das Missverständnis|误会"
+      ]
+     },
+     {
+      "head": "ge-（动词）",
+      "mean": "没有固定意思，记住它不可分就行。",
+      "ex": [
+       "gehören|属于",
+       "gefallen|让…喜欢",
+       "gewinnen|赢"
+      ]
+     },
+     {
+      "head": "an-",
+      "mean": "接触、靠上去，或者开始、打开。",
+      "ex": [
+       "anrufen|打电话",
+       "ankommen|到达",
+       "anfangen|开始",
+       "anmachen|打开（灯）",
+       "anziehen|穿上"
+      ]
+     },
+     {
+      "head": "auf-",
+      "mean": "向上、打开，或者做完、停下。",
+      "ex": [
+       "aufstehen|起床",
+       "aufmachen|打开",
+       "aufhören|停止",
+       "aufräumen|收拾"
+      ]
+     },
+     {
+      "head": "aus-",
+      "mean": "出去、拿出来，或者关掉、结束。",
+      "ex": [
+       "aussteigen|下车",
+       "ausgehen|出去玩",
+       "ausmachen|关掉",
+       "ausziehen|搬出；脱下"
+      ]
+     },
+     {
+      "head": "ein-",
+      "mean": "进去、进来。",
+      "ex": [
+       "einsteigen|上车",
+       "einladen|邀请",
+       "einkaufen|购物",
+       "einschalten|打开（电器）"
+      ]
+     },
+     {
+      "head": "mit-",
+      "mean": "一起、带着。",
+      "ex": [
+       "mitkommen|一起来",
+       "mitnehmen|带走",
+       "mitbringen|带来"
+      ]
+     },
+     {
+      "head": "vor-",
+      "mean": "向前、在前面，或者事先。",
+      "ex": [
+       "vorbereiten|准备",
+       "vorschlagen|建议",
+       "vorstellen|介绍；想象"
+      ]
+     },
+     {
+      "head": "zu-",
+      "mean": "关上，或者朝向某人。",
+      "ex": [
+       "zumachen|关上",
+       "zuhören|听…说"
+      ]
+     },
+     {
+      "head": "ab-",
+      "mean": "离开、出发，或者取下、取消。",
+      "ex": [
+       "abfahren|出发",
+       "abholen|去接",
+       "absagen|取消"
+      ]
+     },
+     {
+      "head": "zurück-、weg-、um-",
+      "mean": "zurück 回来、还回去；weg 走开、不见；um 换一个（车、住处）或转向。",
+      "ex": [
+       "zurückkommen|回来",
+       "zurückgeben|归还",
+       "weggehen|离开",
+       "umsteigen|换乘",
+       "umziehen|搬家"
+      ]
+     },
+     {
+      "head": "über- unter- wieder- durch- um-：两种都有",
+      "body": "重音在前缀上就可分，不在就不可分。常用的这几个都不可分，要整个记：",
+      "ex": [
+       "übersetzen|翻译",
+       "übernachten|过夜",
+       "unterschreiben|签名",
+       "wiederholen|重复"
+      ],
+      "exc": "umziehen、umsteigen 是可分的：Ich ziehe um. Ich steige in Köln um."
+     },
+     {
+      "head": "un-（形容词和名词）",
+      "mean": "不、反，像英语 un-。",
+      "ex": [
+       "unmöglich|不可能",
+       "unfreundlich|不友好",
+       "das Unglück|不幸",
+       "der Unsinn|胡说"
+      ]
+     },
+     {
+      "head": "Ge-（名词）",
+      "mean": "一堆同类合成整体，或动作的结果（见「das 的词尾」页）。",
+      "ex": [
+       "das Gebirge|山脉",
+       "das Gespräch|谈话",
+       "das Gepäck|行李",
+       "die Geschwister|兄弟姐妹"
+      ]
+     },
+     {
+      "head": "Ur-",
+      "mean": "最早的、原来的。",
+      "ex": [
+       "die Ursache|原因",
+       "der Urlaub|假期"
+      ]
+     }
+    ],
+    "boards": []
+   },
+   {
+    "id": "hinHer",
+    "title": "hin 和 her：离开还是过来",
+    "cefr": "B1",
+    "level": 141,
+    "see": [],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "hinHer",
+      "title": "hin 和 her",
+      "lines": [
+       "her = 朝说话人这边来：Komm herein!（进来！）",
+       "hin = 从说话人那边去：Geh hinaus!（出去！）",
+       "口语里常缩成 rein、raus、rauf、runter。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "suffix",
+    "title": "后缀：看词尾猜意思",
+    "cefr": "A2",
+    "level": 1,
+    "see": [
+     "g1",
+     "g3",
+     "g4"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "wordfam",
+    "title": "词族：一个词根长出一家",
+    "cefr": "A2",
+    "level": 37,
+    "see": [
+     "g8",
+     "suffix"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "wordfam",
+      "title": "一个词根长出一家",
+      "lines": [
+       "fahren → die Fahrt, der Fahrer, abfahren。",
+       "认出词根，新词就不陌生。"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "chapter": {
+   "n": 5,
+   "part": "句法",
+   "title": "格由谁决定",
+   "sub": "同一个名词用哪一格，看它在句子里给谁当什么。"
+  },
+  "entries": [
+   {
+    "id": "c0",
+    "title": "四个格：谁、谁的、给谁、什么",
+    "cefr": "A1",
+    "level": 7,
+    "see": [
+     "c1",
+     "c2",
+     "c3",
+     "c4",
+     "p1",
+     "p2",
+     "p3"
+    ],
+    "hasPage": true,
+    "intro": "德语的名词前面的冠词会跟着「格」变。格不用背定义，看它在句子里干什么：谁在做（第一格）、做给谁（第三格）、做什么（第四格）、谁的（第二格，口语少用）。决定格的只有两样：动词，和名词前面的介词。",
+    "items": [
+     {
+      "head": "第一格 Nominativ：谁在做",
+      "body": "主语，还有 sein / werden / bleiben 后面的那个名词。",
+      "ex": [
+       "Der Mann kommt.|那个男人来了。",
+       "Das ist der Chef.|这是老板。"
+      ]
+     },
+     {
+      "head": "第四格 Akkusativ：做什么、做谁",
+      "body": "大多数动词的宾语。只有阳性看得出来：der → den，ein → einen。",
+      "ex": [
+       "Ich sehe den Mann.|我看见那个男人。",
+       "Ich habe einen Hund.|我有一只狗。"
+      ]
+     },
+     {
+      "head": "第三格 Dativ：给谁、对谁",
+      "body": "东西给到的那个人；helfen、gefallen 这类动词的对象；mit、bei、zu 这些介词后面。",
+      "ex": [
+       "Ich gebe dem Mann das Buch.|我把书给那个男人。",
+       "Ich helfe dir.|我帮你。",
+       "mit dem Bus|坐公交"
+      ]
+     },
+     {
+      "head": "第二格 Genitiv：谁的",
+      "body": "书面语多，口语常用 von + 第三格代替。",
+      "ex": [
+       "das Auto des Vaters|父亲的车",
+       "das Auto von meinem Vater|我父亲的车",
+       "Annas Auto|安娜的车"
+      ]
+     },
+     {
+      "head": "怎么判断",
+      "body": "① 名词前面有介词：格由介词定（看第 6–11 页）。② 没有介词：看动词。大多数动词要第四格；少数要第三格（第 4 页）；给东西类动词两个都要（第 5 页）。③ 不带介词的时间说法用第四格：jeden Tag, nächsten Montag。"
+     }
+    ],
+    "boards": []
+   },
+   {
+    "id": "c3",
+    "title": "这些动词后面的人用第三格",
+    "cefr": "A1",
+    "level": 15,
+    "see": [
+     "c2"
+    ],
+    "hasPage": true,
+    "intro": "中文里「帮你」「谢谢你」「这个我喜欢」的「你」「我」，德语里是第三格。这批动词不多，常用的就下面这些。",
+    "items": [
+     {
+      "head": "最常用",
+      "body": "helfen 帮、danken 谢、gefallen 让…喜欢、gehören 属于、schmecken 好吃、passen 合适、antworten 回答、glauben 相信（某人）。",
+      "ex": [
+       "Kann ich Ihnen helfen?|我能帮您吗？",
+       "Das gefällt mir.|我喜欢这个。",
+       "Das Buch gehört mir.|这本书是我的。",
+       "Schmeckt es dir?|好吃吗？",
+       "Passt Ihnen Montag?|周一您方便吗？"
+      ]
+     },
+     {
+      "head": "也常见",
+      "body": "gratulieren 祝贺、fehlen 缺/想念、folgen 跟随、wehtun 疼、zuhören 听…说、vertrauen 信任、begegnen 遇到。",
+      "ex": [
+       "Ich gratuliere dir!|祝贺你！",
+       "Du fehlst mir.|我想你。",
+       "Mir tut der Kopf weh.|我头疼。",
+       "Hör mir zu!|听我说！"
+      ]
+     },
+     {
+      "head": "固定说法：人用第三格，不做主语",
+      "body": "身体感觉和状态常这么说，记整句。",
+      "ex": [
+       "Mir ist kalt.|我冷。",
+       "Mir ist schlecht.|我恶心。",
+       "Wie geht es dir?|你好吗？",
+       "Es tut mir leid.|对不起。",
+       "Das ist mir egal.|我无所谓。"
+      ]
+     },
+     {
+      "head": "gefallen 别弄反",
+      "body": "喜欢的东西是主语，人是第三格：Das Kleid gefällt mir.（裙子让我喜欢）。说「我喜欢做」用 gern：Ich koche gern.",
+      "exc": "mögen 正常：Ich mag das Kleid.（我是主语，裙子第四格）"
+     }
+    ],
+    "boards": [
+     {
+      "sys": "datPron",
+      "title": "有些动词要 mir / dir",
+      "lines": [
+       "helfen、gefallen、schmecken、gehören、danken 后面的人用第三格。",
+       "ich → mir，du → dir，er / es → ihm，sie（她）→ ihr，wir → uns，ihr → euch，sie（他们）→ ihnen，Sie → Ihnen。",
+       "gefallen / schmecken / gehören 的主语是东西：Das gefällt mir. Die Suppe schmeckt mir. Ich helfe dir."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "c4",
+    "title": "给谁（第三格）什么（第四格）",
+    "cefr": "A2",
+    "level": 35,
+    "see": [
+     "mittelfeld"
+    ],
+    "hasPage": true,
+    "intro": "geben、schenken、zeigen、bringen、schicken、erklären、sagen、empfehlen、leihen、kaufen：人用第三格，东西用第四格。",
+    "items": [
+     {
+      "head": "两个名词：人在前，东西在后",
+      "ex": [
+       "Ich gebe dem Kind den Ball.|我把球给孩子。",
+       "Er schenkt seiner Frau Blumen.|他送妻子花。",
+       "Können Sie mir den Weg zeigen?|您能给我指路吗？"
+      ]
+     },
+     {
+      "head": "代词比名词靠前",
+      "ex": [
+       "Ich gebe ihm den Ball.|我把球给他。",
+       "Ich gebe ihn dem Kind.|我把它给孩子。"
+      ]
+     },
+     {
+      "head": "两个都是代词：第四格在前",
+      "body": "es / ihn / sie 先，mir / dir / ihm 后。",
+      "ex": [
+       "Ich gebe ihn ihm.|我把它给他。",
+       "Kannst du es mir erklären?|你能给我解释一下吗？"
+      ]
+     }
+    ],
+    "boards": [
+     {
+      "sys": "dblObj",
+      "title": "两个宾语谁在前",
+      "lines": [
+       "两个名词：第三格（人）在前，第四格（物）在后：Ich gebe dem Kind den Ball.",
+       "代词比名词靠前：Ich gebe ihm den Ball.",
+       "两个代词：第四格在前：Ich gebe es dir."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "genitive",
+    "title": "第二格：谁的",
+    "cefr": "B1",
+    "level": 81,
+    "see": [
+     "p6",
+     "c1"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "genitive",
+      "title": "属格：谁的",
+      "lines": [
+       "阳性和中性：des / eines，名词加 -(e)s：das Auto des Vaters。",
+       "阴性和复数：der：die Farbe der Tür。",
+       "口语常用 von + 第三格代替：das Auto von meinem Vater。",
+       "人名加 -s 放在前面，不加撇号：Annas Auto, Peters Bruder。"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "chapter": {
+   "n": 6,
+   "part": "句法",
+   "title": "介词",
+   "sub": "介词定格，也定意思。"
+  },
+  "entries": [
+   {
+    "id": "p4",
+    "title": "am / um / im，zum / beim / vom",
+    "cefr": "A1",
+    "level": 10,
+    "see": [
+     "ordinal"
+    ],
+    "hasPage": true,
+    "items": [
+     {
+      "head": "时间",
+      "body": "星期、一天的时段、日期、周末：am；钟点：um；月份、季节：im。",
+      "ex": [
+       "am Montag|周一",
+       "am Abend|晚上",
+       "um halb acht|七点半",
+       "im Mai|五月",
+       "im Winter|冬天"
+      ],
+      "exc": "夜里：in der Nacht。年份不加介词：2020（或 im Jahr 2020），不说 in 2020。"
+     },
+     {
+      "head": "去、在、从：人和店",
+      "body": "去：zu（zum Arzt, zur Bank）；在：bei（beim Arzt）；从：von（vom Arzt）。三个都是第三格。",
+      "ex": [
+       "Ich gehe zum Arzt.|我去看医生。",
+       "Ich bin beim Arzt.|我在医生那。",
+       "Ich komme vom Arzt.|我从医生那回来。"
+      ]
+     },
+     {
+      "head": "去、在、从：城市和国家",
+      "body": "去：nach；在：in；从：aus。",
+      "ex": [
+       "nach Berlin|去柏林",
+       "in Berlin|在柏林",
+       "aus China|来自中国"
+      ],
+      "exc": "带冠词的国家照双向介词：in die Schweiz / in der Schweiz / aus der Schweiz，in die USA。"
+     },
+     {
+      "head": "去、在、从：建筑和房间",
+      "body": "去：in + 第四格（ins Kino）；在：in + 第三格（im Kino）；从：aus（aus dem Kino）。",
+      "ex": [
+       "ins Büro|去办公室",
+       "im Büro|在办公室",
+       "aus dem Büro|从办公室出来"
+      ],
+      "exc": "只说去那个地方、不强调进到里面，常用 zu：zum Bahnhof, zur Schule, zur Arbeit。"
+     },
+     {
+      "head": "回家和在家",
+      "body": "固定说法，不用冠词。",
+      "ex": [
+       "nach Hause|回家",
+       "zu Hause|在家"
+      ]
+     }
+    ],
+    "boards": [
+     {
+      "sys": "timePrep",
+      "title": "am、um、im",
+      "lines": [
+       "星期、早上晚上、周末：am（am Montag, am Abend）。",
+       "钟点：um（um acht Uhr）。月份、季节：im（im Mai, im Winter）。",
+       "夜里例外：in der Nacht。年份前不加介词：2024 war ich in Berlin."
+      ]
+     },
+     {
+      "sys": "woher",
+      "title": "zum、beim、vom",
+      "lines": [
+       "去人或店那里：zum Arzt, zur Post。",
+       "在那里：beim Arzt, bei der Post。从那里来：vom Arzt, von der Post。",
+       "城市和国家：nach Berlin / in Berlin / aus Berlin；带冠词的国家用 in：in die Schweiz。回家 nach Hause，在家 zu Hause。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "timePrep",
+    "title": "时间介词：vor 两年前，in 一周后",
+    "cefr": "A1",
+    "level": 10,
+    "see": [
+     "p4",
+     "ordinal"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "p1",
+    "title": "永远接第三格：aus bei mit nach seit von zu",
+    "cefr": "A1",
+    "level": 15,
+    "see": [
+     "p2",
+     "p3"
+    ],
+    "hasPage": true,
+    "intro": "这七个后面不管什么情况都用第三格，最好整串背下来：aus – bei – mit – nach – seit – von – zu（再加 gegenüber）。",
+    "items": [
+     {
+      "head": "每个是什么意思",
+      "body": "aus 从…里出来 / 来自；bei 在…那里；mit 和 / 用 / 乘；nach 之后 / 去（城市国家）；seit 自从；von 从 / …的；zu 去（人、地点）。",
+      "ex": [
+       "aus dem Haus|从房子里出来",
+       "bei meinen Eltern|在我父母家",
+       "mit dem Zug|坐火车",
+       "nach dem Essen|饭后",
+       "seit einem Jahr|一年以来",
+       "von der Arbeit|下班回来",
+       "zu meiner Freundin|去我女朋友那"
+      ]
+     },
+     {
+      "head": "常缩写",
+      "body": "zu dem → zum，zu der → zur，bei dem → beim，von dem → vom。",
+      "ex": [
+       "zum Bahnhof|去火车站",
+       "zur Post|去邮局",
+       "beim Arzt|在医生那",
+       "vom Markt|从市场来"
+      ]
+     },
+     {
+      "head": "seit 不是「从」",
+      "body": "seit 说从过去一直持续到现在，动词用现在时：Ich wohne seit zwei Jahren hier.（我在这住了两年了）。",
+      "exc": "从…开始（将来）用 ab：ab Montag。"
+     }
+    ],
+    "boards": [
+     {
+      "sys": "prepDat",
+      "title": "永远接第三格的介词",
+      "lines": [
+       "mit、bei、von、zu、aus、nach、seit 后面永远用第三格。",
+       "阳性、中性 dem，阴性 der，复数 den（名词加 -n）。",
+       "常缩写：zum、zur、beim、vom：Ich fahre mit dem Bus zur Arbeit."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "p2",
+    "title": "永远接第四格：durch für gegen ohne um",
+    "cefr": "A1",
+    "level": 15,
+    "see": [
+     "p1",
+     "p3"
+    ],
+    "hasPage": true,
+    "intro": "五个：durch – für – gegen – ohne – um（再加 bis）。只有阳性看得出来：den / einen / meinen。",
+    "items": [
+     {
+      "head": "每个是什么意思",
+      "body": "durch 穿过 / 通过；für 为了 / 给；gegen 反对 / 撞上 / 大约（钟点）；ohne 没有；um 围绕 / 在（钟点）。",
+      "ex": [
+       "durch den Park|穿过公园",
+       "für meinen Bruder|给我哥哥",
+       "gegen den Baum|撞到树上",
+       "ohne meinen Mann|不带我丈夫",
+       "um den Tisch|围着桌子",
+       "um acht Uhr|八点"
+      ]
+     },
+     {
+      "head": "代词也是第四格",
+      "ex": [
+       "für dich|给你",
+       "ohne mich|没有我",
+       "gegen ihn|反对他"
+      ]
+     },
+     {
+      "head": "bis 常不带冠词",
+      "body": "bis 后面多半直接接时间、地名：bis Montag, bis morgen, bis Berlin。要带冠词时加 zu / in，格就跟 zu / in 走：bis zum Bahnhof（第三格）。",
+      "ex": [
+       "Bis morgen!|明天见！",
+       "Ich fahre bis zum Bahnhof.|我坐到火车站。"
+      ]
+     }
+    ],
+    "boards": [
+     {
+      "sys": "prepAcc",
+      "title": "永远接第四格的介词",
+      "lines": [
+       "für、ohne、gegen、durch、um 后面永远用第四格。",
+       "只有阳性会变：der → den，ein → einen；阴性、中性、复数不变。",
+       "Das ist für den Chef. Ich gehe ohne meinen Schirm."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "p3",
+    "title": "在哪里（第三格）还是去哪里（第四格）",
+    "cefr": "A2",
+    "level": 32,
+    "see": [
+     "p1",
+     "p2"
+    ],
+    "hasPage": true,
+    "intro": "in、an、auf、über、unter、vor、hinter、neben、zwischen：问 Wo?（在哪里）用第三格，问 Wohin?（去哪里、放到哪里）用第四格。",
+    "items": [
+     {
+      "head": "Wo? 在哪里 → 第三格",
+      "ex": [
+       "Ich bin in der Küche.|我在厨房。",
+       "Das Buch liegt auf dem Tisch.|书在桌上。",
+       "Das Bild hängt an der Wand.|画挂在墙上。"
+      ]
+     },
+     {
+      "head": "Wohin? 去哪里 → 第四格",
+      "ex": [
+       "Ich gehe in die Küche.|我去厨房。",
+       "Ich lege das Buch auf den Tisch.|我把书放到桌上。",
+       "Ich hänge das Bild an die Wand.|我把画挂到墙上。"
+      ]
+     },
+     {
+      "head": "放下 / 放着 两组动词",
+      "body": "stellen / legen / setzen / hängen（放过去，动作）→ 第四格；stehen / liegen / sitzen / hängen（在那儿，状态）→ 第三格。",
+      "ex": [
+       "Ich stelle die Flasche in den Kühlschrank.|我把瓶子放进冰箱。",
+       "Die Flasche steht im Kühlschrank.|瓶子在冰箱里。"
+      ]
+     },
+     {
+      "head": "在里面走动不算「去」",
+      "body": "动作在同一个地方里进行、没有换到别处，还是问 Wo? → 第三格。",
+      "ex": [
+       "Wir laufen im Park.|我们在公园里跑步。",
+       "Wir laufen in den Park.|我们跑进公园。"
+      ]
+     },
+     {
+      "head": "常缩写",
+      "body": "in dem → im，in das → ins，an dem → am，an das → ans。",
+      "ex": [
+       "im Kino|在电影院",
+       "ins Kino|去电影院",
+       "am Fenster|在窗边"
+      ]
+     }
+    ],
+    "boards": [
+     {
+      "sys": "twoway",
+      "title": "在哪里，还是去哪里",
+      "lines": [
+       "in、an、auf、über、unter、vor、hinter、neben、zwischen 是双向介词。",
+       "在哪里（Wo?）用第三格：Das Buch liegt auf dem Tisch.",
+       "去哪里、放到哪里（Wohin?）用第四格：Ich lege das Buch auf den Tisch.",
+       "常缩写：in dem → im，in das → ins，an dem → am：Ich gehe ins Kino. Ich bin im Kino."
+      ]
+     },
+     {
+      "sys": "posVerb",
+      "title": "放下和放着",
+      "lines": [
+       "stellen / legen / hängen：把东西放过去（动作），Wohin? + 第四格。",
+       "stehen / liegen / hängen：东西在那儿（状态），Wo? + 第三格。",
+       "Ich stelle die Vase auf den Tisch. → Die Vase steht auf dem Tisch.",
+       "stellen = 竖着放（die Flasche），legen = 平放（das Handy），setzen / sitzen 用于坐。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "p5",
+    "title": "常见动词配介词（连格一起记）",
+    "cefr": "A2",
+    "level": 41,
+    "see": [
+     "daWo"
+    ],
+    "hasPage": true,
+    "intro": "这类搭配没有道理可讲，整块记。双向介词在这里大多跟第四格（auf、über 几乎都是）。更多在介词秘境里练。",
+    "items": [
+     {
+      "head": "+ 第四格",
+      "ex": [
+       "warten auf + A|等",
+       "sich freuen auf + A|期待",
+       "sich freuen über + A|为…高兴",
+       "denken an + A|想到",
+       "sich interessieren für + A|对…感兴趣",
+       "sich kümmern um + A|照顾",
+       "sich ärgern über + A|生…的气",
+       "sprechen über + A|谈论",
+       "Lust haben auf + A|想要",
+       "sich erinnern an + A|记得",
+       "bitten um + A|请求"
+      ]
+     },
+     {
+      "head": "+ 第三格",
+      "ex": [
+       "Angst haben vor + D|害怕",
+       "teilnehmen an + D|参加",
+       "sich treffen mit + D|和…见面",
+       "sprechen mit + D|和…说话",
+       "fragen nach + D|询问",
+       "träumen von + D|梦到",
+       "gehören zu + D|属于"
+      ]
+     },
+     {
+      "head": "问东西用 wo(r)+介词，问人用介词+wen/wem",
+      "body": "Worauf wartest du?（等什么） / Auf wen wartest du?（等谁）。回答东西用 da(r)+介词：Ich warte darauf；回答人用介词+代词：Ich warte auf ihn。介词以元音开头才加 r：worauf, darüber；womit, dafür 不加。",
+      "ex": [
+       "Worauf wartest du?|你在等什么？",
+       "Auf wen wartest du?|你在等谁？",
+       "Ich freue mich darauf.|我很期待。",
+       "Ich warte auf ihn.|我在等他。"
+      ]
+     }
+    ],
+    "boards": [
+     {
+      "sys": "prep",
+      "title": "动词锁着介词",
+      "lines": [
+       "有些动词固定配一个介词：warten auf, denken an, sich freuen über。",
+       "介词后面的格也是固定的，要一起记。",
+       "Ich warte auf den Bus. Ich denke an dich."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "p6",
+    "title": "wegen、trotz、während：后面用第二格",
+    "cefr": "B1",
+    "level": 91,
+    "see": [
+     "genitive",
+     "nomPrep"
+    ],
+    "hasPage": true,
+    "items": [
+     {
+      "head": "常见",
+      "body": "wegen 因为、trotz 尽管、während 在…期间、statt 代替、innerhalb 之内。书面用第二格，口语里 wegen / trotz 也常听到第三格。",
+      "ex": [
+       "wegen des Regens|因为下雨",
+       "trotz der Kälte|尽管很冷",
+       "während der Arbeit|工作期间",
+       "innerhalb einer Woche|一周之内"
+      ]
+     }
+    ],
+    "boards": [
+     {
+      "sys": "genPrep",
+      "title": "wegen、trotz、während",
+      "lines": [
+       "wegen（因为）、trotz（尽管）、während（期间）、innerhalb（之内）后面用属格。",
+       "wegen des Regens, trotz der Kälte, während der Arbeit。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "nomPrep",
+    "title": "书面介词：aufgrund、infolge",
+    "cefr": "B2",
+    "level": 135,
+    "see": [
+     "p6"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "nomPrep",
+      "title": "书面介词",
+      "lines": [
+       "aufgrund（由于）、infolge（由于……的结果）、angesichts（鉴于）",
+       "mithilfe（借助）、anhand（根据）、bezüglich / hinsichtlich（关于）",
+       "后面跟属格：aufgrund des Wetters；没有冠词时用 von：aufgrund von Regen。"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "chapter": {
+   "n": 7,
+   "part": "句法",
+   "title": "语序和从句",
+   "sub": "动词放哪里，是德语句子最硬的规矩。"
+  },
+  "entries": [
+   {
+    "id": "v2",
+    "title": "动词放第二位，疑问句",
+    "cefr": "A1",
+    "level": 1,
+    "see": [
+     "klammer",
+     "subClause"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "questions",
+    "title": "疑问词：wer、wen、wem、welcher、was für ein",
+    "cefr": "A1",
+    "level": 1,
+    "see": [
+     "v2",
+     "indirect",
+     "daWo"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "klammer",
+    "title": "句框：另一半动词放句尾",
+    "cefr": "A1",
+    "level": 8,
+    "see": [
+     "modal",
+     "sep",
+     "perfekt"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "nicht",
+    "title": "nicht 放哪里",
+    "cefr": "A1",
+    "level": 5,
+    "see": [
+     "kein",
+     "doch"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "nicht",
+      "title": "kein 还是 nicht",
+      "lines": [
+       "ein + 名词、不带冠词的名词：用 kein。",
+       "der / die / das、mein / dein + 名词、动词、形容词：用 nicht。",
+       "否定整句时 nicht 常放句末，但放在形容词、地点和句末动词前：Ich sehe den Bus nicht. Ich kann nicht kommen."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "doch",
+    "title": "ja、nein、doch：回答否定问句",
+    "cefr": "A1",
+    "level": 5,
+    "see": [
+     "nicht"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "conj",
+    "title": "连词总表：动词放哪里分三类",
+    "cefr": "A2",
+    "level": 23,
+    "see": [
+     "subClause",
+     "connAdv",
+     "dblConj"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "subClause",
+    "title": "从句：变位动词放最后",
+    "cefr": "A2",
+    "level": 23,
+    "see": [
+     "conj",
+     "relative",
+     "indirect"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "particles",
+    "title": "语气词：doch、mal、ja、denn",
+    "cefr": "A2",
+    "level": 45,
+    "see": [],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "connAdv",
+    "title": "deshalb、trotzdem：句首副词",
+    "cefr": "A2",
+    "level": 45,
+    "see": [
+     "conj"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "connAdv",
+      "title": "deshalb 之后动词抢先",
+      "lines": [
+       "deshalb、trotzdem、dann、sonst、danach 放在句首时，自己就占第一位。",
+       "所以变位动词紧跟着它，主语退到动词后面。",
+       "Es regnet, deshalb bleibe ich zu Hause.",
+       "und、aber、oder、denn 不占位：…, aber ich bleibe zu Hause."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "negAdv",
+    "title": "noch nicht、nicht mehr、noch kein",
+    "cefr": "A2",
+    "level": 45,
+    "see": [
+     "nicht"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "negAdv",
+      "title": "还没和不再",
+      "lines": [
+       "noch nicht：还没有（以后可能会）：Der Bus ist noch nicht da.",
+       "nicht mehr：不再（以前是）：Ich rauche nicht mehr.",
+       "名词前：noch kein Geld / kein Geld mehr。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "alsWenn",
+    "title": "als 还是 wenn",
+    "cefr": "B1",
+    "level": 71,
+    "see": [
+     "conj"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "alsWenn",
+      "title": "als 还是 wenn",
+      "lines": [
+       "过去只发生一次（或人生的一段）：als：Als ich klein war, …",
+       "反复发生、现在和将来：wenn：Wenn es regnet, bleibe ich zu Hause.",
+       "两个都是从句，动词放末尾。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "nachdem",
+    "title": "nachdem 和 bevor",
+    "cefr": "B1",
+    "level": 71,
+    "see": [
+     "plq"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "nachdem",
+      "title": "nachdem 和 bevor",
+      "lines": [
+       "nachdem：在……之后；bevor：在……之前。",
+       "都是从句，动词放末尾。",
+       "Nachdem ich gegessen hatte, ging ich spazieren. Bevor ich gehe, rufe ich dich an.",
+       "nachdem 从句比主句早一个时态：hatte gegessen → ging；habe gegessen → gehe。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "indirect",
+    "title": "间接疑问句：ob 和 w- 词",
+    "cefr": "B1",
+    "level": 73,
+    "see": [
+     "subClause"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "indirect",
+      "title": "问别人「是不是」",
+      "lines": [
+       "间接问句是从句：变位动词放末尾。",
+       "有疑问词照用：Weißt du, wo der Bahnhof ist?",
+       "没有疑问词（是不是）用 ob：Ich weiß nicht, ob er kommt."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "mittelfeld",
+    "title": "句子中间的顺序：时间、原因、方式、地点",
+    "cefr": "B1",
+    "level": 81,
+    "see": [
+     "c4",
+     "nicht"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "dblConj",
+    "title": "成对的连词：entweder … oder",
+    "cefr": "B1",
+    "level": 111,
+    "see": [
+     "conj"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "dblConj",
+      "title": "成对的连词",
+      "lines": [
+       "entweder … oder（要么……要么）、weder … noch（既不……也不）",
+       "sowohl … als auch（既……又）、nicht nur … sondern auch（不但……而且）",
+       "je + 比较级 …, desto + 比较级（越……越）：Je früher, desto besser."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "tempClause",
+    "title": "时间从句：während、seit、bis",
+    "cefr": "B1",
+    "level": 111,
+    "see": [],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "tempClause",
+      "title": "während、seit、bis",
+      "lines": [
+       "während：同时（Während ich koche, hört er Musik.）",
+       "seit(dem)：从过去一直到现在，德语用现在时（Seit ich hier wohne, …）",
+       "bis：直到（Warte, bis ich komme.）。都是从句，动词放末尾。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "longAttr",
+    "title": "长分词定语：der von ihm geschriebene Brief",
+    "cefr": "B2",
+    "level": 121,
+    "see": [
+     "partAdj",
+     "relative"
+    ],
+    "hasPage": false,
+    "items": [],
+    "boards": []
+   },
+   {
+    "id": "b2Conj",
+    "title": "sofern、indem、soweit",
+    "cefr": "B2",
+    "level": 165,
+    "see": [],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "b2Conj",
+      "title": "sofern、indem、soweit",
+      "lines": [
+       "sofern = 只要、如果；soweit = 就……而言（Soweit ich weiß …）",
+       "indem = 通过……的方式：Man lernt eine Sprache, indem man viel spricht.",
+       "wohingegen = 而（对比）。都是从句，动词放末尾。"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "concess",
+    "title": "让步：zwar … aber、einerseits … andererseits",
+    "cefr": "B2",
+    "level": 171,
+    "see": [],
+    "hasPage": false,
+    "items": [],
+    "boards": [
+     {
+      "sys": "concess",
+      "title": "虽然……但是",
+      "lines": [
+       "zwar …, aber …：Die Wohnung ist zwar klein, aber gemütlich.",
+       "einerseits …, andererseits …（一方面……另一方面）",
+       "wenngleich = 尽管（从句，动词放末尾）。zwar 后面不用 sondern。"
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]
