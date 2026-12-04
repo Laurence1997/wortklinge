@@ -1,3 +1,5 @@
+// 载入看门狗 (1.0.38, index.html): the code arrived, so the 下载太久 timers stop.
+(window as unknown as { wkBooted?: () => void }).wkBooted?.();
 import { applyTheme } from './ui/theme';
 import { titleScene } from './ui/titleScene';
 import Phaser from 'phaser';
@@ -103,6 +105,7 @@ async function start() {
   // show the login box does not claim (审核 1.0.9 M3); with a stored login the claim runs while the cloud connects.
   const claimed = hasStoredLogin() ? claimTab() : null;
   if (!dev) watchUpdates();
+  setTip('正在连接云存档…');
   await initCloud();
   // Login required: without a (cached) session the title screen only offers the login box.
   if (!cloud.session || mustChangePassword() || needsNickname()) return loginOnly();
