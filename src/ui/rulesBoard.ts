@@ -23,7 +23,7 @@ export interface Item {
   mean?: string;
   /** A small table (first row is the header); cells are plain text. */
   table?: string[][];
-  /** 以后再看 (规律书 1.0.46): rarer or harder, folded under the items a beginner needs first. */
+  /** 以后再看 (规律书 1.0.47): rarer or harder, folded under the items a beginner needs first. */
   later?: boolean;
 }
 

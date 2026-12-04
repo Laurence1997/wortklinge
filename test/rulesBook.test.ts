@@ -5,7 +5,7 @@ import { CHAPTERS, ENTRY_DEFS, allEntries, entryById, entryForSys, isLit } from 
 import { gramPageFor } from '../src/ui/rulesGrammar';
 import { BOOK_TEXT } from '../src/data/rulesBookText';
 
-describe('规律书 (1.0.46)', () => {
+describe('规律书 (1.0.47)', () => {
   it('ids are unique, every chapter has entries, every link lands', () => {
     const ids = ENTRY_DEFS.map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
