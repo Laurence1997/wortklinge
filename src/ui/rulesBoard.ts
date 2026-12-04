@@ -23,6 +23,8 @@ export interface Item {
   mean?: string;
   /** A small table (first row is the header); cells are plain text. */
   table?: string[][];
+  /** 以后再看 (规律书 1.0.46): rarer or harder, folded under the items a beginner needs first. */
+  later?: boolean;
 }
 
 export interface Page {
@@ -56,10 +58,10 @@ export const GENDER_PAGES: Page[] = [
       { head: '-heit、-keit', mean: '形容词变抽象名词，相当于「…性、…度」。frei → Freiheit，gesund → Gesundheit；-keit 多接在 -ig、-lich、-bar、-sam 后面：möglich → Möglichkeit，schwierig → Schwierigkeit。', rule: 'heit', ex: ['die Freiheit|自由', 'die Gesundheit|健康', 'die Möglichkeit|可能性', 'die Schwierigkeit|困难'] },
       { head: '-schaft', mean: '一群人的整体，或一种关系、状态、领域，像「…界、…关系」。Freund → Freundschaft，Mann → Mannschaft，wissen → Wissenschaft。', rule: 'schaft', ex: ['die Freundschaft|友谊', 'die Mannschaft|球队', 'die Wissenschaft|科学'] },
       { head: '-tion、-sion', mean: '拉丁语来的，和英语 -tion 一样，表示动作或结果，多对应 -ieren 动词：informieren → Information，diskutieren → Diskussion。', rule: 'tion', ex: ['die Information|信息', 'die Station|站', 'die Diskussion|讨论'], exc: '只算 -tion、-sion。别的 -ion 不一定：der Spion（间谍）、das Stadion（体育场）。' },
-      { head: '-tät（-ität）', mean: '拉丁语来的，对应英语 -ty，表示性质：Qualität = quality，Realität = reality，Universität = university。', rule: 'taet', ex: ['die Universität|大学', 'die Qualität|质量', 'die Realität|现实'] },
-      { head: '-enz', mean: '对应英语 -ence，多和 -ent 形容词、-ieren 动词成对：konkurrieren → Konkurrenz，Tendenz = tendency。', rule: 'enz', ex: ['die Konferenz|会议', 'die Konkurrenz|竞争', 'die Tendenz|趋势'] },
-      { head: '-ade、-age、-ette', mean: '法语来的。-ade 常是饮料或一场行动（Limonade、Blockade）；-age 多表示地方、集合或费用（Garage、Etage）；-ette 原本是「小…」（Toilette 原意小布巾）。', rule: 'ade', ex: ['die Limonade|汽水', 'die Garage|车库', 'die Etage|楼层', 'die Toilette|厕所'], exc: 'das Image（形象）照英语读，不算这类。die Frage、die Lage、die Kette 是德语本族词，不是外来词；它们用 die，是因为以 -e 结尾。' },
-      { head: '-erei、-elei', mean: '做某种手艺的店，或「一直在做、有点烦人」的事：backen → Bäckerei（面包店），Bücherei（图书馆）；fragen → Fragerei（问个没完）。', rule: 'erei', ex: ['die Bäckerei|面包店', 'die Metzgerei|肉铺', 'die Bücherei|图书馆'] },
+      { later: true, head: '-tät（-ität）', mean: '拉丁语来的，对应英语 -ty，表示性质：Qualität = quality，Realität = reality，Universität = university。', rule: 'taet', ex: ['die Universität|大学', 'die Qualität|质量', 'die Realität|现实'] },
+      { later: true, head: '-enz', mean: '对应英语 -ence，多和 -ent 形容词、-ieren 动词成对：konkurrieren → Konkurrenz，Tendenz = tendency。', rule: 'enz', ex: ['die Konferenz|会议', 'die Konkurrenz|竞争', 'die Tendenz|趋势'] },
+      { later: true, head: '-ade、-age、-ette', mean: '法语来的。-ade 常是饮料或一场行动（Limonade、Blockade）；-age 多表示地方、集合或费用（Garage、Etage）；-ette 原本是「小…」（Toilette 原意小布巾）。', rule: 'ade', ex: ['die Limonade|汽水', 'die Garage|车库', 'die Etage|楼层', 'die Toilette|厕所'], exc: 'das Image（形象）照英语读，不算这类。die Frage、die Lage、die Kette 是德语本族词，不是外来词；它们用 die，是因为以 -e 结尾。' },
+      { later: true, head: '-erei、-elei', mean: '做某种手艺的店，或「一直在做、有点烦人」的事：backen → Bäckerei（面包店），Bücherei（图书馆）；fragen → Fragerei（问个没完）。', rule: 'erei', ex: ['die Bäckerei|面包店', 'die Metzgerei|肉铺', 'die Bücherei|图书馆'] },
       { head: '-in（指女性）', mean: '把指人的阳性名词变成女性：Lehrer → Lehrerin，Arzt → Ärztin（常加变音）。', rule: 'fem', ex: ['die Lehrerin|女老师', 'die Ärztin|女医生', 'die Freundin|女朋友'], exc: '只算指女性的 -in。别的 -in 不算：der Termin、der Wein、das Benzin。' },
     ],
   },
@@ -81,16 +83,16 @@ export const GENDER_PAGES: Page[] = [
     tab: 'das 的词尾',
     title: '这些多半是 das（中性）',
     items: [
-      { head: '-chen、-lein（小称）', mean: '「小…」，表示小或者亲切；常把元音变音：Haus → Häuschen，Brot → Brötchen，Frau → Fräulein。', rule: 'chen', body: '把东西说小的后缀，一定是 das，哪怕指的是女孩。所以是 das Mädchen。', ex: ['das Mädchen|女孩', 'das Brötchen|小面包', 'das Häuschen|小房子', 'das Fräulein|小姐'], exc: 'der Kuchen、der Knochen 的 -chen 本来就是词的一部分，不是小称。' },
+      { head: '-chen、-lein（小称）', mean: '「小…」，表示小或者亲切；常把元音变音：Haus → Häuschen，Brot → Brötchen，Katze → Kätzchen。', rule: 'chen', body: '把东西说小的后缀，一定是 das，哪怕指的是女孩。所以是 das Mädchen。', ex: ['das Mädchen|女孩', 'das Brötchen|小面包', 'das Häuschen|小房子', 'das Fräulein|小姐'], exc: 'der Kuchen、der Knochen 的 -chen 本来就是词的一部分，不是小称。' },
       { head: '-um（拉丁来源）', mean: '拉丁语中性名词的词尾，多是机构、地方或抽象事物：Museum、Zentrum、Studium。复数常变成 -en：die Museen、die Zentren。', rule: 'um', ex: ['das Museum|博物馆', 'das Zentrum|中心', 'das Studium|大学学业', 'das Datum|日期'], exc: '-aum 是本族词，是 der：der Raum、der Baum、der Traum。还有 der Konsum。' },
       { head: '-ment', mean: '法语、拉丁来的，表示工具、结果或行为，对应英语 -ment：Dokument = document，Instrument = instrument。', rule: 'ment', ex: ['das Dokument|文件', 'das Instrument|乐器', 'das Experiment|实验'], exc: 'der Moment（片刻）。' },
-      { head: '-ett', mean: '法语 -et / -ette 来的，原本是「小…」：Tablett（小板子 → 托盘），Etikett（标签）。', rule: 'ett', ex: ['das Ballett|芭蕾', 'das Tablett|托盘', 'das Etikett|标签'], exc: 'das Bett、das Brett 是本族词，不算这类。' },
-      { head: '-ma（希腊来源）', mean: '希腊语中性名词，复数常变 -men：das Thema → die Themen，das Klima → die Klimata / Klimas。', rule: 'ma', ex: ['das Thema|话题', 'das Klima|气候', 'das Drama|戏剧'], exc: 'die Firma；指女性的 die Mama、die Oma。' },
-      { head: '-tum', mean: '一种状态、身份或一类东西的整体：eigen 自己的 → Eigentum（财产），wachsen → Wachstum（增长），Christ → Christentum。', rule: 'tum', ex: ['das Eigentum|财产', 'das Wachstum|增长', 'das Christentum|基督教'], exc: 'der Reichtum、der Irrtum。' },
+      { later: true, head: '-ett', mean: '法语 -et / -ette 来的，原本是「小…」：Tablett（小板子 → 托盘），Etikett（标签）。', rule: 'ett', ex: ['das Ballett|芭蕾', 'das Tablett|托盘', 'das Etikett|标签'], exc: 'das Bett、das Brett 是本族词，不算这类。' },
+      { later: true, head: '-ma（希腊来源）', mean: '希腊语中性名词，复数常变 -men：das Thema → die Themen，das Klima → die Klimata / Klimas。', rule: 'ma', ex: ['das Thema|话题', 'das Klima|气候', 'das Drama|戏剧'], exc: 'die Firma；指女性的 die Mama、die Oma。' },
+      { later: true, head: '-tum', mean: '一种状态、身份或一类东西的整体：eigen 自己的 → Eigentum（财产），wachsen → Wachstum（增长），Christ → Christentum。', rule: 'tum', ex: ['das Eigentum|财产', 'das Wachstum|增长', 'das Christentum|基督教'], exc: 'der Reichtum、der Irrtum。' },
       { head: '动词原形当名词', body: '任何动词原形大写就成了名词，一律 das。', ex: ['das Essen|饭', 'das Leben|生活', 'das Schwimmen|游泳', 'das Lesen|阅读'], exc: '本来就是名词、碰巧像动词的不算：der Laden、der Schaden、der Regen。' },
-      { head: 'Ge- 开头的集合名词', mean: 'Ge- 把很多同类东西合成一个整体，或表示一个动作的结果：Berg 山 → Gebirge（山脉），bauen → Gebäude（建筑），trinken → Getränk（饮料）。', body: '把一堆东西说成一个整体的 Ge- 词常是 das，尤其是 Ge-…-e。', ex: ['das Gebäude|建筑', 'das Gemüse|蔬菜', 'das Gebirge|山脉', 'das Getränk|饮料'], exc: '这条例外很多，只当提示：die Geschichte、der Gedanke、die Gefahr、der Geschmack。' },
-      { head: '-nis', mean: '动词或形容词变来，表示结果、状态或地方：ergeben → Ergebnis（结果），erlauben → Erlaubnis（许可），geheim → Geheimnis（秘密）。', body: '大约三分之二是 das。', ex: ['das Ergebnis|结果', 'das Zeugnis|成绩单', 'das Geheimnis|秘密'], exc: '不少是 die：die Erlaubnis、die Kenntnis、die Erkenntnis、die Wildnis。' },
-      { head: '-o（多是外来词的缩写）', mean: '多是长词的缩写或意大利语、西班牙语借词：Auto ← Automobil，Foto ← Fotografie，Kino ← Kinematograph；跟着原词的词性走。', body: '大约七成是 das。', ex: ['das Auto|汽车', 'das Büro|办公室', 'das Kino|电影院', 'das Foto|照片', 'das Radio|收音机'], exc: 'der Euro、der Zoo、der Kakao、der Espresso；die Disco、die Demo、die Info（原词是阴性）。' },
+      { later: true, head: 'Ge- 开头的集合名词', mean: 'Ge- 把很多同类东西合成一个整体，或表示一个动作的结果：Berg 山 → Gebirge（山脉），bauen → Gebäude（建筑），trinken → Getränk（饮料）。', body: '把一堆东西说成一个整体的 Ge- 词常是 das，尤其是 Ge-…-e。', ex: ['das Gebäude|建筑', 'das Gemüse|蔬菜', 'das Gebirge|山脉', 'das Getränk|饮料'], exc: '这条例外很多，只当提示：die Geschichte、der Gedanke、die Gefahr、der Geschmack。' },
+      { later: true, head: '-nis', mean: '动词或形容词变来，表示结果、状态或地方：ergeben → Ergebnis（结果），erlauben → Erlaubnis（许可），geheim → Geheimnis（秘密）。', body: '大约三分之二是 das。', ex: ['das Ergebnis|结果', 'das Zeugnis|成绩单', 'das Geheimnis|秘密'], exc: '不少是 die：die Erlaubnis、die Kenntnis、die Erkenntnis、die Wildnis。' },
+      { later: true, head: '-o（多是外来词的缩写）', mean: '多是长词的缩写或意大利语、西班牙语借词：Auto ← Automobil，Foto ← Fotografie，Kino ← Kinematograph；跟着原词的词性走。', body: '大约七成是 das。', ex: ['das Auto|汽车', 'das Büro|办公室', 'das Kino|电影院', 'das Foto|照片', 'das Radio|收音机'], exc: 'der Euro、der Zoo、der Kakao、der Espresso；die Disco、die Demo、die Info（原词是阴性）。' },
     ],
   },
   {
@@ -100,13 +102,13 @@ export const GENDER_PAGES: Page[] = [
     items: [
       { head: '-ling', mean: '「…样的人或东西」，常带一点点小或贬的味道：lehren → Lehrling（学徒），fliehen → Flüchtling（难民），früh → Frühling（春天）。', rule: 'ling', ex: ['der Frühling|春天', 'der Schmetterling|蝴蝶', 'der Lehrling|学徒', 'der Flüchtling|难民'] },
       { head: '-ismus', mean: '主义、思潮或现象，对应英语 -ism：Tourismus = tourism，Kapitalismus = capitalism。', rule: 'ismus', ex: ['der Tourismus|旅游业', 'der Kapitalismus|资本主义', 'der Rassismus|种族主义'] },
-      { head: '-eur（职业）', mean: '法语来的「做…的人」，对应英语 -eur / -er：Friseur（理发师），Ingenieur = engineer。女性 -eurin：Friseurin。', rule: 'eur', ex: ['der Friseur|理发师', 'der Ingenieur|工程师', 'der Regisseur|导演'] },
+      { later: true, head: '-eur（职业）', mean: '法语来的「做…的人」，对应英语 -eur / -er：Friseur（理发师），Ingenieur = engineer。女性 -eurin：Friseurin。', rule: 'eur', ex: ['der Friseur|理发师', 'der Ingenieur|工程师', 'der Regisseur|导演'] },
       { head: '-ist、-ant，和指人的 -ent', mean: '拉丁、希腊来的「做…的人、属于…的人」，对应英语 -ist / -ant / -ent：Tourist、Polizist、Student = student。女性加 -in：Studentin。', rule: 'ist', ex: ['der Polizist|警察', 'der Tourist|游客', 'der Elefant|大象', 'der Student|大学生'], exc: 'das Restaurant（法语借词，不是人）。不指人的 -ent 没有规律：das Talent、das Prozent，但 der Kontinent、der Akzent。' },
-      { head: '-or（外来词）', mean: '拉丁来的「做…的人或机器」，对应英语 -or：Autor = author，Motor = motor。复数常是 -oren，重音后移：die Doktoren。', rule: 'or', ex: ['der Motor|发动机', 'der Doktor|博士', 'der Autor|作者'], exc: 'das Labor（Laboratorium 的缩写）；单音节的 das Tor、das Moor 不算。' },
-      { head: '-ig、-ich', mean: '老的本族词尾，现在不再造新词，只是记住这些词是 der 就行。', rule: 'ig', ex: ['der König|国王', 'der Honig|蜂蜜', 'der Essig|醋', 'der Teppich|地毯'], exc: 'das Sandwich（英语借词）。' },
+      { later: true, head: '-or（外来词）', mean: '拉丁来的「做…的人或机器」，对应英语 -or：Autor = author，Motor = motor。复数常是 -oren，重音后移：die Doktoren。', rule: 'or', ex: ['der Motor|发动机', 'der Doktor|博士', 'der Autor|作者'], exc: 'das Labor（Laboratorium 的缩写）；单音节的 das Tor、das Moor 不算。' },
+      { later: true, head: '-ig、-ich', mean: '老的本族词尾，现在不再造新词，只是记住这些词是 der 就行。', rule: 'ig', ex: ['der König|国王', 'der Honig|蜂蜜', 'der Essig|醋', 'der Teppich|地毯'], exc: 'das Sandwich（英语借词）。' },
       { head: '动词变来的 -er（做事的人或工具）', mean: '「做…的人 / 东西」，和英语 -er 一样：lehren → Lehrer，fahren → Fahrer，wecken 叫醒 → Wecker。', rule: 'agent', body: '动词词干 + -er 指「做这件事的人或东西」，几乎都是 der。', ex: ['der Lehrer|老师', 'der Fahrer|司机', 'der Wecker|闹钟', 'der Drucker|打印机'], exc: '不是从动词来的 -er 很多不是 der：das Zimmer、das Fenster、das Wasser、das Messer、die Mutter、die Butter、die Nummer。' },
-      { head: '指男人和某些动物的 -e', mean: '不是后缀，是一批老词留下的词尾，多指男人、国籍和动物（der Chinese、der Franzose）。', rule: 'nmasc', body: '这批词是 -e→die 的反面，变格也特别（第二、三、四格加 -n：den Kunden）。', ex: ['der Junge|男孩', 'der Kunde|顾客', 'der Kollege|同事', 'der Löwe|狮子', 'der Affe|猴子'] },
-      { head: '-en（不是动词原形）', mean: '老的本族词尾，没有固定意思，不再造新词。', body: '一半左右是 der，没那么可靠。', ex: ['der Garten|花园', 'der Wagen|车', 'der Hafen|港口', 'der Boden|地面'], exc: '动词原形当名词的是 das（das Essen）；也有 das Zeichen、das Kissen、das Becken。' },
+      { later: true, head: '指男人和某些动物的 -e', mean: '不是后缀，是一批老词留下的词尾，多指男人、国籍和动物（der Chinese、der Franzose）。', rule: 'nmasc', body: '这批词是 -e→die 的反面，变格也特别（第二、三、四格加 -n：den Kunden）。', ex: ['der Junge|男孩', 'der Kunde|顾客', 'der Kollege|同事', 'der Löwe|狮子', 'der Affe|猴子'] },
+      { later: true, head: '-en（不是动词原形）', mean: '老的本族词尾，没有固定意思，不再造新词。', body: '一半左右是 der，没那么可靠。', ex: ['der Garten|花园', 'der Wagen|车', 'der Hafen|港口', 'der Boden|地面'], exc: '动词原形当名词的是 das（das Essen）；也有 das Zeichen、das Kissen、das Becken。' },
     ],
   },
   {
@@ -137,7 +139,7 @@ export const GENDER_PAGES: Page[] = [
       { head: '最后一个词决定一切', ex: ['das Haus + die Tür = die Haustür', 'die Hand + der Schuh = der Handschuh', 'die Kinder + der Garten = der Kindergarten', 'die Stadt + der Plan = der Stadtplan'] },
       { head: '中间加的 -s-、-n- 不影响', body: '拼起来时常多一个连接音，冠词照样看最后一个词。', ex: ['die Geburt + der Tag = der Geburtstag', 'die Sonne + die Brille = die Sonnenbrille', 'das Schwein + das Fleisch = das Schweinefleisch'] },
       { head: '缩写跟原词走', ex: ['die Uni ← die Universität', 'das Labor ← das Laboratorium', 'die Kita ← die Kindertagesstätte', 'der Pkw ← der Personenkraftwagen'] },
-      { head: '少数例外', exc: '最常见的两个：der Mittwoch（虽然最后是 die Woche，星期都是 der）、die Antwort（虽然最后是 das Wort）。der Mut（勇气），但 die Demut（谦卑）、die Anmut（优雅）、die Wehmut（伤感）；der Hochmut、der Übermut 照常。der Teil 和 das Teil 都有（das Ersatzteil 零件）。' },
+      { head: '少数例外', exc: '最常见的两个：der Mittwoch（虽然最后是 die Woche，星期都是 der）、die Antwort（虽然最后是 das Wort）。der Teil 和 das Teil 意思不同（见「同一个词，冠词不同，意思不同」页）。' },
     ],
   },
   {
@@ -146,16 +148,16 @@ export const GENDER_PAGES: Page[] = [
     title: '同一个词，冠词不同，意思不同',
     intro: '这几对要一起记，单独背其中一个容易混。',
     items: [
-      { head: 'der See / die See', body: '湖 / 海（die Ostsee、die Nordsee）', ex: ['der See', 'die See'] },
-      { head: 'der Leiter / die Leiter', body: '领导 / 梯子', ex: ['der Leiter', 'die Leiter'] },
-      { head: 'das Steuer / die Steuer', body: '方向盘 / 税', ex: ['das Steuer', 'die Steuer'] },
-      { head: 'die Band / das Band / der Band', body: '乐队 / 带子 / （书的）一卷', ex: ['die Band', 'das Band', 'der Band'] },
-      { head: 'der Teil / das Teil', body: '部分 / 零件、一件东西', ex: ['der Teil', 'das Teil'] },
-      { head: 'das Gehalt / der Gehalt', body: '工资 / 含量', ex: ['das Gehalt', 'der Gehalt'] },
-      { head: 'der Kiefer / die Kiefer', body: '颌骨 / 松树', ex: ['der Kiefer', 'die Kiefer'] },
-      { head: 'das Schild / der Schild', body: '牌子 / 盾', ex: ['das Schild', 'der Schild'] },
-      { head: 'der Moment / das Moment', body: '片刻 / 因素', ex: ['der Moment', 'das Moment'] },
-      { head: 'die Mark / das Mark', body: '马克（旧货币） / 骨髓', ex: ['die Mark', 'das Mark'] },
+      { head: 'der See / die See', body: '湖 / 海（die Ostsee、die Nordsee）', ex: ['der See|湖', 'die See|海'] },
+      { head: 'der Leiter / die Leiter', body: '领导 / 梯子', ex: ['der Leiter|领导', 'die Leiter|梯子'] },
+      { head: 'das Steuer / die Steuer', body: '方向盘 / 税', ex: ['das Steuer|方向盘', 'die Steuer|税'] },
+      { head: 'die Band / das Band / der Band', body: '乐队 / 带子 / （书的）一卷', ex: ['die Band|乐队', 'das Band|带子', 'der Band|（书的）一卷'] },
+      { head: 'der Teil / das Teil', body: '部分 / 零件、一件东西', ex: ['der Teil|部分', 'das Teil|零件'] },
+      { head: 'das Gehalt / der Gehalt', body: '工资 / 含量', ex: ['das Gehalt|工资', 'der Gehalt|含量'] },
+      { later: true, head: 'der Kiefer / die Kiefer', body: '颌骨 / 松树', ex: ['der Kiefer|颌骨', 'die Kiefer|松树'] },
+      { head: 'das Schild / der Schild', body: '牌子 / 盾', ex: ['das Schild|牌子', 'der Schild|盾'] },
+      { later: true, head: 'der Moment / das Moment', body: '片刻 / 因素', ex: ['der Moment|片刻', 'das Moment|因素'] },
+      { later: true, head: 'die Mark / das Mark', body: '马克（旧货币） / 骨髓', ex: ['die Mark|马克', 'das Mark|骨髓'] },
     ],
   },
   {
@@ -183,8 +185,8 @@ export const GENDER_PAGES: Page[] = [
       { head: 'zurück-、weg-、um-', mean: 'zurück 回来、还回去；weg 走开、不见；um 换一个（车、住处）或转向。', ex: ['zurückkommen|回来', 'zurückgeben|归还', 'weggehen|离开', 'umsteigen|换乘', 'umziehen|搬家'] },
       { head: 'über- unter- wieder- durch- um-：两种都有', body: '重音在前缀上就可分，不在就不可分。常用的这几个都不可分，要整个记：', ex: ['übersetzen|翻译', 'übernachten|过夜', 'unterschreiben|签名', 'wiederholen|重复'], exc: 'umziehen、umsteigen 是可分的：Ich ziehe um. Ich steige in Köln um.' },
       { head: 'un-（形容词和名词）', mean: '不、反，像英语 un-。', ex: ['unmöglich|不可能', 'unfreundlich|不友好', 'das Unglück|不幸', 'der Unsinn|胡说'] },
-      { head: 'Ge-（名词）', mean: '一堆同类合成整体，或动作的结果（见「das 的词尾」页）。', ex: ['das Gebirge|山脉', 'das Gespräch|谈话', 'das Gepäck|行李', 'die Geschwister|兄弟姐妹'] },
-      { head: 'Ur-', mean: '最早的、原来的。', ex: ['die Ursache|原因', 'der Urlaub|假期'] },
+      { head: 'Ge-（名词）', mean: '一堆同类合成整体，或动作的结果（见「这些多半是 das」页）。', ex: ['das Gebirge|山脉', 'das Gespräch|谈话', 'das Gepäck|行李', 'die Geschwister|兄弟姐妹'] },
+      { head: 'Ur-', mean: '最早的、原来的。', ex: ['die Ursache|原因', 'der Ursprung|起源'] },
     ],
   },
 ];
@@ -399,7 +401,9 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
     if (e.one) main.append(h('div.rb-one', e.one));
     if (e.why) main.append(h('div.rb-card.rb-why', h('b', '为什么'), h('div', e.why)));
     if (e.pic) main.append(h('div.rb-card.rb-pic', h('b', '形象地记'), h('div', e.pic)));
-    for (const it of e.items) main.append(itemEl(it));
+    const later = e.items.filter((it) => it.later);
+    for (const it of e.items) if (!it.later) main.append(itemEl(it));
+    if (later.length) main.append(h('details.rb-later', h('summary', `以后再看（${later.length} 条，少见一些或 B1 以后常见）`), ...later.map(itemEl)));
     if (e.pit?.length) main.append(h('div.rb-card.rb-pit', h('b', '常见坑'), ...e.pit.map((p) => h('div', p))));
     for (const b of boardsOf(e)) {
       const met = seen.includes(b.sys);

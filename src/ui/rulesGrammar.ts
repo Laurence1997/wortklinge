@@ -24,7 +24,7 @@ export const GRAMMAR_PAGES: GramPage[] = [
       { head: '第四格 Akkusativ：做什么、做谁', body: '大多数动词的宾语。只有阳性看得出来：der → den，ein → einen。', ex: ['Ich sehe den Mann.|我看见那个男人。', 'Ich habe einen Hund.|我有一只狗。'] },
       { head: '第三格 Dativ：给谁、对谁', body: '东西给到的那个人；helfen、gefallen 这类动词的对象；mit、bei、zu 这些介词后面。', ex: ['Ich gebe dem Mann das Buch.|我把书给那个男人。', 'Ich helfe dir.|我帮你。', 'mit dem Bus|坐公交'] },
       { head: '第二格 Genitiv：谁的', body: '书面语多，口语常用 von + 第三格代替。', ex: ['das Auto des Vaters|父亲的车', 'das Auto von meinem Vater|我父亲的车', 'Annas Auto|安娜的车'] },
-      { head: '怎么判断', body: '① 名词前面有介词：格由介词定（看第 6–11 页）。② 没有介词：看动词。大多数动词要第四格；少数要第三格（第 4 页）；给东西类动词两个都要（第 5 页）。③ 不带介词的时间说法用第四格：jeden Tag, nächsten Montag。' },
+      { head: '怎么判断', body: '① 名词前面有介词：格由介词定（看第六章「介词」）。② 没有介词：看动词。大多数动词要第四格；少数要第三格（看「这些动词后面的人用第三格」）；给东西类动词两个都要（看「给谁（第三格）什么（第四格）」）。③ 不带介词的时间说法用第四格：jeden Tag, nächsten Montag。' },
     ],
   },
   {
@@ -75,8 +75,7 @@ export const GRAMMAR_PAGES: GramPage[] = [
         ]),
         ex: ['Er sieht mich.|他看见我。', 'Er hilft mir.|他帮我。', 'Ich rufe dich an.|我给你打电话。', 'Ich danke dir.|谢谢你。'],
       },
-      { head: 'mich 还是 mir', body: '看动词要哪一格：sehen、fragen、besuchen、anrufen、lieben 要第四格 → mich / dich；helfen、danken、gefallen、antworten 要第三格 → mir / dir。介词也一样：für mich（四格），mit mir（三格）。', ex: ['Das ist für mich.|这是给我的。', 'Komm mit mir!|跟我来！'] },
-      { head: '反身动词也分 mich / mir', body: '只有一个宾语时用 mich：Ich wasche mich. 另有一个东西做宾语时，自己退到第三格：Ich wasche mir die Hände. 只有 ich / du 看得出区别；er / sie / es / sie / Sie 两种情况都用 sich：Er wäscht sich die Hände.', ex: ['Ich wasche mich.|我洗洗身子。', 'Ich wasche mir die Hände.|我洗手。', 'Ich kaufe mir ein Fahrrad.|我给自己买辆自行车。'] },
+      { head: 'mich 还是 mir', body: '看动词要哪一格：sehen、fragen、besuchen、anrufen、lieben 要第四格 → mich / dich；helfen、danken、gefallen、antworten 要第三格 → mir / dir。介词也一样：für mich（四格），mit mir（三格）。自己洗自己这类说法见「反身代词」页。', ex: ['Das ist für mich.|这是给我的。', 'Komm mit mir!|跟我来！'] },
       { head: 'ihr 有两个', body: '第一格 ihr = 你们；第三格 ihr = 她（给她）。看动词：ihr 当主语时动词用 -t 形（ihr seid, ihr kommt）；前面已经有别的主语，ihr 就是「给她」。', ex: ['Ihr kommt zu spät.|你们迟到了。', 'Ich gebe ihr das Buch.|我把书给她。'] },
     ],
   },

@@ -1061,7 +1061,7 @@ button.wb-tile.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--
 .codex-stat { display: flex; gap: 8px; font-size: 11px; color: var(--muted); margin-top: 2px; font-family: var(--mono); }
 .codex-stat span.on { color: var(--good); }
 
-/* 规律书 (1.0.44): table of contents on the left, the entry on the right. */
+/* 规律书 (1.0.46): table of contents on the left, the entry on the right. */
 .rules-board .rb-book { display: grid; grid-template-columns: 260px 1fr; gap: 14px; min-height: 0; }
 .rules-board .rb-toc { display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--line); padding-right: 10px; max-height: 64vh; overflow-y: auto; }
 .rules-board .rb-part { font-size: 12px; color: var(--muted); margin: 8px 0 2px; letter-spacing: .05em; }
@@ -1127,3 +1127,5 @@ button.wb-tile.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--
 .lb-hide { margin-top: 4px; }
 .lb-sub .btn.on { border-color: var(--red); color: var(--red); font-weight: 600; }
 .lb-mine.lb-away { visibility: hidden; }
+.rules-board .rb-later { margin-bottom: 8px; }
+.rules-board .rb-later > summary { cursor: pointer; color: var(--muted); margin: 2px 0 8px; }

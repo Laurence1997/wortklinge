@@ -8,11 +8,12 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'rulesbook-gen' / 'out'
 stage = sys.argv[1] if len(sys.argv) > 1 else ''  # '' = final ch{n}.json, or 'check' / 'draft'
 spec = json.loads((ROOT / 'rulesbook-gen' / 'spec.json').read_text())
-has_page = {e['id']: e['hasPage'] for c in spec for e in c['entries']}
+spec2 = json.loads((ROOT / 'rulesbook-gen' / 'spec2.json').read_text())
+has_page = {e['id']: e['hasPage'] for c in spec2 for e in c['entries']}
+files = [OUT / (f'ch{c["chapter"]["n"]}.{stage}.json' if stage else f'ch{c["chapter"]["n"]}.json') for c in spec]
+files += sorted(OUT.glob('x*.check.json'))  # round 2 (after the audit) overrides round 1
 text = {}
-for c in spec:
-    n = c['chapter']['n']
-    f = OUT / (f'ch{n}.{stage}.json' if stage else f'ch{n}.json')
+for f in files:
     for e in json.loads(f.read_text())['entries']:
         t = {}
         for k in ('intro', 'one', 'why', 'pic'):
