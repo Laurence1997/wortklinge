@@ -286,7 +286,11 @@ export class BattleUI {
     this.b.phaseAuto = false; // picked by hand from here on
     this.stanceMsg = '';
     const ready = this.moves().filter((m) => moveReady(this.ctrl.state, this.b, m));
+    // 1.0.51 (试玩 12-04): the stance was the only thing to decide, so the attack question comes at once, like
+    // startTurn's 默认攻击. Before, from Lv4 (铭刻 ready too) every noun fight stopped a second time at the move bar.
+    const free = !(canListen() && readTarget(this.ctrl.state, this.b)) && !this.b.cutReady && !this.offerDirect();
     if (this.phase === 'choose' && ready.length === 1) this.choose(ready[0]);
+    else if (this.phase === 'choose' && free && ready.includes('attack')) this.choose('attack');
     else this.render();
   }
 
@@ -1107,7 +1111,7 @@ export class BattleUI {
     const q = h('div.q');
     if (this.phase === 'choose') {
       q.append(
-        h('div.prompt', h('span', needsPhase(b) && !b.phase ? b.perfekt ? '先选相：它这句完成时缺的是 haben 还是 sein？按 1 haben、2 sein，再出手' : (s.level >= 7 ? '先选相：按数字键选它这句话需要的冠词，再出手' : '先选相：按 1 der、2 die、3 das，再出手') : '听它说什么，再出手')),
+        h('div.prompt', h('span', needsPhase(b) && !b.phase ? b.perfekt ? '先选相：它这句完成时缺的是 haben 还是 sein？按 1 haben、2 sein，再出手' : (s.level >= 7 ? '先选相：按数字键选它这句话需要的冠词，再出手' : '先选相：按 1 der、2 die、3 das，再出手') : this.offerDirect() ? '认识它就点「我认识它」直接叫名；不认识按 A 攻击' : '按 A 攻击，或按招式键换招')),
       );
       const rt = canListen() ? readTarget(s, b) : null;
       const rs = rt ? readShown(b, rt) : '';
