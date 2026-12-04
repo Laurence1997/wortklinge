@@ -8,6 +8,8 @@ export interface BookText {
   one?: string;
   /** 为什么: the reason behind the rule (Lucas: knowing why makes it stick). */
   why?: string;
+  /** 形象地记: a picture or comparison that makes the rule stick (Lucas: 形象、深刻理解). */
+  pic?: string;
   /** 常见坑: typical mistakes of Chinese learners, each with ✗ and the right form. */
   pit?: string[];
   items?: Item[];
