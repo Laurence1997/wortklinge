@@ -7,3 +7,4 @@ proof/out/
 proof/tatoeba/
 __pycache__/
 claude-review/work/
+claude-review/gram/tasks.jsonl
