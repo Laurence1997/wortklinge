@@ -659,6 +659,8 @@ body.bright #title .confirm-new input { background: #fff; }
 @keyframes ld-slide { from { transform: translateX(-110%); } to { transform: translateX(340%); } }
 #loading .ld-tip { margin: 12px 0 0; font-size: 13px; color: #8a7458; min-height: 1.4em; }
 #loading.ld-err .ld-tip { color: #b03a2e; }
+#loading .ld-retry { margin: 14px 0 0; }
+#loading .ld-retry button { font: inherit; font-size: 14px; padding: 6px 18px; border: 0; border-radius: 6px; background: #d2691e; color: #fff; cursor: pointer; }
 /* 大地图 (Lucas 2026-11-27, src/ui/worldMap.ts + worldTerrain.ts): a pixel-art continent under crisp plates. */
 /* 1.0.12 试玩: the map is drawn at about 0.76 of its 1200-unit width in a 1000 px window, so its text sizes are
    16 map units (≈12 px there). */

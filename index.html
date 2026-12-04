@@ -6,6 +6,41 @@
     <title>失语纪元 · Wortklinge</title>
     <meta name="description" content="暗黑像素 RPG：每只怪物都是一个德语词。叫对它的名字，它才会变回原样。" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%2307040a'/><text x='8' y='13' font-size='12' text-anchor='middle' fill='%23ff3a4a' font-family='monospace'>W</text></svg>" />
+    <script>
+      // 载入看门狗 (1.0.38): before the game's code arrives nothing else can tell the player what is going on. If the
+      // download (about 2.7 MB) stalls or fails, say so and offer a reload instead of a loading screen forever.
+      // main.ts calls window.wkBooted() as soon as it runs, which stops these timers.
+      (function () {
+        var timers = [];
+        function tip(t, retry) {
+          var l = document.getElementById('loading');
+          if (!l || l.hidden) return;
+          l.querySelector('.ld-tip').textContent = t;
+          if (retry) l.querySelector('.ld-retry').hidden = false;
+        }
+        window.wkRetry = function () {
+          var u = new URL(location.href);
+          u.searchParams.set('v', 'r' + Date.now());
+          location.replace(u.toString());
+        };
+        var booted = false;
+        // A game file that fails to download (the main script, or a chunk it imports) fires an error on its tag,
+        // which only a capturing listener on window sees. Before the game runs, any error means the load failed.
+        window.addEventListener('error', function () {
+          if (booted) return;
+          timers.forEach(clearTimeout);
+          tip('游戏文件没下载下来（网络断了或刚好在更新）。请点「重新载入」。', true);
+        }, true);
+        window.wkBooted = function () {
+          booted = true;
+          timers.forEach(clearTimeout);
+          var r = document.querySelector('#loading .ld-retry');
+          if (r) r.hidden = true;
+        };
+        timers.push(setTimeout(function () { tip('正在下载游戏…（网络有点慢，第一次或刚更新后要下载约 3 MB）'); }, 8000));
+        timers.push(setTimeout(function () { tip('下载太久了，可能网络卡住了。可以再等等，或点「重新载入」。', true); }, 25000));
+      })();
+    </script>
   </head>
   <body>
     <div id="app">
@@ -28,7 +63,8 @@
           <p class="ld-name">失语纪元 <small>Wortklinge</small></p>
           <div class="ld-fire"><i></i><i></i><i></i></div>
           <div class="ld-bar"><span></span></div>
-          <p class="ld-tip">正在连接云存档…</p>
+          <p class="ld-tip">正在下载游戏…</p>
+          <p class="ld-retry" hidden><button type="button" onclick="wkRetry()">重新载入</button></p>
         </div>
       </div>
       <div id="small-screen">
