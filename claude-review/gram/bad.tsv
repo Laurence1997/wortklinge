@@ -1,0 +1,118 @@
+key	sys	kind	reason	full	focus	answer	zh	word
+0035059b	adj	不自然	den Vorzug geben是固定搭配，插入schön很别扭	Ich gebe keinem von den dreien den schönen Vorzug.	Ich gebe keinem von den dreien den ___ Vorzug.（schön）	schönen	这三个人我谁也不偏袒。	Vorzug
+0043b7f6	adj	不自然	gute Lehrbuch与后文gut erklärt重复，显得别扭	Das gute Lehrbuch ist zwar dick, aber gut erklärt.	Das ___ Lehrbuch ist zwar dick, aber gut erklärt.（gut）	gute	这本教材虽然很厚，但是讲解得很好。	Lehrbuch
+008e1c23	adj	不自然	großer Alkoholiker搭配奇怪	Bist du ein großer Alkoholiker?	Bist du ein ___ Alkoholiker?（groß）	großer	你是酒鬼吗？	Alkoholiker
+009d8ee6	adj	不自然	固定习语wie ihm der Schnabel gewachsen ist不可插词	Er redet, wie ihm der kleine Schnabel gewachsen ist.	Er redet, wie ihm der ___ Schnabel gewachsen ist.（klein）	kleine	他说话直来直去。	Schnabel
+00ac1054	adj	不自然	große Jacke ist zu groß同义重复	Die große Jacke ist zu groß.	Die ___ Jacke ist zu groß.（groß）	große	这件夹克太大了。	Jacke
+003f05d5	adj	意思荒唐	“漂亮的降级”令人震惊，语义矛盾	Der schöne Abstieg in die zweite Liga war ein Schock.	Der ___ Abstieg in die zweite Liga war ein Schock.（schön）	schöne	降入乙级联赛让人震惊。	Abstieg
+0045d4fc	adj	意思荒唐	“新油用完了”语义别扭，插入neu不合适	Das neue Öl ist alle.	Das ___ Öl ist alle.（neu）	neue	油用完了。	Öl
+004d0c3b	adj	意思荒唐	加schön后变成感叹句，原问句意思改变	Was ist das für ein schöner Ort?	Was ist das für ein ___ Ort?（schön）	schöner	这是个什么地方？	Ort
+005c0d24	adj	意思荒唐	“好的获胜者”毫无意义	Der gute Gewinner des Gewinnspiels wird nächste Woche per E-Mail benachrichtigt.	Der ___ Gewinner des Gewinnspiels wird nächste Woche per E-Mail benachrichtigt.（gut）	gute	抽奖的获胜者下周会收到邮件通知。	Gewinner
+0087e70e	adj	意思荒唐	手机自带摄像头说“新的”很奇怪	Die neue Kamera an meinem Handy ist kaputt.	Die ___ Kamera an meinem Handy ist kaputt.（neu）	neue	我手机的摄像头坏了。	Kamera
+0097e592	adj	意思荒唐	“一只好老鼠”荒唐	Im Keller haben wir eine gute Ratte gesehen, deshalb haben wir den Hausmeister angerufen.	Im Keller haben wir eine ___ Ratte gesehen, deshalb haben wir den Hausmeister angerufen.（gut）	gute	我们在地下室看到一只老鼠，所以给物业打了电话。	Ratte
+00e3c416	adj	意思荒唐	“漂亮的反义词”毫无意义	Das schöne Gegenteil von leicht ist schwer.	Das ___ Gegenteil von leicht ist schwer.（schön）	schöne	容易的反义是困难。	Gegenteil
+01170f39	adj	意思荒唐	“小的精神科医生”荒唐	Du solltest besser zu einem kleinen Psychiater gehen.	Du solltest besser zu einem ___ Psychiater gehen.（klein）	kleinen	你最好去看精神科医生。	Psychiater
+0e8e3af2	alsWenn	答案不唯一	wenn在此也有歧义，但als更合理	Ich habe mich zum Narren gemacht, als ich vor allen Leuten den falschen Namen gesagt habe.	Ich habe mich zum Narren gemacht, ___ ich vor allen Leuten den falschen Namen gesagt habe.	als	我当着大家的面叫错了名字，真是出了洋相。	Narr
+00e3bf72	alsWenn	考的不是这条语法	此处wenn表让步/条件，非时间从句	Warum denn immer gleich sachlich werden, wenn es auch persönlich geht?	Warum denn immer gleich sachlich werden, ___ es auch persönlich geht?	wenn	既然也可以谈私人的，为什么总是马上就变得一本正经、就事论事呢？	sachlich
+093ccf75	alsWenn	考的不是这条语法	anders als为比较用法，非时间从句	Ihre Reaktion war ganz anders, als ich erwartet hatte.	Ihre Reaktion war ganz anders, ___ ich erwartet hatte.	als	她的反应和我预想的完全不一样。	Reaktion
+0512c929	compare	考的不是这条语法	am nächsten Morgen意为第二天早上，不是最高级	Das Ausmaß der Schäden wurde erst am nächsten Morgen sichtbar.	Das Ausmaß der Schäden wurde erst am ___ Morgen sichtbar.	nächsten	损失的程度第二天早上才显现出来。	Ausmaß
+460d992d	datPron	考的不是这条语法	sich etwas einfallen lassen是反身用法，非einfallen支配与格	Wir müssen uns etwas einfallen lassen.	Wir müssen ___ etwas einfallen lassen.（我们）	uns	我们得想个办法。	einfallen
+12fb9546	dblObj	考的不是这条语法	句中只有一个与格宾语，die Schulter是主语	Vom vielen Sitzen am Computer tut mir die Schulter weh.	在电脑前坐太久，我肩膀疼。	Vom vielen Sitzen am Computer tut mir die Schulter weh.	在电脑前坐太久，我肩膀疼。	Schulter
+1bde62a2	dblObj	考的不是这条语法	mit ihm是介词短语，非双宾语	Sie wollte mit ihm eine Familie gründen.	她想和他组建一个家庭。	Sie wollte mit ihm eine Familie gründen.	她想和他组建一个家庭。	gründen
+1c576ee6	dblObj	考的不是这条语法	ein Dorn是表语，非宾语，且为习语	Das ist mir ein Dorn im Auge.	这让我很看不顺眼。	Das ist mir ein Dorn im Auge.	这让我很看不顺眼。	Dorn
+018e306a	future	中文不符	Schlitten fahren mit是习语，题目难懂且不适合	Mit dir werde ich Schlitten fahren!	Mit dir ___ ich Schlitten fahren!	werde	我要好好收拾你！	Schlitten
+0301b9c0	future	考的不是这条语法	wird herausgegeben是被动态，不是将来时	Wann wird dein Buch herausgegeben?	Wann ___ dein Buch herausgegeben?	wird	你的书什么时候出版？	herausgeben
+0a3b93dc	future	考的不是这条语法	谚语中wird表示普遍规律，非典型将来时	Wer Wind sät, wird Sturm ernten.	Wer Wind sät, ___ Sturm ernten.	wird	播种风, 就收获暴风。	säen
+0e8117d8	future	考的不是这条语法	werden herausgegeben是现在时被动，非将来时	Viele Bücher werden jedes Jahr herausgegeben.	Viele Bücher ___ jedes Jahr herausgegeben.	werden	每年都会出版很多书。	herausgeben
+13aa02a0	future	考的不是这条语法	wird abgezogen是被动态，非将来时	Die Sozialversicherung wird vom Gehalt abgezogen.	Die Sozialversicherung ___ vom Gehalt abgezogen.	wird	社保从工资里扣。	Sozialversicherung
+18cc8db7	genPrep	答案不唯一	Innerhalb der Arbeitszeit 也成立	Während der Arbeitszeit darf ich keinen Alkohol trinken.	___ der Arbeitszeit darf ich keinen Alkohol trinken.	Während	工作时间内我不能喝酒。	Arbeitszeit
+36fad2c7	genPrep	答案不唯一	Während meiner Diät 也说得通	Wegen meiner Diät verzichte ich seit einem Monat auf Zucker.	___ meiner Diät verzichte ich seit einem Monat auf Zucker.	Wegen	因为节食，我已经一个月不吃糖了。	verzichten
+0268679c	genitive	答案不唯一	des Hauses 同样正确	Sie sparen ihr Geld für den Kauf eines Hauses.	Sie sparen ihr Geld für den Kauf ___ Hauses.	eines	她们攒钱买房。	Kauf
+126fd76c	genitive	答案不唯一	无提示，des 也合语法，物主代词无从判断	Trotz seines Reichtums ist er nicht zufrieden.	Trotz ___ Reichtums ist er nicht zufrieden.	seines	尽管他很富有，他还是不满足。	Reichtum
+12783ad4	genitive	答案不唯一	des Kindes 同样正确	Wir wollten das Geschlecht unseres Kindes nicht im Voraus wissen.	Wir wollten das Geschlecht ___ Kindes nicht im Voraus wissen.	unseres	我们不想提前知道孩子的性别。	Geschlecht
+187d8c89	genitive	答案不唯一	des Buches 也正确，无提示需填 meines	Bisher habe ich nur drei Exemplare meines Buches verkauft.	Bisher habe ich nur drei Exemplare ___ Buches verkauft.	meines	到目前为止，我只卖出了三本自己的书。	Exemplar
+4a351fa1	hinHer	提示误导	句首“Auf das Signal hin”含hin，易误导；且hasten hinaus略生硬	Auf das Signal hin hasteten alle hinaus.	Auf das Signal hin hasteten alle ___aus.	hin	一听到信号，所有人都匆忙跑了出去。	hasten
+08df98a1	imp	意思荒唐	“给我一个特价”不合逻辑，中文也怪	Geben Sie mir bitte ein Sonderangebot.	Geben Sie mir bitte ___.	ein Sonderangebot		Sonderangebot
+0c41445f	imp	意思荒唐	“给我一部手机”不自然，应为Ihr Handy	Geben Sie mir bitte ein Handy.	Geben Sie mir bitte ___.	ein Handy		Handy
+104f1509	imp	意思荒唐	索要一块木板，语境奇怪	Geben Sie mir bitte ein Brett.	Geben Sie mir bitte ___.	ein Brett		Brett
+12866e77	imp	意思荒唐	“给我一本护照”不自然，应为Ihren Pass	Geben Sie mir bitte einen Pass.	Geben Sie mir bitte ___.	einen Pass		Pass
+245ecf07	imp	意思荒唐	请人递给我一台微波炉，场景荒唐	Geben Sie mir bitte eine Mikrowelle.	Geben Sie mir bitte ___.	eine Mikrowelle		Mikrowelle
+30ca5f68	indirect	中文不符	德语为完成时“曾在场外”，中文时态不符	Er sagt, dass der Spieler außerhalb des Spielfelds gewesen ist.	Er sagt, ___ der Spieler außerhalb des Spielfelds gewesen ist.	dass	他说球员在球场外。	Spielfeld
+369dfeff	indirect	考的不是这条语法	was为关系代词，非间接疑问句	Mittlerweile verstehe ich fast alles, was die Leute sagen.	现在我几乎能听懂别人说的所有话了。	Mittlerweile verstehe ich fast alles, was die Leute sagen.	现在我几乎能听懂别人说的所有话了。	mittlerweile
+57540d87	k1	中文不符	solle表转述的要求，与"还要再煮"略有出入	Die Köchin sagte, die Soße solle noch zehn Minuten kochen.	Die Köchin sagte, die Soße ___ noch zehn Minuten kochen.	solle	女厨师说，酱汁还要再煮十分钟。	Köchin
+01ba8f1d	k2	考的不是这条语法	此处würde是间接引语替代形式，非真正虚拟条件	Das Finanzamt meint, ich würde ihm noch Steuern schulden.	Das Finanzamt meint, ich ___ ihm noch Steuern schulden.	würde	税务局认为我还欠他们税款。	Finanzamt
+4b7cca56	k2Past	考的不是这条语法	非过去时hätte/wäre，且kennen würde不如kennte/kannte	Mein Landsmann ging an mir vorbei, als ob er mich nicht kennen würde.	Mein Landsmann ging an mir vorbei, als ob er mich nicht kennen ___.	würde	我那位同乡从我身边走过，好像不认识我一样。	Landsmann
+1f99786f	k2Past	考的不是这条语法	间接引语中的wäre，非虚拟过去时假设用法	Ich dachte, mir wäre etwas runtergefallen.	Ich dachte, mir ___ etwas runtergefallen.	wäre	我以为我掉了什么。	runterfallen
+26ad9288	k2Past	考的不是这条语法	als ob后是现在时wäre，非过去时，不考hätte/wäre过去式	Der Hund bellte, als ob ein Eindringling im Garten wäre.	Der Hund bellte, als ob ein Eindringling im Garten ___.	wäre	狗叫个不停，好像花园里有闯入者一样。	Eindringling
+027b3e52	kein	不自然	命令“画零条线”不自然，应说keinen Strich较少见	Zeichne keinen Strich auf das Papier.	Zeichne einen Strich auf das Papier.  →  Zeichne ___ Strich auf das Papier.	keinen	在纸上画一条线。	Strich
+0323536e	kein	不自然	否定祝酒句孤立出现显得别扭	Er brachte keinen Toast auf das Brautpaar aus.	Er brachte einen Toast auf das Brautpaar aus.  →  Er brachte ___ Toast auf das Brautpaar aus.	keinen	他为新婚夫妇祝酒。	Toast
+028837cb	kein	意思荒唐	否定后变成大多数动物没有头骨，与事实相反	Die meisten Tiere haben keinen Schädel.	Die meisten Tiere haben einen Schädel.  →  Die meisten Tiere haben ___ Schädel.	keinen	大多数动物都有头骨。	Schädel
+04187247	kein	意思荒唐	“据说没有鬼”语义怪异	In dem alten Haus soll es keinen Geist geben.	In dem alten Haus soll es einen Geist geben.  →  In dem alten Haus soll es ___ Geist geben.	keinen	据说那座老房子里有鬼。	Geist
+0a26b813	kein	意思荒唐	改成“知道如何不用计算机”，意思荒唐	Selbst Kinder wissen, wie man keinen Rechner benutzt.	Selbst Kinder wissen, wie man einen Rechner benutzt.  →  Selbst Kinder wissen, wie man ___ Rechner benutzt.	keinen	连小孩子都会用计算机。	Rechner
+0a413541	kein	意思荒唐	否定后与后半句冒号说明自相矛盾	Er hat keinen Tick: Er kontrolliert dreimal, ob die Tür abgeschlossen ist.	Er hat einen Tick: Er kontrolliert dreimal, ob die Tür abgeschlossen ist.  →  Er hat ___ Tick: Er kontrolliert dreimal, ob die Tür abgeschlossen ist.	keinen	他有个怪癖：门锁没锁要检查三遍。	Tick
+060dcfa2	man	不自然	zwischen…trennen搭配别扭，应用unterscheiden	Man muss zwischen wahr und falsch trennen.	Man ___ zwischen wahr und falsch trennen.（müssen）	muss	必须区分真假。	trennen
+0e11e921	man	考的不是这条语法	sys为man，但题目考es gibt+kein	Es gibt keinen Grund, hysterisch zu werden.	Es gibt ___ Grund, hysterisch zu werden.	keinen	没有理由变得歇斯底里。	hysterisch
+04e02a12	mein	不自然	meinen Brief schreiben不自然，应为einen	Ich schreibe meiner Oma meinen Brief.	Ich schreibe meiner Oma ___ Brief.（我的）	meinen	我给奶奶写一封信。	Brief
+06bc19ef	mein	不自然	den Tisch decken为固定说法	Das Essen ist fertig, kannst du bitte deinen Tisch decken?	Das Essen ist fertig, kannst du bitte ___ Tisch decken?（你的）	deinen	饭好了，你能摆一下餐具吗？	Tisch
+0743fd22	mein	不自然	schon mal dein Blog geschrieben不自然	Hast du schon mal dein Blog geschrieben?	Hast du schon mal ___ Blog geschrieben?（你的）	dein	你写过博客吗？	Blog
+00728fc2	mein	意思荒唐	「我的心脏病发作」用meinen很怪	Ich hatte meinen Herzinfarkt.	Ich hatte ___ Herzinfarkt.（我的）	meinen	我心脏病发作了。	Herzinfarkt
+01166087	mein	意思荒唐	拔「你的插头」不合原意，显得荒唐	Warst du das, der deinen Stecker gezogen hat?	Warst du das, der ___ Stecker gezogen hat?（你的）	deinen	插头是你拔的吗？	Stecker
+011d3a7c	mein	意思荒唐	meinen Hektar Land 不自然	Ich habe meinen Hektar Land.	Ich habe ___ Hektar Land.（我的）	meinen	我有一公顷地。	Hektar
+022ce316	mein	意思荒唐	区分青蛙和「我的蟾蜍」很荒唐	Ich kann einen Frosch nicht von meiner Kröte unterscheiden.	Ich kann einen Frosch nicht von ___ Kröte unterscheiden.（我的）	meiner	我无法区分青蛙和蟾蜍。	Kröte
+025b006c	mein	意思荒唐	「我的肉店」像是自己开店，易误解	Ich kaufe Wurst in meiner Metzgerei.	Ich kaufe Wurst in ___ Metzgerei.（我的）	meiner	我在肉店买香肠。	Metzgerei
+02dacabe	mein	意思荒唐	「你的荒野」说法荒唐	Könntest du allein in deiner Wildnis überleben?	Könntest du allein in ___ Wildnis überleben?（你的）	deiner	你能独自在荒野中生存吗？	Wildnis
+0409979d	mein	意思荒唐	Hast du deinen Käufer不合原意	Hast du deinen Käufer?	Hast du ___ Käufer?（你的）	deinen	你找到买家了吗？	Käufer
+044cb464	mein	意思荒唐	「我的乞丐」很荒唐	Ich gab meinem Bettler alles Geld, was ich hatte.	Ich gab ___ Bettler alles Geld, was ich hatte.（我的）	meinem	我把身上的钱全都给了那个乞丐。	Bettler
+06210dfe	mein	意思荒唐	「你的军队」不合当兵之意	Warst du in deiner Armee?	Warst du in ___ Armee?（你的）	deiner	你当过兵吗？	Armee
+07af82bf	mein	意思荒唐	meinen Kater变成「我的公猫」，失去宿醉义	Ich habe meinen Kater.	Ich habe ___ Kater.（我的）	meinen	我宿醉了。	Kater
+091d5288	mein	意思荒唐	「我的百货商店」意思怪	Ich habe das in meinem Kaufhaus gekauft.	Ich habe das in ___ Kaufhaus gekauft.（我的）	meinem	我是在百货商店买的这个。	Kaufhaus
+03866f3c	mein	语法错误	den Vorzug geben是固定搭配，不能用meinen	Ich gebe keinem von den dreien meinen Vorzug.	Ich gebe keinem von den dreien ___ Vorzug.（我的）	meinen	这三个人我谁也不偏袒。	Vorzug
+12a6a85e	mirror	不自然	uns与voneinander重复，不自然	Wir haben uns nach dem Essen voneinander verabschiedet.	Wir haben ___ nach dem Essen voneinander verabschiedet.（我们自己）	uns	吃完饭后，我们彼此道了别。	verabschieden
+01872e44	modal	不自然	"die Suppe nehmen"点餐通常用nehmen，尚可但略生硬	Ich möchte die Suppe nehmen.	nehmen  /  möchte  /  Ich  /  die Suppe	Ich möchte die Suppe nehmen.	我想要汤。	nehmen
+0349f6aa	modal	意思荒唐	加kann后意思怪，中文也不通	Ich kann mich über seine Antwort wundern.	kann  /  Ich  /  über seine Antwort  /  mich  /  wundern	Ich kann mich über seine Antwort wundern.	我能对他的回答感到惊讶。	wundern
+03c65e4e	modal	意思荒唐	"要渴望安宁"语义荒唐	Ich will mich nach Ruhe sehnen.	nach Ruhe  /  mich  /  Ich  /  will  /  sehnen	Ich will mich nach Ruhe sehnen.	我要渴望安宁。	sehnen
+03e16cfe	modal	意思荒唐	"想还在跟语法较劲"意思不通	Ich möchte noch mit der Grammatik kämpfen.	Ich  /  kämpfen  /  noch mit der Grammatik  /  möchte	Ich möchte noch mit der Grammatik kämpfen.	我想还在跟语法较劲。	kämpfen
+061a6632	modal	意思荒唐	"能在找钥匙"语义不通	Ich kann nach meinem Schlüssel suchen.	kann  /  suchen  /  Ich  /  nach meinem Schlüssel	Ich kann nach meinem Schlüssel suchen.	我能在找我的钥匙。	suchen
+063742d2	modal	意思荒唐	"想觉得电影精彩"语义荒唐	Ich möchte den Film sehr spannend finden.	möchte  /  finden  /  sehr spannend  /  Ich  /  den Film	Ich möchte den Film sehr spannend finden.	我想觉得这部电影很精彩。	finden
+06f4d2d4	modal	语法错误	dass从句插在中间，语序错误	Ich muss, dass das nicht wahr ist behaupten.	dass  /  behaupten  /  ist  /  muss,  /  das nicht wahr  /  Ich	Ich muss, dass das nicht wahr ist behaupten.	我得敢说这不是真的。	behaupten
+5d6bc6a9	nDecl	不自然	auslöschen用于名字不自然，应用löschen/streichen	Ich löschte meinen Namen aus.	Ich löschte meinen ___ aus.	Namen	我删掉了自己的名字。	auslöschen
+23f297fd	nDecl	答案不唯一	den后也可填复数Nachbarn，单复数均可，但形式相同可不计	Ich habe mich aus Versehen auf dem Balkon eingesperrt und musste den Nachbarn rufen.	Ich habe mich aus Versehen auf dem Balkon eingesperrt und musste den ___ rufen.	Nachbarn	我不小心把自己锁在了阳台上，只好喊邻居帮忙。	einsperren
+13499c4e	negAdv	不自然	weilen unter uns为雅语委婉说法，A2水平不合适	Er weilt nicht mehr unter uns.	Er weilt ___ unter uns.	nicht mehr	他已不在我们中间了。	weilen
+1cb61ba0	negAdv	考的不是这条语法	该句是“拥有”的否定，与中文“享受不起”不符易混淆	Den Luxus haben wir nicht mehr.	Den Luxus haben wir ___.	nicht mehr	我们再也享受不起这种奢侈了。	Luxus
+28eef4ad	nicht	不自然	每天不吃一个苹果意思别扭，应说keinen Apfel jeden Tag	Ich esse jeden Tag keinen Apfel.	Ich esse jeden Tag einen Apfel.	Ich esse jeden Tag keinen Apfel.		Apfel
+2353c4e5	nicht	中文不符	原句为过去时，中文提示与德语时态不完全对应	Ich hatte keinen Herzinfarkt.	Ich hatte einen Herzinfarkt.	Ich hatte keinen Herzinfarkt.		Herzinfarkt
+00316e2d	nicht	意思荒唐	插座坏了却不需要电工，否定后语义矛盾	Die Steckdose ist kaputt, wir brauchen keinen Elektriker.	Die Steckdose ist kaputt, wir brauchen einen Elektriker.	Die Steckdose ist kaputt, wir brauchen keinen Elektriker.		Elektriker
+17f0e871	nicht	意思荒唐	ruhig与否定连用，“尽管别拿饼干”很荒唐	Nimm dir ruhig keinen Keks.	Nimm dir ruhig einen Keks.	Nimm dir ruhig keinen Keks.		Keks
+2eea8fff	nicht	意思荒唐	als keinen Detektiv不自然，应否定动词	Sie beschrieb ihn als keinen Detektiv.	Sie beschrieb ihn als einen Detektiv.	Sie beschrieb ihn als keinen Detektiv.		Detektiv
+36ddb7e3	nicht	语法错误	原句已否定，答案双重否定不合语法	Ich gebe keinem von den dreien den Vorzug nicht.	Ich gebe keinem von den dreien den Vorzug.	Ich gebe keinem von den dreien den Vorzug nicht.		Vorzug
+3c38672f	nomPrep	答案不唯一	中文“凭着”也可填dank或anhand	Aufgrund ihrer Erfahrung bekam die Bewerberin die Anstellung sofort.	___ ihrer Erfahrung bekam die Bewerberin die Anstellung sofort.	Aufgrund	凭着她的经验，这位女申请人马上得到了这份工作。	Anstellung
+24964a27	passAlt	考的不是这条语法	zu siegen非sein+zu被动替代结构	Es ist ein schönes Gefühl zu siegen.	Es ___ ein schönes Gefühl zu siegen.	ist	获胜的感觉很棒。	siegen
+434bb9d6	passive	中文不符	德语为现在时，中文"是…制作的"像过去	Die Möbel werden in einer kleinen Werkstatt von Hand gefertigt.	Die Möbel ___ in einer kleinen Werkstatt von Hand gefertigt.	werden	这些家具是在一个小作坊里手工制作的。	fertigen
+1246ffa7	passive	考的不是这条语法	这里werden是将来时助动词，不是被动	Nächste Woche wird es vielleicht Frost geben.	Nächste Woche ___ es vielleicht Frost geben.	wird	下周可能会有霜冻。	Frost
+2d98a382	passive	考的不是这条语法	werden构成将来时，并非被动	Wer, glaubst du, wird das Spiel gewinnen?	Wer, glaubst du, ___ das Spiel gewinnen?	wird	你觉得谁会赢得这场比赛？	gewinnen
+3039fe6f	passive	考的不是这条语法	es wird geben是将来时，非被动	Ab Mai wird es mehr Geld geben.	Ab Mai ___ es mehr Geld geben.	wird	从五月起，钱会多一些。	Mai
+49b78d88	passive	考的不是这条语法	wird geschehen为将来时，非被动	Und was wird nach unserer Zahlung geschehen?	Und was ___ nach unserer Zahlung geschehen?	wird	那我们付款之后会发生什么？	Zahlung
+4d106e8b	passive	考的不是这条语法	es wird geben是将来时，非被动	Es wird keine Fusion geben.	Es ___ keine Fusion geben.	wird	不会进行合并。	Fusion
+3e477973	plq	不自然	孤立句用过去完成时缺参照，原意为现在完成时	Ich hatte so etwas noch nie zuvor gesehen.	Ich ___ so etwas noch nie zuvor gesehen.	hatte	我以前从没见过这样的东西。	zuvor
+64c53156	plq	考的不是这条语法	war是普通过去式系动词，不是过去完成时	Die Party gestern war total abgefahren, so etwas habe ich noch nie erlebt!	Die Party gestern ___ total abgefahren, so etwas habe ich noch nie erlebt!	war	昨天的派对真是酷毙了，我从没经历过这样的场面！	abgefahren
+cf72b6e8	plq	考的不是这条语法	war是普通过去式系动词，不是过去完成时	Das Konzert gestern Abend war echt abgefahren, du hättest kommen sollen!	Das Konzert gestern Abend ___ echt abgefahren, du hättest kommen sollen!	war	昨晚的演唱会真是酷毙了，你真该来的！	abgefahren
+0091b30a	praetModal	不自然	verkaufen口语义改过去式很别扭	Ich konnte dir das nicht verkaufen.	Ich ___ dir das nicht verkaufen.（kann）	konnte	这种说法我没法让你信服。	verkaufen
+02f09344	praetModal	不自然	Wir mussten mal reden 过去式加mal很别扭	Wir mussten mal reden.	Wir ___ mal reden.（müssen）	mussten	我们得谈谈。	reden
+06152728	praetModal	不自然	请求句改过去式，语义变得生硬	Konntest du deiner Schwester beim Kochen helfen?	___ du deiner Schwester beim Kochen helfen?（kannst）	Konntest	你能帮你姐妹做饭吗？	helfen
+07fddd46	praetModal	不自然	konnte后接现在时nehme，时态不一致	Ich konnte mich nicht entscheiden, welche Wohnung ich nehme.	Ich ___ mich nicht entscheiden, welche Wohnung ich nehme.（kann）	konnte	我决定不了要哪套房子。	entscheiden
+01492b4b	praetModal	意思荒唐	请求句改过去式后Konntest du mal...muss不通	Konntest du mal ausrechnen, wie viel jeder von uns für das Essen bezahlen muss?	___ du mal ausrechnen, wie viel jeder von uns für das Essen bezahlen muss?（kannst）	Konntest	你能算一下我们每人这顿饭要付多少钱吗？	ausrechnen
+078faa31	praetModal	意思荒唐	过去式与后句现在时ich sage矛盾	Du konntest mir vertrauen, ich sage es niemandem.	Du ___ mir vertrauen, ich sage es niemandem.（kannst）	konntest	你可以相信我，我不会告诉任何人。	vertrauen
+081d12b6	praetModal	意思荒唐	问路请求改成过去式意义怪异	Konntest du mir den Weg zeigen?	___ du mir den Weg zeigen?（kannst）	Konntest	你能给我指路吗？	zeigen
+0859371c	praetModal	意思荒唐	过去式与后句现在时der Akku ist混用	Ich musste mein Handy laden, der Akku ist fast leer.	Ich ___ mein Handy laden, der Akku ist fast leer.（muss）	musste	我得给手机充电，快没电了。	laden
+02ff5d7e	praetSein	考的不是这条语法	hatte在此是过去完成时助动词，非haben过去式实义用法	Der Vermieter wollte hundert Euro mehr, als ich erwartet hatte.	Der Vermieter wollte hundert Euro mehr, als ich erwartet ___.（haben，过去式）	hatte	房东要的比我预想的多了一百欧元。	hundert
+20d04098	relative	考的不是这条语法	das是指示代词引导主句，非关系代词	Die Wohnung liegt direkt am Park, das finde ich toll.	Die Wohnung liegt direkt am Park, ___ finde ich toll.	das	房子就在公园旁边，我觉得太好了。	direkt
+28a1316d	relative	考的不是这条语法	das是指示代词，后接主句语序，非关系从句	Mach dir nicht allzu viele Sorgen, das wird schon wieder.	Mach dir nicht allzu viele Sorgen, ___ wird schon wieder.	das	别太担心了，会好起来的。	allzu
+2ac69974	relative	考的不是这条语法	das ist alles中das是指示代词，非关系代词	Noch etwas? – Nein, das ist alles.	Noch etwas? – Nein, ___ ist alles.	das	还要别的吗？——不用了，就这些。	Das ist alles.
+00e8888e	twoway	答案不唯一	in ___ Zimmer可填dem或缩写im，易混淆	Welche Gegenstände sind in dem Zimmer?	Welche Gegenstände sind in ___ Zimmer?	dem	房间里有哪些物品？	Gegenstand
+00ef8b05	twoway	考的不是这条语法	Aussicht auf+四格由名词决定，非方向	Vom Balkon aus hat man eine wunderschöne Aussicht auf die Berge.	Vom Balkon aus hat man eine wunderschöne Aussicht auf ___ Berge.	die	从阳台上能看到山的美景。	Aussicht
+01013041	twoway	考的不是这条语法	liegt in der Natur是固定习语，非真实地点	Das liegt in der Natur der Bestie.	Das liegt in ___ Natur der Bestie.	der	这就是野兽的本性。	Bestie
+01621ce9	twoway	考的不是这条语法	in der Not为固定短语，非地点	Du warst mein Retter in der Not.	Du warst mein Retter in ___ Not.	der	你真是我危难时的救星。	Retter
+01e130b8	twoway	考的不是这条语法	in Formation是固定方式状语，非位置/方向	Die Vögel fliegen in einer Formation.	Die Vögel fliegen in ___ Formation.	einer	鸟儿排成队形飞行。	Formation
+03bb7e26	twoway	考的不是这条语法	glauben an+四格由动词决定，非Wohin	Sie glaubten alle an den Fluch.	Sie glaubten alle an ___ Fluch.	den	他们都相信那个诅咒。	Fluch
+02215fe0	wissen	考的不是这条语法	weiß在此是形容词“白”，非动词wissen	Seine Zähne sind weiß wie Perlen.	Seine Zähne sind ___ wie Perlen.	weiß	他的牙齿白得像珍珠一样。	Perle
+016cf814	woher	答案不唯一	Brötchen vom Bäcker holen 也完全正确	Ich hole schnell Brötchen beim Bäcker.	Ich hole schnell Brötchen ___ Bäcker.	beim	我去面包店买点小面包。	Bäcker
