@@ -3,10 +3,11 @@ import { loadPron, MODEL_MB, pronForget, pronStatus } from './phoneme';
 import { icon, SLOT_TILE, portrait } from './icons';
 import { CONFIG, xpToNext } from '../core/config';
 import { levelCapFor } from '../core/stages';
+import { studySeries, studyTotals } from '../core/studyLog';
 import { AFFIX_ZH, itemScore, LEGENDARY, mainStatText, QUALITY_ZH, requiredLevel, SLOT_ZH } from '../core/loot';
-import { cutStatus, gapZh, kindOf, progressSummary, reviewMon, stageOf, STAGE_ZH } from '../core/srs';
+import { cutStatus, gapZh, kindOf, stageOf } from '../core/srs';
 import { affinityOf, attack, critChance, dayKey, maxHp, now } from '../core/state';
-import type { AffixKey, Item, Slot, Word } from '../core/types';
+import type { AffixKey, Item, Slot, Word, WordProgress } from '../core/types';
 import { has, UNLOCK } from '../core/unlocks';
 import { BLIND_FROM, blindBoxes, boxLabel, boxPrice, buyBox } from '../core/blindbox';
 import { FAMILIES } from '../data/families';
@@ -51,7 +52,7 @@ import { DIARY, DIARY_WRITER, type DiaryBlank } from '../data/diary';
 import { AREAS, SCENE_BY_ID } from '../data/world';
 import { archive, isRead, LETTER_BY_ID, LETTER_CFG } from '../core/letters';
 import { blanksOf, checkBlank, DIARY_MISSES, DIARY_XP, lineText, pageLines, pageNo, pageRegion, pageState } from '../core/diary';
-import { lookPicker, originPicker } from './title';
+import { lookPicker, ORIGINS, originPicker } from './title';
 import { CONSUMABLE, cap as itemCap, count as itemCount, itemPrice, type Consumable } from '../core/items';
 import { matchRows, mergeImport, readTable } from '../core/wordImport';
 import { checkJournal, type JournalHint } from '../core/journal';
@@ -65,9 +66,7 @@ export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'dat
 export class Panels {
   open: PanelName | null = null;
   private lastRendered: PanelName | null = null;
-  private codexFilter: string = 'all';
   /** 单词本 ★: only the 学习主线 必会词 (游戏设计 学习主线). */
-  private wbMust = false;
 
   constructor(private ctrl: Controller) {
     cloud.onChange = () => {
@@ -374,13 +373,13 @@ export class Panels {
       if (this.saying !== null) window.setTimeout(() => (el.querySelector('input.buy-line') as HTMLInputElement | null)?.focus(), 0);
       return;
     }
-    const titles: Record<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve'>, string> = { hero: '角色与装备', talents: '技能与天赋', quests: '任务', codex: '图鉴', words: '单词本', rules: '规律', data: '数据与存档', account: '账号与排行', settings: '设置', help: '怎么玩' };
+    const titles: Record<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'codex'>, string> = { hero: '角色与装备', talents: '技能与天赋', quests: '任务', words: '图鉴', rules: '规律', data: '学习记录', account: '账号与排行', settings: '设置', help: '怎么玩' };
     const tabs = h('div.tabs');
-    (Object.keys(titles) as Array<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve'>>).forEach((k) =>
+    (Object.keys(titles) as Array<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'codex'>>).forEach((k) =>
       tabs.append(h(`button.btn${this.open === k ? '.on' : ''}`, { onclick: () => this.show(k) }, titles[k])),
     );
-    panel.append(h('h2', h('span', titles[this.open as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
-    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.codex(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, this.ctrl.state.gram?.boards ?? []), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
+    panel.append(h('h2', h('span', titles[(this.open === 'codex' ? 'words' : this.open) as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'codex'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
+    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, this.ctrl.state.gram?.boards ?? []), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
     panel.append(body);
     clear(el).append(panel);
     if (keepTop) panel.scrollTop = keepTop;
@@ -394,31 +393,41 @@ export class Panels {
   private hero(): HTMLElement {
     const s = this.ctrl.state;
     const left = h('div');
-    if (this.ctrl.nearBonfire()) {
-      left.append(h('h3', '外观（篝火旁免费改）'), lookPicker(s.look, (l) => this.ctrl.setLook(l)).el);
-      left.append(h('h3', '出身（篝火旁免费改，不加数值，只决定常遇到的话题）'), h('div.origin-wrap', originPicker(s.origin, () => s.look?.gender ?? 0, (v) => this.ctrl.setOrigin(v)).el));
-    }
-    if (s.level >= UNLOCK.affinity) {
-      const aff = affinityOf(s);
-      left.append(h('h3', '护符亲和'), h('p.muted', `现在：${aff ?? '无'}。破甲照旧每档 4%。${aff ? `${aff} 的怪（复数算 die）第一次选对相时资源 +2（平时 +1），换句重选后再算一次。` : ''}`));
-      if (this.ctrl.nearBonfire()) {
-        const row = h('div.row');
-        for (const a of ['der', 'die', 'das', null] as const)
-          row.append(h(`button.btn${aff === a ? '' : '.ghost'}`, { onclick: () => (this.ctrl.setAffinity(a), this.render()) }, a ?? '无'));
-        left.append(row);
-      } else left.append(h('p.muted', '到篝火旁可以免费换。'));
-    }
+    // 1.0.43: the numbers first, as small tiles; look and origin folded (they used to push the stats off screen).
     const stats: Array<[string, string]> = [
-      ['等级', `${s.level}（经验 ${s.xp} / ${xpToNext(s.level)}）`],
+      ['等级', `${s.level}`],
+      ['经验', `${s.xp} / ${xpToNext(s.level)}`],
       ['生命', `${s.hp} / ${maxHp(s)}`],
       ['攻击', String(Math.round(attack(s)))],
       ['暴击率', `${(critChance(s) * 100).toFixed(1)}%`],
-      ['低语纸条上限', '5'],
       ['金币', String(s.gold)],
+      ['低语纸条上限', '5'],
       ['最高连击', String(s.bestCombo)],
-      ['击杀 / 死亡', `${s.stats.kills} / ${s.stats.deaths}`],
+      ['击杀 / 倒下', `${s.stats.kills} / ${s.stats.deaths}`],
     ];
-    for (const [k, v] of stats) left.append(h('div.stat', h('span', k), h('b', v)));
+    left.append(h('div.hero-stats', ...stats.map(([k, v]) => h('div.hero-stat', h('span', k), h('b', v)))));
+    if (this.ctrl.nearBonfire()) {
+      const originZh = ORIGINS.find(([id]) => id === s.origin)?.[1] ?? '未选';
+      left.append(
+        h(
+          'details.sl-details',
+          h('summary', `外观和出身（现在：${originZh}）· 篝火旁免费改`),
+          lookPicker(s.look, (l) => this.ctrl.setLook(l)).el,
+          h('p.small.muted', { style: 'margin:10px 0 6px' }, '出身不加数值，只决定常遇到的话题。'),
+          h('div.origin-wrap', originPicker(s.origin, () => s.look?.gender ?? 0, (v) => this.ctrl.setOrigin(v)).el),
+        ),
+      );
+    }
+    if (s.level >= UNLOCK.affinity) {
+      const aff = affinityOf(s);
+      left.append(h('h3', '偏爱的冠词'), h('p.small.muted', `${aff ? `现在：${aff}。` : '现在没选。'}选一个冠词：这个冠词的怪（复数算 die）第一次选对相时多回 1 点资源。`));
+      if (this.ctrl.nearBonfire()) {
+        const row = h('div.row');
+        for (const a of ['der', 'die', 'das', null] as const)
+          row.append(h(`button.btn${aff === a ? '.primary' : ''}`, { onclick: () => (this.ctrl.setAffinity(a), this.render()) }, a ?? '不选'));
+        left.append(row);
+      } else left.append(h('p.small.muted', '到篝火旁可以免费换。'));
+    }
     if (owned(s).length) {
       const lo = loadout(s);
       left.append(h('h3', `技能（出战 ${lo.length} / ${slotCount(s.level)} 格，按 T 换）`));
@@ -466,7 +475,7 @@ export class Panels {
         ),
       );
     }
-    if (!s.bag.length) bag.append(h('p.muted.small', '空。小怪有 20% 的概率掉装备，用默写和句子打、打到期的怪，好东西更多。'));
+    if (!s.bag.length) bag.append(h('p.muted.small', '空。打败小怪有 20% 的机会掉装备；首领第一次打倒给金箱。'));
     right.append(bag);
     if (s.bag.length) right.append(h('p.small.muted', has(s.level, 'shop') ? '不要的装备可以卖给商人 Mira（营地和每个主城都有她的摊子）。' : `${UNLOCK.shop} 级后可以把装备卖给营地的商人 Mira，现在只能丢弃。`));
     return h('div.grid2', left, right);
@@ -687,10 +696,7 @@ export class Panels {
       );
     }
     const ids = Object.keys(s.quests ?? {}) as QuestId[];
-    if (!ids.length) {
-      wrap.append(h('p.muted', '还没有剧情任务。第 2 区（面包集市）开始有剧情任务。'));
-      return wrap;
-    }
+    if (!ids.length) wrap.append(h('p.muted', '还没有剧情任务。第 2 区（面包集市）开始有剧情任务。'));
     for (const id of ids) {
       const def = QUESTS[id];
       const p = s.quests![id]!;
@@ -705,7 +711,31 @@ export class Panels {
       if (id === 'konrad') body.append(h('div.small', `好感：${FAVOUR[favour(s)]}`));
       wrap.append(box);
     }
+    wrap.append(this.collectionBox());
     return wrap;
+  }
+
+  /** 成就 / 日记残页 / 纸条 (moved here from the old 图鉴 in 1.0.43), each folded with its progress. */
+  private collectionBox(): HTMLElement {
+    const s = this.ctrl.state;
+    const box = h('div', { style: 'margin-top:14px' }, h('h3', '收集'));
+    const got = ACHIEVEMENTS.filter((a) => s.flags[`ach_${a.id}`]).length;
+    const achBox = h('div.codex-ach', ...ACHIEVEMENTS.map((a) => {
+      const on = !!s.flags[`ach_${a.id}`];
+      return h(`div.codex-ach-item${on ? '.on' : ''}`, h('span', on ? '★' : '☆'), h('b', `${a.zh}${on ? a.title : ''}`), h('span.small.muted', a.how));
+    }));
+    box.append(h('details.sl-details', h('summary', `成就 ${got} / ${ACHIEVEMENTS.length}`), achBox));
+    const pages = DIARY.filter((p) => pageState(s, p.scene));
+    const diaryRow = h('div.row', { style: 'flex-wrap:wrap;gap:6px' });
+    if (!pages.length) diaryRow.append(h('span.small.muted', '一个场景的一组词全到半名，就掉一页邻居的日记。'));
+    for (const p of pages) {
+      const st = pageState(s, p.scene);
+      diaryRow.append(h(`button.btn.tiny${st === 2 ? '.ghost' : ''}`, { title: SCENE_BY_ID[p.scene]?.zh ?? '', onclick: () => this.showDiary(p.scene) }, `${pageRegion(p.scene)}-${pageNo(p.scene)}${st === 2 ? (s.flags[`diaryRead_${p.scene}`] ? ' ✓读' : ' ✓') : ' 待复原'}`));
+    }
+    box.append(h('details.sl-details', { open: pages.some((p) => pageState(s, p.scene) !== 2) }, h('summary', `日记残页 ${pages.length} / ${DIARY.length}`), diaryRow));
+    const notes = NOTES.filter((n) => s.flags[`note_${n.id}`]);
+    if (notes.length) box.append(h('details.sl-details', h('summary', `纸条 ${notes.length}`), ...notes.map((n) => h('p.small', `【${n.zh}】${n.text}`))));
+    return box;
   }
 
   private exam: Exam | null = null;
@@ -1024,7 +1054,7 @@ export class Panels {
     if (l.grammar) wrap.append(h('p.small', `语法：${l.grammar}`));
     if (isRead(s, l.id)) {
       if (l.clue) wrap.append(h('p.small', { style: 'color:var(--gold, #ffcf4a)' }, `线索：${l.clue}`));
-      wrap.append(h('p.small.muted', '已收进单词本的「档案」，可以随时重读。'));
+      wrap.append(h('p.small.muted', '已收进图鉴的「档案」，可以随时重读。'));
     } else wrap.append(h('button.btn.primary', { onclick: () => { this.ctrl.letterRead(l.id); this.render(); } }, `读完了，收进档案（经验 +${Math.round(LETTER_CFG.xpShare * 100)}% 到下一级）`));
     return wrap;
   }
@@ -1830,62 +1860,12 @@ export class Panels {
 
   // ---- Codex -------------------------------------------------------------------
 
-  private codex(): HTMLElement {
-    const s = this.ctrl.state;
-    const wrap = h('div');
-    const p = progressSummary(s, WORDS);
-    wrap.append(
-      h('p.small.muted', `共 ${WORDS.length} 个词：无名 ${p.new} · 裂形 ${p.cracked} · 半名 ${p.half} · 归名 ${p.guiming}。今天到期 ${p.due} 个。打熟了，它们才会变回原样。`),
-    );
-    // 成就 and 纸条 (0.5).
-    const ach = h('div.small', h('b', '成就 '), ...ACHIEVEMENTS.map((a) => h('span', { title: a.how, style: s.flags[`ach_${a.id}`] ? 'color:var(--gold, #ffcf4a)' : 'opacity:.45' }, ` ${s.flags[`ach_${a.id}`] ? '★' : '☆'} ${a.zh}${s.flags[`ach_${a.id}`] ? a.title : ''}（${a.how}）`)));
-    wrap.append(ach);
-    const pages = DIARY.filter((p) => pageState(s, p.scene));
-    const diaryRow = h('div.small', h('b', `日记残页 ${pages.length} / ${DIARY.length} `));
-    if (!pages.length) diaryRow.append(h('span.muted', '一个场景的一组词全到半名，就掉一页邻居的日记。'));
-    for (const p of pages) {
-      const st = pageState(s, p.scene);
-      diaryRow.append(h(`button.btn.tiny${st === 2 ? '.ghost' : ''}`, { title: SCENE_BY_ID[p.scene]?.zh ?? '', onclick: () => this.showDiary(p.scene) }, `${pageRegion(p.scene)}-${pageNo(p.scene)}${st === 2 ? (s.flags[`diaryRead_${p.scene}`] ? ' ✓读' : ' ✓') : ' 待复原'}`));
-    }
-    wrap.append(diaryRow);
-    const notes = NOTES.filter((n) => s.flags[`note_${n.id}`]);
-    if (notes.length) wrap.append(h('div.small', h('b', '纸条 '), ...notes.map((n) => h('p.small', `【${n.zh}】${n.text}`))));
-    const filters = h('div.tabs');
-    const fams = [['all', '全部'], ...Object.values(FAMILIES).map((f) => [f.id, f.zh])];
-    for (const [id, zh] of fams)
-      filters.append(h(`button.btn${this.codexFilter === id ? '.on' : ''}`, { onclick: () => { this.codexFilter = id; this.render(); } }, zh));
-    wrap.append(filters);
-    const grid = h('div.codex');
-    const t = now(s);
-    let unseen = 0;
-    for (const w of WORDS) {
-      if (this.codexFilter !== 'all' && w.family !== this.codexFilter) continue;
-      const st = stageOf(s, w, t);
-      const seen = st > 0;
-      // 0.8.4: words not met yet are only counted (a new character used to open a wall of 「？？？」 cards).
-      if (!seen) {
-        unseen++;
-        continue;
-      }
-      const gg = genderOf(w);
-      const g = gg ? { m: 'der', f: 'die', n: 'das', pl: 'pl' }[gg] : null;
-      const due = seen && kindOf(s, w, t) === 'due';
-      grid.append(
-        h(
-          `div.card${seen ? '' : '.unseen'}`,
-          h('span.st', `${STAGE_ZH[st]}${due ? ' · 到期' : ''}`),
-          h('div.w', seen && g ? h(`span.art-mark.${g}`) : '', h(`span${seen && g ? '.art-' + g : ''}`, seen ? fullForm(w) : '？？？')),
-          ...this.meaningEls(w, seen),
-          seen && w.pl && w.pl !== '-' && st >= 2 ? h('div.small.muted', `复数 die ${w.pl}`) : '',
-          seen && reflNote(w) ? h('div.small.muted', reflNote(w)) : '',
-        ),
-      );
-    }
-    if (grid.childElementCount) wrap.append(grid);
-    else wrap.append(h('p.muted', '还没遇见过这一类的怪。出去打几只吧。'));
-    if (unseen) wrap.append(h('p.small.muted', { style: 'margin-top:10px' }, `还有 ${unseen} 个词没遇见过，遇见后会出现在这里。`));
-    return wrap;
-  }
+  // ---- 单词本 filters (1.0.43; were the 图鉴 page in 1.0.42 drafts): 范围 / 状态 / 词性, wide cards with a progress bar ----
+
+  private codexScope: 'region' | 'all' | 'must' = 'region';
+  private codexState: 'all' | 'due' | 'shaky' | 'learning' | 'done' = 'all';
+  private codexPos: 'all' | 'der' | 'die' | 'das' | 'verb' | 'other' = 'all';
+  private codexOpen = new Set<string>();
 
   // ---- 词表导入 (2026-11-22): bring a word list from another app; only changes what you meet first ----
 
@@ -1940,77 +1920,125 @@ export class Panels {
   // ---- 单词本: what you know, what you're learning, what you keep getting wrong ----------------
 
   private wordbook(): HTMLElement {
+    // 单词本 (1.0.43, Lucas 2026-12-04): the old 图鉴 cards and filters, merged with the word list. One page for every
+    // word met; 成就 / 日记残页 / 纸条 moved to 任务 ·「剧情」.
     const s = this.ctrl.state;
     const t = now(s);
-    const wrap = h('div');
-    type Row = { w: Word; p: (typeof s.words)[string] };
-    const shaky: Row[] = [];
-    const wrote: Row[] = [];
-    const readOnly: Row[] = [];
-    const notYet: Row[] = [];
-    const known: Row[] = [];
-    const cut: Row[] = [];
+    const wrap = h('div.codex-page');
+    const region = Number(s.region) || 1;
+    const area = AREAS.find((a) => a.region === region);
+    const inScope = (w: Word) => (this.codexScope === 'all' ? true : this.codexScope === 'must' ? isMust(w.id) : (w.region ?? 1) === region);
+    const isShaky = (p: WordProgress) => !p.retired && ((p.wrong >= 2 && p.wrong / Math.max(1, p.correct + p.wrong) >= 0.34) || p.relapse > 0);
+
+    // Counts for the scope (before the state / word-class filters).
+    let met = 0, learning = 0, done = 0, due = 0, shaky = 0, unseen = 0;
     for (const w of WORDS) {
+      if (!inScope(w)) continue;
+      const st = stageOf(s, w, t);
+      if (!st) { unseen++; continue; }
+      met++;
       const p = s.words[w.id];
-      if (!p) continue;
-      if (this.wbMust && !isMust(w.id)) continue;
-      if (p.retired) {
-        cut.push({ w, p });
-        continue;
-      }
-      const tries = p.correct + p.wrong;
-      const weak = p.wrong >= 2 && p.wrong / Math.max(1, tries) >= 0.34;
-      if (weak || p.relapse > 0) shaky.push({ w, p });
-      else if (p.stage === 3) known.push({ w, p }); // 归名 is 熟练 whatever the counts say (试玩 74)
-      else if (p.write) wrote.push({ w, p });
-      else if (p.read) readOnly.push({ w, p });
-      else notYet.push({ w, p });
+      if (kindOf(s, w, t) === 'due') due++;
+      if (p && isShaky(p)) shaky++;
+      if (st === 3) done++;
+      else learning++;
     }
-    shaky.sort((a, b) => b.p.wrong - a.p.wrong);
-    for (const l of [wrote, readOnly, notYet]) l.sort((a, b) => a.p.due - b.p.due);
-    known.sort((a, b) => a.w.de.localeCompare(b.w.de, 'de'));
-    const learningN = wrote.length + readOnly.length + notYet.length;
+    const scopeZh = this.codexScope === 'all' ? '全部区' : this.codexScope === 'must' ? 'A1 主线必会词' : `第 ${region} 区 · ${region === 1 ? '余烬营地' : area?.zh ?? ''}`;
     const pendN = Object.values(s.words).filter((p) => p.pend).length;
     const claims = pendingScenes(s);
+    // Number tiles; a tile is also the 状态 filter.
+    const statTile = (n: number, label: string, st: typeof this.codexState, cls = '') =>
+      h(`button.wb-tile${this.codexState === st ? '.on' : ''}${cls}`, { onclick: () => { this.codexState = this.codexState === st && st !== 'all' ? 'all' : st; this.render(); } }, h('b', String(n)), h('span', label));
+    wrap.append(
+      h('div.small.muted', { style: 'margin-bottom:6px' }, scopeZh),
+      h(
+        'div.wb-tiles',
+        statTile(met, '见过', 'all'),
+        statTile(done, '已经会了', 'done'),
+        statTile(learning, '学习中', 'learning'),
+        statTile(shaky, '常错', 'shaky', shaky ? '.warn' : ''),
+        statTile(due, '今天该复习', 'due', due ? '.warn' : ''),
+      ),
+      h('p.small.muted', [pendN ? `有 ${pendN} 个词明天要再写一次确认。` : '', claims.length ? `待领经验：${claims.map((x) => x.zh).join('、')}（走到那里就领）。` : '', '该复习的词去篝火守火人那里复习。点卡片听发音、看例句。「认得」= 选择题答对过，「会写」= 默写、变位或整句写对过。'].join('')),
+    );
+
+    const group = <T extends string>(label: string, cur: T, opts: Array<[T, string]>, set: (v: T) => void) =>
+      h('div.codex-filter', h('span.small.muted', label), ...opts.map(([v, zh]) => h(`button.chip${cur === v ? '.on' : ''}`, { onclick: () => { set(v); this.render(); } }, zh)));
     wrap.append(
       h(
-        'div.tabs',
-        h(`button.btn${this.wbMust ? '' : '.on'}`, { onclick: () => { this.wbMust = false; this.render(); } }, '全部'),
-        h(`button.btn${this.wbMust ? '.on' : ''}`, { onclick: () => { this.wbMust = true; this.render(); } }, '★ 只看 A1 主线必会词'),
+        'div.codex-filters',
+        group('范围', this.codexScope, [['region', '本区'], ['all', '全部'], ['must', '★ 必会词']], (v) => (this.codexScope = v)),
+        group('词性', this.codexPos, [['all', '全部'], ['der', 'der'], ['die', 'die'], ['das', 'das'], ['verb', '动词'], ['other', '其他']], (v) => (this.codexPos = v)),
       ),
     );
-    wrap.append(h('p', `已斩杀 ${cut.length} · 待验证 ${pendN}${claims.length ? ` · 待领经验：${claims.map((x) => x.zh).join('、')}` : ''}`));
-    wrap.append(h('p.small.muted', `见过 ${shaky.length + learningN + known.length + cut.length} 个词：熟练 ${known.length} · 学习中 ${learningN} · 常错 ${shaky.length}。「认得」是选择题答对过，「会写」是默写、变位或整句写对过。存档同步到云端，换电脑也在。`));
-    const table = (title: string, note: string, rows: Row[]) => {
-      if (!rows.length) return;
-      const tb = h('table.log');
-      tb.append(h('tr', h('th', '德语'), h('th', '中文'), h('th', '复数'), h('th', '认得'), h('th', '会写'), h('th', '对 / 错'), h('th', '状态')));
-      for (const { w, p } of rows) {
-        const g = genderOf(w);
-        const gk = g ? { m: 'der', f: 'die', n: 'das', pl: 'pl' }[g] : null;
-        const due = p.due <= t && !p.retired;
-        tb.append(
-          h(
-            'tr',
-            h('td', h(`span${gk ? '.art-' + gk : ''}`, fullFormLong(w))),
-            h('td', ...this.meaningEls(w, true, true), p.mix?.length ? h('span.small.muted', { title: '词族秘境里答混过' }, ` · 易混：${p.mix.map((x) => WORD_BY_ID[x]?.de ?? x).join('、')}`) : ''),
-            h('td', w.pl && w.pl !== '-' ? `die ${w.pl}` : '—'),
-            h('td', p.read ? '✓' : '—'),
-            h('td', p.write ? '✓' : '—'),
-            h('td', `${p.correct} / ${p.wrong}`),
-            h('td', p.retired || p.stage === 3 || reviewMon(p, t) ? cutStatus(p, t) : `${STAGE_ZH[p.stage as 0 | 1 | 2 | 3] ?? ''} · ${cutStatus(p, t)}${due ? ' · 该复习了' : ''}`),
-          ),
-        );
+
+    type Row = { w: Word; p: WordProgress; st: number; isDue: boolean; weak: boolean };
+    const rows: Row[] = [];
+    for (const w of WORDS) {
+      if (!inScope(w)) continue;
+      const st = stageOf(s, w, t);
+      const p = s.words[w.id];
+      if (!st || !p) continue; // words not met yet are only counted (0.8.4)
+      const isDue = kindOf(s, w, t) === 'due';
+      const weak = isShaky(p);
+      if (this.codexState === 'due' && !isDue) continue;
+      if (this.codexState === 'shaky' && !weak) continue;
+      if (this.codexState === 'learning' && st === 3) continue;
+      if (this.codexState === 'done' && st !== 3) continue;
+      const gg = genderOf(w);
+      const pc = gg === 'm' ? 'der' : gg === 'f' || gg === 'pl' ? 'die' : gg === 'n' ? 'das' : w.pos === 'v' ? 'verb' : 'other';
+      if (this.codexPos !== 'all' && this.codexPos !== pc) continue;
+      rows.push({ w, p, st, isDue, weak });
+    }
+    // Due first, then the shaky ones, then learning by review time, then the words already known.
+    const rank = (r: Row) => (r.isDue ? 0 : r.weak ? 1 : r.st < 3 ? 2 : 3);
+    rows.sort((a, b) => rank(a) - rank(b) || a.p.due - b.p.due);
+
+    const grid = h('div.codex');
+    const plain: Record<string, string> = { 待验证: '明天再写一次确认', 复发中: '忘了，要重新打', '推定会（入学测试，等抽查）': '入学测试判会，等抽查' };
+    for (const { w, p, st, isDue, weak } of rows) {
+      const gg = genderOf(w);
+      const g = gg ? { m: 'der', f: 'die', n: 'das', pl: 'pl' }[gg] : null;
+      const status = p.retired ? '已斩杀' : st === 3 ? '已归名' : p.pend ? '明天再写一次确认' : `归名 ${st}/3`;
+      const open = this.codexOpen.has(w.id);
+      const card = h(
+        `div.card.codex-card${isDue ? '.due' : ''}${st === 3 ? '.done' : ''}${open ? '.open' : ''}`,
+        {
+          title: '点一下听发音、看例句',
+          onclick: () => {
+            this.ctrl.speak(fullForm(w));
+            if (open) this.codexOpen.delete(w.id);
+            else this.codexOpen.add(w.id);
+            this.render();
+          },
+        },
+        h('span.codex-fam', FAMILIES[w.family].zh),
+        h('div.w', g ? h(`span.art-mark.${g}`) : '', h(`span${g ? '.art-' + g : ''}`, fullForm(w))),
+        ...this.meaningEls(w, true),
+        w.pl && w.pl !== '-' ? h('div.small.muted.codex-pl', `复数 die ${w.pl}`) : '',
+        h('div.codex-prog', ...[1, 2, 3].map((i) => h(`i${i <= st ? '.on' : ''}`))),
+        h('div.codex-st', status, isDue ? h('b', ' · 该复习了') : weak ? h('b', ' · 常错') : ''),
+        h('div.codex-stat', h(`span${p.read ? '.on' : ''}`, `认得 ${p.read ? '✓' : '—'}`), h(`span${p.write ? '.on' : ''}`, `会写 ${p.write ? '✓' : '—'}`), h('span', `对 ${p.correct} / 错 ${p.wrong}`)),
+      );
+      if (open) {
+        const c = cutStatus(p, t);
+        if (c && c !== '学习中') card.append(h('div.small.muted', { style: 'margin-top:6px' }, plain[c] ?? c));
+        if (reflNote(w)) card.append(h('div.small.muted', reflNote(w)));
+        if (p.mix?.length) card.append(h('div.small.muted', `易混：${p.mix.map((x) => WORD_BY_ID[x]?.de ?? x).join('、')}`));
+        const ex = (EXAMPLES[w.id] ?? []).map(parse).find((x) => !!x);
+        if (ex) {
+          const de = `${ex.before}${ex.blank}${ex.after}`.replace(/\s+/g, ' ').trim();
+          card.append(
+            h('div.codex-ex', h('span', de), h('button.btn.ghost.tiny', { onclick: (e: Event) => { e.stopPropagation(); this.ctrl.speak(de); } }, '🔊')),
+            ex.zh ? h('div.small.muted', ex.zh) : '',
+          );
+        }
       }
-      wrap.append(h('h3', `${title}（${rows.length}）`), h('p.small.muted', note), tb);
-    };
-    table('常错', '错了两次以上、错的比例超过三分之一，或者归名后又忘过的词。多打几次这些怪。', shaky);
-    table('学习中 · 会写了', '写对过，还没归名。按复习时间排，最该复习的在前。', wrote);
-    table('学习中 · 认得，还不会写', '选择题答得出来，还没默写对过。归名的最后一击要默写。', readOnly);
-    table('学习中 · 还不认得', '见过，但还没答对过。', notYet);
-    table('熟练', '已经归名的词。教学里归名的词可能还没默写过。', known);
-    cut.sort((a, b) => a.w.de.localeCompare(b.w.de, 'de'));
-    table('已斩杀', '会写的词：不再进复习，也不当委托目标。练出来的斩杀 30 天后回响抽查一次，写对就永久斩杀；入学测试、主城筛选和直接叫名判会的词直接永久，不再抽查。', cut);
+      grid.append(card);
+    }
+    if (grid.childElementCount) wrap.append(grid);
+    else wrap.append(h('p.muted', met ? '没有符合这些条件的词。' : '这里的词还没遇见过。出去打几只吧。'));
+    if (this.codexScope === 'region' && unseen) wrap.append(h('p.small.muted', { style: 'margin-top:10px' }, `本区还有 ${unseen} 个词没遇见，在这一区的格子里打怪就会遇到。`));
     if (s.level >= SAYING_CFG.fromLevel) {
       const got = SAYINGS.filter((x) => s.sayings?.[x.id]);
       const phraseIds = new Set(phraseCards().map((x) => x.id));
@@ -2042,7 +2070,6 @@ export class Panels {
         wrap.append(h('h3', `俚语（${SLANG.filter((x) => s.slang?.[x.id]).length} / ${SLANG.length}）`), h('p.small.muted', '在这里选一条给「俚语」技能（要在技能格里带上）。只对写明的场合管用；用错场合会反噬：不生效，本场下一次答错伤害 +50%。'), st);
       }
     }
-    if (!Object.keys(s.words).length) wrap.append(h('p', '还没有见过的词。出去打几只怪吧。'));
     wrap.append(this.letterArchive());
     // Importing a word list is a one-off setup step: it sits at the end, after the player's own words (0.8 UI pass).
     wrap.append(this.importBox());
@@ -2142,41 +2169,105 @@ export class Panels {
     return wrap;
   }
 
+  // ---- 学习记录 (1.0.42, Lucas 2026-12-04「按推荐」; was 「数据与存档」) ----
+
+  private logRange: 7 | 30 = 7;
+
   private data(): HTMLElement {
     const s = this.ctrl.state;
-    const wrap = h('div');
-    wrap.append(h('p.small.muted', '存档会同步到云端，换电脑登录就能接着玩；断网时先存在这个浏览器里，联网后自动同步。导出的文件可以留作备份。试玩时请每周把导出的文件发给开发者：里面只有游戏记录（每天玩了多久、学了几个词）和你起的角色名。'));
+    const wrap = h('div.studylog');
+    const t = studyTotals(s);
+    const tile = (num: string, label: string, sub = '', unit = '') => h('div.sl-tile', h('div.sl-num', num, unit ? h('small', unit) : ''), h('div.sl-label', label), sub ? h('div.sl-sub', sub) : '');
+    const hours = t.minutes >= 60;
+    wrap.append(
+      h(
+        'div.sl-tiles',
+        tile(hours ? String(Math.round(t.minutes / 6) / 10) : String(t.minutes), '总游玩时长', t.daysPlayed ? `玩了 ${t.daysPlayed} 天` : '', hours ? '小时' : '分钟'),
+        tile(String(t.known), '会的词', '归名或斩杀'),
+        tile(String(t.newWords), '学过的新词'),
+        tile(String(t.guiming), '累计归名', '复发后再归名也算一次'),
+        tile(String(t.streak), '连续学习', t.streak ? '今天也来就续上' : '今天来一场就开始', '天'),
+        tile(t.accuracy === null ? '—' : String(t.accuracy), '正确率', '', t.accuracy === null ? '' : '%'),
+      ),
+    );
+
+    // Bar charts: minutes per day; new words and 归名 per day side by side.
+    const days = studySeries(s, this.logRange);
+    const today = dayKey(now(s));
+    const rangeBtn = (n: 7 | 30) => h(`button.btn.tiny${this.logRange === n ? '.on' : ''}`, { onclick: () => { this.logRange = n; this.render(); } }, `${n} 天`);
+    const label = (d: string) => (d === today ? '今天' : `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`);
+    const showLabel = (i: number) => this.logRange === 7 || i % 5 === (days.length - 1) % 5;
+    const chart = (title: string, series: Array<{ key: 'minutes' | 'newWords' | 'guiming'; cls: string; name: string }>, unit: string) => {
+      const max = Math.max(1, ...days.flatMap((d) => series.map((x) => d[x.key])));
+      const sum = series.map((x) => `${x.name} ${days.reduce((a, d) => a + d[x.key], 0)}${unit}`).join(' · ');
+      const bars = h(`div.sl-bars${this.logRange === 30 ? '.dense' : ''}`);
+      days.forEach((d, i) => {
+        const tip = `${d.day}：` + series.map((x) => `${x.name} ${d[x.key]}${unit}`).join('，');
+        const col = h(`div.sl-col${d.day === today ? '.today' : ''}`, { title: tip });
+        const stack = h('div.sl-stack');
+        for (const x of series) {
+          const v = d[x.key];
+          stack.append(h(`div.sl-bar.${x.cls}`, { style: `height:${v ? Math.max(3, (100 * v) / max) : 0}%` }));
+        }
+        col.append(stack, h('div.sl-day', showLabel(i) ? label(d.day) : ''));
+        bars.append(col);
+      });
+      const legend = series.length > 1 ? h('div.sl-legend', ...series.map((x) => h('span', h(`i.${x.cls}`), x.name))) : '';
+      return h('div.sl-chart', h('div.sl-chart-head', h('b', title), h('span.small.muted', `最近 ${this.logRange} 天：${sum}`)), legend, bars);
+    };
+    wrap.append(
+      h('div.sl-head', h('h3', '每天'), h('div.sl-range', rangeBtn(7), rangeBtn(30))),
+      h(
+        'div.sl-charts',
+        chart('游玩时长', [{ key: 'minutes', cls: 'c-min', name: '时长' }], ' 分'),
+        chart('新词和归名', [{ key: 'newWords', cls: 'c-new', name: '新词' }, { key: 'guiming', cls: 'c-gm', name: '归名' }], ''),
+      ),
+    );
+
+    // 每日明细: the old table, folded.
+    const logDays = Object.keys(s.log).sort().reverse();
     const table = h('table.log');
     table.append(h('tr', h('th', '日期'), h('th', '分钟'), h('th', '击杀'), h('th', '答对'), h('th', '答错'), h('th', '新词'), h('th', '归名')));
-    const days = Object.keys(s.log).sort().reverse();
-    for (const d of days) {
+    for (const d of logDays) {
       const l = s.log[d];
-      table.append(h('tr', h('td', d === dayKey(now(s)) ? `${d}（今天）` : d), h('td', l.minutes), h('td', l.kills), h('td', l.correct), h('td', l.wrong), h('td', l.newWords), h('td', l.guiming)));
+      table.append(h('tr', h('td', d === today ? `${d}（今天）` : d), h('td', l.minutes), h('td', l.kills), h('td', l.correct), h('td', l.wrong), h('td', l.newWords), h('td', l.guiming)));
     }
-    if (!days.length) table.append(h('tr', h('td', { colspan: 7 }, '还没有记录。')));
-    wrap.append(table);
-    // 开局计时 (0.5): the active-play minute each thing first happened, for the 60-minute rhythm check.
+    if (!logDays.length) table.append(h('tr', h('td', { colspan: 7 }, '还没有记录。')));
+    wrap.append(h('details.sl-details', h('summary', `每日明细（${logDays.length} 天）`), table));
+
+    // 开局计时 (0.5): milestone minutes with code names — a dev check, only in dev mode (?dev on localhost).
     const ms = Object.entries(s.flags).filter(([k]) => k.startsWith('ms_')).sort((a, b) => Number(a[1]) - Number(b[1]));
-    if (ms.length) {
+    if (this.ctrl.dev && ms.length) {
       const MS: Record<string, string> = { lv: '升到', place: '入学测试定级到 ', q_: '题型：', mv_: '招式：', m_: '遇到：', z_: '第一次在这片打怪：', gear: '装备升到第', drop: '第一次掉装备', card: '第一张短句卡', guiming: '第一次归名', duel: '第一次默写对决', screen: '第一次全量筛选', cut: '第一次斩杀', bonfire: '第一次篝火休息', shadow: '第一次跟读成功' };
-      const label = (k: string) => { const key = k.slice(3); const p = Object.keys(MS).find((x) => key.startsWith(x)); return p ? `${MS[p]}${key.slice(p.length)}` : key; };
-      const lines = ms.map(([k, v]) => `${String(v).padStart(5)} 分  ${label(k)}`);
-      wrap.append(h('h3', `开局计时（累计游玩 ${Math.round(((s.flags.playSec as number) ?? 0) / 60)} 分钟）`), h('pre.small', lines.join('\n')));
-      wrap.append(h('button.btn', { onclick: () => void navigator.clipboard?.writeText(lines.join('\n')).then(() => toast('已复制')).catch(() => undefined) }, '复制开局计时'));
+      const lbl = (k: string) => { const key = k.slice(3); const p = Object.keys(MS).find((x) => key.startsWith(x)); return p ? `${MS[p]}${key.slice(p.length)}` : key; };
+      const lines = ms.map(([k, v]) => `${String(v).padStart(5)} 分  ${lbl(k)}`);
+      wrap.append(
+        h(
+          'details.sl-details',
+          h('summary', `开局计时（开发模式，累计游玩 ${Math.round(((s.flags.playSec as number) ?? 0) / 60)} 分钟）`),
+          h('pre.small', lines.join('\n')),
+          h('button.btn.tiny', { onclick: () => void navigator.clipboard?.writeText(lines.join('\n')).then(() => toast('已复制')).catch(() => undefined) }, '复制开局计时'),
+        ),
+      );
     }
+
     const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true }) as HTMLInputElement;
     file.onchange = async () => {
       const f = file.files?.[0];
       if (f) this.ctrl.importSave(await f.text());
     };
     wrap.append(
-      h('h3', '存档'),
       h(
-        'div.row',
-        h('button.btn.primary', { onclick: () => this.ctrl.exportSave() }, '导出存档'),
-        h('button.btn', { onclick: () => file.click() }, '导入存档'),
-        file,
-        h('button.btn.ghost', { onclick: () => this.ctrl.resetSave() }, '删除存档，重新开始'),
+        'div.sl-save',
+        h('h3', '存档'),
+        h('p.small.muted', '存档会同步到云端，换电脑登录就能接着玩；断网时先存在这个浏览器里，联网后自动同步。导出的文件可以留作备份，需要时再导入。'),
+        h(
+          'div.row',
+          h('button.btn.primary', { onclick: () => this.ctrl.exportSave() }, '导出存档'),
+          h('button.btn', { onclick: () => file.click() }, '导入存档'),
+          file,
+          h('button.btn.ghost', { onclick: () => this.ctrl.resetSave() }, '删除存档，重新开始'),
+        ),
       ),
     );
     return wrap;
@@ -2286,19 +2377,12 @@ export class Panels {
       };
       return h('label.toggle', h('span', { style: 'width:60px' }, label), r);
     };
-    wrap.append(
-      toggle('朗读怪物的台词', 'tts', this.ctrl.voiceNote()),
-      toggle('自动显示台词的中文', 'autoZh', '关掉时怪的台词先只显示德语，点一下再看中文，当阅读练习；台词多是这个词的例句，7 级起也决定选相要哪个格（1–3 级总是显示）'),
-      toggle('开箱动画', 'chestAnim', '宝箱抖一下再打开，东西一件件飞出来；任意键跳过'),
-      toggle('减少动效', 'lessMotion', '战斗里只弹伤害数字：主角不前冲、怪不闪不晃、不震屏也不闪红'),
-      toggle('主线 ★ 标记', 'mainStar', '名牌和路网上用小金色 ★ 标出当前主线任务还没写对的必会词，写对就消失'),
-      this.defLangRow(),
-      slider('音乐', 'music'),
-      slider('音效', 'sfx'),
-    );
-    // 即时战 (81): on by default from 81; turn-based stays available (no quick-answer bonus there).
-    if (s.level >= 34) wrap.append(toggle('安静模式', 'quiet', '不方便出声时打开：不出现「说出来」，要开口的内容等你关掉再做'));
-    if (s.level >= 81) wrap.append(toggle('即时战', 'realtime', '关掉就回到回合制（拿不到快答加成）'), toggle('即时战慢速', 'realtimeSlow', '怪的读条 ×1.5'));
+    // 1.0.43: four groups; each note sits under its name instead of running off to the right.
+    const group = (title: string, ...rows: Array<HTMLElement | ''>) => h('section.set-group', h('h3', title), ...rows);
+    const battleRows: HTMLElement[] = [];
+    if (s.level >= 34) battleRows.push(toggle('安静模式', 'quiet', '不方便出声时打开：不出现「说出来」，要开口的内容等你关掉再做'));
+    if (s.level >= 81) battleRows.push(toggle('即时战', 'realtime', '关掉就回到回合制（拿不到快答加成）'), toggle('即时战慢速', 'realtimeSlow', '怪的读条 ×1.5'));
+    battleRows.push(toggle('减少动效', 'lessMotion', '战斗里只弹伤害数字：主角不前冲、怪不闪不晃、不震屏也不闪红'));
     // 跟读试音: check the microphone and Chrome's recognition at any level (跟读 itself opens at Lv5).
     const out = h('span.small.muted', canListen() ? '读一句德语，比如「Ich trinke Kaffee.」' : '没检测到麦克风，或者这个网站的麦克风权限被拒绝了');
     const btn = h('button.btn', '试麦克风') as HTMLButtonElement;
@@ -2309,8 +2393,21 @@ export class Panels {
       btn.disabled = false;
       out.textContent = heard === null ? '用不了麦克风：在地址栏左边的网站设置里允许麦克风，再刷新' : heard.length ? `听到：${heard[0]}` : '没听清，再试一次';
     };
-    wrap.append(h('label.toggle', h('span', { style: 'width:60px' }, '跟读'), btn, out));
-    wrap.append(this.pronSetting());
+    wrap.append(
+      h(
+        'div.set-groups',
+        group('声音', toggle('朗读怪物的台词', 'tts', this.ctrl.voiceNote()), slider('音乐', 'music'), slider('音效', 'sfx')),
+        group(
+          '显示',
+          toggle('自动显示台词的中文', 'autoZh', '关掉时怪的台词先只显示德语，点一下再看中文，当阅读练习；台词多是这个词的例句，7 级起也决定选相要哪个格（1–3 级总是显示）'),
+          this.defLangRow(),
+          toggle('主线 ★ 标记', 'mainStar', '名牌和路网上用小金色 ★ 标出当前主线任务还没写对的必会词，写对就消失'),
+          toggle('开箱动画', 'chestAnim', '宝箱抖一下再打开，东西一件件飞出来；任意键跳过'),
+        ),
+        group('战斗', ...battleRows),
+        group('麦克风和发音', h('label.toggle.set-mic', h('span.set-name', '跟读'), btn, out), this.pronSetting()),
+      ),
+    );
     return wrap;
   }
 
@@ -2335,28 +2432,88 @@ export class Panels {
     return h('label.toggle', cb, h('span', '发音训练'), note, st.status === 'ready' ? del : '');
   }
 
+  // ---- 怎么玩 (1.0.42): grouped cards, left-aligned, keys drawn as keycaps ----
+
   private help(): HTMLElement {
     const s = this.ctrl.state;
-    const rows: Array<[string, string]> = [
-      ['移动', '点地图上的圆点或右边面板里的出口，一站一站走过去（远处去过的会自动走）；M 打开大地图；P 收起或展开右边的场景面板；数字键 1–9 打这个场景里的第几只怪。地址后加 ?oldmap 可以用回 0.4 的自由走动地图'],
-      ['互动', '点地图上的篝火、守火人、路牌、门（旧版自由走动地图按 E）'],
-      ['学习主线', '屏幕左上角状态框下面那行 ★ 就是当前任务：每个任务是一件用德语能做的事（大约 30 分钟）。必会词（歌德 A1 词表）都写对过一次就能「收尾」：听一句、填语块、说整句；每章最后是一段章末对话。不锁任何内容，会了就点「直接验收」。名牌上的小金色 ★ = 当前任务还没写对的必会词。J 打开。'],
-      ['面板', `C 角色和装备 · B 图鉴 · N 单词本${s.level >= CONFIG.region2Level ? ' · T 天赋' : ''} · J 任务（学习主线） · H 这页帮助 · Esc 关闭`],
-      ['词性三相', '名词怪出手前先选相：1 der · 2 die · 3 das（对这只怪一直有效，随时可以点按钮换）。选对：护甲降一档、回 1 点资源、附带元素；6 级起选错：护甲翻倍、破甲清零。复数怪一律 die，自动选好。写对过冠词的词（认过的词）相会自动选好；哪次写错它的性别（das Tisch），就退回自己选'],
-      ['战斗', 'A 攻击 · Q 铭刻 · E 齐鸣（只打同相的怪）· F 终结技（言灵满了才出现）· R / G / T / Y 技能（出战栏里的技能，冷却制）· H 吃药片（回血，不占回合）· 群怪时 Tab 换目标 · 每回合直接出攻击题，要用别的招就按它的键换题（打字题先按 Esc，或直接点招式按钮）；答题时 W 低语（用一张纸条给提示，打字时按 ?）；1/2/3 选答案；打字题按 Enter 交卷；结果会自动进下一题（Enter 跳过等待）；Z 看中文；V 再听；S 读出来（5 级起可选：答对后跟着读那句德语，读得像每场多给一次经验，读不好不扣东西；没有麦克风就不显示）'],
-      ...(s.level >= 81 ? [['即时战', '81 级起默认开启：怪会读条出招，读条时答对，攻击就落空，蓄力就被打断；答得快还有快答加成。不想赶时间，可以在设置里关掉它回到回合制，或者打开「即时战慢速」让怪的读条时间变成 1.5 倍。这两种都没有快答加成'] as [string, string]] : []),
-      ['德语小规律', '余烬营地的告示牌，或面板顶上的「规律」页，分三栏：der/die/das 怎么猜和词缀的意思、德语怎么读、格和介词（冠词表、代词表、介词要第几格）。例词点一下能听。战斗里选错冠词时，如果这个词归哪条规律，也会顺带提醒；介词和格的题答错时可以点「📜 看规律」'],
-      ['变音字母', '点 ä ö ü ß 按钮，或者写 ae oe ue ss（算对，但会提示正确拼法）'],
-      ['新词', '第一次见：先出一道选择题教你（同时显示整个词、中文和发音），2 级起这一场的最后一下一定是写一次它（写错给首字母，再错显示整个词照着写）。会的词可以点「我认识它」直接叫名，写对直接永久斩杀'],
-      ['归名', '一个词就是一只怪。一般打败它 3 次（认、用、写；打完它几分钟后在原场景重生，一天里就能归名），最后一下要默写带冠词的全名，它才变回原样。第一场就写对、没答错也没用提示，打 2 次就够'],
-      ['复习', '归名后按表现复习：到期的词攒到篝火守火人的「抽查和复习（N）」里，用例句挖空打字填回，战斗里不插题。一次就写对的词 2 天、7 天、30 天各一次，三次都对就不再复习；答错过的词间隔更密，复习答错就变回怪'],
-      ['遗忘之物', '头上有「!」的怪是复习答错或拖得太久没复习的词，会刷到你所在的格子附近，经验和掉落同普通怪。打散的怪会自己补（站着的格子也补），不用回篝火刷'],
-      ['影子', '半透明的怪是还没到期的词：给金币和经验，但不推进归名'],
-      ['死亡', '学习进度永远不丢。金币和这一级的经验留在杀死你的那个词上（回响），回去打败它就能捡回；再死一次，上一份回响就散了'],
+    const talents = s.level >= CONFIG.region2Level;
+    /** Text with {A}-style keys turned into keycaps. */
+    const rich = (text: string) => {
+      const el = h('span');
+      text.split(/\{([^}]+)\}/).forEach((part, i) => el.append(i % 2 ? h('kbd.key', part) : part));
+      return el;
+    };
+    const groups: Array<{ title: string; items: Array<[string, string]> }> = [
+      {
+        title: '入门',
+        items: [
+          ['移动', '点地图上的圆点或右边面板里的出口，一站一站走过去；远处去过的地方会自动走。'],
+          ['互动', '点地图上的篝火、守火人、路牌和门。'],
+          ['学习主线', '状态框下面那行 ★ 是当前任务：一件用德语能做的事，大约 30 分钟。必会词都写对过一次就能「收尾」：听一句、填语块、说整句；每章最后是一段章末对话。什么都不锁，会了就点「直接验收」。名牌上的小金色 ★ 是当前任务还没写对的必会词。{J} 打开。'],
+          ['麻烦事和办事', '1–3 区地图格子上的「?」是还没做的麻烦事和办事：麻烦事可以说、读或打来解决，办事是看告示、填表、到窗口说几句。说错不罚，换个说法再来。{J} 任务的「剧情」页能看本区还有哪些。'],
+        ],
+      },
+      {
+        title: '战斗',
+        items: [
+          ['选相', '名词怪出手前先选 {1} der · {2} die · {3} das，对这只怪一直有效，随时能换。选对：护甲降一档、回 1 点资源、附带元素；6 级起选错：护甲翻倍、破甲清零。复数怪一律 die。写对过冠词的词会自动选好；哪次写错了它的性别，就退回自己选。'],
+          ['出招', '每回合直接出攻击题。想用别的招就按它的键换题：{Q} 铭刻、{E} 齐鸣（只打同相的怪）、{F} 终结技（言灵满了才出现）、{R} {G} {T} {Y} 技能（冷却制）。{H} 吃药片回血，不占回合；群怪时 {Tab} 换目标。'],
+          ['答题', '{1} {2} {3} 选答案，打字题按 {Enter} 交卷；结果会自动进下一题。卡住了按 {W} 用一张低语纸条（打字时按 ?）。{Z} 看中文，{V} 再听。5 级起答对后可以按 {S} 跟读那句德语，读得像每场多给一次经验，读不好不扣东西。'],
+          ...(s.level >= 81 ? [['即时战', '81 级起默认开启：怪会读条出招，读条时答对，攻击就落空、蓄力被打断；答得快有快答加成。不想赶时间，可以在设置里关掉回到回合制，或打开「即时战慢速」。'] as [string, string]] : []),
+        ],
+      },
+      {
+        title: '学习与复习',
+        items: [
+          ['新词', '第一次见先出一道选择题教你，同时显示整个词、中文和发音；2 级起这一场最后一下一定要写一次它。会的词点「我认识它」直接叫名，写对就永久斩杀。'],
+          ['归名', '一个词就是一只怪。一般打败它 3 次（认、用、写），最后一下默写带冠词的全名，它才变回原样。第一场就写对、没答错也没用提示，打 2 次就够。'],
+          ['复习', '到期的词攒到篝火守火人的「抽查和复习（N）」里，用例句挖空打字填回，战斗里不插题。一次写对的词 2 天、7 天、30 天各复习一次，三次都对就毕业；答错过的词间隔更密。'],
+          ['遗忘之物', '头上有「!」的怪是复习答错或太久没复习的词，会刷到你附近，经验和掉落同普通怪。'],
+          ['影子', '半透明的怪是还没到期的词：给金币和经验，但不推进归名。'],
+          ['德语小规律', '余烬营地的告示牌，或面板顶上的「规律」页：der/die/das 怎么猜和词缀、德语怎么读、格和介词。例词点一下能听；战斗里答错相关的题也会提醒你去看。'],
+          ['变音字母', '点 ä ö ü ß 按钮，或写 ae oe ue ss，大小写也不算错。'],
+        ],
+      },
+      {
+        title: '倒下了',
+        items: [['回响', '学习进度永远不丢。金币和这一级的经验留在打倒你的那个词上，回去打败它就能捡回；再倒下一次，上一份回响就散了。']],
+      },
     ];
-    const wrap = h('div');
-    for (const [k, v] of rows) wrap.append(h('div.stat', h('span', { style: 'width:90px;flex:none' }, k), h('span', { style: 'text-align:right' }, v)));
-    wrap.append(h('p.small.muted', `1–${CONFIG.releaseCap} 级已开放。当前 ${s.level} 级，等级上限 ${levelCapFor(s.flags)}（过突破试炼再往上）。`));
+    const keys: Array<[string[], string]> = [
+      [['M'], '大地图'],
+      [['P'], '收起 / 展开场景面板'],
+      [['1–9'], '打场景里第几只怪'],
+      [['C'], '角色与装备'],
+      ...(talents ? [[['T'], '技能与天赋'] as [string[], string]] : []),
+      [['J'], '任务（学习主线）'],
+      [['B', 'N'], '图鉴'],
+      [['H'], '这页帮助'],
+      [['Esc'], '关闭面板'],
+    ];
+    const battleKeys: Array<[string[], string]> = [
+      [['A'], '攻击'],
+      [['Q'], '铭刻'],
+      [['E'], '齐鸣'],
+      [['F'], '终结技'],
+      [['R', 'G', 'T', 'Y'], '技能'],
+      [['H'], '药片'],
+      [['Tab'], '换目标'],
+      [['1', '2', '3'], '选答案'],
+      [['Enter'], '交卷 / 跳过等待'],
+      [['Esc'], '打字时换招'],
+      [['W'], '低语'],
+      [['Z'], '看中文'],
+      [['V'], '再听'],
+      [['S'], '跟读'],
+    ];
+    const keyList = (title: string, rows: Array<[string[], string]>) =>
+      h('div.hp-keys', h('div.hp-keys-title', title), ...rows.map(([ks, d]) => h('div.hp-key', h('span.hp-caps', ...ks.map((k) => h('kbd.key', k))), h('span', d))));
+    const wrap = h('div.howto');
+    const cards = h('div.hp-cards');
+    for (const g of groups) {
+      cards.append(h('section.hp-card', h('h3', g.title), ...g.items.map(([k, v]) => h('div.hp-item', h('b', k), rich(v)))));
+    }
+    wrap.append(cards, h('section.hp-card.hp-shortcuts', h('h3', '快捷键'), keyList('地图上', keys), keyList('战斗里', battleKeys)), h('p.small.muted', `1–${CONFIG.releaseCap} 级已开放。当前 ${s.level} 级，等级上限 ${levelCapFor(s.flags)}（过突破试炼再往上）。`));
     return wrap;
   }
 }
