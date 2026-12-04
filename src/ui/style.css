@@ -1129,3 +1129,15 @@ button.wb-tile.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--
 .lb-mine.lb-away { visibility: hidden; }
 .rules-board .rb-later { margin-bottom: 8px; }
 .rules-board .rb-later > summary { cursor: pointer; color: var(--muted); margin: 2px 0 8px; }
+
+/* ---- 全量筛选 1.0.46: the prompt and a big input are the main area; rules behind 「?」 ---- */
+.scr-title { display: inline-flex; align-items: center; gap: 10px; }
+.scr-title .scr-q { margin-left: 0 !important; font-size: 14px; }
+.scr-stat { margin: 0 0 4px; }
+.screen-panel .lb-help { margin: 6px 0 4px; }
+.scr-clue .place-word { font-size: 40px; margin: 22px 0 18px; }
+.scr-main { display: flex; justify-content: center; }
+.scr-main input.scr-input { width: min(760px, 100%); height: 64px; font-size: 26px; padding: 8px 18px; border-width: 2px; border-radius: 8px; box-sizing: border-box; }
+.scr-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; width: min(760px, 100%); margin: 10px auto 4px; }
+.scr-actions .scr-gap { flex: 1 1 0; }
+.scr-actions > .btn { padding: 10px 18px; font-size: 16px; }

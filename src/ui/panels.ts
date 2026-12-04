@@ -225,7 +225,10 @@ export class Panels {
           this.render();
         } else this.close();
       };
-      panel.append(h('h2', h('span', '全量筛选 · 考官'), h('button.btn.ghost', { onclick: leave }, '离开 Esc')), this.screenBody());
+      // 1.0.46: the rules sit behind 「?」 (like the 1.0.45 board); the prompt and the input are the main area.
+      const q = h(`button.btn.tiny.lb-q.scr-q${this.screenHelp ? '.on' : ''}`, { title: '规则', onclick: () => { this.screenHelp = !this.screenHelp; this.render(); } }, '?');
+      panel.classList.add('screen-panel');
+      panel.append(h('h2', h('span.scr-title', '全量筛选 · 考官', q), h('button.btn.ghost', { onclick: leave }, '离开 Esc')), this.screenBody());
       clear(el).append(panel);
       el.onclick = null;
       window.setTimeout(() => (el.querySelector('input.duel, button.duel-next') as HTMLElement | null)?.focus(), 0);
@@ -1353,6 +1356,7 @@ export class Panels {
     this.render();
   }
   private screenHold = false;
+  private screenHelp = false;
 
   // ---- 篝火「抽查和复习」(1.0.13): due 语境复习 + 推定会 spot checks, a round at a time, nothing at stake ----
   private camp: CampRun | null = null;
@@ -1453,7 +1457,15 @@ export class Panels {
     const s = this.ctrl.state;
     const scopeZh = run.scope === 'all' ? '全部' : run.scope === 'placed' ? '推定会的词' : `第 ${run.scope} 区`;
     const wrap = h('div');
-    wrap.append(h('p.small.muted', `${scopeZh} · 这次斩杀 ${run.cut.length} 个 · 跳过 ${run.skipped} · 写错 ${run.wrong}。只给中文（释义语言让它显示德语释义的词，给释义和首字母），名词连冠词写，必须完全写对；不扣血、不限时，随时离开，进度会保存。`));
+    wrap.append(h('p.small.muted.scr-stat', `${scopeZh} · 这次斩杀 ${run.cut.length} 个 · 跳过 ${run.skipped} · 写错 ${run.wrong}`));
+    if (this.screenHelp)
+      wrap.append(
+        h('div.lb-help',
+          h('p', '只给中文（释义语言让它显示德语释义的词，给释义和首字母），名词连冠词写，必须完全写对。写对直接斩杀，经验存在它住的场景，走到那里就领。'),
+          h('p', '出题顺序：先问语气词（ja、doch、mal、denn…），再从易到难：A1 → A2 → B1 → 更难的，同一档里先问常用的。'),
+          h('p.small.muted', '不扣血、不限时，随时离开，下次从上次停下的地方接着问。'),
+        ),
+      );
     const l = run.last;
     if (l) {
       const fb = h(`div.feedback.${l.ok ? 'ok' : 'no'}`);
@@ -1501,7 +1513,7 @@ export class Panels {
       return wrap;
     }
     const w = run.current!;
-    const input = h('input.duel', { type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: w.art ? 'der / die / das + 名词' : '写出德语' }) as HTMLInputElement;
+    const input = h('input.duel.scr-input', { type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: w.art ? 'der / die / das + 名词' : '写出德语' }) as HTMLInputElement;
     const go = () => {
       if (!input.value.trim()) return;
       this.ctrl.screenAnswer(run, input.value);
@@ -1521,8 +1533,9 @@ export class Panels {
       }
     });
     wrap.append(
-      ...this.typedClue(w),
-      h('div.typing', input, umlautButtons(input), h('button.btn.primary', { onclick: go }, '写 ↵'), h('button.btn', { onclick: skip }, '不会，下一个')),
+      h('div.scr-clue', ...this.typedClue(w)),
+      h('div.scr-main', input),
+      h('div.scr-actions', umlautButtons(input), h('span.scr-gap'), h('button.btn.primary', { onclick: go }, '写 ↵'), h('button.btn', { onclick: skip }, '不会，下一个')),
       run.cut.length || run.skipped || run.wrong ? h('details', h('summary.small.muted', '结算'), ...summary()) : '',
     );
     return wrap;

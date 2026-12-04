@@ -8,6 +8,9 @@ import { UNLOCK } from './unlocks';
 import { levelCapFor } from './stages';
 import { masteryAffix } from './mastery';
 
+/** 全量筛选 question order (1.0.46: 语气词 first, then easy to hard); a saved cursor of another order is reset. */
+export const SCREEN_ORDER = 2;
+
 export interface DayLog {
   minutes: number;
   kills: number;
@@ -192,7 +195,7 @@ export function newGame(name: string, origin: string, t = Date.now()): GameState
     bag: [],
     echo: null,
     flags: { seen05: true, seen06: true, srs2: true },
-    screen: { pending: {}, cursor: {} },
+    screen: { pending: {}, cursor: {}, ord: SCREEN_ORDER },
     xpCurve: XP_CURVE,
     skills: [],
     skillUses: {},
@@ -511,7 +514,12 @@ export function migrate(raw: unknown): GameState | null {
   const base = newGame(s.name ?? '旅人', s.origin ?? 'student', s.createdAt);
   // 0.6.x 斩杀: WordProgress.pend / retired / sure are optional (absent = not pending, not retired); the town
   // screening's 待领 and cursors start empty.
-  s.screen = { pending: { ...(s.screen?.pending ?? {}) }, cursor: { ...(s.screen?.cursor ?? {}) } };
+  // 1.0.46: the screen asks easy words first (ord 2); a cursor saved in the old word-list order starts over (only the
+  // position; retired words stay retired). `shown` is kept (it was dropped here before, losing 待验证 on reload).
+  const oldScreen = s.screen;
+  const sameOrder = oldScreen?.ord === SCREEN_ORDER;
+  s.screen = { pending: { ...(oldScreen?.pending ?? {}) }, cursor: sameOrder ? { ...(oldScreen?.cursor ?? {}) } : {}, ord: SCREEN_ORDER };
+  if (oldScreen?.shown) s.screen.shown = { ...oldScreen.shown };
   migrateSrs2(s);
   // 写对的词 2 / 7 / 30 天 (Lucas 2026-11-27): a clean 归名 still waiting for its old one-time check (ctx at the last
   // context index) joins the new ladder at its first step; its due date stays.
