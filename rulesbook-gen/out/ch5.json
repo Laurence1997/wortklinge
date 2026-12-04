@@ -1,0 +1,150 @@
+{
+ "entries": [
+  {
+   "id": "c0",
+   "intro": "德语的名词前面的冠词会跟着「格」变。格不用背定义，看它在句子里干什么：谁在做（第一格）、做给谁（第三格）、做什么（第四格）、谁的（第二格，口语少用）。决定格的只有两样：动词，和名词前面的介词。",
+   "one": "做事的人第一格，被做的第四格，接手的人第三格。",
+   "why": "汉语靠语序分谁做谁：「狗看见人」和「人看见狗」不一样。德语靠冠词的词尾来分，所以位置能换：Den Mann sieht der Hund. 还是「狗看见那个男人」。英语只在代词里留了这一套：he / him，和德语的 er / ihn 一样。",
+   "pic": "每个名词胸前挂一块号码牌，站在句子哪儿都行，看牌子就知道它是做事的、被做的，还是接手的。",
+   "pit": [
+    "✗ Ich sehe der Mann. → ✓ Ich sehe den Mann.：那个男人是被看的，阳性第四格要变成 den。",
+    "✗ Das ist den Chef. → ✓ Das ist der Chef.：sein 后面不是宾语，两边都是第一格。",
+    "✗ Ich arbeite jede Tag. → ✓ Ich arbeite jeden Tag.：不带介词的时间说法用第四格，Tag 是阳性，所以是 jeden。"
+   ],
+   "items": []
+  },
+  {
+   "id": "c3",
+   "intro": "中文里「帮你」「谢谢你」「这个我喜欢」的「你」「我」，德语里是第三格。这批动词不多，常用的就下面这些。",
+   "one": "helfen、danken、gefallen 这些动词，后面的人用 mir、dir。",
+   "why": "这些动词里的人，多半是好处或感觉落到的那个人，跟「给谁」很像：帮忙是给人帮忙，道谢是向人道谢，好吃是对某人好吃。gefallen 和汉语「喜欢」方向相反，更像英语 It pleases me：东西是主语，人是接受这份好感的一方。folgen、begegnen 这几个就没什么道理，记住例句就行。",
+   "pic": "把这些动词想成递东西：帮助、谢意、好味道递过去，伸手接的那个人就是第三格。",
+   "pit": [
+    "✗ Ich helfe dich. → ✓ Ich helfe dir.：helfen 后面的人用第三格，不是第四格。",
+    "✗ Ich gefalle das Kleid. → ✓ Das Kleid gefällt mir.：gefallen 的主语是东西，人是第三格；Ich gefalle 是「我讨人喜欢」。",
+    "✗ Ich bin kalt. → ✓ Mir ist kalt.：觉得冷要说 Mir ist kalt；Ich bin kalt 听起来像「我身体是凉的」或「我很冷漠」。"
+   ],
+   "items": []
+  },
+  {
+   "id": "c4",
+   "intro": "geben、schenken、zeigen、bringen、schicken、erklären、sagen、empfehlen、leihen、kaufen：人用第三格，东西用第四格。",
+   "one": "给东西：人用第三格，东西用第四格；两个名词时人在前。",
+   "why": "一件东西从一个人手里到另一个人手里：被递过去的东西是第四格，接手的人是第三格。英语 give him the book 和汉语「给他一本书」也是人在前，顺序上很好记。德语有格，顺序主要看是名词还是代词：短的代词往前挪，两个代词时第四格在前，这一条只能记住。",
+   "pic": "手里递出去的是第四格，伸手接的是第三格。",
+   "pit": [
+    "✗ Ich gebe den Mann das Buch. → ✓ Ich gebe dem Mann das Buch.：接手的人是第三格，阳性要用 dem。",
+    "✗ Ich gebe dir es. → ✓ Ich gebe es dir.：两个都是代词时，第四格在前。",
+    "✗ Ich schenke für meine Mutter Blumen. → ✓ Ich schenke meiner Mutter Blumen.：送给谁直接用第三格，不用 für。"
+   ],
+   "items": []
+  },
+  {
+   "id": "genitive",
+   "intro": "说「谁的」有三种办法：人名加 -s、第二格、von + 第三格。口语里第二格少，常用 von。",
+   "one": "阳性中性用 des，名词加 -(e)s；阴性和复数用 der。",
+   "why": "第二格就是表示「谁的」的格，主人放在东西后面：das Auto des Vaters，跟汉语「父亲的车」顺序相反，像英语 the car of the father。人名加 -s 放前面，跟英语 Anna's car 一样，只是不加撇号。口语里第二格越来越少，用 von + 第三格就够；但信件、新闻、官方文件里常见，wegen、trotz 这些介词也要它。",
+   "pic": "先指东西，再往后一指主人：das Auto … des Vaters，像汉语倒着说「车，父亲的」。",
+   "pit": [
+    "✗ Anna's Auto → ✓ Annas Auto：德语人名加 -s，一般不加撇号。",
+    "✗ das Auto des Vater → ✓ das Auto des Vaters：阳性和中性的第二格，冠词变 des，名词本身也要加 -s。",
+    "✗ die Farbe des Tür → ✓ die Farbe der Tür：阴性第二格用 der，名词不变。"
+   ],
+   "items": [
+    {
+     "head": "冠词：des 和 der",
+     "body": "阳性、中性用 des，名词后面加 -s 或 -es；阴性和复数用 der，名词不变。mein、dein 这些也一样：meines、meiner。",
+     "ex": [
+      "das Auto meines Vaters|我父亲的车",
+      "die Farbe der Tür|门的颜色",
+      "der Name des Kindes|孩子的名字",
+      "die Zimmer der Kinder|孩子们的房间"
+     ],
+     "exc": "",
+     "table": [
+      [
+       "",
+       "定冠词",
+       "不定冠词",
+       "例子"
+      ],
+      [
+       "阳性",
+       "des",
+       "eines",
+       "des Vaters"
+      ],
+      [
+       "中性",
+       "des",
+       "eines",
+       "des Kindes"
+      ],
+      [
+       "阴性",
+       "der",
+       "einer",
+       "der Mutter"
+      ],
+      [
+       "复数",
+       "der",
+       "—",
+       "der Kinder"
+      ]
+     ]
+    },
+    {
+     "head": "加 -s 还是 -es",
+     "body": "多音节的词一般加 -s：des Vaters、des Lehrers、des Autos。单音节的词常加 -es：des Mannes、des Tages。以 -s、-ß、-x、-z 结尾的基本都加 -es：des Hauses、des Fußes。",
+     "ex": [
+      "am Ende des Tages|一天结束的时候",
+      "die Tür des Hauses|房子的门",
+      "der Name des Lehrers|老师的名字"
+     ],
+     "exc": "有些阳性名词不加 -s，而是加 -(e)n：des Kunden、des Herrn（n 变化名词）。",
+     "table": []
+    },
+    {
+     "head": "人名：加 -s，放前面",
+     "body": "人名直接加 -s，放在东西前面，不用冠词，也不加撇号。城市名、国家名也能这样用，但更常放后面：die Hauptstadt Deutschlands。",
+     "ex": [
+      "Annas Auto|安娜的车",
+      "Peters Bruder|彼得的兄弟",
+      "Deutschlands Hauptstadt|德国的首都"
+     ],
+     "exc": "名字以 -s、-x、-z 结尾时只加撇号：Klaus' Wohnung。口语更常说 die Wohnung von Klaus。",
+     "table": []
+    },
+    {
+     "head": "口语：von + 第三格",
+     "body": "说话时第二格常显得太正式，用 von 加第三格就行。问「谁的」口语常说 Wem gehört …？",
+     "ex": [
+      "Das ist das Auto von meinem Vater.|这是我父亲的车。",
+      "Kennst du die Freundin von Peter?|你认识彼得的女朋友吗？",
+      "Wem gehört die Tasche?|这个包是谁的？"
+     ],
+     "exc": "",
+     "table": []
+    },
+    {
+     "head": "哪里会碰到第二格",
+     "body": "信件、新闻、官方文件里常见；还有 wegen、trotz、während 这些介词后面，以及一些时间说法。",
+     "ex": [
+      "Wegen des Wetters bleiben wir zu Hause.|因为天气，我们待在家里。",
+      "Anfang des Jahres ziehen wir um.|年初我们搬家。",
+      "Ende des Monats bekomme ich mein Gehalt.|月底我领工资。"
+     ],
+     "exc": "口语里 wegen 后面也常听到第三格：wegen dem Wetter。写东西和考试还是用第二格。",
+     "table": []
+    }
+   ]
+  }
+ ],
+ "changes": [
+  "未改：c0 是 hasPage=true 的条目，按规定 items 必须为空、原页内容不动，「怎么判断」一块属于原页 items，不在本稿可改范围内。",
+  "未改：see 字段不在本稿的输出格式里，补 c3、c4、p1、p2、p3 无法在这里完成。",
+  "建议：审稿意见本身是对的，请编辑在原页把「第 6–11 页」改成「第 6 章「介词」」、「第 4 页」改成「这些动词后面的人用第三格」、「第 5 页」改成「给谁（第三格）什么（第四格）」，并在 see 里补上 c3、c4、p1、p2、p3。",
+  "本稿其余内容复查后未发现问题，四个条目原样返回，id 和顺序不变。"
+ ]
+}
