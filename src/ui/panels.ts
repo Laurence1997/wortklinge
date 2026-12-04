@@ -5,9 +5,9 @@ import { CONFIG, xpToNext } from '../core/config';
 import { levelCapFor } from '../core/stages';
 import { studySeries, studyTotals } from '../core/studyLog';
 import { AFFIX_ZH, itemScore, LEGENDARY, mainStatText, QUALITY_ZH, requiredLevel, SLOT_ZH } from '../core/loot';
-import { cutStatus, gapZh, kindOf, reviewMon, stageOf, STAGE_ZH } from '../core/srs';
+import { cutStatus, gapZh, kindOf, reviewMon, stageOf } from '../core/srs';
 import { affinityOf, attack, critChance, dayKey, maxHp, now } from '../core/state';
-import type { AffixKey, Item, Slot, Word } from '../core/types';
+import type { AffixKey, Item, Slot, Word, WordProgress } from '../core/types';
 import { has, UNLOCK } from '../core/unlocks';
 import { BLIND_FROM, blindBoxes, boxLabel, boxPrice, buyBox } from '../core/blindbox';
 import { FAMILIES } from '../data/families';
@@ -52,7 +52,7 @@ import { DIARY, DIARY_WRITER, type DiaryBlank } from '../data/diary';
 import { AREAS, SCENE_BY_ID } from '../data/world';
 import { archive, isRead, LETTER_BY_ID, LETTER_CFG } from '../core/letters';
 import { blanksOf, checkBlank, DIARY_MISSES, DIARY_XP, lineText, pageLines, pageNo, pageRegion, pageState } from '../core/diary';
-import { lookPicker, originPicker } from './title';
+import { lookPicker, ORIGINS, originPicker } from './title';
 import { CONSUMABLE, cap as itemCap, count as itemCount, itemPrice, type Consumable } from '../core/items';
 import { matchRows, mergeImport, readTable } from '../core/wordImport';
 import { checkJournal, type JournalHint } from '../core/journal';
@@ -394,31 +394,41 @@ export class Panels {
   private hero(): HTMLElement {
     const s = this.ctrl.state;
     const left = h('div');
-    if (this.ctrl.nearBonfire()) {
-      left.append(h('h3', '外观（篝火旁免费改）'), lookPicker(s.look, (l) => this.ctrl.setLook(l)).el);
-      left.append(h('h3', '出身（篝火旁免费改，不加数值，只决定常遇到的话题）'), h('div.origin-wrap', originPicker(s.origin, () => s.look?.gender ?? 0, (v) => this.ctrl.setOrigin(v)).el));
-    }
-    if (s.level >= UNLOCK.affinity) {
-      const aff = affinityOf(s);
-      left.append(h('h3', '护符亲和'), h('p.muted', `现在：${aff ?? '无'}。破甲照旧每档 4%。${aff ? `${aff} 的怪（复数算 die）第一次选对相时资源 +2（平时 +1），换句重选后再算一次。` : ''}`));
-      if (this.ctrl.nearBonfire()) {
-        const row = h('div.row');
-        for (const a of ['der', 'die', 'das', null] as const)
-          row.append(h(`button.btn${aff === a ? '' : '.ghost'}`, { onclick: () => (this.ctrl.setAffinity(a), this.render()) }, a ?? '无'));
-        left.append(row);
-      } else left.append(h('p.muted', '到篝火旁可以免费换。'));
-    }
+    // 1.0.43: the numbers first, as small tiles; look and origin folded (they used to push the stats off screen).
     const stats: Array<[string, string]> = [
-      ['等级', `${s.level}（经验 ${s.xp} / ${xpToNext(s.level)}）`],
+      ['等级', `${s.level}`],
+      ['经验', `${s.xp} / ${xpToNext(s.level)}`],
       ['生命', `${s.hp} / ${maxHp(s)}`],
       ['攻击', String(Math.round(attack(s)))],
       ['暴击率', `${(critChance(s) * 100).toFixed(1)}%`],
-      ['低语纸条上限', '5'],
       ['金币', String(s.gold)],
+      ['低语纸条上限', '5'],
       ['最高连击', String(s.bestCombo)],
-      ['击杀 / 死亡', `${s.stats.kills} / ${s.stats.deaths}`],
+      ['击杀 / 倒下', `${s.stats.kills} / ${s.stats.deaths}`],
     ];
-    for (const [k, v] of stats) left.append(h('div.stat', h('span', k), h('b', v)));
+    left.append(h('div.hero-stats', ...stats.map(([k, v]) => h('div.hero-stat', h('span', k), h('b', v)))));
+    if (this.ctrl.nearBonfire()) {
+      const originZh = ORIGINS.find(([id]) => id === s.origin)?.[1] ?? '未选';
+      left.append(
+        h(
+          'details.sl-details',
+          h('summary', `外观和出身（现在：${originZh}）· 篝火旁免费改`),
+          lookPicker(s.look, (l) => this.ctrl.setLook(l)).el,
+          h('p.small.muted', { style: 'margin:10px 0 6px' }, '出身不加数值，只决定常遇到的话题。'),
+          h('div.origin-wrap', originPicker(s.origin, () => s.look?.gender ?? 0, (v) => this.ctrl.setOrigin(v)).el),
+        ),
+      );
+    }
+    if (s.level >= UNLOCK.affinity) {
+      const aff = affinityOf(s);
+      left.append(h('h3', '偏爱的冠词'), h('p.small.muted', `${aff ? `现在：${aff}。` : '现在没选。'}选一个冠词：这个冠词的怪（复数算 die）第一次选对相时多回 1 点资源。`));
+      if (this.ctrl.nearBonfire()) {
+        const row = h('div.row');
+        for (const a of ['der', 'die', 'das', null] as const)
+          row.append(h(`button.btn${aff === a ? '.primary' : ''}`, { onclick: () => (this.ctrl.setAffinity(a), this.render()) }, a ?? '不选'));
+        left.append(row);
+      } else left.append(h('p.small.muted', '到篝火旁可以免费换。'));
+    }
     if (owned(s).length) {
       const lo = loadout(s);
       left.append(h('h3', `技能（出战 ${lo.length} / ${slotCount(s.level)} 格，按 T 换）`));
@@ -466,7 +476,7 @@ export class Panels {
         ),
       );
     }
-    if (!s.bag.length) bag.append(h('p.muted.small', '空。小怪有 20% 的概率掉装备，用默写和句子打、打到期的怪，好东西更多。'));
+    if (!s.bag.length) bag.append(h('p.muted.small', '空。打败小怪有 20% 的机会掉装备；首领第一次打倒给金箱。'));
     right.append(bag);
     if (s.bag.length) right.append(h('p.small.muted', has(s.level, 'shop') ? '不要的装备可以卖给商人 Mira（营地和每个主城都有她的摊子）。' : `${UNLOCK.shop} 级后可以把装备卖给营地的商人 Mira，现在只能丢弃。`));
     return h('div.grid2', left, right);
@@ -1994,6 +2004,16 @@ export class Panels {
 
   // ---- 单词本: what you know, what you're learning, what you keep getting wrong ----------------
 
+  /** 单词本 状态 (1.0.43): the 图鉴 progress bar for words on the way to 归名, plain words for the rest. */
+  private wbStatus(p: WordProgress, t: number, due: boolean): HTMLElement {
+    const plain: Record<string, string> = { 待验证: '明天再写一次确认', 复发中: '忘了，要重新打', '推定会（入学测试，等抽查）': '入学测试判会，等抽查' };
+    if (p.retired || p.stage === 3 || reviewMon(p, t) || p.pend || p.placed) {
+      const c = cutStatus(p, t);
+      return h('span.small', plain[c] ?? c);
+    }
+    return h('span.wb-st', h('span.codex-prog', ...[1, 2, 3].map((i) => h(`i${i <= p.stage ? '.on' : ''}`))), h('span.small', `归名 ${p.stage}/3`, due ? h('b.wb-due', ' · 该复习了') : ''));
+  }
+
   private wordbook(): HTMLElement {
     const s = this.ctrl.state;
     const t = now(s);
@@ -2034,11 +2054,13 @@ export class Panels {
         h(`button.btn${this.wbMust ? '.on' : ''}`, { onclick: () => { this.wbMust = true; this.render(); } }, '★ 只看 A1 主线必会词'),
       ),
     );
-    wrap.append(h('p', `已斩杀 ${cut.length} · 待验证 ${pendN}${claims.length ? ` · 待领经验：${claims.map((x) => x.zh).join('、')}` : ''}`));
-    wrap.append(h('p.small.muted', `见过 ${shaky.length + learningN + known.length + cut.length} 个词：熟练 ${known.length} · 学习中 ${learningN} · 常错 ${shaky.length}。「认得」是选择题答对过，「会写」是默写、变位或整句写对过。存档同步到云端，换电脑也在。`));
+    wrap.append(
+      h('p', `见过 ${shaky.length + learningN + known.length + cut.length} 个词：已经会了 ${known.length + cut.length} 个，学习中 ${learningN} 个，常错 ${shaky.length} 个。`),
+      h('p.small.muted', [pendN ? `有 ${pendN} 个词明天要再写一次确认。` : '', claims.length ? `待领经验：${claims.map((x) => x.zh).join('、')}（走到那里就领）。` : '', '「认得」是选择题答对过，「会写」是默写、变位或整句写对过。'].join('')),
+    );
     const table = (title: string, note: string, rows: Row[]) => {
       if (!rows.length) return;
-      const tb = h('table.log');
+      const tb = h('table.log.wb');
       tb.append(h('tr', h('th', '德语'), h('th', '中文'), h('th', '复数'), h('th', '认得'), h('th', '会写'), h('th', '对 / 错'), h('th', '状态')));
       for (const { w, p } of rows) {
         const g = genderOf(w);
@@ -2053,7 +2075,7 @@ export class Panels {
             h('td', p.read ? '✓' : '—'),
             h('td', p.write ? '✓' : '—'),
             h('td', `${p.correct} / ${p.wrong}`),
-            h('td', p.retired || p.stage === 3 || reviewMon(p, t) ? cutStatus(p, t) : `${STAGE_ZH[p.stage as 0 | 1 | 2 | 3] ?? ''} · ${cutStatus(p, t)}${due ? ' · 该复习了' : ''}`),
+            h('td', this.wbStatus(p, t, due)),
           ),
         );
       }
@@ -2405,19 +2427,12 @@ export class Panels {
       };
       return h('label.toggle', h('span', { style: 'width:60px' }, label), r);
     };
-    wrap.append(
-      toggle('朗读怪物的台词', 'tts', this.ctrl.voiceNote()),
-      toggle('自动显示台词的中文', 'autoZh', '关掉时怪的台词先只显示德语，点一下再看中文，当阅读练习；台词多是这个词的例句，7 级起也决定选相要哪个格（1–3 级总是显示）'),
-      toggle('开箱动画', 'chestAnim', '宝箱抖一下再打开，东西一件件飞出来；任意键跳过'),
-      toggle('减少动效', 'lessMotion', '战斗里只弹伤害数字：主角不前冲、怪不闪不晃、不震屏也不闪红'),
-      toggle('主线 ★ 标记', 'mainStar', '名牌和路网上用小金色 ★ 标出当前主线任务还没写对的必会词，写对就消失'),
-      this.defLangRow(),
-      slider('音乐', 'music'),
-      slider('音效', 'sfx'),
-    );
-    // 即时战 (81): on by default from 81; turn-based stays available (no quick-answer bonus there).
-    if (s.level >= 34) wrap.append(toggle('安静模式', 'quiet', '不方便出声时打开：不出现「说出来」，要开口的内容等你关掉再做'));
-    if (s.level >= 81) wrap.append(toggle('即时战', 'realtime', '关掉就回到回合制（拿不到快答加成）'), toggle('即时战慢速', 'realtimeSlow', '怪的读条 ×1.5'));
+    // 1.0.43: four groups; each note sits under its name instead of running off to the right.
+    const group = (title: string, ...rows: Array<HTMLElement | ''>) => h('section.set-group', h('h3', title), ...rows);
+    const battleRows: HTMLElement[] = [];
+    if (s.level >= 34) battleRows.push(toggle('安静模式', 'quiet', '不方便出声时打开：不出现「说出来」，要开口的内容等你关掉再做'));
+    if (s.level >= 81) battleRows.push(toggle('即时战', 'realtime', '关掉就回到回合制（拿不到快答加成）'), toggle('即时战慢速', 'realtimeSlow', '怪的读条 ×1.5'));
+    battleRows.push(toggle('减少动效', 'lessMotion', '战斗里只弹伤害数字：主角不前冲、怪不闪不晃、不震屏也不闪红'));
     // 跟读试音: check the microphone and Chrome's recognition at any level (跟读 itself opens at Lv5).
     const out = h('span.small.muted', canListen() ? '读一句德语，比如「Ich trinke Kaffee.」' : '没检测到麦克风，或者这个网站的麦克风权限被拒绝了');
     const btn = h('button.btn', '试麦克风') as HTMLButtonElement;
@@ -2428,8 +2443,21 @@ export class Panels {
       btn.disabled = false;
       out.textContent = heard === null ? '用不了麦克风：在地址栏左边的网站设置里允许麦克风，再刷新' : heard.length ? `听到：${heard[0]}` : '没听清，再试一次';
     };
-    wrap.append(h('label.toggle', h('span', { style: 'width:60px' }, '跟读'), btn, out));
-    wrap.append(this.pronSetting());
+    wrap.append(
+      h(
+        'div.set-groups',
+        group('声音', toggle('朗读怪物的台词', 'tts', this.ctrl.voiceNote()), slider('音乐', 'music'), slider('音效', 'sfx')),
+        group(
+          '显示',
+          toggle('自动显示台词的中文', 'autoZh', '关掉时怪的台词先只显示德语，点一下再看中文，当阅读练习；台词多是这个词的例句，7 级起也决定选相要哪个格（1–3 级总是显示）'),
+          this.defLangRow(),
+          toggle('主线 ★ 标记', 'mainStar', '名牌和路网上用小金色 ★ 标出当前主线任务还没写对的必会词，写对就消失'),
+          toggle('开箱动画', 'chestAnim', '宝箱抖一下再打开，东西一件件飞出来；任意键跳过'),
+        ),
+        group('战斗', ...battleRows),
+        group('麦克风和发音', h('label.toggle.set-mic', h('span.set-name', '跟读'), btn, out), this.pronSetting()),
+      ),
+    );
     return wrap;
   }
 
