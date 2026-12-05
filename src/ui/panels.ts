@@ -33,7 +33,7 @@ import { bandRange, levelFor, PLACE, PLACE_CAP, regionFor, topPassed, type PickB
 import { CHEST_ZH, type ChestKind } from '../core/chest';
 import { playChest } from './chestFx';
 import { favour, FAVOUR, QUESTS, type QuestId } from '../core/quests';
-import { canCheck, chapterOf, chapterTasks, currentItem, currentTask, isDone, isMust, MAIN, MAIN_TASKS, mainTaskOfScene, taskMinutes, taskProgress, upcoming, type MainRun } from '../core/mainline';
+import { canCheck, chapterOf, chapterTasks, currentItem, currentTask, isDone, placedPast, isMust, MAIN, MAIN_TASKS, mainTaskOfScene, taskMinutes, taskProgress, upcoming, type MainRun } from '../core/mainline';
 import { MAIN_CHAPTERS, type MainTask } from '../data/mainline';
 import { gramPageFor } from './rulesGrammar';
 import { weakGrams } from '../core/gram/pickGram';
@@ -555,7 +555,9 @@ export class Panels {
         );
         const waitingGram = MAIN_TASKS.filter((t) => t.kind === 'gram' && !isDone(s, t) && (t.lv ?? 0) > s.level && MAIN_TASKS.indexOf(t) < MAIN_TASKS.indexOf(cur));
         if (waitingGram.length) wrap.append(h('p.small.muted', `前面还有 ${waitingGram.length} 个语法任务要到更高等级才出题：${waitingGram.map((t) => `${t.zh.split('：')[0]}（${t.lv} 级）`).join('、')}`));
-      } else wrap.append(h('h3', MAIN_TASKS.every((t) => isDone(s, t)) ? 'A1 主线全部完成！' : '剩下的任务要到更高等级才开'));
+      } else wrap.append(h('h3', MAIN_TASKS.every((t) => isDone(s, t)) ? 'A1 主线全部完成！' : MAIN_TASKS.some((t) => !isDone(s, t) && placedPast(s, t)) ? `入学测试定到 ${s.placement?.level} 级，A1 主线不用再做` : '剩下的任务要到更高等级才开'));
+      const skipped = MAIN_TASKS.filter((t) => !isDone(s, t) && placedPast(s, t)).length;
+      if (skipped) wrap.append(h('p.small.muted', `入学测试已经测过的 ${skipped} 个任务不再出现在状态框里，也不算完成、不给奖励；想补可以点「展开整条主线」去做。`));
     } else {
       for (const c of MAIN_CHAPTERS) {
         const ts = chapterTasks(c.ch);
