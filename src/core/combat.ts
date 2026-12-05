@@ -876,13 +876,17 @@ function synonym(a: Word, b: Word): boolean {
 }
 
 /** 审查修订「干扰项」: same part of speech, same gender (nouns), and never a synonym. */
-function distractors(rng: Rng, w: Word, field: 'de' | 'zh', n: number): string[] {
+export function distractors(rng: Rng, w: Word, field: 'de' | 'zh', n: number): string[] {
   const fits = (x: Word) => x.id !== w.id && x.pos === w.pos && x[field] !== w[field] && !synonym(w, x) && (!w.art || x.art === w.art);
   // 试玩 #67: 'phr' holds single words (jetzt, nur) and whole sentences alike; wrong options take the same shape.
   const words = (v: string) => v.trim().split(/\s+/).length;
   const shaped = (x: Word) => words(x.de) === 1 ? words(w.de) === 1 : words(w.de) > 1 && Math.abs(words(x.de) - words(w.de)) <= 2;
   const sameShape = w.pos === 'phr' ? WORDS.filter((x) => fits(x) && shaped(x) && x.zh.length <= Math.max(4, w.zh.length * 2)) : [];
-  const strict = sameShape.length >= n ? sameShape : WORDS.filter(fits);
+  const strict0 = sameShape.length >= n ? sameShape : WORDS.filter(fits);
+  // 1.0.53 (试玩 12-04, Lucas 按推荐): wrong options from words of about the same level (±10), so a level-1 player
+  // weighs Tisch against Stuhl, not against Lichtjahr or Arsenal. Wider only when too few fit.
+  const nearLv = strict0.filter((x) => Math.abs((x.lvl ?? 0) - (w.lvl ?? 0)) <= 10 && !x.tutorial);
+  const strict = nearLv.length >= Math.max(n, 4) ? nearLv : strict0;
   const samePos = strict.length >= n ? strict : WORDS.filter((x) => x.id !== w.id && x.pos === w.pos && x[field] !== w[field] && !synonym(w, x));
   const pool = samePos.length >= n ? samePos : WORDS.filter((x) => x.id !== w.id);
   const out: string[] = [];
