@@ -14,7 +14,7 @@ import { blindLine, blindTask, LISTEN, passageFor, passageTask, rollListen } fro
 import { fillGems, gemSum } from './gems';
 import { dictMain, PHONES_PER_TIER } from './loot';
 import { itemTier } from './state';
-import { addGearKill, gear, affinityOf, affixTotal, attack, engraved, critChance, gearPen, maxHp, now, wearsLegend, type GameState } from './state';
+import { addGearKill, gear, gearRegion, shardRegion, affinityOf, affixTotal, attack, engraved, critChance, gearPen, maxHp, now, wearsLegend, type GameState } from './state';
 import type { Element, Intent, Move, Word, WordProgress } from './types';
 import { gradeCompose } from './aiPractice';
 import { clozeModeAt, noteCloze } from './adaptive';
@@ -47,7 +47,7 @@ import { hasMirror, mirrorTask, MIRROR } from './gram/mirror';
 import { partnerOf } from './gram/partner';
 import { praetFull } from './gram/praet';
 import { articleOfWord, ARTICLE_B2_CFG, contextLine, regionArticleFor } from './gram/articleB2';
-import { c1ArticleOpen } from './c1';
+import { c1ArticleOpen, c1Hard } from './c1';
 import { gradePat, gradePatSentence, isPattern, patCount, patLine, patOptions, optionText } from './satzmuster';
 import { articleFor, KIND_ZH, noticeById, noticeFor, noticeTask, NOTICE_CFG } from './gram/notice';
 
@@ -460,6 +460,10 @@ export interface Battle {
   usedOk?: boolean;
   /** 复习怪 (relapsed, or a 归名 word 2 gaps overdue): your level, ×1.5 XP, an extra shard. A learning respawn is not one. */
   reviewMon?: boolean;
+  /** A 低语 was used at any point of this fight (C1 野怪出难题 pays its bonus only without one). */
+  whispered?: boolean;
+  /** C1 野怪出难题: at least one hard question (tier 2) was asked in this fight. */
+  c1Up?: boolean;
   /** A wrong answer or a 低语 on this word in this fight (a clean 归名 skips the review schedule). */
   flawed?: boolean;
   /** Wrong answers on this word this fight (复习按表现: the first gap after 归名). */
@@ -1749,6 +1753,18 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     } else if (b.intent.kind === 'attack' && b.intent.hits > 1) q = harder(q) ?? q;
   }
   if (move === 'inscribe') q = { ...(q.echo ? q : harder(q) ?? q), inscribed: true };
+  // C1 野怪出难题 (Lucas 2026-12-09「按推荐」): a known word in a C1 field skips the plain dictation and asks one step
+  // harder (form cloze, Perfekt form or the whole sentence; after 铭刻 too); src/core/c1.ts pays it ×C1_CFG.hardXpMult.
+  if (am === 'attack' && c1Hard(b) && q.type !== 'saying' && q.type !== 'callout' && !q.echo && !q.gram && !q.review && canType && qTier(q) < 2) {
+    // No form cloze or sentence pattern for this word: a 槽位造句 for a noun, else its whole example sentence.
+    const slot = isNoun ? slotTask(w, rng) : null;
+    const whole = (): Question => {
+      const ws = wholeSentence(w, rng);
+      return dedefWhole(s, w, { type: 'sentence', prompt: 'C1 · 看中文，写整句', focus: ws.zh, answer: ws.answer });
+    };
+    q = { ...(harder(q) ?? (slot ? { type: 'cloze', write: 'slot', slot, prompt: `槽位造句：它问「${slot.ask}」（${slot.askZh}）用眼前这只怪的词回答，冠词和格要对`, focus: `${slot.ask}  →  ${slot.frame}`, answer: slot.answer } : whole())), ...(move === 'inscribe' ? { inscribed: true } : {}) };
+  }
+  if (am === 'attack' && c1Hard(b) && qTier(q) === 2) b.c1Up = true;
   if (move === 'whisper') q = whisperOf(q, w);
   if (move === 'chorus') {
     // 点名齐鸣 (rev 234): after the target's answer, write each same-stance mate's own word (with the article).
@@ -2437,7 +2453,7 @@ export function answerReview(s: GameState, q: Question, ok: boolean, quality: 'c
     // 入学测试 spot check: right → retired; wrong → review monster (and maybe the whole band).
     const reverted = placedCheck(s, w, ok);
     const confirmed = ok ? placedConfirm(s, w) : 0;
-    if (ok) addGearKill(s, w.region ?? 1, 1, 1);
+    if (ok) addGearKill(s, shardRegion(s, w.region ?? 1), 1, 1);
     return { word: w, ok, next: null, placed: true, reverted, confirmed };
   }
   if (p) {
@@ -2448,7 +2464,7 @@ export function answerReview(s: GameState, q: Question, ok: boolean, quality: 'c
     // 文章群怪 半名 written right in a new sentence: 归名 (with the normal context schedule).
     delete p.artHalf;
     setGuiming(p, now(s), false);
-    addGearKill(s, w.region ?? 1, 1, 1);
+    addGearKill(s, shardRegion(s, w.region ?? 1), 1, 1);
     s.flags.ctxDropBoost = ((s.flags.ctxDropBoost as number) ?? 0) + 1;
     return { word: w, ok, next: p.due - now(s) };
   }
@@ -2459,7 +2475,7 @@ export function answerReview(s: GameState, q: Question, ok: boolean, quality: 'c
   if (ok) {
     const next = contextPass(s, w, now(s), quality);
     // 审查修订: the review rewards live here now — an extra shard, and the next kill's drop chance ×1.5.
-    addGearKill(s, w.region ?? 1, 1, 1);
+    addGearKill(s, shardRegion(s, w.region ?? 1), 1, 1);
     s.flags.ctxDropBoost = ((s.flags.ctxDropBoost as number) ?? 0) + 1;
     return { word: w, ok, next };
   }
@@ -2583,6 +2599,7 @@ export function resolveTurn(
     // The word is marked so its next appearance asks it again without the hint.
     if (q.whispered) {
       b.hinted = true;
+      b.whispered = true;
       if (s.words[b.word.id] && !b.letterMon) s.words[b.word.id].hinted = true;
     } else if (ok && b.hinted) {
       b.hinted = false;
@@ -2760,7 +2777,7 @@ export function resolveTurn(
         const gDmg = gemSum(s, gsys, 'dmg');
         if (gDmg) mult *= 1 + gDmg; // 言石
         const phones = gear(s).phones;
-        if (phones && listenQ(q)) mult *= 1 + phones.main + PHONES_PER_TIER * itemTier(phones, s.region ?? 1); // 耳机
+        if (phones && listenQ(q)) mult *= 1 + phones.main + PHONES_PER_TIER * itemTier(phones, gearRegion(s)); // 耳机
         if (typedLike) mult *= 1 + dictMain(gear(s).dict); // 词典 (系统审查 2026-11-26)
 
         // Crits: forced ones first (接句怪, 初识暴击), then the random roll.

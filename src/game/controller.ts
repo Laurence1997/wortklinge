@@ -82,7 +82,7 @@ import { WEBER, WEBER_POOL, usesDu } from '../data/weber';
 import { answerExam, BREAK, BREAK_EARLY, examPassed, PART_ZH, startExam, startGrammarExam, type Exam } from '../core/breakthrough';
 import { DUNGEON, RULES, type Rule } from '../data/dungeon';
 import { OPINION, opinionRule, pickClaim } from '../core/opinion';
-import { addGearKill, stampTiers } from '../core/state';
+import { addGearKill, shardRegion, stampTiers } from '../core/state';
 import { bossRed, rollSetDrop, salvage, shardBalance, tierIlvl, tradeInfo, tradeShards, tradesOpen } from '../core/forge';
 import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, duelTurn, knownWords, persuadeTurn, wordForms } from '../net/aiTutor';
 import { DUEL, DUEL_SCENES, duelTurns, type DuelScene } from '../data/grammar/duels';
@@ -1306,7 +1306,7 @@ export class Controller {
     b.outcome = 'win';
     b.lastKillTyped = true;
     // 审查修订: 斩杀 and 直接叫名 pay 3 shards (the kill's own 1 + 2), so learning fast never means weaker gear.
-    addGearKill(this.state, b.word.region ?? 1, 1, 2);
+    addGearKill(this.state, shardRegion(this.state, b.word.region ?? 1), 1, 2);
     sfx.crit();
     this.milestone('cut');
     if (this.pack.length > 1 && !this.fightOver()) {

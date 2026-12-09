@@ -25,7 +25,16 @@ export const C1_CFG = {
    *  per hour (sim: L170 7068 vs 3499 XP/h; the B2 field at L130 is within 1.26× of it). ×0.4 brings it back to about
    *  1.1–1.2× (kills are a quarter of a run's XP and stay as they are). */
   dungeonClearMult: 0.4,
+  /** C1 野怪出难题 (Lucas 2026-12-09「按推荐」): a known word in a C1 field asked 80% plain dictation (sim
+   *  scripts/simC1.ts). Its attacks now ask one step harder; HP stays. Hard questions take longer and miss more, so
+   *  the kill pays this much more and XP per hour does not drop (解锁原则①). */
+  hardXpMult: 1.4,
 };
+
+/** A C1 field monster of a word you already know, not carrying an article or notice: it asks the harder questions. */
+export function c1Hard(b: Pick<Battle, 'c1' | 'kind' | 'notice' | 'letterMon' | 'tutorial' | 'trial' | 'isEcho'>): boolean {
+  return !!b.c1 && b.kind !== 'new' && !b.notice && !b.letterMon && !b.tutorial && !b.trial && !b.isEcho;
+}
 
 /** The share of a dungeon's clear reward paid at this level (1 below C1). */
 export function dungeonClearMult(level: number): number {
