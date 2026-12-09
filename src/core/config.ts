@@ -65,8 +65,11 @@ export const CONFIG = {
   /** 1.0.12 (Lucas 2026-11-28「按推荐」): 121–160 级 asked about 108 XP per new B2 word against 87 at 81–120, and every
    *  B2 fight starts with an article. ×0.8 brings the XP per word back in line with 81–120.
    *  Lucas 2026-11-28「按推荐」: 161–200 (C1, no new words) ×0.8 too, together with C1 field monsters at your level
-   *  (src/core/c1.ts) and boss replays far below you paying the level-gap share (src/core/boss.ts bossPay). */
-  b2XpMult: (level: number) => (level >= 121 && level <= 200 ? 0.8 : 1),
+   *  (src/core/c1.ts) and boss replays far below you paying the level-gap share (src/core/boss.ts bossPay).
+   *  数值体检 option 1 (Lucas 2026-12-09「按推荐」): gear main stats stopped growing with item level, so from about 131
+   *  known-word fights take ~1.6 answers instead of ~1.3 (scripts/simC1.ts, purple tier 5: balance −8 to −10% XP/h,
+   *  learn −4 to −8%). 131–200 need 0.73 instead of 0.8 (≈ +10% speed) to keep the hours per level. */
+  b2XpMult: (level: number) => (level >= 131 && level <= 200 ? 0.73 : level >= 121 && level <= 200 ? 0.8 : 1),
   xpPerHour: 1000,
   /** Highest level of the released content (121–200 级 regions 13–20, rev 488). Below it, the cap is the end of the
    *  first 突破试炼 stage not passed yet (src/core/stages.ts: 30 / 80 / 120 / 160). */
@@ -95,9 +98,11 @@ export const CONFIG = {
   },
 
   monster: {
-    /** 0.4: HP at Lv1, growing ×1.08 per level (sim05). */
+    /** HP at Lv1, + hpPerLevel each level (数值体检和设计模板, Lucas 2026-12-09: was ×1.08 per level, 89.6 million at
+     *  200; now 816 there, on the same scale as your own HP). Player damage is a share of the same curve, so an
+     *  at-level monster takes as many hits as before; only the numbers shrink. */
     hp1: 20,
-    hpGrow: 1.08,
+    hpPerLevel: 4,
     /** 0.6.x: knob for monsters from Lv7 (defend turns are gone). 1 = unchanged: the 4/3/2-hit anchors and the 示例战斗 test fix HP; a sim4 MAP run with 1.12 kept
      *  each level within about ±10% of before, but breaks those anchors (docs to decide). */
     hpLate: { from: 7, mult: 1 },
@@ -141,7 +146,8 @@ export const CONFIG = {
 
   /** 0.4 装备档位: 8 tiers per region; tier n needs 40 × n² shards, 1 shard per kill, and a small chance to drop
    *  the next tier whole. */
-  gear: { tiers: 8, shardsPerTierSq: 40, wholeChance: 0.02, dmg: 0.18, hp: 0.08, pen: 0.04, affinityRes: 2 },
+  /** dmgAffixCap: gear's 伤害 +% affixes add up to at most this (数值体检和设计模板, Lucas 2026-12-09). */
+  gear: { tiers: 8, shardsPerTierSq: 40, wholeChance: 0.02, dmg: 0.18, hp: 0.08, pen: 0.04, affinityRes: 2, dmgAffixCap: 0.3 },
 
   /** 0.4 技能改的是下一题: 铭刻 raises the next question one step (×1.5 on a hit), 低语 gives the first letter
    *  (×0.5, costs class resource or a dictionary hint), 齐鸣 lets one answer hit the whole pack. Cooldowns in turns
@@ -185,7 +191,7 @@ export const CONFIG = {
   /** 大地图 + 小世界 (0.5 block 5). nodes: point-and-click scenes instead of walking (?oldmap = the 0.4 map).
    *  slots: monsters per field scene; hopSec: one step between neighbouring scenes; hopFast: a long walk's steps from
    *  the 4th on take this share of hopSec (区内路网 方案 3). Baseline: 游戏设计 第 5 块验收. */
-  map: { nodes: true, slots: 4, slotsMax: 4, hopSec: 1.2, hopFast: 0.33, luckyChance: 0.3, veil: 0.35, homeScenes: true, zoneSlots: 48, respawnMs: [5000, 3000] as const },
+  map: { nodes: true, slots: 4, slotsMax: 4, hopSec: 1.2, hopFast: 0.33, luckyChance: 0.3, veil: 0.35, homeScenes: true, zoneSlots: 48, respawnMs: [5000, 3000] as const, backlogDue: 30 },
   /** 跟读 (0.5, Lv5+, optional): read the line the monster just said back; sounding right pays XP once per fight, never costs anything. */
   shadow: { xp: 10, match: 0.7 },
   phase: { wrongArmor: 2, rightRes: 1, softUntil: 5, accFrom: 7, datFrom: 15, pronounChance: 0.3, pluralChance: 0.2, pluralHp: 1.5, pluralRetire: 2 },
@@ -228,7 +234,7 @@ export const CONFIG = {
 /** 0.4: a fresh monster's HP at this level (before stage and overdue). */
 export function monsterHpAt(level: number): number {
   const late = level >= CONFIG.monster.hpLate.from ? CONFIG.monster.hpLate.mult : 1;
-  return CONFIG.monster.hp1 * Math.pow(CONFIG.monster.hpGrow, level - 1) * late;
+  return (CONFIG.monster.hp1 + CONFIG.monster.hpPerLevel * (level - 1)) * late;
 }
 
 /** A player's HP at this level without gear (monster damage is a share of it). */

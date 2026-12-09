@@ -77,6 +77,10 @@ export class BattleUI {
   private rtLoop = 0;
   /** 1.0.11 试玩 15: when the cast loop last ran (performance.now()); held time is added back to the cast. */
   private rtLast = 0;
+  /** 试玩 12-09 #1: when the player last pressed a key / clicked / typed (performance.now()), and how many casts landed
+   *  since then. One cast may land while nobody is there; the next one waits until the player is back. */
+  private lastInput = 0;
+  private idleHits = 0;
   private lastValue = '';
   /** 齐鸣 (rev 234): one box per same-stance mate, sent after the target's answer joined with |. */
   private mateBoxes: HTMLInputElement[] = [];
@@ -112,6 +116,11 @@ export class BattleUI {
   private echoBusy = false;
 
   constructor(private ctrl: Controller) {
+    const touch = () => {
+      this.lastInput = performance.now();
+      this.idleHits = 0;
+    };
+    for (const ev of ['keydown', 'pointerdown', 'input', 'wheel']) window.addEventListener(ev, touch, true);
     // Push-to-talk: releasing S ends the recording.
     window.addEventListener('keyup', (e) => {
       if (e.key.toLowerCase() === 's' && listening()) stopHold();
@@ -636,6 +645,8 @@ export class BattleUI {
     if (!this.rtOn) return;
     this.startCast();
     this.rtLast = performance.now();
+    this.lastInput = this.rtLast; // a new fight counts as being here
+    this.idleHits = 0;
     this.rtLoop = window.setInterval(() => this.rtStep(), 100);
   }
 
@@ -658,8 +669,18 @@ export class BattleUI {
     if (dialogOpen()) return true;
     if (typeof document === 'undefined') return false;
     if (document.visibilityState === 'hidden') return true;
+    if (this.awayReason()) return true;
     const modal = document.getElementById('modal');
     return !!modal && !modal.hidden;
+  }
+
+  /** 试玩 12-09 #1 (Lucas 按推荐): 即时战 also waits while the browser window is not focused (another app or window in
+   *  front) and after one cast landed with no key, click or typing since — someone who stepped away is not beaten to
+   *  death and does not leave all their gold on an echo. Any key or click resumes it. */
+  private awayReason(): string {
+    if (typeof document !== 'undefined' && typeof document.hasFocus === 'function' && !document.hasFocus()) return '窗口不在前台，暂停中';
+    if (this.idleHits >= 1 && this.lastInput < this.castStart) return '没动静，暂停中：按任意键继续';
+    return '';
   }
 
   private rtStep(): void {
@@ -674,13 +695,15 @@ export class BattleUI {
     const bar = document.getElementById('rt-cast');
     if (bar) bar.style.width = `${Math.round((100 * left) / this.castLen)}%`;
     const lab = document.getElementById('rt-cast-label');
-    if (lab) lab.textContent = `${(left / 1000).toFixed(1)} 秒${held ? '（暂停）' : ''}`;
+    const away = held ? this.awayReason() : '';
+    if (lab) lab.textContent = `${(left / 1000).toFixed(1)} 秒${away ? `（${away}）` : held ? '（暂停）' : ''}`;
     if (held || left > 0) return;
     const target = this.b;
     const from = target.log.length;
     const heldStance = this.phase === 'answer' ? target.phase : undefined;
     const r = this.ctrl.tick();
     if (!r) return;
+    if (this.lastInput < this.castStart) this.idleHits += 1;
     // The new line asks for another case and the stance was cleared: say so, so the open answer is not sent without one.
     if (heldStance && !target.phase && !target.outcome && this.phase === 'answer') this.stanceMsg = '  它出手后换了一句话，格变了，刚才选的相已清空：先点一下重新选相，再交答案';
     for (const l of target.log.slice(from)) logLine(`  ${l.text}`, l.tone === 'good' ? 'good' : l.tone === 'bad' ? 'bad' : l.tone === 'crit' ? 'gold' : 'info');
@@ -1159,6 +1182,8 @@ export class BattleUI {
               { style: 'color:var(--gold, #ffcf4a)' },
               b.perfekt
                 ? `  新词：${w.de} · ${this.shortMeaning(b)}　完成时用 ${b.phase}，相已替你选好，记住它`
+                : b.presumed
+                ? `  推定会：${fullForm(w)} · ${this.shortMeaning(b)}　入学测试推定你认识它，相已替你选好${b.phase !== w.art ? `（这句要 ${b.phase}）` : ''}` // 试玩 12-09 #5: not 「新词·第一次见」 next to 「你本来就会」
                 : `  新词：${fullForm(w)} · ${this.shortMeaning(b)}　第一次见，相已替你选好${b.phase !== w.art ? `（这句要 ${b.phase}）` : ''}，记住它${taughtRule(w)}`,
             )
           : b.pluralMon

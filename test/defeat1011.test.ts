@@ -207,6 +207,7 @@ describe('(3) 挑战怪: side-panel tag and the echo where you died', () => {
   it('dying to a word from another region records the region you died in', () => {
     const s = game(11);
     s.gold = 50;
+    s.flags.bankGold = 0; // 试玩 12-09 #1: all 50 earned since the last rest
     const w = WORD_BY_ID['hund'];
     applyLoss(s, startBattle(s, w, makeRng(3), { challenge: true }), { x: 200, y: 220 });
     expect(s.echo).toMatchObject({ wordId: 'hund', gold: 50, x: 200, y: 220, region: 1 });

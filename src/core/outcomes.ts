@@ -194,6 +194,17 @@ export interface LossResult {
   newEcho: { gold: number; xp: number } | null;
 }
 
+/** 试玩 12-09 #1: gold you carried away from the last bonfire rest (or the 入学礼); a death never puts it on an echo. */
+export function bankedGold(s: GameState): number {
+  const v = s.flags.bankGold;
+  return typeof v === 'number' ? v : s.gold;
+}
+
+/** Remember the gold you have now as carried (a bonfire rest, the 入学礼). */
+export function bankGold(s: GameState): void {
+  s.flags.bankGold = s.gold;
+}
+
 /** Death: learning progress is never lost; unspent gold and XP stay on the word that killed you, where you died.
  *  The scripted Lv4 loss (tutorial 'loss') costs nothing: no echo, gold and XP stay (1.0.11 试玩). */
 export function applyLoss(s: GameState, b: Battle, at: { x: number; y: number }): LossResult {
@@ -203,9 +214,13 @@ export function applyLoss(s: GameState, b: Battle, at: { x: number; y: number })
   let newEcho: LossResult['newEcho'] = null;
   if (has(s.level, 'echo') && !b.phrase && b.tutorial !== 'loss') {
     if (s.echo) lostEcho = { gold: s.echo.gold, xp: s.echo.xp };
-    newEcho = { gold: s.gold, xp: s.xp };
-    s.echo = { wordId: b.word.id, gold: s.gold, xp: s.xp, x: at.x, y: at.y, region: s.region ?? 1 };
-    s.gold = 0;
+    // 试玩 12-09 #1 (Lucas 按推荐): only the gold earned since the last rest goes on the echo; what you carried away
+    // from the bonfire (or got as the 入学礼) stays with you. A save from before this rule counts all of it as carried.
+    const banked = Math.min(s.gold, bankedGold(s));
+    const lose = s.gold - banked;
+    newEcho = { gold: lose, xp: s.xp };
+    s.echo = { wordId: b.word.id, gold: lose, xp: s.xp, x: at.x, y: at.y, region: s.region ?? 1 };
+    s.gold = banked;
     s.xp = 0;
   }
   s.hp = maxHp(s);

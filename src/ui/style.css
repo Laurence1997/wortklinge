@@ -1143,6 +1143,37 @@ button.wb-tile.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--
 .scr-actions > .btn { padding: 10px 18px; font-size: 16px; }
 /* 1.0.54 整句中文单独一行: the sentence's Chinese under the German, readable, not a grey tail on the prompt line. */
 .q .q-zh { font-size: 16px; line-height: 1.4; margin: -4px 0 8px; color: var(--ink); opacity: 0.85; }
+/* 首领舞台 2.0 (Lucas 2026-12-09, 方案 1): hero left, the boss big on the right, on its own dark-red backdrop.
+   Reuses the 战斗舞台 classes (.st-me/.st-foe/.st-fig/.st-num and their hit keyframes). */
+#boss { --bs-h: clamp(240px, 46vh, 420px); justify-content: flex-start; gap: 12px; }
+.bs-stage { position: relative; flex: none; width: min(980px, 100%); height: var(--bs-h); display: flex; align-items: flex-end; justify-content: space-between;
+  padding: 0 9% calc(var(--bs-h) * 0.2); overflow: hidden; border: 1px solid #4a1418; border-radius: 6px; box-shadow: 0 0 0 1px rgba(255, 40, 60, .08), 0 12px 40px rgba(0, 0, 0, .6); }
+.bs-stage > .bs-back { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; z-index: 0; }
+.bs-stage::before { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(ellipse at 72% 70%, rgba(255, 40, 60, .22), transparent 55%), linear-gradient(180deg, transparent 70%, rgba(0, 0, 0, .35)); }
+.bs-stage .st-me, .bs-stage .st-foe { z-index: 1; }
+.bs-stage .st-me .st-fig { height: calc(var(--bs-h) * .24); width: auto; }
+.bs-stage .st-foe canvas.st-fig { height: calc(var(--bs-h) * .64); width: auto; filter: drop-shadow(0 0 12px rgba(255, 24, 48, .55)); animation: none; }
+.bs-stage[data-size='big'] .st-foe canvas.st-fig { height: calc(var(--bs-h) * .7); }
+.bs-stage[data-size='final'] .st-foe canvas.st-fig { height: calc(var(--bs-h) * .75); filter: drop-shadow(0 0 22px rgba(255, 60, 40, .7)); }
+.bs-stage .st-foe::after { width: 80%; height: 14px; margin-top: -8px; background: rgba(0, 0, 0, .55); }
+.bs-stage .st-me::after { background: rgba(0, 0, 0, .55); }
+.bs-stage .st-foe:not(.hit):not(.hit-crit):not(.strike):not(.dying):not(.enter) canvas.st-fig { animation: bs-idle 3.2s ease-in-out infinite; }
+@keyframes bs-idle { 50% { transform: translateY(-4px) scale(1.015); filter: drop-shadow(0 0 20px rgba(255, 24, 48, .8)); } }
+.bs-stage .st-foe.enter canvas.st-fig { animation: bs-rise 1.6s ease-out both; }
+@keyframes bs-rise { 0% { opacity: 0; transform: translateY(26px) scale(.92); filter: brightness(0) drop-shadow(0 0 0 transparent); } 55% { opacity: 1; filter: brightness(.3) drop-shadow(0 0 30px rgba(255, 24, 48, .9)); } 100% { transform: none; } }
+.bs-stage .st-foe.strike canvas.st-fig { animation: bs-strike .34s ease-out; }
+@keyframes bs-strike { 45% { transform: translateX(-60px) scale(1.08); } }
+.bs-stage .st-foe.dying canvas.st-fig { animation: bs-die 1.1s forwards steps(8); }
+@keyframes bs-die { 30% { filter: brightness(3) saturate(0); } 100% { opacity: 0; transform: translateY(-16px) scale(1.2); filter: brightness(4) blur(2px); } }
+.bs-shard { position: absolute; left: 50%; top: 45%; z-index: 2; width: 7px; height: 7px; background: #e8dccf; box-shadow: 0 0 6px #ff3a4a; animation: bs-shard .8s ease-out forwards; pointer-events: none; }
+.bs-shard:nth-child(3n) { background: #c8323c; width: 5px; height: 5px; } .bs-shard:nth-child(4n) { background: #521717; }
+@keyframes bs-shard { to { transform: translate(var(--dx), var(--dy)) rotate(200deg); opacity: 0; } }
+.bs-stage .st-num { top: 32%; font-size: 30px; }
+.bs-stage.calm canvas.st-fig { animation: none !important; }
+.bs-stage.calm .st-foe.dying canvas.st-fig { opacity: .35; filter: grayscale(1); }
+.bs-stage.flash::after { content: ''; position: absolute; inset: 0; z-index: 3; background: rgba(255, 40, 50, .4); animation: st-flash .4s forwards; pointer-events: none; }
+.bs-stage.quake { animation: st-quake .3s linear; }
+@media (max-height: 800px) { #boss { --bs-h: clamp(210px, 36vh, 420px); } }
 
 /* 「今天」卡 (留存改版 1.0.59, 卡片样式 1.0.63, Lucas 12-09「做漂亮点」). Theme variables only, so it reads in both themes. */
 .td { display: flex; flex-direction: column; gap: 8px; min-width: min(760px, 86vw); }
@@ -1177,3 +1208,7 @@ button.wb-tile.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--
 .td-reward { padding: 8px 12px; border-radius: 8px; border: 1px dashed var(--line-hi); font-size: 13px; }
 .td-foot { margin: 0; font-size: 12px; color: var(--muted); }
 .td-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+/* 试玩 12-09 #8 (Lucas 按推荐): on a laptop-sized window (1440×790, 1280×720) the new-character form is taller than the
+   screen; its buttons stick to the bottom edge instead of sitting below the fold. */
+#title .box.wide .actions { position: sticky; bottom: -16px; z-index: 3; margin-top: 10px; padding: 12px 0 16px; background: linear-gradient(to top, #07040a 72%, rgba(7, 4, 10, 0)); }
+body.bright #title .box.wide .actions { background: linear-gradient(to top, #f1e2c4 72%, rgba(241, 226, 196, 0)); }

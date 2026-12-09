@@ -6,10 +6,10 @@ import { RED, redAsleep, redEligible } from '../core/redname';
 import { OPINION, opinionEligible } from '../core/opinion';
 import { elitePick, type ElitePick } from '../core/elite';
 import Phaser from 'phaser';
-import { needsVerify, stageOf, type Stage } from '../core/srs';
+import { kindOf, needsVerify, stageOf, type Stage } from '../core/srs';
 import { now } from '../core/state';
 import type { Word, ZoneId } from '../core/types';
-import { fullForm, WORD_BY_ID } from '../data/words';
+import { fullForm, WORD_BY_ID, WORDS } from '../data/words';
 import { has } from '../core/unlocks';
 import { phraseCards, phraseWord } from '../core/combat';
 import { mapPlate } from '../core/dedef';
@@ -382,6 +382,9 @@ export class WorldScene extends Phaser.Scene {
       }
       return q;
     };
+    // 试玩 12-09 #7 (Lucas 按推荐): with a big review backlog (≥ CONFIG.map.backlogDue words due) a scene that still
+    // has new words keeps only 1 place for them; the rest may be reviews, so the backlog shrinks while you play.
+    const backlog = picks.some((p) => rank(p) === 0) && WORDS.filter((w) => kindOf(this.ctrl.state, w) === 'due').length >= CONFIG.map.backlogDue;
     let added = 0;
     for (const p of picks) {
       if (added >= need) break;
@@ -392,7 +395,7 @@ export class WorldScene extends Phaser.Scene {
       if (!p.phrase && sp.sc.type === 'field') {
         const q = quotaOf(sp.sc);
         const r = rank(p);
-        if (r === 0 && q.open && q.rev >= 2) continue;
+        if (r === 0 && q.open && q.rev >= (backlog ? Math.max(2, q.slots - 1) : 2)) continue;
         if (r === 2 && q.old >= (q.open ? Math.max(1, q.slots - 2) : 1)) continue;
         if (r === 0) q.rev++;
         else if (r === 2) q.old++;
@@ -636,10 +639,18 @@ export class WorldScene extends Phaser.Scene {
     const hits = (r: Box) => taken.some((t) => r.x0 < t.x1 && t.x0 < r.x1 && r.y0 < t.y1 && t.y0 < r.y1);
     const fixed = (m: MonsterEntity) => m.stage === 0 || !m.label.text;
     for (const m of this.monsters) if (fixed(m) && m.label.text) taken.push(rect(m, m.label.y - m.label.height));
-    for (const m of this.monsters) {
+    // 试玩 12-09 #4 (Lucas 按推荐): plates of the scene you stand in are placed first; a plate of the next scene over
+    // that finds no free spot above or below is hidden instead of being drawn over another one.
+    const here = this.nodes.here?.id;
+    const order = [...this.monsters].sort((a, b) => Number(b.node === here) - Number(a.node === here));
+    for (const m of order) {
       if (fixed(m)) continue;
       const above = rect(m, -14 - m.label.height);
       const below = rect(m, 12);
+      if (hits(above) && hits(below) && m.node && m.node !== here) {
+        m.label.setText('');
+        continue;
+      }
       const under = hits(above) && !hits(below);
       m.label.setOrigin(0.5, under ? 0 : 1).setY(under ? 12 : -14);
       taken.push(under ? below : above);
