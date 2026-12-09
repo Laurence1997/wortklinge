@@ -8,7 +8,7 @@ import { CAMP } from '../core/campCheck';
 import { gradeQuestion, reviewQuestion, type Battle, type Question } from '../core/combat';
 import { typoOk } from '../core/cut';
 import { nearGoals } from '../core/goals';
-import { reminderIcs } from './reminder';
+import { REMIND_HOURS, reminderIcs } from './reminder';
 import { gradeCompose } from '../core/aiPractice';
 import { applyReviewEvent, foldReviews, mobileSeq, phoneKind, phoneOpenWords, pickPhoneRound, SET_MARK, type ReviewEvent, type ReviewResult } from '../core/mobileReview';
 import { isPlaced } from '../core/placement';
@@ -359,9 +359,27 @@ const installSlot = h('div');
 function standalone(): boolean {
   return window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 }
+/** iPhone / iPad (iPadOS reports a Mac with touch). */
+function isIos(): boolean {
+  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+}
+const IKEY = 'wk-m-ios-home';
 function drawInstall(): void {
   clear(installSlot);
-  if (!installEvt || standalone()) return;
+  if (standalone()) return;
+  // iPhone (1.0.70): Safari never offers an install prompt; adding to the home screen is in its share menu.
+  if (isIos() && !flag(IKEY, false)) {
+    installSlot.append(
+      h(
+        'div.m-card',
+        h('p', h('b', '把复习页加到 iPhone 主屏幕'), h('span.m-muted', '：像 App 一样一点就开，没网也能打开。')),
+        h('p.m-muted', 'Safari：点底部的「分享」按钮（方框加向上箭头）→ 往下找「添加到主屏幕」→「添加」。用 iPhone 上的 Chrome 也一样：点地址栏右边的「分享」→「添加到主屏幕」。'),
+        h('div.m-row', h('button.m-btn.m-ghost', { onclick: () => { setFlag(IKEY, true); drawInstall(); } }, '知道了')),
+      ),
+    );
+    return;
+  }
+  if (!installEvt) return;
   installSlot.append(
     h(
       'div.m-card',
@@ -383,6 +401,7 @@ window.addEventListener('appinstalled', () => {
 // ---- 每天提醒我 (1.0.67): a daily calendar event (.ics) ------------------------------------------------------------
 const RKEY = 'wk-m-remind';
 function reminderBox(): HTMLElement {
+  if (isIos()) return iosReminderBox();
   let at = '20:00';
   try {
     at = localStorage.getItem(RKEY) ?? at;
@@ -407,6 +426,36 @@ function reminderBox(): HTMLElement {
     note.textContent = `已下载。打开这个文件，用日历「添加」，以后每天 ${v} 提醒你；点提醒里的链接就回到这里。不想要了在日历里删掉这个日程。`;
   };
   return h('div', h('p', h('b', '每天提醒我'), h('span.m-muted', '：在手机日历里加一个每天重复的提醒，不用装 App、不发推送。')), h('div.m-row', time, h('button.m-btn', { onclick: go }, '下载日历提醒')), note);
+}
+
+/** iPhone (1.0.70): Safari adds a calendar event only from a web address, so whole hours link to /m/remind/HH.ics. */
+function iosReminderBox(): HTMLElement {
+  let hour = 20;
+  try {
+    hour = Number((localStorage.getItem(RKEY) ?? '20:00').slice(0, 2)) || 20;
+  } catch {
+    /* storage blocked */
+  }
+  if (!REMIND_HOURS.includes(hour)) hour = 20;
+  const pick = h('select.m-input', { style: 'max-width:9em' }, ...REMIND_HOURS.map((x) => h('option', { value: String(x), selected: x === hour }, `${String(x).padStart(2, '0')}:00`))) as HTMLSelectElement;
+  const link = h('a.m-btn', { href: '', style: 'text-align:center;text-decoration:none' }, '加到日历') as HTMLAnchorElement;
+  const set = () => {
+    const hh = String(Number(pick.value)).padStart(2, '0');
+    link.href = `${location.origin}/m/remind/${hh}.ics`;
+    try {
+      localStorage.setItem(RKEY, `${hh}:00`);
+    } catch {
+      /* storage blocked */
+    }
+  };
+  pick.addEventListener('change', set);
+  set();
+  return h(
+    'div',
+    h('p', h('b', '每天提醒我'), h('span.m-muted', '：在 iPhone 日历里加一个每天重复的提醒，不用装 App、不发推送。')),
+    h('div.m-row', pick, link),
+    h('p.m-muted', '点「加到日历」，在弹出的页面里点「添加」。不想要了在日历里删掉这个日程。也可以在「提醒事项」里新建一个每天重复的提醒，URL 填 wortklinge.myreverielab.com/m，点提醒就回到这里。'),
+  );
 }
 
 /** Sets finished today (each 「今天这一组」 done, counted when it reached the save or still in this phone's queue). */
