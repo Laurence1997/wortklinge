@@ -140,8 +140,6 @@ export interface Question {
   directName?: boolean;
   /** 复习伙伴 (43): this cloze is on the partner word (id); right → it strikes with you. */
   partner?: string;
-  /** 精英 2.0 护盾 (1.0.77): the article question that breaks the shield. */
-  shield?: boolean;
   /** 精英 2.0 碎名: the letters were on screen (shuffled) — 认得, never 会写 or the 归名 blow. */
   scrambled?: boolean;
   /** 精英 2.0 三词合击: the elite's word ids; a sentence with at least two of them is its last blow. */
@@ -951,6 +949,7 @@ export function availableMoves(s: GameState, b: Battle, alive = 1, mates = alive
   if (b.tutorial === 'loss') return ['attack'];
   if (b.verify && !b.verifyDone) return ['attack']; // 斩杀: the verification question comes first, no 低语
   if (b.letterMon) return ['attack']; // 告示怪 / 信件怪: only the text is asked (低语纸条 and 药片 stay)
+  if (b.eliteCombo === 'due') return ['attack']; // 精英 2.0 三词合击: the sentence is the only move (药片 stays)
   const moves: Move[] = ['attack'];
   if (has(s.level, 'inscribe')) moves.push('inscribe');
   if (has(s.level, 'chorus') && alive > 1 && mates > 0) moves.push('chorus');
@@ -968,7 +967,7 @@ function hintOpen(s: GameState, b: Battle): boolean {
  *  (not 会写, no resource, one armor tier lower, never the 归名 blow, the word is flagged). Not on 铭刻 / 齐鸣 /
  *  finisher / skill questions, and only once per question. */
 export function canHint(s: GameState, b: Battle, move: Move, q: Question | null): boolean {
-  if (!q || move !== 'attack' || q.whispered || q.inscribed || q.chorus || !q.answer || q.item || q.review) return false;
+  if (!q || move !== 'attack' || q.whispered || q.inscribed || q.chorus || !q.answer || q.item || q.review || q.combo) return false;
   if (count(s, 'hint') <= 0) return false; // 物品栏: each 低语 uses a 纸条
   if (q.type === 'sentence' || q.type === 'skill' || q.type === 'storm' || q.type === 'steady' || q.ult || q.echo) return false;
   return hintOpen(s, b) && moveReady(s, b, 'whisper');
@@ -1112,7 +1111,14 @@ export function dropLetter(b: Battle): void {
 /** Whether attacks on this monster need a stance (every noun outside the scripted tutorial fights). */
 export function needsPhase(b: Battle): boolean {
   // 试玩 #64/#71: 直接叫名 is a plain dictation (no line, no stance); the stance comes back if it is written wrong.
-  return !!phaseOf(b) && !b.direct && !b.letterMon && (!b.tutorial || b.tutorial === 'packCharge');
+  // 精英 2.0: the 三词合击 sentence uses three words, so it has no stance of its own.
+  return !!phaseOf(b) && !b.direct && !b.letterMon && b.eliteCombo !== 'due' && (!b.tutorial || b.tutorial === 'packCharge');
+}
+
+/** 精英 2.0 护盾 (1.0.77): the shield of this part still stands (each part starts shielded; the first right-stance
+ *  hit breaks it). Only on a fight with a stance to pick. */
+export function shieldUp(b: Battle): boolean {
+  return b.elite?.rule === 'shield' && !b.shieldDown && !b.outcome && needsPhase(b);
 }
 
 /** 试玩 #52: why a noun's stance comes from its name and not its line: 'closed' = the line's slot is in a case this
@@ -1191,6 +1197,7 @@ export function typedArticle(input: string, w: Word): string | undefined {
  *  after teachPhase. Returns true when it filled one in. Perfekt haben/sein stays manual. */
 export function autoPhase(s: GameState, b: Battle): boolean {
   if (!needsPhase(b) || b.phase || b.perfekt || b.phaseTaught === b.turn) return false;
+  if (shieldUp(b)) return false; // 精英 2.0 护盾: the stance is the key, so you pick it yourself
   // 复习也复习相 (Lucas 2026-12-03): a review fight (due, 复习怪, 斩杀 check) asks the pick once even on a proven word.
   const review = b.kind === 'due' || !!b.reviewMon || !!b.verify;
   if (!b.pluralMon && !b.phaseOwn && (review || !artKnown(s, b.word))) return false;
@@ -1855,9 +1862,8 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     const rule = b.elite.rule ?? null;
     const seg = b.elite.seg;
     const fresh0 = b.kind === 'new' && b.stage === 0;
-    // 精英 2.0 规则 (1.0.77, src/core/eliteRules.ts). 护盾: while the shield stands, every other attack asks its
-    // article; right breaks it (and that hit lands in full). Each part starts shielded.
-    if (rule === 'shield' && !b.shieldDown && isNoun && b.qIndex % 2 === 0) return { ...articleQ(), shield: true, prompt: '护盾：选对它的冠词，打碎护盾（盾在时你的伤害减半）' };
+    // 精英 2.0 规则 (1.0.77, src/core/eliteRules.ts). 护盾 asks nothing of its own: the article is asked on the
+    // stance (see shieldUp and resolveTurn).
     // 变形者: the form the sentence needs — case and article for a noun, the person form for a verb.
     const shifted = (): Question | null => {
       const f = hasExamples(w) ? clozeQ(s, w, rng, 'form') : null;
@@ -2960,11 +2966,25 @@ export function resolveTurn(
         mult = Math.min(mult, CONFIG.damage.maxMultiplierOfBase);
         playerDamage = Math.max(1, Math.round(atk * mult));
         if (b.tutorial === 'loss') playerDamage = Math.min(playerDamage, 3);
-        // 精英 2.0 护盾: half damage while it stands; the article question that breaks it hits in full.
-        if (q.shield) {
-          b.shieldDown = true;
-          log.push({ text: '护盾碎了：这一段接下来的伤害不再减半。', tone: 'good' });
-        } else if (b.elite?.rule === 'shield' && !b.shieldDown) playerDamage = Math.max(1, Math.round(playerDamage * ELITE_SHIELD_MULT));
+        // 精英 2.0 护盾 (1.0.77): the article is asked on the stance, not by a question of its own (the stance already
+        // is the article question). While the shield stands, a hit with the wrong stance does not get through and the
+        // stance is cleared for a fresh pick; the first right-stance hit breaks it and lands in full. A move with no
+        // stance (a skill) does half and cannot break it. A stance this level does not punish yet ('soft') does half.
+        let shieldBlocked = false;
+        if (shieldUp(b)) {
+          if (!(stanceMove && needsPhase(b))) playerDamage = Math.max(1, Math.round(playerDamage * ELITE_SHIELD_MULT));
+          else if (phaseFx === 'right') {
+            b.shieldDown = true;
+            log.push({ text: '护盾碎了：相选对了，这一下照常打。这一段不再有盾。', tone: 'good' });
+          } else if (phaseFx === 'soft') playerDamage = Math.max(1, Math.round(playerDamage * ELITE_SHIELD_MULT));
+          else {
+            shieldBlocked = true;
+            playerDamage = 0;
+            b.phase = undefined;
+            b.phaseAuto = false;
+            log.push({ text: '护盾挡住了这一下：相不对，打不进去。重选相再打，选对就破盾。', tone: 'bad' });
+          }
+        }
         // The saying alone never finishes it: the word itself still has to be answered.
         if (q.type === 'saying') playerDamage = Math.max(1, Math.min(playerDamage, m.hp - 1));
         // 残句: each right step takes a third; only the third step (writing it whole) finishes it.
@@ -2990,7 +3010,7 @@ export function resolveTurn(
         if (gHeal) s.hp = Math.min(maxHp(s), s.hp + Math.max(1, Math.round(maxHp(s) * gHeal))); // 言石 回血
         s.stats.maxHit = Math.max(s.stats.maxHit, playerDamage);
         if (crit) s.stats.crits += 1;
-        if (charging || intent.kind === 'flee') interrupted = true;
+        if ((charging || intent.kind === 'flee') && !shieldBlocked) interrupted = true;
         if (tier === 2 && rank(s, 'fengli')) tf.sharp = 0.1 * rank(s, 'fengli');
         if (rank(s, 'gesuo') && phaseFx === 'right' && caseQ(b, q) && b.turn - (b.chainAt ?? -99) >= 3 && chainForms(b.word)) {
           b.chainOffer = true;
@@ -2998,22 +3018,22 @@ export function resolveTurn(
           log.push({ text: '格位连锁：趁它还没回神，换一个格再叫它一次！', tone: 'good' });
         }
         if (isFinisher(q) && rank(s, 'yuyun')) tf.glow = 3; // this turn + the next 2
-        if (rank(s, 'yishou') && (cfx.guard ?? 0) > 0 && move !== 'skill') {
+        if (rank(s, 'yishou') && (cfx.guard ?? 0) > 0 && move !== 'skill' && !shieldBlocked) {
           const d = Math.max(1, Math.round(attack(s) * (1 - effArmor(s, b, 0)) * between(rng, CONFIG.damage.roll[0], CONFIG.damage.roll[1])));
           m.hp -= d;
           playerDamage += d;
           log.push({ text: `以守为攻：顺势再一下，${d}。`, tone: 'good' });
         }
         // 心流: each right answer adds a 30% chase (never the 归名 blow: it lands only while the monster has HP to spare).
-        if ((tf.flow ?? 0) > 0 && m.hp > 1) {
+        if ((tf.flow ?? 0) > 0 && m.hp > 1 && !shieldBlocked) {
           const d = Math.max(1, Math.min(m.hp - 1, Math.round(playerDamage * 0.3)));
           m.hp -= d;
           playerDamage += d;
           log.push({ text: `心流追击 ${d}。`, tone: 'good' });
         }
-        if (element === 'ice') m.chilled = true;
-        if (element === 'fire') m.burn = CONFIG.status.burnTurns;
-        if (element === 'poison') m.poison = Math.min(CONFIG.status.poisonMaxStacks, m.poison + 1);
+        if (element === 'ice' && !shieldBlocked) m.chilled = true;
+        if (element === 'fire' && !shieldBlocked) m.burn = CONFIG.status.burnTurns;
+        if (element === 'poison' && !shieldBlocked) m.poison = Math.min(CONFIG.status.poisonMaxStacks, m.poison + 1);
 
         // 齐鸣 (rev 49): only when the target's stance is right (or there is no stance to pick, e.g. 复数 crowds
         // without a pick yet are excluded by needsPhase). The mates sharing that stance take the same hit (crit, hard

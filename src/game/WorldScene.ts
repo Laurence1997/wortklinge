@@ -454,7 +454,7 @@ export class WorldScene extends Phaser.Scene {
         this.styleMonster(m);
         resetRhythm(s, Math.random);
         noteEliteRule(s, pick.rule);
-        if (due) toast(`◈ 精英出现在「${sc.zh}」${pick.rule ? `：${ELITE_RULES[pick.rule].zh}（${ELITE_RULES[pick.rule].tip}）` : ''}`, 'gold');
+        if (due) toast(`◈ 精英出现在「${sc.zh}」${pick.rule ? `：${ELITE_RULES[pick.rule].zh}（${ELITE_RULES[pick.rule].short}）` : ''}`, 'gold');
         return;
       }
     }

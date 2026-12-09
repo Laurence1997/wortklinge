@@ -19,6 +19,8 @@ export interface EliteRuleDef {
   from: number;
   /** One line under the label and in the first-meeting lesson. */
   tip: string;
+  /** A few words for the toast when a rhythm elite comes out. */
+  short: string;
   /** Does it fit these three words, in this order (part 1 认, part 2 用, part 3 写)? */
   fits: (ws: Word[], level: number) => boolean;
 }
@@ -33,43 +35,49 @@ export const ELITE_RULES: Record<EliteRule, EliteRuleDef> = {
     zh: '变形者',
     from: 11,
     tip: '用和写两段，每题都要按句子变形：名词按格带冠词，动词变位',
+    short: '每题按句子变形',
     fits: (ws) => formable(ws[1]) && formable(ws[2]),
   },
   echo: {
     zh: '回声',
     from: 21,
     tip: '只听不看：认那段听整句选词；用和写听它喊出的句子，打出它的词（按句子里的样子），不给中文',
+    short: '只听不看',
     fits: (ws) => hasExamples(ws[1]) && hasExamples(ws[2]),
   },
   scramble: {
     zh: '碎名',
     from: 9,
     tip: '认那段，它的名字碎了：把打乱的字母拼回原词打出来（名词带冠词）。字母摆在眼前，不算会写',
+    short: '名字的字母打乱了',
     fits: (ws) => scramblable(ws[0]),
   },
   shield: {
     zh: '护盾',
     from: 9,
-    tip: '每段开始带盾，盾在时你的伤害减半；带盾时每隔一题问它的冠词，选对就破盾',
+    tip: '每段开始带盾：相不会自动帮你选；相选错这一下打不进去，选对相打中一下就破盾（技能打盾只有一半伤害）',
+    short: '选对相才破盾',
     fits: (ws) => ws.every((w) => hasArticleQuestion(w)),
   },
   ask: {
     zh: '反问者',
     from: 9,
     tip: '写那段，它用德语问你，你用它的词回答一整句，冠词和格要对',
+    short: '用德语回答它的问题',
     fits: (ws, level) => has(level, 'slot') && askable(ws[2]),
   },
   syn: {
     zh: '近义影',
     from: 9,
     tip: '用那段，它装成近义词：看近义词和中文，写出它本人',
+    short: '装成近义词',
     fits: (ws) => synonymsOf(ws[1]).length > 0,
   },
 };
 
 export const RULE_ORDER: EliteRule[] = ['shift', 'echo', 'scramble', 'shield', 'ask', 'syn'];
 
-/** 护盾: your hits while the shield stands. */
+/** 护盾: a hit with no stance (a skill), or a stance this level does not punish yet, while the shield stands. */
 export const ELITE_SHIELD_MULT = 0.5;
 
 /** The six orders of three words; with `fixLast` (a 挑战怪 in part 3) the third stays where it is. */

@@ -3,7 +3,8 @@ import { newGame, type GameState } from '../src/core/state';
 import { makeRng } from '../src/core/rng';
 import { WORD_BY_ID, WORDS, hasArticleQuestion } from '../src/data/words';
 import { SCENES } from '../src/data/world';
-import { makeQuestion, resolveTurn, startBattle, type Battle } from '../src/core/combat';
+import { autoPhase, makeQuestion, needsPhase, phasePair, resolveTurn, setArtKnown, shieldUp, startBattle, type Battle } from '../src/core/combat';
+import type { Stance } from '../src/core/cloze';
 import { applyWin } from '../src/core/outcomes';
 import { elitePick, eliteToday, noteEliteWin, noteFieldWin, resetRhythm, rhythmDue, rhythmState, ELITE_RHYTHM } from '../src/core/elite';
 import { assignRule, ELITE_RULES, RULE_ORDER, type EliteRule } from '../src/core/eliteRules';
@@ -100,33 +101,50 @@ describe('精英 2.0 规则: how they ask', () => {
     expect(b.readOk ?? 0).toBeGreaterThan(0);
   });
 
-  it('护盾: the shield question comes first; right breaks it; until then hits are halved', () => {
+  it('护盾: the stance is the key — a wrong stance gets nothing through and is cleared; a right one breaks it and hits in full', () => {
     const s = newGame('T', 'student');
     s.level = 12;
     const w = nouns[0];
     learned(s, [w.id], 2);
-    const b = eliteBattle(s, w, 1, 'shield');
-    b.monster.hp = b.monster.maxHp = 999;
-    const q = makeQuestion(s, b, 'attack', makeRng(1));
-    expect(q.shield).toBe(true);
-    expect(q.type).toBe('article');
-    resolveTurn(s, b, 'attack', q, w.art!, makeRng(1));
-    expect(b.shieldDown).toBe(true);
-    // Same hit with and without the shield: the shielded one does half (rounded).
-    const hit = (down: boolean) => {
+    const hit = (stance: 'right' | 'wrong', rule: EliteRule | null) => {
       const s2 = structuredClone(s);
-      const b2 = eliteBattle(s2, w, 1, 'shield');
+      const b2 = eliteBattle(s2, w, 1, rule);
       b2.monster.hp = b2.monster.maxHp = 999;
-      b2.shieldDown = down;
-      b2.qIndex = 1; // not the shield question's turn
+      expect(needsPhase(b2)).toBe(true);
+      const right = phasePair(b2);
+      b2.phase = stance === 'right' ? right[0] : (['der', 'die', 'das', 'den', 'dem'] as Stance[]).find((x) => !right.includes(x))!;
       const q2 = makeQuestion(s2, b2, 'attack', makeRng(4));
-      expect(q2.shield).toBeFalsy();
-      return resolveTurn(s2, b2, 'attack', q2, q2.answer ?? '', makeRng(4)).playerDamage;
+      return { r: resolveTurn(s2, b2, 'attack', q2, q2.answer ?? '', makeRng(4)), b: b2 };
     };
-    const full = hit(true);
-    const half = hit(false);
-    expect(full).toBeGreaterThan(1);
-    expect(half).toBe(Math.max(1, Math.round(full * 0.5)));
+    const blocked = hit('wrong', 'shield');
+    expect(blocked.r.correct).toBe(true);
+    expect(blocked.r.playerDamage).toBe(0);
+    expect(blocked.b.monster.hp).toBe(999);
+    expect(blocked.b.shieldDown).toBeFalsy();
+    expect(blocked.b.phase).toBeUndefined();
+    const broke = hit('right', 'shield');
+    expect(broke.b.shieldDown).toBe(true);
+    const plain = hit('right', null);
+    expect(plain.r.playerDamage).toBeGreaterThan(1);
+    expect(broke.r.playerDamage).toBe(plain.r.playerDamage);
+  });
+
+  it('护盾: no auto-picked stance while it stands, and no stance at all on the 三词合击 sentence', () => {
+    const s = newGame('T', 'student');
+    s.level = 12;
+    const w = nouns[0];
+    learned(s, [w.id], 2);
+    setArtKnown(s, w, true);
+    expect(autoPhase(s, eliteBattle(s, w, 1, null))).toBe(true);
+    const b = eliteBattle(s, w, 1, 'shield');
+    expect(shieldUp(b)).toBe(true);
+    expect(autoPhase(s, b)).toBe(false);
+    b.shieldDown = true;
+    expect(shieldUp(b)).toBe(false);
+    const c = eliteBattle(s, w, 2, null);
+    expect(needsPhase(c)).toBe(true);
+    c.eliteCombo = 'due';
+    expect(needsPhase(c)).toBe(false);
   });
 
   it('近义影: part 2 shows a near-synonym and asks for the word itself', () => {

@@ -11,7 +11,7 @@ import { count as itemCount, itemsOpen, tabletHeal } from '../core/items';
 import { CHARM, equippedCharms } from '../core/charms';
 import { listenRate } from '../core/listening';
 import { bestHeard, lineLeaks, splitSentenceZh, plateZh, castMs, gcdMs, realtimeOn, voiceOpen } from '../core/combat';
-import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stancesFor, phaseShown, teachPhase, autoPhase, readTarget, readRecall, readShown, phaseWrongWhy, stanceRuleNote, nameStanceWhy } from '../core/combat';
+import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stancesFor, phaseShown, teachPhase, autoPhase, readTarget, readRecall, readShown, phaseWrongWhy, stanceRuleNote, nameStanceWhy, shieldUp } from '../core/combat';
 import { articleSlip, clarity, shadowOk } from '../core/shadow';
 import { has } from '../core/unlocks';
 import { CONFIG } from '../core/config';
@@ -440,6 +440,8 @@ export class BattleUI {
       return;
     }
     if (this.question.mates?.length) value = [value, ...this.mateBoxes.map((x) => x.value)].join('|');
+    // 精英 2.0 三词合击: an empty Enter (say, one meant for a dialog on top) does not throw the combo away.
+    if (this.question.combo && !value.trim()) return;
     // 近义容错 (1.0.12): a 近义 word of the target is not wrong — no HP, no record; the same question stays open.
     const synOf = this.question.review ? WORD_BY_ID[this.question.review] : this.b.word;
     if (synOf && synonymHit(this.question, synOf, value)) {
@@ -991,7 +993,7 @@ export class BattleUI {
               `◈ ${b.elite.rule ? ELITE_RULES[b.elite.rule].zh : '精英'} ${b.elite.seg + 1}/${b.elite.words.length} · ${b.eliteCombo === 'due' ? '三词合击' : ['认', '用', '写'][b.elite.seg]}`,
             )
           : '',
-        b.elite?.rule === 'shield' && !b.shieldDown && !b.outcome ? h('span.tag.due', { title: '盾在时你的伤害减半；选对它的冠词就破盾' }, '护盾 · 伤害减半') : '',
+        shieldUp(b) ? h('span.tag.due', { title: ELITE_RULES.shield.tip }, '护盾 · 选对相才破') : '',
         b.stage === 2 && b.kind === 'due' && !b.verify ? h('span.tag', '可归名') : '',
         b.verify && !b.verifyDone ? h('span.tag.echo', b.verify === 'recheck' ? '回响抽查 · 写对永久斩杀' : '待验证 · 写对就能斩杀') : '',
         b.cutReady && !b.outcome ? h('span.tag.echo', '可斩杀') : '',
@@ -1150,7 +1152,7 @@ export class BattleUI {
     const q = h('div.q');
     if (this.phase === 'choose') {
       q.append(
-        h('div.prompt', h('span', needsPhase(b) && !b.phase ? b.perfekt ? '先选相：它这句完成时缺的是 haben 还是 sein？按 1 haben、2 sein，再出手' : (s.level >= 7 ? '先选相：按数字键选它这句话需要的冠词，再出手' : '先选相：按 1 der、2 die、3 das，再出手') : this.offerDirect() ? this.b.presumed ? '入学测试推定你会它：按 K「我认识它」写出来就斩杀；不认识按 A 攻击' : '认识它就按 K「我认识它」直接叫名；不认识按 A 攻击' : '按 A 攻击，或按招式键换招')),
+        h('div.prompt', h('span', needsPhase(b) && !b.phase && shieldUp(b) ? '护盾：自己选相（按数字键选它这句话需要的冠词），选对这一下破盾，选错打不进去' : needsPhase(b) && !b.phase ? b.perfekt ? '先选相：它这句完成时缺的是 haben 还是 sein？按 1 haben、2 sein，再出手' : (s.level >= 7 ? '先选相：按数字键选它这句话需要的冠词，再出手' : '先选相：按 1 der、2 die、3 das，再出手') : this.offerDirect() ? this.b.presumed ? '入学测试推定你会它：按 K「我认识它」写出来就斩杀；不认识按 A 攻击' : '认识它就按 K「我认识它」直接叫名；不认识按 A 攻击' : '按 A 攻击，或按招式键换招')),
       );
       const rt = canListen() ? readTarget(s, b) : null;
       const rs = rt ? readShown(b, rt) : '';
