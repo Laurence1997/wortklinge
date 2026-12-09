@@ -37,7 +37,7 @@ export interface WinResult {
   gearUp: number | null;
   /** 残句 (0.5): the short-saying card it dropped (first = new in the collection). */
   card?: { id: string; first: boolean };
-  /** 精英 2.0 专属奖励 (1.0.77): the elite's item, held back for the choice «take it» or «every worn gem +1» (62+,
+  /** 精英 2.0 专属奖励 (1.0.79): the elite's item, held back for the choice «take it» or «every worn gem +1» (62+,
    *  gems worn). Not in the bag yet: the controller asks. */
   eliteGear?: Item;
   /** 精英 2.0: the 三词合击 bonus paid on this part (xp, gold), when it was written right. */
@@ -151,7 +151,7 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
   const gearUp = has(s.level, 'gear') ? gearUpRaw : null;
 
   // Drops: 20% from small monsters once gear is unlocked; the first one is a guaranteed green (Lv5 lesson).
-  // 精英 2.0 专属奖励 (1.0.77): the elite's last part always drops an item, one quality step above its roll; from 62
+  // 精英 2.0 专属奖励 (1.0.79): the elite's last part always drops an item, one quality step above its roll; from 62
   // with gems worn it is held back for the choice (item, or every worn gem one answer further).
   const eliteLast = !!b.elite && b.elite.seg === b.elite.words.length - 1 && b.tutorial !== 'loss';
   let drop: Item | null = null;
@@ -196,7 +196,7 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
 
   // Chests (Lv11+): rare monsters always carry an iron chest; due kills 5% forgotten chest; others 3% wood.
   // 场景精英 (9 级): its last part brings an iron chest (always the first time, else 30%), even before Lv11.
-  // 精英 2.0 (1.0.77): and the first 3 elites of each day bring one too.
+  // 精英 2.0 (1.0.79): and the first 3 elites of each day bring one too.
   let chest: ChestKind | null = null;
   if (eliteLast && b.elite) {
     const firstToday = eliteToday(s, t) < CONFIG.elite.dailyIron;

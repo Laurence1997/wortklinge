@@ -441,7 +441,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** 场景精英 (9 级): at most one per field; it stands in its own scene (one slot over the usual count).
-   *  精英 2.0 按节奏 (1.0.77): after 12–15 field wins the next refill sends one even when no scene's own condition
+   *  精英 2.0 按节奏 (1.0.79): after 12–15 field wins the next refill sends one even when no scene's own condition
    *  holds (three words of a revealed scene you have met), and says where. Any elite that comes restarts the count. */
   maybeElite(zone: ZoneId) {
     const nav = this.nodes;

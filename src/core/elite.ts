@@ -24,7 +24,7 @@ export interface ElitePick {
   review: boolean;
   /** 挑战怪 (rev 342): the part (always the 3rd, «write») that carries a challenge-pool word instead. */
   challengeSeg?: number;
-  /** 精英 2.0 (1.0.77): its rule (null = a plain 认 · 用 · 写 elite). Picked with the words, so the label shows it. */
+  /** 精英 2.0 (1.0.79): its rule (null = a plain 认 · 用 · 写 elite). Picked with the words, so the label shows it. */
   rule?: EliteRule | null;
   /** 精英 2.0 按节奏: sent by the rhythm (12–15 field wins), not by the scene's own conditions. */
   rhythm?: boolean;
@@ -79,7 +79,7 @@ export function elitePick(s: GameState, sc: SceneDef, taken: Set<string> = new S
     if (due.length >= CONFIG.elite.due) return finish({ scene: sc.id, words: due.slice(0, CONFIG.elite.segs).map((w) => w.id), review: true });
   }
   if (!opts.rhythm) return null;
-  // 精英 2.0 按节奏 (1.0.77): neither condition holds, but 12–15 field wins have passed. Any three words of this
+  // 精英 2.0 按节奏 (1.0.79): neither condition holds, but 12–15 field wins have passed. Any three words of this
   // scene's group you have met and that can stand in a fight now; due ones first, then the lowest stage.
   const met = usable.filter((w) => !!s.words[w.id]);
   if (met.length < CONFIG.elite.segs) return null;
@@ -88,7 +88,7 @@ export function elitePick(s: GameState, sc: SceneDef, taken: Set<string> = new S
   return { ...finish({ scene: sc.id, words: words.map((w) => w.id), review: beaten }), rhythm: true };
 }
 
-/** 精英 2.0 (1.0.77): a rule that fits the three words (they may swap places for it). Without an rng (tests that
+/** 精英 2.0 (1.0.79): a rule that fits the three words (they may swap places for it). Without an rng (tests that
  *  only look at the words) the elite stays plain. */
 function withRule(s: GameState, pick: ElitePick, rng?: Rng): ElitePick {
   if (!rng) return pick;
@@ -109,7 +109,7 @@ export function noteEliteRule(s: GameState, rule: EliteRule | null | undefined):
   s.flags.eliteRecent = [rule, ...recentRules(s).filter((x) => x !== rule)].slice(0, 2).join(',');
 }
 
-// ── 精英 2.0 按节奏 (1.0.77): every 12–15 field wins, the next refill sends an elite to the field you are in. ──
+// ── 精英 2.0 按节奏 (1.0.79): every 12–15 field wins, the next refill sends an elite to the field you are in. ──
 
 export const ELITE_RHYTHM = { min: 12, max: 15 };
 
@@ -139,7 +139,7 @@ export function resetRhythm(s: GameState, rng: () => number): void {
 
 const rollNeed = (rng: () => number) => ELITE_RHYTHM.min + Math.floor(rng() * (ELITE_RHYTHM.max - ELITE_RHYTHM.min + 1));
 
-// ── 精英 2.0 专属奖励 (1.0.77): the first 3 elites a day bring an iron chest. ──
+// ── 精英 2.0 专属奖励 (1.0.79): the first 3 elites a day bring an iron chest. ──
 
 export const ELITE_DAILY_IRON = 3;
 

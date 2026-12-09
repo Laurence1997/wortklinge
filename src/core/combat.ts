@@ -42,6 +42,7 @@ import { gradeStorm, stormForms, type StormForm } from './storm';
 import { gradeGram, gramKey, type GramTask } from './gram/task';
 import { gramFor, GRAM_LV } from './gram/hook';
 import { noteGram } from './gram/pickGram';
+import { entryForKind, entryForSys, noteBook } from './gram/bookStat';
 import { boardDue, markBoard, type ShownBoard } from './gram/boards';
 import { notePrep, prepBlankTask, PREP_CFG } from './gram/prepBlank';
 import { dungeonTask } from './gram/dungeons';
@@ -334,7 +335,7 @@ export interface Battle {
   /** 残句: how many of its three steps are done. */
   phraseStep?: number;
   /** 野外精英 · 场景精英 (2026-11-23): this fight is part `seg` (0 认 / 1 用 / 2 写) of a scene elite carrying `words`.
-   *  精英 2.0 (1.0.77): `rule` = its rule (src/core/eliteRules.ts), null/absent = a plain elite. */
+   *  精英 2.0 (1.0.79): `rule` = its rule (src/core/eliteRules.ts), null/absent = a plain elite. */
   elite?: { scene: string; words: string[]; seg: number; review: boolean; rule?: EliteRule | null };
   /** 精英 2.0 护盾: broken in this part (each part starts shielded). */
   shieldDown?: boolean;
@@ -1115,7 +1116,7 @@ export function needsPhase(b: Battle): boolean {
   return !!phaseOf(b) && !b.direct && !b.letterMon && b.eliteCombo !== 'due' && (!b.tutorial || b.tutorial === 'packCharge');
 }
 
-/** 精英 2.0 护盾 (1.0.77): the shield of this part still stands (each part starts shielded; the first right-stance
+/** 精英 2.0 护盾 (1.0.79): the shield of this part still stands (each part starts shielded; the first right-stance
  *  hit breaks it). Only on a fight with a stance to pick. */
 export function shieldUp(b: Battle): boolean {
   return b.elite?.rule === 'shield' && !b.shieldDown && !b.outcome && needsPhase(b);
@@ -1331,7 +1332,7 @@ function composeQ(s: Pick<GameState, 'settings'>, w: Word): Question {
   return { type: 'cloze', write: 'compose', prompt: `造句：用「${w.zh}」这个词${tail}`, focus: w.zh, answer: name };
 }
 
-/** 精英 2.0 三词合击 (游戏设计「精英 2.0」, 1.0.77): the elite's last blow — one sentence with at least two of its three
+/** 精英 2.0 三词合击 (游戏设计「精英 2.0」, 1.0.79): the elite's last blow — one sentence with at least two of its three
  *  words. They are given in Chinese only (the fight has just shown them), so a right sentence with the 3rd word is
  *  also that word written by heart. A miss is not punished: the elite falls anyway, without the combo bonus. */
 export function comboQ(_s: Pick<GameState, 'settings'>, b: Battle): Question {
@@ -1862,7 +1863,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     const rule = b.elite.rule ?? null;
     const seg = b.elite.seg;
     const fresh0 = b.kind === 'new' && b.stage === 0;
-    // 精英 2.0 规则 (1.0.77, src/core/eliteRules.ts). 护盾 asks nothing of its own: the article is asked on the
+    // 精英 2.0 规则 (1.0.79, src/core/eliteRules.ts). 护盾 asks nothing of its own: the article is asked on the
     // stance (see shieldUp and resolveTurn).
     // 变形者: the form the sentence needs — case and article for a noun, the person form for a verb.
     const shifted = (): Question | null => {
@@ -2652,6 +2653,8 @@ export function resolveTurn(
     if (q.gram?.pb && !q.whispered) notePrep(s, q.gram.pb, ok);
     // 按需出语法 (1.0.50): right / asked per grammar, so weak and long-unseen grammar comes first.
     if (q.gram && !q.gram.pb && !q.whispered && GRAM_LV[q.gram.sys] !== undefined) noteGram(s, q.gram.sys, ok);
+    // 规律书 2.0 (1.0.78): the same answer counted on its book entry (我的语法、三档、弱项).
+    if (!q.whispered) noteBook(s, bookEntryOfQuestion(q, b.word), ok);
     if (q.gram?.sys === 'notice' && b.notice) {
       // C1 文章: which content questions were answered right (a hint or a miss ends the article bonus).
       const n = noticeById(b.notice.id);
@@ -2905,6 +2908,7 @@ export function resolveTurn(
           // Not punished yet: Lv1–5, and the first level of each case (acc at 7, dat at 15).
           const soft = (b.perfekt && s.level <= CONFIG.perfekt.softUntil) || s.level <= CONFIG.phase.softUntil || (pc === 'acc' && s.level === CONFIG.phase.accFrom) || (pc === 'dat' && s.level === CONFIG.phase.datFrom);
           phaseFx = phaseRight(b) ? 'right' : soft ? 'soft' : 'wrong';
+          if (b.perfekt && phaseFx !== 'soft' && !q.whispered) noteBook(s, entryForKind('perfekt'), phaseFx === 'right');
         }
         if (phaseFx === 'wrong') {
           // Resisted: whatever break it had is gone, and this hit meets doubled armor.
@@ -2966,7 +2970,7 @@ export function resolveTurn(
         mult = Math.min(mult, CONFIG.damage.maxMultiplierOfBase);
         playerDamage = Math.max(1, Math.round(atk * mult));
         if (b.tutorial === 'loss') playerDamage = Math.min(playerDamage, 3);
-        // 精英 2.0 护盾 (1.0.77): the article is asked on the stance, not by a question of its own (the stance already
+        // 精英 2.0 护盾 (1.0.79): the article is asked on the stance, not by a question of its own (the stance already
         // is the article question). While the shield stands, a hit with the wrong stance does not get through and the
         // stance is cleared for a fresh pick; the first right-stance hit breaks it and lands in full. A move with no
         // stance (a skill) does half and cannot break it. A stance this level does not punish yet ('soft') does half.
@@ -3884,4 +3888,12 @@ export function lineLeaks(line: string | undefined, q: Question | null | undefin
     const n = norm(a).trim();
     return n.length >= 2 && l.includes(` ${n} `);
   });
+}
+
+/** 规律书 2.0 (1.0.78): the book entry a question belongs to (counted, and 「📜 看规律」 after a wrong answer), or null. */
+export function bookEntryOfQuestion(q: Question, w: Word | undefined): string | null {
+  if (q.gram) return entryForSys(q.gram.sys);
+  if (q.type === 'plural') return entryForKind('plural');
+  if (q.type === 'conj') return w && CONJ[w.de]?.strong ? 'ablaut' : entryForKind('conj');
+  return null;
 }

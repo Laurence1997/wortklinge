@@ -38,7 +38,7 @@ export function gradeCompose(input: string, w: Word): { ok: boolean; notes: stri
   return { ok: !hints.length, notes: hints.map((h) => h.text) };
 }
 
-/** 三词合击 (精英 2.0, 1.0.77) by rule: at least 2 of the elite's 3 words in one sentence of 4+ words, and no article
+/** 三词合击 (精英 2.0, 1.0.79) by rule: at least 2 of the elite's 3 words in one sentence of 4+ words, and no article
  *  or person mistake the rules are sure of. `used` = the words found in it. */
 export function gradeCombo(input: string, ws: Word[]): { ok: boolean; notes: string[]; used: Word[] } {
   const text = input.trim();

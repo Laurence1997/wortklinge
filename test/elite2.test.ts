@@ -11,7 +11,7 @@ import { assignRule, ELITE_RULES, RULE_ORDER, type EliteRule } from '../src/core
 import { CONFIG } from '../src/core/config';
 import type { Word } from '../src/core/types';
 
-// 游戏设计「精英 2.0：和普通怪拉开差别」(Lucas 2026-12-09 按推荐, 1.0.77).
+// 游戏设计「精英 2.0：和普通怪拉开差别」(Lucas 2026-12-09 按推荐, 1.0.79).
 const DAY = 86400000;
 const scene = SCENES.find((sc) => sc.type === 'field' && sc.region === 1 && (sc.words?.length ?? 0) >= 8 && sc.words!.filter((id) => WORD_BY_ID[id]?.art).length >= 6)!;
 

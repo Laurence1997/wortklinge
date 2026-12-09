@@ -10,6 +10,7 @@ import { loadPassages } from '../data/passages';
 import { carriesShout } from '../core/skillPool';
 import { track } from '../net/social';
 import { noteGram, stampBoard } from '../core/board';
+import { litAtLevel } from '../core/gram/bookStat';
 import { pkOpen, runPk } from '../ui/pk';
 import { ORIGINS } from '../ui/title';
 import { ADV, adventurerById, adventurerPrompt, adventurerScene, GREET, notePkPaid, noteAnswer, pkPaidLeft, regionGrammar, type Adventurer } from '../core/adventurers';
@@ -88,7 +89,9 @@ import { DUNGEON, RULES, type Rule } from '../data/dungeon';
 import { OPINION, opinionRule, pickClaim } from '../core/opinion';
 import { addGearKill, shardRegion, stampTiers } from '../core/state';
 import { bossRed, rollSetDrop, salvage, shardBalance, tierIlvl, tradeInfo, tradeShards, tradesOpen } from '../core/forge';
-import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, aiGradeText, duelTurn, knownWords, persuadeTurn, wordForms } from '../net/aiTutor';
+import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, aiGradeText, duelTurn, knownWords, persuadeTurn, wordForms, type AiGrade } from '../net/aiTutor';
+import { essayTargets, noteWriting, targetsUsed } from '../core/gram/writeTag';
+import { ENTRY_DEFS as BOOK_DEFS } from '../data/rulesBookDefs';
 import { DUEL, duelTurns, type DuelScene } from '../data/grammar/duels';
 import { scriptPrompt, scriptsFor, type Script } from '../data/grammar/scripts';
 import { drawPractice } from '../core/aiPractice';
@@ -668,6 +671,9 @@ export class Controller {
     if (level === CHARM.slangFrom) this.grantOwedSlang();
     const unlocked = UNLOCK_TEXT[level] ?? [];
     const lines: Line[] = unlocked.map((t) => ({ who: SYS, text: `【新能力】${t}` }));
+    // 规律书 2.0 (1.0.78): entries that light at this level, one line (they get a dot in the book until opened).
+    const lit = litAtLevel(level);
+    if (lit.length) lines.push({ who: SYS, text: `【语法书新点亮】${lit.map((e) => e.tab).join('、')}（面板顶上「规律」页的「我的语法」里能看到）` });
     if (grantStarter(s)) lines.push({ who: SYS, text: `【物品栏】送你 ${itemCount(s, 'hint')} 张低语纸条和 ${itemCount(s, 'tablet')} 片药片。${CONSUMABLE.hint.zh}：${CONSUMABLE.hint.use}。${CONSUMABLE.tablet.zh}：${CONSUMABLE.tablet.use}。篝火休息会把纸条补到 3 张。` });
     switch (level) {
       case 23:
@@ -848,7 +854,7 @@ export class Controller {
           { who: SYS, text: '打赢必掉一件装备（比平时高一档）；第一次打赢、以及每天前 3 只，还掉铁箱。野外每打十几场，它还会再来。' },
         );
       }
-      // 精英 2.0 规则 (1.0.77): the first meeting with each rule says what it changes.
+      // 精英 2.0 规则 (1.0.79): the first meeting with each rule says what it changes.
       const rule = m.elite.rule;
       if (rule && !s.flags[`eliteRule_${rule}`]) {
         s.flags[`eliteRule_${rule}`] = true;
@@ -1605,7 +1611,7 @@ export class Controller {
           toast(`装备升到第 ${res.gearUp} 档：伤害 +${Math.round(CONFIG.gear.dmg * 100 * res.gearUp)}%，破甲 ${Math.round(CONFIG.gear.pen * 100 * res.gearUp)}%`, 'gold');
         }
         if (res.chest) this.gotChest(res.chest, b.monster.lvl);
-        // 精英 2.0 (1.0.77): the combo bonus, and the item-or-gems choice (62+, gems worn).
+        // 精英 2.0 (1.0.79): the combo bonus, and the item-or-gems choice (62+, gems worn).
         if (res.combo) toast(`三词合击：+${res.combo.xp} 经验 · +${res.combo.gold} 金币`, 'gold');
         if (res.eliteGear) this.eliteGearChoice(res.eliteGear);
         if (b.word.family === 'krume') this.questFire('krumeKill');
@@ -1682,7 +1688,7 @@ export class Controller {
 
     const streakWas = runWins(s);
     if (won && !this.dungeon && !this.gramRun && !this.inRift && !b.tutorial && !b.trial) runWin(s); // 连斩 (src/core/run.ts)
-    // 精英 2.0 按节奏 (1.0.77): field fights won toward the next elite (not elites, echoes, rares, sentence monsters).
+    // 精英 2.0 按节奏 (1.0.79): field fights won toward the next elite (not elites, echoes, rares, sentence monsters).
     if (won && !this.dungeon && !this.gramRun && !this.inRift && !b.tutorial && !b.trial && !b.elite && !m.isEcho && !m.rare && !m.phrase && !m.scripted) noteFieldWin(s, Math.random);
     if (won) {
       if (b.tutorial === 'loss') s.flags.pendingLoss = false;
@@ -3259,10 +3265,11 @@ export class Controller {
       void aiGrade(text.trim(), w, `用 ${name}（${w.zh}）写一句话`, s.level, knownWords(s)).then((r) => {
         if ('error' in r) return say([{ who: SYS, text: aiErrorZh(r.error) }]);
         const lines = gradeLines(r, text.trim());
+        lines.push(...this.writingGramLines(r.errors));
         if (r.ok) {
           if (reviewedByWriting(s, w)) lines.push({ who: SYS, text: `${name} 算复习了一次。` });
-          this.persist();
         }
+        this.persist();
         say(lines);
       });
     });
@@ -3276,7 +3283,10 @@ export class Controller {
     const words = drawPractice(s, 3, this.rng);
     if (words.length < 2) return say([{ who: SYS, text: '现在需要练的词不够（半名或到期的词）。去野外打几只再来。' }]);
     const list = words.map((w) => wordCue(w, s.settings)).join('、'); // 审查修订: given in Chinese (德语释义 1.0.12: or the definition + first letter)
-    this.panels.ask('小作文', `用 ${list} 写 3–5 句，题目随你（今天、周末、你住的地方……）。AI 只改错、不打分。`, (text) => {
+    // 1.0.78 写作接语法: from 81, two learned grammar points to try (only a suggestion).
+    const targets = essayTargets(s, this.rng);
+    const tryLine = targets.length ? `\n这次试着用上：${targets.map((e) => e.tab).join('、')}（不用也照常批改）。` : '';
+    this.panels.ask('小作文', `用 ${list} 写 3–5 句，题目随你（今天、周末、你住的地方……）。AI 只改错、不打分。${tryLine}`, (text) => {
       if (!text.trim()) return;
       waitToast('批改中……');
       void aiEssay(text.trim(), words, '小作文：用给的词写 3–5 句', s.level, knownWords(s)).then((r) => {
@@ -3288,6 +3298,11 @@ export class Controller {
         const done = words.filter((w) => !missing.has(w.de));
         const lines = gradeLines(r, text.trim(), skipped.length ? '语法没问题' : undefined);
         if (skipped.length && done.length) lines.push({ who: '批改', text: `还没用到 ${skipped.map((w) => wordCue(w, s.settings)).join('、')}。` });
+        if (targets.length) {
+          const { used, missed } = targetsUsed(text, targets);
+          lines.push({ who: '语法', text: `${used.length ? `用上了：${used.map((e) => e.tab).join('、')}。` : ''}${missed.length ? `没看到：${missed.map((e) => e.tab).join('、')}。` : ''}` });
+        }
+        lines.push(...this.writingGramLines(r.errors));
         if (r.ok) {
           const credited = done.filter((w) => reviewedByWriting(s, w));
           const today = dayKey(now(s));
@@ -3297,12 +3312,19 @@ export class Controller {
               this.diaryXp(Math.max(1, Math.round(xpToNext(s.level) * JOURNAL_XP_SHARE)), '写了小作文');
             } else lines.push({ who: SYS, text: '至少用上两个给的词，才算今天的小作文。' });
           }
-          this.persist();
           if (credited.length) lines.push({ who: SYS, text: `${credited.map((w) => w.de).join('、')} 算复习了一次。` });
         }
+        this.persist();
         say(lines);
       });
     }, true);
+  }
+
+  /** 写作接语法 (1.0.78): count the AI's corrections on their 语法书 entries; one line naming them, or none. */
+  private writingGramLines(errors: AiGrade['errors'] | undefined): Line[] {
+    const ids = noteWriting(this.state, errors);
+    if (!ids.length) return [];
+    return [{ who: SYS, text: `这次改的地方记到了语法书：${ids.map((id) => BOOK_DEFS.find((e) => e.id === id)?.tab ?? id).join('、')}（面板顶上「规律」页能看）。` }];
   }
 
   // ---- 复习伙伴 (43) -----------------------------------------------------------------------------

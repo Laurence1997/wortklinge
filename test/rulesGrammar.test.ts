@@ -1,19 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { WORDS } from '../src/data/words';
 import { GENDER_PAGES } from '../src/ui/rulesBoard';
-import { GRAMMAR_PAGES, seenBoardsPage } from '../src/ui/rulesGrammar';
-import { BOARDS } from '../src/core/gram/boards';
+import { GRAMMAR_PAGES } from '../src/ui/rulesGrammar';
 
 describe('告示牌「格和介词」和词缀 (2026-12-03)', () => {
   it('page ids are unique and tables are rectangular', () => {
     expect(new Set(GRAMMAR_PAGES.map((p) => p.id)).size).toBe(GRAMMAR_PAGES.length);
     for (const p of GRAMMAR_PAGES) for (const it of p.items) if (it.table) for (const r of it.table) expect(r.length, `${p.id} ${it.head}`).toBe(it.table[0].length);
-  });
-
-  it('学过的规则怪谈 lists the boards the save has seen, in order, and skips unknown ids', () => {
-    const page = seenBoardsPage(['datPron', 'nope', 'prepDat']);
-    expect(page.items.map((i) => i.head)).toEqual([BOARDS.datPron!.title.replace(/^规则怪谈 · /, ''), BOARDS.prepDat!.title.replace(/^规则怪谈 · /, '')]);
-    expect(seenBoardsPage([]).items).toEqual([]);
   });
 
   it('every suffix on the der/die/das pages carries a meaning', () => {

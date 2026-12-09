@@ -4663,7 +4663,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
     "pic": "语气词像说话时的表情：话还是那句话，脸色不一样了。",
     "pit": [
       "✗ Mal komm! → ✓ Komm mal!：语气词不能放句首。",
-      "✗ Gib mir das Salz! → ✓ Gib mir mal das Salz.：不加 mal，听起来像在下命令。",
+      "生硬 Gib mir das Salz! → 自然 Gib mir mal das Salz.：语法没错，但不加 mal 听起来像在下命令。",
       "✗ Ja, das ist teuer.（想说「这可真贵」）→ ✓ Das ist ja teuer!：语气词 ja 放句中，放句首就成了回答「是的」。"
     ],
     "items": [
@@ -5046,7 +5046,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
     "pic": "句子中间像排队上车：时间站在最前面，地点离车门（句尾动词）最近。",
     "pit": [
       "✗ Ich fahre nach Berlin morgen. → ✓ Ich fahre morgen nach Berlin.：时间在地点前，别照英语排。",
-      "✗ Ich bin mit dem Bus heute gekommen. → ✓ Ich bin heute mit dem Bus gekommen.：时间在方式前。",
+      "生硬 Ich bin mit dem Bus heute gekommen. → 自然 Ich bin heute mit dem Bus gekommen.：语法上能说（重音落在 heute 上），平常时间放在方式前面。",
       "✗ Ich gebe morgen es dir. → ✓ Ich gebe es dir morgen.：代词宾语紧跟动词，排在时间前面。"
     ],
     "items": [

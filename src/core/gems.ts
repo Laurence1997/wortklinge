@@ -166,7 +166,7 @@ export function fillGems(s: GameState, sys: GramSys | undefined): Gem[] {
   return out;
 }
 
-/** 精英 2.0 (1.0.77): gems set in what you wear, still filling (not waiting for their re-carve). */
+/** 精英 2.0 (1.0.79): gems set in what you wear, still filling (not waiting for their re-carve). */
 export function wornGems(s: GameState): Gem[] {
   return Object.values(s.equipped).flatMap((it) => (it?.gem && !it.gem.recarve ? [it.gem] : []));
 }

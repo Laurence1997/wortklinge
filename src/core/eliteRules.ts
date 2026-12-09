@@ -1,4 +1,4 @@
-// 精英 2.0 · 规则（精英词缀）(游戏设计「精英 2.0：和普通怪拉开差别」, Lucas 2026-12-09 按推荐, 1.0.77).
+// 精英 2.0 · 规则（精英词缀）(游戏设计「精英 2.0：和普通怪拉开差别」, Lucas 2026-12-09 按推荐, 1.0.79).
 // Each scene elite may carry one rule. A rule only changes how its parts ask (no more HP, damage or time): the
 // player reads it on the map label before walking up, so an elite asks for a different head, not a harder number.
 // The pure tables live here (no combat import), so elite.ts can pick a rule and combat.ts can ask by it.

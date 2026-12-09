@@ -2,10 +2,17 @@
 // board at 余烬营地 (the spawn camp) and from the 「规律」 tab of the menu, any time. Every German example can be
 // clicked to hear it (browser TTS, like the monsters' lines). The gender pages show, for the rules the game can
 // check, how many nouns of the game's own word list follow them (src/core/genderRules.ts).
-import { h } from './dom';
+import { h, umlautButtons } from './dom';
 import { speak } from '../game/audio';
 import { ruleById, ruleStats } from '../core/genderRules';
-import { CHAPTERS, allEntries, boardsOf, entryById, isLit } from './rulesBook';
+import { CHAPTERS, allEntries, boardsOf, entryById, entryText, lvLabel, type Entry } from './rulesBook';
+import type { GameState } from '../core/state';
+import { BOOK_CFG, STATE_ZH, bookCounts, bookState, homeGroups, markRead, unreadLit } from '../core/gram/bookStat';
+import { PRACTICE_N, canPractice, notePractice, practiceTasks } from '../core/gram/bookPractice';
+import { gradeGram, type GramTask } from '../core/gram/task';
+import { STAGES, STAGE_CFG, saveStage, stageOpen, stagePass, stageTasks, stageWeak, wordCount, writingPasses, type Stage } from '../core/gram/stageTest';
+import { noteWriting } from '../core/gram/writeTag';
+import { ENTRY_DEFS } from '../data/rulesBookDefs';
 
 /** 'book' = the grammar book; 'gender' and 'grammar' are old names for it (old callers, saved links). */
 export type RulesKind = 'book' | 'gender' | 'sound' | 'grammar';
@@ -321,23 +328,37 @@ export const SOUND_PAGES: Page[] = [
   },
 ];
 
+/** What the 规律 panel needs from the game (1.0.78 规律书 2.0): the save (三档、我的语法、已读) and a way to save it
+ *  after a practice set. */
+export interface RulesCtx {
+  state: GameState;
+  persist: () => void;
+  /** 阶段检测 writing: the AI 小作文 grader, when the player can use it (logged in, level, AI on). */
+  essay?: (text: string, task: string) => Promise<{ ok: boolean; errors: Array<{ bad: string; fix: string; why: string }>; better: string } | { error: string }>;
+}
+
 /** The 规律 panel: the grammar book (rulesBook.ts) or the pronunciation pages. `start` remembers where the reader is
- * (the caller keeps the object, so a re-render of the menu keeps the page). Old kinds 'gender' / 'grammar' open the book.
- * `seen` = 规则怪谈 boards this save has shown; `level` = the player's level (entries above it are grey, still open). */
-export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: 'book' }, seen: readonly string[] = [], level = 1): HTMLElement {
+ *  (no page = 「我的语法」). 1.0.78: three states per entry, search, 「练 5 道」, a dot on lit entries not yet opened. */
+export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: 'book' }, ctx: RulesCtx): HTMLElement {
+  const s = ctx.state;
   const wrap = h('div.rules-board');
   const ENTRIES = allEntries();
   let kind: 'book' | 'sound' = start.kind === 'sound' ? 'sound' : 'book';
-  let pageId = start.page;
+  let pageId = start.page ?? HOME;
   let openCh: number | null = null;
-  const go = (id: string) => ((pageId = id), (openCh = null), render());
+  let query = '';
+  let practising = false;
+  let stage: Stage | null = null;
+  const go = (id: string) => ((pageId = id), (openCh = null), (practising = false), (stage = null), render());
+  const posOf = (x: Entry) => `${CH_NUM[x.ch]}·${ENTRIES.filter((y) => y.ch === x.ch).indexOf(x) + 1}`;
   const render = () => {
     start.kind = kind;
+    const c = bookCounts(s);
     const kinds = h(
       'div.row.rb-kinds',
-      h(`button.btn.small${kind === 'book' ? '.primary' : ''}`, { onclick: () => ((kind = 'book'), (pageId = undefined), render()) }, '语法书'),
-      h(`button.btn.small${kind === 'sound' ? '.primary' : ''}`, { onclick: () => ((kind = 'sound'), (pageId = undefined), render()) }, '发音'),
-      h('span.small.muted', kind === 'book' ? `　已点亮 ${ENTRIES.filter((e) => isLit(e, level, seen)).length} / ${ENTRIES.length} 条 · 灰色的是还没学到的，也能点开看 · 点德语听读音` : '　点德语可以听读音'),
+      h(`button.btn.small${kind === 'book' ? '.primary' : ''}`, { onclick: () => ((kind = 'book'), (pageId = HOME), render()) }, '语法书'),
+      h(`button.btn.small${kind === 'sound' ? '.primary' : ''}`, { onclick: () => ((kind = 'sound'), (pageId = ''), render()) }, '发音'),
+      h('span.small.muted', kind === 'book' ? `　掌握 ${c.master} · 在练 ${c.practice} · 还没考 ${c.todo} · 灰色的也能点开看 · 点德语听读音` : '　点德语可以听读音'),
     );
     if (kind === 'sound') {
       const pages = SOUND_PAGES;
@@ -357,68 +378,61 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
       wrap.scrollTop = 0;
       return;
     }
-    const e = entryById(pageId) ?? ENTRIES[0];
-    pageId = e.id;
-    start.page = pageId;
-    const shownCh = openCh ?? e.ch;
-    // Table of contents: two parts, seven chapters; the open chapter lists its entries.
-    const toc = h('nav.rb-toc');
-    let part = '';
-    for (const c of CHAPTERS) {
-      if (c.part !== part) toc.append(h('div.rb-part', c.part === '词法' ? '上篇 · 词法' : '下篇 · 句法'));
-      part = c.part;
-      const list = ENTRIES.filter((x) => x.ch === c.n);
-      const lit = list.filter((x) => isLit(x, level, seen)).length;
-      toc.append(
-        h(
-          `button.rb-ch${c.n === shownCh ? '.open' : ''}`,
-          { onclick: () => ((openCh = c.n === shownCh ? -1 : c.n), render()) },
-          h('span', `${CH_NUM[c.n]} ${c.title}`),
-          h('span.rb-ch-n', `${lit}/${list.length}`),
-        ),
-        h('div.rb-bar', h('i', { style: `width:${Math.round((100 * lit) / list.length)}%` })),
+    const home = pageId === HOME || !entryById(pageId);
+    const e = home ? null : entryById(pageId)!;
+    if (e) {
+      markRead(s, e.id);
+      start.page = e.id;
+    } else start.page = undefined;
+    const unread = new Set(unreadLit(s).map((x) => x.id));
+    const itemBtn = (x: Entry, label: string) => {
+      const st = bookState(x, s);
+      return h(
+        `button.rb-it${e && x.id === e.id ? '.cur' : ''}${st === 'todo' ? '.off' : ''}`,
+        { title: `${STATE_ZH[st]}${st === 'todo' ? ` · ${x.lv} 级起点亮，现在也能看` : ''}`, onclick: () => go(x.id) },
+        h('span', h(`span.rb-mark.${st}`, { title: STATE_ZH[st] }), ` ${label}`, unread.has(x.id) ? h('span.rb-dot', { title: '新点亮，还没看过' }) : ''),
+        h('span.rb-tag', `${x.cefr}·${x.lv}`),
       );
-      if (c.n === shownCh)
-        list.forEach((x, i) =>
-          toc.append(
-            h(
-              `button.rb-it${x.id === e.id ? '.cur' : ''}${isLit(x, level, seen) ? '' : '.off'}`,
-              { title: isLit(x, level, seen) ? '' : `${x.lv} 级起战斗里会考，现在也能看`, onclick: () => go(x.id) },
-              h('span', `${i + 1} ${x.tab}`),
-              h('span.rb-tag', `${x.cefr}·${x.lv}`),
-            ),
+    };
+    // Table of contents: 我的语法, search, two parts, seven chapters; the open chapter lists its entries.
+    const search = h('input.rb-search', { type: 'search', placeholder: '搜：Dativ、weil、-ung、第三格……', value: query, autocomplete: 'off', spellcheck: 'false' }) as HTMLInputElement;
+    const tocList = h('div.rb-toc-list');
+    const drawToc = () => {
+      tocList.replaceChildren();
+      const q = query.trim().toLowerCase();
+      if (q) {
+        const hits = ENTRIES.filter((x) => entryText(x).includes(q));
+        tocList.append(hits.length ? h('div', ...hits.map((x) => itemBtn(x, `${posOf(x)} ${x.tab}`))) : h('p.small.muted', '没找到。换个词试试，德语或中文都可以。'));
+        return;
+      }
+      const shownCh = openCh ?? e?.ch ?? null;
+      let part = '';
+      for (const ch of CHAPTERS) {
+        if (ch.part !== part) tocList.append(h('div.rb-part', ch.part === '词法' ? '上篇 · 词法' : '下篇 · 句法'));
+        part = ch.part;
+        const list = ENTRIES.filter((x) => x.ch === ch.n);
+        const master = list.filter((x) => bookState(x, s) === 'master').length;
+        const dots = list.filter((x) => unread.has(x.id)).length;
+        tocList.append(
+          h(
+            `button.rb-ch${ch.n === shownCh ? '.open' : ''}`,
+            { onclick: () => ((openCh = ch.n === shownCh ? -1 : ch.n), drawToc()) },
+            h('span', `${CH_NUM[ch.n]} ${ch.title}`, dots ? h('span.rb-dot', { title: `${dots} 条新点亮还没看过` }) : ''),
+            h('span.rb-ch-n', { title: '掌握 / 共几条' }, `${master}/${list.length}`),
           ),
+          h('div.rb-bar', h('i', { style: `width:${Math.round((100 * master) / list.length)}%` })),
         );
-    }
+        if (ch.n === shownCh) list.forEach((x, i) => tocList.append(itemBtn(x, `${i + 1} ${x.tab}`)));
+      }
+    };
+    search.addEventListener('input', () => ((query = search.value), drawToc()));
+    drawToc();
+    const toc = h('nav.rb-toc', h(`button.btn.small${home ? '.primary' : '.ghost'}.rb-home`, { onclick: () => go(HOME) }, '★ 我的语法'), search, tocList);
     const main = h('div.rb-page.rb-main');
-    const ch = CHAPTERS.find((c) => c.n === e.ch)!;
-    const idx = ENTRIES.filter((x) => x.ch === e.ch).indexOf(e) + 1;
-    main.append(
-      h('div.rb-crumb', `${ch.part} › ${CH_NUM[ch.n]} ${ch.title} › ${idx}`),
-      h('h3', e.title, h('span.rb-lv', { title: '只是提示，现在就能看' }, `${e.cefr} · ${e.lv <= 1 ? '一开始就用' : `${e.lv} 级起战斗里会考`}`)),
-    );
-    if (e.intro) main.append(h('p.rb-intro', e.intro));
-    if (e.one) main.append(h('div.rb-one', e.one));
-    if (e.why) main.append(h('div.rb-card.rb-why', h('b', '为什么'), h('div', e.why)));
-    if (e.pic) main.append(h('div.rb-card.rb-pic', h('b', '形象地记'), h('div', e.pic)));
-    const later = e.items.filter((it) => it.later);
-    for (const it of e.items) if (!it.later) main.append(itemEl(it));
-    if (later.length) main.append(h('details.rb-later', h('summary', `以后再看（${later.length} 条，少见一些或 B1 以后常见）`), ...later.map(itemEl)));
-    if (e.pit?.length) main.append(h('div.rb-card.rb-pit', h('b', '常见坑'), ...e.pit.map((p) => h('div', p))));
-    for (const b of boardsOf(e)) {
-      const met = seen.includes(b.sys);
-      main.append(h('details.rb-board', h('summary', `📜 规则怪谈：${b.title}${met ? '（战斗里见过）' : ''}`), ...b.lines.map((l) => h('div', l))));
-    }
-    const see = (e.see ?? []).map((id) => entryById(id)).filter((x) => !!x);
-    if (see.length) main.append(h('div.rb-see', h('span.small.muted', '相关：'), ...see.map((x) => h('button.btn.small.ghost', { onclick: () => go(x!.id) }, `→ ${x!.tab}（${CH_NUM[x!.ch]}·${ENTRIES.filter((y) => y.ch === x!.ch).indexOf(x!) + 1}）`))));
-    const i = ENTRIES.indexOf(e);
-    main.append(
-      h(
-        'div.row.rb-nav',
-        i > 0 ? h('button.btn.small.ghost', { onclick: () => go(ENTRIES[i - 1].id) }, `← ${ENTRIES[i - 1].tab}`) : h('span'),
-        i < ENTRIES.length - 1 ? h('button.btn.small', { onclick: () => go(ENTRIES[i + 1].id) }, `${ENTRIES[i + 1].tab} →`) : h('span'),
-      ),
-    );
+    if (stage) main.append(stageEl(ctx, stage, () => go(HOME), go));
+    else if (!e) main.append(...homeEls(s, go, (st) => ((stage = st), render())));
+    else if (practising) main.append(practiceEl(ctx, e, () => go(e.id), () => ((practising = true), render())));
+    else main.append(...entryEls(e, s, go, posOf, () => ((practising = true), render())));
     wrap.replaceChildren(kinds, h('div.rb-book', toc, main));
     main.scrollTop = 0;
   };
@@ -426,7 +440,277 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
   return wrap;
 }
 
+const HOME = 'home';
 const CH_NUM = ['', '一', '二', '三', '四', '五', '六', '七'];
+/** 阶段检测 entry in the book (1.0.78): Lucas 2026-12-10 chose A, fold it into 突破试炼 (next version), so the separate
+ *  card stays off until then. The quiz and writing code below are kept for that merge. */
+const STAGE_IN_BOOK = false;
+
+/** 「我的语法」: the counts and up to three groups (最近答错 / 弱项 / 新点亮还没看过). */
+function homeEls(s: GameState, go: (id: string) => void, openStage: (st: Stage) => void): HTMLElement[] {
+  const c = bookCounts(s);
+  const out: HTMLElement[] = [
+    h('h3', '我的语法'),
+    h('p.rb-intro', h('span.rb-mark.master'), ` 掌握 ${c.master} 条　`, h('span.rb-mark.practice'), ` 在练 ${c.practice} 条　`, h('span.rb-mark.todo'), ` 还没考 ${c.todo} 条。`, h('br'), `「掌握」= 这条的题至少答过 ${BOOK_CFG.masterN} 道、正确率够高；只在书里讲、战斗不出题的条目最多到「在练」。`),
+  ];
+  const groups = homeGroups(s);
+  for (const g of groups) {
+    out.push(
+      h(
+        'div.rb-card.rb-home-g',
+        h('b', g.head),
+        h('div.small.muted', g.sub),
+        ...g.rows.map((r) => {
+          const x = entryById(r.id);
+          if (!x) return '';
+          const st = bookState(x, s);
+          return h('button.rb-home-row', { onclick: () => go(x.id) }, h(`span.rb-mark.${st}`, { title: STATE_ZH[st] }), h('span.rb-home-t', x.tab), h('span.small.muted', r.note), h('span.rb-home-go', '→'));
+        }),
+      ),
+    );
+  }
+  if (!groups.length) out.push(h('div.rb-card', h('b', '还没有要你回头看的'), h('div', '战斗里答错的语法、答得差的语法、新点亮的条目都会出现在这里。左边目录随时能翻。')));
+  if (STAGE_IN_BOOK) out.push(stageCard(s, openStage));
+  return out;
+}
+
+function entryEls(e: Entry, s: GameState, go: (id: string) => void, posOf: (x: Entry) => string, practise: () => void): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  const ch = CHAPTERS.find((c) => c.n === e.ch)!;
+  const st = bookState(e, s);
+  const stat = s.gram?.book?.[e.id];
+  out.push(
+    h('div.rb-crumb', `${ch.part} › ${CH_NUM[ch.n]} ${ch.title} › ${posOf(e).split('·')[1]}`),
+    h(
+      'h3',
+      e.title,
+      h('span.rb-lv', { title: '只是提示，现在就能看' }, `${e.cefr} · ${lvLabel(e)}`),
+      h(`span.rb-lv.rb-st.${st}`, { title: stat ? `这条的题对 ${stat[0]} / ${stat[1]}` : '' }, h(`span.rb-mark.${st}`), ` ${STATE_ZH[st]}${stat ? ` · 对 ${stat[0]}/${stat[1]}` : ''}`),
+    ),
+  );
+  if (e.intro) out.push(h('p.rb-intro', e.intro));
+  if (e.one) out.push(h('div.rb-one', e.one));
+  if (e.why) out.push(h('div.rb-card.rb-why', h('b', '为什么'), h('div', e.why)));
+  if (e.pic) out.push(h('div.rb-card.rb-pic', h('b', '形象地记'), h('div', e.pic)));
+  const later = e.items.filter((it) => it.later);
+  for (const it of e.items) if (!it.later) out.push(itemEl(it));
+  if (later.length) out.push(h('details.rb-later', h('summary', `以后再看（${later.length} 条，少见一些或 B1 以后常见）`), ...later.map(itemEl)));
+  if (e.pit?.length) out.push(h('div.rb-card.rb-pit', h('b', '常见坑'), ...e.pit.map((p) => h('div', p))));
+  const seen = s.gram?.boards ?? [];
+  for (const b of boardsOf(e)) {
+    const lv = b.lv !== undefined && b.lv !== e.lv ? ` · ${b.lv} 级起考` : '';
+    out.push(h('details.rb-board', h('summary', `📜 规则怪谈：${b.title}${lv}${seen.includes(b.sys) ? '（战斗里见过）' : ''}`), ...b.lines.map((l) => h('div', l))));
+  }
+  if (canPractice(e)) out.push(h('div.row.rb-practice', h('button.btn.primary', { onclick: practise }, `✎ 练 ${PRACTICE_N} 道`), h('span.small.muted', '题从你见过的词里出。算进这条的对错和语法弱项，不给经验和金币。')));
+  const see = (e.see ?? []).map((id) => entryById(id)).filter((x): x is Entry => !!x);
+  if (see.length) out.push(h('div.rb-see', h('span.small.muted', '相关：'), ...see.map((x) => h('button.btn.small.ghost', { onclick: () => go(x.id) }, `→ ${x.tab}（${posOf(x)}）`))));
+  const all = allEntries();
+  const i = all.indexOf(e);
+  out.push(
+    h(
+      'div.row.rb-nav',
+      i > 0 ? h('button.btn.small.ghost', { onclick: () => go(all[i - 1].id) }, `← ${all[i - 1].tab}`) : h('span'),
+      i < all.length - 1 ? h('button.btn.small', { onclick: () => go(all[i + 1].id) }, `${all[i + 1].tab} →`) : h('span'),
+    ),
+  );
+  return out;
+}
+
+/** 「练 5 道」 on the computer: the entry's own generators, graded by the game; each answer counts (no reward). */
+function practiceEl(ctx: RulesCtx, e: Entry, back: () => void, again: () => void): HTMLElement {
+  const s = ctx.state;
+  const tasks = practiceTasks(s, e);
+  if (!tasks.length) return h('div.rb-pr', h('h3', `${e.tab} · 练习`), h('p', '现在还出不了这条的题：你见过的词里没有合适的句子。多打几只怪再来。'), h('button.btn.small', { onclick: back }, '← 回到这一条'));
+  let right = 0;
+  return quizEl({
+    tasks,
+    label: (i, n) => `${e.tab} · 练习 ${i + 1} / ${n} · 算进对错，不给奖励`,
+    backLabel: '← 回到这一条',
+    back,
+    onAnswer: (i, ok) => {
+      if (ok) right++;
+      notePractice(s, e, tasks[i], ok);
+    },
+    done: (box) => {
+      ctx.persist();
+      const st = bookState(e, s);
+      box.append(
+        h('h3', `${e.tab} · 练完了`),
+        h('div.rb-one', `对 ${right} / ${tasks.length}。这条现在是「${STATE_ZH[st]}」。`),
+        h('div.row', { style: 'gap:8px' }, h('button.btn.primary', { onclick: again }, '再来几道'), h('button.btn', { onclick: back }, '回到这一条')),
+      );
+    },
+  });
+}
+
+interface QuizOpts {
+  tasks: GramTask[];
+  label: (i: number, n: number) => string;
+  backLabel: string;
+  back: () => void;
+  onAnswer: (i: number, ok: boolean) => void;
+  /** Draw the end screen into the (emptied) box. */
+  done: (box: HTMLElement) => void;
+}
+
+/** One question at a time, graded by the game's own grader; Enter goes on. Shared by 练 5 道 and 阶段检测. */
+function quizEl(o: QuizOpts): HTMLElement {
+  const { tasks } = o;
+  const box = h('div.rb-pr');
+  let i = 0;
+  const step = (): void => {
+    box.replaceChildren();
+    if (i >= tasks.length) return o.done(box);
+    const t = tasks[i];
+    const fb = h('div.rb-pr-fb');
+    let done = false;
+    const answer = (text: string) => {
+      if (done) return;
+      done = true;
+      const v = gradeGram(t, text);
+      o.onAnswer(i, v.ok);
+      box.querySelectorAll<HTMLInputElement | HTMLButtonElement>('.rb-pr-in, .rb-pr-opts button, .rb-pr-row button').forEach((x) => (x.disabled = true));
+      if (t.full) speak(t.full, true);
+      const next = h('button.btn.primary', { onclick: () => ((i += 1), step()) }, i + 1 < tasks.length ? '下一题（Enter）' : '做完了（Enter）');
+      fb.replaceChildren(
+        h(`div.feedback.${v.ok ? 'ok' : 'no'}`, h('b', v.ok ? '✓ 对了' : `✗ 正确：${t.answer}`), !v.ok && text ? h('span', `  你写的：${text}`) : '', t.full ? h('div', t.full) : '', t.zh ? h('div.small.muted', t.zh) : '', !v.ok && t.rule ? h('div.note', t.rule) : ''),
+        next,
+      );
+      next.focus();
+    };
+    box.append(h('div.small.muted', o.label(i, tasks.length)), h('p.rb-pr-q', t.prompt), t.passage ? h('div.rb-card', t.passage) : '', h('div.rb-pr-focus', t.focus));
+    if (t.options) box.append(h('div.row.rb-pr-opts', { style: 'gap:6px;flex-wrap:wrap' }, ...t.options.map((x) => h('button.btn', { onclick: () => answer(x) }, x))));
+    else {
+      const input = h('input.rb-pr-in', { type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: '打出答案，Enter 提交' }) as HTMLInputElement;
+      input.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' && input.value.trim()) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          answer(input.value);
+        }
+      });
+      box.append(h('div.row.rb-pr-row', { style: 'gap:6px;align-items:center' }, input, h('button.btn', { onclick: () => input.value.trim() && answer(input.value) }, '写'), h('button.btn.ghost', { onclick: () => answer('') }, '不会')), umlautButtons(input, ['ä', 'ö', 'ü', 'ß']));
+      window.setTimeout(() => input.focus(), 0);
+    }
+    box.append(fb, h('div.row', { style: 'margin-top:10px' }, h('button.btn.small.ghost', { onclick: o.back }, o.backLabel)));
+  };
+  step();
+  return box;
+}
+
+/** 阶段检测 card on 「我的语法」: one button per band, open from its level, with the best try so far. */
+function stageCard(s: GameState, open: (st: Stage) => void): HTMLElement {
+  const saved = s.gram?.stage ?? {};
+  return h(
+    'div.rb-card.rb-stage',
+    h('b', '阶段检测'),
+    h('div.small.muted', `到 ${STAGES.map((x) => x.lv).join(' / ')} 级各开一档：这一级的语法题 + 一段歌德考试式的写作，最后告诉你达到没有、该补哪几条。不在战斗里，不给奖励也不扣东西，随时能重做。`),
+    h(
+      'div.row',
+      { style: 'gap:6px;flex-wrap:wrap;margin-top:6px' },
+      ...STAGES.map((st) => {
+        const b = saved[st.cefr]?.best;
+        const tag = b ? (b.pass ? ' ✓ 达到' : ` · 最好 ${Math.round((100 * b.g[0]) / Math.max(1, b.g[1]))}%`) : '';
+        const ok = stageOpen(s, st);
+        return h(`button.btn.small${ok ? '' : '.ghost'}`, { disabled: !ok, title: ok ? '' : `${st.lv} 级开`, onclick: () => open(st) }, `${st.cefr}${ok ? tag : ` · ${st.lv} 级开`}`);
+      }),
+    ),
+  );
+}
+
+/** 阶段检测: intro → grammar questions → writing (if the AI is there) → report. */
+function stageEl(ctx: RulesCtx, st: Stage, back: () => void, go: (id: string) => void): HTMLElement {
+  const s = ctx.state;
+  const wrap = h('div.rb-pr');
+  const items = stageTasks(s, st.cefr);
+  const ok: boolean[] = [];
+  const intro = () => {
+    wrap.replaceChildren(
+      h('h3', `阶段检测 · ${st.cefr}`),
+      h('p.rb-intro', `第一部分：${items.length} 道语法题，${st.cefr} 每条能出题的语法至少一道。第二部分：一段写作，交给 AI 批改${ctx.essay ? '' : '（现在用不了 AI，这次只测语法）'}。`),
+      h('p.small.muted', `达到 = 语法对 ${Math.round(STAGE_CFG.passAcc * 100)}% 以上，写作够长、没有成片的错。答案算进语法书的对错，不给奖励。`),
+      items.length ? h('div.row', { style: 'gap:8px' }, h('button.btn.primary', { onclick: quiz }, '开始'), h('button.btn', { onclick: back }, '先不做')) : h('div', h('p', '现在还出不了这一档的题：见过的词太少。多打几只怪再来。'), h('button.btn.small', { onclick: back }, '← 回去')),
+    );
+  };
+  const quiz = () => {
+    wrap.replaceChildren(
+      quizEl({
+        tasks: items.map((x) => x.task),
+        label: (i, n) => `阶段检测 ${st.cefr} · 语法 ${i + 1} / ${n}`,
+        backLabel: '← 放弃这次检测',
+        back,
+        onAnswer: (i, v) => {
+          ok[i] = v;
+          const e = ENTRY_DEFS.find((x) => x.id === items[i].entry);
+          if (e) notePractice(s, e, items[i].task, v);
+        },
+        done: () => (ctx.persist(), ctx.essay ? writing() : report(undefined, '', null)),
+      }),
+    );
+  };
+  const writing = () => {
+    const ta = h('textarea.rb-stage-ta', { rows: 8, spellcheck: 'false', placeholder: '用德语写在这里……' }) as HTMLTextAreaElement;
+    const count = h('span.small.muted', `0 / 约 ${st.words} 词`);
+    ta.addEventListener('input', () => (count.textContent = `${wordCount(ta.value)} / 约 ${st.words} 词`));
+    const send = h('button.btn.primary', {}, '交给 AI 批改') as HTMLButtonElement;
+    const skip = h('button.btn.ghost', { onclick: () => report(undefined, '', null) }, '跳过写作');
+    send.onclick = () => {
+      const text = ta.value.trim();
+      if (!text) return;
+      send.disabled = true;
+      send.textContent = '批改中……';
+      void ctx.essay!(text, `阶段检测 ${st.cefr} 写作：${st.write}`).then((r) => {
+        if ('error' in r) {
+          send.disabled = false;
+          send.textContent = '再试一次';
+          wrap.querySelector('.rb-stage-err')?.replaceChildren(`AI 没回应（${r.error}）。可以再试，或者跳过写作。`);
+          return;
+        }
+        noteWriting(s, r.errors);
+        report(writingPasses(st, text, r) ? 1 : 0, text, r);
+      });
+    };
+    wrap.replaceChildren(h('h3', `阶段检测 · ${st.cefr} · 写作`), h('div.rb-one', st.write), ta, h('div.row', { style: 'gap:8px;align-items:center;margin-top:6px' }, send, skip, count), h('div.small.rb-stage-err'));
+    window.setTimeout(() => ta.focus(), 0);
+  };
+  const report = (w: 0 | 1 | undefined, text: string, r: { ok: boolean; errors: Array<{ bad: string; fix: string; why: string }>; better: string } | null) => {
+    const right = ok.filter(Boolean).length;
+    const g: [number, number] = [right, items.length];
+    const pass = stagePass(g, w);
+    saveStage(s, st.cefr, { at: Date.now(), g, w, pass });
+    ctx.persist();
+    const weak = stageWeak(items, ok);
+    const pct = Math.round((100 * right) / Math.max(1, items.length));
+    wrap.replaceChildren(
+      h('h3', `阶段检测 · ${st.cefr} · 结果`),
+      h(`div.rb-one.rb-stage-v.${pass ? 'ok' : 'no'}`, pass ? `达到 ${st.cefr}${w === undefined ? '（只测了语法）' : ''}` : `还没达到 ${st.cefr}`),
+      h('div.rb-card', h('b', '语法'), h('div', `对 ${right} / ${items.length}（${pct}%），要 ${Math.round(STAGE_CFG.passAcc * 100)}%。`)),
+      h(
+        'div.rb-card',
+        h('b', '写作'),
+        w === undefined
+          ? h('div', '这次没测。')
+          : h('div', `${wordCount(text)} 词，要约 ${st.words} 词；AI 改了 ${r?.errors?.length ?? 0} 处。${w ? '通过。' : '没通过（太短，或者错得太多）。'}`),
+        ...(r?.errors ?? []).slice(0, 6).map((x) => h('div.small', `「${x.bad}」${x.fix ? `→「${x.fix}」` : ''}${x.why ? `：${x.why}` : ''}`)),
+        r?.better ? h('div.small.muted', `改好的：${r.better}`) : '',
+      ),
+      weak.length
+        ? h(
+            'div.rb-card.rb-home-g',
+            h('b', '要补的条目'),
+            h('div.small.muted', '这次答错过的，最差的在前。点开就是语法书那一条。'),
+            ...weak.map((x) => {
+              const e = entryById(x.entry);
+              return e ? h('button.rb-home-row', { onclick: () => go(e.id) }, h(`span.rb-mark.${bookState(e, s)}`), h('span.rb-home-t', e.tab), h('span.small.muted', `对 ${x.right} / ${x.asked}`), h('span.rb-home-go', '→')) : '';
+            }),
+          )
+        : h('div.rb-card', h('b', '要补的条目'), h('div', '这次语法题全对。')),
+      h('div.row', { style: 'gap:8px' }, h('button.btn', { onclick: back }, '回到我的语法')),
+    );
+  };
+  intro();
+  return wrap;
+}
 
 function itemEl(it: Item): HTMLElement {
   const el = h('div.rb-item');
