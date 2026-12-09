@@ -19,7 +19,7 @@ import { loadPron, pronCached } from '../ui/phoneme';
 import { icon, setRestored, SLOT_TILE } from '../ui/icons';
 import { answerPlacement, applyPlacement, backfillPlacementKit, PLACE, PLACE_KIT_TIER, canPlaceAgain, estimatePicks, loadPlaceRun, pickBoard, placeAgainIn, regionFor, savePlaceRun, startFromPicks, startPlacement, stopPlacement, type PickBoard, type PlaceRun } from '../core/placement';
 import { answerCamp, campBadge, campPending, CAMP, startCamp, type CampRun } from '../core/campCheck';
-import { foldReviews, type ReviewEvent } from '../core/mobileReview';
+import { foldReviews, phoneOpenWords, type ReviewEvent } from '../core/mobileReview';
 import { answerScreen, claimScene, SCREEN, screenPool, startScreen, type ScreenRun, type ScreenScope } from '../core/screen';
 import type { Look } from '../core/look';
 // The game controller: owns the save, runs battles and tutorials, and glues the
@@ -48,7 +48,6 @@ import { gradeLines } from '../core/aiVerdict';
 import { atLeastHalfShare, countAnswer, flushSkill, gapZh, instantGuiming, kindOf, recordAnswer, reviewedByWriting, stageOf, writingCounts } from '../core/srs';
 import { dailyBoard, dailyKill, dailyScene, dailySpecial, dailyText, type SpecialKind } from '../core/dailies';
 import { checkPost, dailyBonus, emberProgress, extraLetter, inbox, letterOpened, lettersTomorrow, nextLetter, POST, postOpen, spendEmber, takePhoneNews } from '../core/post';
-import { contextDue } from '../core/srs';
 import { identify, socketItems, unidentifiedItems } from '../core/identify';
 import { pickSpawns, zoneMinLevel, zoneWords } from '../core/spawn';
 import { c1Field, dungeonClearMult } from '../core/c1';
@@ -1087,7 +1086,7 @@ export class Controller {
       wrap.append(h('div.td-date', `${d.getMonth() + 1} 月 ${d.getDate()} 日 · 周${'日一二三四五六'[d.getDay()]}`));
       // 消息: phone, courier, embers.
       const tiles: HTMLElement[] = [];
-      if (phone.answers) tiles.push(h('div.td-tile', h('div.td-ico', '📱'), h('div', h('b', '手机复习'), h('span', `${phone.answers} 题已并入${phone.embers ? ` · +${phone.embers} 火种` : ''}`))));
+      if (phone.answers || phone.embers) tiles.push(h('div.td-tile', h('div.td-ico', '📱'), h('div', h('b', '手机复习'), h('span', `${phone.answers} 题已并入${phone.embers ? ` · +${phone.embers} 火种` : ''}`))));
       if (arrived.length || bag.length) {
         const t = h('div.td-tile.td-click', { onclick: () => bag.length && this.panels.showLetter(bag[0]), title: '读信' }, h('div.td-ico', '✉'), h('div', h('b', arrived.length ? '信使来过' : '信袋'), h('span', arrived.length ? arrived.map((l) => `「${l.title}」`).join('') : `${bag.length} 封没读`)));
         tiles.push(t);
@@ -1143,7 +1142,7 @@ export class Controller {
     const s = this.state;
     const n = s.post?.embers ?? 0;
     const pr = emberProgress(s);
-    const how = `手机复习页上每干净答对 ${POST.emberEvery} 道复习题攒 1 颗，每天最多 ${POST.emberPerDay} 颗${pr.need !== null ? `（今天再答对 ${pr.need} 道就有下一颗）` : '（今天的已经攒满）'}。`;
+    const how = `手机复习页上每做完一组「今天这一组」攒 1 颗，每天最多 ${POST.emberPerDay} 颗${pr.left ? `（今天还能攒 ${pr.left} 颗）` : '（今天的已经攒满）'}。`;
     if (!n) return say([{ who: SYS, text: `还没有火种。${how}` }]);
     const nx = nextLetter(s);
     say([{ who: '守火人', text: `你带回了 ${n} 颗火种。用一颗？` }, { who: SYS, text: how }], undefined, [
@@ -1157,12 +1156,13 @@ export class Controller {
   tomorrowLine(): string {
     const s = this.state;
     const t = now(s) + 24 * 3600_000;
-    const dueTomorrow = Object.values(s.words).filter((p) => contextDue(p, t)).length;
+    // 1.0.67: what the phone can ask tomorrow (语境复习, 复发, 待确认, 回响), the same list the phone builds.
+    const dueTomorrow = phoneOpenWords(s, t).length;
     const parts: string[] = [];
     const n = lettersTomorrow(s);
     if (n) parts.push(`信使送 ${n} 封信`);
     if (has(s.level, 'dailies')) parts.push('3 件新的事');
-    if (dueTomorrow) parts.push(`${dueTomorrow} 个词到期复习`);
+    if (dueTomorrow) parts.push(`手机上 ${dueTomorrow} 个复习`);
     const g = nearGoals(s, 1)[0];
     if (g) parts.push(`差一点：${g.short}`);
     return parts.join(' · ');
@@ -2478,6 +2478,8 @@ export class Controller {
       const w = WORD_BY_ID[l.word];
       if (!w) continue;
       if (l.placed) logLine(l.ok ? `✓ 手机抽查 · ${fullForm(w)}：确认会了，斩杀` : `手机抽查没答上：${fullForm(w)} 会作为复习怪跟着你。`, l.ok ? 'good' : 'bad');
+      else if (l.kind === 'pend' || l.kind === 'recheck') logLine(l.ok ? `✓ 手机上再写对 · ${fullForm(w)}：${l.kind === 'recheck' ? '永久斩杀' : '斩杀'}` : `手机上没写对：${fullForm(w)}${l.kind === 'recheck' ? ' 复发了，会作为复习怪回到野外。' : '，回到正常复习。'}`, l.ok ? 'good' : 'bad');
+      else if (l.kind === 'relearn') logLine(l.ok ? `✓ 手机重学 · ${fullForm(w)}：回到归名，${l.next ? `下次 ${gapZh(l.next)}` : '明天再复习'}` : `手机重学没写对：${fullForm(w)} 还是复习怪，明天手机上再来。`, l.ok ? 'good' : 'bad');
       else logLine(l.ok ? `✓ 手机复习 · ${fullForm(w)}，${l.next ? `下次 ${gapZh(l.next)}` : '不用再复习了'}` : `手机复习没答上：${fullForm(w)} 复发了，会作为复习怪回到野外。`, l.ok ? 'good' : 'bad');
       if (l.ok) this.dailyTick(undefined, true);
     }
