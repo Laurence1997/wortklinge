@@ -1174,3 +1174,37 @@ button.wb-tile.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--
 .bs-stage.flash::after { content: ''; position: absolute; inset: 0; z-index: 3; background: rgba(255, 40, 50, .4); animation: st-flash .4s forwards; pointer-events: none; }
 .bs-stage.quake { animation: st-quake .3s linear; }
 @media (max-height: 800px) { #boss { --bs-h: clamp(210px, 36vh, 420px); } }
+
+/* 「今天」卡 (留存改版 1.0.59, 卡片样式 1.0.63, Lucas 12-09「做漂亮点」). Theme variables only, so it reads in both themes. */
+.td { display: flex; flex-direction: column; gap: 8px; min-width: min(760px, 86vw); }
+.td-date { color: var(--muted); font-size: 13px; margin-top: -4px; }
+.td-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+.td-tile { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--panel-2) 70%, transparent); }
+.td-tile b { display: block; font-size: 14px; }
+.td-tile span { display: block; font-size: 12px; color: var(--muted); }
+.td-click { cursor: pointer; transition: border-color .12s, transform .12s; }
+.td-click:hover { border-color: var(--accent, var(--red)); transform: translateY(-1px); }
+.td-ico { flex: 0 0 34px; height: 34px; display: grid; place-items: center; font-size: 18px; border-radius: 50%; background: color-mix(in srgb, var(--accent, var(--red)) 14%, transparent); }
+.td-h { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 700; font-size: 14px; color: var(--accent, var(--red)); letter-spacing: .04em; }
+.td-h::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.td-count { order: 2; font-weight: 400; font-size: 12px; color: var(--muted); }
+.td-goal, .td-task { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.td-goal { border-left: 4px solid var(--accent, var(--red)); }
+.td-goal.boss { border-left-color: var(--gold); background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 12%, var(--panel-2)), var(--panel-2) 60%); }
+.td-goal.boss .td-ico { background: color-mix(in srgb, var(--gold) 22%, transparent); }
+.td-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.td-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+.td-text { font-size: 13px; line-height: 1.5; }
+.td-badge { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--gold); color: #fff; }
+.td-tag { font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line-hi); color: var(--muted); font-weight: 400; }
+.td-n { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 400; font-family: var(--mono); }
+.td-bar { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--line) 70%, transparent); overflow: hidden; }
+.td-bar > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent, var(--red)), color-mix(in srgb, var(--accent, var(--red)) 60%, var(--gold))); }
+.td-num { flex: 0 0 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--line-hi); font-weight: 700; font-size: 13px; color: var(--muted); }
+.td-task.done { opacity: .62; }
+.td-task.done .td-num { background: var(--good); border-color: var(--good); color: #fff; }
+.td-task.done .td-bar > i { background: var(--good); }
+.td-go { flex: 0 0 auto; white-space: nowrap; font-size: 13px; padding: 5px 12px; }
+.td-reward { padding: 8px 12px; border-radius: 8px; border: 1px dashed var(--line-hi); font-size: 13px; }
+.td-foot { margin: 0; font-size: 12px; color: var(--muted); }
+.td-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
