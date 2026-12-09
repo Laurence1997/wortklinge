@@ -13,7 +13,6 @@ import { articleSlip, clarity, shadowOk } from '../core/shadow';
 import { has } from '../core/unlocks';
 import { CONFIG } from '../core/config';
 import type { Stance } from '../core/cloze';
-import { ELEMENT_ZH } from '../core/intents';
 import { STAGE_ZH } from '../core/srs';
 import { maxHp } from '../core/state';
 import type { Move } from '../core/types';
@@ -940,8 +939,8 @@ export class BattleUI {
     const glyph = defOnly ? dv!.def + (b.pluralMon ? ' · 复数' : '') : nameGlyph(b, this.phase === 'answer' && asksMeaning(this.question));
     const m = b.monster;
     const st: string[] = [];
-    if (m.broken > 0) st.push(`破甲 ${m.broken}`);
-    else st.push(`护甲 ${Math.round(effArmor(s, b, 0) * 100)}%`);
+    // 战斗面板减负 (游戏性评估 2026-12-09): armor is a result of your answers, not a choice — it moved to the tooltip.
+    const armorTip = m.broken > 0 ? `破甲还剩 ${m.broken} 下` : `护甲 ${Math.round(effArmor(s, b, 0) * 100)}%（选对相、答难题能降）`;
     if (m.burn > 0) st.push(`灼烧 ${m.burn}`);
     if (m.poison > 0) st.push(`中毒 ×${m.poison}`);
     if (m.chilled) st.push('冰冻');
@@ -955,7 +954,7 @@ export class BattleUI {
           h('div.glyph.plain', { style: 'color:#e8dccf' }, letter.title),
           h('div', h('span.tag.echo', `${KIND_ZH[letter.kind]} · 只考这段短文`)),
           bar('hp', m.hp, m.maxHp, `${m.hp} / ${m.maxHp}`),
-          h('div.status', st.join(' · ')),
+          h('div.status', { title: armorTip }, st.join(' · ')),
         )
       : h(
       'div.b-mon',
@@ -987,7 +986,7 @@ export class BattleUI {
         b.cutReady && !b.outcome ? h('span.tag.echo', '可斩杀') : '',
       ),
       bar('hp', m.hp, m.maxHp, `${m.hp} / ${m.maxHp}`),
-      h('div.status', st.join(' · ')),
+      h('div.status', { title: armorTip }, st.join(' · ')),
     );
 
     const pack = this.ctrl.pack;
@@ -1037,18 +1036,18 @@ export class BattleUI {
     if (b.fx.burn > 0) fx.push(`灼烧 ${b.fx.burn}`);
     if (b.fx.poison > 0) fx.push(`中毒 ×${b.fx.poison}`);
     if (b.fx.shield) fx.push('护盾');
-    if (resMax(s)) fx.push(`${resName(s)} ${b.cfx.res}/${resMax(s)}${b.cfx.critReady ? ' · 必暴击' : ''}`);
+    // 战斗面板减负: the resource shows on the 终结技 button; only 必暴击 stays here.
+    if (resMax(s) && b.cfx.critReady) fx.push('必暴击');
     const me = h(
       'div.b-me',
       heroIcon(s.look ?? DEFAULT_LOOK, 5),
       h('div.fam', h('span', s.name), h('span', `Lv ${s.level}`)),
       bar('hp', s.hp, maxHp(s), `${s.hp} / ${maxHp(s)}`),
-      h('div.hud-row', h('span', '连击 ', h('b.combo', String(s.combo))), tier ? h('span.combo', tier.split(' ')[0]) : ''),
+      h('div.hud-row', h('span', { title: tier ? `连击档：${tier}` : '' }, '连击 ', h('b.combo', String(s.combo)))),
       h('div.status', fx.join(' · ')),
       itemsOpen(s) && !b.tutorial
         ? h(
             'div.hud-row.small',
-            h('span', { title: '低语纸条：答题时按 W（打字时按 ?）给提示，这题不算会写。篝火休息补到 3 张' }, `纸条 ×${itemCount(s, 'hint')}`),
             h('button.btn.ghost.small', {
               disabled: (this.phase !== 'choose' && this.phase !== 'answer') || itemCount(s, 'tablet') <= 0 || s.hp >= maxHp(s),
               onclick: () => this.tablet(),
@@ -1584,7 +1583,9 @@ export class BattleUI {
       if (r.phase === 'wrong') fb.append(h('span', `  ${ab.phase ? `${ab.phase} 相被抵抗` : '没选相，被抵抗'}：${phaseWrongWhy(ab)}`));
       // 词性规律 (2026-11-28): the rule this noun falls under, after a stance that missed its gender.
       if ((r.phase === 'wrong' || r.phase === 'soft') && stanceRuleNote(ab)) fb.append(h('span.note.gender-hint', stanceRuleNote(ab)));
-      if (r.element) fb.append(h('span', `  元素：${ELEMENT_ZH[r.element]}`));
+      // 答对不挨打 (2026-12-09): say plainly what the answer did to you.
+      if (!qq.item && r.correct && r.parried) fb.append(h('span', '  它没打中你'));
+      else if (!qq.item && !r.correct && r.monsterDamage) fb.append(h('span', `  你挨了 ${r.monsterDamage}`));
       for (const n of r.verdict.notes) fb.append(h('span.note', n));
       // 告示牌「格和介词」 (Lucas 2026-12-03): a wrong case / preposition answer opens the page that explains it.
       const gp = !r.correct ? gramPageFor(qq.gram?.sys) : null;
