@@ -1,4 +1,4 @@
-import { isRead, lettersIn } from '../core/letters';
+import { inbox, postOpen } from '../core/post';
 import { currentTask, isDone, mainStarScenes, mainTaskOfScene, starWords, targetScene } from '../core/mainline';
 import { accentOf } from '../ui/theme';
 import { npcFigure } from '../ui/icons';
@@ -503,7 +503,13 @@ export class NodeNav {
     if (sc.type === 'camp' && sc.bonfire && this.s.level >= Math.min(DUEL.from, AI_TUTOR.grade)) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.openAiHub() }, '💬 AI 对话'));
     if (sc.type === 'camp' && sc.bonfire && this.s.level >= PARTNER.from) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.choosePartner() }, '🤝 复习伙伴'));
     if (sc.type === 'camp' && sc.bonfire && this.s.level >= GRAM_DUNGEON.from.ablaut) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.enterGramDungeon() }, '📜 语法秘境'));
-    if (sc.bonfire && has(this.s.level, 'dailies')) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.showDailies() }, '📋 每日委托'));
+    // 留存改版 (1.0.53): the 「今天」 card, the courier's bag and 火种 at every bonfire.
+    if (sc.bonfire && has(this.s.level, 'dailies')) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.showDailies() }, '📋 今天'));
+    if (sc.bonfire && postOpen(this.s)) {
+      const n = inbox(this.s).length;
+      things.push(h(n ? 'button.btn.primary' : 'button.btn', { disabled: busy, onclick: () => this.w.ctrl.openPost() }, n ? `✉ 信（${n} 封没读）` : '✉ 信'));
+    }
+    if (sc.bonfire && (this.s.post?.embers ?? 0) > 0) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.useEmber(), title: '手机复习页上攒的火种：换铁箱或让信使提前送信' }, `🔥 火种（${this.s.post!.embers}）`));
     const npcs: NpcId[] = [...(sc.npcs ?? []), ...(sc.id === 'r3-platz' && this.s.flags.linaFreed ? (['lina'] as NpcId[]) : [])];
     for (const n of npcs) things.push(h('button.btn', { onclick: ia('npc', n) }, n === 'weber' && this.s.flags.weber18 ? 'Frau Weber' : NPC_ZH[n]));
     // 游荡的冒险者: the AI players standing in this scene now (name plate always says AI).
@@ -525,7 +531,6 @@ export class NodeNav {
     const eb = ERODE_DEFS.find((e) => e.scene === sc.id);
     if (sc.door) things.push(h('button.btn', { onclick: ia('door', sc.id) }, eb ? eb.doorAct : REGION_DEF[this.w.map.region] ? REGION_DEF[this.w.map.region]!.doorAct : this.w.map.region === 3 ? '走上末班站台' : this.w.map.region === 2 ? '推开秤房的门' : '敲门'));
     if (sc.gate) things.push(h('button.btn', { onclick: ia('gate', String(sc.gate)) }, GATE_ZH[sc.gate]));
-    for (const l of lettersIn(this.s, sc.id)) things.push(h('button.btn', { onclick: ia('letter', l.id) }, `✉ 遗书「${l.title}」${isRead(this.s, l.id) ? '（已读）' : ''}`));
     for (const sg of sc.signs ?? []) things.push(h('button.btn', { onclick: ia('sign', sg) }, stageOf(this.s, WORD_BY_ID[sg]) >= 3 ? `路牌：${fullForm(WORD_BY_ID[sg])}` : '路牌：▒▒▒'));
     const exits = neighbours(sc.id)
       .map((id) => SCENE_BY_ID[id])

@@ -108,6 +108,8 @@ export interface GameState {
   gram?: import('./gram/boards').GramSave;
   /** 失语者的遗书 (1.0): letter id → time first read. */
   letters?: Record<string, number>;
+  /** 信使和火种 (1.0.53): letters in the bag / owed, embers from the phone. Optional: absent = nothing yet. */
+  post?: import('./post').PostSave;
   /** 文章怪 (81–120 级 B1 文章, 17–20 区 C1 文章): article id → time last carried by a monster (先出没读过的, Lucas 2026-11-27). */
   articlesRead?: Record<string, number>;
   /** C1 文章 (Lucas 2026-11-28「按推荐」): article id → time its content questions were first all answered right in
