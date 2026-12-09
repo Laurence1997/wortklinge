@@ -442,6 +442,9 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
 
 const HOME = 'home';
 const CH_NUM = ['', '一', '二', '三', '四', '五', '六', '七'];
+/** 阶段检测 entry in the book (1.0.78): Lucas 2026-12-10 chose A, fold it into 突破试炼 (next version), so the separate
+ *  card stays off until then. The quiz and writing code below are kept for that merge. */
+const STAGE_IN_BOOK = false;
 
 /** 「我的语法」: the counts and up to three groups (最近答错 / 弱项 / 新点亮还没看过). */
 function homeEls(s: GameState, go: (id: string) => void, openStage: (st: Stage) => void): HTMLElement[] {
@@ -467,7 +470,7 @@ function homeEls(s: GameState, go: (id: string) => void, openStage: (st: Stage) 
     );
   }
   if (!groups.length) out.push(h('div.rb-card', h('b', '还没有要你回头看的'), h('div', '战斗里答错的语法、答得差的语法、新点亮的条目都会出现在这里。左边目录随时能翻。')));
-  out.push(stageCard(s, openStage));
+  if (STAGE_IN_BOOK) out.push(stageCard(s, openStage));
   return out;
 }
 
