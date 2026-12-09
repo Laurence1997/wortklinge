@@ -8,9 +8,16 @@ import type { GramTask } from './task';
 
 export const NOTICE_CFG = { from: 15, chance: 0.12, articleFrom: 81, articleChance: 0.08 };
 
-export function noticeFor(zone: string, rng: Rng, region?: number, done: Record<string, number> = {}): Notice | null {
+export function noticeFor(zone: string, rng: Rng, region?: number, done: Record<string, number> = {}, mapRegion?: number, onlyClues = false): Notice | null {
   // 1.0.35 (Lucas 2026-12-03 选 1): a notice answered all right once doesn't come back; one missed comes again.
-  const ns = NOTICES.filter((n) => (n.zone === zone || (region !== undefined && n.region === region)) && !done[n.id]);
+  // 线索 of regions 4–20 (用德语解决问题 铺开, 2026-12-09) go by the map region you stand in (their goal is there), not by
+  // the word's region: C1 regions have no words of their own, and a clue must never come up away from its map.
+  const ns = NOTICES.filter((n) => {
+    if (done[n.id]) return false;
+    if (n.goal && n.region !== undefined && !n.zone) return mapRegion !== undefined && n.region === mapRegion;
+    if (onlyClues) return false;
+    return n.zone === zone || (region !== undefined && n.region === region);
+  });
   return ns.length ? ns[Math.floor(rng() * ns.length)] : null;
 }
 

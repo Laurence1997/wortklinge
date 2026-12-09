@@ -12,7 +12,7 @@ import { has, UNLOCK } from '../core/unlocks';
 import { BLIND_FROM, blindBoxes, boxLabel, boxPrice, buyBox } from '../core/blindbox';
 import { FAMILIES } from '../data/families';
 import { loadout, owned, POOL, slotCount } from '../core/skillPool';
-import { phraseCards } from '../core/combat';
+import { phraseCards, splitSentenceZh } from '../core/combat';
 import { gemText } from '../core/gems';
 import { CHARM, CHARM_BY_ID, equipCharm, equippedCharms, SLANG } from '../core/charms';
 import { SAYINGS, SAYING_CFG } from '../data/sayings';
@@ -571,7 +571,7 @@ export class Panels {
     return wrap;
   }
 
-  /** 用德语解决问题: a 麻烦事 page (说 / 读) or an 办事 (src/ui/solveUi.ts). */
+  /** 用德语解决问题: a 麻烦事 page (写 / 读) or an 办事 (src/ui/solveUi.ts). */
   private solveView: SolveView | null = null;
 
   showSolve(v: SolveView): void {
@@ -641,8 +641,9 @@ export class Panels {
       const q = it.q!;
       if (q.listen) window.setTimeout(() => this.ctrl.speak(q.listen!), 50);
       wrap.append(
-        h('div.prompt', h('span', `${it.back ? '回顾前面学过的 · ' : ''}${q.prompt}`)),
+        h('div.prompt', h('span', `${it.back ? '回顾前面学过的 · ' : ''}${splitSentenceZh(q).prompt}`)),
         q.listen ? h('div.row', h('button.btn', { onclick: () => this.ctrl.speak(q.listen!) }, '🔊 再听一遍')) : h('div.focus', { style: q.type === 'cloze' ? 'font-size:22px;line-height:1.4;' : '' }, q.focus),
+        splitSentenceZh(q).zh ? h('div.q-zh', { style: 'font-size:16px;line-height:1.4;margin:-4px 0 8px;opacity:0.85' }, splitSentenceZh(q).zh!) : '',
         q.formHint ? h('div.def-hint', { style: 'margin:2px 0 4px' }, `提示：${q.formHint}`) : '',
       );
       if (q.options?.length) {
@@ -694,11 +695,11 @@ export class Panels {
     const wrap = h('div');
     // 用德语解决问题 (2026-12-04): this region's 麻烦事, 办事 and the clues being looked for.
     const region = s.region ?? 1;
-    const list = region <= 3 ? regionSolveList(s, region) : [];
+    const list = regionSolveList(s, region);
     if (list.length) {
       wrap.append(
         h('h3', `用德语解决问题 · 第 ${region} 区`),
-        h('p.small.muted', '麻烦事：说、读、打三选一；办事：看告示 → 填表 → 窗口；线索：读懂的信里写着地方，自己去找。地图格子上的「?」就是还没做的麻烦事和办事。'),
+        h('p.small.muted', '麻烦事：写、读、打三选一；办事：看告示 → 填表 → 窗口；线索：读懂的信里写着地方，自己去找。地图格子上的「?」就是还没做的麻烦事和办事。'),
         ...list.map((x) => h('div.small', `${x.kind} · ${x.title}${x.scene ? `（${SCENE_BY_ID[x.scene]?.zh ?? ''}）` : ''} — ${x.state}`)),
       );
     }
@@ -2560,7 +2561,7 @@ export class Panels {
           ['移动', '点地图上的圆点或右边面板里的出口，一站一站走过去；远处去过的地方会自动走。'],
           ['互动', '点地图上的篝火、守火人、路牌和门。'],
           ['学习主线', '状态框下面那行 ★ 是当前任务：一件用德语能做的事，大约 30 分钟。必会词都写对过一次就能「收尾」：听一句、填语块、说整句；每章最后是一段章末对话。什么都不锁，会了就点「直接验收」。名牌上的小金色 ★ 是当前任务还没写对的必会词。{J} 打开。'],
-          ['麻烦事和办事', '1–3 区地图格子上的「?」是还没做的麻烦事和办事：麻烦事可以说、读或打来解决，办事是看告示、填表、到窗口说几句。说错不罚，换个说法再来。{J} 任务的「剧情」页能看本区还有哪些。'],
+          ['麻烦事和办事', '地图格子上的「?」是还没做的麻烦事和办事：麻烦事可以写、读或打来解决，办事是看告示、填表、到窗口写几句。写错不罚，换个写法再来。{J} 任务的「剧情」页能看本区还有哪些。'],
         ],
       },
       {

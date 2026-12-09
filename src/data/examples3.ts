@@ -186,7 +186,7 @@ export const EX3: Record<string, string[]> = {
   gleich: ['Der Zug kommt {gleich}.|火车马上就到。', 'Ich bin {gleich} da.|我马上就到。'],
   bald: ['Bis {bald}!|回头见！', 'Der Bus kommt {bald}.|公交车很快就来。'],
   sofort: ['Komm {sofort} her!|马上过来！', 'Ich rufe {sofort} an.|我马上打电话。'],
-  'morgen-2': ['Am {Morgen} trinke ich Kaffee.|早上我喝咖啡。', 'Jeden {Morgen} fahre ich mit dem Bus.|每天早上我坐公交车。'],
+  'morgen-2': ['{Morgen} trinke ich Kaffee.|明天我喝咖啡。', '{Morgen} fahre ich mit dem Bus.|明天我坐公交车。'],
   vormittag: ['Am {Vormittag} arbeite ich.|上午我工作。', 'Der {Vormittag} ist schnell vorbei.|上午很快就过去了。'],
   mittag: ['Zu {Mittag} esse ich Suppe.|中午我喝汤。', 'Am {Mittag} ist der Bahnhof voll.|中午火车站很挤。'],
   nachmittag: ['Am {Nachmittag} gehe ich spazieren.|下午我去散步。', '{Der Nachmittag} ist frei.|下午没事。'],

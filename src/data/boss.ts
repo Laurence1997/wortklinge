@@ -62,7 +62,7 @@ export const BOSS_QUESTIONS: BossQuestion[] = [
     zh: '问你会说什么语言',
     accept: [
       new RegExp(`^(ja |nein )?(ich spreche) ${WORD}`),
-      /^(ja|nein) \S+/  /* 1.0.53: a bare Ja. is not a sentence */,
+      /^(ja|nein) \S+/  /* 1.0.57: a bare Ja. is not a sentence */,
       /^(ein bisschen|ein wenig)/,
     ],
     model: 'Ich spreche Chinesisch und ein bisschen Deutsch.',
@@ -100,7 +100,7 @@ export const BOSS_QUESTIONS: BossQuestion[] = [
     id: 'spell',
     ask: ['Wie schreibt man das?', 'Buchstabieren Sie bitte!'],
     zh: '让你拼写你的名字',
-    // 1.0.53 (试玩 12-04): at least 3 single letters (T E S T A, T-E-S-T-A); 「Ja」 used to pass as two letters.
+    // 1.0.57 (试玩 12-04): at least 3 single letters (T E S T A, T-E-S-T-A); 「Ja」 used to pass as two letters.
     accept: [/^[a-z]([ –—]+[a-z]){2,}$/],
     traps: [[/^(ja|nein)$/, '要一个字母一个字母地拼：T – E – S – T']],
     model: 'L – U – C – A – S（一个字母一个字母地写）',
@@ -110,7 +110,7 @@ export const BOSS_QUESTIONS: BossQuestion[] = [
     ask: ['Haben Sie Geschwister?', 'Hast du Geschwister?'],
     zh: '问你有没有兄弟姐妹',
     // 1.0.11 试玩: also Ich bin Einzelkind. / Ich habe zwei Geschwister. / Keine Geschwister.
-    accept: [/^(ja|nein) \S+/  /* 1.0.53: a bare Ja. is not a sentence */, /^ich habe (einen|eine|zwei|drei|vier|keine) /, /einzelkind/, /^ich habe (?!kein geschwister).*geschwister/, /^keine geschwister/],
+    accept: [/^(ja|nein) \S+/  /* 1.0.57: a bare Ja. is not a sentence */, /^ich habe (einen|eine|zwei|drei|vier|keine) /, /einzelkind/, /^ich habe (?!kein geschwister).*geschwister/, /^keine geschwister/],
     model: 'Ja, ich habe einen Bruder. / Nein, ich habe keine Geschwister.',
     traps: [[/^ich habe kein geschwister/, 'Geschwister 是复数：keine Geschwister'], [/^(ja|nein)$/, '说一整句：Ja, ich habe einen Bruder. / Nein, ich habe keine Geschwister.']],
   },

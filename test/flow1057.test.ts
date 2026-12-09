@@ -8,7 +8,7 @@ import { makeRng } from '../src/core/rng';
 const q = (id: string) => BOSS_QUESTIONS.find((x) => x.id === id)!;
 const ok = (id: string, a: string) => q(id).accept.some((re) => re.test(normalize(a)));
 
-describe('1.0.53 首领问答不认光秃秃的 Ja (试玩 12-04)', () => {
+describe('1.0.57 首领问答不认光秃秃的 Ja (试玩 12-04)', () => {
   it('spell needs 3+ single letters', () => {
     expect(ok('spell', 'Ja.')).toBe(false);
     expect(ok('spell', 'T E S T A')).toBe(true);
@@ -23,7 +23,7 @@ describe('1.0.53 首领问答不认光秃秃的 Ja (试玩 12-04)', () => {
   });
 });
 
-describe('1.0.53 干扰项按等级挑', () => {
+describe('1.0.57 干扰项按等级挑', () => {
   it('a level-1 noun gets wrong options within ±10 levels', () => {
     const w = WORDS.find((x) => x.lvl === 1 && x.pos === 'n' && x.art === 'das')!;
     const rng = makeRng(7);
