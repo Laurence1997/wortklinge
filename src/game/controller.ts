@@ -109,6 +109,7 @@ import type { MonsterEntity, WorldScene } from './WorldScene';
 import type { RegionId } from './map';
 import { BattleUI } from '../ui/battle';
 import { BossUI } from '../ui/boss';
+import { dropCard, rewardFly } from '../ui/rewardFx';
 import { advance, banner, levelBanner, nameBanner, dialogHasChoices, dialogOpen, say, setPrompt, toast, waitToast, type Line } from '../ui/feedback';
 import { logLine } from '../ui/gamelog';
 import { ACHIEVEMENTS, NOTES } from '../data/achievements';
@@ -1550,6 +1551,7 @@ export class Controller {
         if (res.review) bits.push('复习 +50%');
         if (res.kill.to > res.kill.from && !res.kill.guiming) bits.push(`${b.word.de}：${['无名', '裂形', '半名', '归名'][res.kill.to]}`);
         toast(bits.join(' · '));
+        rewardFly(res.xp, res.gold, !!s.settings.lessMotion); // UI 2.0 奖励反馈
         if (res.kill.needsTypedFinal && !s.flags.taughtFinal) {
           s.flags.taughtFinal = true;
           say([{ who: SYS, text: '【差一步】选择题叫不回名字。下次遇到它，默写全名收尾' }]);
@@ -1570,6 +1572,7 @@ export class Controller {
           this.scene.lootBeam(m.x, m.y, res.drop.quality, !!s.settings.lessMotion);
           (res.drop.quality === 'orange' || res.drop.quality === 'red' ? sfx.orange : sfx.loot)();
           toast(`掉落：${res.drop.name}（${QUALITY_ZH[res.drop.quality]}）`, res.drop.quality === 'white' ? '' : 'gold', icon(SLOT_TILE[res.drop.slot], 1, false, `slot-icon q-${res.drop.quality}`));
+          dropCard(icon(SLOT_TILE[res.drop.slot], 3, false, `slot-icon q-${res.drop.quality}`), res.drop.name, res.drop.quality, QUALITY_ZH[res.drop.quality], !!s.settings.lessMotion);
           // 1.0.12 试玩: the kill that opens gear says it in its level-up line (no second, different 【装备】 tip).
           if (!s.flags.taughtGear && !res.levelUp.levels.includes(UNLOCK.gear)) {
             s.flags.taughtGear = true;

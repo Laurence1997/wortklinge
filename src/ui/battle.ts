@@ -2,6 +2,7 @@ import { entryForGenderRule, entryForSys } from './rulesBook';
 import { battleBackdropURL } from './battleStage';
 import { castFx, comboFx, critFx, dodgeFx, elementColor, eliteBanner, eliteCoreBreak, eliteFinaleFx, foeAttackFx, foeAttackOf, hpGhost, kick as fxKick, shatterFx, type FxKind } from './battleFx';
 import { SCENE_BY_ID } from '../data/world';
+import { noteFoePoint } from './rewardFx';
 import { monsterArt, monsterIcon, heroIcon } from './icons';
 import { genderHint } from '../core/genderRules';
 import type { Word } from '../core/types';
@@ -1172,9 +1173,10 @@ export class BattleUI {
       q.append(this.renderQuestion(this.question));
     }
 
-    // The whole fight's log, scrollable (the newest line in view).
-    const blog = h('div.blog');
+    // The whole fight's log, scrollable (the newest line in view). UI 2.0: folded to the last lines, a click opens it.
+    const blog = h(`div.blog${this.logOpen ? '.open' : ''}`);
     for (const l of b.log) blog.append(h(`div.${l.tone}`, l.text));
+    const logToggle = b.log.length > 2 ? h('button.btn.ghost.tiny.blog-toggle', { onclick: () => { this.logOpen = !this.logOpen; this.render(); }, title: '战斗记录' }, this.logOpen ? '收起记录 ▴' : `记录 ${b.log.length} 条 ▾`) : '';
 
     // 词性三相 row: the stance for this monster.
     let stance: HTMLElement | string = '';
@@ -1236,7 +1238,10 @@ export class BattleUI {
     for (const c of [...el.childNodes]) if (c !== stg) c.remove();
     if (stg.parentNode !== el) el.append(stg);
     el.prepend(gramTag);
-    el.append(h('div.b-top', me, intent, monEl), stance, teach, movesEl, q, blog);
+    // UI 2.0 (Lucas 2026-12-10 方案 1): the question is a dialog box on the stage's lower edge, its line on top; the
+    // stance and move rows under it; the two info cards shrink to a strip below; the log folds.
+    el.append(h('div.b-dlg', intent, q), stance, teach, movesEl, h('div.b-top', me, monEl), h('div.blog-wrap', blog, logToggle));
+    this.syncStageBars(stg);
     blog.scrollTop = blog.scrollHeight;
     if (sameQ) el.scrollTop = scrolled;
     const again = kept ? restoreInputs(el, kept) : null;
@@ -1244,6 +1249,27 @@ export class BattleUI {
   }
 
   private pending: string | undefined;
+  /** UI 2.0: the fight log is folded unless opened (kept for the session). */
+  private logOpen = false;
+
+  /** UI 2.0: HP bars over the figures on the stage (hero green, monsters red), refreshed every render. */
+  private syncStageBars(st: HTMLElement): void {
+    const s = this.ctrl.state;
+    const pack = this.ctrl.pack.length > 1 ? this.ctrl.pack : [this.b];
+    const set = (host: Element | null | undefined, hp: number, max: number, cls: string) => {
+      if (!host) return;
+      let bar = host.querySelector<HTMLElement>(':scope > .st-hp');
+      if (!bar) {
+        bar = h(`div.st-hp.${cls}`, h('i'));
+        host.prepend(bar);
+      }
+      bar.querySelector('i')!.style.width = `${Math.max(0, Math.min(100, (100 * hp) / Math.max(1, max)))}%`;
+      bar.title = `${hp} / ${max}`;
+    };
+    set(st.querySelector('.st-me'), s.hp, maxHp(s), 'me');
+    const foes = st.querySelectorAll('.st-foe');
+    pack.forEach((pb, i) => set(foes[i], pb.monster.hp, pb.monster.maxHp, 'foe'));
+  }
 
   /** 群怪 cards: name (article only once the right stance has landed), HP and each monster's own intent. */
   /** 战斗舞台 (美术打磨 2026-12-03 草案): hero on the left, the monster(s) big on the right, on the region's colours. */
@@ -1349,6 +1375,7 @@ export class BattleUI {
     }
     if (killed)
       window.setTimeout(() => {
+        noteFoePoint(foe?.querySelector('.st-fig') ?? foe); // UI 2.0: XP and gold fly from here to the HUD
         foe?.classList.add('dying');
         if (!calm) shatterFx(st, foe, !!target.cutReady);
         // 精英外观 (1.0.76): the part's word core breaks; the last part adds orange shards and a column of light.
