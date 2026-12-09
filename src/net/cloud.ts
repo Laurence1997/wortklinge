@@ -330,8 +330,8 @@ export interface BoardRow {
 }
 
 /** 时长榜 (Lucas 2026-12-03): active minutes are counted on the server. The page reports the minutes it counted every
- *  5 minutes (play_tick); the server never credits more than the real time since the last report, so an edited save
- *  or script cannot pad it. Unaccepted minutes carry over to the next report. */
+ *  5 minutes (play_tick); the server never credits more than the real time since the last report (and at most 600 minutes a
+ *  day, SQL 0015), so an edited save cannot pad it; a script left running can, up to that cap. Unaccepted minutes carry over to the next report. */
 let playPending = 0;
 let playBusy = false;
 export function notePlayMinute(): void {

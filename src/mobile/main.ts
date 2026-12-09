@@ -227,7 +227,8 @@ if (speechAvailable()) {
   speechSynthesis.addEventListener?.('voiceschanged', pickVoice);
 }
 let current: SpeechSynthesisUtterance | null = null;
-function speakNow(text: string): void {
+/** `then` (1.0.54): read after this line ends, e.g. 新词预习's example after the word. */
+function speakNow(text: string, then?: string): void {
   if (!speechAvailable() || !text) return;
   try {
     if (!voice) pickVoice();
@@ -244,7 +245,11 @@ function speakNow(text: string): void {
       started = true;
       if (voiceNote) setVoiceNote('');
     };
-    u.onend = () => current === u && (current = null);
+    u.onend = () => {
+      if (current !== u) return; // cut off by a newer line
+      current = null;
+      if (then) window.setTimeout(() => !current && !speechSynthesis.speaking && speakNow(then), 350);
+    };
     speechSynthesis.speak(u);
     window.setTimeout(() => {
       if (!started && current === u)
@@ -258,8 +263,8 @@ function noVoiceText(): string {
   return /Android/i.test(navigator.userAgent) ? '朗读没有出声，可能是手机没有德语语音。安卓（小米等）：用 Chrome 打开本页；在 设置 → 搜「文字转语音」→ 首选引擎选「Google 语音服务」→ 语言选德语并下载语音数据。也请确认没开静音。' : '朗读没有出声，可能是手机没有德语语音。iPhone：设置 → 辅助功能 → 朗读内容 → 声音 → 德语，下载一个（如 Anna）；也请确认没开静音。';
 }
 /** Read aloud now (a tap on 🔊 always reads; after an answer only when 自动朗读 is on). */
-function say(text: string, force = false): void {
-  if (force || ttsOn()) speakNow(text);
+function say(text: string, force = false, then?: string): void {
+  if (force || ttsOn()) speakNow(text, then);
 }
 /** A German line with a 🔊 button that reads it again. */
 function sayLine(text: string, cls = 'p.m-muted'): HTMLElement {
@@ -737,12 +742,13 @@ function previewCard(d: Drill): void {
     h(
       'main.m-main',
       h('p.m-muted', `新词预习 · 先认识 ${d.at + 1} / ${d.ids.length}`),
-      h('div.m-card', h('div.m-say.m-big', speechAvailable() ? h('button.m-speak', { type: 'button', 'aria-label': '朗读', onclick: () => say(fullForm(w), true) }, '🔊') : '', h('b', fullForm(w))), h('p', zhWithPos(w)), w.pl ? h('p.m-muted', `复数：die ${w.pl}`) : '', ex ? sayLine(ex.de, 'p') : '', ex ? h('p.m-muted', ex.zh) : ''),
+      h('div.m-card', h('div.m-say.m-big', speechAvailable() ? h('button.m-speak', { type: 'button', 'aria-label': '朗读', onclick: () => say(fullForm(w), true, ex?.de) }, '🔊') : '', h('b', fullForm(w))), h('p', zhWithPos(w)), w.pl ? h('p.m-muted', `复数：die ${w.pl}`) : '', ex ? sayLine(ex.de, 'p') : '', ex ? h('p.m-muted', ex.zh) : ''),
       voiceLine(),
       h('div.m-row', nb, h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')),
     ),
   );
-  say(fullForm(w), true);
+  // 1.0.54 (Lucas 2026-12-09): the word, then its example, without a second tap.
+  say(fullForm(w), true, ex?.de);
   nb.focus();
 }
 
