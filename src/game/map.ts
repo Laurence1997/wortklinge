@@ -451,13 +451,40 @@ function generateLater(d: RegionDef): MapData {
       if (dd < 4) set(x, y, T.Ash);
       else if (get(x, y) !== T.Road) set(x, y, T.Ground);
     }
-  for (let y = 14; y <= 18; y++)
-    for (let x = 5; x <= 11; x++) {
-      const edgeB = x === 5 || x === 11 || y === 14 || y === 18;
-      set(x, y, edgeB ? (y === 18 && x === 8 ? T.Ground : T.Wall) : T.Roof);
-    }
-  for (let x = 14; x <= 19; x++) set(x, 31, T.Crate);
-  set(18, 17, T.Tent);
+  // 美术和动画 2.0 (方案 3): four town-square plans in turn, so no two neighbouring regions open on the same square.
+  // The bonfire, the road and the three scene circles (hub 13,24 · stand 15,30 · cross 22,24) stay where they are.
+  const hall = (x0: number, y0: number, x1: number, y1: number, doorX: number) => {
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        const edgeB = x === x0 || x === x1 || y === y0 || y === y1;
+        set(x, y, edgeB ? (y === y1 && x === doorX ? T.Ground : T.Wall) : T.Roof);
+      }
+  };
+  const plan = d.region % 4;
+  let npcAt: Record<'hilde' | 'examiner' | 'mira' | 'greta', { x: number; y: number }>;
+  if (plan === 1) {
+    hall(14, 14, 20, 18, 17);
+    for (let y = 28; y <= 33; y++) set(6, y, T.Crate);
+    set(7, 17, T.Tent);
+    npcAt = { hilde: { x: 10, y: 26 }, examiner: { x: 15, y: 21 }, mira: { x: 13, y: 30 }, greta: { x: 8, y: 19 } };
+  } else if (plan === 2) {
+    hall(5, 15, 8, 18, 6);
+    hall(15, 15, 18, 18, 16);
+    for (let x = 5; x <= 9; x++) set(x, 31, T.Crate);
+    for (let y = 28; y <= 30; y++) set(5, y, T.Crate);
+    npcAt = { hilde: { x: 15, y: 26 }, examiner: { x: 10, y: 21 }, mira: { x: 17, y: 30 }, greta: { x: 16, y: 20 } };
+  } else if (plan === 3) {
+    hall(6, 14, 18, 17, 12);
+    set(5, 30, T.Tent);
+    set(19, 29, T.Tent);
+    for (let x = 14; x <= 17; x++) set(x, 32, T.Crate);
+    npcAt = { hilde: { x: 10, y: 26 }, examiner: { x: 14, y: 21 }, mira: { x: 13, y: 31 }, greta: { x: 18, y: 20 } };
+  } else {
+    hall(5, 14, 11, 18, 8);
+    for (let x = 14; x <= 19; x++) set(x, 31, T.Crate);
+    set(18, 17, T.Tent);
+    npcAt = { hilde: { x: 14, y: 26 }, examiner: { x: 12, y: 22 }, mira: { x: 16, y: 30 }, greta: { x: 18, y: 18 } };
+  }
   for (let x = 4; x < 22; x++) for (let dy = 0; dy < 2; dy++) set(x, 24 + dy, T.Road);
 
   const door = { x: 70, y: 24 };
@@ -484,10 +511,10 @@ function generateLater(d: RegionDef): MapData {
   for (const l of lampsHere) set(l.x, l.y, T.Lamp);
 
   const npcs: MapData['npcs'] = [
-    { id: 'hilde', x: 14, y: 26 },
-    { id: 'examiner', x: 12, y: 22 },
-    { id: 'mira', x: 16, y: 30 },
-    { id: 'greta', x: 18, y: 18 },
+    { id: 'hilde', ...npcAt.hilde },
+    { id: 'examiner', ...npcAt.examiner },
+    { id: 'mira', ...npcAt.mira },
+    { id: 'greta', ...npcAt.greta },
   ];
   for (const n of npcs) set(n.x, n.y, T.Ground);
 
