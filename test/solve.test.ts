@@ -98,13 +98,15 @@ describe("用德语解决问题 · 数据", () => {
 
   it("clues of regions 4–20 come by the map region (also in C1 fields), never elsewhere", () => {
     const rng = () => 0;
+    // C1 regions also have plain notices by the map region (2026-12-09): set them aside here.
+    const plain = Object.fromEntries(NOTICES.filter((n) => n.region === 17 && !n.goal).map((n) => [n.id, 1]));
     for (let i = 0; i < 3; i++) {
-      const n = noticeFor("", () => i / 3 + 0.01, 17, {}, 17, true);
+      const n = noticeFor("", () => i / 3 + 0.01, 17, plain, 17, true);
       expect(n?.goal && SCENE_BY_ID[n.goal].region).toBe(17);
     }
-    // a C1 归名 monster draws clues only; none left → nothing
+    // a C1 归名 monster draws only this map's clues and C1 notices; none left → nothing
     const done = Object.fromEntries(
-      NOTICES.filter((n) => n.region === 17 && n.goal).map((n) => [n.id, 1]),
+      NOTICES.filter((n) => n.region === 17).map((n) => [n.id, 1]),
     );
     expect(noticeFor("", rng, 3, done, 17, true)).toBeNull();
     // a region-4 word standing in region 5 never brings a region-4 clue
