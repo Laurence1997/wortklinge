@@ -200,8 +200,8 @@ describe('dungeon clears from 161 (review 1.0.12)', () => {
 });
 
 describe('161–200 pace (1c)', () => {
-  it('×0.8 of the base curve up to 200', () => {
-    for (const L of [161, 180, 199, 200]) expect(xpToNext(L)).toBe(Math.round(1.25 * Math.pow(L, 0.3) * 1000 * 0.8));
+  it('×0.73 of the base curve up to 200 (×0.8 until 数值重整 2026-12-09)', () => {
+    for (const L of [161, 180, 199, 200]) expect(xpToNext(L)).toBe(Math.round(1.25 * Math.pow(L, 0.3) * 1000 * 0.73));
   });
 });
 
