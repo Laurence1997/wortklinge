@@ -166,6 +166,17 @@ export function fillGems(s: GameState, sys: GramSys | undefined): Gem[] {
   return out;
 }
 
+/** 精英 2.0 (1.0.79): gems set in what you wear, still filling (not waiting for their re-carve). */
+export function wornGems(s: GameState): Gem[] {
+  return Object.values(s.equipped).flatMap((it) => (it?.gem && !it.gem.recarve ? [it.gem] : []));
+}
+
+/** 精英 2.0 专属奖励: every worn gem one answer further (each grammar once, so each gem once). Returns the gems that
+ *  just filled. */
+export function fillWornGems(s: GameState): Gem[] {
+  return [...new Set(wornGems(s).map((g) => g.sys))].flatMap((sys) => fillGems(s, sys));
+}
+
 /** Grammars a filled gem may be re-carved to for free: taught, never filled before (Lucas 2026-11-25). */
 export function recarveChoices(s: GameState): GramSys[] {
   const full = new Set(s.gemFull ?? []);

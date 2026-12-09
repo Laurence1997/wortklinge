@@ -16,6 +16,9 @@ import { CONJ } from '../data/verbs';
 import { CHEST_RATE, type ChestKind } from './chest';
 import { noticeById } from './gram/notice';
 import { c1ArticleAllRight, c1Hard, C1_CFG } from './c1';
+import { eliteToday, noteEliteToday } from './elite';
+import { GEM, wornGems } from './gems';
+import type { Quality } from './types';
 
 export interface WinResult {
   xp: number;
@@ -34,6 +37,11 @@ export interface WinResult {
   gearUp: number | null;
   /** 残句 (0.5): the short-saying card it dropped (first = new in the collection). */
   card?: { id: string; first: boolean };
+  /** 精英 2.0 专属奖励 (1.0.79): the elite's item, held back for the choice «take it» or «every worn gem +1» (62+,
+   *  gems worn). Not in the bag yet: the controller asks. */
+  eliteGear?: Item;
+  /** 精英 2.0: the 三词合击 bonus paid on this part (xp, gold), when it was written right. */
+  combo?: { xp: number; gold: number };
 }
 
 export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boolean; pack?: boolean } = {}): WinResult {
@@ -96,6 +104,9 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
   if (b.cursed) xp *= CONFIG.curse.xpMult;
   // 场景精英: each part pays what its word pays as a normal monster, ×1.2.
   if (b.elite) xp *= CONFIG.elite.rewardMult;
+  // 精英 2.0 三词合击 written right: this (last) part pays +50%.
+  const comboMult = b.eliteCombo === 'ok' ? 1 + CONFIG.elite.comboBonus : 1;
+  xp *= comboMult;
   if (b.challenge || c1Art) xp *= CHALLENGE_CFG.xpMult;
   // C1 野怪出难题 (Lucas 2026-12-09「按推荐」): a known word in a C1 field asks one step harder (src/core/c1.ts).
   if (c1Hard(b) && b.c1Up && !b.whispered) xp *= C1_CFG.hardXpMult; // not when a 低语 turned it back into an easy one
@@ -107,12 +118,15 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
   if (b.tutorial === 'loss') xp = 0;
   if (b.presumed && b.cutReady) xp = 0; // 快速通道: a 推定会 word named at once pays shards only
   xp = Math.round(xp);
+  const comboXp = comboMult > 1 ? xp - Math.round(xp / comboMult) : 0;
 
   let gold = CONFIG.gold.perKill(b.monster.lvl);
   gold = Math.round(gold * overdueMult * (b.elite ? CONFIG.elite.rewardMult : 1));
+  gold = Math.round(gold * comboMult);
   if (b.fx.stimmt) gold *= 2;
   gold = Math.round(gold * (1 + (b.fx.charm?.gold ?? 0))); // 秘术 Zeit ist Geld.
   gold = Math.round(gold * runMult(s)); // 连斩
+  const comboGold = comboMult > 1 ? gold - Math.round(gold / comboMult) : 0;
   if (b.fx.nextHalt) s.flags.nextHalt = true;
   let echoRecovered: WinResult['echoRecovered'] = null;
   if (s.echo && s.echo.wordId === w.id) {
@@ -137,7 +151,11 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
   const gearUp = has(s.level, 'gear') ? gearUpRaw : null;
 
   // Drops: 20% from small monsters once gear is unlocked; the first one is a guaranteed green (Lv5 lesson).
+  // 精英 2.0 专属奖励 (1.0.79): the elite's last part always drops an item, one quality step above its roll; from 62
+  // with gems worn it is held back for the choice (item, or every worn gem one answer further).
+  const eliteLast = !!b.elite && b.elite.seg === b.elite.words.length - 1 && b.tutorial !== 'loss';
   let drop: Item | null = null;
+  let eliteGear: Item | undefined;
   let bagFull = false;
   if (has(s.level, 'gear') && b.tutorial !== 'loss') {
     const firstGreen = !s.flags.firstGreen;
@@ -151,22 +169,26 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
       rate *= 1.5;
       s.flags.ctxDropBoost = (s.flags.ctxDropBoost as number) - 1;
     }
-    if (firstGreen || rng() < rate) {
+    if (firstGreen || eliteLast || rng() < rate) {
       const maxQ = has(s.level, 'purple') ? 'orange' : 'green';
       // 学习加成: typed kills and due words raise purple/orange odds.
       let q = rollQuality(rng, maxQ, firstGreen ? 'green' : undefined);
       if (q === 'white' && b.lastKillTyped && rng() < 0.15) q = 'green';
+      if (eliteLast) q = qualityUp(q, maxQ);
       q = pityOrange(s, q, maxQ);
       drop = makeItem(rng, b.monster.lvl, q, firstGreen ? 'pen' : undefined);
       markUnidentified(s, drop);
       if (firstGreen) s.flags.firstGreen = true;
-      if (s.bag.length >= CONFIG.loot.bagSize) {
+      if (eliteLast && s.level >= GEM.from && wornGems(s).length) {
+        eliteGear = drop;
+        drop = null;
+      } else if (s.bag.length >= CONFIG.loot.bagSize) {
         bagFull = true;
         drop = null;
       } else s.bag.push(drop);
     }
     // 主题套装 (101): only from this region's monsters and bosses.
-    if (!drop && !bagFull) {
+    if (!drop && !bagFull && !eliteGear) {
       const piece = rollSetDrop(s, w.region ?? s.region ?? 1, rng);
       if (piece && s.bag.length < CONFIG.loot.bagSize) s.bag.push((drop = piece));
     }
@@ -174,9 +196,12 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
 
   // Chests (Lv11+): rare monsters always carry an iron chest; due kills 5% forgotten chest; others 3% wood.
   // 场景精英 (9 级): its last part brings an iron chest (always the first time, else 30%), even before Lv11.
+  // 精英 2.0 (1.0.79): and the first 3 elites of each day bring one too.
   let chest: ChestKind | null = null;
-  if (b.elite && b.elite.seg === b.elite.words.length - 1 && b.tutorial !== 'loss') {
-    if (!b.elite.review || rng() < CONFIG.elite.repeatChest * (b.fx.charm?.ironChest ?? 1)) chest = 'iron';
+  if (eliteLast && b.elite) {
+    const firstToday = eliteToday(s, t) < CONFIG.elite.dailyIron;
+    noteEliteToday(s, t);
+    if (!b.elite.review || firstToday || rng() < CONFIG.elite.repeatChest * (b.fx.charm?.ironChest ?? 1)) chest = 'iron';
   } else if (has(s.level, 'chests') && b.tutorial !== 'loss' && !b.trial) {
     if (b.elite) chest = null; // 场景精英: no wood chest per part; the elite's iron chest comes with the last part
     else if (b.flees) chest = 'iron';
@@ -189,7 +214,17 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
   if (b.fx.charm?.afterHeal) s.hp = Math.min(maxHp(s), s.hp + Math.round(maxHp(s) * b.fx.charm.afterHeal)); // 秘术 Gute Besserung!
   // 物品栏 (2026-11-22): rolled last, so the earlier rolls keep their order.
   const items = b.tutorial === 'loss' ? [] : rollItemDrops(s, rng);
-  return { xp, gold, kill, levelUp, drop, items, bagFull, echoRecovered, review: rv, chest, gearUp, card };
+  const combo = comboMult > 1 ? { xp: comboXp, gold: comboGold } : undefined;
+  return { xp, gold, kill, levelUp, drop, items, bagFull, echoRecovered, review: rv, chest, gearUp, card, eliteGear, combo };
+}
+
+/** 精英 2.0: one quality step up (白→绿→紫→橙), never past what can drop now. */
+function qualityUp(q: Quality, maxQ: Quality): Quality {
+  const order: Quality[] = ['white', 'green', 'purple', 'orange'];
+  const i = order.indexOf(q);
+  const cap = order.indexOf(maxQ);
+  if (i < 0 || cap < 0) return q;
+  return order[Math.min(i + 1, cap)];
 }
 
 export interface LossResult {

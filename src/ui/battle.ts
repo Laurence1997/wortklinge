@@ -7,13 +7,14 @@ import { monsterArt, monsterIcon, heroIcon } from './icons';
 import { genderHint } from '../core/genderRules';
 import type { Word } from '../core/types';
 import { DEFAULT_LOOK } from '../core/look';
+import { ELITE_RULES } from '../core/eliteRules';
 import type { Battle, Question, TurnReport } from '../core/combat';
 import { count as itemCount, itemsOpen, tabletHeal } from '../core/items';
 import { CHARM, equippedCharms } from '../core/charms';
 import { listenRate } from '../core/listening';
 import { bestHeard, lineLeaks, splitSentenceZh, plateZh, castMs, gcdMs, realtimeOn, voiceOpen } from '../core/combat';
 import { bookEntryOfQuestion } from '../core/combat';
-import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stancesFor, phaseShown, teachPhase, autoPhase, readTarget, readRecall, readShown, phaseWrongWhy, stanceRuleNote, nameStanceWhy } from '../core/combat';
+import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stancesFor, phaseShown, teachPhase, autoPhase, readTarget, readRecall, readShown, phaseWrongWhy, stanceRuleNote, nameStanceWhy, shieldUp } from '../core/combat';
 import { articleSlip, clarity, shadowOk } from '../core/shadow';
 import { has } from '../core/unlocks';
 import { CONFIG } from '../core/config';
@@ -453,6 +454,8 @@ export class BattleUI {
       return;
     }
     if (this.question.mates?.length) value = [value, ...this.mateBoxes.map((x) => x.value)].join('|');
+    // 精英 2.0 三词合击: an empty Enter (say, one meant for a dialog on top) does not throw the combo away.
+    if (this.question.combo && !value.trim()) return;
     // 近义容错 (1.0.12): a 近义 word of the target is not wrong — no HP, no record; the same question stays open.
     const synOf = this.question.review ? WORD_BY_ID[this.question.review] : this.b.word;
     if (synOf && synonymHit(this.question, synOf, value)) {
@@ -565,7 +568,7 @@ export class BattleUI {
     const right = free ? '' : r.verdict.correct || q.answer || '';
     const head = r.correct
       ? `${name}：${ask} 你答 ${value} ✓${r.crit ? ' 暴击' : ''}${r.playerDamage ? `，造成 ${r.playerDamage} 伤害` : ''}`
-      : `${name}：${ask} 你答 ${value || '（空）'} ✗${right ? `，正确：${right}` : free ? `（${q.write === 'compose' ? '造句题：要用这个词写一句完整的句子' : '句式题：要按句式写一整句'}）` : ''}`;
+      : `${name}：${ask} 你答 ${value || '（空）'} ✗${right ? `，正确：${right}` : free ? `（${q.combo ? `三词合击：要用 ${q.answer} 里至少 2 个写一句` : q.write === 'compose' ? '造句题：要用这个词写一句完整的句子' : '句式题：要按句式写一整句'}）` : ''}`;
     logLine(head, r.correct ? 'good' : 'bad');
     for (const n of r.verdict.notes) if (!n.startsWith('正确答案')) logLine(`  ${n}`, 'info');
     // 1.0.12 试玩 66: the fight's own log already says every hit (「它打中你，共 N 点」), so no second line here.
@@ -997,7 +1000,14 @@ export class BattleUI {
         b.pluralMon ? h('span.tag.echo', '复数怪 · 一群') : '',
         b.curse ? h('span.tag.due', b.curse === 'forget' ? '诅咒 · 遗忘' : '诅咒 · 沉默') : b.cursed ? h('span.tag', '咒已破') : '',
         b.phrase ? h('span.tag.echo', `残句 · ${b.phraseStep ?? 0}/3`) : '',
-        b.elite ? h('span.tag.echo', `◈ 精英 ${b.elite.seg + 1}/${b.elite.words.length} · ${['认', '用', '写'][b.elite.seg]}`) : '',
+        b.elite
+          ? h(
+              'span.tag.echo',
+              b.elite.rule ? { title: ELITE_RULES[b.elite.rule].tip } : {},
+              `◈ ${b.elite.rule ? ELITE_RULES[b.elite.rule].zh : '精英'} ${b.elite.seg + 1}/${b.elite.words.length} · ${b.eliteCombo === 'due' ? '三词合击' : ['认', '用', '写'][b.elite.seg]}`,
+            )
+          : '',
+        shieldUp(b) ? h('span.tag.due', { title: ELITE_RULES.shield.tip }, '护盾 · 选对相才破') : '',
         b.stage === 2 && b.kind === 'due' && !b.verify ? h('span.tag', '可归名') : '',
         b.verify && !b.verifyDone ? h('span.tag.echo', b.verify === 'recheck' ? '回响抽查 · 写对永久斩杀' : '待验证 · 写对就能斩杀') : '',
         b.cutReady && !b.outcome ? h('span.tag.echo', '可斩杀') : '',
@@ -1156,7 +1166,7 @@ export class BattleUI {
     const q = h('div.q');
     if (this.phase === 'choose') {
       q.append(
-        h('div.prompt', h('span', needsPhase(b) && !b.phase ? b.perfekt ? '先选相：它这句完成时缺的是 haben 还是 sein？按 1 haben、2 sein，再出手' : (s.level >= 7 ? '先选相：按数字键选它这句话需要的冠词，再出手' : '先选相：按 1 der、2 die、3 das，再出手') : this.offerDirect() ? this.b.presumed ? '入学测试推定你会它：按 K「我认识它」写出来就斩杀；不认识按 A 攻击' : '认识它就按 K「我认识它」直接叫名；不认识按 A 攻击' : '按 A 攻击，或按招式键换招')),
+        h('div.prompt', h('span', needsPhase(b) && !b.phase && shieldUp(b) ? '护盾：自己选相（按数字键选它这句话需要的冠词），选对这一下破盾，选错打不进去' : needsPhase(b) && !b.phase ? b.perfekt ? '先选相：它这句完成时缺的是 haben 还是 sein？按 1 haben、2 sein，再出手' : (s.level >= 7 ? '先选相：按数字键选它这句话需要的冠词，再出手' : '先选相：按 1 der、2 die、3 das，再出手') : this.offerDirect() ? this.b.presumed ? '入学测试推定你会它：按 K「我认识它」写出来就斩杀；不认识按 A 攻击' : '认识它就按 K「我认识它」直接叫名；不认识按 A 攻击' : '按 A 攻击，或按招式键换招')),
       );
       const rt = canListen() ? readTarget(s, b) : null;
       const rs = rt ? readShown(b, rt) : '';

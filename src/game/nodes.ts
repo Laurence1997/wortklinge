@@ -26,6 +26,7 @@ import { lockedReason, sceneProgress, sceneState } from '../core/sceneProgress';
 import { erodeOpen, purified } from '../core/erosion';
 import { challengeLevel } from '../core/challenge';
 import { fastTrackWord } from '../core/combat';
+import { eliteLabel } from '../core/eliteRules';
 import { isPlaced } from '../core/placement';
 import type { ZoneId } from '../core/types';
 import type { GameState } from '../core/state';
@@ -44,7 +45,7 @@ function tagLevel(s: GameState, m: MonsterEntity): number {
 
 /** The side panel's tag after a monster's name (1.0.11 试玩: a 挑战怪 says so, with its level, as on the map). */
 export function monsterTag(s: GameState, m: MonsterEntity): string {
-  return m.isEcho ? '回响' : m.elite ? '◈ 精英' : m.phrase ? '残句' : m.rare ? '◆ 稀有' : m.challenge ? `▲ 挑战 Lv ${tagLevel(s, m)}` : !m.phrase && !m.isEcho && needsVerify(s, m.word) ? '待验证' : m.kind === 'due' ? '! 复习' : m.kind === 'shadow' ? '旧识' : '新';
+  return m.isEcho ? '回响' : m.elite ? eliteLabel(m.elite.rule) : m.phrase ? '残句' : m.rare ? '◆ 稀有' : m.challenge ? `▲ 挑战 Lv ${tagLevel(s, m)}` : !m.phrase && !m.isEcho && needsVerify(s, m.word) ? '待验证' : m.kind === 'due' ? '! 复习' : m.kind === 'shadow' ? '旧识' : '新';
 }
 
 const NPC_ZH: Record<NpcId, string> = { hilde: '守火人 Hilde', greta: '导师 Greta', mira: '商人 Mira', konrad: '面包师傅 Konrad', examiner: '考官', brandt: '站长 Herr Brandt', lina: 'Lina', weber: '秩序会 Frau Weber' };
