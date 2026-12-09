@@ -2753,7 +2753,7 @@ export class Controller {
   // ---- 说服段 (21, AI 对话; the story's persuasion scenes use persuade() with their own scene) -------------------
   // ---- 用德语解决问题 (游戏设计 十一, Lucas 2026-12-04「按推荐」): 麻烦事, 线索, 说服对象上地图, 办事 -------------
 
-  /** A 麻烦事 in the scene panel: choose 说 / 读 / 打. */
+  /** A 麻烦事 in the scene panel: choose 写 / 读 / 打. */
   openTrouble(id: string): void {
     const s = this.state;
     const t = TROUBLE_BY_ID[id];
@@ -2761,13 +2761,13 @@ export class Controller {
     const lines: Line[] = [];
     if (!s.flags.solveSeen) {
       s.flags.solveSeen = true;
-      lines.push({ who: SYS, text: '【麻烦事】有人遇到了麻烦，你自己选怎么帮：说（用德语跟他讲清楚）、读（看他手里的纸条，自己在地图上找到地方）、打（在这一格打赢 3 只怪，奖励最少）。说错了只给参考说法、可以再说，不扣东西；说得更完整、更有礼貌，或者读完一次就找对，结果更好。' });
+      lines.push({ who: SYS, text: '【麻烦事】有人遇到了麻烦，你自己选怎么帮：写（用德语回他的话）、读（看他手里的纸条，自己在地图上找到地方）、打（在这一格打赢 3 只怪，奖励最少）。写错了只给参考写法、可以再写，不扣东西；写得更完整、更有礼貌，或者读完一次就找对，结果更好。' });
     }
     lines.push({ who: t.who, text: t.intro });
     const go = s.solve?.go?.[id];
     const fight = s.solve?.fight?.[id];
     const choices = [
-      { label: '💬 说：用德语跟他讲清楚', act: () => this.panels.showSolve({ kind: 'talk', t, run: startTalk(t.talk), hold: false }) },
+      { label: '✍️ 写：用德语回他的话', act: () => this.panels.showSolve({ kind: 'talk', t, run: startTalk(t.talk), hold: false }) },
       { label: go ? `📄 读：再看一遍${t.doc.kind}（已经在找了）` : `📄 读：看${t.doc.kind}，自己去找地方`, act: () => this.panels.showSolve({ kind: 'read', t, zh: !!go?.zh }) },
       { label: fight !== undefined ? `⚔ 打：在这一格打赢 ${SOLVE.fightN} 只（已赢 ${fight}）` : `⚔ 打：在这一格打赢 ${SOLVE.fightN} 只怪（奖励最少）`, act: () => this.solveFight(id) },
       { label: '先不管', act: () => undefined },

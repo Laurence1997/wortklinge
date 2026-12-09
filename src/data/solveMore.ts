@@ -56,7 +56,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Wohin soll ich sie denn hängen?",
         "那我该挂到哪儿去？",
-        "说：挂到烘干室去。",
+        "回答：挂到烘干室去。",
         [/trockenraum/],
         "Trockenraum.",
         [/\bin den trockenraum\b/],
@@ -65,7 +65,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Und wo ist der Trockenraum?",
         "烘干室在哪儿？",
-        "说：在管理员办公室旁边。",
+        "回答：在管理员办公室旁边。",
         [/hausmeister/],
         "Beim Hausmeister.",
         [/neben dem (buero|hausmeister)/],
@@ -105,7 +105,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Ich habe einen Schrank gekauft. Wo hole ich ihn ab?",
         "我买了个柜子。去哪儿取？",
-        "说：在仓库取。",
+        "回答：在仓库取。",
         [/lager/],
         "Lager.",
         [/\bim lager\b/],
@@ -114,7 +114,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Und wie komme ich dahin?",
         "那怎么走？",
-        "说：一直走，然后左转。",
+        "回答：一直走，然后左转。",
         [/links|geradeaus/],
         "Links.",
         [/geradeaus .*links/],
@@ -123,7 +123,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Der Schrank ist so groß! Wohin stelle ich ihn zu Hause?",
         "柜子这么大！到家放哪儿？",
-        "说：放到卧室里。",
+        "回答：放到卧室里。",
         [/schlafzimmer/],
         "Schlafzimmer.",
         [/\bins schlafzimmer\b|in das schlafzimmer/],
@@ -159,7 +159,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Entschuldigung, wo kann man hier kopieren?",
         "请问，这儿哪里能复印？",
-        "说：在入口那儿。",
+        "回答：在入口那儿。",
         [/eingang/],
         "Eingang.",
         [/\bam eingang\b|\bbeim eingang\b/],
@@ -168,7 +168,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Brauche ich wirklich eine Kopie vom Pass?",
         "真的要护照复印件吗？",
-        "说：对，要一份护照复印件。",
+        "回答：对，要一份护照复印件。",
         [/\bja\b|kopie/],
         "Ja.",
         [/kopie (vom|von dem|von ihrem|ihres) pass/],
@@ -177,7 +177,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Und wohin lege ich die Kopie dann?",
         "复印好了放哪儿？",
-        "说：放到桌子上。",
+        "回答：放到桌子上。",
         [/tisch/],
         "Tisch.",
         [/auf den tisch/],
@@ -227,7 +227,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Ich war schon beim Arzt, aber es wird nicht besser.",
         "我已经看过医生了，可就是不见好。",
-        "说：所以您应该去做理疗。",
+        "回答：所以您应该去做理疗。",
         [/physio|therapie/],
         "Physiotherapie!",
         [/deshalb (sollten|muessen) sie/],
@@ -236,7 +236,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Und wo ist die Physiotherapie jetzt?",
         "理疗诊所现在在哪儿？",
-        "说：在浴场街尽头。",
+        "回答：在浴场街尽头。",
         [/ende|badgasse/],
         "Am Ende.",
         [/am ende der badgasse/],
@@ -272,7 +272,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Die Apotheke hier hat schon zu. Kennen Sie eine andere?",
         "这家药店已经关了。您知道别的吗？",
-        "说：康复林苑入口的药店今天值夜班。",
+        "回答：康复林苑入口的药店今天值夜班。",
         [/kurpark|notdienst|apotheke/],
         "Am Kurpark.",
         [/notdienst/],
@@ -281,7 +281,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Ist das weiter als der Bahnhof?",
         "比火车站还远吗？",
-        "说：不，比火车站近。",
+        "回答：不，比火车站近。",
         [/naeher|nicht weit|nein/],
         "Nein, nicht weit.",
         [/naeher als/],
@@ -290,7 +290,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Ich habe seit gestern Fieber und Husten.",
         "我从昨天起发烧、咳嗽。",
-        "说：所以您得多喝水。",
+        "回答：所以您得多喝水。",
         [/trinken|wasser|tee/],
         "Viel trinken!",
         [/deshalb/],
@@ -335,7 +335,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Geht es ihr schon besser?",
         "她好点了吗？",
-        "说：对，比上周好多了。",
+        "回答：对，比上周好多了。",
         [/besser|gut/],
         "Ja, besser.",
         [/besser als/],
@@ -344,7 +344,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Darf ich ihr Blumen bringen?",
         "我能给她带花吗？",
-        "说：当然，她一定会很高兴。",
+        "回答：当然，她一定会很高兴。",
         [/freu|klar|natuerlich|\bja\b/],
         "Ja, klar.",
         [/freut sich (bestimmt|sicher)|wird sich (bestimmt|sicher) freuen/],
@@ -382,7 +382,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Entschuldigung, fährt die Fähre heute noch?",
         "请问，渡轮今天还开吗？",
-        "说：因为风暴，下午三点才开。",
+        "回答：因为风暴，下午三点才开。",
         [/\b15\b|drei|sturm|spaet/],
         "Um 15 Uhr.",
         [/erst um (15|drei)/],
@@ -391,7 +391,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "So lange! Was würden Sie an meiner Stelle machen?",
         "这么久！换了是您，您会怎么做？",
-        "说：要是我是您，我会先去喝杯咖啡。",
+        "回答：要是我是您，我会先去喝杯咖啡。",
         [/kaffee|cafe|warten/],
         "Kaffee trinken.",
         [/ich wuerde|an ihrer stelle/],
@@ -400,7 +400,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Gute Idee. Und wo fährt die Fähre ab?",
         "好主意。渡轮从哪儿开？",
-        "说：不在码头，在灯塔栈桥尽头。",
+        "回答：不在码头，在灯塔栈桥尽头。",
         [/leuchtturm|ende|steg/],
         "Am Leuchtturm.",
         [/am ende (vom|des) leuchtturmsteg/],
@@ -440,7 +440,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Wir wollen heute auf den Berg. Wie wird das Wetter?",
         "我们今天想上山。天气怎么样？",
-        "说：下午山里有雷雨。",
+        "回答：下午山里有雷雨。",
         [/gewitter|regen/],
         "Gewitter.",
         [/nachmittag/],
@@ -449,7 +449,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Und was sollen wir dann machen?",
         "那我们该怎么办？",
-        "说：换了我，我就去森林里走。",
+        "回答：换了我，我就去森林里走。",
         [/wald/],
         "In den Wald.",
         [/ich wuerde|an (ihrer|eurer) stelle|wenn ich sie waere/],
@@ -458,7 +458,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Wäre es am Meer nicht schöner?",
         "去海边不是更好吗？",
-        "说：也行，海边一直是晴天。",
+        "回答：也行，海边一直是晴天。",
         [/sonn|meer/],
         "Ja, Sonne.",
         [/bleibt es sonnig/],
@@ -498,7 +498,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Hey, weißt du, wo ich heute schlafen kann? Alles ist voll!",
         "嘿，你知道我今晚能睡哪儿吗？到处都满了！",
-        "说：岛上的旅馆还有空房。",
+        "回答：岛上的旅馆还有空房。",
         [/insel|pension|moewe/],
         "Auf der Insel.",
         [/zimmer frei|noch (ein )?zimmer/],
@@ -507,7 +507,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Wie viel kostet das?",
         "多少钱？",
-        "说：45 欧，含早餐。",
+        "回答：45 欧，含早餐。",
         [/\b45\b|fuenfundvierzig/],
         "45 Euro.",
         [/fruehstueck/],
@@ -516,7 +516,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Wenn ich dort anrufe, spricht man da Englisch?",
         "我要是打电话过去，他们说英语吗？",
-        "说：不知道，不过你可以说德语啊。",
+        "回答：不知道，不过你可以说德语啊。",
         [/deutsch/],
         "Sprich Deutsch!",
         [/du koenntest|koenntest du/],
@@ -553,7 +553,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Der Automat hat meine Karte genommen! Was mache ich jetzt?",
         "取款机把我的卡吞了！我现在怎么办？",
-        "说：卡会在柜台还给您。",
+        "回答：卡会在柜台还给您。",
         [/schalter|zurueck/],
         "Am Schalter.",
         [/(wird|werden) .*zurueckgegeben/],
@@ -562,7 +562,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Brauche ich da etwas?",
         "要带什么吗？",
-        "说：要带身份证，用来证明卡是您的。",
+        "回答：要带身份证，用来证明卡是您的。",
         [/ausweis|pass/],
         "Den Ausweis.",
         [/um .*zu (zeigen|beweisen)/],
@@ -571,7 +571,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Hoffentlich ist der Schalter noch offen.",
         "但愿柜台还开着。",
-        "说：会开着的，开到 18 点。",
+        "回答：会开着的，开到 18 点。",
         [/\b18\b|achtzehn|offen/],
         "Bis 18 Uhr.",
         [/\bwird\b/],
@@ -611,7 +611,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Bei mir tropft Wasser von der Decke! Was soll ich tun?",
         "我家天花板在滴水！我该怎么办？",
-        "说：您得马上通知保险公司。",
+        "回答：您得马上通知保险公司。",
         [/versicherung/],
         "Die Versicherung anrufen.",
         [/sofort|gleich|so schnell wie/],
@@ -620,7 +620,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Welche denn? Ich habe zwei Versicherungen.",
         "哪一家？我有两份保险。",
-        "说：就是赔水灾的那家。",
+        "回答：就是赔水灾的那家。",
         [/wasser|hausrat|schaden/],
         "Die Hausratversicherung.",
         [/die (versicherung )?(die|welche) .*(zahlt|bezahlt|uebernimmt)/],
@@ -629,7 +629,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Soll ich Fotos machen?",
         "我要拍照吗？",
-        "说：要，为了证明损失。",
+        "回答：要，为了证明损失。",
         [/\bja\b|foto/],
         "Ja, Fotos.",
         [/um .*zu (zeigen|beweisen|dokumentieren)/],
@@ -669,7 +669,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Ich unterschreibe jetzt einfach, oder?",
         "我直接签了吧？",
-        "说：等等，先把合同读完。",
+        "回答：等等，先把合同读完。",
         [/lesen|lies|warte|nicht/],
         "Nein, warte!",
         [/zuerst|erst .*lesen|vorher/],
@@ -678,7 +678,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Okay … wie lange läuft der Vertrag?",
         "好吧……合同期多长？",
-        "说：最少 24 个月。",
+        "回答：最少 24 个月。",
         [/\b24\b|vierundzwanzig|zwei jahre/],
         "24 Monate.",
         [/laeuft .*(24|vierundzwanzig|zwei jahre)|mindest/],
@@ -687,7 +687,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Und wenn ich kündigen will?",
         "我要是想解约呢？",
-        "说：解约必须书面办理。",
+        "回答：解约必须书面办理。",
         [/schriftlich|brief/],
         "Schriftlich.",
         [/muss .*schriftlich|(wird|werden) .*schriftlich/],
@@ -728,7 +728,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Ich suche die Beratung für Weiterbildung. Wo ist sie?",
         "我找进修咨询处，在哪儿？",
-        "说：咨询处被挪到「进修」那间屋了。",
+        "回答：咨询处被挪到「进修」那间屋了。",
         [/weiterbildung|raum|verlegt/],
         "Im Raum Weiterbildung.",
         [/wurde .*verlegt/],
@@ -737,7 +737,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Mein Abschluss ist aus Polen. Gilt der hier?",
         "我的文凭是波兰的。在这儿有效吗？",
-        "说：得先办认证。",
+        "回答：得先办认证。",
         [/anerkennung|antrag|anerkannt|beantragen/],
         "Antrag stellen.",
         [/muss .*(anerkannt|beantragt) werden/],
@@ -746,7 +746,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Wessen Unterschrift brauche ich dafür?",
         "要谁的签名？",
-        "说：要你以前学校校长的签名。",
+        "回答：要你以前学校校长的签名。",
         [/unterschrift|schule|direktor|leiter/],
         "Vom Direktor.",
         [/(des|der) (direktors|schulleiters|schulleiterin|direktorin|leiters|leiterin)/],
@@ -782,7 +782,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Ich habe mich an der Maschine geschnitten!",
         "我被机器割伤了！",
-        "说：急救箱在车间尽头。",
+        "回答：急救箱在车间尽头。",
         [/verbandskasten|erste hilfe|ende|hinten/],
         "Der Verbandskasten ist hinten.",
         [/am ende der werkstatt/],
@@ -791,7 +791,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Muss ich das melden?",
         "这事要报告吗？",
-        "说：要，事故必须马上报告。",
+        "回答：要，事故必须马上报告。",
         [/meister|melden|\bja\b/],
         "Ja, dem Meister.",
         [/muss .*gemeldet werden|wird .*gemeldet/],
@@ -800,7 +800,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Der Meister fragt bestimmt, wie das passiert ist.",
         "师傅肯定会问怎么出的事。",
-        "说：告诉他，机器的盖子开着。",
+        "回答：告诉他，机器的盖子开着。",
         [/deckel|klappe|maschine|offen/],
         "Die Maschine war offen.",
         [/(der|die) (deckel|klappe) der maschine/],
@@ -840,7 +840,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Ich warte seit Wochen auf mein Arbeitszeugnis.",
         "我等工作证明已经好几个星期了。",
-        "说：证明上周就寄出去了。",
+        "回答：证明上周就寄出去了。",
         [/verschickt|geschickt|post/],
         "Es ist schon verschickt.",
         [/wurde[n]? .*verschickt/],
@@ -849,7 +849,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Aber bei mir ist nichts angekommen!",
         "可我什么也没收到！",
-        "说：那您可以去前台取。",
+        "回答：那您可以去前台取。",
         [/empfang|abholen|eingang/],
         "Am Empfang.",
         [/koennen .*abholen/],
@@ -858,7 +858,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Was steht eigentlich in so einem Zeugnis?",
         "这种证明里到底写什么？",
-        "说：写您做过的工作和上司的评价。",
+        "回答：写您做过的工作和上司的评价。",
         [/bewertung|aufgaben|arbeit/],
         "Ihre Aufgaben.",
         [/bewertung (des|der|ihres|ihrer) (chefs|chefin|vorgesetzten)/],
@@ -899,7 +899,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Mein Sender ist weg! Nur noch Rauschen.",
         "我的电台没了！只剩沙沙声。",
-        "说：因为施工，频率换了。",
+        "回答：因为施工，频率换了。",
         [/frequenz|bauarbeit/],
         "Neue Frequenz.",
         [/wegen (der )?bauarbeiten/],
@@ -908,14 +908,14 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Welche denn?",
         "换成哪个了？",
-        "说：98.4。",
+        "回答：98.4。",
         [/\b98( 4)?\b/],
         "98,4.",
       ),
       T(
         "Und das Morgenprogramm läuft trotzdem?",
         "早间节目还照常播吗？",
-        "说：对，尽管施工，节目照常。",
+        "回答：对，尽管施工，节目照常。",
         [/\bja\b|normal|laeuft/],
         "Ja, es läuft.",
         [/trotz (der )?bauarbeiten/],
@@ -955,7 +955,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Hast du gesehen? Die Brücke ist gesperrt! Alle teilen das!",
         "你看到了吗？大桥封了！大家都在转！",
-        "说：那是假消息。",
+        "回答：那是假消息。",
         [/falsch|fake|stimmt nicht/],
         "Das ist fake.",
         [/falschmeldung|(meldung|nachricht) ist falsch/],
@@ -964,7 +964,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Woher weißt du das?",
         "你怎么知道？",
-        "说：警察发了声明。",
+        "回答：警察发了声明。",
         [/polizei/],
         "Von der Polizei.",
         [/laut (der )?polizei|polizei hat .*(mitgeteilt|geschrieben|gesagt)/],
@@ -973,7 +973,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Während ich das gelesen habe, hatte es schon 500 Likes!",
         "我看的时候它已经有 500 个赞了！",
-        "说：所以转发之前要先查一查。",
+        "回答：所以转发之前要先查一查。",
         [/pruefen|checken|nachsehen|kontrollieren/],
         "Erst prüfen!",
         [/vor dem teilen|bevor du .*teil/],
@@ -1013,7 +1013,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Mein Gast ist noch nicht da! Wo kann er sein?",
         "我的嘉宾还没到！他能在哪儿？",
-        "说：彩排的时候嘉宾要去播音楼尽头的演播室报到。",
+        "回答：彩排的时候嘉宾要去播音楼尽头的演播室报到。",
         [/ende|studio/],
         "Im Studio am Ende.",
         [/waehrend der probe/],
@@ -1022,7 +1022,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Warum ist er so spät?",
         "他怎么这么晚？",
-        "说：因为堵车。",
+        "回答：因为堵车。",
         [/stau|verkehr/],
         "Stau.",
         [/wegen (des|dem) (staus|stau|verkehrs)/],
@@ -1031,7 +1031,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Die Sendung beginnt trotzdem pünktlich, oder?",
         "节目还是准时开始吧？",
-        "说：对，尽管堵车，节目还是准时开始。",
+        "回答：对，尽管堵车，节目还是准时开始。",
         [/\bja\b|puenktlich/],
         "Ja, pünktlich.",
         [/trotz (des|dem) (staus|stau|verkehrs)/],
@@ -1072,7 +1072,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Haben Sie meinen Hund gesehen? Seit heute Morgen ist er weg!",
         "您见过我的狗吗？从早上起它就不见了！",
-        "说：没有，我既没看见也没听见。",
+        "回答：没有，我既没看见也没听见。",
         [/\b(nein|nicht)\b/],
         "Nein, leider nicht.",
         [/weder .*noch/],
@@ -1081,7 +1081,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Was soll ich jetzt machen?",
         "我现在该怎么办？",
-        "说：要么去问邻居，要么贴寻狗启事。",
+        "回答：要么去问邻居，要么贴寻狗启事。",
         [/nachbarn|zettel|plakat|suchen/],
         "Die Nachbarn fragen.",
         [/entweder .*oder/],
@@ -1090,7 +1090,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Würden Sie mir suchen helfen?",
         "您能帮我一起找吗？",
-        "说：好，我帮您，直到找到为止。",
+        "回答：好，我帮您，直到找到为止。",
         [/helfe|suche|gern/],
         "Ich helfe Ihnen.",
         [/bis wir ihn finden|bis .*gefunden/],
@@ -1130,7 +1130,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Sara redet nicht mehr mit mir. Seit Freitag!",
         "Sara 不跟我说话了。从星期五开始！",
-        "说：她既难过又生气。",
+        "回答：她既难过又生气。",
         [/traurig|wuetend|sauer/],
         "Sie ist traurig.",
         [/sowohl .*als auch/],
@@ -1139,7 +1139,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Soll ich ihr schreiben oder sie anrufen?",
         "我该给她写信还是打电话？",
-        "说：都别，直接去找她。",
+        "回答：都别，直接去找她。",
         [/hingehen|besuch|geh|direkt|persoenlich/],
         "Geh einfach hin.",
         [/weder .*noch/],
@@ -1148,7 +1148,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Und was sage ich dann?",
         "那我说什么？",
-        "说：说「对不起，从周五起我一直在想这事」。",
+        "回答：说「对不起，从周五起我一直在想这事」。",
         [/tut mir leid|entschuldig|sorry/],
         "Es tut mir leid.",
         [/seit freitag/],
@@ -1188,7 +1188,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Heute ist mein Geburtstag, aber niemand ruft an.",
         "今天是我生日，可没人打电话来。",
-        "说：生日快乐！",
+        "回答：生日快乐！",
         [/alles gute|herzlichen glueckwunsch|gratulier/],
         "Alles Gute!",
         [/alles gute zum geburtstag|herzlichen glueckwunsch zum geburtstag/],
@@ -1197,7 +1197,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Ach, ich bin seit Jahren allein.",
         "唉，我一个人好多年了。",
-        "说：今天三点到七点有邻里聚会，您一起来吧。",
+        "回答：今天三点到七点有邻里聚会，您一起来吧。",
         [/fest|feier|kommen/],
         "Kommen Sie zum Fest!",
         [/von (15|drei) bis (19|sieben)|bis (19|sieben) uhr/],
@@ -1206,7 +1206,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Ich kenne dort doch niemanden …",
         "可那儿我谁也不认识……",
-        "说：您既能吃蛋糕，也能认识新邻居。",
+        "回答：您既能吃蛋糕，也能认识新邻居。",
         [/kuchen|nachbarn|kennenlernen/],
         "Es gibt Kuchen.",
         [/sowohl .*als auch/],
@@ -1243,7 +1243,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Was ist hier los? Warum sind hier so viele Leute?",
         "这儿怎么了？怎么这么多人？",
-        "说：这是集会，警察说四点结束。",
+        "回答：这是集会，警察说四点结束。",
         [/demo|kundgebung|demonstration/],
         "Eine Demo.",
         [/sie ende\b|\bende sie\b/],
@@ -1252,7 +1252,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Wie viele Leute sind das?",
         "有多少人？",
-        "说：据主办方说，约 2000 人。",
+        "回答：据主办方说，约 2000 人。",
         [/2000|zweitausend/],
         "Etwa 2000.",
         [/laut (dem )?veranstalter|veranstalter (sagt|sagen|spricht)/],
@@ -1261,7 +1261,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Ich muss aber ins Rathaus. Geht das noch?",
         "可我得进市政厅。还进得去吗？",
-        "说：可以，侧门开着，在广场尽头。",
+        "回答：可以，侧门开着，在广场尽头。",
         [/seiteneingang|ende|offen|geoeffnet/],
         "Ja, der Seiteneingang ist offen.",
         [/am ende des rathausplatzes/],
@@ -1310,7 +1310,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Und ab wann?",
         "从什么时候开始？",
-        "说：明年一月生效。",
+        "回答：明年一月生效。",
         [/januar|naechst/],
         "Ab Januar.",
         [/in kraft/],
@@ -1319,7 +1319,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Wo finde ich das ganze Protokoll?",
         "完整的会议记录在哪儿？",
-        "说：在报亭街口的市民办公室放着。",
+        "回答：在报亭街口的市民办公室放着。",
         [/buergerbuero|eingang|kioskgasse/],
         "Im Bürgerbüro.",
         [/liegt .*aus/],
@@ -1359,7 +1359,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Uns fehlt eine Rednerin oder ein Redner. Sind Sie für oder gegen das Wahlrecht ab 16?",
         "我们缺一位辩手。您赞成还是反对 16 岁投票？",
-        "说：我赞成。",
+        "回答：我赞成。",
         [/dafuer|\bfuer\b|dagegen|gegen/],
         "Dafür.",
         [/ich bin (dafuer|dagegen)|spreche mich .*(fuer|gegen)/],
@@ -1368,7 +1368,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Und warum?",
         "为什么？",
-        "说：因为年轻人同样受政治决定的影响。",
+        "回答：因为年轻人同样受政治决定的影响。",
         [/jugend|jung|betroffen|entscheid/],
         "Junge Leute sind auch wichtig.",
         [/(sind|werden) .*betroffen|entscheidungen .*treffen/],
@@ -1377,7 +1377,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Ein Gegner sagt, Sechzehnjährige seien zu jung. Was antworten Sie?",
         "一位对手说 16 岁太年轻。您怎么回？",
-        "说：他说他们太年轻，可很多人消息很灵通。",
+        "回答：他说他们太年轻，可很多人消息很灵通。",
         [/informiert|wissen|interess|nicht zu jung/],
         "Viele sind gut informiert.",
         [/\bseien\b|zwar .*aber/],
@@ -1414,7 +1414,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Alles ist so teuer geworden! Ich kann mir kaum noch Essen leisten.",
         "什么都贵了！我快买不起吃的了。",
-        "说：因为物价上涨，食物银行现在每周二发放。",
+        "回答：因为物价上涨，食物银行现在每周二发放。",
         [/tafel|dienstag/],
         "Die Tafel hilft.",
         [/aufgrund/],
@@ -1423,7 +1423,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Muss man sich da anmelden?",
         "要登记吗？",
-        "说：要，在那儿就能直接办。",
+        "回答：要，在那儿就能直接办。",
         [/\bja\b|anmeld|vor ort/],
         "Ja, vor Ort.",
         [/laesst sich|ist .*zu erledigen|kann .*erledigt werden/],
@@ -1432,7 +1432,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Und wo genau ist das?",
         "具体在哪儿？",
-        "说：在交易所尽头，2 号厅。",
+        "回答：在交易所尽头，2 号厅。",
         [/ende|halle|boerse/],
         "Halle 2.",
         [/am ende der boerse/],
@@ -1472,7 +1472,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Meine Bestellung ist kaputt angekommen. Kann man das reklamieren?",
         "我买的东西到了是坏的。能投诉吗？",
-        "说：可以，在客户柜台就能办。",
+        "回答：可以，在客户柜台就能办。",
         [/kundenschalter|kundenservice|\bja\b/],
         "Ja, am Kundenschalter.",
         [/laesst sich .*reklamieren|ist .*zu reklamieren/],
@@ -1481,7 +1481,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Brauche ich die Rechnung?",
         "要发票吗？",
-        "说：要，网购的投诉都得带发票。",
+        "回答：要，网购的投诉都得带发票。",
         [/rechnung|\bja\b/],
         "Ja, die Rechnung.",
         [/bezueglich/],
@@ -1490,7 +1490,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Bekomme ich mein Geld zurück?",
         "钱能退回来吗？",
-        "说：可以选退款或者换货。",
+        "回答：可以选退款或者换货。",
         [/geld|umtausch|zurueck|erstatt/],
         "Ja, Geld zurück.",
         [/erstattung|entweder .*oder/],
@@ -1530,7 +1530,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Ich stelle den alten Kühlschrank einfach hier ab. Geht schon, oder?",
         "我把旧冰箱放这儿就行了吧？",
-        "说：不行，这会被罚款。",
+        "回答：不行，这会被罚款。",
         [/\b(nein|nicht)\b|bussgeld|strafe/],
         "Nein, das ist verboten.",
         [/bussgeld/],
@@ -1539,7 +1539,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Und wohin damit?",
         "那放哪儿？",
-        "说：电器可以免费交到回收站。",
+        "回答：电器可以免费交到回收站。",
         [/wertstoffhof|recycling|kostenlos/],
         "Zum Wertstoffhof.",
         [/(ist|sind) .*abzugeben|laesst sich .*abgeben/],
@@ -1548,7 +1548,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Und wo ist der?",
         "回收站在哪儿？",
-        "说：在垃圾山入口。",
+        "回答：在垃圾山入口。",
         [/eingang|muellberg/],
         "Am Eingang.",
         [/am eingang des muellbergs/],
@@ -1589,7 +1589,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "In zehn Minuten ist Premiere und meine Maske ist weg!",
         "还有十分钟首演，我的面具不见了！",
-        "说：修好的面具在后台尽头。",
+        "回答：修好的面具在后台尽头。",
         [/maske|ende|hinten|lager/],
         "Sie liegt hinten.",
         [/reparierte maske/],
@@ -1598,7 +1598,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Wer hat sie denn repariert?",
         "谁修的？",
-        "说：服装部，昨天晚上修的。",
+        "回答：服装部，昨天晚上修的。",
         [/kostuem|schneider|gestern/],
         "Die Kostümabteilung.",
         [/gestern abend/],
@@ -1607,7 +1607,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Hätte man mir das nicht sagen können?!",
         "就不能早点告诉我吗？！",
-        "说：是啊，本来应该早点告诉您的。",
+        "回答：是啊，本来应该早点告诉您的。",
         [/stimmt|\bja\b|sorry|leid/],
         "Ja, stimmt.",
         [/haette .*(sollen|muessen)/],
@@ -1647,7 +1647,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Einer meiner Schüler fehlt! Haben Sie die Durchsage gehört?",
         "我少了一个学生！您听到广播了吗？",
-        "说：听到了，Paul 在入口的问讯处等着。",
+        "回答：听到了，Paul 在入口的问讯处等着。",
         [/eingang|information|paul/],
         "Paul ist am Eingang.",
         [/am informationsschalter|an der information/],
@@ -1656,7 +1656,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Wie konnte das nur passieren?",
         "怎么会这样？",
-        "说：他大概在看那块曾经被偷、后来找回的玉。",
+        "回答：他大概在看那块曾经被偷、后来找回的玉。",
         [/jade|stein/],
         "Er hat die Jade angesehen.",
         [/(gestohlene|wiedergefundene|zurueckgekehrte)\w* jade/],
@@ -1665,7 +1665,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Ich hätte besser aufpassen müssen.",
         "我本该看紧一点的。",
-        "说：别自责，这种事谁都可能碰上。",
+        "回答：别自责，这种事谁都可能碰上。",
         [/passier|jedem|nicht schlimm|vorwuerfe|kein problem/],
         "Nicht schlimm.",
         [/kann jedem passieren|machen sie sich keine vorwuerfe/],
@@ -1701,7 +1701,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Meine Proben sind warm geworden! Ist alles kaputt?",
         "我的样品都变热了！全完了吗？",
-        "说：要冷藏的样品得放进冷藏室。",
+        "回答：要冷藏的样品得放进冷藏室。",
         [/kuehlraum|kuehl/],
         "Kühlraum!",
         [/(zu kuehlende|gekuehlte)\w* proben|proben,? die .*gekuehlt werden/],
@@ -1710,7 +1710,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Wo ist der Kühlraum?",
         "冷藏室在哪儿？",
-        "说：在实验室入口那边。",
+        "回答：在实验室入口那边。",
         [/eingang/],
         "Am Eingang.",
         [/im eingangsbereich|am eingang des labors/],
@@ -1719,7 +1719,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Hätte ich das gestern gewusst …",
         "要是我昨天就知道……",
-        "说：你要是早知道就不会出事了，下次就知道了。",
+        "回答：你要是早知道就不会出事了，下次就知道了。",
         [/naechste[sn]? mal|beim naechsten/],
         "Nächstes Mal weißt du es.",
         [/haettest du|waere .*passiert/],
@@ -1760,7 +1760,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Ich suche die Feldpost meines Großvaters. Im Regal ist sie nicht.",
         "我找我祖父的战地信。架子上没有。",
-        "说：因为受潮，那批档案挪到最里面了。",
+        "回答：因为受潮，那批档案挪到最里面了。",
         [/hinten|letzten raum|ende|verlegt/],
         "Ganz hinten.",
         [/wegen (der )?feuchtigkeit/],
@@ -1769,7 +1769,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Darf ich die Briefe fotografieren?",
         "我能拍这些信吗？",
-        "说：只要不用闪光灯就可以。",
+        "回答：只要不用闪光灯就可以。",
         [/blitz|\bja\b/],
         "Ja, ohne Blitz.",
         [/sofern|solange/],
@@ -1778,7 +1778,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Mein Vater hat sie nie gelesen. Er ist letztes Jahr gestorben.",
         "我父亲从没读过这些信。他去年去世了。",
-        "说：真遗憾，要是早点找到，他就能读到了。",
+        "回答：真遗憾，要是早点找到，他就能读到了。",
         [/vater|frueher|schade|leid/],
         "Das tut mir leid.",
         [/haette .*(lesen koennen|gelesen)|haetten .*gefunden/],
@@ -1818,7 +1818,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Ich brauche die Ausgabe vom 10. November 1989. Wo finde ich sie?",
         "我要 1989 年 11 月 10 日那期。在哪儿找？",
-        "说：那几年的报纸只能看缩微胶片。",
+        "回答：那几年的报纸只能看缩微胶片。",
         [/mikrofilm/],
         "Mikrofilm.",
         [/nur (auf|als) mikrofilm/],
@@ -1827,7 +1827,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Und wie kann ich sie lesen?",
         "那怎么看？",
-        "说：把胶片放进入口那儿的阅读机就能看。",
+        "回答：把胶片放进入口那儿的阅读机就能看。",
         [/eingang|lesegeraet/],
         "Am Eingang gibt es Lesegeräte.",
         [/indem/],
@@ -1836,7 +1836,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Darf ich Kopien machen?",
         "能复印吗？",
-        "说：在版权允许的范围内可以。",
+        "回答：在版权允许的范围内可以。",
         [/urheberrecht|\bja\b/],
         "Ja.",
         [/soweit|sofern/],
@@ -1876,7 +1876,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Was stand hier früher?",
         "这儿以前是什么？",
-        "说：1938 年以前这里是城里的犹太会堂。",
+        "回答：1938 年以前这里是城里的犹太会堂。",
         [/synagoge/],
         "Eine Synagoge.",
         [/bis 1938/],
@@ -1885,7 +1885,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Und warum ist sie weg?",
         "为什么没了？",
-        "说：1938 年 11 月被纳粹毁掉了。",
+        "回答：1938 年 11 月被纳粹毁掉了。",
         [/zerstoert|verbrannt|brand|nazis|nationalsozialisten/],
         "Die Nazis haben sie zerstört.",
         [/wurde .*(zerstoert|niedergebrannt|verbrannt)/],
@@ -1894,7 +1894,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Kann man sie noch irgendwo sehen?",
         "现在还能在哪儿看到吗？",
-        "说：纪念碑园尽头有一个模型。",
+        "回答：纪念碑园尽头有一个模型。",
         [/modell|ende/],
         "Es gibt ein Modell.",
         [/am ende des denkmalgartens/],
@@ -1935,7 +1935,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Ich bin als Zeuge geladen, aber ich habe Angst, etwas Falsches zu sagen.",
         "我被传来作证，可我怕说错话。",
-        "说：您只需要说您亲眼看到的。",
+        "回答：您只需要说您亲眼看到的。",
         [/gesehen|wahrheit|erlebt/],
         "Sagen Sie die Wahrheit.",
         [/nur .*(das|was) .*(gesehen|erlebt)/],
@@ -1944,7 +1944,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Aber ich erinnere mich nicht an alles.",
         "可我记不全。",
-        "说：虽然记不全，但这不要紧。",
+        "回答：虽然记不全，但这不要紧。",
         [/egal|kein problem|nicht schlimm|macht nichts|in ordnung/],
         "Das ist nicht schlimm.",
         [/zwar .*aber|obwohl/],
@@ -1953,7 +1953,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Und wohin muss ich jetzt?",
         "我现在该去哪儿？",
-        "说：4 号厅，在法庭尽头，提前 15 分钟报到。",
+        "回答：4 号厅，在法庭尽头，提前 15 分钟报到。",
         [/saal|ende|vier/],
         "Saal 4.",
         [/(15|fuenfzehn) minuten vorher/],
@@ -1989,7 +1989,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Das Buch, das ich vorgemerkt habe, ist nicht im Regal!",
         "我预约的书不在架子上！",
-        "说：预约的书放在入口的取书架上。",
+        "回答：预约的书放在入口的取书架上。",
         [/abholregal|eingang/],
         "Am Eingang.",
         [/vorgemerkte\w* (buecher|medien|buch)/],
@@ -1998,7 +1998,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Ich habe die Mail erst heute gelesen, obwohl sie vor sechs Tagen kam.",
         "邮件六天前就来了，可我今天才看到。",
-        "说：还好，书放七天，今天还在。",
+        "回答：还好，书放七天，今天还在。",
         [/sieben|\b7\b|noch da|noch/],
         "Es ist noch da.",
         [/(liegen|bleiben) .*(7|sieben) tage/],
@@ -2007,7 +2007,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Darf ich es mit nach Hause nehmen?",
         "我能带回家吗？",
-        "说：不行，参考书虽然能在这儿看，但不能借走。",
+        "回答：不行，参考书虽然能在这儿看，但不能借走。",
         [/\b(nicht|nein)\b|hier lesen/],
         "Nein.",
         [/zwar .*aber/],
@@ -2047,7 +2047,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Darf man lügen, um jemanden zu schützen? Was meinen Sie?",
         "为了保护别人能不能说谎？您怎么看？",
-        "说：我认为在某些情况下可以。",
+        "回答：我认为在某些情况下可以。",
         [/\bja\b|manchmal|umstaenden|\bnein\b|niemals|faellen/],
         "Manchmal ja.",
         [/(meiner meinung nach|ich bin der ansicht|ich finde|ich denke|ich glaube) .*(manchmal|umstaenden|faellen)/],
@@ -2056,7 +2056,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Aber Kant sagt, Lügen sei immer falsch.",
         "可康德说，说谎永远是错的。",
-        "说：康德虽然这么说，但救一条命比说真话更重要。",
+        "回答：康德虽然这么说，但救一条命比说真话更重要。",
         [/wichtig|leben|retten|schuetz/],
         "Ein Leben ist wichtiger.",
         [/zwar .*aber|obwohl|auch wenn/],
@@ -2065,7 +2065,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Können Sie ein Beispiel geben?",
         "能举个例子吗？",
-        "说：比如有人在躲避暴力。",
+        "回答：比如有人在躲避暴力。",
         [/beispiel|etwa|flieh|verfolg|versteck/],
         "Zum Beispiel ein Versteck.",
         [/(zum beispiel|etwa),? wenn/],
@@ -2115,7 +2115,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Wo … lernen?",
         "哪里……学？",
-        "说：每天晚上在城市尽头有语言咖啡馆。",
+        "回答：每天晚上在城市尽头有语言咖啡馆。",
         [/sprachcaf|ende|abend/],
         "Im Sprachcafé.",
         [/jeden abend/],
@@ -2124,7 +2124,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Sie … auch so? Am Anfang?",
         "您……也这样？刚开始？",
-        "说：是的，我刚来的时候一个词都不会。",
+        "回答：是的，我刚来的时候一个词都不会。",
         [/\bja\b|auch|anfang/],
         "Ja, ich auch.",
         [/als ich .*(kam|ankam|angekommen bin)/],
@@ -2161,7 +2161,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Wollen Sie heute Abend sprechen? Worüber?",
         "您今晚想讲吗？讲什么？",
-        "说：讲我学德语这一路。",
+        "回答：讲我学德语这一路。",
         [/deutsch|lernen|sprache|\bweg\b/],
         "Über Deutsch.",
         [/(ueber|von) meine\w* (weg|reise|zeit)/],
@@ -2170,7 +2170,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Was war am schwersten?",
         "什么最难？",
-        "说：语法虽然难，但最难的是开口。",
+        "回答：语法虽然难，但最难的是开口。",
         [/sprechen|reden|mund|grammatik/],
         "Das Sprechen.",
         [/zwar .*aber|obwohl/],
@@ -2179,7 +2179,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Und was würden Sie Anfängern raten?",
         "您会给初学者什么建议？",
-        "说：每天说一点，别怕犯错。",
+        "回答：每天说一点，别怕犯错。",
         [/fehler|jeden tag|taeglich|keine angst|sprechen|reden/],
         "Viel sprechen.",
         [/keine angst vor fehlern|jeden tag ein bisschen/],
@@ -2215,7 +2215,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Kennst du mich noch? Ich habe dir damals Suppe gegeben.",
         "你还认得我吗？那时我给你盛过汤。",
-        "说：当然记得！那时我几乎不会说德语。",
+        "回答：当然记得！那时我几乎不会说德语。",
         [/natuerlich|klar|\bja\b|erinnere/],
         "Ja, natürlich!",
         [/damals .*(kaum|fast kein|fast nichts)/],
@@ -2224,7 +2224,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Und jetzt? Was hat sich verändert?",
         "那现在呢？有什么变了？",
-        "说：现在我不但能读报，还能吵架、能安慰人。",
+        "回答：现在我不但能读报，还能吵架、能安慰人。",
         [/lesen|zeitung|streiten|troesten|sprechen|sagen/],
         "Ich kann alles sagen.",
         [/sowohl .*als auch|nicht nur .*sondern auch/],
@@ -2233,7 +2233,7 @@ export const TROUBLES_MORE: Trouble[] = [
       T(
         "Weißt du noch, wo das erste Feuer war?",
         "你还记得第一堆火在哪儿吗？",
-        "说：在入口，就是现在放着石头的地方。",
+        "回答：在入口，就是现在放着石头的地方。",
         [/eingang|steine/],
         "Am Eingang.",
         [/wo (heute )?die steine liegen/],
@@ -2329,7 +2329,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Guten Tag! Sie kommen zur Besichtigung?",
         "您好！您是来看房的吗？",
-        "说：是的，我来看房。",
+        "回答：是的，我来看房。",
         [/besichtigung|wohnung|\bja\b/],
         "Ja.",
         [/(ich komme|wegen der|zur) besichtigung/],
@@ -2338,7 +2338,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Wann möchten Sie einziehen?",
         "您想什么时候搬进来？",
-        "说：3 月 1 日。",
+        "回答：3 月 1 日。",
         [/maerz|\b1 3\b|ersten/],
         "Im März.",
         [/(zum|am) (1|ersten) maerz/],
@@ -2347,7 +2347,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Haben Sie die Mieterselbstauskunft dabei?",
         "租房自述表带来了吗？",
-        "说：带了，我已经放到桌上了。",
+        "回答：带了，我已经放到桌上了。",
         [/\bja\b|hier/],
         "Ja, hier.",
         [/auf den tisch gelegt|liegt auf dem tisch/],
@@ -2417,7 +2417,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Guten Morgen. Haben Sie einen Termin?",
         "早上好。您有预约吗？",
-        "说：没有，我是新病人。",
+        "回答：没有，我是新病人。",
         [/\b(nein|kein)\b|neu/],
         "Nein.",
         [/neue[rn]? patient/],
@@ -2426,7 +2426,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Was fehlt Ihnen denn?",
         "您哪里不舒服？",
-        "说：我从星期一开始嗓子疼。",
+        "回答：我从星期一开始嗓子疼。",
         [/hals|weh|schmerz/],
         "Halsschmerzen.",
         [/seit montag/],
@@ -2435,7 +2435,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Heute ist es sehr voll. Können Sie am Donnerstag um 16 Uhr kommen?",
         "今天人很多。您周四 16 点能来吗？",
-        "说：可以，周四比今天方便。",
+        "回答：可以，周四比今天方便。",
         [/\bja\b|gut|geht|passt/],
         "Ja, das geht.",
         [/besser als heute/],
@@ -2504,7 +2504,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Guten Tag, wie kann ich Ihnen helfen?",
         "您好，有什么可以帮您？",
-        "说：我的箱子没到。",
+        "回答：我的箱子没到。",
         [/koffer|gepaeck/],
         "Mein Koffer fehlt.",
         [/nicht angekommen/],
@@ -2513,7 +2513,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Wie sieht der Koffer aus?",
         "箱子是什么样的？",
-        "说：一个大的蓝色箱子。",
+        "回答：一个大的蓝色箱子。",
         [/blau|rot|schwarz|gruen|grau|gelb|weiss|braun/],
         "Blau.",
         [/(ein )?(grosser|kleiner) \w+ koffer/],
@@ -2522,7 +2522,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Wir bringen ihn morgen zu Ihrer Adresse.",
         "我们明天把它送到您的地址。",
-        "说：好的，您能不能先给我打个电话？",
+        "回答：好的，您能不能先给我打个电话？",
         [/anruf|telefon/],
         "Bitte anrufen.",
         [/koennten sie|wuerden sie/],
@@ -2608,7 +2608,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Guten Tag. Was kann ich für Sie tun?",
         "您好。有什么可以帮您？",
-        "说：我想设一个定期转账。",
+        "回答：我想设一个定期转账。",
         [/dauerauftrag/],
         "Einen Dauerauftrag.",
         [/(moechte|wuerde gern) .*dauerauftrag/],
@@ -2617,7 +2617,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Wofür ist das Geld?",
         "这笔钱是做什么用的？",
-        "说：用来付房租。",
+        "回答：用来付房租。",
         [/miete/],
         "Für die Miete.",
         [/um .*zu (zahlen|bezahlen)/],
@@ -2626,7 +2626,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Gut. Ab wann soll das Geld überwiesen werden?",
         "好。从什么时候开始转？",
-        "说：从下个月一号开始。",
+        "回答：从下个月一号开始。",
         [/naechst|ersten|\b1\b/],
         "Nächsten Monat.",
         [/ab dem (1|ersten)/],
@@ -2701,7 +2701,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Bauer Logistik, Lenz am Apparat.",
         "Bauer 物流，我是 Lenz。",
-        "说：您好，我申请了仓库助理的职位。",
+        "回答：您好，我申请了仓库助理的职位。",
         [/beworben|bewerbung|lager/],
         "Ich habe eine Bewerbung geschickt.",
         [/habe mich .*beworben/],
@@ -2710,7 +2710,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Haben Sie schon Erfahrung im Lager?",
         "您有仓库工作经验吗？",
-        "说：有，我在一家超市干过两年。",
+        "回答：有，我在一家超市干过两年。",
         [/\bja\b|erfahrung|gearbeitet/],
         "Ja, ein bisschen.",
         [/(jahre|jahr) .*gearbeitet/],
@@ -2719,7 +2719,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Gut. Können Sie am Montag um 10 Uhr zum Gespräch kommen?",
         "好。您周一 10 点能来面谈吗？",
-        "说：可以，谢谢您的邀请。",
+        "回答：可以，谢谢您的邀请。",
         [/\bja\b|gern|passt/],
         "Ja, gern.",
         [/einladung/],
@@ -2794,7 +2794,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Guten Tag, technischer Kundendienst. Was ist das Problem?",
         "您好，技术客服。出了什么问题？",
-        "说：我三天没网了。",
+        "回答：我三天没网了。",
         [/internet|router|verbindung|netz/],
         "Kein Internet.",
         [/seit (drei|3) tagen/],
@@ -2803,7 +2803,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Leuchtet am Router eine Lampe?",
         "路由器上有灯亮着吗？",
-        "说：亮着红灯。",
+        "回答：亮着红灯。",
         [/\brot/],
         "Rot.",
         [/leuchtet rot|rote lampe/],
@@ -2812,7 +2812,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Wir schicken einen Techniker. Sind Sie am Vormittag zu Hause?",
         "我们派技术员过去。您上午在家吗？",
-        "说：在，整个上午都在家。",
+        "回答：在，整个上午都在家。",
         [/\bja\b|zu hause|daheim/],
         "Ja.",
         [/waehrend des (ganzen )?vormittags/],
@@ -2886,7 +2886,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Schön, dass Sie da sind! Warum möchten Sie mitmachen?",
         "很高兴您来了！您为什么想参加？",
-        "说：因为我既有时间，又喜欢和老人聊天。",
+        "回答：因为我既有时间，又喜欢和老人聊天。",
         [/zeit|gern|spass|helfen|lust/],
         "Ich habe Zeit.",
         [/sowohl .*als auch/],
@@ -2895,7 +2895,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Seit wann wohnen Sie in der Herzgasse?",
         "您在心巷住多久了？",
-        "说：从去年开始。",
+        "回答：从去年开始。",
         [/seit|jahr/],
         "Letztes Jahr.",
         [/seit (letztem|dem letzten) jahr/],
@@ -2904,7 +2904,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Haben Sie das Führungszeugnis schon?",
         "无犯罪记录证明办好了吗？",
-        "说：还没，我明天或者周五去申请。",
+        "回答：还没，我明天或者周五去申请。",
         [/noch nicht|\bnein\b|beantrag/],
         "Noch nicht.",
         [/entweder .*oder/],
@@ -2972,7 +2972,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Guten Tag, was kann ich für Sie tun?",
         "您好，有什么可以帮您？",
-        "说：我想申请邮寄投票。",
+        "回答：我想申请邮寄投票。",
         [/briefwahl/],
         "Briefwahl.",
         [/antrag auf briefwahl|briefwahl beantragen/],
@@ -2981,7 +2981,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Warum können Sie nicht ins Wahllokal kommen?",
         "您为什么不能去投票站？",
-        "说：那天我出差。",
+        "回答：那天我出差。",
         [/dienstreise|geschaeftsreise|reise|nicht da|arbeit/],
         "Ich bin nicht da.",
         [/auf (dienstreise|geschaeftsreise)/],
@@ -2990,7 +2990,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Die Unterlagen kommen per Post. Was müssen Sie dann tun?",
         "材料会寄给您。之后您要做什么？",
-        "说：填好，在选举日前及时寄回去。",
+        "回答：填好，在选举日前及时寄回去。",
         [/zurueck|schick|einwerfen/],
         "Zurückschicken.",
         [/vor dem wahltag|rechtzeitig/],
@@ -3059,7 +3059,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Grünstrom-Service, guten Tag.",
         "绿电客服，您好。",
-        "说：我想换电力供应商。",
+        "回答：我想换电力供应商。",
         [/wechsel|anbieter/],
         "Wechsel, bitte.",
         [/(moechte|wuerde) .*wechseln/],
@@ -3068,7 +3068,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Darf ich fragen, warum?",
         "可以问问为什么吗？",
-        "说：因为价格涨了。",
+        "回答：因为价格涨了。",
         [/preis|teuer/],
         "Zu teuer.",
         [/aufgrund|infolge/],
@@ -3077,7 +3077,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Haben Sie beim alten Anbieter schon gekündigt?",
         "您已经向原供应商解约了吗？",
-        "说：没有，这得由你们来办。",
+        "回答：没有，这得由你们来办。",
         [/\bnein\b|noch nicht|ihnen/],
         "Nein, noch nicht.",
         [/von ihnen .*(zu erledigen|erledigt)|laesst sich .*erledigen/],
@@ -3152,7 +3152,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Hallo, was kann ich für Sie tun?",
         "您好，有什么可以帮您？",
-        "说：我想报名参加 DSH 考试。",
+        "回答：我想报名参加 DSH 考试。",
         [/dsh|pruefung/],
         "DSH-Prüfung.",
         [/(zur|fuer die) dsh( pruefung)? anmelden/],
@@ -3161,7 +3161,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Haben Sie einen Nachweis über B2?",
         "您有 B2 证明吗？",
-        "说：有，是去年考过的那次考试的证书。",
+        "回答：有，是去年考过的那次考试的证书。",
         [/zertifikat|zeugnis|\bja\b/],
         "Ja, ein Zertifikat.",
         [/bestandene\w* pruefung|letzte[sn]? jahr .*bestanden/],
@@ -3170,7 +3170,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Und wann möchten Sie anfangen zu studieren?",
         "您想什么时候开始上学？",
-        "说：要是一切顺利，十月就开始。",
+        "回答：要是一切顺利，十月就开始。",
         [/oktober|wintersemester/],
         "Im Oktober.",
         [/wenn alles (gut geht|klappt)/],
@@ -3239,7 +3239,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Worum geht es bei Ihrer Recherche?",
         "您查的是什么？",
-        "说：我家在战后的历史。",
+        "回答：我家在战后的历史。",
         [/familie|geschichte/],
         "Familiengeschichte.",
         [/nachkriegszeit|nach dem krieg/],
@@ -3248,7 +3248,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Die Akte Ihres Großonkels ist leider noch gesperrt.",
         "您叔祖父的档案还在封存期。",
-        "说：只要有家属同意书就能看，对吧？",
+        "回答：只要有家属同意书就能看，对吧？",
         [/einwilligung|erlaubnis|zustimmung/],
         "Mit Einwilligung?",
         [/(sofern|solange) .*(einwilligung|zustimmung)/],
@@ -3257,7 +3257,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Ja. Hätten Sie die gleich mitgebracht, könnten Sie heute schon lesen.",
         "对。要是您带来了，今天就能看了。",
-        "说：本该带来的，我下周四再来。",
+        "回答：本该带来的，我下周四再来。",
         [/donnerstag|naechste woche|wieder/],
         "Ich komme Donnerstag wieder.",
         [/haette .*(sollen|muessen)/],
@@ -3332,7 +3332,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Hausverwaltung Keller, guten Tag.",
         "Keller 物业，您好。",
-        "说：我对杂费结算提出异议。",
+        "回答：我对杂费结算提出异议。",
         [/widerspruch|einspruch|abrechnung/],
         "Die Abrechnung ist falsch.",
         [/widerspruch (gegen|einlegen)|lege .*widerspruch/],
@@ -3341,7 +3341,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Was genau beanstanden Sie?",
         "您具体对哪一项有异议？",
-        "说：管理员费用涨了三倍，虽然什么都没变。",
+        "回答：管理员费用涨了三倍，虽然什么都没变。",
         [/hausmeister/],
         "Die Hausmeisterkosten.",
         [/obwohl|zwar .*aber|trotz/],
@@ -3350,7 +3350,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Wir können Ihnen die Belege gern zeigen.",
         "我们可以给您看单据。",
-        "说：好，看到单据之前我先不付补交的钱。",
+        "回答：好，看到单据之前我先不付补交的钱。",
         [/beleg|einsicht|zahle/],
         "Gut, zeigen Sie mir die Belege.",
         [/bis (dahin|ich die belege)|solange/],
@@ -3419,7 +3419,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Warum möchten Sie die deutsche Staatsangehörigkeit?",
         "您为什么想要德国国籍？",
-        "说：因为德国已经成了我的家。",
+        "回答：因为德国已经成了我的家。",
         [/zuhause|zu hause|heimat|lebe/],
         "Ich lebe hier.",
         [/mein zuhause geworden|ist .*meine heimat/],
@@ -3428,7 +3428,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Wie haben Sie Deutsch gelernt?",
         "您是怎么学会德语的？",
-        "说：每天说、读、犯错，就这么学会的。",
+        "回答：每天说、读、犯错，就这么学会的。",
         [/jeden tag|sprechen|gesprochen|lesen|gelesen|fehler|kurs/],
         "Mit Kursen.",
         [/indem ich/],
@@ -3437,7 +3437,7 @@ export const ERRANDS_MORE: Errand[] = [
       T(
         "Gibt es noch Schwierigkeiten?",
         "还有困难吗？",
-        "说：虽然有时还会犯错，但我已经不怕了。",
+        "回答：虽然有时还会犯错，但我已经不怕了。",
         [/fehler|angst|manchmal/],
         "Manchmal Fehler.",
         [/zwar .*aber|obwohl|auch wenn/],

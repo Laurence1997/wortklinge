@@ -1,4 +1,4 @@
-// 用德语解决问题 (游戏设计 十一, 2026-12-04): the modal pages of a 麻烦事 (说 / 读) and an 办事 (读 → 填表 → 窗口).
+// 用德语解决问题 (游戏设计 十一, 2026-12-04): the modal pages of a 麻烦事 (写 / 读) and an 办事 (读 → 填表 → 窗口).
 // Panels hosts them (panel name 'solve'); the controller pays out (Controller.solveFinish).
 
 import { h, umlautButtons, autoGrow } from "./dom";
@@ -44,7 +44,7 @@ export interface SolveCtx {
 
 export function solveTitle(v: SolveView): string {
   if (v.kind === "errand") return `办事 · ${v.e.title}`;
-  return `${v.kind === "talk" ? "说" : "读"} · ${v.t.title}`;
+  return `${v.kind === "talk" ? "写" : "读"} · ${v.t.title}`;
 }
 
 function docBox(
@@ -101,7 +101,7 @@ function enterButton(label: string, act: () => void): HTMLButtonElement {
   return b;
 }
 
-/** The talk page (trouble 说 and errand 窗口): one line at a time; a miss shows a right answer and comes again. */
+/** The talk page (trouble 写 and errand 窗口): one line at a time; a miss shows a right answer and comes again. */
 function talkBody(
   run: TalkRun,
   who: string,
@@ -115,21 +115,21 @@ function talkBody(
   wrap.append(
     h(
       "p.small.muted",
-      `${run.lines.length} 句 · 说错了会给参考说法，这句待会儿再来，不扣血、不限时。说得更完整、更有礼貌，结果更好。`,
+      `${run.lines.length} 句 · 写错了会给参考写法，这句待会儿再来，不扣血、不限时。写得更完整、更有礼貌，结果更好。`,
     ),
   );
   const l = run.last;
   if (l && (hold || talkOver(run))) {
     const fb = h(`div.feedback.${l.ok ? "ok" : "no"}`);
-    if (l.ok) fb.append(h("b", l.best ? "✓ 说得好" : "✓ 对了"));
+    if (l.ok) fb.append(h("b", l.best ? "✓ 写得好" : "✓ 对了"));
     else
       fb.append(
-        h("b", "没说到点上"),
+        h("b", "没写到点上"),
         h("span.note", `${who.split("（")[0]}：${l.line.de}（${l.line.ask}）`),
         h("span.note", `你写的：${l.input || "（空）"}`),
-        h("span.note", h("b", `可以这么说：${l.line.model}`)),
+        h("span.note", h("b", `可以这么写：${l.line.model}`)),
         l.line.bestModel && l.line.bestModel !== l.line.model
-          ? h("span.note", `说得更好：${l.line.bestModel}`)
+          ? h("span.note", `写得更好：${l.line.bestModel}`)
           : "",
       );
     wrap.append(fb);
@@ -145,7 +145,7 @@ function talkBody(
       );
     if (plain.length)
       wrap.append(
-        h("div.small", "下次可以说得更好："),
+        h("div.small", "下次可以写得更好："),
         ...plain.map((x) => h("div.small.muted", `· ${x.bestModel}`)),
       );
     wrap.append(
@@ -209,7 +209,7 @@ function talkBody(
           onclick: () =>
             input.value.trim() && send(input.value.replace(/\s*\n\s*/g, " ")),
         },
-        "说 ↵",
+        "交 ↵",
       ),
       h("button.btn", { onclick: () => send("") }, "不会"),
     ),
