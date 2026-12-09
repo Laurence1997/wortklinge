@@ -12,7 +12,7 @@ import { has, UNLOCK } from '../core/unlocks';
 import { BLIND_FROM, blindBoxes, boxLabel, boxPrice, buyBox } from '../core/blindbox';
 import { FAMILIES } from '../data/families';
 import { loadout, owned, POOL, slotCount } from '../core/skillPool';
-import { phraseCards } from '../core/combat';
+import { phraseCards, splitSentenceZh } from '../core/combat';
 import { gemText } from '../core/gems';
 import { CHARM, CHARM_BY_ID, equipCharm, equippedCharms, SLANG } from '../core/charms';
 import { SAYINGS, SAYING_CFG } from '../data/sayings';
@@ -641,8 +641,9 @@ export class Panels {
       const q = it.q!;
       if (q.listen) window.setTimeout(() => this.ctrl.speak(q.listen!), 50);
       wrap.append(
-        h('div.prompt', h('span', `${it.back ? '回顾前面学过的 · ' : ''}${q.prompt}`)),
+        h('div.prompt', h('span', `${it.back ? '回顾前面学过的 · ' : ''}${splitSentenceZh(q).prompt}`)),
         q.listen ? h('div.row', h('button.btn', { onclick: () => this.ctrl.speak(q.listen!) }, '🔊 再听一遍')) : h('div.focus', { style: q.type === 'cloze' ? 'font-size:22px;line-height:1.4;' : '' }, q.focus),
+        splitSentenceZh(q).zh ? h('div.q-zh', { style: 'font-size:16px;line-height:1.4;margin:-4px 0 8px;opacity:0.85' }, splitSentenceZh(q).zh!) : '',
         q.formHint ? h('div.def-hint', { style: 'margin:2px 0 4px' }, `提示：${q.formHint}`) : '',
       );
       if (q.options?.length) {

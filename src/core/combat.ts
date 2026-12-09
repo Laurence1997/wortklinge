@@ -113,7 +113,8 @@ export interface Question {
   whisper?: string;
   whispered?: boolean;
   /** 初见教学 (Lucas 2026-11-27): a new word's one choice question shows the word, its meaning and its sound. */
-  teach?: { de: string; zh: string; def?: string; hideZh?: boolean };
+  /** ex (1.0.54): the whole example read right after the word (the monster's line of this turn when it has one). */
+  teach?: { de: string; zh: string; def?: string; hideZh?: boolean; ex?: string };
   /** 德语释义 (1.0.12, src/core/dedef.ts): the German definition this question shows in place of the Chinese. */
   defDe?: string;
   /** 德语释义: first letter + letter count of the word (「b _ _ _ _」), on a write prompt that shows a definition. */
@@ -350,6 +351,8 @@ export interface Battle {
   rusty?: boolean;
   /** 审查修订: sentences shown in this fight (normalized), kept out of writing questions. */
   seenLines?: string[];
+  /** 1.0.54: sentences shown whole this fight (answered questions' sentences, the line read whole after an answer). */
+  shownLines?: string[];
   /** It carried a curse at the start (pays ×1.3 XP and one more shard even once lifted). */
   cursed?: boolean;
   /** 跟读 paid out in this fight (once per fight). */
@@ -1283,7 +1286,7 @@ export function formHint(w: Word, answer: string): string {
 function exampleOf(w: Word, rng: Rng): string | null {
   const ps = (EXAMPLES[w.id] ?? []).map(parse).filter((x): x is NonNullable<typeof x> => !!x);
   if (!ps.length) return null;
-  const p = pick(rng, ps);
+  const p = ps.find((x) => preferIt(x.before + x.blank + x.after)) ?? pick(rng, ps);
   return `${p.before}${p.blank}${p.after}`.replace(/\s+/g, ' ').trim();
 }
 
@@ -1353,7 +1356,7 @@ export function dictQ(w: Word, rng: Rng, level?: number): Question | null {
     // 1.0.28 (重复操作试玩 #6): not a sentence this fight already showed or asked (补写之后不再同一句连考).
     .filter((x) => !seenNow.has(lineKey(`${x.before}${x.blank}${x.after}`.replace(/\s+/g, ' ').trim())));
   if (!ps.length) return null;
-  const p = pick(rng, ps);
+  const p = ps.find((x) => preferIt(x.before + x.blank + x.after)) ?? pick(rng, ps);
   // The dictionary form in its sentence (das Brot, kaufen) is a typed question; a changed form (einen Tee, kaufst) is 填变形.
   const same = normalize(p.blank) === normalize(fullForm(w)) || normalize(p.blank) === normalize(w.de);
   return {
@@ -1401,6 +1404,10 @@ const STANCE_ARTS = ['der', 'die', 'das', 'den', 'dem', 'ein', 'eine', 'einen', 
 /** 审查修订: sentences already shown in this fight (the monster's lines, sentences shown after answers). Until every
  *  word has 3 examples, these are not reused for a writing question. Set by makeQuestion, read by clozeQ. */
 let seenNow: Set<string> = new Set();
+/** 1.0.54 写的题用框里这句 (Lucas 2026-12-09): the sentence the monster is saying this turn (its lineKey), while it
+ *  has not been shown whole yet. A writing question on its word takes it first, so one sentence is on screen. */
+let preferNow = '';
+const preferIt = (full: string) => !!preferNow && lineKey(full) === preferNow;
 const lineKey = (x: string) => x.replace(/\s+/g, ' ').replace(/[.!?…]+$/, '').trim().toLowerCase();
 
 export function makeQuestion(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, inPack = false, mates: Battle[] = []): Question {
@@ -1441,6 +1448,9 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
   b.seenLines ??= [];
   for (const x of [b.intent?.line, b.intent?.full]) if (x && !b.seenLines.includes(lineKey(x))) b.seenLines.push(lineKey(x));
   seenNow = new Set(b.seenLines);
+  const cur = b.intent?.full ? lineKey(b.intent.full) : '';
+  preferNow = cur && !(b.shownLines ?? []).includes(cur) ? cur : '';
+  if (preferNow) seenNow.delete(preferNow);
   const isNoun = hasArticleQuestion(w);
   const canType = has(s.level, 'typing');
   const promptZh = w.digit ? w.digit : w.zh;
@@ -1476,7 +1486,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     const opts = shuffle(rng, [w.zh, ...distractors(rng, w, 'zh', 2)]);
     // 练中学 (rev 425): 认 = hear the whole sentence and pick what the word means.
     const ex = exampleOf(w, rng);
-    return { type: 'pickZh', prompt: ex ? `听整句，选出 ${fullForm(w)} 的意思：「${ex}」` : '它在说什么？选出意思', focus: fullForm(w), options: opts, answer: w.zh };
+    return { type: 'pickZh', prompt: ex ? `听整句，选出 ${fullForm(w)} 的意思：「${ex}」` : '它在说什么？选出意思', focus: fullForm(w), options: opts, answer: w.zh, ...(ex ? { full: ex } : {}) };
   };
   // 审查 C3 (Lucas 11-26「按推荐」): the name plate already shows the meaning, so 「选中文意思」 is only the
   // first-meeting teaching round. A word met before hears the whole sentence and picks the German word instead.
@@ -1724,7 +1734,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
   }
   // 初见教学 (Lucas 2026-11-27): the one choice question of a never-met word shows its spelling, meaning and sound.
   if (am === 'attack' && b.kind === 'new' && b.stage === 0 && b.step === 0 && q.options && !q.echo && !q.gram && !b.tutorial && !b.phrase && !b.artCtx && !b.elite && q.type !== 'saying')
-    q = { ...q, teach: { de: b.pluralMon && w.pl ? w.pl : fullForm(w), zh: w.digit ? `${w.digit} · ${w.zh}` : w.zh } };
+    q = { ...q, teach: { de: b.pluralMon && w.pl ? w.pl : fullForm(w), zh: w.digit ? `${w.digit} · ${w.zh}` : w.zh, ex: b.pluralMon ? undefined : q.full ?? b.intent?.full } };
   // 难题就是预告 (0.4): a charging monster asks the hardest question (Lv11+ form cloze, before that typing);
   // a multi-hit one asks one step harder. A word you have never answered keeps its usual question.
   if (am === 'attack' && q.type !== 'saying' && q.type !== 'callout' && !q.echo && !b.tutorial && !fresh && canType) {
@@ -1946,10 +1956,10 @@ export function clozeQ(s: GameState, w: Word, rng: Rng, mode: ClozeMode = clozeM
     const pr = pronounClozes(w);
     if (pr.length && rng() < CONFIG.phase.pronounChance) {
       const p = pick(rng, pr);
-      return { type: 'cloze', prompt: `代词：把名词换成 ihn / sie / es · ${p.zh}`, focus: p.shown, answer: p.answer, clozeMode: 'form', full: p.full };
+      return { type: 'cloze', prompt: `代词：把名词换成 ihn / sie / es · ${p.zh}`, focus: p.shown, answer: p.answer, clozeMode: 'form', full: p.full, clozeZh: p.zh };
     }
   }
-  let c = makeCloze(w, mode, rng) ?? (mode === 'base' ? makeCloze(w, 'form', rng) : null);
+  let c = makeCloze(w, mode, rng, preferIt) ?? (mode === 'base' ? makeCloze(w, 'form', rng, preferIt) : null);
   // Writing modes: not on a sentence this fight already showed (try a few, else no cloze here).
   if (mode !== 'pick') for (let i = 0; i < 4 && c && seenNow.has(lineKey(c.full)); i++) c = makeCloze(w, mode, rng);
   if (!c || (mode !== 'pick' && seenNow.has(lineKey(c.full)))) return null;
@@ -2398,6 +2408,8 @@ function cutCheck(s: GameState, b: Battle, q: Question, input: string, ok: boole
   // 审查修订: the full sentence shown after a right answer counts as having seen the spelling too.
   if (SHOWS_SPELLING.has(q.type) || (q.type === 'cloze' && q.clozeMode === 'pick') || !ok || q.whispered || (ok && !!(q.full || q.gram?.full))) b.spellSeen = true;
   for (const x of [q.full, q.gram?.full]) if (x) (b.seenLines ??= []).push(lineKey(x));
+  // 1.0.54: the result shows these whole (the line comes back whole after a right answer), so no writing question takes them again.
+  for (const x of [q.full, q.gram?.full, b.intent?.full]) if (x) (b.shownLines ??= []).push(lineKey(x));
   return { notes, report };
 }
 
@@ -3664,6 +3676,20 @@ export function structTasks(w: Word): GramTask[] {
 
 /** 审查 C1 / C2 / C5 (2026-11-26): does the monster's shown line give this question's answer away (a grammar blank in the
  *  same sentence, a perfect participle read out, the word twice in one example)? Then it only mumbles while answering. */
+/** 1.0.54 整句中文单独一行 (Lucas 2026-12-09): a fill-in or grammar question's sentence Chinese, taken off the end of
+ *  the grey prompt line so it can stand on its own line under the German. 物主冠词 never had it on the prompt.
+ *  Listening questions and anything whose Chinese was hidden (德语释义) keep their way. */
+export function splitSentenceZh(q: Question): { prompt: string; zh: string | null } {
+  const g = q.gram;
+  if (g?.sys === 'listen' || g?.sys === 'blind' || q.listen) return { prompt: q.prompt, zh: null };
+  const zh = g ? g.zh : q.type === 'cloze' ? q.clozeZh : undefined;
+  if (!zh) return { prompt: q.prompt, zh: null };
+  const tail = ` · ${zh}`;
+  if (q.prompt.endsWith(tail)) return { prompt: q.prompt.slice(0, -tail.length), zh };
+  if (g?.sys === 'mein') return { prompt: q.prompt, zh };
+  return { prompt: q.prompt, zh: null };
+}
+
 export function lineLeaks(line: string | undefined, q: Question | null | undefined): boolean {
   if (!line || !q) return false;
   const norm = (x: string) => ` ${x.toLowerCase().replace(/[^a-zäöüß\s]/g, ' ').replace(/\s+/g, ' ').trim()} `;

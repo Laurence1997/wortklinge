@@ -348,7 +348,9 @@ function voicesReady(): Promise<void> {
   });
 }
 
-export function speak(text: string, enabled: boolean, rate = 0.9): void {
+/** `onEnd` runs once this line has been read to the end (not when cut off by a newer line): 1.0.54 初见教学 reads
+ *  the word, then its example sentence. */
+export function speak(text: string, enabled: boolean, rate = 0.9, onEnd?: () => void): void {
   if (!enabled || typeof speechSynthesis === 'undefined') return;
   const said = spokenText(text);
   if (!said) return;
@@ -369,6 +371,7 @@ export function speak(text: string, enabled: boolean, rate = 0.9): void {
       u.onstart = () => (started = true);
       u.onend = () => {
         if (current === u) current = null;
+        if (onEnd && seq === speakSeq) onEnd();
       };
       const online = !germanVoice.localService;
       const fallBack = () => {

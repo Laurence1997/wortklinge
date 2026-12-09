@@ -539,8 +539,8 @@ export class Controller {
     for (const x of back) delete this.state.words[x.word.id];
   }
 
-  speak(text: string, rate?: number): void {
-    speak(text, this.state.settings.tts, rate);
+  speak(text: string, rate?: number, onEnd?: () => void): void {
+    speak(text, this.state.settings.tts, rate, onEnd);
   }
 
   voiceNote(): string {
