@@ -68,7 +68,16 @@ export interface MonsterEntity {
   /** 开口表达观点 (121): throws out a claim before the fight. */
   opinion?: boolean;
   chasing?: boolean;
+  /** The figure image (its own ref: the elite dress adds layers to the container). */
+  body?: Phaser.GameObjects.Image;
+  /** 精英外观 (1.0.76): outline and rune ring, built once. */
+  eliteDress?: Phaser.GameObjects.GameObject[];
 }
+
+/** 精英外观 (1.0.76): elites stand 1.4× as big as other monsters, plates and marker move up with them. */
+export const ELITE_SCALE = 1.4;
+const ELITE_ORANGE = 0xff9a3c;
+const plateTop = (m: MonsterEntity) => (m.elite ? -19 : -14);
 
 const SPEED = 72;
 const FONT = '"JetBrains Mono", "Courier New", ui-monospace, monospace';
@@ -561,6 +570,7 @@ export class WorldScene extends Phaser.Scene {
       label,
       teeth,
       marker,
+      body,
       reveal,
       stage: stageOf(this.ctrl.state, word),
     };
@@ -623,6 +633,56 @@ export class WorldScene extends Phaser.Scene {
     }
     this.updateGlyph(m);
     m.container.setScale(m.kind === 'shadow' ? 0.85 : 1);
+    if (m.elite) this.dressElite(m);
+  }
+
+  /** 精英外观 (1.0.76, 游戏设计「场景精英的外观」): bigger figure, a 1px orange outline, a slowly turning ring of
+   *  runes under its feet. Built once per monster; 「减少动效」 keeps the ring still. */
+  private dressElite(m: MonsterEntity): void {
+    if (m.eliteDress || !m.body) return;
+    const body = m.body;
+    const k = ELITE_SCALE;
+    body.setScale(k);
+    const key = `${body.texture.key}-elo`;
+    if (!this.textures.exists(key)) {
+      const src = body.texture.getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+      const w = src.width + 2, hh = src.height + 2;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = hh;
+      const g = c.getContext('2d')!;
+      for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2], [0, 0], [2, 0], [0, 2], [2, 2]]) g.drawImage(src, dx!, dy!);
+      g.globalCompositeOperation = 'source-in';
+      g.fillStyle = '#ff9a3c';
+      g.fillRect(0, 0, w, hh);
+      this.textures.addCanvas(key, c);
+    }
+    // The outline canvas is 1px bigger on each side: same bottom-centre origin, 1px lower.
+    const edge = this.add.image(0, body.y + k, key).setOrigin(0.5, 1).setScale(k);
+    // The ring sits around the feet, wider than the body, with a dark rim so it reads on orange paths and sand too.
+    const rim = this.add.ellipse(0, 6, 36, 11).setStrokeStyle(1, 0x4a1f04, 0.7);
+    const ring = this.add.ellipse(0, 6, 34, 9).setStrokeStyle(1, 0xffd27a, 0.95).setFillStyle(ELITE_ORANGE, 0.28);
+    const runes = Array.from({ length: 6 }, (_, i) => this.add.rectangle(0, 6, 2, 2, i % 2 ? 0xfff0b0 : ELITE_ORANGE, 1).setStrokeStyle(0.5, 0x4a1f04, 0.8));
+    const place = (deg: number) =>
+      runes.forEach((r, i) => {
+        const a = ((deg + i * 60) * Math.PI) / 180;
+        r.setPosition(Math.cos(a) * 17, 6 + Math.sin(a) * 4.5);
+        r.setAlpha(Math.max(0, Math.min(1, Math.sin(a) * 2.5 + 0.3))); // runes stand in front of the feet: they fade out going round the back
+      });
+    place(0);
+    const shadow = m.container.list[0] as Phaser.GameObjects.Ellipse;
+    shadow.setSize(24, 5);
+    m.container.addAt([rim, ring], 1);
+    m.container.addAt(edge, m.container.getIndex(body));
+    m.container.addAt(runes, m.container.getIndex(body) + 1); // in front of the feet
+    m.label.setY(plateTop(m));
+    m.marker.setY(-31);
+    m.eliteDress = [edge, rim, ring, ...runes];
+    if (!this.ctrl.state.settings.lessMotion) {
+      const spin = this.tweens.addCounter({ from: 0, to: 360, duration: 7000, repeat: -1, onUpdate: (tw) => place(tw.getValue() ?? 0) });
+      const glow = this.tweens.add({ targets: ring, alpha: { from: 1, to: 0.55 }, yoyo: true, repeat: -1, duration: 1100, ease: 'Sine.easeInOut' });
+      m.container.once('destroy', () => (spin.remove(), glow.remove()));
+    }
   }
 
   private plateNear(m: MonsterEntity): boolean {
@@ -659,14 +719,14 @@ export class WorldScene extends Phaser.Scene {
     const order = [...this.monsters].sort((a, b) => Number(b.node === here) - Number(a.node === here));
     for (const m of order) {
       if (fixed(m)) continue;
-      const above = rect(m, -14 - m.label.height);
+      const above = rect(m, plateTop(m) - m.label.height);
       const below = rect(m, 12);
       if (hits(above) && hits(below) && m.node && m.node !== here) {
         m.label.setText('');
         continue;
       }
       const under = hits(above) && !hits(below);
-      m.label.setOrigin(0.5, under ? 0 : 1).setY(under ? 12 : -14);
+      m.label.setOrigin(0.5, under ? 0 : 1).setY(under ? 12 : plateTop(m));
       taken.push(under ? below : above);
     }
   }
@@ -820,7 +880,7 @@ export class WorldScene extends Phaser.Scene {
       this.jitterTimer = 0;
       for (const m of this.monsters) {
         if (m.stage === 0 || m.stage === 1) this.updateGlyph(m);
-        if (m.stage === 0) m.label.setPosition((Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 1.5);
+        if (m.stage === 0) m.label.setPosition((Math.random() - 0.5) * 1.5, (m.elite ? plateTop(m) + 14 : 0) + (Math.random() - 0.5) * 1.5);
       }
     }
     if (this.nodes) {
@@ -947,7 +1007,11 @@ export class WorldScene extends Phaser.Scene {
       // 方案 4: the ▼ marks are quiet from afar, full when you are close; 方案 6: bodies hop a pixel now and then.
       const near = Math.hypot(this.player.x - m.x, this.player.y - m.y) < 60;
       m.teeth.setAlpha(near ? 1 : 0.4);
-      if (!calm) (m.container.list[1] as Phaser.GameObjects.Image).setY(Math.sin(t / 420 + m.uid * 1.7) > 0.55 ? 4 : 5);
+      if (!calm && m.body) {
+        const y = Math.sin(t / 420 + m.uid * 1.7) > 0.55 ? 4 : 5;
+        m.body.setY(y);
+        if (m.eliteDress) (m.eliteDress[0] as Phaser.GameObjects.Image).setY(y + ELITE_SCALE);
+      }
       if (m.isEcho || m.scripted) continue;
       // 红名怪: sees you within RED.sight and runs at you (asleep after a long absence).
       if (m.red && !redAsleep(this.ctrl.state) && !this.ctrl.uiBlocking()) {

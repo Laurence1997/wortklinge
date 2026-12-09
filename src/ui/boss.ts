@@ -14,6 +14,8 @@ import { WEBER } from '../data/weber';
 import { LATER_BOSS } from '../data/bossesLater';
 import { bossFigure, bossFigureKey } from './bossFigure';
 import { bossBackdrop } from './bossStage';
+import { ambient, bossAttack, lettersFly, phaseTwo, titleCard, winScene } from './bossFx';
+import { hpGhost } from './battleFx';
 import { heroIcon } from './icons';
 import { DEFAULT_LOOK } from '../core/look';
 
@@ -35,6 +37,11 @@ export class BossUI {
   private lastTimedOut = false;
   /** Letters gained on the name plate by the last answer (the plate only grows when HP crosses a letter). */
   private gained = 0;
+  /** 首领战动画 3.0: the hero's HP and the plate's letters before the last answer (HP ghost, flying letters). */
+  private hpBefore = 0;
+  private lettersBefore = 0;
+  /** 第二阶段 has started in this fight (half the boss's HP gone). */
+  private phase2 = false;
 
   constructor(private ctrl: Controller) {}
 
@@ -42,6 +49,7 @@ export class BossUI {
     this.fight = f;
     this.last = null;
     this.stageEl = null;
+    this.phase2 = false;
     $('boss').hidden = false;
     this.ask();
   }
@@ -71,6 +79,8 @@ export class BossUI {
       const pct = Math.max(0, left / (this.fight!.seconds * 1000)) * 100;
       (t.firstElementChild as HTMLElement).style.width = `${pct}%`;
       t.classList.toggle('low', pct < 25);
+      // 首领战动画 3.0 ⑤: under a quarter of the time left, the stage darkens and pulses.
+      this.stageEl?.classList.toggle('bf-urgent', pct < 25 && !this.waiting && !this.ctrl.state.settings.lessMotion);
     }
     if (left <= 0 && !this.waiting) this.submit('', true);
   }
@@ -86,6 +96,8 @@ export class BossUI {
     const f = this.fight;
     this.shown = { asked: f.asked, current: f.current, board: f.board ? { ...f.board, rows: f.board.rows } : undefined, turn: f.turn };
     const before = this.letters(f);
+    this.hpBefore = this.ctrl.state.hp;
+    this.lettersBefore = before;
     this.last = this.ctrl.answerBoss(value, timedOut);
     this.gained = (f.outcome === 'win' ? this.ctrl.state.name.length : this.letters(f)) - before;
     // 天赋「争分」: each right answer in a timed boss dialogue adds a second.
@@ -118,7 +130,19 @@ export class BossUI {
     st.append(h('div.st-me', hero));
     const fig = bossFigure(key, this.share(f));
     fig.classList.add('st-fig');
-    st.append(h(`div.st-foe${calm ? '' : '.enter'}`, fig));
+    const foeEl = h(`div.st-foe${calm ? '' : '.enter'}`, fig);
+    st.append(foeEl);
+    window.setTimeout(() => foeEl.classList.remove('enter'), 1700);
+    st.append(h('div.bf-vig'));
+    if (this.phase2) st.classList.add('bf-phase2');
+    if (!calm) {
+      ambient(st, key);
+      // 登场卡: full the first time, a short flash on a rematch.
+      const meta = f.which === 7 ? LATER_BOSS[f.region!]! : f.which === 4 ? LINA : f.which === 3 ? BOSS3 : f.which === 2 ? BOSS2 : BOSS1;
+      const killed = f.which === 7 ? s.flags[`boss${f.region}Kills`] : f.which === 4 ? s.flags.linaFreed : f.which === 3 ? s.flags.boss3Kills : f.which === 2 ? s.flags.boss2Kills : s.flags.bossKills;
+      const lv = f.which === 7 ? LATER_BOSS[f.region!]!.level : 0;
+      titleCard(st, meta.de, meta.name, `第 ${f.which === 4 ? 3 : region} 区首领${lv ? ` · Lv ${lv}` : ''}`, !!killed);
+    }
     this.stageEl = st;
     return st;
   }
@@ -147,6 +171,8 @@ export class BossUI {
       el.classList.remove('enter', cls);
       void el.offsetWidth;
       el.classList.add(cls);
+      // Drop the class once it has played, so the idle breathing comes back (it is off while any hit class is on).
+      window.setTimeout(() => el.classList.remove(cls), 700);
     };
     const num = (el: HTMLElement | null, text: string, cls: string) => {
       if (!el) return;
@@ -172,20 +198,36 @@ export class BossUI {
         if (!calm) kick(st, 'quake');
       }, 120);
       window.setTimeout(() => this.refreshFigure(), calm ? 0 : 460);
+      // 首领战动画 3.0 ②: the letters it gave back fly into the name plate.
+      const name = this.ctrl.state.name;
+      const won = name.slice(this.lettersBefore, this.lettersBefore + Math.max(0, this.gained));
+      if (!calm && won) window.setTimeout(() => lettersFly(st, document.querySelector<HTMLElement>('#boss .tagplate'), won), 160);
       if (f.outcome === 'win')
         window.setTimeout(() => {
           foe?.classList.add('dying');
           shards(18, 140);
+          // ③ the hero's name lights up and a beam falls on the hero.
+          if (!calm) window.setTimeout(() => winScene(st, name), 700);
         }, calm ? 0 : 900);
+      // ⑥ 第二阶段 at half HP (once per fight).
+      else if (!this.phase2 && f.hp <= f.maxHp / 2) {
+        this.phase2 = true;
+        window.setTimeout(() => phaseTwo(st, this.figKey ?? '12', calm), calm ? 0 : 1100);
+      }
     } else {
       if (!timedOut) num(foe, '没听懂', '.miss');
+      st.classList.remove('bf-urgent');
       window.setTimeout(() => {
-        kick(foe, 'strike');
+        // 首领战动画 3.0 ①: each boss attacks in its own way.
+        const flinch = calm ? 0 : bossAttack(st, this.figKey ?? '12');
         window.setTimeout(() => {
           kick(me, 'hurt');
           kick(st, 'flash');
           if (v.damageTaken) num(me, `-${v.damageTaken}`, '.hurt');
-        }, 140);
+          // ④ the hero's HP bar leaves a ghost of what was lost.
+          const max = maxHp(this.ctrl.state);
+          if (!calm && v.damageTaken) hpGhost(document.querySelector<HTMLElement>('#boss .bar.hp'), (this.hpBefore / max) * 100, (this.ctrl.state.hp / max) * 100);
+        }, flinch || 140);
       }, 200);
       if (v.healed) window.setTimeout(() => this.refreshFigure(), 600);
     }
