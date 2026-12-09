@@ -228,6 +228,8 @@ export interface BrightStyle {
   tintAlpha?: number;
   fog: string;
 }
+/** Code-drawn floors (procTile below). */
+export const PLANKS = -1, SLABS = -2, COBBLE = -3, PARQUET = -4, MARBLE = -6;
 const GRASS = [0, 0, 0, 0, 0, 1, 0, 2];
 const MEADOW = [0, 2, 0, 1, 0, 2, 0, 0];
 const SAND = [25, 25, 25, 24, 26];
@@ -243,34 +245,81 @@ export const BRIGHT: Record<number, BrightStyle> = {
   // 铁轨镇: rust and brick, autumn trees, gravel tracks
   3: { ...base, ground: GRASS, road: [40, 39, 41], ash: STONE, roof: 'red', wall: 'stone', tree: [3, 15, 27], crate: [130, 131, 107], tint: '#e0905a', tintAlpha: 0.15, fog: '#eee4dc' },
   // 租屋城: stone terraces, blue roofs, cobbled streets
-  4: { ...base, ground: GRASS, road: STONE, ash: STONE, roof: 'blue', wall: 'stone', tree: [5, 28, 16], fog: '#eef0f2' },
+  4: { ...base, ground: [COBBLE], road: STONE, ash: STONE, roof: 'blue', wall: 'stone', tree: [5, 28, 16], fog: '#eef0f2' },
   // 泉疗镇: flower meadows round the spring, warm pink light
   5: { ...base, ground: MEADOW, road: SAND, ash: [39, 40], roof: 'red', wall: 'stone', rubble: [43, 29, F(83)], tree: [5, 16, 28, F(39)], tint: '#ffb3c8', tintAlpha: 0.14, water: '#62c4e0', fog: '#fbeff2' },
   // 雾港: sandy quays, autumn trees, cool sea air
-  6: { ...base, ground: [25, 24, 26, 39, 40, 25], road: STONE, ash: [41, 42], roof: 'blue', wall: 'wood', tree: [3, 15, 27], crate: [130, 106, 107, F(85)], tint: '#8fc6ff', tintAlpha: 0.2, water: '#3f9fd0', fog: '#dfeaf2' },
+  6: { ...base, ground: [PLANKS], road: STONE, ash: [25], roof: 'blue', wall: 'wood', tree: [3, 15, 27], crate: [130, 106, 107, F(85)], tint: '#8fc6ff', tintAlpha: 0.2, water: '#3f9fd0', fog: '#dfeaf2' },
   // 印章城: formal stone, red roofs, golden light on the squares
-  7: { ...base, ground: GRASS, road: STONE, ash: STONE, roof: 'red', wall: 'stone', tree: [5, 16], tint: '#ffe08a', tintAlpha: 0.12, fog: '#f2efe4' },
+  7: { ...base, ground: [SLABS], road: [COBBLE], ash: STONE, roof: 'red', wall: 'stone', tree: [5, 16], tint: '#ffe08a', tintAlpha: 0.12, fog: '#f2efe4' },
   // 工坊城: sandy yards, wooden halls, orange evening
-  9: { ...base, ground: [39, 39, 40, 39, 41, 39, 42], road: SAND, ash: [41, 42, 39], roof: 'red', wall: 'wood', rubble: [43, 105, F(96)], tree: [3, 27], crate: [130, 106, 57, F(96), F(97)], tint: '#ff9e5c', tintAlpha: 0.12, water: '#4aa6cf', fog: '#efe6dc' },
+  9: { ...base, ground: [SLABS], road: SAND, ash: [25], roof: 'red', wall: 'wood', rubble: [43, 105, F(96)], tree: [3, 27], crate: [130, 106, 57, F(96), F(97)], tint: '#ff9e5c', tintAlpha: 0.12, water: '#4aa6cf', fog: '#efe6dc' },
   // 电波塔: cool stone, blue roofs, violet glow
-  10: { ...base, ground: GRASS, road: STONE, ash: STONE, roof: 'blue', wall: 'stone', tree: [16, 28], tint: '#b0a8ff', tintAlpha: 0.12, fog: '#ecebf6' },
+  10: { ...base, ground: [COBBLE], road: STONE, ash: STONE, roof: 'blue', wall: 'stone', tree: [16, 28], tint: '#b0a8ff', tintAlpha: 0.12, fog: '#ecebf6' },
   // 心巷: cottages and gardens, soft rose light
   12: { ...base, ground: MEADOW, road: SAND, ash: [39], roof: 'red', wall: 'wood', rubble: [29, F(83)], tree: [4, 5, 15, F(39)], tint: '#ff8fbf', tintAlpha: 0.12, fog: '#f8ecf1' },
   // 议会堡: limestone blue, castle brick, deep moat
-  13: { ...base, ground: GRASS, road: STONE, ash: STONE, roof: 'blue', wall: 'stone', keep: [126], tree: [16, 28, 4], tint: '#9fc3e6', tintAlpha: 0.2, water: '#3d8fc4', fog: '#e9eff5' },
+  13: { ...base, ground: [SLABS], road: [COBBLE], ash: STONE, roof: 'blue', wall: 'stone', keep: [126], tree: [16, 28, 4], tint: '#9fc3e6', tintAlpha: 0.2, water: '#3d8fc4', fog: '#e9eff5' },
   // 铸币场: gold light on canals and merchant houses
-  14: { ...base, ground: [0, 0, 0, 1], road: SAND, ash: [25], roof: 'red', wall: 'wood', tree: [4, 5], crate: [130, 106, 57, F(97)], tint: '#ffd36b', tintAlpha: 0.2, water: '#3fa7c9', fog: '#f4ecd8' },
+  14: { ...base, ground: [COBBLE], road: SAND, ash: [25], roof: 'red', wall: 'wood', tree: [4, 5], crate: [130, 106, 57, F(97)], tint: '#ffd36b', tintAlpha: 0.2, water: '#3fa7c9', fog: '#f4ecd8' },
   // 面具剧场: magenta evening, wooden benches round the stage, flower gardens
   16: { ...base, ground: MEADOW, road: SAND, ash: [39, 40], roof: 'red', wall: 'stone', keep: [F(98), F(99)], rubble: [F(83), 29, 2], tree: [5, 16], tint: '#d58ad8', tintAlpha: 0.2, fog: '#f3eaf4' },
   // 档案深处: parchment brown, hedge rows, ruins
-  17: { ...base, ground: GRASS, road: [40, 39], ash: [41, 42, 39], roof: 'red', wall: 'wood', tree: [5, 5, 5, 4], rubble: [43, 105], tint: '#e8c48f', tintAlpha: 0.25, fog: '#f1eadf' },
+  17: { ...base, ground: [PARQUET], road: STONE, ash: [25], roof: 'red', wall: 'wood', tree: [5, 5, 5, 4], rubble: [43, 105], tint: '#e8c48f', tintAlpha: 0.25, fog: '#f1eadf' },
   // 天平庭: cold white marble, pools and columns
-  18: { ...base, ground: GRASS, road: STONE, ash: STONE, roof: 'blue', wall: 'stone', tree: [16, 28], tint: '#dfe8f0', tintAlpha: 0.3, water: '#7cc2df', fog: '#f2f5f8' },
+  18: { ...base, ground: [MARBLE], road: [COBBLE], ash: STONE, roof: 'blue', wall: 'stone', tree: [16, 28], tint: '#dfe8f0', tintAlpha: 0.3, water: '#7cc2df', fog: '#f2f5f8' },
   // 沉默之心: a pale, almost colourless lake
   20: { ...base, ground: GRASS, road: [40, 41], ash: STONE, roof: 'blue', wall: 'stone', tree: [16, 28, 5], tint: '#c8c8c8', tintAlpha: 0.35, water: '#9fbfcc', fog: '#efefef' },
 };
 
+// 美术和动画 2.0 (Lucas 2026-12-09, 方案 3): code-drawn floors, so a harbour stands on planks and an archive on
+// parquet instead of tinted grass (tinting the 39–42 dirt-edge tiles made orange ground with green stripes).
+// Negative tile numbers in BrightStyle.ground / road pick these.
+function procTile(tile: number, c: CanvasRenderingContext2D, x: number, y: number) {
+  let h = Math.imul(x + 101, 374761393) ^ Math.imul(y + 7, 668265263);
+  const r = () => ((h = Math.imul(h ^ (h >>> 13), 1274126177)) >>> 0) / 4294967296;
+  const R = (px: number, py: number, w: number, hh: number, col: string) => { c.fillStyle = col; c.fillRect(x + px, y + py, w, hh); };
+  if (tile === PLANKS) {
+    R(0, 0, 16, 16, '#bf8f5a');
+    for (let b = 0; b < 4; b++) {
+      const yy = b * 4, cut = Math.floor(r() * 16), tone = r() < 0.5 ? '#c99a63' : '#b4844f';
+      R(0, yy, 16, 3, tone);
+      R(0, yy + 3, 16, 1, '#a0723f');
+      R(cut, yy, 1, 3, '#a0723f');
+      if (r() < 0.3) R((cut + 3) % 16, yy + 1, 1, 1, '#8c6036');
+    }
+  } else if (tile === SLABS || tile === MARBLE) {
+    const [base, seam, fleck] = tile === SLABS ? ['#cfcac0', '#aaa499', '#bdb7ab'] : ['#eef1f4', '#cfd5dc', '#dde3e9'];
+    R(0, 0, 16, 16, base);
+    const off = (Math.floor(y / 16) % 2) * 8;
+    R(0, 7, 16, 1, seam); R(0, 15, 16, 1, seam);
+    R((off + 7) % 16, 0, 1, 7, seam); R((off + 15) % 16, 8, 1, 7, seam);
+    for (let i = 0; i < 4; i++) R(Math.floor(r() * 15), Math.floor(r() * 15), tile === MARBLE ? 3 : 1, 1, fleck);
+  } else if (tile === COBBLE) {
+    R(0, 0, 16, 16, '#8f8a82');
+    for (let row = 0; row < 4; row++) {
+      const oy2 = row * 4, ox2 = row % 2 ? 2 : 0;
+      for (let col = -1; col < 4; col++) {
+        const sx = ox2 + col * 5;
+        const tone = ['#b9b3a9', '#aaa49a', '#c4beb4'][Math.floor(r() * 3)]!;
+        R(Math.max(0, sx), oy2, Math.min(4, 16 - Math.max(0, sx)) - (sx < 0 ? -sx : 0), 3, tone);
+        if (sx >= 0 && sx < 15) R(sx, oy2, 1, 1, '#d6d1c8');
+      }
+    }
+  } else if (tile === PARQUET) {
+    R(0, 0, 16, 16, '#a6743f');
+    for (let i = 0; i < 4; i++)
+      for (let j = 0; j < 4; j++) {
+        const horiz = (i + j) % 2 === 0;
+        const tone = r() < 0.5 ? '#ac7944' : '#a2703c';
+        if (horiz) { R(i * 4, j * 4, 4, 2, tone); R(i * 4, j * 4 + 2, 4, 1, tone); R(i * 4, j * 4 + 3, 4, 1, '#94653a'); }
+        else { R(i * 4, j * 4, 2, 4, tone); R(i * 4 + 2, j * 4, 1, 4, tone); R(i * 4 + 3, j * 4, 1, 4, '#94653a'); }
+      }
+  }
+}
+
 function rawTile(town: CanvasImageSource, farm: CanvasImageSource | null, tile: number, c: CanvasRenderingContext2D, x: number, y: number) {
+  if (tile < 0) return procTile(tile, c, x, y);
   const sheet = tile >= 1000 ? farm : town;
   if (!sheet) return;
   const n = tile >= 1000 ? tile - 1000 : tile;

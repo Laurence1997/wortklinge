@@ -1317,3 +1317,20 @@ body.bright #title .box.wide .actions { background: linear-gradient(to top, #f1e
 @keyframes lv-spark { 0% { transform: translate(var(--x), 0); opacity: 1; } 100% { transform: translate(calc(var(--x) * 1.2), -140px); opacity: 0; } }
 #ui > #banner { z-index: 80; }
 .b-stage .st-foe.dying canvas.st-fig { animation: st-die .7s forwards steps(6) !important; }
+/* 像素 UI 皮肤 (美术和动画 2.0, 方案 5): square corners, a dark 2px outline with a light inner bevel — the same
+   chunky pixel edge as the Kenney tiles on the map. Pure CSS, no images. */
+body.bright .panel { border-radius: 0; border: 2px solid #4a3828; box-shadow: inset 0 0 0 2px #fffdf6, inset 0 0 0 3px #e6d6b8, 0 10px 28px rgba(70,45,10,.22); }
+body.bright #battle:not([hidden]) { box-shadow: inset 0 0 0 2px #fffdf6, inset 0 0 0 3px #e6d6b8, 0 0 0 100vmax rgba(60, 40, 15, .22), 0 10px 30px rgba(70, 45, 10, .3); }
+body.bright .btn { border-radius: 0; border: 2px solid #6b5640; box-shadow: inset -2px -2px 0 #eadcc2, inset 2px 2px 0 #ffffff; }
+body.bright .btn:hover:not(:disabled) { box-shadow: inset -2px -2px 0 #e8d3ad, inset 2px 2px 0 #fffaf0; }
+body.bright .btn:active:not(:disabled) { box-shadow: inset 2px 2px 0 #e3d3b6, inset -1px -1px 0 #fff; transform: translateY(1px); }
+body.bright .btn.primary { border-color: color-mix(in srgb, var(--accent) 70%, #000); box-shadow: inset -2px -2px 0 rgba(0,0,0,.22), inset 2px 2px 0 rgba(255,255,255,.35); }
+body.bright .btn.ghost { box-shadow: none; }
+body.bright .btn:disabled { box-shadow: none; border-style: dashed; }
+body.bright .btn.sel { box-shadow: inset 0 0 0 2px var(--accent), inset -2px -2px 0 #eadcc2; }
+.panel .bar, #hud .bar { border-radius: 0; border-width: 2px; border-color: #2d2118; height: 12px; }
+.bar > i { box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.22); }
+body.bright input[type='text'], body.bright input:not([type]), body.bright input[type='email'], body.bright input[type='password'], body.bright textarea { border-radius: 0; }
+.panel:not(.bright-skip) { border-radius: 0; }
+.b-stage { border-bottom: 2px solid #4a3828; }
+body.bright #ui .panel *:not(canvas):not(.st-num):not(.fx-whirl):not(.fx-wave):not(.fx-burst):not(.fx-roar) { border-radius: 0 !important; }
