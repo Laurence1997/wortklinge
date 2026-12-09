@@ -1,3 +1,4 @@
+import { aiEssay, AI_TUTOR, knownWords } from '../net/aiTutor';
 import { rulesBoard, type RulesKind } from './rulesBoard';
 import { loadPron, MODEL_MB, pronForget, pronStatus } from './phoneme';
 import { icon, SLOT_TILE, portrait } from './icons';
@@ -391,7 +392,7 @@ export class Panels {
       tabs.append(h(`button.btn${this.open === k ? '.on' : ''}`, { onclick: () => this.show(k) }, titles[k])),
     );
     panel.append(h('h2', h('span', titles[(this.open === 'codex' ? 'words' : this.open) as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today' | 'codex'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
-    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), today: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, { state: this.ctrl.state, persist: () => this.ctrl.persist() }), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
+    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), today: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, { state: this.ctrl.state, persist: () => this.ctrl.persist(), essay: this.stageEssay() }), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
     panel.append(body);
     clear(el).append(panel);
     if (keepTop) panel.scrollTop = keepTop;
@@ -2564,6 +2565,13 @@ export class Panels {
   }
 
   // ---- 怎么玩 (1.0.42): grouped cards, left-aligned, keys drawn as keycaps ----
+
+  /** 阶段检测 writing (1.0.73): the AI 小作文 grader, when this player can use it. */
+  private stageEssay(): ((text: string, task: string) => ReturnType<typeof aiEssay>) | undefined {
+    const s = this.ctrl.state;
+    if (!s.owner || s.level < AI_TUTOR.essay) return undefined;
+    return (text, task) => aiEssay(text, [], task, s.level, knownWords(s));
+  }
 
   private help(): HTMLElement {
     const s = this.ctrl.state;

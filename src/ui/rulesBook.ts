@@ -13,6 +13,7 @@ import { BOARDS } from '../core/gram/boards';
 import { GRAM_LV } from '../core/gram/hook';
 import { ASKED_ENTRIES } from '../core/gram/bookStat';
 import { BOOK_TEXT } from '../data/rulesBookText';
+import { BOOK_TEXT_B2, EXTRA_ITEMS } from '../data/rulesBookTextB2';
 import { GENDER_PAGES, type Item, type Page } from './rulesBoard';
 import { GRAMMAR_PAGES } from './rulesGrammar';
 
@@ -34,8 +35,8 @@ let OLD_PAGES: Record<string, Page> = {};
 
 function build(d: EntryDef): Entry {
   const old = OLD_PAGES[d.id];
-  const t = BOOK_TEXT[d.id] ?? {};
-  const items = [...(old?.items ?? []), ...(t.items ?? [])];
+  const t = BOOK_TEXT[d.id] ?? BOOK_TEXT_B2[d.id] ?? {};
+  const items = [...(old?.items ?? []), ...(t.items ?? []), ...(EXTRA_ITEMS[d.id] ?? [])];
   return { ...d, title: d.title ?? old?.title ?? d.tab, intro: t.intro ?? old?.intro, one: t.one, why: t.why, pic: t.pic, pit: t.pit, items };
 }
 

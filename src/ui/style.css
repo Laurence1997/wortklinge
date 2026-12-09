@@ -1355,3 +1355,7 @@ body.bright #ui .panel *:not(canvas):not(.st-num):not(.fx-whirl):not(.fx-wave):n
 .rules-board .rb-pr-focus { white-space: pre-line; font-size: 17px; line-height: 1.6; margin-bottom: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; }
 .rules-board .rb-pr-in { flex: 1; min-width: 220px; padding: 6px 9px; border: 1px solid var(--line-hi); border-radius: 3px; background: transparent; color: var(--ink); font: inherit; font-size: 16px; }
 .rules-board .rb-pr-fb { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+/* 1.0.73 阶段检测 */
+.rb-stage-ta { width: 100%; box-sizing: border-box; margin-top: 8px; font: inherit; padding: 8px; border-radius: 6px; resize: vertical; }
+.rb-stage-v.ok { border-left-color: #3a9a5b; }
+.rb-stage-v.no { border-left-color: #c0563f; }

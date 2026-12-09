@@ -11,6 +11,7 @@ import { starPool } from '../stars';
 import { GRAM_LV, gramTaskOf } from './hook';
 import { noteGram } from './pickGram';
 import { noteBook } from './bookStat';
+import { PREP_SYS, prepSlots, prepTaskOf } from './prepBlank';
 import type { GramSys, GramTask } from './task';
 
 export const PRACTICE_N = 5;
@@ -50,10 +51,10 @@ export function practiceTasks(s: GameState, e: EntryDef, n = PRACTICE_N, rng: Rn
   const systems = (e.boards ?? []).slice();
   if (systems.length) {
     const met = Object.keys(s.words).map((id) => WORD_BY_ID[id]).filter((w) => !!w);
-    const pool = [...shuffle(met, rng), ...shuffle(WORDS.slice(), rng)].slice(0, 400);
+    const pool = [...shuffle(met, rng), ...shuffle(WORDS.slice(), rng)];
     for (const w of pool) {
       for (const sys of shuffle(systems.slice(), rng)) {
-        const t = gramTaskOf(s, sys, w, rng);
+        const t = gramTaskOf(s, sys, w, rng) ?? prepPractice(s, sys, w, rng);
         if (t) {
           add(t);
           break;
@@ -64,6 +65,14 @@ export function practiceTasks(s: GameState, e: EntryDef, n = PRACTICE_N, rng: Rn
   }
   if (out.length < n) for (const id of STAR_GEN[e.id] ?? []) for (const t of shuffle(starPool(s, id, rng), rng)) add(t);
   return out;
+}
+
+/** 1.0.73: the preposition boards (三格介词 / 四格介词 / 动词配介词 …) have no battle generator of their own (介词空 asks
+ *  them); practice and 阶段检测 take a 介词空 of that kind on the word. */
+function prepPractice(s: GameState, sys: GramSys, w: Parameters<typeof prepSlots>[0], rng: Rng): GramTask | null {
+  if (!(Object.values(PREP_SYS) as GramSys[]).includes(sys)) return null;
+  const slots = prepSlots(w).filter((x) => PREP_SYS[x.info.cat] === sys);
+  return slots.length ? prepTaskOf(s, w, slots[Math.floor(rng() * slots.length)], rng) : null;
 }
 
 /** Computer only: count one practice answer (entry + the grammar's own statistics). No reward. */

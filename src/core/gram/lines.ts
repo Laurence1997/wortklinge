@@ -690,6 +690,135 @@ function concessTask(w: Word): GramTask[] {
 // ---- the generators, one per system -------------------------------------------------------------------------
 
 type Gen = (w: Word, rng: Rng) => GramTask | null;
+// ---- 1.0.73 语法到 B2 (Lucas 2026-12-09 选 1 和 3) --------------------------------------------------------------
+
+// 3 排语序: the three word-order rules Chinese learners break most, each as «the sentence as written vs. the rule broken».
+const PRON_SUBJ = '(ich|du|er|sie|es|wir|ihr|man)';
+const NOT_VERB = new Set(['ich', 'du', 'er', 'sie', 'es', 'wir', 'ihr', 'man', 'nicht', 'noch', 'auch', 'schon', 'immer', 'sehr', 'so', 'oft', 'gern', 'hier', 'da', 'dort', 'mehr', 'jetzt', 'heute', 'morgen', 'bald', 'nur', 'ganz', 'gar', 'zu', 'ja', 'mal', 'doch', 'wieder']);
+/** V2: a time / place word first, then the verb, then the subject. Wrong = subject before the verb (Heute ich gehe …). */
+export function v2Wrong(de: string): string | null {
+  const m = new RegExp(`^(Heute|Morgen|Gestern|Dann|Jetzt|Hier|Danach|Leider|Vielleicht|Zuerst|Abends|Morgens|Mittags|Bald|Oft|Manchmal|Meistens|Am (?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|Wochenende|Abend|Morgen|Nachmittag)|Im (?:Sommer|Winter|Frühling|Herbst|Sommer|Januar|Mai|Juli|August|Dezember)|Um [a-z0-9]+ Uhr) ([a-zäöüß]+) ${PRON_SUBJ}\\b`).exec(de);
+  if (!m || NOT_VERB.has(m[2])) return null;
+  return `${m[1]} ${m[3]} ${m[2]}${de.slice(m[0].length)}`;
+}
+const MODALS = '(muss|musst|müssen|müsst|kann|kannst|können|könnt|will|willst|wollen|wollt|möchte|möchtest|möchten|möchtet|darf|darfst|dürfen|dürft|soll|sollst|sollen|sollt)';
+const NOT_INF = new Set(['einen', 'keinen', 'meinen', 'deinen', 'seinen', 'ihren', 'unseren', 'den', 'denen', 'ihnen', 'oben', 'unten', 'morgen', 'eben', 'allen', 'vielen', 'wen', 'gestern', 'zusammen', 'trotzdem', 'offen', 'selten', 'anderen', 'beiden', 'kleinen', 'großen', 'guten', 'neuen', 'alten', 'netten', 'schönen']);
+/** 句框: modal second, infinitive last. Wrong = the infinitive pulled up beside the modal (Ich muss kaufen heute Brot). */
+export function klammerWrong(de: string): string | null {
+  const m = new RegExp(`^(Ich|Du|Er|Sie|Es|Wir|Ihr|Man) ${MODALS} ([^,;:]+) ([a-zäöüß]{3,}en)([.!?])$`).exec(de);
+  if (!m || NOT_INF.has(m[4]) || /\b(zu|und|oder|aber)$/.test(m[3])) return null;
+  return `${m[1]} ${m[2]} ${m[4]} ${m[3]}${m[5]}`;
+}
+/** 从句: the finite verb last. Wrong = the verb right after the subject (…, weil ich bin müde). */
+export function subOrderWrong(de: string): string | null {
+  const m = new RegExp(`, (weil|dass|wenn|ob|obwohl|bevor|nachdem|damit|sobald) ${PRON_SUBJ} ([^,.!?;:]+) ([a-zäöüß]+)([,.!?])`).exec(de);
+  if (!m || NOT_VERB.has(m[4]) || NOT_INF.has(m[4]) || /\bzu$/.test(m[3])) return null;
+  const start = m.index + 2;
+  const end = m.index + m[0].length - 1;
+  return `${de.slice(0, start)}${m[1]} ${m[2]} ${m[4]} ${m[3]}${de.slice(end)}`;
+}
+
+// 1 B2 缺口.
+const ADJ_PREP: Record<string, string> = { stolz: 'auf', interessiert: 'an', zufrieden: 'mit', abhängig: 'von', verantwortlich: 'für', gespannt: 'auf', neidisch: 'auf', verliebt: 'in', verheiratet: 'mit', einverstanden: 'mit', überzeugt: 'von', sauer: 'auf', wütend: 'auf', bekannt: 'für', typisch: 'für', gewöhnt: 'an', fertig: 'mit', Angst: 'vor', Lust: 'auf', Interesse: 'an', Hoffnung: 'auf' };
+/** Prepositions that would also be right with this word (never offered as wrong). */
+const ADJ_PREP_ALSO: Record<string, string[]> = { Interesse: ['für'], sauer: ['über'], wütend: ['über'], Angst: ['um'], fertig: ['für'] };
+const PREP_POOL = ['auf', 'an', 'mit', 'von', 'für', 'vor', 'über', 'in'];
+const ADJ_PREP_SPEC: Spec = {
+  sys: 'adjPrep',
+  re: new RegExp(`\\b(${Object.keys(ADJ_PREP).join('|')}) (auf|an|mit|von|für|vor|über|in)\\b`),
+  group: 2,
+  prompt: '形容词 / 名词配介词：选介词',
+  rule: 'stolz auf、zufrieden mit、interessiert an、Angst vor、Lust auf：形容词和名词也像动词一样固定配一个介词，连着记。',
+  skip: (m) => ADJ_PREP[m[1]] !== m[2],
+  options: (a, m) => {
+    const bad = new Set([a, ...(ADJ_PREP_ALSO[m[1]] ?? [])]);
+    const i = PREP_POOL.indexOf(a);
+    const rest = [...PREP_POOL.slice(i + 1), ...PREP_POOL.slice(0, i)].filter((x) => !bad.has(x));
+    return [a, ...rest.slice(0, 3)];
+  },
+};
+const SODASS: Spec = {
+  sys: 'sodass',
+  re: /\bso ([a-zäöüß]+), (dass)\b/,
+  group: 2,
+  prompt: '结果：so … , ___ …（选连接词）',
+  rule: 'so + 形容词 …, dass …：太……以至于（结果）；也可以连写成 …, sodass …。damit 是「为了」（目的），不表示结果。',
+  options: () => ['dass', 'damit'],
+};
+const OHNE_ZU: Spec = {
+  sys: 'ohneZu',
+  re: /(?:^|, )(ohne|statt|anstatt|Ohne|Statt|Anstatt) [^,.!?]*\bzu [a-zäöüß]+en\b/,
+  group: 1,
+  // «ohne Wasser … zu überleben»: ohne + noun, not ohne … zu.
+  skip: (m) => /^(?:, )?\S+ [A-ZÄÖÜ]/.test(m[0]),
+  prompt: 'ohne / statt / um … zu：选哪个',
+  rule: 'ohne … zu = 没做……就；statt … zu = 不做……而是；um … zu = 为了。zu + 原形放末尾；前后主语不同时用 ohne dass / statt dass + 从句。',
+  options: (a) => (a.toLowerCase() === 'anstatt' ? ['anstatt', 'ohne', 'um'] : ['ohne', 'statt', 'um']),
+};
+const REL_WAS: Spec = {
+  sys: 'relWas',
+  // Lookbehind, so the blank is the relative was and not the «was» inside «etwas».
+  re: /(?<=\b(?:alles|etwas|nichts|vieles|das|Alles|Das|Etwas|Nichts|Vieles), )(was)\b/,
+  group: 1,
+  prompt: '关系从句：alles / etwas / das 后面填什么',
+  rule: 'alles、etwas、nichts、vieles、das 和最高级（das Beste）后面的关系从句用 was，不用 das；指代前面一整句话也用 was。',
+  options: () => ['was', 'das', 'die'],
+};
+const IRGEND_GROUP: Record<string, string[]> = {
+  irgendwo: ['irgendwo', 'irgendwann', 'irgendwie'],
+  irgendwann: ['irgendwann', 'irgendwo', 'irgendwie'],
+  irgendwie: ['irgendwie', 'irgendwo', 'irgendwann'],
+  irgendwas: ['irgendwas', 'irgendjemand', 'irgendwo'],
+  irgendetwas: ['irgendetwas', 'irgendjemand', 'irgendwo'],
+  irgendjemand: ['irgendjemand', 'irgendwas', 'irgendwann'],
+};
+const IRGEND: Spec = {
+  sys: 'irgend',
+  re: /\b([Ii]rgend(?:wo|wann|wie|was|etwas|jemand))\b/,
+  group: 1,
+  prompt: 'irgend-：按中文选',
+  rule: 'irgend- = 说不准是哪个：irgendwo 某个地方，irgendwann 某个时候，irgendwie 不知怎么地，irgendwas 什么东西，irgendjemand 随便哪个人。',
+  options: (a) => IRGEND_GROUP[a.toLowerCase()] ?? null,
+};
+const MODAL_PP: Record<string, string> = { müssen: 'gemusst', können: 'gekonnt', sollen: 'gesollt', dürfen: 'gedurft', wollen: 'gewollt' };
+const MODAL_PERF: Spec = {
+  sys: 'modalPerf',
+  re: /\b(hätte|hätten|hättest|hättet|habe|hat|haben|hast|habt) (?:[^,.!?]* )?[a-zäöüß]{2,}en (müssen|können|sollen|dürfen|wollen)\b/,
+  group: 2,
+  prompt: '情态动词的完成时：选 sollen 还是 gesollt',
+  rule: '情态动词前面还有一个动词时，完成时用两个原形：Ich habe arbeiten müssen. Du hättest anrufen sollen.（不说 gemusst / gesollt）。从句里 hätte / habe 放到两个原形前面：…, dass ich hätte anrufen sollen.',
+  skip: (m) => /\bzu [a-zäöüß]+en (müssen|können|sollen|dürfen|wollen)$/.test(m[0]),
+  options: (a) => [a, MODAL_PP[a]],
+};
+
+/** 名词化改写 (Nominalstil, B2): hand-picked pairs, asked on the noun's monster. Distractors: wrong meaning, wrong case. */
+interface NomPair {
+  verbal: string;
+  zh: string;
+  ans: string;
+  wrong: [string, string];
+}
+export const NOMINAL: Record<string, NomPair> = {
+  Regen: { verbal: 'Weil es stark regnete, fiel das Spiel aus.', zh: '因为下大雨，比赛取消了。', ans: 'Wegen des starken Regens fiel das Spiel aus.', wrong: ['Trotz des starken Regens fiel das Spiel aus.', 'Wegen des starken Regen fiel das Spiel aus.'] },
+  Ankunft: { verbal: 'Nachdem wir angekommen waren, riefen wir an.', zh: '我们到了以后打了电话。', ans: 'Nach unserer Ankunft riefen wir an.', wrong: ['Vor unserer Ankunft riefen wir an.', 'Nach unsere Ankunft riefen wir an.'] },
+  Abfahrt: { verbal: 'Bevor der Zug abfährt, kaufe ich Wasser.', zh: '火车开之前我买水。', ans: 'Vor der Abfahrt des Zuges kaufe ich Wasser.', wrong: ['Nach der Abfahrt des Zuges kaufe ich Wasser.', 'Vor der Abfahrt der Zug kaufe ich Wasser.'] },
+  Verspätung: { verbal: 'Obwohl der Bus Verspätung hatte, kam ich pünktlich.', zh: '虽然公交晚点，我还是准时到了。', ans: 'Trotz der Verspätung des Busses kam ich pünktlich.', wrong: ['Wegen der Verspätung des Busses kam ich pünktlich.', 'Trotz der Verspätung der Bus kam ich pünktlich.'] },
+  Krankheit: { verbal: 'Weil er krank war, blieb er zu Hause.', zh: '因为生病，他待在家里。', ans: 'Wegen seiner Krankheit blieb er zu Hause.', wrong: ['Trotz seiner Krankheit blieb er zu Hause.', 'Wegen seine Krankheit blieb er zu Hause.'] },
+  Arbeit: { verbal: 'Während ich arbeite, höre ich Musik.', zh: '我工作的时候听音乐。', ans: 'Während der Arbeit höre ich Musik.', wrong: ['Nach der Arbeit höre ich Musik.', 'Während die Arbeit höre ich Musik.'] },
+  Umzug: { verbal: 'Seit wir umgezogen sind, schlafe ich besser.', zh: '搬家以后我睡得更好了。', ans: 'Seit unserem Umzug schlafe ich besser.', wrong: ['Vor unserem Umzug schlafe ich besser.', 'Seit unser Umzug schlafe ich besser.'] },
+  Prüfung: { verbal: 'Bevor ich die Prüfung mache, lerne ich jeden Tag.', zh: '考试之前我每天学习。', ans: 'Vor der Prüfung lerne ich jeden Tag.', wrong: ['Nach der Prüfung lerne ich jeden Tag.', 'Vor die Prüfung lerne ich jeden Tag.'] },
+  Hilfe: { verbal: 'Weil du mir geholfen hast, habe ich es geschafft.', zh: '多亏你帮忙，我做成了。', ans: 'Dank deiner Hilfe habe ich es geschafft.', wrong: ['Trotz deiner Hilfe habe ich es geschafft.', 'Dank deine Hilfe habe ich es geschafft.'] },
+  Kälte: { verbal: 'Obwohl es kalt war, gingen wir spazieren.', zh: '虽然很冷，我们还是去散步了。', ans: 'Trotz der Kälte gingen wir spazieren.', wrong: ['Wegen der Kälte gingen wir spazieren.', 'Trotz die Kälte gingen wir spazieren.'] },
+  Rückkehr: { verbal: 'Wenn du zurückkommst, reden wir darüber.', zh: '等你回来我们再谈。', ans: 'Nach deiner Rückkehr reden wir darüber.', wrong: ['Vor deiner Rückkehr reden wir darüber.', 'Nach deine Rückkehr reden wir darüber.'] },
+  Lärm: { verbal: 'Weil es so laut war, konnte ich nicht schlafen.', zh: '因为太吵，我睡不着。', ans: 'Wegen des Lärms konnte ich nicht schlafen.', wrong: ['Trotz des Lärms konnte ich nicht schlafen.', 'Wegen der Lärm konnte ich nicht schlafen.'] },
+  Essen: { verbal: 'Nachdem wir gegessen hatten, gingen wir spazieren.', zh: '吃完饭我们去散步了。', ans: 'Nach dem Essen gingen wir spazieren.', wrong: ['Vor dem Essen gingen wir spazieren.', 'Nach das Essen gingen wir spazieren.'] },
+};
+export function nominalTask(w: Word): GramTask[] {
+  const p = w.pos === 'n' ? NOMINAL[w.de] : undefined;
+  if (!p) return [];
+  return [{ sys: 'nominal', prompt: '名词化改写（书面语）：选意思不变、语法也对的一句', focus: p.verbal, answer: p.ans, options: [p.ans, ...p.wrong], tier: 0, rule: '书面语常把从句压成「介词 + 名词」：weil → wegen + 第二格，obwohl → trotz + 第二格，nachdem → nach + 第三格，bevor → vor + 第三格，während → während + 第二格。', full: p.ans, zh: p.zh, wordId: w.id }];
+}
+
 const one = (...specs: Spec[]): Gen => (w, rng) => pickOne(rng, specs.flatMap((sp) => build(w, sp)));
 
 export const LINE_GENS: Partial<Record<GramSys, Gen>> = {
@@ -726,6 +855,16 @@ export const LINE_GENS: Partial<Record<GramSys, Gen>> = {
   k2Past: one(K2_PAST, ALS_OB),
   b2Conj: one(B2_CONJ),
   concess: (w, rng) => pickOne(rng, concessTask(w)),
+  v2: (w, rng) => pickOne(rng, orderTask(w, 'v2', '时间、地点放句首：选语序正确的一句', '陈述句里变位动词永远站第二位：heute、am Montag、dann 放句首占了第一位，动词紧跟，主语退到动词后面（Heute gehe ich …）。', v2Wrong)),
+  klammer: (w, rng) => pickOne(rng, orderTask(w, 'klammer', '情态动词 + 原形：选语序正确的一句', '句框：情态动词（muss、kann、will）站第二位，另一个动词用原形放到句子最后，其余成分夹在中间（Ich muss heute Brot kaufen.）。', klammerWrong)),
+  subOrder: (w, rng) => pickOne(rng, orderTask(w, 'subOrder', '从句：选语序正确的一句', 'weil、dass、wenn、ob、obwohl 引出的从句里，变位动词放最后（…, weil ich müde bin.）。', subOrderWrong)),
+  adjPrep: one(ADJ_PREP_SPEC),
+  sodass: one(SODASS),
+  ohneZu: one(OHNE_ZU),
+  relWas: one(REL_WAS),
+  irgend: one(IRGEND),
+  modalPerf: one(MODAL_PERF),
+  nominal: (w, rng) => pickOne(rng, nominalTask(w)),
 };
 
 /** Opening level of each line rule (十六「语法线」; 十五 wins where they differ). */
@@ -763,11 +902,22 @@ export const LINE_LV: Partial<Record<GramSys, number>> = {
   k2Past: 161,
   b2Conj: 165,
   concess: 171,
+  // 1.0.73 语法到 B2
+  v2: 7,
+  klammer: 9,
+  subOrder: 23,
+  irgend: 57,
+  adjPrep: 85,
+  sodass: 91,
+  ohneZu: 95,
+  relWas: 97,
+  nominal: 145,
+  modalPerf: 151,
 };
 
 /** For tests and the dev panel: every task one system can make on one word. */
 export function allLineTasks(w: Word, sys: GramSys): GramTask[] {
-  const specs: Record<string, Spec[]> = { twoway: [TWOWAY], woher: [WOHER], posVerb: [POS_VERB], negAdv: [NEG_ADV], k2: [K2], future: [FUTURE], relative: [RELATIVE], passive: [PASSIVE], zuInf: [ZU_INF, CONNECTOR], alsWenn: [ALS_WENN], plq: [PLQ], nachdem: [NACHDEM], lassen: [LASSEN], passPast: [PASS_PAST], genitive: [GENITIVE], genPrep: [GEN_PREP], nDecl: [N_DECL], nomAdj: [NOM_ADJ], tempClause: [TEMP_CLAUSE], compare: [COMP, SUP], indirect: [OB], k1: [K1], fvg: [FVG], passAlt: [SEIN_ZU, LASSEN_SICH, BAR], nomPrep: [NOM_PREP], hinHer: [HIN_HER], k2Past: [K2_PAST, ALS_OB], b2Conj: [B2_CONJ] };
+  const specs: Record<string, Spec[]> = { twoway: [TWOWAY], woher: [WOHER], posVerb: [POS_VERB], negAdv: [NEG_ADV], k2: [K2], future: [FUTURE], relative: [RELATIVE], passive: [PASSIVE], zuInf: [ZU_INF, CONNECTOR], alsWenn: [ALS_WENN], plq: [PLQ], nachdem: [NACHDEM], lassen: [LASSEN], passPast: [PASS_PAST], genitive: [GENITIVE], genPrep: [GEN_PREP], nDecl: [N_DECL], nomAdj: [NOM_ADJ], tempClause: [TEMP_CLAUSE], compare: [COMP, SUP], indirect: [OB], k1: [K1], fvg: [FVG], passAlt: [SEIN_ZU, LASSEN_SICH, BAR], nomPrep: [NOM_PREP], hinHer: [HIN_HER], k2Past: [K2_PAST, ALS_OB], b2Conj: [B2_CONJ], adjPrep: [ADJ_PREP_SPEC], sodass: [SODASS], ohneZu: [OHNE_ZU], relWas: [REL_WAS], irgend: [IRGEND], modalPerf: [MODAL_PERF] };
   const out = (specs[sys] ?? []).flatMap((sp) => build(w, sp));
   if (sys === 'compare') out.push(...alsWieTask(w));
   if (sys === 'dblConj') out.push(...dblConjTask(w));
@@ -775,6 +925,10 @@ export function allLineTasks(w: Word, sys: GramSys): GramTask[] {
   if (sys === 'dblObj') out.push(...orderTask(w, 'dblObj', '', '', dblObjWrong));
   if (sys === 'connAdv') out.push(...orderTask(w, 'connAdv', '', '', connWrong));
   if (sys === 'indirect') out.push(...orderTask(w, 'indirect', '', '', indirectWrong));
+  if (sys === 'v2') out.push(...orderTask(w, 'v2', '', '', v2Wrong));
+  if (sys === 'klammer') out.push(...orderTask(w, 'klammer', '', '', klammerWrong));
+  if (sys === 'subOrder') out.push(...orderTask(w, 'subOrder', '', '', subOrderWrong));
+  if (sys === 'nominal') out.push(...nominalTask(w));
   if (sys === 'artSuffix') {
     const t = suffixTask(w, () => 0);
     if (t) out.push(t);

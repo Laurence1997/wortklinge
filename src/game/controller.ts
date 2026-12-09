@@ -88,7 +88,9 @@ import { DUNGEON, RULES, type Rule } from '../data/dungeon';
 import { OPINION, opinionRule, pickClaim } from '../core/opinion';
 import { addGearKill, shardRegion, stampTiers } from '../core/state';
 import { bossRed, rollSetDrop, salvage, shardBalance, tierIlvl, tradeInfo, tradeShards, tradesOpen } from '../core/forge';
-import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, duelTurn, knownWords, persuadeTurn, wordForms } from '../net/aiTutor';
+import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, duelTurn, knownWords, persuadeTurn, wordForms, type AiGrade } from '../net/aiTutor';
+import { essayTargets, noteWriting, targetsUsed } from '../core/gram/writeTag';
+import { ENTRY_DEFS as BOOK_DEFS } from '../data/rulesBookDefs';
 import { DUEL, duelTurns, type DuelScene } from '../data/grammar/duels';
 import { scriptPrompt, scriptsFor, type Script } from '../data/grammar/scripts';
 import { drawPractice } from '../core/aiPractice';
@@ -3196,10 +3198,11 @@ export class Controller {
       void aiGrade(text.trim(), w, `用 ${name}（${w.zh}）写一句话`, s.level, knownWords(s)).then((r) => {
         if ('error' in r) return say([{ who: SYS, text: aiErrorZh(r.error) }]);
         const lines = gradeLines(r, text.trim());
+        lines.push(...this.writingGramLines(r.errors));
         if (r.ok) {
           if (reviewedByWriting(s, w)) lines.push({ who: SYS, text: `${name} 算复习了一次。` });
-          this.persist();
         }
+        this.persist();
         say(lines);
       });
     });
@@ -3213,7 +3216,10 @@ export class Controller {
     const words = drawPractice(s, 3, this.rng);
     if (words.length < 2) return say([{ who: SYS, text: '现在需要练的词不够（半名或到期的词）。去野外打几只再来。' }]);
     const list = words.map((w) => wordCue(w, s.settings)).join('、'); // 审查修订: given in Chinese (德语释义 1.0.12: or the definition + first letter)
-    this.panels.ask('小作文', `用 ${list} 写 3–5 句，题目随你（今天、周末、你住的地方……）。AI 只改错、不打分。`, (text) => {
+    // 1.0.73 写作接语法: from 81, two learned grammar points to try (only a suggestion).
+    const targets = essayTargets(s, this.rng);
+    const tryLine = targets.length ? `\n这次试着用上：${targets.map((e) => e.tab).join('、')}（不用也照常批改）。` : '';
+    this.panels.ask('小作文', `用 ${list} 写 3–5 句，题目随你（今天、周末、你住的地方……）。AI 只改错、不打分。${tryLine}`, (text) => {
       if (!text.trim()) return;
       waitToast('批改中……');
       void aiEssay(text.trim(), words, '小作文：用给的词写 3–5 句', s.level, knownWords(s)).then((r) => {
@@ -3225,6 +3231,11 @@ export class Controller {
         const done = words.filter((w) => !missing.has(w.de));
         const lines = gradeLines(r, text.trim(), skipped.length ? '语法没问题' : undefined);
         if (skipped.length && done.length) lines.push({ who: '批改', text: `还没用到 ${skipped.map((w) => wordCue(w, s.settings)).join('、')}。` });
+        if (targets.length) {
+          const { used, missed } = targetsUsed(text, targets);
+          lines.push({ who: '语法', text: `${used.length ? `用上了：${used.map((e) => e.tab).join('、')}。` : ''}${missed.length ? `没看到：${missed.map((e) => e.tab).join('、')}。` : ''}` });
+        }
+        lines.push(...this.writingGramLines(r.errors));
         if (r.ok) {
           const credited = done.filter((w) => reviewedByWriting(s, w));
           const today = dayKey(now(s));
@@ -3234,12 +3245,19 @@ export class Controller {
               this.diaryXp(Math.max(1, Math.round(xpToNext(s.level) * JOURNAL_XP_SHARE)), '写了小作文');
             } else lines.push({ who: SYS, text: '至少用上两个给的词，才算今天的小作文。' });
           }
-          this.persist();
           if (credited.length) lines.push({ who: SYS, text: `${credited.map((w) => w.de).join('、')} 算复习了一次。` });
         }
+        this.persist();
         say(lines);
       });
     }, true);
+  }
+
+  /** 写作接语法 (1.0.73): count the AI's corrections on their 语法书 entries; one line naming them, or none. */
+  private writingGramLines(errors: AiGrade['errors'] | undefined): Line[] {
+    const ids = noteWriting(this.state, errors);
+    if (!ids.length) return [];
+    return [{ who: SYS, text: `这次改的地方记到了语法书：${ids.map((id) => BOOK_DEFS.find((e) => e.id === id)?.tab ?? id).join('、')}（面板顶上「规律」页能看）。` }];
   }
 
   // ---- 复习伙伴 (43) -----------------------------------------------------------------------------

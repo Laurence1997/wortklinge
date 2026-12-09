@@ -13,6 +13,8 @@
 import { ENTRY_DEFS, type EntryDef } from '../../data/rulesBookDefs';
 import type { GameState } from '../state';
 import type { GramSys } from './task';
+import type { StageSave } from './stageTest';
+import type { Cefr } from '../../data/rulesBookDefs';
 
 export const BOOK_CFG = {
   /** 掌握: at least this many answers on the entry… */
@@ -38,6 +40,8 @@ export interface BookSave {
   wrongs?: string[];
   /** Entries the player has opened in the book. */
   read?: string[];
+  /** 阶段检测 (1.0.73): last and best try per band. */
+  stage?: Partial<Record<Cefr, StageSave>>;
 }
 
 /** Question kinds that are not grammar systems but belong to an entry. */
@@ -149,7 +153,7 @@ export function homeGroups(s: Pick<GameState, 'level' | 'gram'>): HomeGroup[] {
     return st ? `对 ${st[0]} / ${st[1]}` : '';
   };
   const wrongs = recentWrongs(s);
-  if (wrongs.length) out.push({ head: '最近答错', sub: '战斗里刚答错过的语法，最新的在前。', rows: wrongs.map((id) => ({ id, note: acc(id) })) });
+  if (wrongs.length) out.push({ head: '最近答错', sub: '战斗、练习或 AI 批改里刚错过的语法，最新的在前。', rows: wrongs.map((id) => ({ id, note: acc(id) })) });
   const weak = weakEntries(s);
   if (weak.length)
     out.push({
