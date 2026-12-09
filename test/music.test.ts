@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { allTracks, mapTracks, REGION_TRACKS, SFX_FILES } from '../src/game/music';
 
-describe('1.0.71 music files', () => {
+describe('1.0.72 music files', () => {
   it('every track and sound effect in the tables exists in public/', () => {
     const have = Object.keys(import.meta.glob(['../public/music/*.ogg', '../public/sfx/*.ogg'], { query: '?url' }));
     for (const t of allTracks()) expect(have, t).toContain(`../public/music/${t}.ogg`);

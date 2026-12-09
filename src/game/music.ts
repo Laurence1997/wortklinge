@@ -1,4 +1,4 @@
-// 背景音乐曲目表 (游戏设计 十三「音频」, Lucas 2026-12-09 选方案 1「混合」, 1.0.71).
+// 背景音乐曲目表 (游戏设计 十三「音频」, Lucas 2026-12-09 选方案 1「混合」, 1.0.72).
 // All tracks are CC0 files in public/music/ (64 kbps ogg, loudness −18 LUFS); credits in public/music/CREDITS.txt.
 // Rule: both tracks of a daily region come from the same composer — regions 1–8 Juhani Junkala (JRPG packs),
 // 9–12 RandomMind (medieval), 13–16 cynicmusic. Everything that is not a daily region is Junkala.
