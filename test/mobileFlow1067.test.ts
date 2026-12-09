@@ -88,3 +88,16 @@ describe('每天提醒我 (1.0.67)', () => {
     expect(ics.split('\r\n')[0]).toBe('BEGIN:VCALENDAR');
   });
 });
+
+describe('iPhone 日历提醒 (1.0.70)', () => {
+  it('static files: one per hour, fixed past start, daily', async () => {
+    const { staticReminderIcs, REMIND_HOURS } = await import('../src/mobile/reminder');
+    expect(REMIND_HOURS[0]).toBe(6);
+    expect(REMIND_HOURS[REMIND_HOURS.length - 1]).toBe(23);
+    const ics = staticReminderIcs(7, 'https://example.org/m/');
+    expect(ics).toContain('DTSTART:20261201T070000');
+    expect(ics).toContain('UID:wk-m-daily-07@wortklinge');
+    expect(ics).toContain('RRULE:FREQ=DAILY');
+    expect(staticReminderIcs(7, 'https://example.org/m/')).toBe(ics);
+  });
+});
