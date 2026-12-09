@@ -45,7 +45,7 @@ export interface FoldReport {
   wrong: number;
   xp: number;
   levels: number[];
-  /** 火种 earned by these answers (1.0.53). */
+  /** 火种 earned by these answers (1.0.59). */
   embers: number;
   /** Word ids that changed, with what happened (for the log line). */
   lines: Array<{ word: string; ok: boolean; placed: boolean; next: number | null }>;
@@ -85,7 +85,7 @@ export function applyReviewEvent(s: GameState, ev: ReviewEvent): FoldReport['lin
       xp = Math.max(1, Math.round(xpToNext(s.level) * CAMP.xpShare));
       levels = addXp(s, xp).levels;
     }
-    // 火种 (1.0.53): clean phone answers earn embers for the computer's bonfire.
+    // 火种 (1.0.59): clean phone answers earn embers for the computer's bonfire.
     const ember = notePhoneAnswer(s, ev.at, ok && ev.result === 'clean');
     return { word: ev.word, ok, placed: !!r?.placed, next: r?.next ?? null, xp, levels, ember };
   } finally {

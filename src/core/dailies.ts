@@ -1,4 +1,4 @@
-// 今日三件事 (游戏设计 十一「留存改版」, Lucas 2026-12-09, 1.0.53; was 每日委托, 0.6 第 6 块): three things a game day
+// 今日三件事 (游戏设计 十一「留存改版」, Lucas 2026-12-09, 1.0.59; was 每日委托, 0.6 第 6 块): three things a game day
 // (dayKey, 04:00), one of each kind: ① 推进 (3 words of the main-line scene to 半名, else kill in a field), ② 特别的事
 // (one of the side activities this player can do now, never yesterday's kind: rematch a boss, PK an adventurer, a
 // 篝火日记, a 麻烦事 / 办事, a 零号站台 run, the 裂隙), ③ 复习 (N 语境复习 answers right when ≥3 are due, phone and

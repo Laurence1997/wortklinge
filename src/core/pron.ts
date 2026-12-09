@@ -75,7 +75,7 @@ export function echoOptions(t: EchoTask, rng: Rng): string[] {
   return shuffle(rng, [t.target, t.partner]);
 }
 
-/** 发音怪 (83, 游戏设计 八): the required B1 version of 回音怪, on the sounds Chinese speakers find hardest (小舌音 r
+/** 发音怪 (83, 游戏设计 八): the B1 version of 回音怪, on the sounds Chinese speakers find hardest (小舌音 r
  *  against l, ü and ö, ich against sch). Every attack question is the pair; other moves only graze it. Without the
  *  phoneme model (or with the mic off) it is the listening version, with no reward lost (八「模型自愿下载」). */
 export const PRON_MON = { from: 83, cats: ['iü', 'uü', 'oö', 'eö', 'chsch', 'rl'] as PronCat[], chance: 0.5, otherMult: 0.5 };
