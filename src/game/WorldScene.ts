@@ -714,6 +714,20 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /** 美术和动画 2.0: a column of light in the drop's quality colour where the monster fell. */
+  lootBeam(x: number, y: number, quality: string, calm = false) {
+    if (calm) return;
+    const col = ({ white: 0xf4efe6, green: 0x4ad66a, purple: 0xb07cff, orange: 0xffa23a, red: 0xff3a3a } as Record<string, number>)[quality] ?? 0xffffff;
+    const tall = quality === 'orange' || quality === 'red' ? 90 : quality === 'purple' ? 70 : 50;
+    const g = this.add.graphics({ x, y }).setDepth(y + 5);
+    g.fillStyle(col, 0.35).fillRect(-6, -tall, 12, tall);
+    g.fillStyle(col, 0.7).fillRect(-2, -tall, 4, tall);
+    g.fillStyle(col, 0.9).fillRect(-5, -4, 10, 6);
+    g.setScale(1, 0);
+    this.tweens.add({ targets: g, scaleY: 1, duration: 220, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: g, alpha: 0, delay: 1000, duration: 500, onComplete: () => g.destroy() });
+  }
+
   restyleAll() {
     for (const m of this.monsters) this.styleMonster(m);
     this.refreshSigns();

@@ -106,7 +106,7 @@ import type { MonsterEntity, WorldScene } from './WorldScene';
 import type { RegionId } from './map';
 import { BattleUI } from '../ui/battle';
 import { BossUI } from '../ui/boss';
-import { advance, banner, dialogHasChoices, dialogOpen, say, setPrompt, toast, waitToast, type Line } from '../ui/feedback';
+import { advance, banner, levelBanner, nameBanner, dialogHasChoices, dialogOpen, say, setPrompt, toast, waitToast, type Line } from '../ui/feedback';
 import { logLine } from '../ui/gamelog';
 import { ACHIEVEMENTS, NOTES } from '../data/achievements';
 import { AREAS, SCENES, SCENE_BY_ID } from '../data/world';
@@ -643,7 +643,7 @@ export class Controller {
       sfx.levelUp();
       // The unlocks themselves are read in the dialog right after; the banner only counts them (试玩 75).
       const n = (UNLOCK_TEXT[level] ?? []).length;
-      banner(`Lv ${level}`, n ? `${n} 项新能力` : '');
+      levelBanner(level, n ? `${n} 项新能力` : '', !!this.state.settings.lessMotion);
     }
     if (level === CHARM.slangFrom) this.grantOwedSlang();
     const unlocked = UNLOCK_TEXT[level] ?? [];
@@ -1486,7 +1486,7 @@ export class Controller {
         s.flags.brotDone = true;
         this.scene.removeMonster(m, 'guiming');
         sfx.guiming();
-        banner(cut ? '斩杀' : '归名', 'das Brot · 面包');
+        nameBanner(cut ? '斩杀' : '归名', 'das Brot', '面包', !!this.state.settings.lessMotion);
         say([
           { who: SYS, text: '牙一颗颗掉下来。它又是一块面包了。' },
           cut
@@ -1502,11 +1502,12 @@ export class Controller {
         if (!keepEntity) this.scene.removeMonster(m, res.kill.guiming || b.cutReady ? 'guiming' : 'scatter');
         if (b.cutReady) {
           sfx.guiming();
+          if (!!!this.state.settings.lessMotion) nameBanner('斩杀', fullForm(b.word), b.word.zh, false);
           toast(b.verify === 'recheck' || s.words[b.word.id]?.sure ? `斩杀 · ${fullForm(b.word)}（${b.word.zh}）永久退役` : `斩杀 · ${fullForm(b.word)}（${b.word.zh}）已退役，30 天后回响抽查一次`, 'gold');
           this.speak(fullForm(b.word));
         } else if (res.kill.guiming) {
           sfx.guiming();
-          banner('归名', `${fullFormLong(b.word)} · ${b.word.zh}`);
+          nameBanner('归名', fullFormLong(b.word), b.word.zh, !!this.state.settings.lessMotion);
           this.speak(fullForm(b.word));
         }
         if (res.card) this.achieve('card1');
@@ -1541,6 +1542,7 @@ export class Controller {
         if (res.gearUp) this.milestone(`gear${res.gearUp}`);
         if (res.kill.guiming) this.milestone('guiming');
         if (res.drop) {
+          this.scene.lootBeam(m.x, m.y, res.drop.quality, !!s.settings.lessMotion);
           (res.drop.quality === 'orange' || res.drop.quality === 'red' ? sfx.orange : sfx.loot)();
           toast(`掉落：${res.drop.name}（${QUALITY_ZH[res.drop.quality]}）`, res.drop.quality === 'white' ? '' : 'gold', icon(SLOT_TILE[res.drop.slot], 1, false, `slot-icon q-${res.drop.quality}`));
           // 1.0.12 试玩: the kill that opens gear says it in its level-up line (no second, different 【装备】 tip).
