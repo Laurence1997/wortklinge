@@ -242,7 +242,22 @@ export function itemTier(it: Item | undefined, region: number): number {
   const r = it.region ?? region;
   return r === region ? it.tier : r === region - 1 ? Math.floor(it.tier / 2) : 0;
 }
-const slotTier = (s: Pick<GameState, 'equipped' | 'rift' | 'region'>, slot: 'pen' | 'coat' | 'amulet') => itemTier(gear(s)[slot], s.region ?? 1);
+/** C1 装备 (Lucas 2026-12-09「按推荐」, src/core/c1.ts): from 161 the 蚀变④ scenes stand on the old maps 9–12, where a
+ *  C1 piece used to count 0. There, gear counts as in your front C1 region (the highest of 17 / 18 / 20 you have
+ *  shards in, at least 17). Kept here (not in c1.ts) so state.ts imports nothing new; 161 = C1_CFG.from. */
+export const C1_GEAR_FROM = 161;
+export function gearRegion(s: Pick<GameState, 'region' | 'level' | 'gearKills'>): number {
+  const r = s.region ?? 1;
+  if (s.level < C1_GEAR_FROM || r < 9 || r > 12) return r;
+  return Math.max(17, ...Object.keys(s.gearKills ?? {}).map(Number).filter((x) => x >= 17 && x <= 20));
+}
+/** Region a shard goes to. Below 161 the word's own region; from 161 the region whose gear you wear here, because
+ *  C1 adds no words: every C1 monster is an old word, and its shard used to go back to regions 1–16, so C1 gear
+ *  stayed at tier 0–1 (review 2026-12-09). */
+export function shardRegion(s: Pick<GameState, 'region' | 'level' | 'gearKills'>, wordRegion: number): number {
+  return s.level >= C1_GEAR_FROM ? gearRegion(s) : wordRegion;
+}
+const slotTier = (s: Pick<GameState, 'equipped' | 'rift' | 'region' | 'level' | 'gearKills'>, slot: 'pen' | 'coat' | 'amulet') => itemTier(gear(s)[slot], gearRegion(s));
 
 export function maxHp(s: GameState): number {
   const coat = gear(s).coat?.main ?? 0;
@@ -263,15 +278,15 @@ export function regionTier(s: Pick<GameState, 'gearKills'>, region: number): num
 }
 
 /** The tier unlocked in the region you are in (what a trade or a drop there carries). */
-export function gearTier(s: Pick<GameState, 'gearKills' | 'region'> & { rift?: RiftRun }): number {
+export function gearTier(s: Pick<GameState, 'gearKills' | 'region' | 'level'> & { rift?: RiftRun }): number {
   if (s.rift) return 0;
-  return regionTier(s, s.region ?? 1);
+  return regionTier(s, gearRegion(s));
 }
 
 /** New pieces (drops, chests, bosses, shop) take the tier unlocked in the region you are in when they reach you. */
 export function stampTiers(s: GameState): void {
   if (s.rift) return;
-  const r = s.region ?? 1;
+  const r = gearRegion(s);
   const t = regionTier(s, r);
   for (const it of [...Object.values(s.equipped ?? {}), ...(s.bag ?? [])]) if (it && it.tier === undefined) (it.tier = t), (it.region = r);
 }
@@ -291,7 +306,7 @@ export function affinityOf(s: Pick<GameState, 'flags' | 'level'>): Affinity | nu
 }
 
 /** Armor penetration from gear: 4% per tier of the amulet (an attuned amulet keeps it; 相亲和 only adds its resource). */
-export function gearPen(s: Pick<GameState, 'equipped' | 'rift' | 'region'>): number {
+export function gearPen(s: Pick<GameState, 'equipped' | 'rift' | 'region' | 'level' | 'gearKills'>): number {
   return CONFIG.gear.pen * slotTier(s, 'amulet');
 }
 

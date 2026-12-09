@@ -789,6 +789,11 @@ export class BattleUI {
       this.cut();
       return true;
     }
+    if (!typing && e.key.toLowerCase() === 'k' && this.phase === 'choose' && this.offerDirect()) {
+      e.preventDefault();
+      this.directName();
+      return true;
+    }
     if (this.phase === 'result' && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
       this.continue();
@@ -1041,7 +1046,7 @@ export class BattleUI {
     // 直接叫名 (Lucas 2026-11-25): first meeting only, before its first question.
     // 1.0.12 (#47): players who said 「没学过」 get this small button instead of a pop-up before every new word.
     if (this.offerDirect() && this.phase === 'choose' && moves.length > 1)
-      movesEl.append(h('button.btn.ghost', { onclick: () => this.directName(), title: '直接叫名：不看提示写出它，写对直接斩杀，写错照常学、不罚' }, '我认识它', h('small', '直接叫名')));
+      movesEl.append(h('button.btn.ghost', { onclick: () => this.directName(), title: '直接叫名（K）：不看提示写出它，写对直接斩杀，写错照常学、不罚' }, h('kbd', 'K'), '我认识它', h('small', this.b.presumed ? '推定会 · 写对就斩杀' : '直接叫名')));
     if (moves.length > 1 || b.cutReady) {
       for (const mv of moves) {
         // 2026-11-22 精简出手按钮: the finisher shows only when the resource bar is full.
@@ -1112,7 +1117,7 @@ export class BattleUI {
     const q = h('div.q');
     if (this.phase === 'choose') {
       q.append(
-        h('div.prompt', h('span', needsPhase(b) && !b.phase ? b.perfekt ? '先选相：它这句完成时缺的是 haben 还是 sein？按 1 haben、2 sein，再出手' : (s.level >= 7 ? '先选相：按数字键选它这句话需要的冠词，再出手' : '先选相：按 1 der、2 die、3 das，再出手') : this.offerDirect() ? '认识它就点「我认识它」直接叫名；不认识按 A 攻击' : '按 A 攻击，或按招式键换招')),
+        h('div.prompt', h('span', needsPhase(b) && !b.phase ? b.perfekt ? '先选相：它这句完成时缺的是 haben 还是 sein？按 1 haben、2 sein，再出手' : (s.level >= 7 ? '先选相：按数字键选它这句话需要的冠词，再出手' : '先选相：按 1 der、2 die、3 das，再出手') : this.offerDirect() ? this.b.presumed ? '入学测试推定你会它：按 K「我认识它」写出来就斩杀；不认识按 A 攻击' : '认识它就按 K「我认识它」直接叫名；不认识按 A 攻击' : '按 A 攻击，或按招式键换招')),
       );
       const rt = canListen() ? readTarget(s, b) : null;
       const rs = rt ? readShown(b, rt) : '';

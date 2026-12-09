@@ -84,7 +84,7 @@ import { WEBER, WEBER_POOL, usesDu } from '../data/weber';
 import { answerExam, BREAK, BREAK_EARLY, examPassed, PART_ZH, startExam, startGrammarExam, type Exam } from '../core/breakthrough';
 import { DUNGEON, RULES, type Rule } from '../data/dungeon';
 import { OPINION, opinionRule, pickClaim } from '../core/opinion';
-import { addGearKill, stampTiers } from '../core/state';
+import { addGearKill, shardRegion, stampTiers } from '../core/state';
 import { bossRed, rollSetDrop, salvage, shardBalance, tierIlvl, tradeInfo, tradeShards, tradesOpen } from '../core/forge';
 import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, duelTurn, knownWords, persuadeTurn, wordForms } from '../net/aiTutor';
 import { DUEL, DUEL_SCENES, duelTurns, type DuelScene } from '../data/grammar/duels';
@@ -894,19 +894,9 @@ export class Controller {
     const b0 = this.battle;
     // 1.0.12 试玩: every grammar-dungeon fight asks the floor's rule, so 直接叫名 is not offered there.
     if (this.gramRun) b0.directOffer = false;
-    if (b0.directOffer && this.pack.length === 1 && s.flags.noGerman) {
-      // 1.0.12 (#47): a player who said 「没学过」 gets no pop-up for every new word, only a small button in the fight.
-      this.battleUI.open();
-      return;
-    }
-    if (b0.directOffer && this.pack.length === 1) {
-      b0.directOffer = false;
-      say([{ who: SYS, text: b0.presumed ? '一个「推定会」的词扑了过来（入学测试推定你会它）。你真的认识它吗？' : '一个没见过的名字扑了过来。你本来就认识它吗？' }], undefined, [
-        { label: '我认识它（直接叫名：不看提示写出来，写对就能斩杀）', act: () => ((b0.direct = true), this.battleUI.open()) },
-        { label: '不认识，开始学', act: () => (delete b0.presumedEntry, this.battleUI.open()) }, // declined: a missed word (#92)
-      ]);
-      return;
-    }
+    // 「我认识它」: a button in the fight (key K), never a pop-up before it. 1.0.12 (#47) did this for 「没学过」 players;
+    // 1.0.57 (试玩 12-04, Lucas 按推荐) for everyone, since a placed player met the pop-up before every new monster.
+    // Answering anything else first declines it: the 推定会 entry was already dropped at startBattle (#92).
     this.battleUI.open();
     // 试玩 #35: the same-article lesson goes with the teaching pack (packCharge) only; an article pack (文章群怪) has
     // words of one text whose articles differ, so it gets its own note, once (flags.articlePackTaught, optional).
@@ -1425,7 +1415,7 @@ export class Controller {
     b.outcome = 'win';
     b.lastKillTyped = true;
     // 审查修订: 斩杀 and 直接叫名 pay 3 shards (the kill's own 1 + 2), so learning fast never means weaker gear.
-    addGearKill(this.state, b.word.region ?? 1, 1, 2);
+    addGearKill(this.state, shardRegion(this.state, b.word.region ?? 1), 1, 2);
     sfx.crit();
     this.milestone('cut');
     if (this.pack.length > 1 && !this.fightOver()) {
@@ -2411,7 +2401,9 @@ export class Controller {
     if (o.region > 1 && o.kit) lines.push({ who: SYS, text: `入学礼：第 ${o.region} 区的碎片按一路打过来的进度记上，换上一套 ${PLACE_KIT_TIER} 档装备，补了${o.kit?.gold ? ` ${o.kit.gold} ` : ''}金币，药片装满。之后靠碎片在篝火换更高档。` });
     const tLeft = talentPoints(s) - spent(s);
     if (tLeft > 0) lines.push({ who: SYS, text: `你有 ${tLeft} 个天赋点没点：按 T 打开「技能」点上，能加生命和伤害。` });
-    for (let i = 0; i < heads.length; i += 8) lines.push({ who: SYS, text: heads.slice(i, i + 8).join(' · ') });
+    // 1.0.57 (试玩 12-04, Lucas 按推荐): one page, not one per 8 levels (a 111 级 jump was 6 pages of names). The newest
+    // few, since those are the ones coming up next; the rest are in 怎么玩 (H).
+    if (heads.length) lines.push({ who: SYS, text: `这一路开了 ${heads.length} 样功能，最近的几样：${heads.slice(-6).join(' · ')}。其余的按 H 在「怎么玩」里查，每样第一次遇到时也会有一行提示。` });
     say(lines, next);
   }
 
