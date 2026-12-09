@@ -3,7 +3,7 @@ import { articleB2ById, ARTICLE_B2_CFG, isArticleWord } from '../core/gram/artic
 import { loadArticlesB1, loadArticlesB2, loadArticlesC1 } from '../data/articlesB2';
 import { revealLines, SYSTEM_TYPOS } from '../data/reveal17';
 import { WEBER18 } from '../data/weber18';
-import { LETTER_BY_ID, LETTER_CFG, readLetter } from '../core/letters';
+import { LETTER_BY_ID, readLetter } from '../core/letters';
 import { notePlayMinute, push as pushCloud } from '../net/cloud';
 import { loadPassages } from '../data/passages';
 import { carriesShout } from '../core/skillPool';
@@ -44,7 +44,9 @@ import { applyLoss, applyWin, lossTutorialDue, postFightHeal } from '../core/out
 import { defaultRng, type Rng } from '../core/rng';
 import { gradeLines } from '../core/aiVerdict';
 import { atLeastHalfShare, countAnswer, flushSkill, gapZh, instantGuiming, kindOf, recordAnswer, reviewedByWriting, stageOf, writingCounts } from '../core/srs';
-import { dailyBoard, dailyKill, dailyText } from '../core/dailies';
+import { dailyBoard, dailyKill, dailyScene, dailySpecial, dailyText, type SpecialKind } from '../core/dailies';
+import { checkPost, dailyBonus, emberProgress, extraLetter, inbox, letterOpened, lettersTomorrow, nextLetter, POST, postOpen, spendEmber, takePhoneNews } from '../core/post';
+import { contextDue } from '../core/srs';
 import { identify, socketItems, unidentifiedItems } from '../core/identify';
 import { pickSpawns, zoneMinLevel, zoneWords } from '../core/spawn';
 import { c1Field, dungeonClearMult } from '../core/c1';
@@ -82,7 +84,7 @@ import { WEBER, WEBER_POOL, usesDu } from '../data/weber';
 import { answerExam, BREAK, BREAK_EARLY, examPassed, PART_ZH, startExam, startGrammarExam, type Exam } from '../core/breakthrough';
 import { DUNGEON, RULES, type Rule } from '../data/dungeon';
 import { OPINION, opinionRule, pickClaim } from '../core/opinion';
-import { addGearKill, stampTiers } from '../core/state';
+import { addGearKill, shardRegion, stampTiers } from '../core/state';
 import { bossRed, rollSetDrop, salvage, shardBalance, tierIlvl, tradeInfo, tradeShards, tradesOpen } from '../core/forge';
 import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, duelTurn, knownWords, persuadeTurn, wordForms } from '../net/aiTutor';
 import { DUEL, DUEL_SCENES, duelTurns, type DuelScene } from '../data/grammar/duels';
@@ -116,7 +118,7 @@ import { placeLabel } from './nodes';
 import { hideLoading } from '../ui/loading';
 import { Panels } from '../ui/panels';
 import { canListen } from '../ui/listen';
-import { $, isTyping } from '../ui/dom';
+import { $, h, isTyping } from '../ui/dom';
 import { meaningLine, meaningShort, wordCue } from '../core/dedef';
 
 const SYS = '系统';
@@ -365,6 +367,7 @@ export class Controller {
     for (const w of words) if (usesWord(text, w) && !hints.some((x) => x.text.includes(bare(w)))) reviewedByWriting(s, w);
     const xp = first ? Math.max(1, Math.round(xpToNext(s.level) * JOURNAL_XP_SHARE)) : 0;
     if (xp) this.diaryXp(xp, '写了篝火日记');
+    if (first) this.dailySpecialTick('journal');
     this.persist();
     // AI 批改 (10 级): logged-in players get a teacher's note on the entry; offline or over the cap, nothing changes.
     // 审核 1.0.10: graded as a whole text (essay mode: 1200 characters, up to 5 errors), not as one clipped sentence;
@@ -386,11 +389,14 @@ export class Controller {
     this.refresh();
   }
 
-  /** 失语者的遗书: first read of a letter gives a share of the XP to the next level (暂定 3%). */
+  /** 失语者的遗书: reading files the letter in the archive. Since 1.0.53 (信使) it gives no XP: the story never gates. */
   letterRead(id: string): void {
     const s = this.state;
     if (!readLetter(s, id)) return;
-    this.diaryXp(Math.max(1, Math.round(xpToNext(s.level) * LETTER_CFG.xpShare)), `读完遗书「${LETTER_BY_ID[id]?.title ?? id}」`);
+    letterOpened(s, id);
+    logLine(`读完遗书「${LETTER_BY_ID[id]?.title ?? id}」，收进了档案`, 'good');
+    this.scene?.nodes?.draw();
+    this.refresh();
     this.persist();
   }
 
@@ -888,19 +894,9 @@ export class Controller {
     const b0 = this.battle;
     // 1.0.12 试玩: every grammar-dungeon fight asks the floor's rule, so 直接叫名 is not offered there.
     if (this.gramRun) b0.directOffer = false;
-    if (b0.directOffer && this.pack.length === 1 && s.flags.noGerman) {
-      // 1.0.12 (#47): a player who said 「没学过」 gets no pop-up for every new word, only a small button in the fight.
-      this.battleUI.open();
-      return;
-    }
-    if (b0.directOffer && this.pack.length === 1) {
-      b0.directOffer = false;
-      say([{ who: SYS, text: b0.presumed ? '一个「推定会」的词扑了过来（入学测试推定你会它）。你真的认识它吗？' : '一个没见过的名字扑了过来。你本来就认识它吗？' }], undefined, [
-        { label: '我认识它（直接叫名：不看提示写出来，写对就能斩杀）', act: () => ((b0.direct = true), this.battleUI.open()) },
-        { label: '不认识，开始学', act: () => (delete b0.presumedEntry, this.battleUI.open()) }, // declined: a missed word (#92)
-      ]);
-      return;
-    }
+    // 「我认识它」: a button in the fight (key K), never a pop-up before it. 1.0.12 (#47) did this for 「没学过」 players;
+    // 1.0.57 (试玩 12-04, Lucas 按推荐) for everyone, since a placed player met the pop-up before every new monster.
+    // Answering anything else first declines it: the 推定会 entry was already dropped at startBattle (#92).
     this.battleUI.open();
     // 试玩 #35: the same-article lesson goes with the teaching pack (packCharge) only; an article pack (文章群怪) has
     // words of one text whose articles differ, so it gets its own note, once (flags.articlePackTaught, optional).
@@ -1022,19 +1018,122 @@ export class Controller {
     this.retarget();
   }
 
-  /** 每日委托: count a kill (zone) or a right 语境复习 answer toward today's tasks and pay what finished. */
+  /** 今日三件事 (was 每日委托): count a kill (zone) or a right 语境复习 answer toward today's tasks and pay what finished. */
   private dailyTick(zone: ZoneId | undefined, reviewOk: boolean): void {
     const s = this.state;
     if (!has(s.level, 'dailies')) return;
     const d = dailyKill(s, this.rng, zone, reviewOk);
     for (const p of d.paid) {
-      toast(`每日委托完成：${dailyText(p.task)} · +${p.xp} 经验 · +${p.gold} 金币 · 碎片 +2`, 'gold');
+      toast(`今日的事完成：${dailyText(p.task)} · +${p.xp} 经验 · +${p.gold} 金币 · 碎片 +2`, 'gold');
       for (const lv of p.levelUp.levels) this.onLevelUp(lv);
     }
-    if (d.chest) {
-      toast('今天的三条委托都做完了：铁箱一个', 'gold');
-      this.gotChest('iron', s.level);
+    if (d.chest) this.dailyAllDone();
+  }
+
+  /** 今日三件事 ② 特别的事 (1.0.53): a side activity was done. */
+  dailySpecialTick(sp: SpecialKind): void {
+    const s = this.state;
+    if (!has(s.level, 'dailies')) return;
+    const d = dailySpecial(s, this.rng, sp);
+    for (const p of d.paid) {
+      toast(`今日的事完成：${dailyText(p.task)} · +${p.xp} 经验 · +${p.gold} 金币 · 碎片 +2`, 'gold');
+      for (const lv of p.levelUp.levels) this.onLevelUp(lv);
     }
+    if (d.chest) this.dailyAllDone();
+    this.persist();
+  }
+
+  /** All three things done: an iron chest and the courier's extra letter (an ember when there is none). */
+  private dailyAllDone(): void {
+    const s = this.state;
+    const b = dailyBonus(s);
+    toast(`今天的三件事都做完了：铁箱一个${b.letter ? '，信使多送来一封信' : b.ember ? '，火种一颗' : ''}`, 'gold');
+    this.gotChest('iron', s.level);
+    if (b.letter) logLine(`信使送来遗书「${b.letter.title}」：篝火旁点「✉ 信」读`, 'good');
+    this.scene?.nodes?.draw();
+  }
+
+  // ---- 留存改版 (游戏设计 十一, Lucas 2026-12-09, 1.0.53): 「今天」卡、信使、火种 ----
+
+  /** 「今天」 card. auto = the first open of a game day (once a day, from Lv5, waits for a free moment). */
+  todayCard(auto = false, tries = 0): void {
+    const s = this.state;
+    if (!has(s.level, 'dailies')) return;
+    const day = dayKey(now(s));
+    if (auto && s.flags.todayCard === day) return;
+    if (this.uiBlocking() || this.gramRun || this.dungeon || this.inRift) {
+      if (auto && tries < 20) window.setTimeout(() => this.todayCard(true, tries + 1), 3000);
+      return;
+    }
+    s.flags.todayCard = day;
+    rollDay(s);
+    const arrived = checkPost(s);
+    const phone = takePhoneNews(s);
+    this.persist();
+    const body = (): HTMLElement => {
+      const b = dailyBoard(s, this.rng);
+      const bag = inbox(s);
+      const embers = s.post?.embers ?? 0;
+      const wrap = h('div.today');
+      const news: Array<HTMLElement> = [];
+      if (phone.answers) news.push(h('p', `📱 手机上复习了 ${phone.answers} 题${phone.embers ? `，攒下 ${phone.embers} 颗火种` : ''}，已经并进来了。`));
+      if (arrived.length) news.push(h('p', `✉ 信使来过，带来了 ${arrived.map((l) => `「${l.title}」`).join('')}。`));
+      else if (bag.length) news.push(h('p', `✉ 信袋里还有 ${bag.length} 封没读的信。`));
+      if (embers) news.push(h('p', `🔥 火种 ${embers} 颗：坐篝火时可以换铁箱，或让信使提前送一封信。`));
+      wrap.append(...news);
+      wrap.append(h('h3', '今日三件事'));
+      for (const d of b.list) wrap.append(h('p', { style: d.done ? 'opacity:.6' : '' }, d.done ? '✓ ' : '○ ', dailyText(d), h('span.small.muted', `（${d.have}/${d.need}）`)));
+      wrap.append(h('p.small.muted', b.bonus ? '今天的铁箱已经领了。' : `三件都做完：铁箱一个${nextLetter(s) ? '，信使多送一封信' : '，火种一颗'}。每件另给经验、金币和碎片。`));
+      const camp = this.campBadge();
+      wrap.append(h('p.small.muted', `${camp ? `守火人那里有 ${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp} 道复习题。` : ''}一轮大约 15 分钟。没做完也没关系，不扣任何东西，明早 4 点换新的。`));
+      const btns: HTMLElement[] = [];
+      if (bag.length) btns.push(h('button.btn.primary', { onclick: () => this.panels.showLetter(bag[0]) }, `✉ 读信（${bag.length}）`));
+      const todo = b.list.find((d) => !d.done && dailyScene(d));
+      const sc = todo ? SCENE_BY_ID[dailyScene(todo)!] : undefined;
+      if (sc && sc.region === (s.region ?? 1) && this.scene?.nodes) btns.push(h('button.btn', { onclick: () => { this.panels.close(); window.setTimeout(() => this.scene.nodes?.travel(sc.id), 60); } }, `去 ${sc.no} ${sc.zh}`));
+      btns.push(h('button.btn', { onclick: () => this.panels.close() }, '出发'));
+      wrap.append(h('div.row', { style: 'gap:8px;flex-wrap:wrap' }, ...btns));
+      return wrap;
+    };
+    this.panels.showToday(body);
+  }
+
+  /** The courier's bag at a bonfire: read the oldest letter. */
+  openPost(): void {
+    const s = this.state;
+    checkPost(s);
+    const bag = inbox(s);
+    if (bag.length) return this.panels.showLetter(bag[0]);
+    const nx = nextLetter(s);
+    say([{ who: SYS, text: nx ? '信袋空了。信使明天会再来。' : postOpen(s) ? '能送的信都送完了。到了新的区，信使会带来新的信。' : '第 4 区起，信使每天会送来一封失语者的遗书。' }]);
+  }
+
+  /** 火种 at a bonfire: an iron chest, or the next letter now. */
+  useEmber(): void {
+    const s = this.state;
+    const n = s.post?.embers ?? 0;
+    const pr = emberProgress(s);
+    const how = `手机复习页上每干净答对 ${POST.emberEvery} 道复习题攒 1 颗，每天最多 ${POST.emberPerDay} 颗${pr.need !== null ? `（今天再答对 ${pr.need} 道就有下一颗）` : '（今天的已经攒满）'}。`;
+    if (!n) return say([{ who: SYS, text: `还没有火种。${how}` }]);
+    const nx = nextLetter(s);
+    say([{ who: '守火人', text: `你带回了 ${n} 颗火种。用一颗？` }, { who: SYS, text: how }], undefined, [
+      { label: '换一个铁箱', act: () => { if (spendEmber(s)) { this.gotChest('iron', s.level); this.persist(); this.scene?.nodes?.draw(); } } },
+      ...(nx ? [{ label: `让信使提前送一封（「${nx.title}」）`, act: () => { if (spendEmber(s)) { const l = extraLetter(s); this.persist(); this.scene?.nodes?.draw(); if (l) this.panels.showLetter(l.id); } } }] : []),
+      { label: '先留着', act: () => undefined },
+    ]);
+  }
+
+  /** 篝火小结 「明天」 line. */
+  tomorrowLine(): string {
+    const s = this.state;
+    const t = now(s) + 24 * 3600_000;
+    const dueTomorrow = Object.values(s.words).filter((p) => contextDue(p, t)).length;
+    const parts: string[] = [];
+    const n = lettersTomorrow(s);
+    if (n) parts.push(`信使送 ${n} 封信`);
+    if (has(s.level, 'dailies')) parts.push('3 件新的事');
+    if (dueTomorrow) parts.push(`${dueTomorrow} 个词到期复习`);
+    return parts.join(' · ');
   }
 
   /** Default target: a monster that is charging, else the first one still standing. */
@@ -1316,7 +1415,7 @@ export class Controller {
     b.outcome = 'win';
     b.lastKillTyped = true;
     // 审查修订: 斩杀 and 直接叫名 pay 3 shards (the kill's own 1 + 2), so learning fast never means weaker gear.
-    addGearKill(this.state, b.word.region ?? 1, 1, 2);
+    addGearKill(this.state, shardRegion(this.state, b.word.region ?? 1), 1, 2);
     sfx.crit();
     this.milestone('cut');
     if (this.pack.length > 1 && !this.fightOver()) {
@@ -2064,7 +2163,14 @@ export class Controller {
     const camp = this.campBadge();
     this.scene.nodes?.draw(); // the 守火人's 「!」
     if (camp) lines.push({ who: SYS, text: `【抽查和复习】守火人那里有 ${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp} 道题等你（到期的语境复习和入学测试推定会的词）。一组 ${CAMP.round} 道，不扣血、不限时，答对给经验和碎片；不做也不罚。` });
+    // 信使 (1.0.53): the courier's daily visit; the bag and 火种 are offered here.
+    const arrived = checkPost(s);
+    const bag = inbox(s);
+    if (arrived.length) lines.push({ who: SYS, text: `信使来过：带来了 ${arrived.map((l) => `「${l.title}」`).join('')}。` });
+    const embers = s.post?.embers ?? 0;
     const tradeOpt = [
+      ...(bag.length ? [{ label: `✉ 读信（${bag.length}）`, act: () => this.panels.showLetter(bag[0]) }] : []),
+      ...(embers ? [{ label: `🔥 火种（${embers}）`, act: () => this.useEmber() }] : []),
       ...(camp ? [{ label: `抽查和复习（${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp}）`, act: () => this.openCamp() }] : []),
       ...(trades ? [{ label: free ? '碎片换档（免费）' : `碎片换档（${ti.cost} 片）`, act: () => this.shardTrade() }] : []),
       ...(s.level >= GEM.from ? [{ label: '言石', act: () => this.gemMenu() }] : []),
@@ -2078,6 +2184,9 @@ export class Controller {
     } else if (tradeOpt.length) say(lines, undefined, [...tradeOpt, { label: '先不了', act: () => undefined }]);
     else say(lines);
     };
+    // 留存改版 (1.0.53): with no summary card, the 「明天」 line goes into the bonfire talk.
+    const tm = summary ? '' : this.tomorrowLine();
+    if (tm) lines.push({ who: SYS, text: `明天：${tm}。` });
     // The summary card first; the bonfire talk (抽查和复习, 日记, 碎片换档) once it is closed.
     if (summary) this.panels.showRest(summary, talk);
     else talk();
@@ -2292,7 +2401,9 @@ export class Controller {
     if (o.region > 1 && o.kit) lines.push({ who: SYS, text: `入学礼：第 ${o.region} 区的碎片按一路打过来的进度记上，换上一套 ${PLACE_KIT_TIER} 档装备，补了${o.kit?.gold ? ` ${o.kit.gold} ` : ''}金币，药片装满。之后靠碎片在篝火换更高档。` });
     const tLeft = talentPoints(s) - spent(s);
     if (tLeft > 0) lines.push({ who: SYS, text: `你有 ${tLeft} 个天赋点没点：按 T 打开「技能」点上，能加生命和伤害。` });
-    for (let i = 0; i < heads.length; i += 8) lines.push({ who: SYS, text: heads.slice(i, i + 8).join(' · ') });
+    // 1.0.57 (试玩 12-04, Lucas 按推荐): one page, not one per 8 levels (a 111 级 jump was 6 pages of names). The newest
+    // few, since those are the ones coming up next; the rest are in 怎么玩 (H).
+    if (heads.length) lines.push({ who: SYS, text: `这一路开了 ${heads.length} 样功能，最近的几样：${heads.slice(-6).join(' · ')}。其余的按 H 在「怎么玩」里查，每样第一次遇到时也会有一行提示。` });
     say(lines, next);
   }
 
@@ -2330,7 +2441,7 @@ export class Controller {
       else logLine(l.ok ? `✓ 手机复习 · ${fullForm(w)}，${l.next ? `下次 ${gapZh(l.next)}` : '不用再复习了'}` : `手机复习没答上：${fullForm(w)} 复发了，会作为复习怪回到野外。`, l.ok ? 'good' : 'bad');
       if (l.ok) this.dailyTick(undefined, true);
     }
-    if (r.applied) toast(`手机上复习了 ${r.applied} 个词，已并入存档${r.xp ? `（+${r.xp} 经验）` : ''}`, 'gold');
+    if (r.applied) toast(`手机上复习了 ${r.applied} 个词，已并入存档${r.xp ? `（+${r.xp} 经验）` : ''}${r.embers ? `，火种 +${r.embers}` : ''}`, 'gold');
     if (r.previewed) logLine(`手机上预习了 ${r.previewed} 个新词：第一次遇到它们时直接写，不出选择题。`, 'good');
     if (r.previewed && !r.applied) toast(`手机上预习了 ${r.previewed} 个新词，已记下`, 'gold');
     for (const lv of r.levels) this.onLevelUp(lv);
@@ -2615,6 +2726,7 @@ export class Controller {
       },
       (r) => {
         if (r.rival < 0) return this.persist();
+        this.dailySpecialTick('pk');
         const paid = notePkPaid(s);
         if (paid) {
           const n = r.won ? ADV.pkShardsWin : ADV.pkShardsLose;
@@ -2819,6 +2931,7 @@ export class Controller {
     const s = this.state;
     if (s.solve?.done[id]) return;
     const r = finishSolve(s, id, tier);
+    window.setTimeout(() => this.dailySpecialTick('solve'), 1200);
     const e = ERRAND_BY_ID[id];
     const t = TROUBLE_BY_ID[id];
     const what = e ? `办事「${e.title}」` : t ? `麻烦事「${t.title}」` : goTitle(id);
@@ -3175,7 +3288,7 @@ export class Controller {
       lines.push({ who: SYS, text: `【裂隙】白板进入：装备不算数，只算你会的德语（技能和天赋照旧）。每层 ${RIFT.fights} 只怪、${RIFT.chests} 个宝箱，抽的是你见过的词（半名和到期的为主）。每层走完选一个临时祝福。在一层里待太久，静默会吞过来，每多做一件事掉血。每 ${RIFT.bossEvery} 层一个首领，打倒后可以带着出口宝箱离开。死了这一局就结束，但首领宝箱、掉落和金币都带得回去。` });
     }
     lines.push({ who: SYS, text: s.flags.riftBest ? `你最深到过第 ${s.flags.riftBest} 层。` : '裂隙在篝火后面嗡嗡作响。' });
-    say(lines, undefined, [{ label: '进入裂隙', act: () => { startRift(s); this.persist(); this.riftFloor(); } }, { label: '先不', act: () => {} }]);
+    say(lines, undefined, [{ label: '进入裂隙', act: () => { startRift(s); this.dailySpecialTick('rift'); this.persist(); this.riftFloor(); } }, { label: '先不', act: () => {} }]);
   }
 
   private riftFloor(note?: string): void {
@@ -3385,6 +3498,7 @@ export class Controller {
       return;
     }
     this.dungeon = null;
+    this.dailySpecialTick('station');
     const today = dayKey(now(s));
     const daily = s.flags.dungeonDay !== today;
     s.flags.dungeonDay = today;
@@ -3468,21 +3582,13 @@ export class Controller {
     say(lines);
   }
 
-  /** 每日委托 board (0.6 第 6 块): in 铁轨镇广场 and at every bonfire, from Lv21. */
+  /** 今日三件事 (was 每日委托): the 「今天」 card. */
   showDailies(): void {
-    const s = this.state;
-    const b = dailyBoard(s, this.rng);
-    const lines: Line[] = [];
-    if (!s.flags.dailiesSeen) {
-      s.flags.dailiesSeen = true;
-      lines.push({ who: SYS, text: '【每日委托】每天清晨 4 点换 3 条新的。每条给本级 8% 经验、5 只怪的金币和 2 片碎片；三条都做完再给一个铁箱。没做完也没关系，第二天换新的。' });
+    if (!this.state.flags.dailiesSeen) {
+      this.state.flags.dailiesSeen = true;
+      toast('今日三件事：每天清晨 4 点换 3 件新的。没做完也没关系，不扣任何东西。', 'gold');
     }
-    lines.push({
-      who: '委托板',
-      text: b.list.map((d, i) => `${i + 1}. ${d.done ? '✓ ' : ''}${dailyText(d)}（${d.have}/${d.need}）`).join('\n') + (b.bonus ? '\n今天的铁箱已经领了。' : ''),
-    });
-    this.persist();
-    say(lines);
+    this.todayCard(false);
   }
 
   maybeLina(): void {
@@ -3919,6 +4025,8 @@ export class Controller {
     this.bossUI.close();
     setBattleMusic(false);
     this.boss = null;
+    // 今日三件事: a region boss won (4 Lina, 5 Weber, 6 identify are story fights, not bosses).
+    if (f.outcome === 'win' && ![4, 5, 6].includes(f.which as number)) window.setTimeout(() => this.dailySpecialTick('boss'), 1500);
     // 1.0.11 试玩: a lost region 4–12 / 蚀变 boss (which 7) falls through to the usual death below (it left you at 0 HP).
     if (f.which === 7 && f.outcome === 'win') {
       this.finishLater(f);
