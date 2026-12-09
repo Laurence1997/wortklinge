@@ -1,6 +1,7 @@
 import { portrait } from './icons';
 import { $, clear, h } from './dom';
 import { logLine } from './gamelog';
+import { setStoryMusic } from '../game/audio';
 
 export function toast(text: string, cls = '', lead?: HTMLElement): void {
   logLine(text, cls === 'gold' ? 'gold' : 'info');
@@ -64,13 +65,21 @@ export function say(lines: Line[], done?: () => void, choices?: Choice[]): void 
   if (!current) next();
 }
 
+/** A story talk = 4+ lines with a named speaker other than 系统 (Lucas 12-09: 剧情对话配专用曲). Short notices and
+ *  system narration keep the map music. */
+function storyTalk(lines: Line[]): boolean {
+  return lines.length >= 4 && lines.some((l) => l.who && l.who !== '系统' && !/^系统[：:]/.test(l.text ?? ''));
+}
+
 function next() {
   current = dialogQueue.shift() ?? null;
   idx = 0;
   if (!current) {
     $('dialog').hidden = true;
+    setStoryMusic(false);
     return;
   }
+  if (storyTalk(current.lines)) setStoryMusic(true);
   render();
 }
 

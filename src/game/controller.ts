@@ -397,6 +397,7 @@ export class Controller {
     const s = this.state;
     if (!readLetter(s, id)) return;
     letterOpened(s, id);
+    sfx.letter();
     logLine(`读完遗书「${LETTER_BY_ID[id]?.title ?? id}」，收进了档案`, 'good');
     this.scene?.nodes?.draw();
     this.refresh();
@@ -1739,8 +1740,13 @@ export class Controller {
     this.renderMenu();
     for (const a of questEvent(this.state, ev)) {
       const def = QUESTS[a.id];
-      if (a.done) banner('任务完成', def.zh);
-      else toast(`任务：${def.steps[a.finished].zh} ✓  下一步：${def.steps[a.finished + 1].zh}`, 'gold');
+      if (a.done) {
+        sfx.questDone();
+        banner('任务完成', def.zh);
+      } else {
+        sfx.questStep();
+        toast(`任务：${def.steps[a.finished].zh} ✓  下一步：${def.steps[a.finished + 1].zh}`, 'gold');
+      }
       if (a.id === 'konrad') toast(`Konrad 好感：${FAVOUR[favour(this.state)]}`);
     }
     this.grantOwedSlang();
@@ -2999,7 +3005,7 @@ export class Controller {
       }
     }
     if (r.chest) got.push('一个铁箱');
-    sfx.levelUp();
+    sfx.solved();
     banner(`${TIER_ZH[tier]}档 · ${what}`, got.join('、'));
     logLine(`完成${what}（${TIER_ZH[tier]}档）：${got.join('、')}`, 'good');
     if (e) this.achieve(e.achieve);
@@ -3768,7 +3774,7 @@ export class Controller {
       if (s.bag.length < CONFIG.loot.bagSize) s.bag.push(o);
       s.flags.title = '准点者';
     }
-    sfx.orange();
+    (first ? sfx.firstKill : sfx.orange)();
     banner('晚点之王倒下了', first ? '首杀：传说装备 + 称号「准点者」' : chest === 'gold' ? '金箱' : chest ? '铁箱' : '今天的宝箱已领完');
     const lines: Line[] = first ? bossLines(BOSS3.outro, SYS) : [againLine(BOSS3.name)];
     lines.push({ who: SYS, text: `获得 ${xp} 经验、${gold} 金币${chest ? `和一个${chest === 'gold' ? '金' : '铁'}箱` : ''}。` });
@@ -3825,7 +3831,7 @@ export class Controller {
       if (s.bag.length < CONFIG.loot.bagSize) s.bag.push(o);
       s.flags.title = 'Preisbrecher';
     }
-    sfx.orange();
+    (first ? sfx.firstKill : sfx.orange)();
     banner('吞秤者倒下了', first ? '首杀：传说装备 + 称号「Preisbrecher」' : chest === 'gold' ? '金箱' : chest ? '铁箱' : '今天的宝箱已领完');
     const lines: Line[] = first ? bossLines(BOSS2.outro, SYS) : [againLine(BOSS2.name)];
     lines.push({ who: SYS, text: `获得 ${xp} 经验、${gold} 金币${chest ? `和一个${chest === 'gold' ? '金' : '铁'}箱` : ''}。` });
@@ -3941,7 +3947,7 @@ export class Controller {
       if (s.bag.length < CONFIG.loot.bagSize) s.bag.push(o);
       s.flags.title = b.title;
     }
-    sfx.orange();
+    (first ? sfx.firstKill : sfx.orange)();
     banner(`${b.name}倒下了`, first ? `首杀：传说装备 + 称号「${b.title}」+ 金箱` : chest === 'gold' ? '金箱' : chest ? '铁箱' : '今天的宝箱已领完');
     const lines: Line[] = first ? bossLines(b.outro, SYS) : [againLine(b.name)];
     lines.push({ who: SYS, text: `获得 ${xp} 经验、${gold} 金币${chest ? `和一个${chest === 'gold' ? '金' : '铁'}箱` : ''}。` });
@@ -4121,7 +4127,7 @@ export class Controller {
       const red = bossRed(s, this.rng);
       if (red) drops.unshift(red);
       for (const d of drops) if (s.bag.length < CONFIG.loot.bagSize) s.bag.push(d);
-      sfx.orange();
+      (first ? sfx.firstKill : sfx.orange)();
       banner('首领被唤醒', first ? '首杀：传说装备 + 称号「被记住的人」' : dailyFirst ? '金箱' : chest ? '铁箱' : '今天的宝箱已领完');
       const lines: Line[] = bossLines(first ? BOSS.outro : BOSS.outroAgain, SYS);
       lines.push({ who: SYS, text: `获得 ${xp} 经验、${gold} 金币和 ${drops.length} 件装备（按 C 查看）。` });
