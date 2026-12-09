@@ -1,10 +1,11 @@
 // C1 怪难度检查 (2026-12-09): per monster kind and level, real fight code (startBattle / makeQuestion / resolveTurn / applyWin).
 import { makeRng } from '../src/core/rng';
-import { CONFIG, DAY, xpToNext } from '../src/core/config';
+import { CONFIG, DAY, monsterHpAt, xpToNext } from '../src/core/config';
 import { newGame, maxHp, type GameState } from '../src/core/state';
 import { count as itemCount, grantStarter } from '../src/core/items';
 import { canHint, hintOf, ITEM_TURN, makeQuestion, moveReady, needsPhase, phaseOf, qTier, resolveTurn, startBattle, type Question } from '../src/core/combat';
 import { applyWin } from '../src/core/outcomes';
+import { makeItem } from '../src/core/loot';
 import { WORDS } from '../src/data/words';
 import type { Article, Move, Word, Item } from '../src/core/types';
 
@@ -36,7 +37,11 @@ function setup(L: number, region: number): GameState {
   for (const k of ['A1', 'A2', 'B1', 'B2']) s.flags[`stage_${k}`] = true;
   grantStarter(s);
   s.level = L; s.region = region; s.hp = maxHp(s);
-  const mk = (slot: 'pen' | 'coat' | 'amulet'): Item => ({ id: `g-${slot}`, slot, name: slot, quality: 'green', main: 10, tier: GEAR, region } as unknown as Item);
+  // QUAL=green|purple: a real dropped piece (item level L−3, no affixes) instead of the fixed main 10 (数值体检 12-09).
+  const Q = process.env.QUAL as Item['quality'] | undefined;
+  const mk = (slot: 'pen' | 'coat' | 'amulet'): Item => Q
+    ? ({ ...makeItem(makeRng(L), Math.max(1, L - 3), Q, slot), affixes: [], tier: GEAR, region } as Item)
+    : ({ id: `g-${slot}`, slot, name: slot, quality: 'green', main: 10, tier: GEAR, region } as unknown as Item);
   s.equipped.pen = mk('pen'); s.equipped.coat = mk('coat'); s.equipped.amulet = mk('amulet');
   s.hp = maxHp(s);
   return s;
@@ -80,6 +85,7 @@ function fight(s: GameState, w: Word, cat: Cat, P: (typeof TYPES)[T], rng: () =>
     if (!q.review && moveReady(s, b, 'sentence')) { move = 'sentence'; q = makeQuestion(s, b, move, rng); }
     else if (!q.review && P.inscribe && moveReady(s, b, 'inscribe') && qTier(q) < 2) { move = 'inscribe'; q = makeQuestion(s, b, move, rng); }
     else if (P.whisper && qTier(q) > 0 && canHint(s, b, 'attack', q)) { move = 'whisper'; q = hintOf(b, q); }
+    const tier = qTier(q);
     const acc = P.acc[tier] + (known && tier > 0 ? KB : 0) + (q.whispered ? 0.25 : 0);
     const right = rng() < Math.min(0.99, acc);
     sec += QT[tier] * P.tm[tier] + (right ? 1 : 2.6);
@@ -117,9 +123,9 @@ for (const t of types) {
         prep(s, w, cat, tt);
         const r = fight(s, w, cat, TYPES[t], rng);
         a += r.qs; sec += r.sec; xp += r.xp; dmg += r.dmg; if (!r.won) death++; else wins++;
-        mhp += r.mhp / (CONFIG.playerDmgShare * 20 * Math.pow(1.08, L - 1)); if (r.art) art++;
+        mhp += r.mhp / (CONFIG.playerDmgShare * monsterHpAt(L)); if (r.art) art++;
       }
-      const xph = (xp / sec) * 3600; const tc = (globalThis as any).TC ?? [0,0,0]; const ts = tc[0]+tc[1]+tc[2]; process.stdout.write(`  tiers choice/typed/hard ${tc.map((x:number)=>Math.round(100*x/ts)).join("/")}%\n`); (globalThis as any).TC=[0,0,0];
+      const xph = (xp / sec) * 3600;
       console.log([t, L, cat, (a / N).toFixed(2), (sec / N).toFixed(1), (100 * dmg / N).toFixed(0), (100 * death / N).toFixed(1), (xp / Math.max(1, wins)).toFixed(1), xph.toFixed(0), (xpToNext(L) / xph).toFixed(2), (mhp / N).toFixed(2), (100 * art / N).toFixed(0)].join('\t'));
     }
   }

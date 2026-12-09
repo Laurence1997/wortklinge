@@ -12,6 +12,7 @@ OUT = ROOT / 'src/data/bossArt.ts'
 PAL = {
     'k': '#140405', 'b': '#2a0d10', 'd': '#521717', 'r': '#8f2a2a', 'R': '#c8323c', 'e': '#ff3a4a',
     'o': '#f08a3c', 'y': '#ffcf4a', 'w': '#e8dccf', 's': '#b8aca4', 'g': '#6e625c', 'c': '#a9b8c4', 'x': '#050102',
+    'f': '#8a9e96', 'l': '#fff2b8',
 }
 N = 32
 

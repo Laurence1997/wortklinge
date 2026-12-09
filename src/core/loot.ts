@@ -74,6 +74,17 @@ export function dictMain(it: Pick<Item, 'main' | 'quality'> | undefined): number
 export const PHONES_FROM = 34;
 export const PHONES_MAIN: Record<Quality, number> = { white: 0.05, green: 0.08, purple: 0.12, orange: 0.16, red: 0.2 };
 export const PHONES_PER_TIER = 0.04;
+/** 装备数值重整 (Lucas 2026-12-09「按推荐」, 数值体检和设计模板): the pen / coat / amulet main stat is a fixed share by
+ *  quality and no longer grows with item level (it used to, on top of the monster's own level scaling, so from about
+ *  80 everything died in one hit). Pen = damage +%, coat = HP +%, amulet = crit chance. Old items are read by quality. */
+export const PEN_MAIN: Record<Quality, number> = { white: 0, green: 0.05, purple: 0.1, orange: 0.15, red: 0.2 };
+export const COAT_MAIN: Record<Quality, number> = { white: 0, green: 0.05, purple: 0.1, orange: 0.15, red: 0.2 };
+export const AMULET_MAIN: Record<Quality, number> = { white: 0, green: 0.02, purple: 0.04, orange: 0.06, red: 0.08 };
+/** The pen / coat / amulet main stat of an item (by quality, whatever an old save stored). 0 for other slots / none. */
+export function gearMain(it: Pick<Item, 'slot' | 'quality'> | undefined): number {
+  if (!it) return 0;
+  return it.slot === 'pen' ? PEN_MAIN[it.quality] : it.slot === 'coat' ? COAT_MAIN[it.quality] : it.slot === 'amulet' ? AMULET_MAIN[it.quality] : 0;
+}
 /** The slots that drop at this item level. */
 export function slotsAt(ilvl: number): Slot[] {
   return ['pen', 'coat', 'amulet', 'dict', ...(ilvl >= GLASSES_FROM ? (['glasses'] as Slot[]) : []), ...(ilvl >= PHONES_FROM ? (['phones'] as Slot[]) : [])];
@@ -155,15 +166,10 @@ let counter = 0;
 
 export function makeItem(rng: Rng, ilvl: number, quality: Quality, slot?: Slot): Item {
   const s: Slot = slot ?? pick(rng, slotsAt(ilvl));
-  const qMult = { white: 1, green: 1.25, purple: 1.6, orange: 2, red: 2.4 }[quality];
   const main =
-    s === 'pen'
-      ? Math.max(1, Math.round((1 + ilvl * 0.6) * qMult))
-      : s === 'coat'
-        ? Math.max(2, Math.round((3 + ilvl * 1.5) * qMult))
-        : s === 'amulet'
-          ? Math.round((0.01 + ilvl * 0.002) * qMult * 1000) / 1000
-          : s === 'glasses'
+    s === 'pen' || s === 'coat' || s === 'amulet'
+      ? gearMain({ slot: s, quality })
+      : s === 'glasses'
             ? GLASSES_MAIN[quality]
             : s === 'phones'
               ? PHONES_MAIN[quality]
@@ -192,11 +198,11 @@ export function makeItem(rng: Rng, ilvl: number, quality: Quality, slot?: Slot):
 export function mainStatText(it: Item): string {
   switch (it.slot) {
     case 'pen':
-      return `攻击 +${it.main}`;
+      return `伤害 +${Math.round(gearMain(it) * 100)}%`;
     case 'coat':
-      return `生命 +${it.main}`;
+      return `生命 +${Math.round(gearMain(it) * 100)}%`;
     case 'amulet':
-      return `暴击率 +${(it.main * 100).toFixed(1)}%`;
+      return `暴击率 +${Math.round(gearMain(it) * 100)}%`;
     case 'dict':
       return `打字题伤害 +${Math.round(dictMain(it) * 100)}%`;
     case 'glasses':
@@ -208,7 +214,7 @@ export function mainStatText(it: Item): string {
 
 /** Rough power score to compare items in the bag. */
 export function itemScore(it: Item): number {
-  const base = it.slot === 'pen' ? it.main * 3 : it.slot === 'coat' ? it.main : it.slot === 'amulet' ? it.main * 300 : it.slot === 'glasses' || it.slot === 'phones' ? it.main * 200 : dictMain(it) * 200;
+  const base = it.slot === 'pen' || it.slot === 'coat' ? gearMain(it) * 200 : it.slot === 'amulet' ? gearMain(it) * 500 : it.slot === 'glasses' || it.slot === 'phones' ? it.main * 200 : dictMain(it) * 200;
   // 碎片换档: a pen / coat / amulet tier is worth far more than its main stat.
   const tier = ['pen', 'coat', 'amulet'].includes(it.slot) ? (it.tier ?? 0) * 40 : 0;
   return base + tier + it.affixes.reduce((s, a) => s + a.value * 60, 0);
