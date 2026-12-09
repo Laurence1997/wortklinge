@@ -13,12 +13,15 @@ import { LINA } from '../data/lina';
 import { WEBER } from '../data/weber';
 import { LATER_BOSS } from '../data/bossesLater';
 import { bossFigure, bossFigureKey } from './bossFigure';
+import { bossBackdrop } from './bossStage';
+import { heroIcon } from './icons';
+import { DEFAULT_LOOK } from '../core/look';
 
 const MIRA_ID = { name: '商人 Mira · 鉴定', de: 'Mira', healLine: '', healZh: '' };
 const GRETA_ENG = { name: '导师 Greta · 刻字', de: 'Greta', healLine: '', healZh: '' };
 const single = (f: BossFight) => (f.current.id.startsWith('engrave-') ? GRETA_ENG : MIRA_ID);
 import type { Controller } from '../game/controller';
-import { $, bar, clear, h, umlautButtons } from './dom';
+import { $, bar, h, umlautButtons } from './dom';
 
 export class BossUI {
   fight: BossFight | null = null;
@@ -38,6 +41,7 @@ export class BossUI {
   open(f: BossFight): void {
     this.fight = f;
     this.last = null;
+    this.stageEl = null;
     $('boss').hidden = false;
     this.ask();
   }
@@ -87,6 +91,104 @@ export class BossUI {
     // 天赋「争分」: each right answer in a timed boss dialogue adds a second.
     if (this.last.ok && Number.isFinite(this.deadline) && rank(this.ctrl.state, 'zhengfen')) this.deadline += 1000;
     this.render();
+    this.hitFx(this.last, timedOut);
+  }
+
+  // ---- 首领舞台 2.0 (Lucas 2026-12-09, 方案 1) ------------------------------------------------------------------
+  // The stage is built once per fight and stays in the DOM across re-renders (removing it would restart or cut its
+  // animations); only the boss canvas is swapped when more of the name has been spelled back.
+  private stageEl: HTMLElement | null = null;
+  private figKey: string | null = null;
+
+  private share(f: BossFight): number {
+    return f.outcome === 'win' ? 1 : (f.maxHp - f.hp) / f.maxHp;
+  }
+
+  private stage(f: BossFight, key: string): HTMLElement {
+    if (this.stageEl && this.figKey === key) return this.stageEl;
+    this.figKey = key;
+    const s = this.ctrl.state;
+    const calm = !!s.settings.lessMotion;
+    const region = f.which === 7 ? f.region ?? 0 : f.which;
+    const size = key === '20' ? 'final' : region >= 13 && f.which === 7 ? 'big' : 'base';
+    const st = h(`div.bs-stage${calm ? '.calm' : ''}`, { 'data-size': size });
+    st.append(bossBackdrop(key));
+    const hero = heroIcon(s.look ?? DEFAULT_LOOK, 6, true);
+    hero.className = 'st-fig';
+    st.append(h('div.st-me', hero));
+    const fig = bossFigure(key, this.share(f));
+    fig.classList.add('st-fig');
+    st.append(h(`div.st-foe${calm ? '' : '.enter'}`, fig));
+    this.stageEl = st;
+    return st;
+  }
+
+  /** Swap the boss canvas for one that shows the current share (after a hit animation has had time to play). */
+  private refreshFigure(): void {
+    const f = this.fight;
+    const foe = this.stageEl?.querySelector('.st-foe');
+    if (!f || !foe || !this.figKey) return;
+    const fig = bossFigure(this.figKey, this.share(f));
+    fig.classList.add('st-fig');
+    foe.querySelector('canvas')?.replaceWith(fig);
+  }
+
+  /** 打击感 for the boss: right answer = hero lunges, boss flashes white, shakes and sheds shards; wrong or too late =
+   *  the boss lunges, the hero is hurt, the stage flashes red; win = the boss lights up fully and breaks apart. */
+  private hitFx(v: BossVerdict, timedOut: boolean): void {
+    const st = this.stageEl;
+    const f = this.fight;
+    if (!st || !f) return;
+    const foe = st.querySelector<HTMLElement>('.st-foe');
+    const me = st.querySelector<HTMLElement>('.st-me');
+    const calm = !!this.ctrl.state.settings.lessMotion;
+    const kick = (el: HTMLElement | null, cls: string) => {
+      if (!el || calm) return;
+      el.classList.remove('enter', cls);
+      void el.offsetWidth;
+      el.classList.add(cls);
+    };
+    const num = (el: HTMLElement | null, text: string, cls: string) => {
+      if (!el) return;
+      const n = h(`span.st-num${cls}`, text);
+      el.append(n);
+      window.setTimeout(() => n.remove(), 1100);
+    };
+    const shards = (n: number, spread: number) => {
+      if (!foe || calm) return;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + Math.random() * 0.6;
+        const d = h('i.bs-shard', { style: `--dx:${Math.round(Math.cos(a) * spread)}px;--dy:${Math.round(Math.sin(a) * spread - spread * 0.4)}px;animation-delay:${Math.round(Math.random() * 80)}ms` });
+        foe.append(d);
+        window.setTimeout(() => d.remove(), 900);
+      }
+    };
+    if (v.ok) {
+      kick(me, 'lunge');
+      window.setTimeout(() => {
+        kick(foe, f.outcome === 'win' ? 'hit-crit' : 'hit');
+        num(foe, this.gained > 0 ? `+${this.gained} 字母` : '听懂了', '');
+        shards(f.outcome === 'win' ? 4 : 7, 70);
+        if (!calm) kick(st, 'quake');
+      }, 120);
+      window.setTimeout(() => this.refreshFigure(), calm ? 0 : 460);
+      if (f.outcome === 'win')
+        window.setTimeout(() => {
+          foe?.classList.add('dying');
+          shards(18, 140);
+        }, calm ? 0 : 900);
+    } else {
+      if (!timedOut) num(foe, '没听懂', '.miss');
+      window.setTimeout(() => {
+        kick(foe, 'strike');
+        window.setTimeout(() => {
+          kick(me, 'hurt');
+          kick(st, 'flash');
+          if (v.damageTaken) num(me, `-${v.damageTaken}`, '.hurt');
+        }, 140);
+      }, 200);
+      if (v.healed) window.setTimeout(() => this.refreshFigure(), 600);
+    }
   }
 
   continue(): void {
@@ -173,9 +275,13 @@ export class BossUI {
       );
     }
 
-    clear(el).append(
-      h('div.who', portrait(BOSS.name) ?? '', `${BOSS.de} · ${BOSS.name}`),
-      f.which === 5 || f.which === 6 ? '' : h('div', { style: 'text-align:center' }, figKey ? bossFigure(figKey, f.outcome === 'win' ? 1 : (f.maxHp - f.hp) / f.maxHp) : h('div.figure', '▓▒█▒▓'), h('div', h('div.tagplate', plate || '▒▒▒▒'))),
+    const stg = f.which === 5 || f.which === 6 || !figKey ? null : this.stage(f, figKey);
+    for (const c of [...el.childNodes]) if (c !== stg) c.remove();
+    if (stg && stg.parentNode !== el) el.append(stg);
+    if (stg) stg.before(h('div.who', portrait(BOSS.name) ?? '', `${BOSS.de} · ${BOSS.name}`));
+    else el.append(h('div.who', portrait(BOSS.name) ?? '', `${BOSS.de} · ${BOSS.name}`));
+    el.append(
+      f.which === 5 || f.which === 6 ? '' : h('div', { style: 'text-align:center' }, stg ? '' : h('div.figure', '▓▒█▒▓'), h('div', h('div.tagplate', plate || '▒▒▒▒'))),
       pips,
       f.healing && !this.waiting ? h('div', { style: 'color:var(--bad);font-family:var(--mono);font-size:18px' }, `「${BOSS.healLine}」`) : '',
       f.healing && !this.waiting ? h('div.askzh', BOSS.healZh) : '',
