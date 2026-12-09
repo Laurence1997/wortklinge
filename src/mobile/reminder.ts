@@ -48,3 +48,12 @@ export function reminderIcs(hhmm: string, url: string, from = new Date()): strin
     '',
   ].join('\r\n');
 }
+
+/** iPhone (1.0.70, Lucas 2026-12-09「我换 iPhone 了」): Safari adds an .ics to the calendar only when it is opened
+ *  from a web address, not from a file made in the page. So /m/remind/HH.ics are static files, one per whole hour
+ *  (REMIND_HOURS), starting on a fixed past day and repeating daily. scripts/build_reminders.ts writes them. */
+export const REMIND_HOURS = Array.from({ length: 18 }, (_, i) => i + 6);
+export function staticReminderIcs(hour: number, url: string): string {
+  const hh = String(hour).padStart(2, '0');
+  return reminderIcs(`${hh}:00`, url, new Date(2026, 11, 1, 0, 0, 0)).replace(/UID:wk-m-daily-\d+@wortklinge/, `UID:wk-m-daily-${hh}@wortklinge`).replace(/DTSTAMP:\S+/, 'DTSTAMP:20261201T000000Z');
+}
