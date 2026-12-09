@@ -1105,7 +1105,7 @@ export class Controller {
     const bag = inbox(s);
     if (bag.length) return this.panels.showLetter(bag[0]);
     const nx = nextLetter(s);
-    say([{ who: SYS, text: nx ? '信袋空了。信使明天会再来。' : postOpen(s) ? '能送的信都送完了。到了新的区，信使会带来新的信。' : '第 4 区起，信使每天会送来一封失语者的遗书。' }]);
+    say([{ who: SYS, text: nx ? '信袋空了。信使明天会再来。' : postOpen(s) ? '能送的信都送完了。到了新的区，信使会带来新的信。' : '5 级起，信使每天会送来一封失语者的遗书。' }]);
   }
 
   /** 火种 at a bonfire: an iron chest, or the next letter now. */

@@ -12,17 +12,21 @@ const DAY = 24 * 3600_000;
 const rng = () => 0.3;
 
 describe('信使 (1.0.53)', () => {
-  it('brings nothing before region 4 is near, then one letter a day in order', () => {
+  it('brings nothing before Lv5, then one letter a day in order (1–3 区 first)', () => {
     const s = newGame('T', 'x');
-    s.level = 10;
+    s.level = 4;
     expect(checkPost(s)).toEqual([]);
     expect(s.post!.owed).toBe(0); // nothing piles up before letters can be seen
-    s.level = 31;
+    s.level = 5;
     s.timeOffset += DAY;
     const got = checkPost(s);
-    expect(got.map((l) => l.id)).toEqual(['brief-04-1']);
+    expect(got.map((l) => l.id)).toEqual(['brief-01-1']);
     expect(checkPost(s)).toEqual([]); // same day: no second visit
-    expect(nextLetter(s)!.id).toBe('brief-04-2');
+    expect(nextLetter(s)!.id).toBe('brief-01-2');
+    // region 2's letters wait for Lv6, region 4's for Lv26
+    s.level = 6;
+    for (let i = 2; i <= 5; i++) readLetter(s, `brief-01-${i}`);
+    expect(nextLetter(s)!.id).toBe('brief-02-1');
   });
 
   it('keeps missed days, but bag + owed never pass the cap', () => {
@@ -47,7 +51,7 @@ describe('信使 (1.0.53)', () => {
     expect(b.letter).not.toBeNull();
     expect(dailyBonus(s).letter).toBeNull(); // once a day
     const low = newGame('L', 'x');
-    low.level = 8;
+    low.level = 4; // no letter can be sent yet
     expect(dailyBonus(low)).toEqual({ letter: null, ember: true });
     expect(low.post!.embers).toBe(1);
     expect(spendEmber(low)).toBe(true);

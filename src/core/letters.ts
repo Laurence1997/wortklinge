@@ -1,4 +1,4 @@
-// 失语者的遗书 (游戏设计 剧情「遗书真相」, 1.0): from region 4 on, five letters per region (蚀变 segments too) lie in
+// 失语者的遗书 (游戏设计 剧情「遗书真相」, 1.0; regions 1–3 added 1.0.60): five letters per region (蚀变 segments too) lie in
 // its field scenes, written with that region's words and grammar. One of the lines is the archivist Ilse Lehmann's.
 // Found in the scene panel; read with the Chinese one paragraph at a time; kept in the 档案 (word book) to re-read.
 // Placement, the read reward and the archive are the systems thread's implementation (暂定, written to the docs).
@@ -65,7 +65,8 @@ export function lettersIn(s: GameState, sceneId: string): Letter[] {
 
 export function letterVisible(s: GameState, l: Letter): boolean {
   if (ERODE_DEF[l.region]) return erodeOpen(s, l.region);
-  return s.level >= regionLevels(l.region)[0] - 5;
+  // 1–3 区的信 (1.0.60, Lucas 2026-12-09): the courier starts at Lv5 (今日三件事), so nothing shows before that.
+  return s.level >= Math.max(5, regionLevels(l.region)[0] - 5);
 }
 
 export function lettersRead(s: GameState): Record<string, number> {
