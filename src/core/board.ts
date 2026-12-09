@@ -2,8 +2,10 @@
 // into the save (`board`); the server function `leaderboard(kind)` ranks them (supabase/migrations/0005).
 // 每日榜 = today's right answers (the day log); 总榜 = 归名 words; 语法榜 = 语法星位 trials + 阶段突破 passed, with the
 // grammar accuracy shown (needs 50 grammar answers to be listed). 时长榜 (2026-12-03): 今日时长 / 总时长, active
-// minutes counted on the server (play_tick in src/net/cloud.ts), a nudge that pays nothing (升级只看学习表现). 水平榜: CEFR band from confirmed words per band. 暂定: counted on the client, so a tampered save could
-// cheat; before strangers join, the daily count moves to the server.
+// minutes counted on the server (play_tick in src/net/cloud.ts), a nudge that pays nothing (升级只看学习表现). 水平榜: CEFR band from confirmed words per band. The learning
+// counters are counted here on the client; the server measures them against its own minutes (0011) and, since 0015
+// (排行榜防作弊补强, 2026-12-09), also caps bulk, checks CEFR/grammar claims, caps minutes at 600 a day and has a
+// ban list (board_ban). A determined player who edits code can still post plausible numbers; the ban list covers that.
 
 import { WORDS } from '../data/words';
 import { starsPassed } from './classes';
