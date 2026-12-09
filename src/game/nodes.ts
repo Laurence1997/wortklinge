@@ -4,7 +4,7 @@ import { accentOf } from '../ui/theme';
 import { npcFigure } from '../ui/icons';
 import { RIFT } from '../core/rift';
 import { adventurersIn } from '../core/adventurers';
-import { activeGoes, errandsIn, favorOf, goTitle, isFieldScene, sceneHasTask, shortcutsFrom, soupFavor, spotsIn, troublesIn } from '../core/solve';
+import { activeGoes, errandsIn, favorOf, goTitle, isFieldScene, sceneHasTask, servicesIn, shortcutsFrom, soupFavor, spotsIn, troublesIn } from '../core/solve';
 import { REGION_PERSUADE } from '../data/persuadeRegions';
 // 0.5 小世界: point-and-click scenes on top of the 0.4 map. The world scene keeps drawing the map, monsters and
 // other players; this class owns where you stand (a scene), moving along the route, where monsters spawn
@@ -519,6 +519,7 @@ export class NodeNav {
       things.push(h('button.btn', { disabled: busy, onclick: () => ctrl.openSpot(sp.id) }, `${f === 'full' ? '✓ ' : f === 'half' ? '½ ' : '🗣 '}${p.npc}：${p.title.split('：').pop()}`));
     }
     if (sc.id === 'r1-camp' && soupFavor(this.s)) things.push(h('button.btn', { disabled: busy, onclick: () => ctrl.takeSoupNow() }, '🥣 伙房：领一碗汤'));
+    for (const sv of servicesIn(this.s, sc.id)) if (sv.spot.effect.kind === 'service') things.push(h('button.btn', { disabled: busy, onclick: () => ctrl.takeServiceNow(sv.spot.id) }, sv.spot.effect.label));
     for (const c of shortcutsFrom(this.s, sc.id)) things.push(h('button.btn', { disabled: busy, onclick: () => this.jump(c.to) }, `🚲 近路：直接去 ${SCENE_BY_ID[c.to].no} ${SCENE_BY_ID[c.to].zh}`));
     if (isFieldScene(sc.id)) for (const id of activeGoes(this.s, sc.region)) things.push(h('button.btn.primary', { disabled: busy, onclick: () => ctrl.solveHere(id) }, `📍 就是这儿？· ${goTitle(id)}`));
     const eb = ERODE_DEFS.find((e) => e.scene === sc.id);

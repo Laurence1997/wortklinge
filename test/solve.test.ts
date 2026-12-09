@@ -10,6 +10,9 @@ import {
 import { NOTICES } from "../src/data/grammar/notices";
 import { SCENE_BY_ID } from "../src/data/world";
 import { REGION_PERSUADE } from "../src/data/persuadeRegions";
+import { ACHIEVEMENTS } from "../src/data/achievements";
+import { regionLevels } from "../src/data/zones";
+import { noticeFor } from "../src/core/gram/notice";
 import { price } from "../src/core/shop";
 import { makeItem } from "../src/core/loot";
 import {
@@ -21,6 +24,9 @@ import {
   finishSolve,
   grantFavor,
   noteWins,
+  servicesIn,
+  serviceReadyIn,
+  takeService,
   shopFactor,
   shortcutsFrom,
   startFight,
@@ -44,14 +50,82 @@ const allLines: Array<[string, SolveLine]> = [
 
 // 用德语解决问题 (游戏设计 十一, Lucas 2026-12-04).
 describe("用德语解决问题 · 数据", () => {
-  it("has 15 troubles (one per field of regions 1–3), 3 errands, 6 persuasion spots, 6 clue letters", () => {
-    expect(TROUBLES).toHaveLength(15);
+  it("has 15 + 39 troubles (one per field of each map region), 16 errands, 45 persuasion spots, 6 + 39 clue letters", () => {
+    expect(TROUBLES).toHaveLength(15 + 39);
+    // one trouble per field
     expect(new Set(TROUBLES.map((t) => SCENE_BY_ID[t.scene].zone)).size).toBe(
-      15,
+      15 + 39,
     );
-    expect(ERRANDS).toHaveLength(3);
-    expect(PERSUADE_SPOTS).toHaveLength(6);
-    expect(NOTICES.filter((n) => n.goal)).toHaveLength(6);
+    expect(ERRANDS).toHaveLength(16);
+    expect(new Set(ERRANDS.map((e) => e.region)).size).toBe(16);
+    expect(PERSUADE_SPOTS).toHaveLength(6 + 39);
+    // every local persuasion person of every map region stands on the map
+    expect(new Set(PERSUADE_SPOTS.map((p) => p.id))).toEqual(
+      new Set(Object.values(REGION_PERSUADE).flat().map((p) => p.id)),
+    );
+    expect(NOTICES.filter((n) => n.goal)).toHaveLength(6 + 39);
+    expect(new Set(NOTICES.map((n) => n.id)).size).toBe(NOTICES.length);
+    for (const e of ERRANDS)
+      expect(ACHIEVEMENTS.some((a) => a.id === e.achieve), e.id).toBe(true);
+  });
+
+  it("regions 4–20: per region 3 troubles, 1 errand, 3 spots (a discount, a shortcut, a service), 3 clues", () => {
+    for (const r of [4, 5, 6, 7, 9, 10, 12, 13, 14, 16, 17, 18, 20]) {
+      expect(TROUBLES.filter((t) => t.region === r), `r${r}`).toHaveLength(3);
+      expect(ERRANDS.filter((e) => e.region === r), `r${r}`).toHaveLength(1);
+      const spots = PERSUADE_SPOTS.filter(
+        (p) => SCENE_BY_ID[p.scene].region === r,
+      );
+      expect(spots.map((p) => p.effect.kind).sort(), `r${r}`).toEqual([
+        "discount",
+        "service",
+        "short",
+      ]);
+      expect(
+        NOTICES.filter((n) => n.goal && SCENE_BY_ID[n.goal].region === r),
+        `r${r}`,
+      ).toHaveLength(3);
+      for (const t of TROUBLES.filter((x) => x.region === r)) {
+        const [lo, hi] = regionLevels(r as never) as [number, number];
+        expect(t.from, t.id).toBeGreaterThanOrEqual(lo);
+        expect(t.from, t.id).toBeLessThanOrEqual(hi);
+      }
+    }
+    for (const p of PERSUADE_SPOTS)
+      if (p.effect.kind === "discount")
+        expect(p.effect.region, p.id).toBe(SCENE_BY_ID[p.scene].region);
+  });
+
+  it("clues of regions 4–20 come by the map region (also in C1 fields), never elsewhere", () => {
+    const rng = () => 0;
+    for (let i = 0; i < 3; i++) {
+      const n = noticeFor("", () => i / 3 + 0.01, 17, {}, 17, true);
+      expect(n?.goal && SCENE_BY_ID[n.goal].region).toBe(17);
+    }
+    // a C1 归名 monster draws clues only; none left → nothing
+    const done = Object.fromEntries(
+      NOTICES.filter((n) => n.region === 17 && n.goal).map((n) => [n.id, 1]),
+    );
+    expect(noticeFor("", rng, 3, done, 17, true)).toBeNull();
+    // a region-4 word standing in region 5 never brings a region-4 clue
+    for (let k = 0; k < 20; k++) {
+      const n = noticeFor("", () => k / 20, 4, {}, 5);
+      expect(n?.goal ? SCENE_BY_ID[n.goal].region : 5).toBe(5);
+    }
+  });
+
+  it("service: once an hour where the person stands, half when paid", () => {
+    const s = newGame("T", "student");
+    s.level = 31;
+    s.hp = 1;
+    expect(servicesIn(s, "r4-b5")).toEqual([]);
+    expect(takeService(s, "r4-wg")).toBe(0);
+    grantFavor(s, "r4-wg", "half");
+    expect(servicesIn(s, "r4-b5").map((x) => x.how)).toEqual(["half"]);
+    const h = takeService(s, "r4-wg");
+    expect(h).toBeGreaterThan(0);
+    expect(takeService(s, "r4-wg")).toBe(0);
+    expect(serviceReadyIn(s, "r4-wg")).toBeGreaterThan(0);
   });
 
   it("troubles and errands stand in field scenes of their region; goals are other field scenes of it", () => {
@@ -74,7 +148,7 @@ describe("用德语解决问题 · 数据", () => {
     }
   });
 
-  it("persuasion spots are the local people of regions 1–3, in scenes of their region", () => {
+  it("persuasion spots are the local people of each region, in scenes of their region", () => {
     for (const sp of PERSUADE_SPOTS) {
       const region = Number(
         Object.keys(REGION_PERSUADE).find((r) =>

@@ -605,8 +605,11 @@ export function startBattle(
     const readBefore = new Set(Object.keys(read));
     // 告示怪 / 信件怪 are their own monsters now (Lucas 2026-12-03): only an ordinary shadow becomes one, never a
     // review (遗忘之物, 复习怪, 斩杀 check), so no review is taken over and the word's record stays as it was.
-    const letterOk = kind === 'shadow' && !b.verify && !b.reviewMon;
-    const n = s.level >= NOTICE_CFG.articleFrom && rng() < NOTICE_CFG.articleChance / NOTICE_CFG.chance ? (regionArticleFor(artRegion, rng, read, now(s)) ?? articleFor(rng)) : letterOk ? noticeFor(word.zone, rng, word.region, s.lettersDone) : null;
+    // 线索 (用德语解决问题 铺开, 2026-12-09): in a C1 field almost every monster is an old 归名 word, so a 归名 monster
+    // there may carry the region's clue letter (clues only; the old regions' notices stay where they were).
+    const c1Clue = c1 && kind === 'guiming' && !b.verify && !b.reviewMon;
+    const letterOk = (kind === 'shadow' && !b.verify && !b.reviewMon) || c1Clue;
+    const n = s.level >= NOTICE_CFG.articleFrom && rng() < NOTICE_CFG.articleChance / NOTICE_CFG.chance ? (regionArticleFor(artRegion, rng, read, now(s)) ?? articleFor(rng)) : letterOk ? noticeFor(word.zone, rng, word.region, s.lettersDone, s.region ?? 1, c1Clue) : null;
     if (n) {
       b.notice = { id: n.id, i: 0, ...(readBefore.has(n.id) ? { reread: true } : {}) };
       if (n.kind !== 'article') {
@@ -883,13 +886,17 @@ function synonym(a: Word, b: Word): boolean {
 }
 
 /** 审查修订「干扰项」: same part of speech, same gender (nouns), and never a synonym. */
-function distractors(rng: Rng, w: Word, field: 'de' | 'zh', n: number): string[] {
+export function distractors(rng: Rng, w: Word, field: 'de' | 'zh', n: number): string[] {
   const fits = (x: Word) => x.id !== w.id && x.pos === w.pos && x[field] !== w[field] && !synonym(w, x) && (!w.art || x.art === w.art);
   // 试玩 #67: 'phr' holds single words (jetzt, nur) and whole sentences alike; wrong options take the same shape.
   const words = (v: string) => v.trim().split(/\s+/).length;
   const shaped = (x: Word) => words(x.de) === 1 ? words(w.de) === 1 : words(w.de) > 1 && Math.abs(words(x.de) - words(w.de)) <= 2;
   const sameShape = w.pos === 'phr' ? WORDS.filter((x) => fits(x) && shaped(x) && x.zh.length <= Math.max(4, w.zh.length * 2)) : [];
-  const strict = sameShape.length >= n ? sameShape : WORDS.filter(fits);
+  const strict0 = sameShape.length >= n ? sameShape : WORDS.filter(fits);
+  // 1.0.57 (试玩 12-04, Lucas 按推荐): wrong options from words of about the same level (±10), so a level-1 player
+  // weighs Tisch against Stuhl, not against Lichtjahr or Arsenal. Wider only when too few fit.
+  const nearLv = strict0.filter((x) => Math.abs((x.lvl ?? 0) - (w.lvl ?? 0)) <= 10 && !x.tutorial);
+  const strict = nearLv.length >= Math.max(n, 4) ? nearLv : strict0;
   const samePos = strict.length >= n ? strict : WORDS.filter((x) => x.id !== w.id && x.pos === w.pos && x[field] !== w[field] && !synonym(w, x));
   const pool = samePos.length >= n ? samePos : WORDS.filter((x) => x.id !== w.id);
   const out: string[] = [];

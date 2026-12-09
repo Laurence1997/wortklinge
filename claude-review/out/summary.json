@@ -1,5 +1,5 @@
 {
- "cost_usd": 61.85,
+ "cost_usd": 63.94,
  "batches": [
   {
    "id": "msgbatch_01YTj7c6obxjcyWJ2GgZUK1C",
@@ -220,6 +220,23 @@
     "cache_read_input_tokens": 0,
     "input_tokens": 815210,
     "output_tokens": 222069
+   }
+  },
+  {
+   "id": "msgbatch_01TSLvFBeD9GLoMRVk4KcKoh",
+   "kind": "leftover",
+   "part": "all",
+   "n": 56,
+   "effort": "high",
+   "cost": 2.0882,
+   "est_cost": 2.606,
+   "failed": 0,
+   "collected": true,
+   "usage": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 428890,
+    "output_tokens": 123039
    }
   }
  ],

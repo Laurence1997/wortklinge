@@ -26,7 +26,7 @@ import type { Look } from '../core/look';
 
 import { answerBoss, bossPay, EARLY_BOSS_LEVEL, startBoss, type BossFight } from '../core/boss';
 import { addItem, bonfireRefill, grantStarter, tabletHeal, useItem, CONSUMABLE, count as itemCount, buyConsumable, type Consumable } from '../core/items';
-import { activateClue, ERRAND_BY_ID, effectZh, favorOf, finishSolve, goTitle, grantFavor, noteWins, payCost, startFight, startGo, startTalk, takeSoup, soupReadyIn, TIER_ZH, TROUBLE_BY_ID, tryGoal, SOLVE, type Tier } from '../core/solve';
+import { activateClue, ERRAND_BY_ID, effectZh, favorOf, finishSolve, goTitle, grantFavor, noteWins, payCost, startFight, startGo, startTalk, takeSoup, soupReadyIn, takeService, serviceReadyIn, TIER_ZH, TROUBLE_BY_ID, tryGoal, SOLVE, type Tier } from '../core/solve';
 import { PERSUADE_SPOTS } from '../data/solve';
 import { alignPairs, dropLetter, phaseCase, canHint, hintOf, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, shoutLine, startBattle, type Battle, type Question, type TurnReport, type Tutorial } from '../core/combat';
 import { CONFIG, xpToNext } from '../core/config';
@@ -888,19 +888,9 @@ export class Controller {
     const b0 = this.battle;
     // 1.0.12 试玩: every grammar-dungeon fight asks the floor's rule, so 直接叫名 is not offered there.
     if (this.gramRun) b0.directOffer = false;
-    if (b0.directOffer && this.pack.length === 1 && s.flags.noGerman) {
-      // 1.0.12 (#47): a player who said 「没学过」 gets no pop-up for every new word, only a small button in the fight.
-      this.battleUI.open();
-      return;
-    }
-    if (b0.directOffer && this.pack.length === 1) {
-      b0.directOffer = false;
-      say([{ who: SYS, text: b0.presumed ? '一个「推定会」的词扑了过来（入学测试推定你会它）。你真的认识它吗？' : '一个没见过的名字扑了过来。你本来就认识它吗？' }], undefined, [
-        { label: '我认识它（直接叫名：不看提示写出来，写对就能斩杀）', act: () => ((b0.direct = true), this.battleUI.open()) },
-        { label: '不认识，开始学', act: () => (delete b0.presumedEntry, this.battleUI.open()) }, // declined: a missed word (#92)
-      ]);
-      return;
-    }
+    // 「我认识它」: a button in the fight (key K), never a pop-up before it. 1.0.12 (#47) did this for 「没学过」 players;
+    // 1.0.57 (试玩 12-04, Lucas 按推荐) for everyone, since a placed player met the pop-up before every new monster.
+    // Answering anything else first declines it: the 推定会 entry was already dropped at startBattle (#92).
     this.battleUI.open();
     // 试玩 #35: the same-article lesson goes with the teaching pack (packCharge) only; an article pack (文章群怪) has
     // words of one text whose articles differ, so it gets its own note, once (flags.articlePackTaught, optional).
@@ -2292,7 +2282,9 @@ export class Controller {
     if (o.region > 1 && o.kit) lines.push({ who: SYS, text: `入学礼：第 ${o.region} 区的碎片按一路打过来的进度记上，换上一套 ${PLACE_KIT_TIER} 档装备，补了${o.kit?.gold ? ` ${o.kit.gold} ` : ''}金币，药片装满。之后靠碎片在篝火换更高档。` });
     const tLeft = talentPoints(s) - spent(s);
     if (tLeft > 0) lines.push({ who: SYS, text: `你有 ${tLeft} 个天赋点没点：按 T 打开「技能」点上，能加生命和伤害。` });
-    for (let i = 0; i < heads.length; i += 8) lines.push({ who: SYS, text: heads.slice(i, i + 8).join(' · ') });
+    // 1.0.57 (试玩 12-04, Lucas 按推荐): one page, not one per 8 levels (a 111 级 jump was 6 pages of names). The newest
+    // few, since those are the ones coming up next; the rest are in 怎么玩 (H).
+    if (heads.length) lines.push({ who: SYS, text: `这一路开了 ${heads.length} 样功能，最近的几样：${heads.slice(-6).join(' · ')}。其余的按 H 在「怎么玩」里查，每样第一次遇到时也会有一行提示。` });
     say(lines, next);
   }
 
@@ -2753,7 +2745,7 @@ export class Controller {
   // ---- 说服段 (21, AI 对话; the story's persuasion scenes use persuade() with their own scene) -------------------
   // ---- 用德语解决问题 (游戏设计 十一, Lucas 2026-12-04「按推荐」): 麻烦事, 线索, 说服对象上地图, 办事 -------------
 
-  /** A 麻烦事 in the scene panel: choose 说 / 读 / 打. */
+  /** A 麻烦事 in the scene panel: choose 写 / 读 / 打. */
   openTrouble(id: string): void {
     const s = this.state;
     const t = TROUBLE_BY_ID[id];
@@ -2761,13 +2753,13 @@ export class Controller {
     const lines: Line[] = [];
     if (!s.flags.solveSeen) {
       s.flags.solveSeen = true;
-      lines.push({ who: SYS, text: '【麻烦事】有人遇到了麻烦，你自己选怎么帮：说（用德语跟他讲清楚）、读（看他手里的纸条，自己在地图上找到地方）、打（在这一格打赢 3 只怪，奖励最少）。说错了只给参考说法、可以再说，不扣东西；说得更完整、更有礼貌，或者读完一次就找对，结果更好。' });
+      lines.push({ who: SYS, text: '【麻烦事】有人遇到了麻烦，你自己选怎么帮：写（用德语回他的话）、读（看他手里的纸条，自己在地图上找到地方）、打（在这一格打赢 3 只怪，奖励最少）。写错了只给参考写法、可以再写，不扣东西；写得更完整、更有礼貌，或者读完一次就找对，结果更好。' });
     }
     lines.push({ who: t.who, text: t.intro });
     const go = s.solve?.go?.[id];
     const fight = s.solve?.fight?.[id];
     const choices = [
-      { label: '💬 说：用德语跟他讲清楚', act: () => this.panels.showSolve({ kind: 'talk', t, run: startTalk(t.talk), hold: false }) },
+      { label: '✍️ 写：用德语回他的话', act: () => this.panels.showSolve({ kind: 'talk', t, run: startTalk(t.talk), hold: false }) },
       { label: go ? `📄 读：再看一遍${t.doc.kind}（已经在找了）` : `📄 读：看${t.doc.kind}，自己去找地方`, act: () => this.panels.showSolve({ kind: 'read', t, zh: !!go?.zh }) },
       { label: fight !== undefined ? `⚔ 打：在这一格打赢 ${SOLVE.fightN} 只（已赢 ${fight}）` : `⚔ 打：在这一格打赢 ${SOLVE.fightN} 只怪（奖励最少）`, act: () => this.solveFight(id) },
       { label: '先不管', act: () => undefined },
@@ -2911,6 +2903,21 @@ export class Controller {
     const heal = takeSoup(this.state);
     if (!heal) return;
     say([{ who: 'Frau Albers（伙房）', text: `「Eine Suppe für dich. Guten Appetit!」生命 +${heal}。（每小时一碗）` }]);
+    this.persist();
+    this.refresh();
+  }
+
+  /** 小服务 (说服对象 of regions 4–20). */
+  takeServiceNow(id: string): void {
+    const spot = PERSUADE_SPOTS.find((x) => x.id === id);
+    if (spot?.effect.kind !== 'service') return;
+    const left = serviceReadyIn(this.state, id);
+    if (left > 0) return toast(`还要等约 ${Math.ceil(left / 60000)} 分钟（每小时一次）`);
+    const heal = takeService(this.state, id);
+    if (!heal) return;
+    const p = Object.values(REGION_PERSUADE).flat().find((x) => x.id === id);
+    const [de, zh] = spot.effect.line;
+    say([{ who: p?.npc ?? SYS, text: `「${de}」（${zh}）生命 +${heal}。（每小时一次）` }]);
     this.persist();
     this.refresh();
   }
