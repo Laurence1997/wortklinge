@@ -64,7 +64,7 @@ import { buyPattern, saidPrice, saidSellPrice, SELL_PATTERN } from '../core/shop
 import { solveBody, solveTitle, type SolveView } from './solveUi';
 import { regionSolveList, shopFactor } from '../core/solve';
 
-export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp' | 'rest' | 'mainrun' | 'solve';
+export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today';
 
 export class Panels {
   open: PanelName | null = null;
@@ -333,6 +333,12 @@ export class Panels {
       window.setTimeout(() => (el.querySelector('input.quiz') as HTMLInputElement | null)?.focus(), 0);
       return;
     }
+    if (this.open === 'today' && this.todayView) {
+      panel.append(h('h2', h('span', '📋 今天'), h('button.btn.ghost', { onclick: () => this.close() }, '出发 Esc')), this.todayView());
+      clear(el).append(panel);
+      el.onclick = null;
+      return;
+    }
     if (this.open === 'rest' && this.restCard) {
       panel.append(h('h2', h('span', '🔥 篝火 · 这一段'), h('button.btn.ghost', { onclick: () => this.close() }, '继续 Esc')), this.restBody());
       clear(el).append(panel);
@@ -379,13 +385,13 @@ export class Panels {
       if (this.saying !== null) window.setTimeout(() => (el.querySelector('input.buy-line') as HTMLInputElement | null)?.focus(), 0);
       return;
     }
-    const titles: Record<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'codex'>, string> = { hero: '角色与装备', talents: '技能与天赋', quests: '任务', words: '图鉴', rules: '规律', data: '学习记录', account: '排行榜', settings: '设置', help: '怎么玩' };
+    const titles: Record<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today' | 'codex'>, string> = { hero: '角色与装备', talents: '技能与天赋', quests: '任务', words: '图鉴', rules: '规律', data: '学习记录', account: '排行榜', settings: '设置', help: '怎么玩' };
     const tabs = h('div.tabs');
-    (Object.keys(titles) as Array<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'codex'>>).forEach((k) =>
+    (Object.keys(titles) as Array<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today' | 'codex'>>).forEach((k) =>
       tabs.append(h(`button.btn${this.open === k ? '.on' : ''}`, { onclick: () => this.show(k) }, titles[k])),
     );
-    panel.append(h('h2', h('span', titles[(this.open === 'codex' ? 'words' : this.open) as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'codex'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
-    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, this.ctrl.state.gram?.boards ?? [], this.ctrl.state.level), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
+    panel.append(h('h2', h('span', titles[(this.open === 'codex' ? 'words' : this.open) as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today' | 'codex'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
+    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), today: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, this.ctrl.state.gram?.boards ?? [], this.ctrl.state.level), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
     panel.append(body);
     clear(el).append(panel);
     if (keepTop) panel.scrollTop = keepTop;
@@ -927,6 +933,14 @@ export class Panels {
   // ---- 篝火小结 (1.0.26, Lucas 2026-12-03): the stretch since the last rest, before the bonfire talk ----
 
   private restCard: { sum: RestSummary; done: () => void } | null = null;
+
+  // ---- 「今天」卡 (留存改版 1.0.53): the controller builds the body; re-rendered on each open ----
+  private todayView: (() => HTMLElement) | null = null;
+
+  showToday(body: () => HTMLElement): void {
+    this.todayView = body;
+    this.show('today');
+  }
 
   showRest(sum: RestSummary, done: () => void): void {
     this.restCard = { sum, done };

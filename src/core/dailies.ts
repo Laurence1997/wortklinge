@@ -43,7 +43,7 @@ export interface DailyBoard {
 export const SPECIAL_ZH: Record<SpecialKind, string> = {
   boss: '重打一次打过的首领，打赢',
   pk: '和一位冒险者 PK 一场（输赢都算）',
-  journal: '在篝火写一篇篝火日记',
+  journal: '打过几只怪后，在篝火写一篇篝火日记',
   solve: '用德语办成一件麻烦事或办事（地图上的「?」）',
   station: '打完一趟零号站台',
   rift: '进一次裂隙',

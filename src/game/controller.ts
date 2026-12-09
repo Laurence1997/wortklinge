@@ -118,7 +118,7 @@ import { placeLabel } from './nodes';
 import { hideLoading } from '../ui/loading';
 import { Panels } from '../ui/panels';
 import { canListen } from '../ui/listen';
-import { $, isTyping } from '../ui/dom';
+import { $, h, isTyping } from '../ui/dom';
 import { meaningLine, meaningShort, wordCue } from '../core/dedef';
 
 const SYS = '系统';
@@ -1079,28 +1079,33 @@ export class Controller {
     rollDay(s);
     const arrived = checkPost(s);
     const phone = takePhoneNews(s);
-    const p = s.post!;
-    const b = dailyBoard(s, this.rng);
-    const lines: Line[] = [];
-    const head: string[] = [];
-    if (phone.answers) head.push(`手机上复习了 ${phone.answers} 题${phone.embers ? `，攒下 ${phone.embers} 颗火种` : ''}，已经并进来了。`);
-    const bag = inbox(s);
-    if (arrived.length) head.push(`信使来过：${arrived.map((l) => `「${l.title}」`).join('')}（${arrived.length} 封）。`);
-    else if (bag.length) head.push(`信袋里还有 ${bag.length} 封没读的信。`);
-    if (p.embers) head.push(`🔥 火种 ${p.embers} 颗：坐篝火时可以换铁箱或让信使提前送信。`);
-    lines.push({ who: '今天', text: head.length ? head.join('\n') : '新的一天。' });
-    const things = b.list.map((d, i) => `${i + 1}. ${d.done ? '✓ ' : ''}${dailyText(d)}（${d.have}/${d.need}）`).join('\n');
-    lines.push({ who: '今日三件事', text: `${things}${b.bonus ? '\n今天的铁箱已经领了。' : `\n三件都做完：铁箱一个${nextLetter(s) ? '，信使多送一封信' : '，火种一颗'}。`}` });
-    const camp = this.campBadge();
-    lines.push({ who: SYS, text: `${camp ? `守火人那里有 ${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp} 道复习题。` : ''}一轮大约 15 分钟。没做完也没关系，明早 4 点换新的。` });
-    const choices: Array<{ label: string; act: () => void }> = [];
-    if (bag.length) choices.push({ label: `✉ 读信（${bag.length}）`, act: () => this.panels.showLetter(bag[0]) });
-    const todo = b.list.find((d) => !d.done && dailyScene(d));
-    const sc = todo ? SCENE_BY_ID[dailyScene(todo)!] : undefined;
-    if (sc && sc.region === (s.region ?? 1) && this.scene?.nodes) choices.push({ label: `去 ${sc.zh}`, act: () => window.setTimeout(() => this.scene.nodes?.travel(sc.id), 60) });
-    choices.push({ label: '好', act: () => undefined });
     this.persist();
-    say(lines, undefined, choices);
+    const body = (): HTMLElement => {
+      const b = dailyBoard(s, this.rng);
+      const bag = inbox(s);
+      const embers = s.post?.embers ?? 0;
+      const wrap = h('div.today');
+      const news: Array<HTMLElement> = [];
+      if (phone.answers) news.push(h('p', `📱 手机上复习了 ${phone.answers} 题${phone.embers ? `，攒下 ${phone.embers} 颗火种` : ''}，已经并进来了。`));
+      if (arrived.length) news.push(h('p', `✉ 信使来过，带来了 ${arrived.map((l) => `「${l.title}」`).join('')}。`));
+      else if (bag.length) news.push(h('p', `✉ 信袋里还有 ${bag.length} 封没读的信。`));
+      if (embers) news.push(h('p', `🔥 火种 ${embers} 颗：坐篝火时可以换铁箱，或让信使提前送一封信。`));
+      wrap.append(...news);
+      wrap.append(h('h3', '今日三件事'));
+      for (const d of b.list) wrap.append(h('p', { style: d.done ? 'opacity:.6' : '' }, d.done ? '✓ ' : '○ ', dailyText(d), h('span.small.muted', `（${d.have}/${d.need}）`)));
+      wrap.append(h('p.small.muted', b.bonus ? '今天的铁箱已经领了。' : `三件都做完：铁箱一个${nextLetter(s) ? '，信使多送一封信' : '，火种一颗'}。每件另给经验、金币和碎片。`));
+      const camp = this.campBadge();
+      wrap.append(h('p.small.muted', `${camp ? `守火人那里有 ${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp} 道复习题。` : ''}一轮大约 15 分钟。没做完也没关系，不扣任何东西，明早 4 点换新的。`));
+      const btns: HTMLElement[] = [];
+      if (bag.length) btns.push(h('button.btn.primary', { onclick: () => this.panels.showLetter(bag[0]) }, `✉ 读信（${bag.length}）`));
+      const todo = b.list.find((d) => !d.done && dailyScene(d));
+      const sc = todo ? SCENE_BY_ID[dailyScene(todo)!] : undefined;
+      if (sc && sc.region === (s.region ?? 1) && this.scene?.nodes) btns.push(h('button.btn', { onclick: () => { this.panels.close(); window.setTimeout(() => this.scene.nodes?.travel(sc.id), 60); } }, `去 ${sc.no} ${sc.zh}`));
+      btns.push(h('button.btn', { onclick: () => this.panels.close() }, '出发'));
+      wrap.append(h('div.row', { style: 'gap:8px;flex-wrap:wrap' }, ...btns));
+      return wrap;
+    };
+    this.panels.showToday(body);
   }
 
   /** The courier's bag at a bonfire: read the oldest letter. */
@@ -2189,6 +2194,9 @@ export class Controller {
     } else if (tradeOpt.length) say(lines, undefined, [...tradeOpt, { label: '先不了', act: () => undefined }]);
     else say(lines);
     };
+    // 留存改版 (1.0.53): with no summary card, the 「明天」 line goes into the bonfire talk.
+    const tm = summary ? '' : this.tomorrowLine();
+    if (tm) lines.push({ who: SYS, text: `明天：${tm}。` });
     // The summary card first; the bonfire talk (抽查和复习, 日记, 碎片换档) once it is closed.
     if (summary) this.panels.showRest(summary, talk);
     else talk();
