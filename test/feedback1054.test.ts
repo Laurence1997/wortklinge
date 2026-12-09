@@ -4,7 +4,7 @@ import { newGame, type GameState } from '../src/core/state';
 import { makeRng } from '../src/core/rng';
 import { makeQuestion, splitSentenceZh, startBattle, type Question } from '../src/core/combat';
 import { DAY } from '../src/core/config';
-import { WORD_BY_ID, WORDS } from '../src/data/words';
+import { WORDS } from '../src/data/words';
 import { EXAMPLES } from '../src/core/cloze';
 
 const T0 = new Date('2026-12-09T12:00:00').getTime();
