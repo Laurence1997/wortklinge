@@ -41,7 +41,7 @@ import { hourGold, resetOldTree, resMax, respec, respecCost, spent, talentPoints
 import { noteVisit } from '../core/redname';
 import { BLESSINGS, blessCount, blessScale, bossFloor, canDescend, descend, endRift, offerBlessings, RIFT, riftAct, riftItemLevel, riftOpen, riftWord, silenceLeft, startRift, takeBlessing } from '../core/rift';
 import { makeItem, slotsAt, QUALITY_ZH, rollQuality, SLOT_ZH } from '../core/loot';
-import { applyLoss, applyWin, lossTutorialDue, postFightHeal } from '../core/outcomes';
+import { applyLoss, applyWin, bankGold, lossTutorialDue, postFightHeal } from '../core/outcomes';
 import { defaultRng, type Rng } from '../core/rng';
 import { gradeLines } from '../core/aiVerdict';
 import { atLeastHalfShare, countAnswer, flushSkill, gapZh, instantGuiming, kindOf, recordAnswer, reviewedByWriting, stageOf, writingCounts } from '../core/srs';
@@ -803,7 +803,7 @@ export class Controller {
       this.lowHpAsked = true;
       const hub = AREAS.find((a) => a.region === (s.region ?? 1))?.hub;
       const pills = itemCount(s, 'tablet');
-      say([{ who: SYS, text: `生命只剩 ${s.hp} / ${hpMax}。打输了，金币和经验会留在这只怪身上。先回篝火休息${pills ? `，或者开打后按 H 吃药片（还有 ${pills} 片）` : ''}？` }], undefined, [
+      say([{ who: SYS, text: `生命只剩 ${s.hp} / ${hpMax}。打输了，金币和经验会留在这只怪身上。先回篝火休息${pills ? `，或者开打后吃药片（按 H，打字题里点药片按钮；还有 ${pills} 片）` : ''}？` }], undefined, [
         { label: '回营地篝火', act: () => hub && this.scene?.nodes?.travel(hub) },
         { label: '继续打', act: () => this.encounter(m, opts) },
       ]);
@@ -1630,7 +1630,7 @@ export class Controller {
       } else if (has(s.level, 'echo') && !this.inRift && loss.newEcho) {
         lines.push(
           { who: SYS, text: '记住的名字还在。这个，它们拿不走。' },
-          { who: SYS, text: `【回响】${loss.newEcho?.gold ?? 0} 金币和 ${loss.newEcho?.xp ?? 0} 经验留在了「${fullForm(b.word)}」身上。打败它就能拿回；再死一次，就没了` },
+          { who: SYS, text: `【回响】${loss.newEcho?.gold ?? 0} 金币（上次休息后赚的）和 ${loss.newEcho?.xp ?? 0} 经验留在了「${fullForm(b.word)}」身上。打败它就能拿回；再死一次，就没了${s.gold ? `。休息时带着的 ${s.gold} 金币还在你身上` : ''}` },
         );
         if (loss.lostEcho) lines.push({ who: SYS, text: `上一份回响（${loss.lostEcho.gold} 金币、${loss.lostEcho.xp} 经验）散了。` });
       }
@@ -2159,6 +2159,7 @@ export class Controller {
     }
     rollDay(s);
     const summary = takeRestSummary(s); // 篝火小结 (1.0.26): the stretch since the last rest
+    bankGold(s); // 试玩 12-09 #1: gold carried away from a rest never goes on an echo
     this.milestone('bonfire');
     s.hp = maxHp(s);
     s.combo = 0;
@@ -3964,6 +3965,19 @@ export class Controller {
       this.refresh();
       this.persist();
     });
+  }
+
+  /** 试玩 12-09 #3 (Lucas 按推荐): this region's boss door would open now and its boss was never beaten — the scene
+   *  panel then points at the door instead of leaving the player to find it on the map. */
+  bossDoorReady(r: number): boolean {
+    const s = this.state;
+    if (r === 1) return has(s.level, 'boss') && !s.flags.bossKills && atLeastHalfShare(s, this.regionWords()) >= CONFIG.boss.halfNameShare;
+    if (r === 2) return has(s.level, 'boss2') && !s.flags.boss2Kills;
+    if (r === 3) return has(s.level, 'boss3') && !s.flags.boss3Kills;
+    const b = LATER_BOSS[r];
+    if (!b || !REGION_DEF[r] || s.level < b.level || s.flags[`boss${r}Kills`]) return false;
+    const own = WORDS.filter((w) => w.region === r && w.family !== 'truhe');
+    return (own.length ? atLeastHalfShare(s, own) : 1) >= CONFIG.boss.halfNameShare;
   }
 
   regionWords(): Word[] {

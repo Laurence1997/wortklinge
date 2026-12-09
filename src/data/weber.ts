@@ -25,8 +25,8 @@ const any = (re: string) => new RegExp(`^(ja |also |hm |gut )?${re}$`);
 
 /** A personal answer: ich-sentence patterns. Names and places are free text. */
 const POOL: BossQuestion[] = [
-  { id: 'name', ask: ['Wie heißen Sie?', 'Ihr Name, bitte?'], zh: '问你叫什么（Ich heiße …）', accept: [any('(ich heisse|mein name ist|ich bin) [a-z ]+')], model: 'Ich heiße {name}.' },
-  { id: 'vorname', ask: ['Wie ist Ihr Vorname?'], zh: '问你的名（Mein Vorname ist …）', accept: [any('(mein vorname ist|ich heisse)? ?[a-z]+( [a-z]+)?')], model: 'Mein Vorname ist {name}.' },
+  { id: 'name', ask: ['Wie heißen Sie?', 'Ihr Name, bitte?'], zh: '问你叫什么（Ich heiße …）', accept: [any('(ich heisse|mein name ist|ich bin) [^ ]+( [^ ]+)*')], model: 'Ich heiße {name}.' },
+  { id: 'vorname', ask: ['Wie ist Ihr Vorname?'], zh: '问你的名（Mein Vorname ist …）', accept: [any('(mein vorname ist|ich heisse)? ?[^ ]+( [^ ]+)?')], model: 'Mein Vorname ist {name}.' },
   { id: 'nachname', ask: ['Wie ist Ihr Familienname?', 'Und Ihr Nachname?'], zh: '问你的姓（Mein Familienname ist …）', accept: [any('(mein (familien|nach)name ist )?[a-z]+( [a-z]+)?')], model: 'Mein Familienname ist Wang.' },
   { id: 'woher', ask: ['Woher kommen Sie?', 'Aus welchem Land kommen Sie?'], zh: '问你从哪里来（Ich komme aus …）', accept: [any('ich komme aus( der| dem)? [a-z ]+')], model: 'Ich komme aus China.', traps: [[/^ich komme [a-z]+$/, '国家前面要加 aus：Ich komme aus …']] },
   { id: 'wohnen', ask: ['Wo wohnen Sie?', 'Wo wohnen Sie jetzt?'], zh: '问你住在哪里（Ich wohne in …）', accept: [any('ich wohne (in|im|bei|am) [a-z ]+')], model: 'Ich wohne in Gleisdorf.' },

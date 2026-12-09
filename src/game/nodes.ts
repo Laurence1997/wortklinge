@@ -597,7 +597,7 @@ export class NodeNav {
     if (pr.open || sceneState(pr) === 'done') return '';
     const why = lockedReason(this.s, sc);
     if (!why) return '';
-    return h('div', h('div.small', { style: 'color:var(--gold, #b8963a)' }, why), this.mainButton(busy) || this.nextButton(busy));
+    return h('div', h('div.small', { style: 'color:var(--gold, #b8963a)' }, why), this.bossButton(busy) || this.mainButton(busy) || this.nextButton(busy));
   }
 
   /** 区内路网 (方案 3): the first scene along this region's route that still has a word you can meet now. */
@@ -623,7 +623,16 @@ export class NodeNav {
    *  there is no main-line scene to walk to (none, another region, or you are standing in it). Shown once: in the
    *  locked-scene line when there is one, else under the exits. */
   private goButton(busy: boolean, locked: HTMLElement | string): HTMLElement | string {
-    return locked ? '' : this.mainButton(busy) || this.nextButton(busy); // a locked scene shows it in its own line
+    return locked ? '' : this.bossButton(busy) || this.mainButton(busy) || this.nextButton(busy); // a locked scene shows it in its own line
+  }
+
+  /** 试玩 12-09 #3 (Lucas 按推荐): once this region's boss door opens (level and 40% 半名) and the boss was never
+   *  beaten, the one 「去哪」 button points at the door. */
+  private bossButton(busy: boolean): HTMLElement | string {
+    const r = this.w.map.region;
+    const door = scenesOf(r).find((x) => x.type === 'door' && x.door);
+    if (!door || door === this.here || !this.revealed(door) || !this.w.ctrl.bossDoorReady(r)) return '';
+    return h('button.btn.primary', { disabled: busy, onclick: () => this.travel(door.id), title: '首领的门开了：沿着路走过去' }, `⚔ 首领：去 ${door.no} ${door.zh}`);
   }
 
   private nextButton(busy: boolean): HTMLElement | string {
