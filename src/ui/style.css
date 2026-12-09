@@ -1388,10 +1388,16 @@ body.bright #ui .panel *:not(canvas):not(.st-num):not(.fx-whirl):not(.fx-wave):n
 .rules-board .rb-pr-focus { white-space: pre-line; font-size: 17px; line-height: 1.6; margin-bottom: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; }
 .rules-board .rb-pr-in { flex: 1; min-width: 220px; padding: 6px 9px; border: 1px solid var(--line-hi); border-radius: 3px; background: transparent; color: var(--ink); font: inherit; font-size: 16px; }
 .rules-board .rb-pr-fb { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-/* 1.0.78 阶段检测 */
-.rb-stage-ta { width: 100%; box-sizing: border-box; margin-top: 8px; font: inherit; padding: 8px; border-radius: 6px; resize: vertical; }
-.rb-stage-v.ok { border-left-color: #3a9a5b; }
-.rb-stage-v.no { border-left-color: #c0563f; }
+/* 语法补全 A: 突破试炼结果页的「语法逐条」和写作段 */
+.trial-report { margin: 10px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; }
+.trial-report h4 { margin: 0 0 6px; }
+.trial-report p { margin: 4px 0; }
+.tr-mark { display: inline-block; width: 9px; height: 9px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--muted); vertical-align: 1px; flex: none; }
+.tr-mark.master { background: var(--good); border-color: var(--good); }
+.tr-mark.practice { border-color: var(--red); background: linear-gradient(90deg, var(--red) 50%, transparent 50%); }
+.tr-row { display: grid; grid-template-columns: 1.2em auto 1fr; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding: 5px 2px; font-size: 14px; }
+.tr-row .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trial-ta { width: 100%; box-sizing: border-box; margin-top: 8px; font: inherit; padding: 8px; border-radius: 6px; resize: vertical; }
 /* ---- 首领战动画 3.0 (Lucas 2026-12-09, 首领和精英美术审视 2–5) -------------------------------------------------
    bossFx.ts: per-boss attacks, letters flying into the name plate, the win scene, low-time vignette, phase 2, the
    title card and ambient motion. All of it is off under 「减少动效」 (.bs-stage.calm, and the code skips it). */

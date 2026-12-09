@@ -7,7 +7,8 @@ import { BOARDS } from '../src/core/gram/boards';
 import { NOMINAL, allLineTasks, klammerWrong, subOrderWrong, v2Wrong } from '../src/core/gram/lines';
 import { gradeGram, type GramSys } from '../src/core/gram/task';
 import { entryOfCorrection, essayTargets, noteWriting, targetsUsed, USE_RE } from '../src/core/gram/writeTag';
-import { STAGES, saveStage, stageEntries, stagePass, stageTasks, stageWeak, writingPasses } from '../src/core/gram/stageTest';
+import { STAGES } from '../src/core/stages';
+import { askLevel, bandEntries, bandRange, saveTrial, TRIAL_CFG, trialFixRows, trialReport, writingPasses } from '../src/core/gram/trialReport';
 
 const seq = (n: number) => () => ((n = (n * 9301 + 49297) % 233280), n / 233280);
 const NEW: GramSys[] = ['v2', 'klammer', 'subOrder', 'adjPrep', 'sodass', 'ohneZu', 'relWas', 'irgend', 'modalPerf', 'nominal'];
@@ -112,35 +113,69 @@ describe('写作接语法 (1.0.78)', () => {
   });
 });
 
-describe('阶段检测 (1.0.78)', () => {
-  it('each band covers its askable entries and reaches the minimum', () => {
-    const s = newGame('T', 'x');
-    s.level = 200;
-    for (const w of WORDS.slice(0, 3000)) (s.words as Record<string, unknown>)[w.id] = { seen: 3, lastSeen: 1 };
+describe('突破试炼的语法逐条 (语法补全 A)', () => {
+  it('bands follow the trial caps and every band has askable entries', () => {
+    expect(bandRange('A1')).toEqual([1, 30]);
+    expect(bandRange('A2')).toEqual([31, 80]);
+    expect(bandRange('B1')).toEqual([81, 120]);
+    expect(bandRange('B2')).toEqual([121, 160]);
+    const seen = new Set<string>();
     for (const st of STAGES) {
-      const items = stageTasks(s, st.cefr, seq(7));
-      expect(items.length, st.cefr).toBeGreaterThanOrEqual(Math.min(20, stageEntries(st.cefr).length));
-      const covered = new Set(items.map((x) => x.entry));
-      expect(covered.size / stageEntries(st.cefr).length, st.cefr).toBeGreaterThan(0.7);
+      const es = bandEntries(st.stage);
+      expect(es.length, st.stage).toBeGreaterThan(3);
+      const [lo, hi] = bandRange(st.stage);
+      for (const e of es) {
+        expect(askLevel(e), e.id).toBeGreaterThanOrEqual(lo);
+        expect(askLevel(e), e.id).toBeLessThanOrEqual(hi);
+        expect(seen.has(e.id), e.id).toBe(false);
+        seen.add(e.id);
+      }
     }
   });
 
-  it('verdict, weak list and save', () => {
-    const st = STAGES[1];
-    expect(writingPasses(st, 'zu kurz', { ok: true })).toBe(false);
-    const long = Array.from({ length: 50 }, () => 'Wort').join(' ');
-    expect(writingPasses(st, long, { ok: false, errors: [1] })).toBe(true);
-    expect(writingPasses(st, long, { ok: false, errors: [1, 2, 3, 4] })).toBe(false);
-    expect(stagePass([16, 20], 1)).toBe(true);
-    expect(stagePass([16, 20], undefined)).toBe(true);
-    expect(stagePass([16, 20], 0)).toBe(false);
-    expect(stagePass([15, 20], 1)).toBe(false);
-    const items = [{ entry: 'a' }, { entry: 'a' }, { entry: 'b' }] as never;
-    expect(stageWeak(items, [true, false, true])).toEqual([{ entry: 'a', right: 1, asked: 2 }]);
+  it('report: counts cover the band, wrong ones first, then weak ones in the band, at most fixMax', () => {
     const s = newGame('T', 'x');
-    saveStage(s, 'A2', { at: 1, g: [18, 20], w: 1, pass: true });
-    saveStage(s, 'A2', { at: 2, g: [10, 20], w: 1, pass: false });
-    expect(s.gram!.stage!.A2!.last.at).toBe(2);
-    expect(s.gram!.stage!.A2!.best!.at).toBe(1);
+    s.level = 100;
+    const b1 = bandEntries('B1').map((e) => e.id);
+    const a1 = bandEntries('A1').map((e) => e.id);
+    // a weak entry of another band never shows up in the B1 list
+    s.gram = { book: { [a1[0]]: [0, 9], [b1[3]]: [1, 8], [b1[4]]: [2, 9] } };
+    const r = trialReport(s, 'B1', [
+      { entry: b1[0], ok: false },
+      { entry: b1[1], ok: true },
+      { entry: b1[0], ok: false },
+      { entry: b1[2], ok: false },
+    ]);
+    expect(r.counts.todo + r.counts.practice + r.counts.master).toBe(b1.length);
+    expect(r.wrong).toEqual([b1[0], b1[2]]);
+    expect(r.fix.slice(0, 2)).toEqual([b1[0], b1[2]]);
+    expect(r.fix).toContain(b1[3]);
+    expect(r.fix).not.toContain(a1[0]);
+    expect(r.fix.length).toBeLessThanOrEqual(TRIAL_CFG.fixMax);
+  });
+
+  it('writing verdict: long enough and few corrections', () => {
+    expect(writingPasses('A2', 'zu kurz', { ok: true })).toBe(false);
+    const long = Array.from({ length: 50 }, () => 'Wort').join(' ');
+    expect(writingPasses('A2', long, { ok: false, errors: [1] })).toBe(true);
+    expect(writingPasses('A2', long, { ok: false, errors: [1, 2, 3, 4] })).toBe(false);
+    expect(writingPasses('A2', long, { ok: true, errors: [] })).toBe(true);
+  });
+
+  it('save keeps the last try per band; 我的语法 lists its unmastered fix entries', () => {
+    const s = newGame('T', 'x');
+    s.level = 90;
+    expect(trialFixRows(s)).toBeNull();
+    const b1 = bandEntries('B1').map((e) => e.id);
+    saveTrial(s, 'A2', { at: 1, g: [6, 8], fix: [bandEntries('A2')[0].id], pass: true });
+    saveTrial(s, 'B1', { at: 2, g: [4, 8], fix: [b1[0], b1[1]], w: 0, pass: false });
+    saveTrial(s, 'B1', { at: 3, g: [7, 8], fix: [b1[0], b1[1]], pass: true });
+    expect(s.gram!.trial!.B1!.at).toBe(3);
+    expect(s.gram!.trial!.A2!.at).toBe(1);
+    // b1[1] mastered meanwhile: 10 answers, all right
+    s.gram!.book = { [b1[1]]: [10, 10] };
+    const rows = trialFixRows(s)!;
+    expect(rows.stage).toBe('B1');
+    expect(rows.ids).toEqual([b1[0]]);
   });
 });
