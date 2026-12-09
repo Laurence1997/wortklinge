@@ -31,13 +31,24 @@ export const TRACKS = {
   /** C1 regions 17–20 (no bright map of their own). */
   c1: ['j-ancient-evil', 'j-wastelands'],
   zero: ['j-wastelands'],
-  /** Battle pools (Lucas 12-09: 首领和精英合计至少 15 首); battleTracks() favours the region's own composer. */
-  elite: ['j-army', 'j-preparing', 'r-battle', 'c-battle-a', 'c-battle-b', 'x-swords', 'x-wolfgang-battle', 'x-cleyton-battle'],
-  boss: ['j-epic-boss', 'j-witches', 'c-dramatic-boss', 'c-sinister-boss', 'c-endgame', 'x-pursuit'],
+  /** Battle pools: 40 tracks in all (Lucas 12-09: 先说至少 15 首, 又定「直接补到 40 首」, 1.0.74). battleTracks() gives the
+   *  region's own composer a light extra weight (×2) so the whole pool still turns over. */
+  elite: [
+    'j-army', 'j-preparing', 'r-battle', 'c-battle-a', 'c-battle-b', 'x-swords', 'x-wolfgang-battle', 'x-cleyton-battle',
+    'x-komiku-battle', 'x-hydrogene-rock', 'x-cleyton-fighting', 'x-epic-combat', 'x-fight-or-flee', 'x-heroic-stance',
+    'x-cavern-blade', 'x-confrontation', 'x-too-strong', 'x-better-future', 'x-savior',
+  ],
+  boss: [
+    'j-epic-boss', 'j-witches', 'c-dramatic-boss', 'c-sinister-boss', 'c-endgame', 'x-pursuit',
+    'x-komiku-tough', 'x-great-boss', 'x-final-battle', 'x-war-theme', 'x-evil-boss', 'x-fire-dragon', 'x-qazi',
+    'x-inferior-deity', 'x-big-bad', 'x-boss-metal', 'x-unchained', 'x-hunter',
+  ],
   /** Story fights (Lina, Weber, …). */
-  storyBoss: ['j-witches', 'x-pursuit', 'c-endgame'],
+  storyBoss: ['j-witches', 'x-pursuit', 'c-endgame', 'x-final-battle', 'x-heroic-stance', 'x-komiku-tough', 'x-qazi'],
   /** Bosses on 蚀变 maps. */
-  erodedBoss: ['j-apocalypse', 'c-sinister-boss', 'c-dramatic-boss'],
+  erodedBoss: ['j-apocalypse', 'c-sinister-boss', 'c-dramatic-boss', 'x-evil-approach', 'x-pandemia', 'x-evil-boss', 'x-inferior-deity'],
+  /** Story dialogue (Lucas 12-09 选 2): a long talk with a named character swaps the map tune for one of these. */
+  story: ['c-lullaby', 'c-mysterious', 'c-the-charm'],
 } as const;
 
 export type BattleKind = 'normal' | 'elite' | 'boss' | 'storyBoss' | 'erodedBoss';
@@ -57,12 +68,13 @@ export function mapTracks(bright: boolean, region: number): readonly string[] {
   return [...own, ...own, ...own, ...near.slice(0, 4)];
 }
 
-/** A battle pool with the region's own composer's tracks listed three times (regions 1–8 j-, 9–12 r-, 13–16 c-). */
+/** A battle pool with the region's own composer's tracks listed twice (regions 1–8 j-, 9–12 r-, 13–16 c-). With 40
+ *  battle tracks a ×3 weight would make two tracks half of what you hear (Lucas 12-09「15 首够吗」). */
 export function battleTracks(kind: Exclude<BattleKind, 'normal'>, region: number): readonly string[] {
   const list: readonly string[] = TRACKS[kind];
   const mine = region <= 8 ? 'j' : region <= 12 ? 'r' : region <= 16 ? 'c' : 'j';
   const own = list.filter((t) => t[0] === mine);
-  return [...list, ...own, ...own];
+  return [...list, ...own];
 }
 
 /** Every file name, for the build check in test/music.test.ts. */
@@ -70,5 +82,5 @@ export function allTracks(): string[] {
   return [...new Set([...Object.values(REGION_TRACKS).flat(), ...Object.values(TRACKS).flat()])];
 }
 
-export const SFX_FILES = ['correct', 'wrong', 'hit1', 'hit2', 'hit3', 'crit', 'hurt1', 'hurt2', 'parry', 'loot', 'ui', 'glass', 'step0', 'step2', 'step4', 'step6'] as const;
+export const SFX_FILES = ['quest-step', 'quest-done', 'letter', 'solved', 'first-kill', 'correct', 'wrong', 'hit1', 'hit2', 'hit3', 'crit', 'hurt1', 'hurt2', 'parry', 'loot', 'ui', 'glass', 'step0', 'step2', 'step4', 'step6'] as const;
 export type SfxFile = (typeof SFX_FILES)[number];

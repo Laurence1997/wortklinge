@@ -66,7 +66,7 @@ export type GramSys =
   | 'k2Past'
   | 'b2Conj'
   | 'concess'
-  // 1.0.73 语法到 B2 (Lucas 2026-12-09 选 1 和 3)
+  // 1.0.78 语法到 B2 (Lucas 2026-12-09 选 1 和 3)
   | 'v2'
   | 'klammer'
   | 'subOrder'

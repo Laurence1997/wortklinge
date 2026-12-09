@@ -11,7 +11,7 @@ import { CONJ } from '../src/data/verbs';
 const seq = (n: number) => () => ((n = (n * 9301 + 49297) % 233280), n / 233280);
 const q = (x: Partial<Question>) => x as Question;
 
-describe('规律书 2.0 (1.0.73)', () => {
+describe('规律书 2.0 (1.0.78)', () => {
   it('level tags match the level battles ask: an entry with boards lights at its earliest board', () => {
     for (const e of ENTRY_DEFS) {
       const lvs = (e.boards ?? []).map((b) => GRAM_LV[b]).filter((x): x is number => x !== undefined);

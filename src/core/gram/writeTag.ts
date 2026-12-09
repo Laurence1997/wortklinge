@@ -1,4 +1,4 @@
-// 写作接语法 (Lucas 2026-12-09 选 2, 1.0.73): after the AI corrects a sentence or a 小作文, each correction is matched
+// 写作接语法 (Lucas 2026-12-09 选 2, 1.0.78): after the AI corrects a sentence or a 小作文, each correction is matched
 // to the 语法书 entry it is about and counted there as one wrong answer (and on that grammar's 弱项 statistics, so
 // battles ask it more). Done here, on the client, from the correction itself (bad → fix) and the AI's Chinese reason:
 // the server prompt stays as it is. AI corrections are not answers, so nothing is ever counted right from writing.

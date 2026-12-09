@@ -67,7 +67,7 @@ export function boardsOf(e: EntryDef): { sys: GramSys; title: string; lines: str
   });
 }
 
-/** The level tag under an entry's title (1.0.73: only entries battles ask say 「战斗里会考」). */
+/** The level tag under an entry's title (1.0.78: only entries battles ask say 「战斗里会考」). */
 export function lvLabel(e: EntryDef): string {
   if (!ASKED_ENTRIES.has(e.id)) return e.lv <= 1 ? '一开始就用 · 只在书里讲' : `${e.lv} 级起点亮 · 只在书里讲，战斗不单独出题`;
   return e.lv <= 1 ? '一开始就用' : `${e.lv} 级起战斗里会考`;

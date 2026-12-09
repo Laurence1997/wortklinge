@@ -1617,10 +1617,10 @@ export class BattleUI {
       else if (!qq.item && !r.correct && r.monsterDamage) fb.append(h('span', `  你挨了 ${r.monsterDamage}`));
       for (const n of r.verdict.notes) fb.append(h('span.note', n));
       // 告示牌「格和介词」 (Lucas 2026-12-03): a wrong case / preposition answer opens the page that explains it.
-      // 1.0.73 规律书 2.0: 复数、变位、结构魔 and a missed stance (gender page / 完成时) open their entry too.
+      // 1.0.78 规律书 2.0: 复数、变位、结构魔 and a missed stance (gender page / 完成时) open their entry too.
       const gp = !r.correct || r.phase === 'wrong' ? entryAfterTurn(qq, ab, r.phase) : null;
       if (gp) fb.append(h('button.btn.small.ghost', { onclick: () => (window.clearTimeout(this.autoTimer), this.ctrl.panels.showRules('book', gp)) }, '📜 看规律'));
-      // 1.0.73: a 规则怪谈 board just taught this grammar → its full entry, one click away (after the answer, so a
+      // 1.0.78: a 规则怪谈 board just taught this grammar → its full entry, one click away (after the answer, so a
       // real-time fight never loses time to it).
       const fullPage = !gp && qq.board ? entryForSys(qq.board.sys) : null;
       if (fullPage) fb.append(h('button.btn.small.ghost', { onclick: () => (window.clearTimeout(this.autoTimer), this.ctrl.panels.showRules('book', fullPage)) }, '📖 在语法书里看完整'));

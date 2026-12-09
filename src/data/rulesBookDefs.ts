@@ -1,4 +1,4 @@
-// 规律书骨架 (moved from src/ui/rulesBook.ts in 1.0.73 so core code can map questions to entries without importing UI).
+// 规律书骨架 (moved from src/ui/rulesBook.ts in 1.0.78 so core code can map questions to entries without importing UI).
 // Two parts (词法 / 句法), seven chapters, each entry easy → hard and tagged with its CEFR level and the game level
 // from which battles ask it. See src/ui/rulesBook.ts for how the text is merged in.
 import type { GramSys } from '../core/gram/task';

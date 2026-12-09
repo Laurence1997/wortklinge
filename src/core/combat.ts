@@ -2565,7 +2565,7 @@ export function resolveTurn(
     if (q.gram?.pb && !q.whispered) notePrep(s, q.gram.pb, ok);
     // 按需出语法 (1.0.50): right / asked per grammar, so weak and long-unseen grammar comes first.
     if (q.gram && !q.gram.pb && !q.whispered && GRAM_LV[q.gram.sys] !== undefined) noteGram(s, q.gram.sys, ok);
-    // 规律书 2.0 (1.0.73): the same answer counted on its book entry (我的语法、三档、弱项).
+    // 规律书 2.0 (1.0.78): the same answer counted on its book entry (我的语法、三档、弱项).
     if (!q.whispered) noteBook(s, bookEntryOfQuestion(q, b.word), ok);
     if (q.gram?.sys === 'notice' && b.notice) {
       // C1 文章: which content questions were answered right (a hint or a miss ends the article bonus).
@@ -3739,7 +3739,7 @@ export function lineLeaks(line: string | undefined, q: Question | null | undefin
   });
 }
 
-/** 规律书 2.0 (1.0.73): the book entry a question belongs to (counted, and 「📜 看规律」 after a wrong answer), or null. */
+/** 规律书 2.0 (1.0.78): the book entry a question belongs to (counted, and 「📜 看规律」 after a wrong answer), or null. */
 export function bookEntryOfQuestion(q: Question, w: Word | undefined): string | null {
   if (q.gram) return entryForSys(q.gram.sys);
   if (q.type === 'plural') return entryForKind('plural');

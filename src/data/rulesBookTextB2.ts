@@ -1,4 +1,4 @@
-// 规律书 1.0.73「语法到 B2」(Lucas 2026-12-09 选 1): the entries the B2 check found missing, written by hand in the
+// 规律书 1.0.78「语法到 B2」(Lucas 2026-12-09 选 1): the entries the B2 check found missing, written by hand in the
 // same shape as rulesBookText.ts (一句话 / 为什么 / 形象地记 / 常见坑 / items), plus four more 语气词 for the particles page.
 import type { Item } from '../ui/rulesBoard';
 import type { BookText } from './rulesBookText';

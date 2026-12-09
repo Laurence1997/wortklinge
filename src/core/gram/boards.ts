@@ -66,7 +66,7 @@ export const BOARDS: Partial<Record<GramSys, Board>> = {
   k2Past: { title: '规则怪谈 · 本来会……', lines: ['过去没发生的事：hätte / wäre + 第二分词。', 'Ich hätte dich angerufen.（我本来会给你打电话。）Ich wäre gekommen.（我本来会来。）', 'als ob（好像）后面也用第二虚拟式：Er tut so, als ob er nichts wüsste.'], shows: /\b(hätte|wäre)\b[^.!?,]* ge[a-zäöüß]+(t|en)\b/ },
   b2Conj: { title: '规则怪谈 · sofern、indem、soweit', lines: ['sofern = 只要、如果；soweit = 就……而言（Soweit ich weiß …）', 'indem = 通过……的方式：Man lernt eine Sprache, indem man viel spricht.', 'wohingegen = 而（对比）。都是从句，动词放末尾。'], shows: /\b(sofern|indem|soweit|wohingegen)\b/i },
   concess: { title: '规则怪谈 · 虽然……但是', lines: ['zwar …, aber …：Die Wohnung ist zwar klein, aber gemütlich.', 'einerseits …, andererseits …（一方面……另一方面）', 'wenngleich = 尽管（从句，动词放末尾）。zwar 后面不用 sondern。'], shows: /\b(zwar|einerseits)\b/i },
-  // 1.0.73 语法到 B2 (Lucas 2026-12-09 选 1 和 3)
+  // 1.0.78 语法到 B2 (Lucas 2026-12-09 选 1 和 3)
   v2: { title: '规则怪谈 · 动词永远站第二位', lines: ['德语陈述句里，变位动词站第二位，谁站第一位都行。', '时间、地点放句首，主语就退到动词后面：Heute gehe ich ins Kino.', '不说 Heute ich gehe …（这是中文和英语的语序）。'], shows: /^(Heute|Morgen|Dann|Jetzt|Am [A-Z][a-z]+|Im [A-Z][a-z]+) [a-zäöüß]+ (ich|du|er|sie|es|wir|ihr|man)\b/ },
   klammer: { title: '规则怪谈 · 句框：动词夹住整句', lines: ['情态动词站第二位，真正要做的动词用原形，放到最后。', '中间的东西都夹在两个动词之间：Ich muss heute im Supermarkt Brot kaufen.', '完成时（habe … gekauft）、可分动词（stehe … auf）也是这样夹。'], shows: /^(Ich|Du|Er|Sie|Wir) (muss|kann|will|möchte|darf|soll|müssen|können|wollen|möchten) [^,]+ [a-zäöüß]{3,}en[.!?]$/ },
   subOrder: { title: '规则怪谈 · 从句的动词躲到最后', lines: ['weil、dass、wenn、ob、obwohl 引出从句，变位动词放从句最后。', '…, weil ich müde bin.（不说 weil ich bin müde）', '有情态动词时，情态动词放最后：…, dass ich morgen kommen kann.'], shows: /, (weil|dass|wenn|ob|obwohl) (ich|du|er|sie|es|wir) [^,.!?]+[.!?]/ },

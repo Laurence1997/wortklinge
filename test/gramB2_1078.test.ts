@@ -12,7 +12,7 @@ import { STAGES, saveStage, stageEntries, stagePass, stageTasks, stageWeak, writ
 const seq = (n: number) => () => ((n = (n * 9301 + 49297) % 233280), n / 233280);
 const NEW: GramSys[] = ['v2', 'klammer', 'subOrder', 'adjPrep', 'sodass', 'ohneZu', 'relWas', 'irgend', 'modalPerf', 'nominal'];
 
-describe('语法到 B2 (1.0.73)', () => {
+describe('语法到 B2 (1.0.78)', () => {
   it('every new grammar has a level, a board, an entry, and questions whose right answer grades right', () => {
     for (const sys of NEW) {
       expect(GRAM_LV[sys], sys).toBeTypeOf('number');
@@ -69,7 +69,7 @@ describe('语法到 B2 (1.0.73)', () => {
   });
 });
 
-describe('写作接语法 (1.0.73)', () => {
+describe('写作接语法 (1.0.78)', () => {
   it('a correction maps to its entry from the change and the reason', () => {
     expect(entryOfCorrection({ bad: 'weil ich bin müde', fix: 'weil ich müde bin', why: '' })).toBe('subClause');
     expect(entryOfCorrection({ bad: 'Heute ich gehe', fix: 'Heute gehe ich', why: '' })).toBe('v2');
@@ -112,7 +112,7 @@ describe('写作接语法 (1.0.73)', () => {
   });
 });
 
-describe('阶段检测 (1.0.73)', () => {
+describe('阶段检测 (1.0.78)', () => {
   it('each band covers its askable entries and reaches the minimum', () => {
     const s = newGame('T', 'x');
     s.level = 200;

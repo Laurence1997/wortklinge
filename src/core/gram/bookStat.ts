@@ -40,7 +40,7 @@ export interface BookSave {
   wrongs?: string[];
   /** Entries the player has opened in the book. */
   read?: string[];
-  /** 阶段检测 (1.0.73): last and best try per band. */
+  /** 阶段检测 (1.0.78): last and best try per band. */
   stage?: Partial<Record<Cefr, StageSave>>;
 }
 

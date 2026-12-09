@@ -1,4 +1,4 @@
-// 规律书「练 5 道」 (1.0.49 phone, 1.0.73 computer too; Lucas 2026-12-09 选 2): a few tasks of an entry's grammar, made by
+// 规律书「练 5 道」 (1.0.49 phone, 1.0.78 computer too; Lucas 2026-12-09 选 2): a few tasks of an entry's grammar, made by
 // the game's own generators on words you have met (then any word) and graded by the game's rules. On the computer the
 // answers count on the entry and on the grammar's 弱项 statistics (bookStat / pickGram) but pay nothing (no XP, gold or
 // 学习主线). The phone writes no save, so there it is practice only.
@@ -67,7 +67,7 @@ export function practiceTasks(s: GameState, e: EntryDef, n = PRACTICE_N, rng: Rn
   return out;
 }
 
-/** 1.0.73: the preposition boards (三格介词 / 四格介词 / 动词配介词 …) have no battle generator of their own (介词空 asks
+/** 1.0.78: the preposition boards (三格介词 / 四格介词 / 动词配介词 …) have no battle generator of their own (介词空 asks
  *  them); practice and 阶段检测 take a 介词空 of that kind on the word. */
 function prepPractice(s: GameState, sys: GramSys, w: Parameters<typeof prepSlots>[0], rng: Rng): GramTask | null {
   if (!(Object.values(PREP_SYS) as GramSys[]).includes(sys)) return null;

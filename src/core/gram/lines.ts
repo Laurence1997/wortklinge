@@ -690,7 +690,7 @@ function concessTask(w: Word): GramTask[] {
 // ---- the generators, one per system -------------------------------------------------------------------------
 
 type Gen = (w: Word, rng: Rng) => GramTask | null;
-// ---- 1.0.73 语法到 B2 (Lucas 2026-12-09 选 1 和 3) --------------------------------------------------------------
+// ---- 1.0.78 语法到 B2 (Lucas 2026-12-09 选 1 和 3) --------------------------------------------------------------
 
 // 3 排语序: the three word-order rules Chinese learners break most, each as «the sentence as written vs. the rule broken».
 const PRON_SUBJ = '(ich|du|er|sie|es|wir|ihr|man)';
@@ -902,7 +902,7 @@ export const LINE_LV: Partial<Record<GramSys, number>> = {
   k2Past: 161,
   b2Conj: 165,
   concess: 171,
-  // 1.0.73 语法到 B2
+  // 1.0.78 语法到 B2
   v2: 7,
   klammer: 9,
   subOrder: 23,

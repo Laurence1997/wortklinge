@@ -400,6 +400,7 @@ export class Controller {
     const s = this.state;
     if (!readLetter(s, id)) return;
     letterOpened(s, id);
+    sfx.letter();
     logLine(`读完遗书「${LETTER_BY_ID[id]?.title ?? id}」，收进了档案`, 'good');
     this.scene?.nodes?.draw();
     this.refresh();
@@ -669,7 +670,7 @@ export class Controller {
     if (level === CHARM.slangFrom) this.grantOwedSlang();
     const unlocked = UNLOCK_TEXT[level] ?? [];
     const lines: Line[] = unlocked.map((t) => ({ who: SYS, text: `【新能力】${t}` }));
-    // 规律书 2.0 (1.0.73): entries that light at this level, one line (they get a dot in the book until opened).
+    // 规律书 2.0 (1.0.78): entries that light at this level, one line (they get a dot in the book until opened).
     const lit = litAtLevel(level);
     if (lit.length) lines.push({ who: SYS, text: `【语法书新点亮】${lit.map((e) => e.tab).join('、')}（面板顶上「规律」页的「我的语法」里能看到）` });
     if (grantStarter(s)) lines.push({ who: SYS, text: `【物品栏】送你 ${itemCount(s, 'hint')} 张低语纸条和 ${itemCount(s, 'tablet')} 片药片。${CONSUMABLE.hint.zh}：${CONSUMABLE.hint.use}。${CONSUMABLE.tablet.zh}：${CONSUMABLE.tablet.use}。篝火休息会把纸条补到 3 张。` });
@@ -1745,8 +1746,13 @@ export class Controller {
     this.renderMenu();
     for (const a of questEvent(this.state, ev)) {
       const def = QUESTS[a.id];
-      if (a.done) banner('任务完成', def.zh);
-      else toast(`任务：${def.steps[a.finished].zh} ✓  下一步：${def.steps[a.finished + 1].zh}`, 'gold');
+      if (a.done) {
+        sfx.questDone();
+        banner('任务完成', def.zh);
+      } else {
+        sfx.questStep();
+        toast(`任务：${def.steps[a.finished].zh} ✓  下一步：${def.steps[a.finished + 1].zh}`, 'gold');
+      }
       if (a.id === 'konrad') toast(`Konrad 好感：${FAVOUR[favour(this.state)]}`);
     }
     this.grantOwedSlang();
@@ -3005,7 +3011,7 @@ export class Controller {
       }
     }
     if (r.chest) got.push('一个铁箱');
-    sfx.levelUp();
+    sfx.solved();
     banner(`${TIER_ZH[tier]}档 · ${what}`, got.join('、'));
     logLine(`完成${what}（${TIER_ZH[tier]}档）：${got.join('、')}`, 'good');
     if (e) this.achieve(e.achieve);
@@ -3216,7 +3222,7 @@ export class Controller {
     const words = drawPractice(s, 3, this.rng);
     if (words.length < 2) return say([{ who: SYS, text: '现在需要练的词不够（半名或到期的词）。去野外打几只再来。' }]);
     const list = words.map((w) => wordCue(w, s.settings)).join('、'); // 审查修订: given in Chinese (德语释义 1.0.12: or the definition + first letter)
-    // 1.0.73 写作接语法: from 81, two learned grammar points to try (only a suggestion).
+    // 1.0.78 写作接语法: from 81, two learned grammar points to try (only a suggestion).
     const targets = essayTargets(s, this.rng);
     const tryLine = targets.length ? `\n这次试着用上：${targets.map((e) => e.tab).join('、')}（不用也照常批改）。` : '';
     this.panels.ask('小作文', `用 ${list} 写 3–5 句，题目随你（今天、周末、你住的地方……）。AI 只改错、不打分。${tryLine}`, (text) => {
@@ -3253,7 +3259,7 @@ export class Controller {
     }, true);
   }
 
-  /** 写作接语法 (1.0.73): count the AI's corrections on their 语法书 entries; one line naming them, or none. */
+  /** 写作接语法 (1.0.78): count the AI's corrections on their 语法书 entries; one line naming them, or none. */
   private writingGramLines(errors: AiGrade['errors'] | undefined): Line[] {
     const ids = noteWriting(this.state, errors);
     if (!ids.length) return [];
@@ -3790,7 +3796,7 @@ export class Controller {
       if (s.bag.length < CONFIG.loot.bagSize) s.bag.push(o);
       s.flags.title = '准点者';
     }
-    sfx.orange();
+    (first ? sfx.firstKill : sfx.orange)();
     banner('晚点之王倒下了', first ? '首杀：传说装备 + 称号「准点者」' : chest === 'gold' ? '金箱' : chest ? '铁箱' : '今天的宝箱已领完');
     const lines: Line[] = first ? bossLines(BOSS3.outro, SYS) : [againLine(BOSS3.name)];
     lines.push({ who: SYS, text: `获得 ${xp} 经验、${gold} 金币${chest ? `和一个${chest === 'gold' ? '金' : '铁'}箱` : ''}。` });
@@ -3847,7 +3853,7 @@ export class Controller {
       if (s.bag.length < CONFIG.loot.bagSize) s.bag.push(o);
       s.flags.title = 'Preisbrecher';
     }
-    sfx.orange();
+    (first ? sfx.firstKill : sfx.orange)();
     banner('吞秤者倒下了', first ? '首杀：传说装备 + 称号「Preisbrecher」' : chest === 'gold' ? '金箱' : chest ? '铁箱' : '今天的宝箱已领完');
     const lines: Line[] = first ? bossLines(BOSS2.outro, SYS) : [againLine(BOSS2.name)];
     lines.push({ who: SYS, text: `获得 ${xp} 经验、${gold} 金币${chest ? `和一个${chest === 'gold' ? '金' : '铁'}箱` : ''}。` });
@@ -3963,7 +3969,7 @@ export class Controller {
       if (s.bag.length < CONFIG.loot.bagSize) s.bag.push(o);
       s.flags.title = b.title;
     }
-    sfx.orange();
+    (first ? sfx.firstKill : sfx.orange)();
     banner(`${b.name}倒下了`, first ? `首杀：传说装备 + 称号「${b.title}」+ 金箱` : chest === 'gold' ? '金箱' : chest ? '铁箱' : '今天的宝箱已领完');
     const lines: Line[] = first ? bossLines(b.outro, SYS) : [againLine(b.name)];
     lines.push({ who: SYS, text: `获得 ${xp} 经验、${gold} 金币${chest ? `和一个${chest === 'gold' ? '金' : '铁'}箱` : ''}。` });
@@ -4143,7 +4149,7 @@ export class Controller {
       const red = bossRed(s, this.rng);
       if (red) drops.unshift(red);
       for (const d of drops) if (s.bag.length < CONFIG.loot.bagSize) s.bag.push(d);
-      sfx.orange();
+      (first ? sfx.firstKill : sfx.orange)();
       banner('首领被唤醒', first ? '首杀：传说装备 + 称号「被记住的人」' : dailyFirst ? '金箱' : chest ? '铁箱' : '今天的宝箱已领完');
       const lines: Line[] = bossLines(first ? BOSS.outro : BOSS.outroAgain, SYS);
       lines.push({ who: SYS, text: `获得 ${xp} 经验、${gold} 金币和 ${drops.length} 件装备（按 C 查看）。` });

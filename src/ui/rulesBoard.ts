@@ -328,7 +328,7 @@ export const SOUND_PAGES: Page[] = [
   },
 ];
 
-/** What the 规律 panel needs from the game (1.0.73 规律书 2.0): the save (三档、我的语法、已读) and a way to save it
+/** What the 规律 panel needs from the game (1.0.78 规律书 2.0): the save (三档、我的语法、已读) and a way to save it
  *  after a practice set. */
 export interface RulesCtx {
   state: GameState;
@@ -338,7 +338,7 @@ export interface RulesCtx {
 }
 
 /** The 规律 panel: the grammar book (rulesBook.ts) or the pronunciation pages. `start` remembers where the reader is
- *  (no page = 「我的语法」). 1.0.73: three states per entry, search, 「练 5 道」, a dot on lit entries not yet opened. */
+ *  (no page = 「我的语法」). 1.0.78: three states per entry, search, 「练 5 道」, a dot on lit entries not yet opened. */
 export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: 'book' }, ctx: RulesCtx): HTMLElement {
   const s = ctx.state;
   const wrap = h('div.rules-board');

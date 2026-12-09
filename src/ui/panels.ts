@@ -2323,7 +2323,7 @@ export class Panels {
       ),
     );
 
-    // 语法弱项 (1.0.50, 语法体检 选 1; 1.0.73 规律书 2.0 counts per book entry, so 复数、完成时、从句 show here too).
+    // 语法弱项 (1.0.50, 语法体检 选 1; 1.0.78 规律书 2.0 counts per book entry, so 复数、完成时、从句 show here too).
     const weak = weakEntries(s);
     if (weak.length) {
       wrap.append(
@@ -2566,7 +2566,7 @@ export class Panels {
 
   // ---- 怎么玩 (1.0.42): grouped cards, left-aligned, keys drawn as keycaps ----
 
-  /** 阶段检测 writing (1.0.73): the AI 小作文 grader, when this player can use it. */
+  /** 阶段检测 writing (1.0.78): the AI 小作文 grader, when this player can use it. */
   private stageEssay(): ((text: string, task: string) => ReturnType<typeof aiEssay>) | undefined {
     const s = this.ctrl.state;
     if (!s.owner || s.level < AI_TUTOR.essay) return undefined;

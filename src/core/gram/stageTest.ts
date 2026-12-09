@@ -1,4 +1,4 @@
-// 阶段检测 (Lucas 2026-12-09 选 4, 1.0.73): at 30 / 80 / 120 / 200 a check of that CEFR band, outside combat:
+// 阶段检测 (Lucas 2026-12-09 选 4, 1.0.78): at 30 / 80 / 120 / 200 a check of that CEFR band, outside combat:
 // grammar questions from every askable entry of the band (the game's own generators, as in 「练 5 道」) plus one piece
 // of writing in the style of that Goethe exam, corrected by the existing AI 小作文. The report says 达到 / 没达到 and
 // lists the entries to go back to. No reward, nothing taken; any number of tries. The save keeps the last and the best
