@@ -252,7 +252,11 @@ export class BattleUI {
     if (!el || el.seg !== 0 || !st) return;
     const scene = SCENE_BY_ID[el.scene]?.zh ?? '';
     const parts = el.words.map((_, i) => ['认', '用', '写'][i] ?? String(i + 1)).join(' · ');
-    eliteBanner(st, `◈ ${el.review ? '复习精英' : '场景精英'}${scene ? ` · ${scene}` : ''}`, `${el.words.length} 段：${parts}`, !!this.ctrl.state.settings.lessMotion);
+    // 精英 2.0 画面: a rule elite says its rule in the banner (name in the title, its short line in the subtitle).
+    const rule = el.rule ? ELITE_RULES[el.rule] : null;
+    const title = `◈ ${rule ? rule.zh : el.review ? '复习精英' : '场景精英'}${scene ? ` · ${scene}` : ''}`;
+    const sub = `${rule ? `${rule.short} · ` : ''}${el.words.length} 段：${parts}`;
+    eliteBanner(st, title, sub, !!this.ctrl.state.settings.lessMotion, rule ? 2600 : 1700);
   }
 
   close(): void {
@@ -1292,7 +1296,7 @@ export class BattleUI {
     // Kept across re-renders while nothing on it changes, so a hit animation is not cut off by the next render.
     const calm = !!s.settings.lessMotion;
     const el = this.b.elite;
-    const key = [bright, calm, JSON.stringify(s.look ?? ''), el ? `el${el.seg}` : '', ...pack.map((pb) => `${pb.word.id}:${!!pb.letterMon}:${!!pb.outcome}:${pb === this.b}`)].join('|');
+    const key = [bright, calm, JSON.stringify(s.look ?? ''), el ? `el${el.seg}:${shieldUp(this.b)}:${this.b.eliteCombo ?? ''}` : '', ...pack.map((pb) => `${pb.word.id}:${!!pb.letterMon}:${!!pb.outcome}:${pb === this.b}`)].join('|');
     if (this.stageEl && key === this.stageKey) return this.stageEl;
     this.stageKey = key;
     const st = h(`div.b-stage${bright ? '.lit' : ''}${calm ? '.calm' : ''}${el ? '.el' : ''}`);
@@ -1324,6 +1328,7 @@ export class BattleUI {
   /** 精英外观 (1.0.76): the elite's shell — one word core per part circling the figure (the parts already won are
    *  gone); a new part's figure lights up out of white instead of a hard cut. */
   private eliteSeg = '';
+  private eliteShieldAt = '';
   private eliteShell(f: HTMLElement, pb: Battle): void {
     const el = pb.elite!;
     const n = el.words.length;
@@ -1334,7 +1339,23 @@ export class BattleUI {
       c.style.setProperty('--i', String(i));
       cores.append(c);
     }
+    // 精英 2.0 画面: the three-word combo pulls the cores together in the middle of the figure.
+    if (pb.eliteCombo === 'due') cores.classList.add('combo');
     f.append(cores);
+    // 护盾: a hex shield over the figure while it is up; when it breaks it shatters once.
+    const calm = !!this.ctrl.state.settings.lessMotion;
+    const shieldKey = `${el.scene}:${el.seg}`;
+    if (shieldUp(pb)) {
+      f.append(h('div.el-shield'));
+      this.eliteShieldAt = shieldKey;
+    } else if (this.eliteShieldAt === shieldKey && pb.shieldDown) {
+      this.eliteShieldAt = '';
+      if (!calm) {
+        const br = h('div.el-shield.break');
+        f.append(br);
+        window.setTimeout(() => br.remove(), 600);
+      }
+    }
     const seg = `${el.scene}:${el.words.join(',')}:${el.seg}`;
     if (seg !== this.eliteSeg) {
       this.eliteSeg = seg;

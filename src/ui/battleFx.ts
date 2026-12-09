@@ -194,7 +194,7 @@ export function hpGhost(bar: HTMLElement | null, fromPct: number, toPct: number)
 }
 
 /** 精英外观 (1.0.76): the elite's entrance banner, sliding in from the left; still (and shorter) with 「减少动效」. */
-export function eliteBanner(stage: HTMLElement, title: string, sub: string, calm: boolean): void {
+export function eliteBanner(stage: HTMLElement, title: string, sub: string, calm: boolean, ms = 1700): void {
   stage.querySelector(':scope > .el-banner')?.remove();
   const b = document.createElement('div');
   b.className = `el-banner${calm ? ' calm' : ''}`;
@@ -204,7 +204,8 @@ export function eliteBanner(stage: HTMLElement, title: string, sub: string, calm
   s.textContent = sub;
   b.append(t, s);
   stage.append(b);
-  later(calm ? 1400 : 1700, () => b.remove());
+  b.style.setProperty('--ms', `${ms}ms`);
+  later(calm ? ms - 300 : ms, () => b.remove());
 }
 
 /** 精英外观: the won part's word core flares and bursts into orange bits. */
