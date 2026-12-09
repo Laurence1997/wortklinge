@@ -2,6 +2,7 @@ import { entryForGenderRule, entryForSys } from './rulesBook';
 import { battleBackdropURL } from './battleStage';
 import { castFx, comboFx, critFx, dodgeFx, elementColor, eliteBanner, eliteCoreBreak, eliteFinaleFx, foeAttackFx, foeAttackOf, hpGhost, kick as fxKick, shatterFx, type FxKind } from './battleFx';
 import { SCENE_BY_ID } from '../data/world';
+import { noteFoePoint } from './rewardFx';
 import { monsterArt, monsterIcon, heroIcon } from './icons';
 import { genderHint } from '../core/genderRules';
 import type { Word } from '../core/types';
@@ -251,7 +252,11 @@ export class BattleUI {
     if (!el || el.seg !== 0 || !st) return;
     const scene = SCENE_BY_ID[el.scene]?.zh ?? '';
     const parts = el.words.map((_, i) => ['认', '用', '写'][i] ?? String(i + 1)).join(' · ');
-    eliteBanner(st, `◈ ${el.review ? '复习精英' : '场景精英'}${scene ? ` · ${scene}` : ''}`, `${el.words.length} 段：${parts}`, !!this.ctrl.state.settings.lessMotion);
+    // 精英 2.0 画面: a rule elite says its rule in the banner (name in the title, its short line in the subtitle).
+    const rule = el.rule ? ELITE_RULES[el.rule] : null;
+    const title = `◈ ${rule ? rule.zh : el.review ? '复习精英' : '场景精英'}${scene ? ` · ${scene}` : ''}`;
+    const sub = `${rule ? `${rule.short} · ` : ''}${el.words.length} 段：${parts}`;
+    eliteBanner(st, title, sub, !!this.ctrl.state.settings.lessMotion, rule ? 2600 : 1700);
   }
 
   close(): void {
@@ -1182,9 +1187,10 @@ export class BattleUI {
       q.append(this.renderQuestion(this.question));
     }
 
-    // The whole fight's log, scrollable (the newest line in view).
-    const blog = h('div.blog');
+    // The whole fight's log, scrollable (the newest line in view). UI 2.0: folded to the last lines, a click opens it.
+    const blog = h(`div.blog${this.logOpen ? '.open' : ''}`);
     for (const l of b.log) blog.append(h(`div.${l.tone}`, l.text));
+    const logToggle = b.log.length > 2 ? h('button.btn.ghost.tiny.blog-toggle', { onclick: () => { this.logOpen = !this.logOpen; this.render(); }, title: '战斗记录' }, this.logOpen ? '收起记录 ▴' : `记录 ${b.log.length} 条 ▾`) : '';
 
     // 词性三相 row: the stance for this monster.
     let stance: HTMLElement | string = '';
@@ -1246,7 +1252,10 @@ export class BattleUI {
     for (const c of [...el.childNodes]) if (c !== stg) c.remove();
     if (stg.parentNode !== el) el.append(stg);
     el.prepend(gramTag);
-    el.append(h('div.b-top', me, intent, monEl), stance, teach, movesEl, q, blog);
+    // UI 2.0 (Lucas 2026-12-10 方案 1): the question is a dialog box on the stage's lower edge, its line on top; the
+    // stance and move rows under it; the two info cards shrink to a strip below; the log folds.
+    el.append(h('div.b-dlg', intent, q), stance, teach, movesEl, h('div.b-top', me, monEl), h('div.blog-wrap', blog, logToggle));
+    this.syncStageBars(stg);
     blog.scrollTop = blog.scrollHeight;
     if (sameQ) el.scrollTop = scrolled;
     const again = kept ? restoreInputs(el, kept) : null;
@@ -1254,6 +1263,27 @@ export class BattleUI {
   }
 
   private pending: string | undefined;
+  /** UI 2.0: the fight log is folded unless opened (kept for the session). */
+  private logOpen = false;
+
+  /** UI 2.0: HP bars over the figures on the stage (hero green, monsters red), refreshed every render. */
+  private syncStageBars(st: HTMLElement): void {
+    const s = this.ctrl.state;
+    const pack = this.ctrl.pack.length > 1 ? this.ctrl.pack : [this.b];
+    const set = (host: Element | null | undefined, hp: number, max: number, cls: string) => {
+      if (!host) return;
+      let bar = host.querySelector<HTMLElement>(':scope > .st-hp');
+      if (!bar) {
+        bar = h(`div.st-hp.${cls}`, h('i'));
+        host.prepend(bar);
+      }
+      bar.querySelector('i')!.style.width = `${Math.max(0, Math.min(100, (100 * hp) / Math.max(1, max)))}%`;
+      bar.title = `${hp} / ${max}`;
+    };
+    set(st.querySelector('.st-me'), s.hp, maxHp(s), 'me');
+    const foes = st.querySelectorAll('.st-foe');
+    pack.forEach((pb, i) => set(foes[i], pb.monster.hp, pb.monster.maxHp, 'foe'));
+  }
 
   /** 群怪 cards: name (article only once the right stance has landed), HP and each monster's own intent. */
   /** 战斗舞台 (美术打磨 2026-12-03 草案): hero on the left, the monster(s) big on the right, on the region's colours. */
@@ -1266,7 +1296,7 @@ export class BattleUI {
     // Kept across re-renders while nothing on it changes, so a hit animation is not cut off by the next render.
     const calm = !!s.settings.lessMotion;
     const el = this.b.elite;
-    const key = [bright, calm, JSON.stringify(s.look ?? ''), el ? `el${el.seg}` : '', ...pack.map((pb) => `${pb.word.id}:${!!pb.letterMon}:${!!pb.outcome}:${pb === this.b}`)].join('|');
+    const key = [bright, calm, JSON.stringify(s.look ?? ''), el ? `el${el.seg}:${shieldUp(this.b)}:${this.b.eliteCombo ?? ''}` : '', ...pack.map((pb) => `${pb.word.id}:${!!pb.letterMon}:${!!pb.outcome}:${pb === this.b}`)].join('|');
     if (this.stageEl && key === this.stageKey) return this.stageEl;
     this.stageKey = key;
     const st = h(`div.b-stage${bright ? '.lit' : ''}${calm ? '.calm' : ''}${el ? '.el' : ''}`);
@@ -1298,6 +1328,7 @@ export class BattleUI {
   /** 精英外观 (1.0.76): the elite's shell — one word core per part circling the figure (the parts already won are
    *  gone); a new part's figure lights up out of white instead of a hard cut. */
   private eliteSeg = '';
+  private eliteShieldAt = '';
   private eliteShell(f: HTMLElement, pb: Battle): void {
     const el = pb.elite!;
     const n = el.words.length;
@@ -1308,7 +1339,23 @@ export class BattleUI {
       c.style.setProperty('--i', String(i));
       cores.append(c);
     }
+    // 精英 2.0 画面: the three-word combo pulls the cores together in the middle of the figure.
+    if (pb.eliteCombo === 'due') cores.classList.add('combo');
     f.append(cores);
+    // 护盾: a hex shield over the figure while it is up; when it breaks it shatters once.
+    const calm = !!this.ctrl.state.settings.lessMotion;
+    const shieldKey = `${el.scene}:${el.seg}`;
+    if (shieldUp(pb)) {
+      f.append(h('div.el-shield'));
+      this.eliteShieldAt = shieldKey;
+    } else if (this.eliteShieldAt === shieldKey && pb.shieldDown) {
+      this.eliteShieldAt = '';
+      if (!calm) {
+        const br = h('div.el-shield.break');
+        f.append(br);
+        window.setTimeout(() => br.remove(), 600);
+      }
+    }
     const seg = `${el.scene}:${el.words.join(',')}:${el.seg}`;
     if (seg !== this.eliteSeg) {
       this.eliteSeg = seg;
@@ -1359,6 +1406,7 @@ export class BattleUI {
     }
     if (killed)
       window.setTimeout(() => {
+        noteFoePoint(foe?.querySelector('.st-fig') ?? foe); // UI 2.0: XP and gold fly from here to the HUD
         foe?.classList.add('dying');
         if (!calm) shatterFx(st, foe, !!target.cutReady);
         // 精英外观 (1.0.76): the part's word core breaks; the last part adds orange shards and a column of light.

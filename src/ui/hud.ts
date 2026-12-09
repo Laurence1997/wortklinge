@@ -1,3 +1,4 @@
+import { hudBump } from './rewardFx';
 import { CONFIG, xpToNext } from '../core/config';
 import { capAdvice, levelCapFor } from '../core/stages';
 import { comboTier } from '../core/combat';
@@ -86,12 +87,12 @@ export function renderHud(s: GameState, place?: string): void {
     bar('hp', s.hp, maxHp(s), '生命', `${s.hp} / ${maxHp(s)}`),
     // 1.0.12 试玩 #91: at the top level the bar says 满级; its experience now fills toward the next 言灵精通 point.
     s.level >= CONFIG.levelCap
-      ? bar('xp', s.xp, xpToNext(s.level), '满级 · 攒言灵精通', `${s.xp} / ${xpToNext(s.level)}`)
-      : bar('xp', s.xp, xpToNext(s.level), capped ? (capTip ? `经验已满：${capTip.replace('去主城', '')}` : '经验已满：等级到当前上限') : '经验', capped ? '' : `${s.xp} / ${xpToNext(s.level)}`),
+      ? xpTag(bar('xp', s.xp, xpToNext(s.level), '满级 · 攒言灵精通', `${s.xp} / ${xpToNext(s.level)}`))
+      : xpTag(bar('xp', s.xp, xpToNext(s.level), capped ? (capTip ? `经验已满：${capTip.replace('去主城', '')}` : '经验已满：等级到当前上限') : '经验', capped ? '' : `${s.xp} / ${xpToNext(s.level)}`)),
     h(
       'div.hud-stats',
-      h('div', h('b.gold', String(s.gold)), h('span', '金币')),
-      h('div', h('b.combo', String(s.combo), tier ? ` ${tier.split(' ')[0]}` : ''), h('span', '连击')),
+      h('div', { 'data-hud': 'gold' }, h('b.gold', String(s.gold)), h('span', '金币')),
+      h('div', { 'data-hud': 'combo' }, h('b.combo', String(s.combo), tier ? ` ${tier.split(' ')[0]}` : ''), h('span', '连击')),
       h('div', h('b', String(p.guiming)), h('span', '归名')),
       h('div', h('b', String(s.daily.newCount)), h('span', '今日新词')),
       h('div', h('b', String(p.due)), h('span', '待复习')),
@@ -100,6 +101,16 @@ export function renderHud(s: GameState, place?: string): void {
     h('div.hud-zone', h('span', place ?? (zone ? `${zone.zh} · ${zone.levels}` : '浓雾边缘')), s.echo ? h('span.gold', '回响未取回') : ''),
     mainLine(s),
   );
+  // UI 2.0 奖励反馈: the combo counter bumps when it goes up.
+  if (s.combo > lastCombo && !s.settings.lessMotion) window.setTimeout(() => hudBump('combo'), 0);
+  lastCombo = s.combo;
+}
+let lastCombo = 0;
+
+/** UI 2.0 奖励反馈: the XP bar is where flying XP lands. */
+function xpTag(el: HTMLElement): HTMLElement {
+  el.dataset.hud = 'xp';
+  return el;
 }
 
 /** 一趟出门 = 一局 (游戏性评估 2026-12-09): the trip so far — 连斩, its bonus, and the gold a death would leave on an
