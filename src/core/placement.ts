@@ -35,6 +35,14 @@ export const PLACE = {
   pass: 4,
   passExtended: 5,
   stop: 2,
+  /** 试玩 12-09 #2 (Lucas 按推荐): stepping down, a band where the first 3 words are all 不会/wrong fails at once and
+   *  the test drops 2 bands; the band that ends a step-down (it decides your level) is asked 8 words, 6 right. */
+  fastFailAfter: 3,
+  fastFailDrop: 2,
+  passDescend: 6,
+  /** 试玩 12-09 #2: the typing check starts this many bands below the 点词 estimate and climbs (a pass feels like
+   *  progress; 30 「不会」 in a row stepping down did not). */
+  startBelow: 2,
   /** Sample words shown per band on the self-pick screen. */
   samples: 5,
   /** 点词 board (Lucas 11-26): real words per band, and bands an invented word pulls the estimate down by. */
@@ -199,7 +207,7 @@ function openBand(s: GameState, run: PlaceRun, band: number, rng: Rng): void {
   run.right = 0;
   run.extended = false;
   run.queue = bandQueue(s, band, rng, askedIds(run)).slice(0, PLACE.per + PLACE.extra);
-  if (!run.queue.length) return bandDone(s, run, true, false, rng);
+  if (!run.queue.length) return run.verifying ? after(s, run, true, false, rng) : bandDone(s, run, true, false, rng);
   run.current = run.queue.shift()!;
 }
 
@@ -215,7 +223,7 @@ function finish(run: PlaceRun): void {
   run.over = true;
 }
 
-function bandDone(s: GameState, run: PlaceRun, ok: boolean, perfect: boolean, rng: Rng): void {
+function bandDone(s: GameState, run: PlaceRun, ok: boolean, perfect: boolean, rng: Rng, drop = 1): void {
   const n = bandCount();
   const b = run.band;
   if (ok) {
@@ -224,6 +232,11 @@ function bandDone(s: GameState, run: PlaceRun, ok: boolean, perfect: boolean, rn
       // Stepping down: the first band that passes ends the test; everything below counts as passed.
       for (let i = 0; i < b; i++) run.passed.add(i);
       run.descending = false;
+      // 试玩 12-09 #2: a fast drop skipped the band above this one: check it before ending (pass or fail, then done).
+      if (b + 1 < run.start && !run.failed.has(b + 1)) {
+        run.verifying = true;
+        return openBand(s, run, b + 1, rng);
+      }
       if (b < run.start) return finish(run);
     }
     // Everything below the starting band is taken on trust once the starting band passes.
@@ -241,7 +254,7 @@ function bandDone(s: GameState, run: PlaceRun, ok: boolean, perfect: boolean, rn
   run.failed.add(b);
   if (run.descending) {
     if (b === 0) return finish(run);
-    return openBand(s, run, b - 1, rng);
+    return openBand(s, run, Math.max(0, b - drop), rng);
   }
   // Failed right after a skipped band: go back and check the skipped one (no more skipping).
   if (run.skipped !== null && run.skipped === b - 1) {
@@ -329,7 +342,7 @@ export function estimatePicks(board: PickBoard, picked: Set<string>): PickResult
 
 /** Start the typing check from the board: at the estimated band (nothing clicked → from the beginning). */
 export function startFromPicks(s: GameState, rng: Rng, claim: PickResult): PlaceRun {
-  const run = startPlacement(s, rng, Math.max(0, claim.top));
+  const run = startPlacement(s, rng, Math.max(0, claim.top - PLACE.startBelow));
   run.claim = claim;
   return run;
 }
@@ -388,6 +401,8 @@ export function answerPlacement(s: GameState, run: PlaceRun, input: string, rng:
   run.asked += 1;
   if (res === 'ok' || res === 'half') run.right += 1;
 
+  // 试玩 12-09 #2: stepping down, 3 misses in a row at the start of a band → that band fails, drop 2.
+  if (run.descending && !run.verifying && run.asked === PLACE.fastFailAfter && run.right === 0) return after(s, run, false, false, rng, PLACE.fastFailDrop);
   const need = run.extended ? PLACE.per + PLACE.extra : PLACE.per;
   const left = need - run.asked;
   const ended = left <= 0 || !run.queue.length;
@@ -397,7 +412,13 @@ export function answerPlacement(s: GameState, run: PlaceRun, input: string, rng:
   }
   const r = run.right;
   const a = run.asked;
-  if (run.extended) return after(s, run, r >= PLACE.passExtended, false, rng);
+  if (run.extended) return after(s, run, r >= (run.descending ? PLACE.passDescend : PLACE.passExtended), false, rng);
+  // 试玩 12-09 #2: the band that would end a step-down decides the level: ask it 8 words, not 5.
+  if (run.descending && !run.verifying && a >= PLACE.per && r >= PLACE.pass && run.queue.length) {
+    run.extended = true;
+    run.current = run.queue.shift()!;
+    return;
+  }
   if (a < PLACE.per) return after(s, run, r / a >= 0.8, false, rng); // a band with fewer words left than 5
   if (r >= PLACE.per) return after(s, run, true, true, rng);
   if (r >= PLACE.pass) return after(s, run, true, false, rng);
@@ -406,13 +427,13 @@ export function answerPlacement(s: GameState, run: PlaceRun, input: string, rng:
   run.current = run.queue.shift()!;
 }
 
-function after(s: GameState, run: PlaceRun, ok: boolean, perfect: boolean, rng: Rng): void {
+function after(s: GameState, run: PlaceRun, ok: boolean, perfect: boolean, rng: Rng, drop = 1): void {
   if (run.verifying) {
     run.verifying = false;
     if (ok) run.passed.add(run.band);
     return finish(run);
   }
-  bandDone(s, run, ok, perfect, rng);
+  bandDone(s, run, ok, perfect, rng, drop);
 }
 
 /** 「后面都不会了，结束」. Giving up right after a skipped band counts as failing this band: with `s` and `rng` the
@@ -625,6 +646,7 @@ export function placementKit(s: GameState, region: number, from: number, to: num
   }
   const gold = placeKitGold(from, to);
   s.gold += gold;
+  s.flags.bankGold = s.gold; // 试玩 12-09 #1: the 入学礼 counts as carried, a death never puts it on an echo
   const before = count(s, 'tablet');
   addItem(s, 'tablet', CONFIG.items.tabletCap);
   s.hp = maxHp(s);

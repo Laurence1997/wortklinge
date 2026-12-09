@@ -117,7 +117,7 @@ const REG = (rng: Rng): BossQuestion[] => {
     q('greet', ['Guten Tag! Sie wünschen?', 'Der Nächste, bitte!', 'Guten Tag. Was kann ich für Sie tun?'], '打招呼，说你来做什么（登记住址）',
       [`(?:guten (?:tag|morgen)|hallo)`, `(?:anmelden|anmeldung|ummelden|wohnung|wohnsitz|registrieren)`], 'Guten Tag, ich möchte mich anmelden.'),
     q('name', ['Wie ist Ihr Name?', 'Ihr Vor- und Nachname, bitte.', 'Wie heißen Sie?'], '问你的姓名',
-      [`^(?:ich heisse|mein name ist|ich bin|mein vorname ist) ${S}`], 'Mein Name ist {name}.', { traps: [[new RegExp(`^${S}$`), '用完整的句子回答：Mein Name ist …']] }),
+      [`^(?:ich heisse|mein name ist|ich bin|mein vorname ist) \\S+`], 'Mein Name ist {name}.', { traps: [[new RegExp(`^${S}$`), '用完整的句子回答：Mein Name ist …']] }),
     q('address', ['Wo wohnen Sie jetzt?', 'Wie ist Ihre neue Adresse?', 'Und Ihre Adresse?'], '问你现在的地址',
       [`(?:ich wohne|meine (?:neue )?adresse ist|adresse ist) .*(?:strasse|weg|platz|allee|gasse|ring|in|im|am)`, `${S}(?:strasse|weg|platz|allee|gasse) ${'\\d+|' + S}`],
       'Ich wohne in der Bahnhofstraße 12.'),
@@ -359,7 +359,7 @@ const CLOCK = (rng: Rng): BossQuestion[] => {
 const INTERVIEW = (rng: Rng): BossQuestion[] => {
   const first = [
     q('intro', ['Stellen Sie sich bitte kurz vor.', 'Erzählen Sie etwas über sich.'], '自我介绍',
-      [`^(?:ich heisse|mein name ist|ich bin) ${S}`], 'Ich heiße {name}, ich komme aus China und wohne seit zwei Jahren in Deutschland.'),
+      [`^(?:ich heisse|mein name ist|ich bin) \\S+`], 'Ich heiße {name}, ich komme aus China und wohne seit zwei Jahren in Deutschland.'),
     q('why', ['Warum möchten Sie bei uns arbeiten?', 'Warum interessieren Sie sich für diese Stelle?'], '问你为什么想来这里工作（weil 从句，动词在句尾）',
       [`^(?:weil|da) .+ (?:ist|sind|habe|hat|moechte|kann|will|finde|interessiert|gefaellt|passt|macht)$`, `^ich (?:moechte|will|interessiere mich)`], 'Weil mich die Arbeit interessiert.',
       { traps: [[/^weil (?:ich moechte|ich habe|ich kann|es ist)/, 'weil 从句里动词放最后：weil ich … möchte。']] }),

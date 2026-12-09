@@ -185,7 +185,7 @@ export const CONFIG = {
   /** 大地图 + 小世界 (0.5 block 5). nodes: point-and-click scenes instead of walking (?oldmap = the 0.4 map).
    *  slots: monsters per field scene; hopSec: one step between neighbouring scenes; hopFast: a long walk's steps from
    *  the 4th on take this share of hopSec (区内路网 方案 3). Baseline: 游戏设计 第 5 块验收. */
-  map: { nodes: true, slots: 4, slotsMax: 4, hopSec: 1.2, hopFast: 0.33, luckyChance: 0.3, veil: 0.35, homeScenes: true, zoneSlots: 48, respawnMs: [5000, 3000] as const },
+  map: { nodes: true, slots: 4, slotsMax: 4, hopSec: 1.2, hopFast: 0.33, luckyChance: 0.3, veil: 0.35, homeScenes: true, zoneSlots: 48, respawnMs: [5000, 3000] as const, backlogDue: 30 },
   /** 跟读 (0.5, Lv5+, optional): read the line the monster just said back; sounding right pays XP once per fight, never costs anything. */
   shadow: { xp: 10, match: 0.7 },
   phase: { wrongArmor: 2, rightRes: 1, softUntil: 5, accFrom: 7, datFrom: 15, pronounChance: 0.3, pluralChance: 0.2, pluralHp: 1.5, pluralRetire: 2 },

@@ -248,7 +248,7 @@ describe('点词 board (Lucas 11-26)', () => {
     expect(one.top).toBe(15 - PLACE.fakePenalty);
     expect(one.fakes.length).toBe(1);
     const run = startFromPicks(s, makeRng(3), estimatePicks(b, upTo(15)));
-    expect(run.band).toBe(15);
+    expect(run.band).toBe(15 - PLACE.startBelow); // 试玩 12-09 #2: starts 2 bands below the estimate
     expect(run.claim?.unpicked.every((w) => bandOf(w) > 15)).toBe(true);
   });
 
@@ -265,5 +265,20 @@ describe('点词 board (Lucas 11-26)', () => {
     expect(topPassed(run)).toBeGreaterThanOrEqual(5);
     const p = s.words[miss.word!.id];
     if (!run.results.some((r) => r.word.id === miss.word!.id)) expect(p.lapsed && !p.placed).toBe(true);
+  });
+});
+
+describe('试玩 12-09 #2: 入学测试起点和下退', () => {
+  it('a B1 player who claimed B2 does not answer 30 不会 in a row; the band that ends the step-down gets 8 words', () => {
+    const s = game();
+    const run = startPlacement(s, makeRng(4), 28); // claimed 121–125, knows up to Lv100
+    play(s, run, 100);
+    const skips = run.results.filter((r) => r.res === 'skip').length;
+    expect(skips).toBeLessThanOrEqual(15);
+    const top = topPassed(run);
+    expect(bandRange(top)[1]).toBeLessThanOrEqual(100);
+    expect(bandRange(top)[1]).toBeGreaterThanOrEqual(95);
+    const last = run.results.filter((r) => r.band === top && r.res !== 'skip');
+    expect(last.length).toBeGreaterThanOrEqual(PLACE.per);
   });
 });
