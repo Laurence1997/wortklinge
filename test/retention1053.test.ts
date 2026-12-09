@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, now } from '../src/core/state';
-import { checkPost, dailyBonus, emberProgress, inbox, letterOpened, nextLetter, notePhoneAnswer, POST, spendEmber } from '../src/core/post';
+import { checkPost, dailyBonus, emberProgress, inbox, letterOpened, nextLetter, notePhoneAnswer, notePhoneSet, POST, spendEmber } from '../src/core/post';
 import { readLetter } from '../src/core/letters';
-import { foldReviews, type ReviewEvent } from '../src/core/mobileReview';
+import { foldReviews, SET_MARK, type ReviewEvent } from '../src/core/mobileReview';
 import { WORDS } from '../src/data/words';
 import { CONFIG } from '../src/core/config';
 import { dailyBoard, dailySpecial, specialsOpen } from '../src/core/dailies';
@@ -60,35 +60,36 @@ describe('信使 (1.0.53)', () => {
 });
 
 describe('火种 (1.0.53)', () => {
-  it('one ember per 8 clean phone answers, at most 3 a day', () => {
+  it('1.0.67: one ember per finished phone set, at most 3 a day; answers only count for the card', () => {
     const s = newGame('T', 'x');
     const t = now(s);
     let got = 0;
-    for (let i = 0; i < 40; i++) if (notePhoneAnswer(s, t, true)) got++;
+    for (let i = 0; i < 5; i++) if (notePhoneSet(s, t)) got++;
     expect(got).toBe(POST.emberPerDay);
-    expect(emberProgress(s, t).need).toBeNull();
-    // shaky / wrong answers count as answers, not toward embers
-    const u = newGame('U', 'x');
-    for (let i = 0; i < 20; i++) notePhoneAnswer(u, t, false);
-    expect(u.post!.embers).toBe(0);
-    expect(u.post!.phoneN).toBe(20);
+    expect(emberProgress(s, t).left).toBe(0);
+    for (let i = 0; i < 20; i++) notePhoneAnswer(s);
+    expect(s.post!.phoneN).toBe(20);
+    expect(s.post!.embers).toBe(POST.emberPerDay);
     // a new day starts over
-    expect(notePhoneAnswer(s, t + DAY, true)).toBe(false);
-    expect(emberProgress(s, t + DAY).need).toBe(POST.emberEvery - 1);
+    expect(emberProgress(s, t + DAY)).toEqual({ left: POST.emberPerDay, gotToday: 0 });
+    expect(notePhoneSet(s, t + DAY)).toBe(true);
   });
 
-  it('folding clean phone rows earns embers', () => {
+  it('folding phone rows: answers earn no ember, a set mark does', () => {
     const T0 = Date.now();
     const s = newGame('T', 'x', T0);
     s.level = 30;
     const ws = WORDS.filter((x) => x.art).slice(0, 10);
     for (const w of ws) s.words[w.id] = { stage: 3, due: T0 - DAY, ivl: CONFIG.srs.cleanLadder[0], fix: 0, ctx: 0, firstSeen: 0, lastSeen: 0, relapse: 0, correct: 3, wrong: 0, read: 1, write: 2 } as never;
     const ev: ReviewEvent[] = ws.map((w, i) => ({ id: i + 1, word: w.id, result: 'clean', at: T0 - 3600_000 }));
+    ev.push({ id: 11, word: SET_MARK, result: 'preview', at: T0 - 3500_000 });
     const r = foldReviews(s, ev);
     expect(r.applied).toBe(10);
+    expect(r.sets).toBe(1);
     expect(r.embers).toBe(1);
     expect(s.post!.embers).toBe(1);
     expect(s.post!.phoneN).toBe(10);
+    expect(s.flags.mobileSeq).toBe(11);
   });
 });
 

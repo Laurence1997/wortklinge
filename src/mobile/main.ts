@@ -4,12 +4,15 @@
 // computer has not folded yet are laid over the save here with the same rules, so a word never comes twice.
 
 import './mobile.css';
-import { startCamp, CAMP } from '../core/campCheck';
+import { CAMP } from '../core/campCheck';
 import { gradeQuestion, reviewQuestion, type Battle, type Question } from '../core/combat';
+import { typoOk } from '../core/cut';
+import { nearGoals } from '../core/goals';
+import { reminderIcs } from './reminder';
 import { gradeCompose } from '../core/aiPractice';
-import { applyReviewEvent, foldReviews, mobileSeq, stillOpen, type ReviewEvent, type ReviewResult } from '../core/mobileReview';
+import { applyReviewEvent, foldReviews, mobileSeq, phoneKind, phoneOpenWords, pickPhoneRound, SET_MARK, type ReviewEvent, type ReviewResult } from '../core/mobileReview';
 import { isPlaced } from '../core/placement';
-import { contextDue, contextDueWords, gapZh } from '../core/srs';
+import { gapZh } from '../core/srs';
 import { dayKey, LEXICON, migrate, now, todayLog, type GameState } from '../core/state';
 import { emberProgress, inbox, nextLetter, POST, postOpen } from '../core/post';
 import { studyTotals } from '../core/studyLog';
@@ -19,8 +22,8 @@ import { cloud, flushPlay, initCloud, notePlayMinute, sb, signOut } from '../net
 import { addReview, reviewsSince } from '../net/reviewLog';
 import { loginView } from '../ui/account';
 import { clear, h, umlautButtons } from '../ui/dom';
-import { fullForm, WORD_BY_ID, zhWithPos } from '../data/words';
-import { dictationCounts, DRILL, exampleOf, gradeDictation, gradeVowels, pickDrill, pickPreview, vowelMask } from '../core/wordDrill';
+import { fullForm, hasArticleQuestion, WORD_BY_ID, zhWithPos } from '../data/words';
+import { DRILL, exampleOf, gradeDictation, gradeVowels, pickDrill, pickPreview, vowelMask } from '../core/wordDrill';
 import { speechAvailable } from '../game/audio';
 import { VERSION } from '../version';
 import { watchVersion } from '../net/updateCheck';
@@ -303,20 +306,163 @@ function header(): HTMLElement {
   );
 }
 
+const DAY = 24 * 3600_000;
+
+// ---- small settings kept on this phone ----------------------------------------------------------------------------
+function flag(key: string, dflt: boolean): boolean {
+  try {
+    const v = localStorage.getItem(key);
+    return v === null ? dflt : v === '1';
+  } catch {
+    return dflt;
+  }
+}
+function setFlag(key: string, on: boolean): void {
+  try {
+    localStorage.setItem(key, on ? '1' : '0');
+  } catch {
+    /* storage blocked */
+  }
+}
+/** 答对自动下一题 (1.0.67): 1.5 s after a right answer, off by default. */
+const AKEY = 'wk-m-auto';
+const AUTO_MS = 1500;
+
+// 听着复习's 「没记住」 words (1.0.67, 按推荐 8): kept on this phone, the next 单词复习 starts with them.
+const MKEY = 'wk-m-missed';
+const MISSED_MAX = 50;
+function missedList(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(`${MKEY}:${uidNow()}`) ?? '[]');
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+function setMissed(ids: string[]): void {
+  try {
+    localStorage.setItem(`${MKEY}:${uidNow()}`, JSON.stringify(ids.slice(-MISSED_MAX)));
+  } catch {
+    /* storage blocked */
+  }
+}
+const addMissed = (id: string) => setMissed([...missedList().filter((x) => x !== id), id]);
+const dropMissed = (id: string) => setMissed(missedList().filter((x) => x !== id));
+
+// ---- 加到桌面 (1.0.67, 按推荐 7): Android Chrome offers an install prompt; we keep it for a button ------------------
+interface InstallEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice?: Promise<{ outcome: string }>;
+}
+let installEvt: InstallEvent | null = null;
+const installSlot = h('div');
+function standalone(): boolean {
+  return window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+}
+function drawInstall(): void {
+  clear(installSlot);
+  if (!installEvt || standalone()) return;
+  installSlot.append(
+    h(
+      'div.m-card',
+      h('p', h('b', '把复习页加到手机桌面'), h('span.m-muted', '：像 App 一样一点就开，没网也能打开。')),
+      h('div.m-row', h('button.m-btn', { onclick: async () => { const e = installEvt; installEvt = null; drawInstall(); try { await e?.prompt(); } catch { /* the browser said no */ } } }, '加到桌面')),
+    ),
+  );
+}
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installEvt = e as InstallEvent;
+  drawInstall();
+});
+window.addEventListener('appinstalled', () => {
+  installEvt = null;
+  drawInstall();
+});
+
+// ---- 每天提醒我 (1.0.67): a daily calendar event (.ics) ------------------------------------------------------------
+const RKEY = 'wk-m-remind';
+function reminderBox(): HTMLElement {
+  let at = '20:00';
+  try {
+    at = localStorage.getItem(RKEY) ?? at;
+  } catch {
+    /* storage blocked */
+  }
+  const time = h('input.m-input', { type: 'time', value: at, style: 'max-width:9em' }) as HTMLInputElement;
+  const note = h('p.m-muted');
+  const go = () => {
+    const v = time.value || '20:00';
+    try {
+      localStorage.setItem(RKEY, v);
+    } catch {
+      /* storage blocked */
+    }
+    const url = `${location.origin}/m/`;
+    const blob = new Blob([reminderIcs(v, url)], { type: 'text/calendar;charset=utf-8' });
+    const a = h('a', { href: URL.createObjectURL(blob), download: '失语纪元-每天复习提醒.ics' }) as HTMLAnchorElement;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    note.textContent = `已下载。打开这个文件，用日历「添加」，以后每天 ${v} 提醒你；点提醒里的链接就回到这里。不想要了在日历里删掉这个日程。`;
+  };
+  return h('div', h('p', h('b', '每天提醒我'), h('span.m-muted', '：在手机日历里加一个每天重复的提醒，不用装 App、不发推送。')), h('div.m-row', time, h('button.m-btn', { onclick: go }, '下载日历提醒')), note);
+}
+
+/** Sets finished today (each 「今天这一组」 done, counted when it reached the save or still in this phone's queue). */
+function setsToday(st: GameState): number {
+  const p = st.post;
+  return p && p.eDay === dayKey(now(st)) ? p.eClean : 0;
+}
+
+/** 今天这一组 (1.0.67, 按推荐 1): review questions, then words met on the computer today or yesterday, then 5 new words. */
+const SET = { recall: 5, preview: 5 };
+function pickRecall(st: GameState, skip: Set<string>): string[] {
+  const t = now(st);
+  const days = new Set([dayKey(t), dayKey(t - DAY)]);
+  return Object.entries(st.words)
+    .filter(([id, p]) => WORD_BY_ID[id] && !skip.has(id) && p.firstSeen && days.has(dayKey(p.firstSeen)) && !p.retired && !isPlaced(p))
+    .sort((a, b) => (b[1].firstSeen ?? 0) - (a[1].firstSeen ?? 0))
+    .map(([id]) => id)
+    .slice(0, SET.recall);
+}
+
+function planSet(st: GameState): { ids: string[]; recall: string[]; preview: string[] } {
+  const ids = pickPhoneRound(st, rng, now(st));
+  const recall = pickRecall(st, new Set(ids));
+  const preview = pickPreview(st, SET.preview);
+  return { ids, recall, preview };
+}
+
 function home(note = ''): void {
   atHome = true;
   if (!s) return;
-  const due = contextDueWords(s).filter((id) => WORD_BY_ID[id]).length;
+  const t = now(s);
+  const open = phoneOpenWords(s, t).length;
   const placed = Object.values(s.words).filter(isPlaced).length;
   const ai = s.level >= AI_TUTOR.grade;
   const st = studyTotals(s);
   const today = todayLog(s);
+  const plan = planSet(s);
+  const done = setsToday(s);
+  const mins = Math.max(3, Math.round(plan.ids.length * 0.35 + Math.min(MAX_COMPOSE, plan.ids.length) * (ai ? 0.6 : 0) + plan.recall.length * 0.3 + plan.preview.length * 0.5));
+  const empty = !plan.ids.length && !plan.recall.length && !plan.preview.length;
+  const parts = [plan.ids.length ? `复习 ${plan.ids.length} 题` : '', plan.recall.length ? `回想新词 ${plan.recall.length} 个` : '', plan.preview.length ? `预习 ${plan.preview.length} 个新词` : ''].filter(Boolean);
+  const settings = h(
+    'div.m-card',
+    speechAvailable() ? h('label.m-toggle', h('input', { type: 'checkbox', checked: ttsOn(), onchange: (e: Event) => setTts((e.target as HTMLInputElement).checked) }), h('span', '答完自动朗读整句（用手机自带的德语语音；随时可以点 🔊 重听）')) : '',
+    h('label.m-toggle', h('input', { type: 'checkbox', checked: flag(AKEY, false), onchange: (e: Event) => setFlag(AKEY, (e.target as HTMLInputElement).checked) }), h('span', '答对 1.5 秒后自动下一题（答错总会停下来）')),
+    reminderBox(),
+  );
   clear(app).append(
     header(),
     h(
       'main.m-main',
       note ? h('div.m-card.m-ok', note) : '',
-      h('div.m-card', h('div.m-big', `${s.name} · ${s.level} 级`), h('p', `今天该复习 ${due} 个${placed ? ` · 入学测试判会、等抽查 ${placed} 个` : ''}`)),
+      h('div.m-card', h('div.m-big', `${s.name} · ${s.level} 级`), h('p', `今天该复习 ${open} 个${placed ? ` · 入学测试判会、等抽查 ${placed} 个` : ''}`)),
+      empty
+        ? h('p.m-muted', '现在没有能复习、回想或预习的词。去电脑上打几只怪，学到的词就会出现在这里。')
+        : h('button.m-btn.m-primary.m-main-btn', { onclick: () => startRound(true) }, h('b', done ? `再来一组（今天已做 ${done} 组）` : '今天这一组'), h('small', `${parts.join(' · ')} · 约 ${mins} 分钟`)),
       h(
         'div.m-card.m-stats',
         h('div', h('b', `🔥 ${st.streak}`), h('small', '连续天数')),
@@ -325,36 +471,40 @@ function home(note = ''): void {
         h('div', h('b', String(today.correct)), h('small', '今天答对')),
       ),
       pcCard(s),
-      due || placed
-        ? h('button.m-btn.m-primary', { onclick: () => startRound() }, `开始一组（${CAMP.round} 题）`)
-        : h('p.m-muted', '今天没有要复习的词。去电脑上打几只怪，学到的词过两天就会出现在这里。'),
-      h('p.m-label', '单词快刷'),
-      h('div.m-row.m-two', h('button.m-btn', { onclick: () => startDrill('review') }, h('b', '单词复习'), h('small', due ? `学过的词 · 今天 ${due} 个该复习` : '学过的词 · 今天没有该复习的')), h('button.m-btn', { onclick: () => startDrill('preview') }, h('b', '新词预习'), h('small', '游戏里接下来要遇到的'))),
+      installSlot,
       h(
-        'div.m-card.m-muted',
-        h('p', '和篝火守火人一样：今天该复习的词先出，入学测试判会的词抽查补满。不扣血、不限时，随时退出，答过的都算数。'),
-        h('p', ai ? `每组挑最多 ${MAX_COMPOSE} 个最需要的词（以前错过的、没造过句的优先），填对后再用它造一句，AI 批改，可以跳过。` : `${AI_TUTOR.grade} 级起，每组还会挑几个词让你用它造一句，AI 批改。`),
-        h('p', '答错的词在这一组最后会再练一遍，这一遍只练习，不改复习时间。'),
-        h('p', `单词复习：学过的词 ${DRILL.size} 个一组，第一遍看中文补元音，第二遍听读音默写（名词带冠词），最后每个词配一句例句。今天该复习的词听写写对算一次复习，其余只练习。`),
-        h('p', `新词预习：游戏里接下来要遇到的 ${DRILL.size} 个新词，先看词、中文、读音和例句，再补元音、听写。回到游戏里第一次遇到它们时直接写，不出选择题；归名、升级还是在游戏里。`),
-        h('p', '这里不改存档，只记下你的答案，电脑上的游戏打开时会自动并入；答过的题也算进学习记录和今天答对，在这里学习的时间算进时长。'),
+        'details.m-more',
+        h('summary', '更多练习'),
+        h(
+          'div.m-col',
+          h('button.m-btn', { disabled: !(open || placed), onclick: () => startRound(false) }, h('b', `只做复习题（${CAMP.round} 题）`), h('small', '不回想新词、不预习')),
+          h('div.m-row.m-two', h('button.m-btn', { onclick: () => startDrill('review') }, h('b', '单词复习'), h('small', '学过的词 · 补元音和听写')), h('button.m-btn', { onclick: () => startDrill('preview') }, h('b', '新词预习'), h('small', '游戏里接下来要遇到的'))),
+          h('div.m-row.m-two', h('button.m-btn', { onclick: () => listen() }, h('b', '🎧 听着复习'), h('small', listenedToday() ? `今天听了 ${listenedToday()} 个` : '不用打字，点「记得／没记住」')), h('button.m-btn', { onclick: () => lookup() }, h('b', '🔍 查词'), h('small', '学过的词：中文、例句、读音'))),
+          h('button.m-btn', { onclick: () => book() }, '📖 语法书（7 章 86 条，可以搜，带练习）'),
+        ),
       ),
-      speechAvailable()
-        ? h(
-            'label.m-toggle',
-            h('input', { type: 'checkbox', checked: ttsOn(), onchange: (e: Event) => setTts((e.target as HTMLInputElement).checked) }),
-            h('span', '答完自动朗读整句（用手机自带的德语语音；随时可以点 🔊 重听）'),
-          )
-        : '',
-      h('div.m-row.m-two', h('button.m-btn', { onclick: () => listen() }, h('b', '🎧 听着复习'), h('small', listenedToday() ? `今天听了 ${listenedToday()} 个` : '不用打字，点「记得／没记住」')), h('button.m-btn', { onclick: () => lookup() }, h('b', '🔍 查词'), h('small', '学过的词：中文、例句、读音'))),
-      h('button.m-btn', { onclick: () => book() }, '📖 语法书（7 章 86 条，可以搜，带练习）'),
+      h('details.m-more', h('summary', '设置和提醒'), settings),
+      h(
+        'details.m-more',
+        h('summary', '怎么用'),
+        h(
+          'div.m-card.m-muted',
+          h('p', '「今天这一组」：先做今天该复习的题（句子里填空；还有「明天再写一次确认」、30 天回响抽查和忘了的词），再回想今天和昨天在电脑上新遇到的词，最后预习 5 个游戏里接下来要遇到的新词。不扣血、不限时，随时退出，答过的都算数。做完一组在电脑上攒 1 颗火种（每天最多 3 颗）。'),
+          h('p', ai ? `每组挑最多 ${MAX_COMPOSE} 个最需要的词（以前错过的、没造过句的优先），填对后再用它造一句，AI 批改，可以跳过。` : `${AI_TUTOR.grade} 级起，每组还会挑几个词让你用它造一句，AI 批改。`),
+          h('p', '答错的词在这一组最后会再练一遍，这一遍只练习；忘了的词第二天会回到这里，在句子里重新写对就回到复习。电脑上没做的，照样作为复习怪出现，谁先做算谁的。'),
+          h('p', `单词复习：学过的词 ${DRILL.size} 个一组，补元音、听写，再看例句。只练习，不改复习时间；今天该复习的词留给句子里的复习。听着复习里「没记住」的词会先出。`),
+          h('p', `新词预习：游戏里接下来要遇到的 ${DRILL.size} 个新词，先看词、中文、读音和例句，再补元音、听写。回到游戏里第一次遇到它们时直接写，不出选择题；归名、升级还是在游戏里。`),
+          h('p', '这里不改存档，只记下你的答案，电脑上的游戏打开时会自动并入；答过的题也算进学习记录和今天答对，在这里学习的时间算进时长。'),
+        ),
+      ),
       syncLine,
     ),
   );
+  drawInstall();
   drawSync();
 }
 
-/** 火种和信 (1.0.59): what the computer's bonfire holds for you, and how far the next ember is. */
+/** 火种和信 (1.0.59): what the computer's bonfire holds for you; 1.0.67 adds the nearest goal (差一点). */
 function pcCard(st: GameState): HTMLElement | string {
   if (st.level < 5 && !st.post?.embers) return '';
   const p = st.post;
@@ -367,10 +517,17 @@ function pcCard(st: GameState): HTMLElement | string {
   }
   const pr = emberProgress(st);
   const parts = [`🔥 火种 ${embers} 颗`, ...(letters ? [`✉ ${letters} 封信`] : [])];
+  let goal = '';
+  try {
+    goal = nearGoals(st, 1)[0]?.text ?? '';
+  } catch {
+    goal = '';
+  }
   return h(
     'div.m-card',
     h('p', h('b', '电脑上在等你：'), parts.join(' · ')),
-    h('p.m-muted', pr.need === null ? `今天的 ${POST.emberPerDay} 颗火种都攒到了，接着复习只是多练。` : `再干净答对 ${pr.need} 道复习题攒下一颗火种（每 ${POST.emberEvery} 道一颗，今天已攒 ${pr.gotToday}/${POST.emberPerDay}）。火种在电脑的篝火旁换铁箱，或让信使提前送信。`),
+    goal ? h('p', h('b', '差一点：'), goal) : '',
+    h('p.m-muted', pr.left ? `每做完一组「今天这一组」攒 1 颗火种（今天已攒 ${pr.gotToday}/${POST.emberPerDay}）。火种在电脑的篝火旁换铁箱，或让信使提前送信。` : `今天的 ${POST.emberPerDay} 颗火种都攒到了，接着做只是多练。`),
   );
 }
 
@@ -390,11 +547,14 @@ function fold(x: string): string {
 function statusZh(id: string): string {
   const p = s!.words[id];
   if (!p) return '还没遇见';
-  if (p.retired) return '已斩杀';
+  const k = phoneKind(s!, id, now(s!));
+  if (p.retired) return k === 'recheck' ? '已斩杀 · 今天回响抽查' : '已斩杀';
   if (isPlaced(p)) return '入学测试判会，等抽查';
-  if (p.pend) return '明天再写一次确认';
+  if (p.pend) return k === 'pend' ? '今天再写一次确认' : '明天再写一次确认';
+  if (k === 'relearn') return '忘了，今天在这里重新写对';
+  if (p.lapsed) return '忘了，要重新打';
   const st = (p.stage ?? 0) >= 3 ? '已经会了' : `学习中 · 归名 ${p.stage ?? 0}/3`;
-  return contextDue(p, now(s!)) ? `${st} · 今天该复习` : st;
+  return k === 'due' ? `${st} · 今天该复习` : st;
 }
 let lookQ = '';
 function lookup(): void {
@@ -435,8 +595,8 @@ function lookup(): void {
 }
 
 // ---- 听着复习 (1.0.49, Lucas 2026-12-04 选 11): the phone reads each word's example sentence, then its Chinese; you tap
-// 记得 / 没记住 (or it goes on by itself after 8 s). Practice only (规则 ①): no 答对, nothing sent, the schedule stays.
-// How many were heard today is counted on this phone only. 时长 counts by the usual rule (a tap within 2 minutes).
+// 记得 / 没记住 (or it goes on by itself after 8 s, which counts as neither: 1.0.67). Practice only: no 答对, nothing sent,
+// the schedule stays. 「没记住」 words are kept on this phone for the next 单词复习.
 const LISTEN_N = 20;
 function listenKey(): string {
   return `wk-m-listen:${uidNow()}:${new Date().toDateString()}`;
@@ -476,7 +636,9 @@ function speakParts(parts: Array<{ text: string; lang: string }>, done: () => vo
 function listen(): void {
   if (!s) return;
   atHome = false;
-  const ids = pickDrill(s, rng, LISTEN_N);
+  // Words the phone reviews in a sentence today first (listening is a warm-up for them), then the 单词复习 list.
+  const open = phoneOpenWords(s, now(s)).filter((id) => WORD_BY_ID[id]);
+  const ids = [...new Set([...open, ...pickDrill(s, rng, LISTEN_N)])].slice(0, LISTEN_N);
   if (!ids.length) return home('还没有学过的词可以听。先在电脑上打几只怪。');
   const missed: string[] = [];
   let i = 0;
@@ -491,7 +653,7 @@ function listen(): void {
       h(
         'main.m-main',
         h('div.m-card.m-ok', h('b', `听完了 ${Math.min(i, ids.length)} 个`), h('p.m-muted', '只是练习，不改复习时间、不算答对。')),
-        missed.length ? h('p.m-label', '没记住的') : '',
+        missed.length ? h('p.m-label', '没记住的（下次单词复习先出）') : '',
         ...missed.map((id) => sayLine(`${fullForm(WORD_BY_ID[id])} · ${WORD_BY_ID[id].zh}`, 'p')),
         h('div.m-row', h('button.m-btn.m-primary', { onclick: () => listen() }, '再听一组'), missed.length ? h('button.m-btn', { onclick: () => startDrill('review') }, '去单词复习') : '', h('button.m-btn.m-ghost', { onclick: () => home() }, '回首页')),
       ),
@@ -505,10 +667,14 @@ function listen(): void {
     const w = WORD_BY_ID[id];
     const ex = exampleOf(id, rng);
     const show = h('div.m-card.m-listen', h('div.m-big', fullForm(w)), ex ? h('p', ex.de) : '', h('p.m-muted', ex ? ex.zh : w.zh));
-    const next = (ok: boolean) => {
+    /** true = 记得, false = 没记住, null = went on by itself (counts as neither). */
+    const next = (ok: boolean | null) => {
       if (my !== token) return;
       noteListened();
-      if (!ok) missed.push(id);
+      if (ok === false) {
+        missed.push(id);
+        addMissed(id);
+      }
       i++;
       step();
     };
@@ -524,13 +690,16 @@ function listen(): void {
       ),
     );
     speakParts([{ text: fullForm(w), lang: 'de-DE' }, ...(ex ? [{ text: ex.de, lang: 'de-DE' }] : []), { text: ex ? ex.zh : w.zh, lang: 'zh-CN' }], () => {
-      if (my === token) timer = window.setTimeout(() => next(true), 8000);
+      if (my === token) timer = window.setTimeout(() => next(null), 8000);
     });
   };
   step();
 }
 
+// ---- 复习一组 / 今天这一组 -----------------------------------------------------------------------------------------
 interface Round {
+  /** 今天这一组 (1.0.67): review questions, then 回想新词, then 预习; false = 只做复习题. */
+  set: boolean;
   ids: string[];
   at: number;
   right: number;
@@ -541,119 +710,209 @@ interface Round {
   retry: string[];
   /** Index into retry while the practice pass runs. */
   rt: number;
+  /** 回想新词: words met on the computer today or yesterday, practice only. */
+  recall: string[];
+  rc: number;
+  recallOk: number;
+  /** 预习 at the end of a set. */
+  preview: string[];
+  previewDone: number;
+  /** Embers today when the round started (for the closing card). */
+  embers0: number;
 }
 
 const MAX_COMPOSE = 3;
 
 /** Which due 语境复习 words of the round write a sentence: words with past mistakes first, then words never written
- *  here, then the rest; at most MAX_COMPOSE. Only from the AI level on. */
+ *  here, then the rest; at most MAX_COMPOSE. Only from the AI level on, only 语境复习 (not checks or 复发). */
 function pickCompose(st: GameState, ids: string[]): Set<string> {
   if (st.level < AI_TUTOR.grade) return new Set();
   const done = composedSet();
+  const t = now(st);
   const rank = (id: string) => {
     const p = st.words[id];
     return (p && (p.wrong > 0 || p.lapsed) ? 0 : 2) + (done.has(id) ? 1 : 0);
   };
-  return new Set(ids.filter((id) => !isPlaced(st.words[id])).map((id, i) => ({ id, i, r: rank(id) })).sort((a, b) => a.r - b.r || a.i - b.i).slice(0, MAX_COMPOSE).map((x) => x.id));
+  return new Set(ids.filter((id) => phoneKind(st, id, t) === 'due').map((id, i) => ({ id, i, r: rank(id) })).sort((a, b) => a.r - b.r || a.i - b.i).slice(0, MAX_COMPOSE).map((x) => x.id));
 }
 
-function startRound(): void {
+function startRound(set: boolean): void {
   if (!s) return;
   atHome = false;
-  const run = startCamp(s, rng);
-  if (!run) return home();
-  next({ ids: run.ids, at: 0, right: 0, wrong: 0, compose: pickCompose(s, run.ids), retry: [], rt: 0 });
+  const plan = set ? planSet(s) : { ids: pickPhoneRound(s, rng, now(s)), recall: [], preview: [] };
+  if (!plan.ids.length && !plan.recall.length && !plan.preview.length) return home();
+  next({ set, ids: plan.ids, at: 0, right: 0, wrong: 0, compose: pickCompose(s, plan.ids), retry: [], rt: 0, recall: plan.recall, rc: 0, recallOk: 0, preview: plan.preview, previewDone: 0, embers0: emberProgress(s).gotToday });
+}
+
+type Mode = 'count' | 'retry' | 'recall';
+
+/** 待确认 / 回响抽查 on the phone: the field's verification, Chinese shown, the whole word typed (nouns with the article). */
+function checkQuestion(id: string, kind: 'pend' | 'recheck'): Question {
+  const w = WORD_BY_ID[id];
+  const art = hasArticleQuestion(w);
+  return { type: 'typed', review: id, prompt: `${kind === 'pend' ? '再写一次确认（写对就斩杀）' : '回响抽查：30 天前斩杀的词，还记得吗'}：看中文默写${art ? '，带上冠词' : ''}`, focus: zhWithPos(w), withArticle: art, answer: fullForm(w) } as Question;
+}
+
+function questionFor(id: string, mode: Mode): Question | null {
+  if (!s) return null;
+  if (mode !== 'count') {
+    const q = reviewQuestion(s, id, rng);
+    if (!q) return null;
+    return { ...q, prompt: q.prompt.replace(/^[^：]*：/, mode === 'retry' ? '再练一遍：' : '回想今天新遇到的词：') };
+  }
+  const kind = phoneKind(s, id, now(s));
+  if (!kind) return null;
+  if (kind === 'pend' || kind === 'recheck') return checkQuestion(id, kind);
+  const q = reviewQuestion(s, id, rng);
+  if (q && kind === 'relearn') q.prompt = q.prompt.replace(/^语境复习/, '忘了的词 · 在句子里重新写对它');
+  return q;
 }
 
 function next(r: Round): void {
   if (!s) return;
   while (r.at < r.ids.length) {
-    const id = r.ids[r.at];
-    const q = stillOpen(s, id, now(s)) ? reviewQuestion(s, id, rng) : null;
-    if (q) return ask(r, q);
+    const q = questionFor(r.ids[r.at], 'count');
+    if (q) return ask(r, q, 'count');
     r.at++;
   }
   while (r.rt < r.retry.length) {
-    const q = reviewQuestion(s, r.retry[r.rt], rng);
-    if (q) return ask(r, q, true);
+    const q = questionFor(r.retry[r.rt], 'retry');
+    if (q) return ask(r, q, 'retry');
     r.rt++;
   }
-  home(`这一组做完了：对 ${r.right}，错 ${r.wrong}。`);
+  while (r.rc < r.recall.length) {
+    const q = questionFor(r.recall[r.rc], 'recall');
+    if (q) return ask(r, q, 'recall');
+    r.rc++;
+  }
+  if (r.preview.length && !r.previewDone) {
+    const ids = r.preview.filter((id) => !s!.words[id]);
+    r.previewDone = ids.length || -1;
+    if (ids.length) return drillStep({ mode: 'preview', ids, pass: 0, passes: [0, 2], at: 0, order2: shuffled(ids), p1: {}, p2: {}, counted: [], onDone: () => finishRound(r) });
+  }
+  finishRound(r);
 }
 
-function progress(r: Round, practice = false): HTMLElement {
-  if (practice) return h('p.m-muted', `再练一遍答错的词 ${Math.min(r.rt + 1, r.retry.length)} / ${r.retry.length} · 只练习，不改复习时间`);
-  return h('p.m-muted', `第 ${Math.min(r.at + 1, r.ids.length)} / ${r.ids.length} 题 · 对 ${r.right} · 错 ${r.wrong}`);
+function progress(r: Round, mode: Mode): HTMLElement {
+  if (mode === 'retry') return h('p.m-muted', `再练一遍答错的词 ${Math.min(r.rt + 1, r.retry.length)} / ${r.retry.length} · 只练习，不改复习时间`);
+  if (mode === 'recall') return h('p.m-muted', `回想今天和昨天新遇到的词 ${Math.min(r.rc + 1, r.recall.length)} / ${r.recall.length} · 只练习`);
+  return h('p.m-muted', `${r.set ? '今天这一组 · ' : ''}复习 ${Math.min(r.at + 1, r.ids.length)} / ${r.ids.length} · 对 ${r.right} · 错 ${r.wrong}`);
 }
 
-function ask(r: Round, q: Question, practice = false): void {
-  const input = h('input.m-input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'done', placeholder: q.withArticle ? 'der / die / das + 名词' : '打出空里的词' }) as HTMLInputElement;
+/** Keeps the keyboard up (1.0.67, 按推荐 4): a button that never takes the focus from the input. */
+function keepFocus(): Record<string, (e: Event) => void> {
+  return { onmousedown: (e: Event) => e.preventDefault() };
+}
+
+/** One question. The result shows under it in place, the input keeps the focus (the keyboard stays up), and Enter on
+ *  the keyboard goes on. 造句 after a right fill-in opens its own screen. */
+function ask(r: Round, q: Question, mode: Mode): void {
+  const input = h('input.m-input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'done', placeholder: q.withArticle ? 'der / die / das + 名词' : q.type === 'typed' ? '打出整个词' : '打出空里的词' }) as HTMLInputElement;
   let zhOpen = false;
   const zhRow = h('div');
-  const drawZh = () => clear(zhRow).append(q.zhHidden ? (zhOpen ? h('p.m-muted', `中文：${q.zhHidden}`) : h('button.m-link', { onclick: () => { zhOpen = true; drawZh(); } }, '看中文')) : '');
+  const drawZh = () => clear(zhRow).append(q.zhHidden ? (zhOpen ? h('p.m-muted', `中文：${q.zhHidden}`) : h('button.m-link', { ...keepFocus(), onclick: () => { zhOpen = true; drawZh(); } }, '看中文')) : '');
   drawZh();
-  const go = (text: string) => (practice ? drill(r, q, text) : answer(r, q, text));
+  // The result goes above the input: with the keyboard up the browser keeps the input in view, so the result shows too.
+  const fb = h('div.m-fb');
+  const kb = keys(input);
+  let goOn: (() => void) | null = null;
+  let token = 0;
+  const actions = h('div.m-row', h('button.m-btn.m-primary', { ...keepFocus(), onclick: () => input.value.trim() && submit(input.value) }, '写'), h('button.m-btn', { ...keepFocus(), onclick: () => submit('') }, '不会'), h('button.m-btn.m-ghost', { onclick: () => home() }, '退出'));
+  const submit = (text: string) => {
+    if (goOn) return;
+    const out = mode === 'count' ? answer(r, q, text) : practice(r, q, text, mode);
+    if (out === 'compose') return;
+    input.readOnly = true;
+    const my = ++token;
+    goOn = () => {
+      if (my !== token) return;
+      token++;
+      next(r);
+    };
+    actions.replaceWith(h('div.m-row', h('button.m-btn.m-primary', { ...keepFocus(), onclick: () => goOn?.() }, '下一题 ⏎'), h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')));
+    clear(fb).append(h(`div.m-card.${out.ok ? 'm-ok' : 'm-no'}`, ...out.lines), voiceLine());
+    kb.remove();
+    if (out.ok && flag(AKEY, false)) window.setTimeout(() => goOn?.(), AUTO_MS);
+    input.scrollIntoView?.({ block: 'nearest' });
+  };
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && input.value.trim()) {
-      e.preventDefault();
-      go(input.value);
-    }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (goOn) goOn();
+    else if (input.value.trim()) submit(input.value);
   });
   clear(app).append(
     header(),
     h(
       'main.m-main',
-      progress(r, practice),
-      h('p.m-prompt', practice ? q.prompt.replace(/^[^：]*：/, '再练一遍：') : q.prompt),
+      progress(r, mode),
+      h('p.m-prompt', q.prompt),
       h('div.m-focus', q.focus),
       q.formHint ? h('p.m-hint', `提示：${q.formHint}`) : '',
       q.defHint ? h('p.m-hint.m-mono', q.defHint) : '',
       zhRow,
+      fb,
       input,
-      keys(input),
-      h('div.m-row', h('button.m-btn.m-primary', { onclick: () => input.value.trim() && go(input.value) }, '写'), h('button.m-btn', { onclick: () => go('') }, '不会'), h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')),
+      kb,
+      actions,
+      mode === 'count' ? syncLine : '',
     ),
   );
+  drawSync();
   input.focus();
 }
 
-function answer(r: Round, q: Question, text: string): void {
-  if (!s) return;
-  const id = q.review!;
-  const w = WORD_BY_ID[id];
-  const v = gradeQuestion(s, null as unknown as Battle, q, text);
-  const placed = isPlaced(s.words[id]);
-  say(q.full ?? fullForm(w));
-  if (v.ok && !placed && r.compose.has(id)) return compose(r, q, 0);
-  if (!v.ok) r.retry.push(id);
-  record(r, id, v.ok ? 'clean' : 'wrong', [
-    v.ok ? h('b', placed ? `✓ 抽查 · ${fullForm(w)}：确认会了，已斩杀` : `✓ 复习 · ${fullForm(w)}`) : h('b', `没答上：${fullForm(w)}${placed ? '，会作为复习怪回到游戏里' : '，忘了，要重新打：会作为复习怪回到游戏里'}`),
-    !v.ok ? h('p', `你写的：${text || '（空）'}`) : '',
-    !v.ok ? h('p', h('b', `正确答案：${q.answer ?? ''}`)) : '',
-    q.full ? sayLine(q.full) : sayLine(fullForm(w)),
-    ...v.notes.filter((n) => !(q.answer && n.includes(q.answer)) && !(q.full && n.includes(q.full))).map((n) => h('p.m-muted', n)),
-  ]);
+interface Shown {
+  ok: boolean;
+  lines: Array<HTMLElement | string>;
 }
 
-/** The practice pass: graded, shown, never recorded. */
-function drill(r: Round, q: Question, text: string): void {
-  if (!s) return;
-  const w = WORD_BY_ID[q.review!];
-  const v = gradeQuestion(s, null as unknown as Battle, q, text);
+/** A counted answer: graded, recorded, shown. 'compose' = a right fill-in that goes on to 造句. */
+function answer(r: Round, q: Question, text: string): Shown | 'compose' {
+  const id = q.review!;
+  const w = WORD_BY_ID[id];
+  const kind = phoneKind(s!, id, now(s!));
+  const v = gradeQuestion(s!, null as unknown as Battle, q, text);
+  const typo = !v.ok && (kind === 'pend' || kind === 'recheck') && typoOk(text, w, !!q.withArticle);
+  const ok = v.ok || typo;
   say(q.full ?? fullForm(w));
-  r.rt++;
-  const btn = h('button.m-btn.m-primary', { onclick: () => next(r) }, r.rt < r.retry.length ? '下一题' : '做完了');
-  clear(app).append(
-    header(),
-    h(
-      'main.m-main',
-      progress({ ...r, rt: r.rt - 1 }, true),
-      h(`div.m-card.${v.ok ? 'm-ok' : 'm-no'}`, h('b', v.ok ? `✓ 这次写对了：${fullForm(w)}` : `还是没写对：${fullForm(w)}`), !v.ok ? h('p', h('b', `正确答案：${q.answer ?? ''}`)) : '', sayLine(q.full ?? fullForm(w))),
-      voiceLine(),
-      h('div.m-row', btn, h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')),
-    ),
-  );
-  btn.focus();
+  if (ok && kind === 'due' && r.compose.has(id)) {
+    compose(r, q, 0);
+    return 'compose';
+  }
+  if (!ok) r.retry.push(id);
+  const res = record(r, id, ok ? 'clean' : 'wrong');
+  const full = q.full ? sayLine(q.full) : sayLine(fullForm(w));
+  const notes = v.notes.filter((n) => !(q.answer && n.includes(q.answer)) && !(q.full && n.includes(q.full))).map((n) => h('p.m-muted', n));
+  const wrongLines = [h('p', `你写的：${text || '（空）'}`), h('p', h('b', `正确答案：${q.answer ?? ''}`)), full, ...notes];
+  const nextLine = res && res.next ? h('p.m-muted', `下次复习：${gapZh(res.next)}`) : '';
+  switch (kind) {
+    case 'placed':
+      return ok ? { ok, lines: [h('b', `✓ 抽查 · ${fullForm(w)}：确认会了，已斩杀`), full, ...notes] } : { ok, lines: [h('b', `没答上：${fullForm(w)}，明天在这里重新写（电脑上也会作为复习怪出现）`), ...wrongLines] };
+    case 'pend':
+    case 'recheck': {
+      const pass = kind === 'recheck' ? '还记得，永久斩杀' : '斩杀了';
+      return ok ? { ok, lines: [h('b', typo ? `差一个字母：${fullForm(w)}。算你会，${pass}` : `✓ ${fullForm(w)}：${pass}`), full] } : { ok, lines: [h('b', kind === 'recheck' ? `有点忘了：${fullForm(w)}，明天在这里重新写` : `还没牢：${fullForm(w)}，回到正常复习`), ...wrongLines] };
+    }
+    case 'relearn':
+      return ok ? { ok, lines: [h('b', `✓ 重新写对了 · ${fullForm(w)}：回到复习`), full, ...notes, nextLine] } : { ok, lines: [h('b', `还没写对：${fullForm(w)}，明天在这里再来（电脑上也会作为复习怪出现）`), ...wrongLines] };
+    default:
+      return ok ? { ok, lines: [h('b', `✓ 复习 · ${fullForm(w)}`), full, ...notes, res && !res.next ? h('p.m-muted', '这个词以后不用再复习了') : nextLine] } : { ok, lines: [h('b', `忘了：${fullForm(w)}，明天在这里重新写（电脑上也会作为复习怪出现）`), ...wrongLines] };
+  }
+}
+
+/** The practice passes (答错再练, 回想新词): graded, shown, never recorded. */
+function practice(r: Round, q: Question, text: string, mode: Mode): Shown {
+  const w = WORD_BY_ID[q.review!];
+  const v = gradeQuestion(s!, null as unknown as Battle, q, text);
+  say(q.full ?? fullForm(w));
+  if (mode === 'retry') r.rt++;
+  else {
+    r.rc++;
+    if (v.ok) r.recallOk++;
+  }
+  const full = sayLine(q.full ?? fullForm(w));
+  return v.ok ? { ok: true, lines: [h('b', `✓ ${mode === 'retry' ? '这次写对了' : '记得'}：${fullForm(w)}`), full] } : { ok: false, lines: [h('b', `${mode === 'retry' ? '还是没写对' : '没想起来'}：${fullForm(w)} · ${w.zh}`), h('p', h('b', `正确答案：${q.answer ?? ''}`)), full] };
 }
 
 /** Fill-in right on a due 语境复习 word: now an own sentence. Right = clean; wrong after one fix = shaky. */
@@ -677,21 +936,21 @@ function compose(r: Round, q: Question, tries: number, lines: HTMLElement[] = []
     busy = btn.disabled = skip.disabled = false;
     if ('error' in g) {
       const why = g.error === 'quota' ? '今天的 AI 次数用完了' : g.error === 'login' ? '登录过期了' : 'AI 暂时不可用';
-      return record(r, w.id, 'clean', [h('b', `✓ 复习 · ${fullForm(w)}`), h('p.m-muted', `${why}，这题按填空算。`)]);
+      return composed(r, w.id, 'clean', [h('b', `✓ 复习 · ${fullForm(w)}`), h('p.m-muted', `${why}，这题按填空算。`)]);
     }
     const out = gradeLines(g, text).map((l) => h('p', l.text));
     markComposed(w.id);
-    if (g.ok) return record(r, w.id, 'clean', [h('b', `✓ 复习 · ${fullForm(w)} · 造句对了`), sayLine(text, 'p'), ...out]);
-    if (tries >= 1) return record(r, w.id, 'shaky', [h('b', `复习算勉强通过：${fullForm(w)}`), h('p', `你写的：${text}`), ...out, h('p.m-muted', '填空对了，造句还有问题：这个词会复习得勤一点，不算忘了。')]);
+    if (g.ok) return composed(r, w.id, 'clean', [h('b', `✓ 复习 · ${fullForm(w)} · 造句对了`), sayLine(text, 'p'), ...out]);
+    if (tries >= 1) return composed(r, w.id, 'shaky', [h('b', `复习算勉强通过：${fullForm(w)}`), h('p', `你写的：${text}`), ...out, h('p.m-muted', '填空对了，造句还有问题：这个词会复习得勤一点，不算忘了。')]);
     compose(r, q, tries + 1, [h('p', `你写的：${text}`), ...out, h('p.m-muted', '改一改再交一次。')], text);
   };
   const btn = h('button.m-btn.m-primary', { onclick: () => void send() }, tries ? '再交一次' : '交给 AI 批改') as HTMLButtonElement;
-  const skip = h('button.m-btn', { onclick: () => !busy && record(r, w.id, 'clean', [h('b', `✓ 复习 · ${fullForm(w)}`), h('p.m-muted', '跳过造句，按填空算。')]) }, '跳过造句') as HTMLButtonElement;
+  const skip = h('button.m-btn', { onclick: () => !busy && composed(r, w.id, 'clean', [h('b', `✓ 复习 · ${fullForm(w)}`), h('p.m-muted', '跳过造句，按填空算。')]) }, '跳过造句') as HTMLButtonElement;
   clear(app).append(
     header(),
     h(
       'main.m-main',
-      progress(r),
+      progress(r, 'count'),
       h('div.m-card.m-ok', h('b', `✓ 填对了：${fullForm(w)}`), sayLine(q.full ?? fullForm(w))),
       voiceLine(),
       ...(lines.length ? [h('div.m-card.m-no', ...lines)] : []),
@@ -705,6 +964,16 @@ function compose(r: Round, q: Question, tries: number, lines: HTMLElement[] = []
   box.focus();
 }
 
+/** 造句 done: record it and show the result on its own screen. */
+function composed(r: Round, id: string, result: ReviewResult, lines: Array<HTMLElement | string>): void {
+  const res = record(r, id, result);
+  const nextLine = res && !res.placed ? (res.next ? `下次复习：${gapZh(res.next)}` : '这个词以后不用再复习了') : '';
+  const btn = h('button.m-btn.m-primary', { onclick: () => next(r) }, '下一题');
+  clear(app).append(header(), h('main.m-main', progress({ ...r, at: r.at - 1 }, 'count'), h('div.m-card.m-ok', ...lines, nextLine ? h('p.m-muted', nextLine) : ''), voiceLine(), h('div.m-row', btn, h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')), syncLine));
+  drawSync();
+  btn.focus();
+}
+
 /** One answer that counts: laid over the save here at once, queued for review_log (the computer folds it in). */
 function saveAnswer(id: string, result: ReviewResult) {
   const at = now(s!);
@@ -714,17 +983,52 @@ function saveAnswer(id: string, result: ReviewResult) {
   return res;
 }
 
-function record(r: Round, id: string, result: ReviewResult, lines: Array<HTMLElement | string>): void {
-  if (!s) return;
+function record(r: Round, id: string, result: ReviewResult) {
   const res = saveAnswer(id, result);
   if (result === 'wrong') r.wrong++;
   else r.right++;
   r.at++;
-  const nextLine = res && !res.placed && result !== 'wrong' ? (res.next ? `下次复习：${gapZh(res.next)}` : '这个词以后不用再复习了') : '';
-  const btn = h('button.m-btn.m-primary', { onclick: () => next(r) }, '下一题');
-  clear(app).append(header(), h('main.m-main', progress({ ...r, at: r.at - 1 }), h(`div.m-card.${result === 'wrong' ? 'm-no' : 'm-ok'}`, ...lines, nextLine ? h('p.m-muted', nextLine) : ''), voiceLine(), h('div.m-row', btn, h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')), syncLine));
+  return res;
+}
+
+/** The closing card (1.0.67, 按推荐 4): what went wrong, the ember, tomorrow, the streak. */
+function finishRound(r: Round): void {
+  if (!s) return;
+  atHome = true;
+  if (r.set) saveAnswer(SET_MARK, 'preview');
+  const st = s;
+  const t = now(st);
+  const pr = emberProgress(st);
+  const gained = pr.gotToday - r.embers0;
+  const wrongIds = [...new Set(r.retry)];
+  const tomorrow = phoneOpenWords(st, t + DAY).length;
+  const totals = studyTotals(st);
+  const today = todayLog(st);
+  const kept = today.correct + today.wrong > 0 || today.minutes > 0;
+  const counted = r.right + r.wrong;
+  const lines = [
+    counted ? `复习 ${counted} 题：对 ${r.right}，错 ${r.wrong}` : '',
+    r.recall.length ? `回想新词 ${r.recallOk} / ${r.recall.length}` : '',
+    r.previewDone > 0 ? `预习了 ${r.previewDone} 个新词（游戏里遇到时直接写）` : '',
+  ].filter(Boolean);
+  clear(app).append(
+    header(),
+    h(
+      'main.m-main',
+      h('div.m-card.m-ok', h('div.m-big', r.set ? '今天这一组做完了' : '这一组做完了'), ...lines.map((l) => h('p', l))),
+      h(
+        'div.m-card',
+        r.set ? h('p', gained > 0 ? `🔥 火种 +1（今天 ${pr.gotToday}/${POST.emberPerDay}），电脑的篝火旁可以换铁箱或让信使提前送信` : `今天的 ${POST.emberPerDay} 颗火种都攒到了，这一组是多练的`) : '',
+        h('p', tomorrow ? `明天这里有 ${tomorrow} 个复习在等你` : '明天没有到期的复习，可以来回想新词、预习'),
+        h('p', kept ? `连续 ${totals.streak} 天，今天已经续上了` : `连续 ${totals.streak} 天`),
+      ),
+      h('div.m-row', r.set ? h('button.m-btn.m-primary', { onclick: () => startRound(true) }, '再来一组') : '', h('button.m-btn', { onclick: () => home() }, '回首页')),
+      wrongIds.length ? h('div.m-card.m-list', h('p.m-label', '答错的词（会在这里再出，点 🔊 听）'), ...wrongIds.map((id) => sayLine(`${fullForm(WORD_BY_ID[id])} · ${WORD_BY_ID[id].zh}`, 'p'))) : '',
+      syncLine,
+    ),
+  );
   drawSync();
-  btn.focus();
+  window.scrollTo(0, 0);
 }
 
 // ---- 单词快刷 (Lucas 2026-11-30 按推荐): 补元音 → 听写 → 例句回顾 --------------------------------------------------
@@ -733,24 +1037,39 @@ interface Drill {
   ids: string[];
   /** 0 = 新词预习's first look (word, meaning, sound, example), 1 = 补元音, 2 = 听写. */
   pass: 0 | 1 | 2;
+  /** The passes in order (今天这一组's 预习 skips 补元音). */
+  passes: Array<0 | 1 | 2>;
   at: number;
   order2: string[];
   p1: Record<string, boolean>;
   p2: Record<string, boolean>;
   counted: string[];
+  /** Instead of the summary (今天这一组 goes on to its closing card). */
+  onDone?: (d: Drill) => void;
+}
+
+function shuffled<T>(xs: T[]): T[] {
+  const out = [...xs];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
 }
 
 function startDrill(mode: Drill['mode']): void {
   if (!s) return;
   atHome = false;
-  const ids = mode === 'preview' ? pickPreview(s) : pickDrill(s, rng);
-  if (!ids.length) return home(mode === 'preview' ? '现在这一区没有还没见过的新词可以预习了。去电脑上往下一区走，或者先刷学过的词。' : '还没有学过的词可以刷。先在电脑上打几只怪。');
-  const order2 = [...ids];
-  for (let i = order2.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [order2[i], order2[j]] = [order2[j], order2[i]];
-  }
-  drillStep({ mode, ids, pass: mode === 'preview' ? 0 : 1, at: 0, order2, p1: {}, p2: {}, counted: [] });
+  const ids = mode === 'preview' ? pickPreview(s) : pickDrill(s, rng, DRILL.size, now(s), missedList());
+  if (!ids.length) return home(mode === 'preview' ? '现在这一区没有还没见过的新词可以预习了。去电脑上往下一区走，或者先刷学过的词。' : '现在没有能刷的词：学过的词要么今天在句子里复习，要么还没学过。先做「今天这一组」。');
+  const passes: Drill['passes'] = mode === 'preview' ? [0, 1, 2] : [1, 2];
+  drillStep({ mode, ids, pass: passes[0], passes, at: 0, order2: shuffled(ids), p1: {}, p2: {}, counted: [] });
+}
+
+/** The pass after `p` in this drill, or null when it was the last. */
+function passAfter(d: Drill): 0 | 1 | 2 | null {
+  const i = d.passes.indexOf(d.pass);
+  return i >= 0 && i + 1 < d.passes.length ? d.passes[i + 1] : null;
 }
 
 /** 新词预习, first look: one word at a time with its meaning, sound and one example sentence. */
@@ -758,12 +1077,13 @@ function previewCard(d: Drill): void {
   const id = d.ids[d.at];
   const w = WORD_BY_ID[id];
   const ex = exampleOf(id, rng);
-  const nb = h('button.m-btn.m-primary', { onclick: () => drillStep({ ...d, at: d.at + 1 }) }, d.at + 1 < d.ids.length ? '下一个' : '开始补元音');
+  const after = passAfter(d);
+  const nb = h('button.m-btn.m-primary', { onclick: () => drillStep({ ...d, at: d.at + 1 }) }, d.at + 1 < d.ids.length ? '下一个' : after === 1 ? '开始补元音' : '开始听写');
   clear(app).append(
     header(),
     h(
       'main.m-main',
-      h('p.m-muted', `新词预习 · 先认识 ${d.at + 1} / ${d.ids.length}`),
+      h('p.m-muted', `${d.onDone ? '今天这一组 · ' : ''}新词预习 · 先认识 ${d.at + 1} / ${d.ids.length}`),
       h('div.m-card', h('div.m-say.m-big', speechAvailable() ? h('button.m-speak', { type: 'button', 'aria-label': '朗读', onclick: () => say(fullForm(w), true, ex?.de) }, '🔊') : '', h('b', fullForm(w))), h('p', zhWithPos(w)), w.pl ? h('p.m-muted', `复数：die ${w.pl}`) : '', ex ? sayLine(ex.de, 'p') : '', ex ? h('p.m-muted', ex.zh) : ''),
       voiceLine(),
       h('div.m-row', nb, h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')),
@@ -778,8 +1098,9 @@ function drillStep(d: Drill): void {
   if (!s) return;
   const list = d.pass === 2 ? d.order2 : d.ids;
   if (d.at >= list.length) {
-    if (d.pass < 2) return drillStep({ ...d, pass: d.pass === 0 ? 1 : 2, at: 0 });
-    return drillSummary(d);
+    const after = passAfter(d);
+    if (after !== null) return drillStep({ ...d, pass: after, at: 0 });
+    return d.onDone ? d.onDone(d) : drillSummary(d);
   }
   if (d.pass === 0) return previewCard(d);
   const id = list[d.at];
@@ -787,51 +1108,53 @@ function drillStep(d: Drill): void {
   const input = h('input.m-input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'done', placeholder: d.pass === 1 ? '打出整个词' : w.art ? 'der / die / das + 名词' : '听到的词' }) as HTMLInputElement;
   const fb = h('div');
   let done = false;
+  let goOn: (() => void) | null = null;
   const go = (text: string) => {
     if (done) return;
     done = true;
     const v = d.pass === 1 ? { ...gradeVowels(text, w), notes: [] as string[] } : gradeDictation(text, w);
     (d.pass === 1 ? d.p1 : d.p2)[id] = v.ok;
-    let counted = false;
-    if (d.mode === 'review' && d.pass === 2 && v.ok && dictationCounts(s!, id)) {
-      saveAnswer(id, 'clean');
-      d.counted.push(id);
-      counted = true;
-    }
+    // 单词复习: both passes right takes a 「没记住」 word off this phone's list.
+    if (d.mode === 'review' && d.pass === 2 && v.ok && d.p1[id]) dropMissed(id);
     // 新词预习: once the dictation is done the word counts as previewed (the game then opens its first fight with the writing).
     if (d.mode === 'preview' && d.pass === 2 && !d.counted.includes(id)) {
       saveAnswer(id, 'preview');
       d.counted.push(id);
     }
     say(fullForm(w));
-    const next = () => drillStep({ ...d, at: d.at + 1 });
-    const nb = h('button.m-btn.m-primary', { onclick: next }, '下一个');
+    let moved = false;
+    goOn = () => {
+      if (moved) return;
+      moved = true;
+      drillStep({ ...d, at: d.at + 1 });
+    };
+    const nb = h('button.m-btn.m-primary', { ...keepFocus(), onclick: () => goOn?.() }, '下一个 ⏎');
     clear(fb).append(
-      h(`div.m-card.${v.ok ? 'm-ok' : 'm-no'}`, h('b', v.ok ? `✓ ${fullForm(w)}` : `✗ 正确：${fullForm(w)}`), !v.ok ? h('p', `你写的：${text || '（空）'}`) : '', ...v.notes.filter((n) => !n.includes(fullForm(w))).map((n) => h('p.m-muted', n)), counted ? h('p.m-muted', '这个词今天该复习，算一次复习。') : ''),
+      h(`div.m-card.${v.ok ? 'm-ok' : 'm-no'}`, h('b', v.ok ? `✓ ${fullForm(w)}` : `✗ 正确：${fullForm(w)}`), !v.ok ? h('p', `你写的：${text || '（空）'}`) : '', ...v.notes.filter((n) => !n.includes(fullForm(w))).map((n) => h('p.m-muted', n))),
       h('div.m-row', nb),
       voiceLine(),
     );
-    input.disabled = true;
-    if (v.ok) window.setTimeout(() => document.body.contains(nb) && next(), 900);
-    else nb.focus();
+    input.readOnly = true;
+    if (v.ok) window.setTimeout(() => document.body.contains(nb) && goOn?.(), 900);
   };
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && input.value.trim()) {
-      e.preventDefault();
-      go(input.value);
-    }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (goOn) goOn();
+    else if (input.value.trim()) go(input.value);
   });
-  const replay = h('button.m-btn', { type: 'button', onclick: () => say(fullForm(w), true) }, '🔊 再听一遍');
+  const replay = h('button.m-btn', { type: 'button', ...keepFocus(), onclick: () => say(fullForm(w), true) }, '🔊 再听一遍');
+  const label = d.onDone ? '今天这一组 · 新词预习 · 听写' : `${d.mode === 'preview' ? '新词预习 · ' : ''}${d.pass === 1 ? '第一遍 · 补元音' : '第二遍 · 听写'}`;
   clear(app).append(
     header(),
     h(
       'main.m-main',
-      h('p.m-muted', `${d.mode === 'preview' ? '新词预习 · ' : ''}${d.pass === 1 ? '第一遍 · 补元音' : '第二遍 · 听写'} ${d.at + 1} / ${list.length}`),
+      h('p.m-muted', `${label} ${d.at + 1} / ${list.length}`),
       h('p.m-prompt', zhWithPos(w)),
       d.pass === 1 ? h('div.m-focus.m-mono', vowelMask(w)) : h('div.m-row', replay),
       input,
       keys(input),
-      h('div.m-row', h('button.m-btn.m-primary', { onclick: () => input.value.trim() && go(input.value) }, '写'), h('button.m-btn', { onclick: () => go('') }, '不会'), h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')),
+      h('div.m-row', h('button.m-btn.m-primary', { ...keepFocus(), onclick: () => input.value.trim() && go(input.value) }, '写'), h('button.m-btn', { ...keepFocus(), onclick: () => go('') }, '不会'), h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')),
       fb,
     ),
   );
@@ -841,6 +1164,7 @@ function drillStep(d: Drill): void {
 
 function drillSummary(d: Drill): void {
   if (!s) return;
+  atHome = true;
   const both = d.ids.filter((id) => d.p1[id] && d.p2[id]).length;
   const rows = d.ids.map((id) => {
     const w = WORD_BY_ID[id];
@@ -848,7 +1172,7 @@ function drillSummary(d: Drill): void {
     const mark = (x: boolean | undefined) => (x ? '✓' : '✗');
     return h(
       'div.m-card',
-      h('div.m-say', speechAvailable() ? h('button.m-speak', { type: 'button', onclick: () => say(fullForm(w), true) }, '🔊') : '', h('b', `${fullForm(w)}`), h('span.m-muted', ` ${w.zh} · 补元音 ${mark(d.p1[id])} 听写 ${mark(d.p2[id])}${d.mode === 'review' && d.counted.includes(id) ? ' · 算复习' : ''}`)),
+      h('div.m-say', speechAvailable() ? h('button.m-speak', { type: 'button', onclick: () => say(fullForm(w), true) }, '🔊') : '', h('b', `${fullForm(w)}`), h('span.m-muted', ` ${w.zh} · 补元音 ${mark(d.p1[id])} 听写 ${mark(d.p2[id])}`)),
       ex ? sayLine(ex.de, 'p') : '',
       ex ? h('p.m-muted', ex.zh) : '',
     );
@@ -860,11 +1184,7 @@ function drillSummary(d: Drill): void {
       h(
         'div.m-card.m-ok',
         h('b', `这一组${d.mode === 'preview' ? '预习' : '刷'}完了：两遍都对 ${both} / ${d.ids.length}`),
-        d.mode === 'preview'
-          ? h('p.m-muted', '回到游戏里第一次遇到这些词时直接写，不出选择题。没写对也没关系，游戏里会给提示。')
-          : d.counted.length
-            ? h('p.m-muted', `其中 ${d.counted.length} 个今天该复习的词算了复习，电脑上的游戏会并入。`)
-            : '',
+        d.mode === 'preview' ? h('p.m-muted', '回到游戏里第一次遇到这些词时直接写，不出选择题。没写对也没关系，游戏里会给提示。') : h('p.m-muted', '只是练习，不改复习时间。'),
       ),
       h('p.m-muted', '每个词配一句游戏里的例句，点 🔊 听。'),
       ...rows,

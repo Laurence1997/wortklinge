@@ -99,3 +99,17 @@ a { color: var(--red); }
 .m-chip { font: inherit; font-size: 14px; min-height: 36px; padding: 4px 10px; border-radius: 18px; border: 1px solid var(--line); background: var(--btn); color: var(--fg); }
 .m-chip.on { background: var(--red); border-color: var(--red); color: #fff; }
 .m-listen p { font-size: 18px; }
+/* 1.0.67: 今天这一组 main button, folded sections, the answer shown under the question */
+.m-main-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 64px; font-size: 19px; }
+.m-main-btn small { font-size: 13px; font-weight: normal; opacity: .9; }
+.m-more { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; }
+.m-more > summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
+.m-more[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+.m-more[open] { padding-bottom: 12px; }
+.m-more > .m-card { border: 0; padding: 0; background: transparent; }
+.m-col { display: flex; flex-direction: column; gap: 8px; }
+.m-col > .m-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.m-col > .m-btn small { font-size: 12px; opacity: .75; font-weight: normal; }
+.m-fb:empty { display: none; }
+.m-fb { display: flex; flex-direction: column; gap: 8px; }
+.m-list p.m-say { margin: 4px 0 0; align-items: center; }

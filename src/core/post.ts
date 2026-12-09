@@ -5,9 +5,10 @@
 // the bag plus the ones still owed are at most POST.cap, so nothing is "missed". Finishing all three 今日三件事 brings
 // one more (once a day); an ember can bring one early. Reading gives no XP (it never gates progress).
 //
-// 火种: clean answers on the phone review page (/m) earn embers: one per POST.emberEvery, at most POST.emberPerDay a
-// day (the cap only limits the reward, never the reviewing). They are counted when the computer folds the phone rows
-// (applyReviewEvent), so the phone, which lays its own queue over the save, shows the same number. At a bonfire an
+// 火种: each 「今天这一组」 finished on the phone review page (/m) earns an ember (1.0.67; it was one per 8 clean answers),
+// at most POST.emberPerDay a day (the cap only limits the reward, never the reviewing). They are counted when the
+// computer folds the phone rows (a SET_MARK row, applyReviewEvent), so the phone, which lays its own queue over the
+// save, shows the same number. At a bonfire an
 // ember buys an iron chest or an early letter. At most POST.emberMax are kept.
 
 import { LETTERS } from '../data/letters';
@@ -17,8 +18,7 @@ import { dayKey, now, type GameState } from './state';
 export const POST = {
   /** Unread letters in the bag + letters still owed. */
   cap: 3,
-  /** Clean phone answers per ember. */
-  emberEvery: 8,
+  /** Embers a day from finished phone sets. */
   emberPerDay: 3,
   emberMax: 9,
 };
@@ -32,7 +32,7 @@ export interface PostSave {
   inbox: string[];
   /** Embers kept. */
   embers: number;
-  /** Phone ember counting: the day, clean answers that day, embers earned that day. */
+  /** Phone ember counting: the day, sets finished that day (eClean, the old name), embers earned that day. */
   eDay: string;
   eClean: number;
   eGot: number;
@@ -133,11 +133,14 @@ export function inbox(s: GameState): string[] {
   return p.inbox;
 }
 
-/** A clean phone answer given at `at`: counts toward that day's embers. Returns true when an ember was earned. */
-export function notePhoneAnswer(s: GameState, at: number, clean: boolean): boolean {
+/** A counted phone answer (for the 「今天」 card). */
+export function notePhoneAnswer(s: GameState): void {
+  postSave(s).phoneN += 1;
+}
+
+/** A 「今天这一组」 finished on the phone at `at` (1.0.67): one ember, at most POST.emberPerDay that day. */
+export function notePhoneSet(s: GameState, at: number): boolean {
   const p = postSave(s);
-  p.phoneN += 1;
-  if (!clean) return false;
   const day = dayKey(at);
   if (p.eDay !== day) {
     p.eDay = day;
@@ -145,21 +148,18 @@ export function notePhoneAnswer(s: GameState, at: number, clean: boolean): boole
     p.eGot = 0;
   }
   p.eClean += 1;
-  if (p.eGot >= POST.emberPerDay || p.eClean % POST.emberEvery !== 0) return false;
+  if (p.eGot >= POST.emberPerDay) return false;
   p.eGot += 1;
   p.embers = Math.min(POST.emberMax, p.embers + 1);
   p.phoneEmbers += 1;
   return true;
 }
 
-/** For the phone home: clean answers still needed for the next ember today (null = today's embers are all earned). */
-export function emberProgress(s: GameState, t = now(s)): { need: number | null; gotToday: number } {
+/** Embers earned today from phone sets, and how many more today can bring. */
+export function emberProgress(s: GameState, t = now(s)): { left: number; gotToday: number } {
   const p = s.post;
-  const same = p && p.eDay === dayKey(t);
-  const clean = same ? p!.eClean : 0;
-  const got = same ? p!.eGot : 0;
-  if (got >= POST.emberPerDay) return { need: null, gotToday: got };
-  return { need: POST.emberEvery - (clean % POST.emberEvery), gotToday: got };
+  const got = p && p.eDay === dayKey(t) ? p.eGot : 0;
+  return { left: Math.max(0, POST.emberPerDay - got), gotToday: got };
 }
 
 export function spendEmber(s: GameState): boolean {
