@@ -87,7 +87,7 @@ import { OPINION, opinionRule, pickClaim } from '../core/opinion';
 import { addGearKill, shardRegion, stampTiers } from '../core/state';
 import { bossRed, rollSetDrop, salvage, shardBalance, tierIlvl, tradeInfo, tradeShards, tradesOpen } from '../core/forge';
 import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, duelTurn, knownWords, persuadeTurn, wordForms } from '../net/aiTutor';
-import { DUEL, DUEL_SCENES, duelTurns, type DuelScene } from '../data/grammar/duels';
+import { DUEL, duelTurns, type DuelScene } from '../data/grammar/duels';
 import { scriptPrompt, scriptsFor, type Script } from '../data/grammar/scripts';
 import { drawPractice } from '../core/aiPractice';
 import { noticeById } from '../core/gram/notice';
@@ -389,7 +389,7 @@ export class Controller {
     this.refresh();
   }
 
-  /** 失语者的遗书: reading files the letter in the archive. Since 1.0.53 (信使) it gives no XP: the story never gates. */
+  /** 失语者的遗书: reading files the letter in the archive. Since 1.0.59 (信使) it gives no XP: the story never gates. */
   letterRead(id: string): void {
     const s = this.state;
     if (!readLetter(s, id)) return;
@@ -1030,7 +1030,7 @@ export class Controller {
     if (d.chest) this.dailyAllDone();
   }
 
-  /** 今日三件事 ② 特别的事 (1.0.53): a side activity was done. */
+  /** 今日三件事 ② 特别的事 (1.0.59): a side activity was done. */
   dailySpecialTick(sp: SpecialKind): void {
     const s = this.state;
     if (!has(s.level, 'dailies')) return;
@@ -1053,7 +1053,7 @@ export class Controller {
     this.scene?.nodes?.draw();
   }
 
-  // ---- 留存改版 (游戏设计 十一, Lucas 2026-12-09, 1.0.53): 「今天」卡、信使、火种 ----
+  // ---- 留存改版 (游戏设计 十一, Lucas 2026-12-09, 1.0.59): 「今天」卡、信使、火种 ----
 
   /** 「今天」 card. auto = the first open of a game day (once a day, from Lv5, waits for a free moment). */
   todayCard(auto = false, tries = 0): void {
@@ -2163,7 +2163,7 @@ export class Controller {
     const camp = this.campBadge();
     this.scene.nodes?.draw(); // the 守火人's 「!」
     if (camp) lines.push({ who: SYS, text: `【抽查和复习】守火人那里有 ${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp} 道题等你（到期的语境复习和入学测试推定会的词）。一组 ${CAMP.round} 道，不扣血、不限时，答对给经验和碎片；不做也不罚。` });
-    // 信使 (1.0.53): the courier's daily visit; the bag and 火种 are offered here.
+    // 信使 (1.0.59): the courier's daily visit; the bag and 火种 are offered here.
     const arrived = checkPost(s);
     const bag = inbox(s);
     if (arrived.length) lines.push({ who: SYS, text: `信使来过：带来了 ${arrived.map((l) => `「${l.title}」`).join('')}。` });
@@ -2184,7 +2184,7 @@ export class Controller {
     } else if (tradeOpt.length) say(lines, undefined, [...tradeOpt, { label: '先不了', act: () => undefined }]);
     else say(lines);
     };
-    // 留存改版 (1.0.53): with no summary card, the 「明天」 line goes into the bonfire talk.
+    // 留存改版 (1.0.59): with no summary card, the 「明天」 line goes into the bonfire talk.
     const tm = summary ? '' : this.tomorrowLine();
     if (tm) lines.push({ who: SYS, text: `明天：${tm}。` });
     // The summary card first; the bonfire talk (抽查和复习, 日记, 碎片换档) once it is closed.
@@ -2742,20 +2742,7 @@ export class Controller {
     if (!ok) say([{ who: `${a.name}（AI）`, text: 'Hmm … du kennst hier noch zu wenig Wörter.' }, { who: SYS, text: 'PK 只出这个区你学到半名以上的词，至少要 4 个。先去打几只怪。' }]);
   }
 
-  // ---- 决斗场 · AI 对话 (10, rev 459) ----------------------------------------------------------------
-  openDuel(): void {
-    const s = this.state;
-    if (s.level < DUEL.from) return;
-    if (!s.owner) return say([{ who: SYS, text: '决斗场要登录才能用（AI 对话在云端）。' }]);
-    const lines: Line[] = [];
-    if (!s.flags.duelSeen) {
-      s.flags.duelSeen = true;
-      lines.push({ who: SYS, text: '【决斗场】和 AI 扮演的人用德语把一件事办完：点单、约医生、看房、去市政厅……每场给你 3–5 个还没完全记牢的词，要在对话里用上；用对一个，算它复习了一次。每次回答它会指出你最重要的一处错。办成给金币，每天第一次办成再给经验。' });
-    }
-    lines.push({ who: SYS, text: '选一个场景：' });
-    say(lines, undefined, [...DUEL_SCENES.map((d) => ({ label: d.title, act: () => this.startDuel(d) })), { label: '先不', act: () => {} }]);
-  }
-
+  // ---- 决斗场 · AI 对话 (10): the chat with a wandering adventurer (chatAdventurer) and the scripts run on it ----
   private startDuel(d: DuelScene, opt: { grammar?: string[]; voice?: boolean; onIdle?: () => void; cues?: string[] } = {}): void {
     const s = this.state;
     const [a, b] = DUEL.words;

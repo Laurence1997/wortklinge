@@ -1,4 +1,4 @@
-// 信使和火种 (游戏设计 十一「留存改版」, Lucas 2026-12-09 按推荐, 1.0.53).
+// 信使和火种 (游戏设计 十一「留存改版」, Lucas 2026-12-09 按推荐, 1.0.59).
 //
 // 信使: the 失语者的遗书 no longer lie in scenes. Each game day (04:00) the courier brings one letter: the next one in
 // region / number order that this player may see (letterVisible). Days without a visit are kept: unread letters in

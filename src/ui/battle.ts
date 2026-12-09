@@ -1533,7 +1533,7 @@ export class BattleUI {
         }
       });
       this.input = input;
-      // 开口作答 (34 级起可选；83 级起首领对话等处必修): say the answer instead of typing it.
+      // 开口作答 (34 级起可选，一直可选；83 级起首领对话里「说出来」是主按钮): say the answer instead of typing it.
       const voice = voiceOpen(this.ctrl.state, this.b, qq) && this.phase === 'answer' ? h('button.btn', { title: '按住说，松开就交（算「认得」，不算「会写」）' }, listening() ? '在听……' : '🎤 说出来') : '';
       if (voice) {
         voice.addEventListener('pointerdown', (e) => {
