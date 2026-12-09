@@ -192,3 +192,43 @@ export function hpGhost(bar: HTMLElement | null, fromPct: number, toPct: number)
   later(30, () => g.classList.add('go'));
   later(900, () => g.remove());
 }
+
+/** 精英外观 (1.0.76): the elite's entrance banner, sliding in from the left; still (and shorter) with 「减少动效」. */
+export function eliteBanner(stage: HTMLElement, title: string, sub: string, calm: boolean): void {
+  stage.querySelector(':scope > .el-banner')?.remove();
+  const b = document.createElement('div');
+  b.className = `el-banner${calm ? ' calm' : ''}`;
+  const t = document.createElement('b');
+  t.textContent = title;
+  const s = document.createElement('span');
+  s.textContent = sub;
+  b.append(t, s);
+  stage.append(b);
+  later(calm ? 1400 : 1700, () => b.remove());
+}
+
+/** 精英外观: the won part's word core flares and bursts into orange bits. */
+export function eliteCoreBreak(stage: HTMLElement, core: HTMLElement | null): void {
+  if (!core) return;
+  const s = stage.getBoundingClientRect();
+  const r = core.getBoundingClientRect();
+  const x = r.left - s.left + r.width / 2, y = r.top - s.top + r.height / 2;
+  core.classList.add('break');
+  spawn(stage, 'fx-burst', x, y, 520, { c: '#ffd27a', r: '22px' });
+  for (let i = 0; i < 8; i++) {
+    const ang = (i / 8) * Math.PI * 2;
+    spawn(stage, 'fx-bit', x, y, 760, { dx: `${Math.cos(ang) * 34}px`, dy: `${Math.sin(ang) * 34 - 16}px`, c: i % 2 ? '#ff9a3c' : '#ffd27a', s: '4px' });
+  }
+}
+
+/** 精英外观: the last part falls — a second, orange layer of shards and a column of light where it stood. */
+export function eliteFinaleFx(stage: HTMLElement, foe: HTMLElement | null): void {
+  const f = box(stage, foe);
+  spawn(stage, 'fx-pillar', f.x, 0, 1100, { w: `${Math.max(40, f.w * 0.8)}px` });
+  const colors = ['#ff9a3c', '#ffd27a', '#ffffff', '#c25a12'];
+  for (let i = 0; i < 22; i++) {
+    const ang = Math.random() * Math.PI * 2, d = 40 + Math.random() * Math.max(70, f.w * 1.3);
+    later(220 + (i % 4) * 40, () => spawn(stage, 'fx-bit', f.x, f.y, 900, { dx: `${Math.cos(ang) * d}px`, dy: `${Math.sin(ang) * d - 30}px`, c: colors[i % colors.length]!, s: `${4 + Math.floor(Math.random() * 4)}px` }));
+  }
+  later(200, () => kick(stage, 'quake'));
+}
