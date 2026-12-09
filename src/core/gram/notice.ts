@@ -8,6 +8,11 @@ import type { GramTask } from './task';
 
 export const NOTICE_CFG = { from: 15, chance: 0.12, articleFrom: 81, articleChance: 0.08 };
 
+/** A plain C1 notice or letter (not a clue): it belongs to a map region from 17 on. */
+export function isC1Notice(n: Notice): boolean {
+  return !n.goal && !n.zone && n.region !== undefined && n.region >= 17;
+}
+
 export function noticeFor(zone: string, rng: Rng, region?: number, done: Record<string, number> = {}, mapRegion?: number, onlyClues = false): Notice | null {
   // 1.0.35 (Lucas 2026-12-03 选 1): a notice answered all right once doesn't come back; one missed comes again.
   // 线索 of regions 4–20 (用德语解决问题 铺开, 2026-12-09) go by the map region you stand in (their goal is there), not by
@@ -15,6 +20,9 @@ export function noticeFor(zone: string, rng: Rng, region?: number, done: Record<
   const ns = NOTICES.filter((n) => {
     if (done[n.id]) return false;
     if (n.goal && n.region !== undefined && !n.zone) return mapRegion !== undefined && n.region === mapRegion;
+    // C1 notices and letters (17, 18, 20; 2026-12-09) go by the map region like the clues: C1 regions have no words
+    // of their own, so their 归名 monsters may carry them too.
+    if (isC1Notice(n)) return mapRegion !== undefined && n.region === mapRegion;
     if (onlyClues) return false;
     return n.zone === zone || (region !== undefined && n.region === region);
   });
