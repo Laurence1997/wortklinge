@@ -1075,36 +1075,53 @@ export class Controller {
       const b = dailyBoard(s, this.rng);
       const bag = inbox(s);
       const embers = s.post?.embers ?? 0;
-      const wrap = h('div.today');
-      const news: Array<HTMLElement> = [];
-      if (phone.answers) news.push(h('p', `📱 手机上复习了 ${phone.answers} 题${phone.embers ? `，攒下 ${phone.embers} 颗火种` : ''}，已经并进来了。`));
-      if (arrived.length) news.push(h('p', `✉ 信使来过，带来了 ${arrived.map((l) => `「${l.title}」`).join('')}。`));
-      else if (bag.length) news.push(h('p', `✉ 信袋里还有 ${bag.length} 封没读的信。`));
-      if (embers) news.push(h('p', `🔥 火种 ${embers} 颗：坐篝火时可以换铁箱，或让信使提前送一封信。`));
-      wrap.append(...news);
+      const bar = (pct: number) => h('div.td-bar', h('i', { style: `width:${Math.round(Math.max(0, Math.min(1, pct)) * 100)}%` }));
+      const walk = (id: string, label: string) => {
+        const sc = SCENE_BY_ID[id];
+        if (!sc || sc.region !== (s.region ?? 1) || !this.scene?.nodes) return '';
+        return h('button.btn.td-go', { onclick: () => { this.panels.close(); window.setTimeout(() => this.scene.nodes?.travel(sc.id), 60); } }, label);
+      };
+      const wrap = h('div.td');
+      const d = new Date(now(s) - 4 * 3600_000);
+      wrap.append(h('div.td-date', `${d.getMonth() + 1} 月 ${d.getDate()} 日 · 周${'日一二三四五六'[d.getDay()]}`));
+      // 消息: phone, courier, embers.
+      const tiles: HTMLElement[] = [];
+      if (phone.answers) tiles.push(h('div.td-tile', h('div.td-ico', '📱'), h('div', h('b', '手机复习'), h('span', `${phone.answers} 题已并入${phone.embers ? ` · +${phone.embers} 火种` : ''}`))));
+      if (arrived.length || bag.length) {
+        const t = h('div.td-tile.td-click', { onclick: () => bag.length && this.panels.showLetter(bag[0]), title: '读信' }, h('div.td-ico', '✉'), h('div', h('b', arrived.length ? '信使来过' : '信袋'), h('span', arrived.length ? arrived.map((l) => `「${l.title}」`).join('') : `${bag.length} 封没读`)));
+        tiles.push(t);
+      }
+      if (embers) tiles.push(h('div.td-tile', h('div.td-ico', '🔥'), h('div', h('b', `火种 ${embers} 颗`), h('span', '篝火旁换铁箱或提前送信'))));
+      if (tiles.length) wrap.append(h('div.td-tiles', ...tiles));
+      // 差一点.
       const goals = nearGoals(s);
       if (goals.length) {
-        wrap.append(h('h3', '差一点'));
+        wrap.append(h('div.td-h', '差一点'));
         for (const g of goals) {
-          const sc = g.scene ? SCENE_BY_ID[g.scene] : undefined;
-          const go = sc && sc.region === (s.region ?? 1) && this.scene?.nodes
-            ? h('button.btn.small', { style: 'margin-left:8px', onclick: () => { this.panels.close(); window.setTimeout(() => this.scene.nodes?.travel(sc.id), 60); } }, `去 ${sc.zh}`)
-            : '';
-          wrap.append(h('p', '★ ', g.text, go));
+          wrap.append(h(`div.td-goal${g.kind === 'boss' ? '.boss' : ''}`,
+            h('div.td-ico', g.icon),
+            h('div.td-main', h('div.td-title', g.title, g.kind === 'boss' ? h('span.td-badge', '首杀金箱') : ''), h('div.td-text', g.text), g.kind === 'boss' ? '' : bar(1 - g.left)),
+            g.scene ? walk(g.scene, '去 ' + (SCENE_BY_ID[g.scene]?.zh ?? '')) : ''));
         }
       }
-      wrap.append(h('h3', '今日三件事'));
-      for (const d of b.list) wrap.append(h('p', { style: d.done ? 'opacity:.6' : '' }, d.done ? '✓ ' : '○ ', dailyText(d), h('span.small.muted', `（${d.have}/${d.need}）`)));
-      wrap.append(h('p.small.muted', b.bonus ? '今天的铁箱已经领了。' : `三件都做完：铁箱一个${nextLetter(s) ? '，信使多送一封信' : '，火种一颗'}。每件另给经验、金币和碎片。`));
+      // 今日三件事.
+      const doneN = b.list.filter((x) => x.done).length;
+      wrap.append(h('div.td-h', '今日三件事', h('span.td-count', `${doneN} / ${b.list.length}`)));
+      const TAG: Record<string, string> = { half: '推进', special: '特别的事', review: '复习', kill: '打怪' };
+      b.list.forEach((x, i) => {
+        const sc = dailyScene(x);
+        wrap.append(h(`div.td-task${x.done ? '.done' : ''}`,
+          h('div.td-num', x.done ? '✓' : String(i + 1)),
+          h('div.td-main', h('div.td-title', h('span.td-tag', TAG[x.kind] ?? ''), h('span.td-n', `${x.have} / ${x.need}`)), h('div.td-text', dailyText(x)), bar(x.have / Math.max(1, x.need))),
+          !x.done && sc ? walk(sc, '去这里') : ''));
+      });
+      wrap.append(h('div.td-reward', b.bonus ? '🎁 今天的铁箱已经领了。' : `🎁 三件都做完：铁箱一个${nextLetter(s) ? ' + 信使多送一封信' : ' + 火种一颗'}。每件另给经验、金币和碎片。`));
       const camp = this.campBadge();
-      wrap.append(h('p.small.muted', `${camp ? `守火人那里有 ${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp} 道复习题。` : ''}一轮大约 15 分钟。没做完也没关系，不扣任何东西，明早 4 点换新的。`));
+      wrap.append(h('p.td-foot', `${camp ? `守火人那里有 ${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp} 道复习题 · ` : ''}一轮大约 15 分钟 · 没做完也不扣任何东西，明早 4 点换新的`));
       const btns: HTMLElement[] = [];
       if (bag.length) btns.push(h('button.btn.primary', { onclick: () => this.panels.showLetter(bag[0]) }, `✉ 读信（${bag.length}）`));
-      const todo = b.list.find((d) => !d.done && dailyScene(d));
-      const sc = todo ? SCENE_BY_ID[dailyScene(todo)!] : undefined;
-      if (sc && sc.region === (s.region ?? 1) && this.scene?.nodes) btns.push(h('button.btn', { onclick: () => { this.panels.close(); window.setTimeout(() => this.scene.nodes?.travel(sc.id), 60); } }, `去 ${sc.no} ${sc.zh}`));
       btns.push(h('button.btn', { onclick: () => this.panels.close() }, '出发'));
-      wrap.append(h('div.row', { style: 'gap:8px;flex-wrap:wrap' }, ...btns));
+      wrap.append(h('div.td-btns', ...btns));
       return wrap;
     };
     this.panels.showToday(body);

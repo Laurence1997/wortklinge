@@ -25,6 +25,9 @@ export interface Goal {
   left: number;
   /** Scene to walk to, when there is one. */
   scene?: string;
+  /** Card title and icon on the 「今天」 card. */
+  title: string;
+  icon: string;
 }
 
 export const GOALS = { near: 0.3, setLeft: 0.25, gemNear: 5, unlockWithin: 3, show: 2 };
@@ -54,7 +57,7 @@ export function goalCandidates(s: GameState): Goal[] {
   const door = SCENES.find((sc) => sc.region === r && sc.type === 'door');
   if (bl !== undefined && door && s.level >= bl && !s.flags[bossFlag(r)] && !s.rift) {
     const name = bossName(r);
-    out.push({ kind: 'boss', left: 0, scene: door.id, text: `第 ${r} 区首领「${name}」还没打赢过：首杀必给金箱。它在「${door.zh}」。`, short: `首领「${name}」首杀金箱` });
+    out.push({ kind: 'boss', left: 0, scene: door.id, icon: '👑', title: `首领「${name}」`, text: `第 ${r} 区的首领，还没打赢过。第一次打赢必给金箱，它在「${door.zh}」等你。`, short: `首领「${name}」首杀金箱` });
   }
 
   // 装备升档: shards gathered in the region whose gear you wear here.
@@ -65,7 +68,7 @@ export function goalCandidates(s: GameState): Goal[] {
     const lo = CONFIG.gear.shardsPerTierSq * t * t;
     const hi = CONFIG.gear.shardsPerTierSq * (t + 1) * (t + 1);
     const need = Math.max(1, hi - have);
-    out.push({ kind: 'tier', left: Math.min(1, need / (hi - lo)), text: `再攒 ${need} 片碎片，装备升到第 ${t + 1} 档（伤害、生命、破甲一起涨）。`, short: `再攒 ${need} 片碎片升第 ${t + 1} 档` });
+    out.push({ kind: 'tier', icon: '⚔', title: `装备第 ${t + 1} 档`, left: Math.min(1, need / (hi - lo)), text: `再攒 ${need} 片碎片，装备升到第 ${t + 1} 档（伤害、生命、破甲一起涨）。`, short: `再攒 ${need} 片碎片升第 ${t + 1} 档` });
   }
 
   // 升级 / 下一个新功能.
@@ -74,11 +77,11 @@ export function goalCandidates(s: GameState): Goal[] {
     const frac = need / xpToNext(s.level);
     const opens = UNLOCK_TEXT[s.level + 1];
     const feat = opens ? `，到时开「${unlockHead(opens[0])}」` : '';
-    out.push({ kind: 'level', left: Math.min(1, frac), text: `离 ${s.level + 1} 级还差 ${need} 经验${feat}。`, short: `离 ${s.level + 1} 级差 ${need} 经验` });
+    out.push({ kind: 'level', icon: '⬆', title: `${s.level + 1} 级`, left: Math.min(1, frac), text: `离 ${s.level + 1} 级还差 ${need} 经验${feat}。`, short: `离 ${s.level + 1} 级差 ${need} 经验` });
     const nu = nextUnlock(s.level + 1);
     if (nu && nu.level - s.level <= GOALS.unlockWithin) {
       const k = nu.level - s.level;
-      out.push({ kind: 'unlock', left: Math.min(1, (k - 1 + frac) / GOALS.unlockWithin), text: `再升 ${k} 级（到 ${nu.level} 级）开「${nu.name}」。`, short: `${nu.level} 级开「${nu.name}」` });
+      out.push({ kind: 'unlock', icon: '🔓', title: `${nu.level} 级新功能`, left: Math.min(1, (k - 1 + frac) / GOALS.unlockWithin), text: `再升 ${k} 级（到 ${nu.level} 级）开「${nu.name}」。`, short: `${nu.level} 级开「${nu.name}」` });
     }
   }
 
@@ -92,7 +95,7 @@ export function goalCandidates(s: GameState): Goal[] {
       if (!best || left < best.left) best = { left, title: gemTitle(g.sys) };
     }
     if (best && best.left <= GOALS.gemNear) {
-      out.push({ kind: 'gem', left: best.left / GEM.fillN, text: `言石「${best.title}」再答对 ${best.left} 道这个语法的题就刻满（效果升一档，还给碎片）。`, short: `言石再 ${best.left} 题刻满` });
+      out.push({ kind: 'gem', icon: '💎', title: `言石「${best.title}」`, left: best.left / GEM.fillN, text: `言石「${best.title}」再答对 ${best.left} 道这个语法的题就刻满（效果升一档，还给碎片）。`, short: `言石再 ${best.left} 题刻满` });
     }
   }
 
@@ -102,7 +105,7 @@ export function goalCandidates(s: GameState): Goal[] {
       const d = setDef(Number(reg));
       if (!d || (n !== 1 && n !== 3)) continue;
       const what = n === 1 ? '2 件奖励' : `4 件奖励（${SET_FOUR[d.four]}）`;
-      out.push({ kind: 'set', left: GOALS.setLeft, text: `「${d.zh}」再穿 1 件就开${what}。`, short: `${d.zh}再 1 件开${n === 1 ? ' 2' : ' 4'} 件奖励` });
+      out.push({ kind: 'set', icon: '🛡', title: d.zh, left: GOALS.setLeft, text: `「${d.zh}」再穿 1 件就开${what}。`, short: `${d.zh}再 1 件开${n === 1 ? ' 2' : ' 4'} 件奖励` });
     }
   }
   return out;

@@ -16,7 +16,7 @@ describe('差一点 (1.0.62)', () => {
     const g = nearGoals(s);
     expect(g[0].kind).toBe('boss');
     expect(g[0].scene).toBe('r1-door');
-    expect(g[0].text).toContain('无名的邻居');
+    expect(g[0].title).toContain('无名的邻居');
     s.flags.bossKills = 1;
     expect(nearGoals(s).some((x) => x.kind === 'boss')).toBe(false);
   });
