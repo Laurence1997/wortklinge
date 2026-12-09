@@ -87,7 +87,7 @@ import { OPINION, opinionRule, pickClaim } from '../core/opinion';
 import { addGearKill, shardRegion, stampTiers } from '../core/state';
 import { bossRed, rollSetDrop, salvage, shardBalance, tierIlvl, tradeInfo, tradeShards, tradesOpen } from '../core/forge';
 import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, duelTurn, knownWords, persuadeTurn, wordForms } from '../net/aiTutor';
-import { DUEL, DUEL_SCENES, duelTurns, type DuelScene } from '../data/grammar/duels';
+import { DUEL, duelTurns, type DuelScene } from '../data/grammar/duels';
 import { scriptPrompt, scriptsFor, type Script } from '../data/grammar/scripts';
 import { drawPractice } from '../core/aiPractice';
 import { noticeById } from '../core/gram/notice';
@@ -2742,20 +2742,7 @@ export class Controller {
     if (!ok) say([{ who: `${a.name}（AI）`, text: 'Hmm … du kennst hier noch zu wenig Wörter.' }, { who: SYS, text: 'PK 只出这个区你学到半名以上的词，至少要 4 个。先去打几只怪。' }]);
   }
 
-  // ---- 决斗场 · AI 对话 (10, rev 459) ----------------------------------------------------------------
-  openDuel(): void {
-    const s = this.state;
-    if (s.level < DUEL.from) return;
-    if (!s.owner) return say([{ who: SYS, text: '决斗场要登录才能用（AI 对话在云端）。' }]);
-    const lines: Line[] = [];
-    if (!s.flags.duelSeen) {
-      s.flags.duelSeen = true;
-      lines.push({ who: SYS, text: '【决斗场】和 AI 扮演的人用德语把一件事办完：点单、约医生、看房、去市政厅……每场给你 3–5 个还没完全记牢的词，要在对话里用上；用对一个，算它复习了一次。每次回答它会指出你最重要的一处错。办成给金币，每天第一次办成再给经验。' });
-    }
-    lines.push({ who: SYS, text: '选一个场景：' });
-    say(lines, undefined, [...DUEL_SCENES.map((d) => ({ label: d.title, act: () => this.startDuel(d) })), { label: '先不', act: () => {} }]);
-  }
-
+  // ---- 决斗场 · AI 对话 (10): the chat with a wandering adventurer (chatAdventurer) and the scripts run on it ----
   private startDuel(d: DuelScene, opt: { grammar?: string[]; voice?: boolean; onIdle?: () => void; cues?: string[] } = {}): void {
     const s = this.state;
     const [a, b] = DUEL.words;
