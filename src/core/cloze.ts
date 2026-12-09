@@ -58,7 +58,8 @@ export function clozeModeFor(level: number): ClozeMode {
 }
 
 /** Builds a cloze for this word, or null when it has no fitting sentence. */
-export function makeCloze(w: Word, mode: ClozeMode, rng: Rng): Cloze | null {
+/** `prefer` (1.0.54, 写的题用框里这句): a sentence to take when it fits this mode — the one the monster is saying now. */
+export function makeCloze(w: Word, mode: ClozeMode, rng: Rng, prefer?: (full: string) => boolean): Cloze | null {
   const parsed = (EXAMPLES[w.id] ?? []).map(parse).filter((x): x is NonNullable<typeof x> => !!x);
   if (!parsed.length) return null;
   const base = key(w.de);
@@ -66,13 +67,14 @@ export function makeCloze(w: Word, mode: ClozeMode, rng: Rng): Cloze | null {
   if (mode === 'form') {
     // Prefer a sentence where the form differs from the dictionary form (that is the point of this step).
     const changed = parsed.filter((p) => key(p.blank) !== base);
-    const p = pick(rng, changed.length ? changed : parsed);
+    const pool = changed.length ? changed : parsed;
+    const p = (prefer && pool.find((x) => prefer(x.before + x.blank + x.after))) || pick(rng, pool);
     return { shown: `${p.before}___${p.after}`, full: p.before + p.blank + p.after, zh: p.zh, answer: p.blank };
   }
   // pick / base: only the dictionary form is blanked; the rest of the braces stays in the sentence.
   const fits = parsed.filter((p) => tail(p.blank) === base);
   if (!fits.length) return null;
-  const p = pick(rng, fits);
+  const p = (prefer && fits.find((x) => prefer(x.before + x.blank + x.after))) || pick(rng, fits);
   const words = p.blank.split(' ');
   const n = w.de.split(' ').length;
   const keep = words.slice(0, words.length - n).join(' ');
