@@ -5,6 +5,7 @@ import { monsterArt, monsterIcon, heroIcon } from './icons';
 import { genderHint } from '../core/genderRules';
 import type { Word } from '../core/types';
 import { DEFAULT_LOOK } from '../core/look';
+import { ELITE_RULES } from '../core/eliteRules';
 import type { Battle, Question, TurnReport } from '../core/combat';
 import { count as itemCount, itemsOpen, tabletHeal } from '../core/items';
 import { CHARM, equippedCharms } from '../core/charms';
@@ -551,7 +552,7 @@ export class BattleUI {
     const right = free ? '' : r.verdict.correct || q.answer || '';
     const head = r.correct
       ? `${name}：${ask} 你答 ${value} ✓${r.crit ? ' 暴击' : ''}${r.playerDamage ? `，造成 ${r.playerDamage} 伤害` : ''}`
-      : `${name}：${ask} 你答 ${value || '（空）'} ✗${right ? `，正确：${right}` : free ? `（${q.write === 'compose' ? '造句题：要用这个词写一句完整的句子' : '句式题：要按句式写一整句'}）` : ''}`;
+      : `${name}：${ask} 你答 ${value || '（空）'} ✗${right ? `，正确：${right}` : free ? `（${q.combo ? `三词合击：要用 ${q.answer} 里至少 2 个写一句` : q.write === 'compose' ? '造句题：要用这个词写一句完整的句子' : '句式题：要按句式写一整句'}）` : ''}`;
     logLine(head, r.correct ? 'good' : 'bad');
     for (const n of r.verdict.notes) if (!n.startsWith('正确答案')) logLine(`  ${n}`, 'info');
     // 1.0.12 试玩 66: the fight's own log already says every hit (「它打中你，共 N 点」), so no second line here.
@@ -983,7 +984,14 @@ export class BattleUI {
         b.pluralMon ? h('span.tag.echo', '复数怪 · 一群') : '',
         b.curse ? h('span.tag.due', b.curse === 'forget' ? '诅咒 · 遗忘' : '诅咒 · 沉默') : b.cursed ? h('span.tag', '咒已破') : '',
         b.phrase ? h('span.tag.echo', `残句 · ${b.phraseStep ?? 0}/3`) : '',
-        b.elite ? h('span.tag.echo', `◈ 精英 ${b.elite.seg + 1}/${b.elite.words.length} · ${['认', '用', '写'][b.elite.seg]}`) : '',
+        b.elite
+          ? h(
+              'span.tag.echo',
+              b.elite.rule ? { title: ELITE_RULES[b.elite.rule].tip } : {},
+              `◈ ${b.elite.rule ? ELITE_RULES[b.elite.rule].zh : '精英'} ${b.elite.seg + 1}/${b.elite.words.length} · ${b.eliteCombo === 'due' ? '三词合击' : ['认', '用', '写'][b.elite.seg]}`,
+            )
+          : '',
+        b.elite?.rule === 'shield' && !b.shieldDown && !b.outcome ? h('span.tag.due', { title: '盾在时你的伤害减半；选对它的冠词就破盾' }, '护盾 · 伤害减半') : '',
         b.stage === 2 && b.kind === 'due' && !b.verify ? h('span.tag', '可归名') : '',
         b.verify && !b.verifyDone ? h('span.tag.echo', b.verify === 'recheck' ? '回响抽查 · 写对永久斩杀' : '待验证 · 写对就能斩杀') : '',
         b.cutReady && !b.outcome ? h('span.tag.echo', '可斩杀') : '',

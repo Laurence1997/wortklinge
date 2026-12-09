@@ -17,7 +17,8 @@ import { dictMain, PHONES_PER_TIER } from './loot';
 import { itemTier } from './state';
 import { addGearKill, gear, gearRegion, shardRegion, affinityOf, affixTotal, attack, engraved, critChance, gearPen, maxHp, now, wearsLegend, type GameState } from './state';
 import type { Element, Intent, Move, Word, WordProgress } from './types';
-import { gradeCompose } from './aiPractice';
+import { gradeCombo, gradeCompose } from './aiPractice';
+import { ELITE_SHIELD_MULT, type EliteRule } from './eliteRules';
 import { clozeModeAt, noteCloze } from './adaptive';
 import { gradeLink, gradeOrder, gradeSlot, linkTask, orderTask, SLOT_RECENT, slotNouns, slotTask, WRITE_CHANCE, type SlotTask } from './writing';
 import type { LinkRow } from '../data/links';
@@ -27,7 +28,7 @@ import { echoOptions, echoTask, notePron, PRON_MON, pronMonOk, type EchoTask } f
 import { count } from './items';
 import { fullForm, genderOf, hasArticleQuestion, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
 import { LEX_REL } from '../data/lexicon';
-import { defDe, defHintLine, defHintsFor, defTier, hidesZh, plateMeaning, plateZh, slotMeaning } from './dedef';
+import { defDe, defHintLine, defHintsFor, defTier, hidesZh, plateMeaning, plateZh, slotMeaning, synonymsOf } from './dedef';
 export { plateZh };
 import { canTarget, collocOf, gradeSplit, combatSkills, MULT, POOL, splitOf, type PoolId, type SplitTask } from './skillPool';
 import { SAYING_CFG, SAYINGS } from '../data/sayings';
@@ -139,6 +140,12 @@ export interface Question {
   directName?: boolean;
   /** 复习伙伴 (43): this cloze is on the partner word (id); right → it strikes with you. */
   partner?: string;
+  /** 精英 2.0 护盾 (1.0.77): the article question that breaks the shield. */
+  shield?: boolean;
+  /** 精英 2.0 碎名: the letters were on screen (shuffled) — 认得, never 会写 or the 归名 blow. */
+  scrambled?: boolean;
+  /** 精英 2.0 三词合击: the elite's word ids; a sentence with at least two of them is its last blow. */
+  combo?: string[];
   /** 药片 turn (物品栏): nothing to answer. */
   item?: boolean;
   /** 齐鸣: a correct answer hits every monster in the pack. */
@@ -328,8 +335,13 @@ export interface Battle {
   phrase?: SayLine;
   /** 残句: how many of its three steps are done. */
   phraseStep?: number;
-  /** 野外精英 · 场景精英 (2026-11-23): this fight is part `seg` (0 认 / 1 用 / 2 写) of a scene elite carrying `words`. */
-  elite?: { scene: string; words: string[]; seg: number; review: boolean };
+  /** 野外精英 · 场景精英 (2026-11-23): this fight is part `seg` (0 认 / 1 用 / 2 写) of a scene elite carrying `words`.
+   *  精英 2.0 (1.0.77): `rule` = its rule (src/core/eliteRules.ts), null/absent = a plain elite. */
+  elite?: { scene: string; words: string[]; seg: number; review: boolean; rule?: EliteRule | null };
+  /** 精英 2.0 护盾: broken in this part (each part starts shielded). */
+  shieldDown?: boolean;
+  /** 精英 2.0 三词合击: 'due' = the last part holds at 1 HP and the next blow is the combo; then 'ok' / 'miss'. */
+  eliteCombo?: 'due' | 'ok' | 'miss';
   turn: number;
   turnsSinceCharge: number;
   trapUsed: boolean;
@@ -1312,6 +1324,21 @@ function composeQ(s: Pick<GameState, 'settings'>, w: Word): Question {
   return { type: 'cloze', write: 'compose', prompt: `造句：用「${w.zh}」这个词${tail}`, focus: w.zh, answer: name };
 }
 
+/** 精英 2.0 三词合击 (游戏设计「精英 2.0」, 1.0.77): the elite's last blow — one sentence with at least two of its three
+ *  words. They are given in Chinese only (the fight has just shown them), so a right sentence with the 3rd word is
+ *  also that word written by heart. A miss is not punished: the elite falls anyway, without the combo bonus. */
+export function comboQ(_s: Pick<GameState, 'settings'>, b: Battle): Question {
+  const ws = (b.elite?.words ?? []).map((id) => WORD_BY_ID[id]).filter((x): x is Word => !!x);
+  return {
+    type: 'cloze',
+    write: 'compose',
+    combo: ws.map((x) => x.id),
+    prompt: '三词合击：用这 3 个词里至少 2 个写一句话（至少 4 个词，名词带冠词）。写对就收掉它，奖励再加 50%；写错不罚，它照样倒下',
+    focus: ws.map((x) => x.zh).join('  ·  '),
+    answer: ws.map((x) => fullForm(x)).join(' / '),
+  };
+}
+
 /** 德语释义 (1.0.12) in the example-sentence finisher (the usual one at Lv121+, whose words have no 句型): the word's
  *  Chinese in the sentence becomes 〔definition〕 (maskZh finds every sense), with the first letter; the whole Chinese
  *  a tap away. A sentence whose Chinese does not contain the gloss word for word stays as it is (nothing to hide). */
@@ -1422,6 +1449,8 @@ const preferIt = (full: string) => !!preferNow && lineKey(full) === preferNow;
 const lineKey = (x: string) => x.replace(/\s+/g, ' ').replace(/[.!?…]+$/, '').trim().toLowerCase();
 
 export function makeQuestion(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, inPack = false, mates: Battle[] = []): Question {
+  // 精英 2.0 三词合击: whatever the move, the elite's last blow is the combo sentence (a 药片 turn stays a 药片 turn).
+  if (b.eliteCombo === 'due' && b.elite && move !== 'item') return comboQ(s, b);
   const q = makeQuestionRaw(s, b, move, rng, skillId, inPack, mates);
   return dedefQ(s, (q.review && WORD_BY_ID[q.review]) || b.word, q);
 }
@@ -1823,12 +1852,60 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
   // 场景精英: each part asks only its own layer. ① 认 choice questions; ② 用 cloze (conjugation for verbs,
   // typing when the word has no example); ③ 写 typing (conjugation for verbs).
   if (am === 'attack' && b.elite) {
-    if (b.elite.seg === 0 || !canType) {
-      const recog = (): Question => (b.kind === 'new' && b.stage === 0 ? pickZh() : listenDe());
+    const rule = b.elite.rule ?? null;
+    const seg = b.elite.seg;
+    const fresh0 = b.kind === 'new' && b.stage === 0;
+    // 精英 2.0 规则 (1.0.77, src/core/eliteRules.ts). 护盾: while the shield stands, every other attack asks its
+    // article; right breaks it (and that hit lands in full). Each part starts shielded.
+    if (rule === 'shield' && !b.shieldDown && isNoun && b.qIndex % 2 === 0) return { ...articleQ(), shield: true, prompt: '护盾：选对它的冠词，打碎护盾（盾在时你的伤害减半）' };
+    // 变形者: the form the sentence needs — case and article for a noun, the person form for a verb.
+    const shifted = (): Question | null => {
+      const f = hasExamples(w) ? clozeQ(s, w, rng, 'form') : null;
+      if (f && f.clozeMode === 'form') return { ...f, prompt: `变形者：${f.prompt}` };
+      if (!canConj) return null;
+      const c = conj();
+      return { ...c, prompt: `变形者：${c.prompt}` };
+    };
+    // 回声: hear the sentence, type its word as the sentence has it; nothing to read (the plate still says which word).
+    const echoed = (): Question | null => {
+      const d = dictQ(w, rng, s.level);
+      if (!d) return null;
+      return { ...d, listen: d.full, clozeZh: undefined, focus: '🔊 …', prompt: `回声：只听不看。听它喊出的句子，打出你听到的它的词（按句子里的样子${isNoun ? '，带冠词' : ''}）` };
+    };
+    // 碎名: the letters of its name, shuffled; spell it back (the letters are shown, so this is 认得, not 会写).
+    const scrambled = (): Question | null => {
+      const letters = [...w.de.toLowerCase()];
+      if (letters.length < 4) return null;
+      let mixed = shuffle(rng, letters);
+      for (let i = 0; i < 6 && mixed.join('') === letters.join(''); i++) mixed = shuffle(rng, letters);
+      if (mixed.join('') === letters.join('')) return null;
+      return { type: 'typed', scrambled: true, prompt: `碎名：它的名字碎了，把字母拼回原词打出来${isNoun ? '（带冠词）' : ''}`, focus: `${mixed.join(' ')}  ·  ${w.zh}`, withArticle: isNoun, answer: fullForm(w) };
+    };
+    // 近义影: it shows up as a near-synonym; write the word itself.
+    const synned = (): Question | null => {
+      const ss = synonymsOf(w);
+      if (!ss.length) return null;
+      return { type: 'typed', prompt: `近义影：它装成近义词的样子。写出它本人${isNoun ? '（带冠词）' : ''}，别写成近义词`, focus: `${ss.slice(0, 2).map((x) => fullForm(x)).join(' / ')}  ≈  ？  ·  ${w.zh}`, withArticle: isNoun, answer: fullForm(w) };
+    };
+    // 反问者: it asks in German (Was brauchst du?); answer with its word, article and case right.
+    const asked = (): Question | null => {
+      const t = isNoun ? slotTask(w, rng) : null;
+      if (t) return { type: 'cloze', write: 'slot', slot: t, prompt: `反问者：它问「${t.ask}」（${t.askZh}）用它的词回答一整句，冠词和格要对`, focus: `${t.ask}  →  ${t.frame}`, answer: t.answer };
+      return sentenceQ();
+    };
+    if (seg === 0 || !canType) {
+      if (rule === 'scramble' && seg === 0 && canType) {
+        const q = scrambled();
+        if (q) return q;
+      }
+      if (rule === 'echo' && !fresh0) return listenDe();
+      const recog = (): Question => (fresh0 ? pickZh() : listenDe());
       const rec: Array<() => Question> = isNoun ? [article, recog, pickDe] : [recog, pickDe];
       return rec[b.step % rec.length]();
     }
-    if (b.elite.seg === 1) return (hasExamples(w) ? clozeQ(s, w, rng) : null) ?? (canConj ? conj() : typed());
+    const ruled = rule === 'shift' ? shifted() : rule === 'echo' ? echoed() : rule === 'syn' && seg === 1 ? synned() : rule === 'ask' && seg === 2 ? asked() : null;
+    if (ruled) return ruled;
+    if (seg === 1) return (hasExamples(w) ? clozeQ(s, w, rng) : null) ?? (canConj ? conj() : typed());
     // ③ 写 (rev 425/459): a short sentence of your own with the word, every other attack; rule-checked here, and from
     // level 10 a logged-in player's sentence also goes to the AI teacher (the controller shows its note).
     if (b.step % 2 === 0) return composeQ(s, w);
@@ -2184,6 +2261,10 @@ export function gradeQuestion(s: GameState, b: Battle, q: Question, input: strin
         const ok = gradeOrder(input, q.answer!);
         return { ok, notes: ok ? [] : [`正确语序：${q.answer}`], correct: q.answer! };
       }
+      if (q.combo) {
+        const v = gradeCombo(input, q.combo.map((id) => WORD_BY_ID[id]).filter((x): x is Word => !!x));
+        return { ok: v.ok, notes: v.notes, correct: v.ok ? input.trim() : q.answer!, word: v.ok && v.used.some((x) => x.id === b.word.id) ? b.word : undefined };
+      }
       if (q.write === 'compose') {
         const v = gradeCompose(input, b.word);
         return { ok: v.ok, notes: v.notes, correct: v.ok ? input.trim() : q.answer!, word: v.ok ? b.word : undefined };
@@ -2399,7 +2480,7 @@ function cutCheck(s: GameState, b: Battle, q: Question, input: string, ok: boole
   const shown = normalize(`${q.prompt} ${q.focus ?? ''} ${q.frame ?? ''}`);
   const clozeDict = q.type === 'cloze' && q.clozeMode !== 'pick' && q.answer === fullForm(w) && !shown.includes(normalize(w.de));
   // 句中默写 (练中学): its answer is the slot's form (einen Tee), shown nowhere on screen.
-  const plainTyped = (((q.type === 'typed' || clozeDict) && q.answer === fullForm(w)) || !!q.dict) && !q.whispered && !b.phrase;
+  const plainTyped = (((q.type === 'typed' || clozeDict) && q.answer === fullForm(w)) || !!q.dict) && !q.whispered && !b.phrase && !q.scrambled;
   const typo = !ok && plainTyped && q.answer === fullForm(w) && typoOk(input, w, !!w.art);
   if (b.verify && !b.verifyDone && (q.type === 'typed' || q.dict)) {
     b.verifyDone = true;
@@ -2503,6 +2584,7 @@ export function resolveTurn(
 ): TurnReport {
   if (q.directName) return directTurn(s, b, q, input);
   if (q.chain) return chainTurn(s, b, q, input, rng);
+  if (q.combo) return comboTurn(s, b, q, input);
   b.directOffer = false; // the offer stands only before the first question
   const log: LogLine[] = [];
   const multi = pack.length > 1;
@@ -2523,7 +2605,7 @@ export function resolveTurn(
   // 墨水风暴 with every form right counts as written (rev 234: it can be the 归名 blow).
   const stormAll = q.type === 'storm' && !!q.forms && verdict.word?.id === b.word.id;
   // 审查修订 A6/A11: 排句 and 连句 show the words on screen: copying them is not 会写, 用过 or the 归名 blow.
-  const shownWords = q.write === 'order' || q.write === 'link';
+  const shownWords = q.write === 'order' || q.write === 'link' || !!q.scrambled; // 精英 2.0 碎名: the letters were shown
   const typedQ = !q.voiced && !shownWords && (q.type === 'typed' || q.type === 'sentence' || q.type === 'conj' || q.type === 'plural' || clozeTyped || stormAll);
   // 先认后写: its own word written right (with or without a hint) opens the killing blow.
   if (ok && typedQ && !q.review && !q.partner && (q.type !== 'sentence' || verdict.word?.id === b.word.id)) b.wrote = true;
@@ -2878,6 +2960,11 @@ export function resolveTurn(
         mult = Math.min(mult, CONFIG.damage.maxMultiplierOfBase);
         playerDamage = Math.max(1, Math.round(atk * mult));
         if (b.tutorial === 'loss') playerDamage = Math.min(playerDamage, 3);
+        // 精英 2.0 护盾: half damage while it stands; the article question that breaks it hits in full.
+        if (q.shield) {
+          b.shieldDown = true;
+          log.push({ text: '护盾碎了：这一段接下来的伤害不再减半。', tone: 'good' });
+        } else if (b.elite?.rule === 'shield' && !b.shieldDown) playerDamage = Math.max(1, Math.round(playerDamage * ELITE_SHIELD_MULT));
         // The saying alone never finishes it: the word itself still has to be answered.
         if (q.type === 'saying') playerDamage = Math.max(1, Math.min(playerDamage, m.hp - 1));
         // 残句: each right step takes a third; only the third step (writing it whole) finishes it.
@@ -2985,6 +3072,8 @@ export function resolveTurn(
         m.hp = 1;
         log.push({ text: `${tagOf(b)}只剩一口气：写一次它的名字，收掉它。`, tone: 'info' });
       }
+      // 精英 2.0 三词合击: the last part holds at 1 HP; its last blow is the combo sentence.
+      if (m.hp <= 0 && holdForCombo(b)) holdCombo(b, log);
       if (m.hp <= 0) {
         const overkill = -m.hp;
         m.hp = 0;
@@ -3238,6 +3327,10 @@ export function resolveTurn(
       log.push({ text: `${tagOf(x)}只剩一口气：写一次它的名字，收掉它。`, tone: 'info' });
       continue;
     }
+    if (holdForCombo(x)) {
+      holdCombo(x, log);
+      continue;
+    }
     x.outcome = 'win';
     x.lastKillTyped = false;
     kills.push(x);
@@ -3268,6 +3361,44 @@ export function resolveTurn(
   syncShared(b, pack);
   const outcome: Battle['outcome'] = pack.every((x) => x.outcome === 'win') ? 'win' : s.hp <= 0 ? 'lose' : b.outcome;
   return finish(s, b, { correct: ok, verdict, playerDamage, crit, newSpell, monsterDamage, parried, element, log, outcome, readRight, kills, killer, phase: phaseFx, ...cutFx.report, review: reviewFx });
+}
+
+/** 精英 2.0 三词合击: the last part of a scene elite stops at 1 HP until the combo was asked (once). */
+export function holdForCombo(b: Battle): boolean {
+  return !!b.elite && b.elite.seg === b.elite.words.length - 1 && !b.eliteCombo && !b.tutorial;
+}
+
+function holdCombo(b: Battle, log: LogLine[]): void {
+  b.monster.hp = 1;
+  b.eliteCombo = 'due';
+  log.push({ text: '它只剩一口气：最后一下是三词合击——用这只精英的 3 个词里至少 2 个写一句话。', tone: 'info' });
+}
+
+/** 精英 2.0 三词合击 answered: not a combat turn (nobody hits back). Right → the blow that ends it, +50% reward on
+ *  this part (outcomes.ts), each word used counts as written; wrong → no penalty, it falls anyway, no bonus. */
+function comboTurn(s: GameState, b: Battle, q: Question, input: string): TurnReport {
+  const ws = (q.combo ?? []).map((id) => WORD_BY_ID[id]).filter((x): x is Word => !!x);
+  const v = gradeCombo(input, ws);
+  const ok = v.ok;
+  const verdict: Verdict & { word?: Word } = { ok, notes: v.notes, correct: ok ? input.trim() : q.answer!, word: ok && v.used.some((x) => x.id === b.word.id) ? b.word : undefined };
+  const log: LogLine[] = [];
+  const m = b.monster;
+  const dealt = m.hp;
+  b.qIndex += 1;
+  b.eliteCombo = ok ? 'ok' : 'miss';
+  m.hp = 0;
+  b.outcome = 'win';
+  // Written by heart (only the Chinese was on screen): the 3rd word used right is its writing and its 归名 blow.
+  b.lastKillTyped = !!verdict.word;
+  if (ok) {
+    for (const x of v.used) {
+      if (x.id === b.word.id) b.writeOk = (b.writeOk ?? 0) + 1;
+      else if (s.words[x.id] && !s.words[x.id].retired) reviewedByWriting(s, x);
+    }
+    log.push({ text: `三词合击！${v.used.map((x) => fullForm(x)).join(' + ')}：这一句收掉了它（这一段奖励 +50%）。`, tone: 'crit' });
+  } else log.push({ text: `合击没成${v.notes.length ? `：${v.notes.join('；')}` : ''}。不罚，它还是散了。`, tone: 'info' });
+  log.push({ text: '它散了。', tone: 'sys' });
+  return finish(s, b, { correct: ok, verdict, playerDamage: ok ? dealt : 0, crit: ok, newSpell: false, monsterDamage: 0, parried: false, element: null, log, outcome: b.outcome, readRight: false, kills: [b], killer: null });
 }
 
 /** 直接叫名 answered: not a combat turn (nobody hits). Right → retired now and 可斩杀; wrong → the spelling is shown and

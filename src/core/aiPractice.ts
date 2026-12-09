@@ -5,7 +5,7 @@ import { checkJournal, usesWord } from './journal';
 import { isRetired, kindOf, stageOf } from './srs';
 import { now, type GameState } from './state';
 import type { Word } from './types';
-import { WORDS } from '../data/words';
+import { fullForm, WORDS } from '../data/words';
 
 /** Learned but not mastered: 半名 (stage 2) or due for review, never retired, phrases or numbers. */
 export function practiceWords(s: GameState, t = now(s), pool: Word[] = WORDS): Word[] {
@@ -36,4 +36,16 @@ export function gradeCompose(input: string, w: Word): { ok: boolean; notes: stri
   if (n < 3) return { ok: false, notes: ['写一句完整的短句（至少 3 个词）'] };
   const hints = checkJournal(text, [w]).filter((h) => h.kind === 'article' || h.kind === 'verb');
   return { ok: !hints.length, notes: hints.map((h) => h.text) };
+}
+
+/** 三词合击 (精英 2.0, 1.0.77) by rule: at least 2 of the elite's 3 words in one sentence of 4+ words, and no article
+ *  or person mistake the rules are sure of. `used` = the words found in it. */
+export function gradeCombo(input: string, ws: Word[]): { ok: boolean; notes: string[]; used: Word[] } {
+  const text = input.trim();
+  const n = text.split(/\s+/).filter(Boolean).length;
+  const used = ws.filter((w) => usesWord(text, w));
+  if (used.length < 2) return { ok: false, used, notes: [`要用上其中至少 2 个：${ws.map((w) => fullForm(w)).join(' / ')}${used.length ? `（你只用上了 ${fullForm(used[0])}）` : ''}`] };
+  if (n < 4) return { ok: false, used, notes: ['写一句完整的话（至少 4 个词）'] };
+  const hints = checkJournal(text, used).filter((h) => h.kind === 'article' || h.kind === 'verb');
+  return { ok: !hints.length, used, notes: hints.map((h) => h.text) };
 }

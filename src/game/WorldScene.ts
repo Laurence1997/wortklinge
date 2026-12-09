@@ -4,7 +4,10 @@ import { accentOf, applyTheme } from '../ui/theme';
 import { setMusicMood } from './audio';
 import { RED, redAsleep, redEligible } from '../core/redname';
 import { OPINION, opinionEligible } from '../core/opinion';
-import { elitePick, type ElitePick } from '../core/elite';
+import { elitePick, noteEliteRule, resetRhythm, rhythmDue, type ElitePick } from '../core/elite';
+import { ELITE_RULES, eliteLabel } from '../core/eliteRules';
+import { shuffle } from '../core/rng';
+import { toast } from '../ui/feedback';
 import Phaser from 'phaser';
 import { kindOf, needsVerify, stageOf, type Stage } from '../core/srs';
 import { now } from '../core/state';
@@ -428,24 +431,32 @@ export class WorldScene extends Phaser.Scene {
     nav.touch();
   }
 
-  /** 场景精英 (9 级): at most one per field; it stands in its own scene (one slot over the usual count). */
+  /** 场景精英 (9 级): at most one per field; it stands in its own scene (one slot over the usual count).
+   *  精英 2.0 按节奏 (1.0.77): after 12–15 field wins the next refill sends one even when no scene's own condition
+   *  holds (three words of a revealed scene you have met), and says where. Any elite that comes restarts the count. */
   maybeElite(zone: ZoneId) {
     const nav = this.nodes;
     const s = this.ctrl.state;
     if (!nav || !has(s.level, 'elite') || this.monsters.some((m) => m.elite && m.zone === zone)) return;
     const taken = this.aliveIds();
-    for (const sc of scenesOf(this.map.region)) {
-      if (sc.zone !== zone || sc.type !== 'field' || sc === nav.here || !nav.revealed(sc)) continue;
-      const pick = elitePick(s, sc, taken, undefined, Math.random);
-      if (!pick) continue;
-      const sp = nav.spot(zone, true, pick.words[0]);
-      if (!sp || sp.sc.id !== sc.id) continue;
-      const w = WORD_BY_ID[pick.words[0]];
-      const m = this.addMonster(w, pick.review ? 'due' : 'new', zone, sp.x, sp.y);
-      m.node = sc.id;
-      m.elite = pick;
-      this.styleMonster(m);
-      return;
+    const due = rhythmDue(s);
+    const scenes = scenesOf(this.map.region).filter((sc) => sc.zone === zone && sc.type === 'field' && sc !== nav.here && nav.revealed(sc));
+    for (const rhythm of due ? [false, true] : [false]) {
+      for (const sc of rhythm ? shuffle(Math.random, scenes) : scenes) {
+        const pick = elitePick(s, sc, taken, undefined, Math.random, { rhythm });
+        if (!pick) continue;
+        const sp = nav.spot(zone, true, pick.words[0]);
+        if (!sp || sp.sc.id !== sc.id) continue;
+        const w = WORD_BY_ID[pick.words[0]];
+        const m = this.addMonster(w, pick.review ? 'due' : 'new', zone, sp.x, sp.y);
+        m.node = sc.id;
+        m.elite = pick;
+        this.styleMonster(m);
+        resetRhythm(s, Math.random);
+        noteEliteRule(s, pick.rule);
+        if (due) toast(`◈ 精英出现在「${sc.zh}」${pick.rule ? `：${ELITE_RULES[pick.rule].zh}（${ELITE_RULES[pick.rule].tip}）` : ''}`, 'gold');
+        return;
+      }
     }
   }
 
@@ -593,7 +604,7 @@ export class WorldScene extends Phaser.Scene {
     m.label.setColor(color);
     m.label.setShadow(0, 0, m.stage === 0 ? '#ff1830' : color, 6, true, true);
     m.teeth.setText('▼'.repeat(m.stage === 0 ? 4 : m.stage === 1 ? 2 : 1));
-    m.marker.setText(m.isEcho ? '回响' : m.elite ? '◈ 精英' : m.rare ? '◆' : m.red ? (redAsleep(s) ? '红名 · 沉睡' : '红名') : m.opinion ? '❝ 观点' : m.challenge ? '▲ 挑战' : m.kind === 'due' ? '!' : '');
+    m.marker.setText(m.isEcho ? '回响' : m.elite ? eliteLabel(m.elite.rule) : m.rare ? '◆' : m.red ? (redAsleep(s) ? '红名 · 沉睡' : '红名') : m.opinion ? '❝ 观点' : m.challenge ? '▲ 挑战' : m.kind === 'due' ? '!' : '');
     m.marker.setColor(m.isEcho || m.rare ? '#ffcf4a' : m.elite ? '#ff9a3c' : '#ff5a5a');
     if (m.rare) m.label.setShadow(0, 0, '#ffcf4a', 8, true, true);
     if (m.elite) m.label.setShadow(0, 0, '#ff9a3c', 8, true, true);
