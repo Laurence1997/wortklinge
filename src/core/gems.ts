@@ -59,8 +59,10 @@ export function gemValue(g: Gem): number {
 
 export function gemText(g: Gem): string {
   const v = Math.round(gemValue(g) * 1000) / 10;
-  const what = g.kind === 'dmg' ? `伤害 +${v}%` : g.kind === 'heal' ? `回 ${v}% 生命` : g.kind === 'pen' ? `无视 ${v}% 护甲` : `这回合受到伤害 −${v}%`;
-  return `「${gemTitle(g.sys)}」言石：答对这条语法的题时${what}${g.recarve ? '（已刻满，可免费重刻）' : ` · 刻满 ${g.fill ?? 0}/${GEM.fillN}`}`;
+  // 答对不挨打 (2026-12-09): a right answer already costs no HP, so 减伤 works on a wrong answer to this grammar.
+  const what = g.kind === 'dmg' ? `伤害 +${v}%` : g.kind === 'heal' ? `回 ${v}% 生命` : g.kind === 'pen' ? `无视 ${v}% 护甲` : '';
+  const when = g.kind === 'guard' ? `答错这条语法的题时受到伤害 −${v}%` : `答对这条语法的题时${what}`;
+  return `「${gemTitle(g.sys)}」言石：${when}${g.recarve ? '（已刻满，可免费重刻）' : ` · 刻满 ${g.fill ?? 0}/${GEM.fillN}`}`;
 }
 
 /** Grammars a gem can carry: the boards this player has seen. */

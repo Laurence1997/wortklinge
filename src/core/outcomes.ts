@@ -1,4 +1,5 @@
 import { rollSetDrop } from './forge';
+import { runEnd, runMult } from './run';
 import { CHALLENGE_CFG, noteFirstTry } from './challenge';
 import { pityOrange } from './forge';
 import { quickFightXp, type Battle } from './combat';
@@ -102,6 +103,7 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
   if (opts.pack && !b.elite) xp *= CONFIG.pack.xpMult;
   xp *= quickFightXp(s, b); // 天赋「一气呵成」
   xp *= 1 + (b.fx.charm?.xp ?? 0); // 秘术 Übung macht den Meister.
+  xp *= runMult(s); // 连斩 (src/core/run.ts): fights won in a row since the last healing rest
   if (b.tutorial === 'loss') xp = 0;
   if (b.presumed && b.cutReady) xp = 0; // 快速通道: a 推定会 word named at once pays shards only
   xp = Math.round(xp);
@@ -110,6 +112,7 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
   gold = Math.round(gold * overdueMult * (b.elite ? CONFIG.elite.rewardMult : 1));
   if (b.fx.stimmt) gold *= 2;
   gold = Math.round(gold * (1 + (b.fx.charm?.gold ?? 0))); // 秘术 Zeit ist Geld.
+  gold = Math.round(gold * runMult(s)); // 连斩
   if (b.fx.nextHalt) s.flags.nextHalt = true;
   let echoRecovered: WinResult['echoRecovered'] = null;
   if (s.echo && s.echo.wordId === w.id) {
@@ -210,6 +213,7 @@ export function bankGold(s: GameState): void {
 export function applyLoss(s: GameState, b: Battle, at: { x: number; y: number }): LossResult {
   s.stats.deaths += 1;
   s.combo = 0;
+  runEnd(s); // 一趟出门 = 一局: the streak ends with the trip
   let lostEcho: LossResult['lostEcho'] = null;
   let newEcho: LossResult['newEcho'] = null;
   if (has(s.level, 'echo') && !b.phrase && b.tutorial !== 'loss') {

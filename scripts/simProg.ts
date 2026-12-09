@@ -6,6 +6,7 @@
 // kills per word, and what the slots held (own new / learning respawns / review monsters / backfill).
 // Run: npx vite-node scripts/simProg.ts      Knobs: TYPE=grind|balance|learn (default all), HPD=<hours a day>
 import { makeRng } from '../src/core/rng';
+import { runEnd, runWin } from '../src/core/run';
 import { CONFIG, DAY, HOUR } from '../src/core/config';
 import { newGame, maxHp, itemTier, stampTiers, type GameState } from '../src/core/state';
 import { tradeInfo, tradeShards } from '../src/core/forge';
@@ -48,6 +49,7 @@ function run(t: T, seed: number) {
   const reg: Record<number, Reg> = {};
   const slots: Record<string, SpawnPick[]> = {};
   let fights = 0;
+  let deaths = 0, rests = 0, qsAll = 0;
   const lvAt: Record<number, number> = {};
   let capAt = 0;
   while (s.level < 30 || !reg[3]?.clearLvl) {
@@ -73,13 +75,15 @@ function run(t: T, seed: number) {
     R.slot[cat] = (R.slot[cat] ?? 0) + 1;
     const r = fight(s, w, P, rng);
     fights++;
+    qsAll += r.qs;
     const sec = r.sec + WALK;
     clock += sec * 1000; played += sec; dayPlayed += sec;
     if (r.won) {
       R.kills++;
+      runWin(s);
       rollItemDrops(s, rng);
-    } else { s.hp = maxHp(s); clock += DEATH * 1000; played += DEATH; dayPlayed += DEATH; }
-    if (s.hp < maxHp(s) * 0.35) { s.hp = maxHp(s); bonfireRefill(s); clock += 30_000; played += 30; dayPlayed += 30; }
+    } else { deaths++; runEnd(s); s.hp = maxHp(s); clock += DEATH * 1000; played += DEATH; dayPlayed += DEATH; }
+    if (s.hp < maxHp(s) * 0.35) { rests++; runEnd(s); s.hp = maxHp(s); bonfireRefill(s); clock += 30_000; played += 30; dayPlayed += 30; }
     // The region's words all 归名 (or retired)?
     if (!R.clearLvl) {
       const ws = WORDS.filter((x) => (x.region ?? 1) === region && x.family !== 'truhe' && !x.tutorial && x.pos !== 'phr');
@@ -101,7 +105,7 @@ function run(t: T, seed: number) {
     out.push(`  region ${k}: ${R.hours.toFixed(1)} h (+${(R.idle / 3600).toFixed(1)} h waiting on an empty field) · Lv on leaving ${R.leaveLvl} · all words 归名 ${R.clearLvl ? `at Lv${R.clearLvl} after ${R.clearHours!.toFixed(1)} h` : `not yet (${named}/${words(+k)} at the end)`} · ${(R.kills / words(+k)).toFixed(1)} kills/word · slots: ${mix}`);
   }
   const lv = [5, 10, 11, 15, 20, 21, 25, 30].map((l) => `Lv${l} ${lvAt[l]?.toFixed(1) ?? '-'}h`).join(' · ');
-  return `${t} (${(played / 3600).toFixed(1)} h incl. 20 h after the cap, ${fights} fights)\n  reached: ${lv}\n${out.join('\n')}`;
+  return `${t} (${(played / 3600).toFixed(1)} h incl. 20 h after the cap, ${fights} fights)\n  reached: ${lv}\n  deaths ${deaths} (${(deaths / (played / 3600)).toFixed(1)}/h) · rests ${rests} · ${(qsAll / Math.max(1, deaths + rests)).toFixed(0)} questions per trip to the fire\n${out.join('\n')}`;
 }
 
 function fight(s: GameState, w: Word, P: (typeof TYPES)[T], rng: () => number) {
