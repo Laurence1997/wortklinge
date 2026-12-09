@@ -1,7 +1,8 @@
 import { aiEssay, AI_TUTOR, knownWords } from '../net/aiTutor';
 import { rulesBoard, type RulesKind } from './rulesBoard';
 import { loadPron, MODEL_MB, pronForget, pronStatus } from './phoneme';
-import { icon, SLOT_TILE, portrait } from './icons';
+import { heroIcon, icon, SLOT_TILE, portrait } from './icons';
+import { DEFAULT_LOOK } from '../core/look';
 import { CONFIG, xpToNext } from '../core/config';
 import { levelCapFor } from '../core/stages';
 import { studySeries, studyTotals } from '../core/studyLog';
@@ -103,6 +104,7 @@ export class Panels {
   }
 
   show(name: PanelName): void {
+    hideTip();
     this.open = name;
     this.dropAsk = null;
     this.render();
@@ -110,6 +112,7 @@ export class Panels {
   }
 
   close(): void {
+    hideTip();
     const wasChest = this.open === 'chest';
     if (this.open === 'rest' && this.restCard) {
       const done = this.restCard.done;
@@ -168,6 +171,7 @@ export class Panels {
   }
 
   render(): void {
+    hideTip();
     if (!this.open) return;
     const el = $('modal');
     // Re-rendering the same tab (点亮 a talent, 带上 a skill) keeps the scroll position.
@@ -452,47 +456,152 @@ export class Panels {
       right.append(h('p.muted', `${UNLOCK.gear} 级开放装备。`));
       return h('div.grid2', left, right);
     }
-    right.append(h('h3', { style: 'margin-top:0' }, '已装备'));
-    // 装备栏 (美术打磨 2026-12-03 草案): six slot cards in a grid, a big icon framed in the item's quality colour.
-    const eq = h('div.eq-grid');
-    for (const slot of ['pen', 'coat', 'amulet', 'dict', 'glasses', 'phones'] as Slot[]) {
+    right.append(this.paperDoll());
+    return h('div.grid2.hero-grid', left, right);
+  }
+
+  // ---- 纸娃娃和图标背包 (UI 2.0 方案 4, Lucas 2026-12-10 选) -------------------------------------------
+  // The hero stands big in the middle with the six gear slots round them; the bag is a grid of icon cells. Hovering
+  // a cell shows the item's card (暗黑式); clicking picks it (the card and its buttons stay below the grid);
+  // double-clicking puts it on. Quality reads from a glowing frame; a new item better than what you wear flashes.
+
+  /** Bag item ids already shown once (null until the first look, so opening the panel doesn't flash the old bag). */
+  private seenBag: Set<string> | null = null;
+  /** The cell picked by a click: a bag item id, or `eq:<slot>`. */
+  private invSel: string | null = null;
+  /** The slot just filled from the bag (flashes once). */
+  private justEquipped: Slot | null = null;
+
+  private paperDoll(): HTMLElement {
+    const s = this.ctrl.state;
+    const wrap = h(`div.pd-wrap${s.settings.lessMotion ? '.calm' : ''}`);
+    const seen = this.seenBag ?? new Set(s.bag.map((x) => x.id));
+    const fresh = new Set(s.bag.filter((x) => !seen.has(x.id)).map((x) => x.id));
+    for (const it of s.bag) seen.add(it.id);
+    this.seenBag = seen;
+    if (this.invSel && !this.invSel.startsWith('eq:') && !s.bag.some((x) => x.id === this.invSel)) this.invSel = null;
+    if (this.invSel?.startsWith('eq:') && !s.equipped[this.invSel.slice(3) as Slot]) this.invSel = null;
+    const flashSlot = this.justEquipped;
+    this.justEquipped = null;
+
+    const slotCell = (slot: Slot) => {
       const it = s.equipped[slot];
-      eq.append(
-        h(
-          `div.slot.eq${it ? `.q-${it.quality}` : '.empty'}`,
-          h('div.eq-ic', icon(SLOT_TILE[slot], 3, !it, `slot-icon big${it ? ` q-${it.quality}` : ''}`), h('span', SLOT_ZH[slot])),
-          it ? this.itemBody(it) : h('div.muted.small', { style: 'align-self:center' }, '空'),
-          it ? h('button.btn.small.eq-off', { onclick: () => this.ctrl.unequip(slot), title: '卸下' }, '卸下') : '',
-        ),
+      const key = `eq:${slot}`;
+      const cell = h(
+        `button.pd-slot${it ? `.q-${it.quality}` : '.empty'}${this.invSel === key ? '.sel' : ''}${flashSlot === slot ? '.flash' : ''}`,
+        { type: 'button', 'aria-label': `${SLOT_ZH[slot]}${it ? `：${it.name}` : '：空'}`, onclick: () => { if (!it) return; this.invSel = this.invSel === key ? null : key; this.render(); } },
+        icon(SLOT_TILE[slot], 3, !it, 'pd-ic'),
+        h('span.pd-lab', SLOT_ZH[slot]),
+        it?.legendary ? h('i.pd-star', '★') : '',
       );
-    }
-    right.append(eq);
-    right.append(h('h3', `背包（${s.bag.length} / ${CONFIG.loot.bagSize}）`));
-    const bag = h('div.bag');
+      if (it) this.tipOn(cell, () => this.itemBody(it));
+      return cell;
+    };
+    const score = (['pen', 'coat', 'amulet', 'dict', 'glasses', 'phones'] as Slot[]).reduce((n, sl) => n + (s.equipped[sl] ? itemScore(s.equipped[sl]!) : 0), 0);
+    const fig = heroIcon(s.look ?? DEFAULT_LOOK, 6);
+    fig.className = 'pd-hero';
+    wrap.append(
+      h(
+        'div.pd-doll',
+        h('div.pd-col', ...(['pen', 'coat', 'amulet'] as Slot[]).map(slotCell)),
+        h('div.pd-fig', h('div.pd-name', `${s.name} · ${s.level} 级`), h('div.pd-stand', fig), h('div.pd-score', `装备分 ${Math.round(score)}`)),
+        h('div.pd-col', ...(['dict', 'glasses', 'phones'] as Slot[]).map(slotCell)),
+      ),
+    );
+
+    wrap.append(h('h3.pd-h', h('span', `背包 ${s.bag.length} / ${CONFIG.loot.bagSize}`), h('span.small.muted', '停在格子上看属性 · 点一下选中 · 双击穿上')));
+    const grid = h('div.pd-bag');
     const sorted = s.bag.slice().sort((a, b) => itemScore(b) - itemScore(a));
     for (const it of sorted) {
       const cur = s.equipped[it.slot];
       const diff = cur ? itemScore(it) - itemScore(cur) : 1;
       const tooHigh = requiredLevel(it) > s.level;
-      bag.append(
+      const cell = h(
+        `button.pd-cell.q-${it.quality}${this.invSel === it.id ? '.sel' : ''}${tooHigh ? '.locked' : ''}${fresh.has(it.id) && diff > 0 && !tooHigh ? '.flash' : ''}`,
+        {
+          type: 'button',
+          'aria-label': it.name,
+          onclick: () => { this.invSel = this.invSel === it.id ? null : it.id; this.dropAsk = null; this.render(); },
+          ondblclick: () => { if (tooHigh) return; this.justEquipped = it.slot; this.invSel = `eq:${it.slot}`; this.ctrl.equip(it.id); },
+        },
+        icon(SLOT_TILE[it.slot], 2, false, 'pd-ic'),
+        diff > 0 && !tooHigh ? h('i.pd-up', '▲') : '',
+        it.unidentified ? h('i.pd-q', '?') : '',
+        fresh.has(it.id) ? h('i.pd-new', '新') : '',
+      );
+      this.tipOn(cell, () => h('div', this.itemBody(it), this.compareLine(it, diff, tooHigh)));
+      grid.append(cell);
+    }
+    for (let i = s.bag.length; i < CONFIG.loot.bagSize; i++) grid.append(h('div.pd-cell.void'));
+    wrap.append(grid);
+
+    // The picked cell's card, with its buttons (the hover card can't hold buttons).
+    const det = h('div.pd-detail');
+    const sel = this.invSel;
+    if (sel?.startsWith('eq:')) {
+      const slot = sel.slice(3) as Slot;
+      const it = s.equipped[slot]!;
+      const full = s.bag.length >= CONFIG.loot.bagSize;
+      det.classList.add(`q-${it.quality}`);
+      det.append(this.itemBody(it), h('div.acts', h('button.btn', { disabled: full, title: full ? '背包满了' : '', onclick: () => { this.invSel = null; this.ctrl.unequip(slot); } }, '卸下')));
+    } else if (sel) {
+      const it = s.bag.find((x) => x.id === sel)!;
+      const cur = s.equipped[it.slot];
+      const diff = cur ? itemScore(it) - itemScore(cur) : 1;
+      const tooHigh = requiredLevel(it) > s.level;
+      det.classList.add(`q-${it.quality}`);
+      det.append(
+        h('div', this.itemBody(it), this.compareLine(it, diff, tooHigh)),
         h(
-          `div.item.${it.quality}`,
-          h('div', this.itemBody(it), diff > 0 ? h('div.better', '▲ 比身上的好') : diff < 0 ? h('div.worse', '▼ 不如身上的') : ''),
-          h(
-            'div.acts',
-            h('button.btn', { disabled: tooHigh, title: tooHigh ? `需要 ${requiredLevel(it)} 级` : '', onclick: () => this.ctrl.equip(it.id) }, '穿上'),
-            this.dropAsk === it.id
-              ? h('button.btn.danger', { title: '丢掉就找不回来了', onclick: () => { if (Date.now() - this.dropAt < 400) return; this.dropAsk = null; this.ctrl.discard(it.id); } }, '确定丢弃')
-              : h('button.btn.ghost', { onclick: () => ((this.dropAsk = it.id), (this.dropAt = Date.now()), this.render()) }, '丢弃'),
-          ),
+          'div.acts',
+          h('button.btn.primary', { disabled: tooHigh, title: tooHigh ? `需要 ${requiredLevel(it)} 级` : '', onclick: () => { this.justEquipped = it.slot; this.invSel = `eq:${it.slot}`; this.ctrl.equip(it.id); } }, '穿上'),
+          this.dropAsk === it.id
+            ? h('button.btn.danger', { title: '丢掉就找不回来了', onclick: () => { if (Date.now() - this.dropAt < 400) return; this.dropAsk = null; this.invSel = null; this.ctrl.discard(it.id); } }, '确定丢弃')
+            : h('button.btn.ghost', { onclick: () => ((this.dropAsk = it.id), (this.dropAt = Date.now()), this.render()) }, '丢弃'),
         ),
       );
-    }
-    if (!s.bag.length) bag.append(h('p.muted.small', '空。打败小怪有 20% 的机会掉装备；首领第一次打倒给金箱。'));
-    right.append(bag);
-    if (s.bag.length) right.append(h('p.small.muted', has(s.level, 'shop') ? '不要的装备可以卖给商人 Mira（营地和每个主城都有她的摊子）。' : `${UNLOCK.shop} 级后可以把装备卖给营地的商人 Mira，现在只能丢弃。`));
-    return h('div.grid2', left, right);
+      if (cur) det.append(h('div.pd-cur', h('div.small.muted', '身上的：'), this.itemBody(cur)));
+    } else det.append(h('p.small.muted', s.bag.length ? '点一下背包里的格子，这里显示它和身上那件的对比，可以穿上或丢弃。' : '空。打败小怪有 20% 的机会掉装备；首领第一次打倒给金箱。'));
+    wrap.append(det);
+    if (s.bag.length) wrap.append(h('p.small.muted', has(s.level, 'shop') ? '不要的装备可以卖给商人 Mira（营地和每个主城都有她的摊子）。' : `${UNLOCK.shop} 级后可以把装备卖给营地的商人 Mira，现在只能丢弃。`));
+    return wrap;
   }
+
+  private compareLine(it: Item, diff: number, tooHigh: boolean): HTMLElement | string {
+    if (tooHigh) return h('div.worse', `需要 ${requiredLevel(it)} 级才能穿`);
+    return diff > 0 ? h('div.better', '▲ 比身上的好') : diff < 0 ? h('div.worse', '▼ 不如身上的') : '';
+  }
+
+  /** The hover card (one floating box for the whole page; it follows the mouse and never takes clicks). */
+  private tipOn(el: HTMLElement, body: () => HTMLElement): void {
+    const tip = () => {
+      let t = document.getElementById('pd-tip');
+      if (!t) {
+        t = h('div#pd-tip');
+        document.body.append(t);
+      }
+      return t;
+    };
+    const place = (e: MouseEvent) => {
+      const t = tip();
+      const w = t.offsetWidth;
+      const hh = t.offsetHeight;
+      const x = e.clientX + 16 + w > window.innerWidth ? e.clientX - 16 - w : e.clientX + 16;
+      const y = Math.min(window.innerHeight - hh - 8, Math.max(8, e.clientY + 12));
+      t.style.left = `${Math.max(8, x)}px`;
+      t.style.top = `${y}px`;
+    };
+    el.addEventListener('mouseenter', (e) => {
+      const t = tip();
+      clear(t).append(body());
+      t.className = el.className.split(' ').filter((c) => c.startsWith('q-')).join(' ');
+      t.hidden = false;
+      place(e);
+    });
+    el.addEventListener('mousemove', place);
+    el.addEventListener('mouseleave', () => hideTip());
+  }
+
 
   // ---- Quests (J) and the small typing quiz (Konrad's lesson) ----------------------------
 
@@ -2667,4 +2776,10 @@ function endZh(t: string): string {
 /** 篝火日记 draft key: the day's given words. */
 function journalKey(words: Word[]): string {
   return words.map((w) => w.id).join(',');
+}
+
+/** Hide the bag's hover card (re-render, close, or the mouse left the cell). */
+function hideTip(): void {
+  const t = document.getElementById('pd-tip');
+  if (t) t.hidden = true;
 }
