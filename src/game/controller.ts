@@ -30,7 +30,7 @@ import { answerBoss, bossPay, EARLY_BOSS_LEVEL, startBoss, type BossFight } from
 import { addItem, bonfireRefill, grantStarter, tabletHeal, useItem, CONSUMABLE, count as itemCount, buyConsumable, type Consumable } from '../core/items';
 import { activateClue, ERRAND_BY_ID, effectZh, favorOf, finishSolve, goTitle, grantFavor, noteWins, payCost, startFight, startGo, startTalk, takeSoup, soupReadyIn, takeService, serviceReadyIn, TIER_ZH, TROUBLE_BY_ID, tryGoal, SOLVE, type Tier } from '../core/solve';
 import { PERSUADE_SPOTS } from '../data/solve';
-import { alignPairs, dropLetter, phaseCase, canHint, hintOf, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, shoutLine, startBattle, type Battle, type Question, type TurnReport, type Tutorial } from '../core/combat';
+import { alignPairs, dropLetter, phaseCase, canHint, hintOf, holdForCombo, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, shoutLine, startBattle, type Battle, type Question, type TurnReport, type Tutorial } from '../core/combat';
 import { CONFIG, xpToNext } from '../core/config';
 import { favour, FAVOUR, KONRAD_WORDS, QUESTS, questEvent, questState, startQuest, type QuestEvent, type QuestId } from '../core/quests';
 import { CHEST_ZH, CHESTS, lockWord, openChest, type ChestKind } from '../core/chest';
@@ -70,8 +70,9 @@ import {
   type GameState,
 } from '../core/state';
 import { shadowScore } from '../core/shadow';
-import { noteEliteWin, type ElitePick } from '../core/elite';
-import type { Move, Quality, Slot, Word, ZoneId } from '../core/types';
+import { noteEliteWin, noteFieldWin, type ElitePick } from '../core/elite';
+import { ELITE_RULES } from '../core/eliteRules';
+import type { Item, Move, Quality, Slot, Word, ZoneId } from '../core/types';
 import { has, UNLOCK, UNLOCK_TEXT, unlockHead } from '../core/unlocks';
 import { checkJournal, JOURNAL_KEEP, JOURNAL_WORDS, JOURNAL_XP_SHARE, journalWords, usesWord, type JournalEntry } from '../core/journal';
 import { BOSS } from '../data/boss';
@@ -88,7 +89,7 @@ import { DUNGEON, RULES, type Rule } from '../data/dungeon';
 import { OPINION, opinionRule, pickClaim } from '../core/opinion';
 import { addGearKill, shardRegion, stampTiers } from '../core/state';
 import { bossRed, rollSetDrop, salvage, shardBalance, tierIlvl, tradeInfo, tradeShards, tradesOpen } from '../core/forge';
-import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, duelTurn, knownWords, persuadeTurn, wordForms, type AiGrade } from '../net/aiTutor';
+import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, aiGradeText, duelTurn, knownWords, persuadeTurn, wordForms, type AiGrade } from '../net/aiTutor';
 import { essayTargets, noteWriting, targetsUsed } from '../core/gram/writeTag';
 import { ENTRY_DEFS as BOOK_DEFS } from '../data/rulesBookDefs';
 import { DUEL, duelTurns, type DuelScene } from '../data/grammar/duels';
@@ -96,7 +97,7 @@ import { scriptPrompt, scriptsFor, type Script } from '../data/grammar/scripts';
 import { drawPractice } from '../core/aiPractice';
 import { noticeById } from '../core/gram/notice';
 import { partnerChoices, partnerOf, setPartner } from '../core/gram/partner';
-import { allGems, craftGem, recarve, recarveChoices, GEM, GEM_KIND_ZH, gemGrammars, gemItems, gemText, gemTitle, setGem, unsetGem } from '../core/gems';
+import { allGems, craftGem, fillWornGems, recarve, recarveChoices, GEM, GEM_KIND_ZH, gemGrammars, gemItems, gemText, gemTitle, setGem, unsetGem, wornGems } from '../core/gems';
 import type { GramSys } from '../core/gram/task';
 import { PERSUADE, PERSUADE_SCENES, type PersuadeScene } from '../core/persuade';
 import { REGION_PERSUADE, regionPersuade } from '../data/persuadeRegions';
@@ -844,14 +845,22 @@ export class Controller {
       // 场景精英 (9 级): part 1 of 3 (认 → 用 → 写), one word of its scene each.
       this.entity = m;
       this.battle = this.eliteBattle(m.elite, 0, undefined, c1Field(s, m.zone, m.node));
+      const lesson: Line[] = [];
       if (!s.flags.eliteTaught) {
         s.flags.eliteTaught = true;
-        say([
-          { who: SYS, text: '【场景精英 ◈】这个场景的词你学了一半，它把其中 3 个攥在一起来考你。' },
-          { who: SYS, text: '分 3 段，每段换一个词：先认（选择题），再用（例句填空），最后写（默写或用它造一句）。中间不回血，每段打完都算打败这个词。' },
-          { who: SYS, text: '第一次打赢必掉铁箱。以后这个场景有 3 个词到期复习，它还会再来。' },
-        ]);
+        lesson.push(
+          { who: SYS, text: '【场景精英 ◈】它把这个场景的 3 个词攥在一起来考你。' },
+          { who: SYS, text: '分 3 段，每段换一个词：先认，再用，最后写。中间不回血，每段打完都算打败这个词。最后一下是「三词合击」：用这 3 个词里至少 2 个写一句话，写对奖励再加一半，写错也不罚。' },
+          { who: SYS, text: '打赢必掉一件装备（比平时高一档）；第一次打赢、以及每天前 3 只，还掉铁箱。野外每打十几场，它还会再来。' },
+        );
       }
+      // 精英 2.0 规则 (1.0.79): the first meeting with each rule says what it changes.
+      const rule = m.elite.rule;
+      if (rule && !s.flags[`eliteRule_${rule}`]) {
+        s.flags[`eliteRule_${rule}`] = true;
+        lesson.push({ who: SYS, text: `【◈ ${ELITE_RULES[rule].zh}】这只精英带着规则：${ELITE_RULES[rule].tip}。` });
+      } else if (rule) logLine(`◈ ${ELITE_RULES[rule].zh}：${ELITE_RULES[rule].tip}`, 'info');
+      if (lesson.length) say(lesson);
     } else if (m.phrase && !tutorial) {
       // 残句 (0.5): a sentence monster, no word behind it.
       this.entity = m;
@@ -945,7 +954,7 @@ export class Controller {
   /** 场景精英: the battle for one part. Never rusty, plural or cursed; hits ×1.2; statuses and hints carry over. */
   private eliteBattle(pick: ElitePick, seg: number, prev?: Battle, c1 = false): Battle {
     const b = startBattle(this.state, WORD_BY_ID[pick.words[seg]], this.rng, { elite: true, c1 });
-    b.elite = { scene: pick.scene, words: pick.words, seg, review: pick.review };
+    b.elite = { scene: pick.scene, words: pick.words, seg, review: pick.review, rule: pick.rule ?? null };
     // 挑战怪 in the 3rd part (rev 342): same elite level, but ×1.75 XP and the quick 斩杀 if written unseen.
     if (pick.challengeSeg === seg) b.challenge = true;
     b.monster.dmg = Math.max(1, Math.round(b.monster.dmg * CONFIG.elite.dmgMult));
@@ -968,7 +977,8 @@ export class Controller {
     this.battle = nb;
     this.pack = [nb];
     this.packEntities = [m];
-    toast(`精英第 ${nb.elite!.seg + 1} / ${nb.elite!.words.length} 段：${['认', '用', '写'][nb.elite!.seg]}`, 'gold');
+    const rz = nb.elite!.rule ? ` · ${ELITE_RULES[nb.elite!.rule].zh}` : '';
+    toast(`精英第 ${nb.elite!.seg + 1} / ${nb.elite!.words.length} 段：${['认', '用', '写'][nb.elite!.seg]}${rz}`, 'gold');
     this.refresh();
     this.persist();
     return true;
@@ -1408,13 +1418,21 @@ export class Controller {
       if (!this.fightOver() && b.outcome) this.retarget();
     }
     // 直接叫名 missed: no penalty, so it isn't counted as a wrong answer either.
-    const free = (!!q.directName && !r.correct) || !!q.chain; // 格位连锁 is a bonus, not a record on the word
+    // 格位连锁 is a bonus, not a record on the word; a missed 三词合击 (精英 2.0) is not a miss on the 3rd word either.
+    const free = (!!q.directName && !r.correct) || !!q.chain || (!!q.combo && !r.correct);
     if (q.directName && !r.correct) delete b.presumedEntry; // a missed 直接叫名 on a 推定会 word stays missed (#92)
     if (!free) countAnswer(s, b.word, r.correct, b);
     flushSkill(s, b.word, b);
     // 场景精英 ③ 造句 (rev 459): from level 10 a logged-in player's sentence also goes to the AI teacher. The rule check
     // already decided the hit; when the AI finds a real mistake the rule missed, the word gets a slip (shorter review gap).
-    if (q.write === 'compose' && input.trim() && s.level >= AI_TUTOR.elite && s.owner) {
+    if (q.combo && input.trim() && s.level >= AI_TUTOR.elite && s.owner) {
+      // 精英 2.0 三词合击: the AI only adds its note; the rule check already decided the blow.
+      const ws = q.combo.map((id) => WORD_BY_ID[id]).filter((x): x is Word => !!x);
+      void aiGradeText(input.trim(), ws, `场景精英三词合击：用 ${ws.map((x) => `${x.de}（${x.zh}）`).join('、')} 里至少两个写一句话`, s.level, knownWords(s)).then((g) => {
+        if ('error' in g) return g.error === 'quota' ? toast('今天的 AI 批改次数用完了') : g.error === 'model' ? toast('AI 暂时不可用，这次先按规则判') : undefined;
+        for (const l of gradeLines(g)) logLine(`${l.who}：${l.text}`, g.ok ? 'good' : 'bad');
+      });
+    } else if (q.write === 'compose' && input.trim() && s.level >= AI_TUTOR.elite && s.owner) {
       const w = b.word;
       void aiGrade(input.trim(), w, `场景精英：用 ${w.de}（${w.zh}）写一句短句`, s.level, knownWords(s)).then((g) => {
         if ('error' in g) return g.error === 'quota' ? toast('今天的 AI 批改次数用完了') : g.error === 'model' ? toast('AI 暂时不可用，这次先按规则判') : undefined;
@@ -1468,6 +1486,16 @@ export class Controller {
   cut(): boolean {
     const b = this.battle;
     if (!b || !b.cutReady || b.outcome) return false;
+    // 精英 2.0 三词合击: 斩杀 on the elite's last part takes it down to its last breath; the combo is the last blow.
+    if (holdForCombo(b)) {
+      b.monster.hp = 1;
+      b.eliteCombo = 'due';
+      b.cutReady = false; // the word stays retired; the button goes, the combo is the last blow
+      b.log.push({ text: '它只剩一口气：最后一下是三词合击——用这只精英的 3 个词里至少 2 个写一句话。', tone: 'info' });
+      sfx.crit();
+      this.refresh();
+      return false;
+    }
     b.monster.hp = 0;
     b.outcome = 'win';
     b.lastKillTyped = true;
@@ -1583,6 +1611,9 @@ export class Controller {
           toast(`装备升到第 ${res.gearUp} 档：伤害 +${Math.round(CONFIG.gear.dmg * 100 * res.gearUp)}%，破甲 ${Math.round(CONFIG.gear.pen * 100 * res.gearUp)}%`, 'gold');
         }
         if (res.chest) this.gotChest(res.chest, b.monster.lvl);
+        // 精英 2.0 (1.0.79): the combo bonus, and the item-or-gems choice (62+, gems worn).
+        if (res.combo) toast(`三词合击：+${res.combo.xp} 经验 · +${res.combo.gold} 金币`, 'gold');
+        if (res.eliteGear) this.eliteGearChoice(res.eliteGear);
         if (b.word.family === 'krume') this.questFire('krumeKill');
         this.dailyTick(m.zone, false);
         for (const lv of res.levelUp.levels) this.onLevelUp(lv);
@@ -1596,6 +1627,34 @@ export class Controller {
         }
       }
     }
+  }
+
+  /** 精英 2.0 专属奖励 (62+, gems worn): take the elite's item, or every worn gem one answer further. */
+  private eliteGearChoice(it: Item): void {
+    const s = this.state;
+    const full = s.bag.length >= CONFIG.loot.bagSize;
+    const n = wornGems(s).length;
+    say([{ who: SYS, text: `【精英的奖励】二选一：拿这件${QUALITY_ZH[it.quality]}装备「${it.name}」，或者让身上的 ${n} 颗言石各多刻 1 题。` }], undefined, [
+      {
+        label: full ? '拿装备（背包满了，先整理）' : `拿装备：${it.name}`,
+        disabled: full,
+        act: () => {
+          s.bag.push(it);
+          toast(`拿到：${it.name}（${QUALITY_ZH[it.quality]}）`, it.quality === 'white' ? '' : 'gold', icon(SLOT_TILE[it.slot], 1, false, `slot-icon q-${it.quality}`));
+          this.persist();
+          this.refresh();
+        },
+      },
+      {
+        label: `言石各刻 1 题（${n} 颗）`,
+        act: () => {
+          const filled = fillWornGems(s);
+          toast(filled.length ? `${n} 颗言石各刻了 1 题，其中 ${filled.length} 颗刻满了，可以免费重刻` : `${n} 颗言石各多刻了 1 题`, 'gold');
+          this.persist();
+          this.refresh();
+        },
+      },
+    ]);
   }
 
   finishBattle(): void {
@@ -1629,6 +1688,8 @@ export class Controller {
 
     const streakWas = runWins(s);
     if (won && !this.dungeon && !this.gramRun && !this.inRift && !b.tutorial && !b.trial) runWin(s); // 连斩 (src/core/run.ts)
+    // 精英 2.0 按节奏 (1.0.79): field fights won toward the next elite (not elites, echoes, rares, sentence monsters).
+    if (won && !this.dungeon && !this.gramRun && !this.inRift && !b.tutorial && !b.trial && !b.elite && !m.isEcho && !m.rare && !m.phrase && !m.scripted) noteFieldWin(s, Math.random);
     if (won) {
       if (b.tutorial === 'loss') s.flags.pendingLoss = false;
       if (pack.length > 1) {
@@ -1643,7 +1704,7 @@ export class Controller {
       if (b.elite && m.elite) {
         noteEliteWin(s, b.elite.scene);
         this.milestone('elite');
-        banner('场景精英', `${SCENE_BY_ID[b.elite.scene]?.zh ?? ''} · ${b.elite.words.map((id) => fullForm(WORD_BY_ID[id])).join(' · ')}`);
+        banner(b.elite.rule ? `场景精英 · ${ELITE_RULES[b.elite.rule].zh}` : '场景精英', `${SCENE_BY_ID[b.elite.scene]?.zh ?? ''} · ${b.elite.words.map((id) => fullForm(WORD_BY_ID[id])).join(' · ')}`);
       }
     } else if (b.outcome === 'lose') {
       sfx.death();
