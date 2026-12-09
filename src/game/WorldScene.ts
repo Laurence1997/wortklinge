@@ -17,7 +17,7 @@ import { SAYING_CFG, SAYINGS } from '../data/sayings';
 import { FAMILIES } from '../data/families';
 import type { Controller } from './controller';
 import { DEFAULT_LOOK } from '../core/look';
-import { generateMap, isBlocked, MAP_H, MAP_W, TILE, walkableTilesIn, zonesOf, zoneAt, type MapData, type NpcId, type RegionId, type ZoneDef } from './map';
+import { generateMap, idx, isBlocked, T, MAP_H, MAP_W, TILE, walkableTilesIn, zonesOf, zoneAt, type MapData, type NpcId, type RegionId, type ZoneDef } from './map';
 import { GLITCH, CHARM_W, heroFramesKenney, dungeonTile, SHADE_RAMP, CHAR_RAMP, makeTextures, renderMapCanvas, PAL, BRIGHT, renderBrightMap, rawFigure } from './sprites';
 import { setProgress } from '../ui/loading';
 import { NPC_TILE, isRestored, wordArt } from '../ui/icons';
@@ -181,13 +181,16 @@ export class WorldScene extends Phaser.Scene {
       const figure = this.ramp ? charRamp(this.ramp) : CHAR_RAMP;
       const nk = `npc-${n.id}${shadow ? '-s' : ''}${this.bright && !shadow ? '-raw' : this.ramp ? `-${this.ramp[3]}` : ''}`;
       if (!this.textures.exists(nk)) this.textures.addCanvas(nk, this.bright && !shadow ? rawFigure(this.dsheet(), NPC_TILE[n.id] ?? 111) : dungeonTile(this.dsheet(), NPC_TILE[n.id] ?? 111, shadow ? figure.slice(0, 2) : figure));
-      this.add.sprite(n.x * TILE + 8, n.y * TILE + 6, nk).setDepth(n.y * TILE + 8);
+      const npcSprite = this.add.sprite(n.x * TILE + 8, n.y * TILE + 6, nk).setDepth(n.y * TILE + 8);
+      // 美术和动画 2.0 (方案 6): NPCs breathe a little (1 px), each on its own beat.
+      if (!this.ctrl.state.settings.lessMotion) this.tweens.add({ targets: npcSprite, y: npcSprite.y - 1, yoyo: true, repeat: -1, duration: 900 + Math.random() * 500, delay: Math.random() * 800, ease: 'Stepped' });
       if (this.map.region >= 2 || n.id !== 'hilde')
         this.add
           .text(n.x * TILE + 8, n.y * TILE - 6, NPC_LABEL[n.id], { fontFamily: FONT, fontSize: '8px', color: this.bright ? '#2d2118' : '#e8dccf', fontStyle: this.bright ? 'bold' : '', stroke: this.bright ? '#fffdf8' : '#0c0608', strokeThickness: 2, resolution: 4 })
           .setOrigin(0.5, 1)
-          .setDepth(n.y * TILE + 9);
+          .setDepth(4000 + n.y); // 方案 4: names stay above the hero and the monsters (was hidden behind the hero at the hub)
     }
+    this.waterGlints();
     for (const g of this.map.gates) {
       this.add.image(g.x * TILE + 8, g.y * TILE + 8, 'glow').setScale(0.7).setTint(0xffcf4a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
     }
@@ -714,6 +717,20 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /** 美术和动画 2.0: a column of light in the drop's quality colour where the monster fell. */
+  lootBeam(x: number, y: number, quality: string, calm = false) {
+    if (calm) return;
+    const col = ({ white: 0xf4efe6, green: 0x4ad66a, purple: 0xb07cff, orange: 0xffa23a, red: 0xff3a3a } as Record<string, number>)[quality] ?? 0xffffff;
+    const tall = quality === 'orange' || quality === 'red' ? 90 : quality === 'purple' ? 70 : 50;
+    const g = this.add.graphics({ x, y }).setDepth(y + 5);
+    g.fillStyle(col, 0.35).fillRect(-6, -tall, 12, tall);
+    g.fillStyle(col, 0.7).fillRect(-2, -tall, 4, tall);
+    g.fillStyle(col, 0.9).fillRect(-5, -4, 10, 6);
+    g.setScale(1, 0);
+    this.tweens.add({ targets: g, scaleY: 1, duration: 220, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: g, alpha: 0, delay: 1000, duration: 500, onComplete: () => g.destroy() });
+  }
+
   restyleAll() {
     for (const m of this.monsters) this.styleMonster(m);
     this.refreshSigns();
@@ -895,10 +912,31 @@ export class WorldScene extends Phaser.Scene {
     return pts.every(([px, py]) => !isBlocked(this.map, Math.floor(px / TILE), Math.floor(py / TILE)));
   }
 
+  /** 美术和动画 2.0 (方案 6): a few glints wander over the water. */
+  private waterGlints() {
+    if (this.ctrl.state.settings.lessMotion) return;
+    const spots: Array<{ x: number; y: number }> = [];
+    const m = this.map;
+    for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (m.tiles[idx(x, y)] === T.Water) spots.push({ x, y });
+    if (!spots.length) return;
+    const n = Math.min(40, Math.ceil(spots.length / 12));
+    for (let i = 0; i < n; i++) {
+      const sp = spots[Math.floor(Math.random() * spots.length)]!;
+      const g = this.add.rectangle(sp.x * TILE + 3 + Math.random() * 10, sp.y * TILE + 3 + Math.random() * 10, 3, 1, 0xffffff, 1).setAlpha(0).setDepth(2);
+      this.tweens.add({ targets: g, alpha: { from: 0, to: 0.85 }, yoyo: true, repeat: -1, duration: 700 + Math.random() * 900, delay: Math.random() * 3000, repeatDelay: 1500 + Math.random() * 3000 });
+    }
+  }
+
   private updateMonsters(dt: number) {
     if (this.frozen) return;
+    const calm = !!this.ctrl.state.settings.lessMotion;
+    const t = this.time.now;
     for (const m of this.monsters) {
       m.container.setDepth(m.y);
+      // 方案 4: the ▼ marks are quiet from afar, full when you are close; 方案 6: bodies hop a pixel now and then.
+      const near = Math.hypot(this.player.x - m.x, this.player.y - m.y) < 60;
+      m.teeth.setAlpha(near ? 1 : 0.4);
+      if (!calm) (m.container.list[1] as Phaser.GameObjects.Image).setY(Math.sin(t / 420 + m.uid * 1.7) > 0.55 ? 4 : 5);
       if (m.isEcho || m.scripted) continue;
       // 红名怪: sees you within RED.sight and runs at you (asleep after a long absence).
       if (m.red && !redAsleep(this.ctrl.state) && !this.ctrl.uiBlocking()) {

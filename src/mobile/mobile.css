@@ -113,3 +113,5 @@ a { color: var(--red); }
 .m-fb:empty { display: none; }
 .m-fb { display: flex; flex-direction: column; gap: 8px; }
 .m-list p.m-say { margin: 4px 0 0; align-items: center; }
+/* 1.0.70: consecutive rows (login: inputs + 登录, then 注册 / 忘记密码) had no gap between them. */
+.row + .row { margin-top: 8px; }

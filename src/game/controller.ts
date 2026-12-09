@@ -102,12 +102,12 @@ import { ltCheck } from '../net/languageTool';
 import { berlinHour, CHARM, CHARM_BY_ID, equippedCharms, grantSlang, rotateCard, shoutCharm, SLANG, slangOwed, type ShoutResult } from '../core/charms';
 import { floorRun, floorsOf, GRAM_DUNGEON, markCleared, type DungeonKind, type Floor } from '../core/gram/dungeons';
 import { fullForm, fullFormLong, hasArticleQuestion, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
-import { initAudio, setBattleMusic, setVolumes, sfx, speak, speechAvailable, hasGermanVoice, onSpeechTrouble } from './audio';
+import { initAudio, setBattleMusic, setBonfireDistance, setDungeonMusic, setLowHp, setVolumes, sfx, speak, speechAvailable, hasGermanVoice, onSpeechTrouble } from './audio';
 import type { MonsterEntity, WorldScene } from './WorldScene';
 import type { RegionId } from './map';
 import { BattleUI } from '../ui/battle';
 import { BossUI } from '../ui/boss';
-import { advance, banner, dialogHasChoices, dialogOpen, say, setPrompt, toast, waitToast, type Line } from '../ui/feedback';
+import { advance, banner, levelBanner, nameBanner, dialogHasChoices, dialogOpen, say, setPrompt, toast, waitToast, type Line } from '../ui/feedback';
 import { logLine } from '../ui/gamelog';
 import { ACHIEVEMENTS, NOTES } from '../data/achievements';
 import { AREAS, SCENES, SCENE_BY_ID } from '../data/world';
@@ -205,6 +205,8 @@ export class Controller {
         this.state.flags.playSec = ((this.state.flags.playSec as number) ?? 0) + 10;
     }, 10_000);
     window.setInterval(() => (this.checkDiary(), this.persist()), 20_000);
+    // 1.0.70 音乐: bonfire distance, 零号站台 and low HP, checked once a second.
+    window.setInterval(() => this.audioTick(), 1000);
     window.addEventListener('beforeunload', () => this.persist());
   }
 
@@ -488,6 +490,22 @@ export class Controller {
     this.scene.addMonster(WORD_BY_ID['brot'], 'new', 'camp', (b.x + 2) * 16 + 8, (b.y - 1) * 16 + 8);
   }
 
+  private audioTick() {
+    if (!this.scene) return;
+    setDungeonMusic(!!this.dungeon);
+    setBonfireDistance(this.bonfireDist());
+    setLowHp(!!(this.battle || this.boss) && this.state.hp < maxHp(this.state) * 0.3);
+  }
+
+  /** Pixels from the hero to this map's bonfire (0 in the camp scene, Infinity without one), for the fire's sound. */
+  private bonfireDist(): number {
+    if (this.scene?.nodes?.here?.bonfire) return 0;
+    if (this.scene?.nodes) return Infinity;
+    const b = this.scene?.map?.bonfire;
+    const p = this.scene?.player;
+    return b && p ? Math.hypot(b.x * 16 + 8 - p.x, b.y * 16 + 8 - p.y) : Infinity;
+  }
+
   /** Standing by the bonfire (looks can be changed there for free). */
   nearBonfire(): boolean {
     // 1.0.12 试玩 #18: on the scene map, standing in a scene with a bonfire (the camp) counts.
@@ -644,7 +662,7 @@ export class Controller {
       sfx.levelUp();
       // The unlocks themselves are read in the dialog right after; the banner only counts them (试玩 75).
       const n = (UNLOCK_TEXT[level] ?? []).length;
-      banner(`Lv ${level}`, n ? `${n} 项新能力` : '');
+      levelBanner(level, n ? `${n} 项新能力` : '', !!this.state.settings.lessMotion);
     }
     if (level === CHARM.slangFrom) this.grantOwedSlang();
     const unlocked = UNLOCK_TEXT[level] ?? [];
@@ -893,7 +911,7 @@ export class Controller {
     this.killer = null;
     if (!tutorial && !opts.trial) this.gatherPack(m);
     this.scene.focusBattle(m);
-    setBattleMusic(true);
+    setBattleMusic(true, this.battle?.elite ? 'elite' : 'normal');
     setPrompt(null);
     // 直接叫名 (审查修订): asked before the fight, so nothing about the word is shown or read first.
     const b0 = this.battle;
@@ -1490,7 +1508,7 @@ export class Controller {
         s.flags.brotDone = true;
         this.scene.removeMonster(m, 'guiming');
         sfx.guiming();
-        banner(cut ? '斩杀' : '归名', 'das Brot · 面包');
+        nameBanner(cut ? '斩杀' : '归名', 'das Brot', '面包', !!this.state.settings.lessMotion);
         say([
           { who: SYS, text: '牙一颗颗掉下来。它又是一块面包了。' },
           cut
@@ -1506,11 +1524,12 @@ export class Controller {
         if (!keepEntity) this.scene.removeMonster(m, res.kill.guiming || b.cutReady ? 'guiming' : 'scatter');
         if (b.cutReady) {
           sfx.guiming();
+          if (!!!this.state.settings.lessMotion) nameBanner('斩杀', fullForm(b.word), b.word.zh, false);
           toast(b.verify === 'recheck' || s.words[b.word.id]?.sure ? `斩杀 · ${fullForm(b.word)}（${b.word.zh}）永久退役` : `斩杀 · ${fullForm(b.word)}（${b.word.zh}）已退役，30 天后回响抽查一次`, 'gold');
           this.speak(fullForm(b.word));
         } else if (res.kill.guiming) {
           sfx.guiming();
-          banner('归名', `${fullFormLong(b.word)} · ${b.word.zh}`);
+          nameBanner('归名', fullFormLong(b.word), b.word.zh, !!this.state.settings.lessMotion);
           this.speak(fullForm(b.word));
         }
         if (res.card) this.achieve('card1');
@@ -1545,6 +1564,7 @@ export class Controller {
         if (res.gearUp) this.milestone(`gear${res.gearUp}`);
         if (res.kill.guiming) this.milestone('guiming');
         if (res.drop) {
+          this.scene.lootBeam(m.x, m.y, res.drop.quality, !!s.settings.lessMotion);
           (res.drop.quality === 'orange' || res.drop.quality === 'red' ? sfx.orange : sfx.loot)();
           toast(`掉落：${res.drop.name}（${QUALITY_ZH[res.drop.quality]}）`, res.drop.quality === 'white' ? '' : 'gold', icon(SLOT_TILE[res.drop.slot], 1, false, `slot-icon q-${res.drop.quality}`));
           // 1.0.12 试玩: the kill that opens gear says it in its level-up line (no second, different 【装备】 tip).
@@ -3648,7 +3668,7 @@ export class Controller {
       bossLines(LINA.intro, LINA.name),
       () => {
         this.boss = startBoss(this.state, this.rng, 4);
-        setBattleMusic(true, true);
+        setBattleMusic(true, 'storyBoss');
         setPrompt(null);
         this.bossUI.open(this.boss);
       },
@@ -3697,7 +3717,7 @@ export class Controller {
         bossLines(BOSS3.intro, BOSS3.name),
         () => {
           this.boss = startBoss(this.state, this.rng, 3);
-          setBattleMusic(true, true);
+          setBattleMusic(true, 'boss');
           setPrompt(null);
           this.bossUI.open(this.boss);
         },
@@ -3776,7 +3796,7 @@ export class Controller {
         bossLines(BOSS2.intro, BOSS2.name),
         () => {
           this.boss = startBoss(this.state, this.rng, 2);
-          setBattleMusic(true, true);
+          setBattleMusic(true, 'boss');
           setPrompt(null);
           this.bossUI.open(this.boss);
         },
@@ -3889,7 +3909,7 @@ export class Controller {
         bossLines(b.intro, b.name),
         () => {
           this.boss = startBoss(this.state, this.rng, 7, undefined, r);
-          setBattleMusic(true, true);
+          setBattleMusic(true, ERODE_DEF[r] && !REGION_DEF[r] ? 'erodedBoss' : 'boss');
           setPrompt(null);
           this.bossUI.open(this.boss);
         },
@@ -4037,7 +4057,7 @@ export class Controller {
       bossLines(this.state.flags.bossKills ? BOSS.introAgain : BOSS.intro, BOSS.name),
       () => {
         this.boss = startBoss(this.state, this.rng);
-        setBattleMusic(true, true);
+        setBattleMusic(true, 'boss');
         setPrompt(null);
         this.bossUI.open(this.boss);
       },

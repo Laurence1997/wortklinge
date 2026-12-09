@@ -1,4 +1,6 @@
 import { entryForGenderRule, entryForSys } from './rulesBook';
+import { battleBackdropURL } from './battleStage';
+import { castFx, comboFx, critFx, dodgeFx, elementColor, foeAttackFx, foeAttackOf, hpGhost, kick as fxKick, shatterFx, type FxKind } from './battleFx';
 import { monsterArt, monsterIcon, heroIcon } from './icons';
 import { genderHint } from '../core/genderRules';
 import type { Word } from '../core/types';
@@ -452,6 +454,7 @@ export class BattleUI {
     this.question.ms ??= Math.round(performance.now() - this.askedAt);
     this.lastValue = value;
     const intentBefore = this.b.intent;
+    const hpBefore = this.ctrl.state.hp;
     const voiced = this.b.intent;
     const target = this.b;
     const logFrom = target.log.length;
@@ -471,7 +474,7 @@ export class BattleUI {
     this.shadowText = this.report.correct ? (this.question.type === 'cloze' && this.question.full ? this.question.full : voiced.full ?? '') : '';
     this.shadowMsg = '';
     this.render();
-    this.hitFx(this.report, target);
+    this.hitFx(this.report, target, intentBefore, hpBefore);
     // Auto-advance: about a second for a clean hit, longer when there is a correction to read.
     // 1.0.12 试玩 51: a clean hit that gives the whole sentence back stays long enough to read it (Enter skips).
     const clean = this.report.correct && !this.report.verdict.notes.length;
@@ -1245,6 +1248,12 @@ export class BattleUI {
     this.stageKey = key;
     const st = h(`div.b-stage${bright ? '.lit' : ''}${calm ? '.calm' : ''}`);
     this.stageEl = st;
+    // 美术和动画 2.0: the region's own backdrop; figures sized by the stage height (CSS), not by canvas scale.
+    const back = h('img.st-back', { alt: '', draggable: false }) as HTMLImageElement;
+    back.src = battleBackdropURL(s.region ?? 1, bright);
+    st.append(back);
+    st.dataset.n = String(Math.min(4, pack.length));
+    st.append(h('div.st-fx'));
     const hero = heroIcon(s.look ?? DEFAULT_LOOK, 5);
     hero.className = 'st-fig';
     st.append(h('div.st-me', hero));
@@ -1263,11 +1272,11 @@ export class BattleUI {
   }
 
   /** 打击感: the monster flashes and shakes with the damage number, the hero lunges; its hit back shakes the hero. */
-  private hitFx(r: TurnReport | null, target: Battle): void {
-    const st = $('battle').querySelector('.b-stage');
+  private hitFx(r: TurnReport | null, target: Battle, intent?: Battle['intent'], hpBefore?: number): void {
+    const st = $('battle').querySelector<HTMLElement>('.b-stage');
     if (!r || !st) return;
     const idx = this.ctrl.pack.length > 1 ? Math.max(0, this.ctrl.pack.indexOf(target)) : 0;
-    const foe = st.querySelectorAll<HTMLElement>('.st-foe')[idx];
+    const foe = st.querySelectorAll<HTMLElement>('.st-foe')[idx] ?? null;
     const me = st.querySelector<HTMLElement>('.st-me');
     const num = (el: HTMLElement | null | undefined, text: string, cls: string) => {
       if (!el) return;
@@ -1275,31 +1284,50 @@ export class BattleUI {
       el.append(n);
       window.setTimeout(() => n.remove(), 1100);
     };
-    const calm = !!this.ctrl.state.settings.lessMotion;
+    const s = this.ctrl.state;
+    const calm = !!s.settings.lessMotion;
     const kick = (el: HTMLElement | null | undefined, cls: string) => {
       if (!el || calm) return;
-      el.classList.remove(cls);
-      void el.offsetWidth;
-      el.classList.add(cls);
+      fxKick(el, cls);
     };
+    const q = this.question;
+    const dark = !st.classList.contains('lit');
+    // 美术和动画 2.0: each move has its own look (battleFx.ts). 「减少动效」: numbers only, as before.
+    const kind: FxKind = q?.item ? 'item' : this.move === 'inscribe' ? 'inscribe' : q?.type === 'storm' ? 'storm' : q?.type === 'steady' ? 'steady'
+      : q?.type === 'saying' || q?.skillId === 'slang' ? 'shout' : q?.pool === 'split' || q?.pool === 'colloc' || q?.pool === 'seal' || q?.pool === 'dictate' ? q.pool : 'attack';
+    const color = elementColor(r.element);
+    const travel = calm || q?.tick || (!r.correct && kind === 'attack') ? 0 : castFx(st, me, foe, kind, r.correct, color, target.word.de ?? '');
+    const killed = r.kills.includes(target) || !!target.outcome;
     if (r.correct && r.playerDamage > 0) {
-      kick(me, 'lunge');
+      if (kind === 'attack') kick(me, 'lunge');
       window.setTimeout(() => {
         kick(foe, r.crit ? 'hit-crit' : 'hit');
         num(foe, String(r.playerDamage), r.crit ? '.crit' : '');
-        if (r.crit) kick(st as HTMLElement, 'quake');
-      }, 120);
-    } else if (!r.correct) num(foe, '落空', '.miss');
-    if (r.kills.includes(target) || target.outcome) window.setTimeout(() => foe?.classList.add('dying'), 380);
-    if (r.monsterDamage > 0)
+        if (r.crit && !calm) { critFx(st, foe, color); kick(st, 'quake'); }
+      }, travel);
+    } else if (!r.correct && !q?.item) {
+      num(foe, '落空', '.miss');
+      if (!calm) dodgeFx(foe);
+    }
+    if (killed)
       window.setTimeout(() => {
-        kick(foe, 'strike');
+        foe?.classList.add('dying');
+        if (!calm) shatterFx(st, foe, !!target.cutReady);
+      }, travel + 260);
+    if (r.monsterDamage > 0) {
+      const style = foeAttackOf(intent, target.word.id);
+      window.setTimeout(() => {
+        const land = calm ? 0 : foeAttackFx(st, me, foe, style, dark);
         window.setTimeout(() => {
           kick(me, 'hurt');
-          kick(st as HTMLElement, 'flash');
+          kick(st, 'flash');
           num(me, `-${r.monsterDamage}`, '.hurt');
-        }, 140);
-      }, r.correct ? 520 : 200);
+          const hpBar = $('battle').querySelector<HTMLElement>('.b-me .bar.hp');
+          if (!calm && hpBefore !== undefined) { const mx = maxHp(s); hpGhost(hpBar, (hpBefore / mx) * 100, (s.hp / mx) * 100); }
+        }, land);
+      }, (r.correct ? 520 : 200) + travel);
+    }
+    if (!calm) comboFx(st, s.combo);
   }
 
   private renderPack(): HTMLElement {

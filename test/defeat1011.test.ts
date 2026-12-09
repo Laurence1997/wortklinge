@@ -15,6 +15,8 @@ vi.mock('../src/ui/loading', () => ({ hideLoading: () => {}, setTip: () => {} })
 vi.mock('../src/ui/feedback', () => ({
   advance: () => {},
   banner: () => {},
+  levelBanner: () => {},
+  nameBanner: () => {},
   dialogHasChoices: () => false,
   dialogOpen: () => false,
   say: (lines: Array<{ who: string; text: string }>) => said.push(lines),
