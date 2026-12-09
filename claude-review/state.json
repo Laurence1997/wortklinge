@@ -18187,7 +18187,7 @@
    "model": "claude-opus-5-5",
    "est_cost": 2.606,
    "submitted": "2026-12-09 13:22:22",
-   "collected": false,
+   "collected": true,
    "keymap": {
     "l00-00000": [
      "A:articles-0307#1",
@@ -19271,7 +19271,15 @@
     "R:data/wortschatz/beispiele-6000.tsv:3240",
     "R:data/wortschatz/beispiele-6000.tsv:7931",
     "R:data/wortschatz/artikel-c1.tsv:165#p1"
-   ]
+   ],
+   "cost": 2.0882,
+   "usage": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "input_tokens": 428890,
+    "output_tokens": 123039
+   },
+   "failed": 0
   }
  ],
  "requests_done": []
