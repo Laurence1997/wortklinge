@@ -593,6 +593,92 @@ def cmd_decide(effort='high'):
     save_state(st, f"submitted decide batch {st['batches'][-1]['id']} ({len(issues)} issues)")
 
 
+LEFTOVER_SCHEMA = {
+    'type': 'object', 'additionalProperties': False, 'required': ['items'],
+    'properties': {'items': {'type': 'array', 'items': {
+        'type': 'object', 'additionalProperties': False,
+        'required': ['n', 'status', 'note_zh', 'edits', 'question_zh', 'options_zh', 'recommend_zh'],
+        'properties': {
+            'n': {'type': 'integer'},
+            'status': {'type': 'string', 'enum': ['already_fixed', 'fix', 'keep', 'ask']},
+            'note_zh': {'type': 'string'},
+            'edits': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False,
+                                                 'required': ['file', 'line', 'old', 'new'],
+                                                 'properties': {'file': {'type': 'string'}, 'line': {'type': 'integer'},
+                                                                'old': {'type': 'string'}, 'new': {'type': 'string'}}}},
+            'question_zh': {'type': 'string'},
+            'options_zh': {'type': 'array', 'items': {'type': 'string'}},
+            'recommend_zh': {'type': 'string'}}}}}}
+
+LEFTOVER_SYSTEM = """You are the final editor, a native German speaker and experienced teacher of German to Chinese speakers, for
+a German-learning web game for Chinese learners (A1-C1). Earlier review passes found the issues below, but an automatic
+patcher could not apply them. Since then the data has changed and some issues were fixed by hand. For each issue you get
+what the reviewers said and the CURRENT source lines it is most likely about (file:line, raw text; long lines are cut to
+a window marked with …). Decide each one:
+- already_fixed: the current text no longer has the problem (or the quoted original is gone and the place now reads fine).
+- fix: the problem is real in the current text. Give exact edits: `old` must be copied character for character from ONE
+  shown line (keep {braces}, [brackets], ｜, quotes, tabs as they are; never span two lines; make `old` long enough to be
+  unique in that line), `new` is its replacement. Keep the change minimal. In TSV rows never add or remove a tab. In .ts
+  files never add or remove quote characters. When a German sentence changes, fix its Chinese translation in the same row
+  too if needed. {word} marks the cloze blank: keep exactly one blank around the word form being taught.
+- keep: the current text is correct German / correct Chinese and the suggestion is a matter of taste, or wrong.
+- ask: ONLY when the answer depends on the game owner's product or design choice (e.g. deleting a sentence or question,
+  changing which word or sense a card teaches, a generated sentence pattern that would need a code change), never for
+  plain German correctness, which you decide yourself. The owner is a B1 learner: write question_zh in plain Chinese,
+  2-3 short options_zh, and recommend_zh = the option you recommend and why, in one sentence.
+Game conventions: 词性 value "phr" is the game's internal label for adverbs, particles and fixed phrases: changing it is
+not needed, answer keep. Headword (原形) and 卡片 fields follow the game's own format; only fix them if clearly wrong.
+Regional and colloquial forms are fine when the line is marked as spoken. If no shown line contains the problem and you
+cannot tell, answer already_fixed when the quoted original is absent, else keep, and say so in note_zh.
+note_zh: one short Chinese sentence on your decision. edits empty unless status is fix; question/options/recommend
+empty unless status is ask. Answer every numbered issue."""
+
+
+def cmd_leftover(effort='high'):
+    """Final pass on the issues the patcher skipped (2026-12-09): see scripts/claude-review/leftover.py."""
+    st = load_state()
+    items = json.loads((CR / 'leftover-items.json').read_text(encoding='utf-8'))
+    done = set()
+    for p in RES.glob('leftover-*.jsonl'):
+        done |= {json.loads(l)['key'] for l in p.open(encoding='utf-8')}
+    pending = {k for b in st['batches'] if not b['collected'] and b['kind'] == 'leftover' for k in b.get('keys', [])}
+    items = [x for x in items if x['key'] not in done and x['key'] not in pending]
+    if not items:
+        print('leftover: nothing new')
+        return
+    groups, cur, clen = [], [], 0
+    for x in items:
+        lines = '\n'.join(f"  {l['file']}:{l['line']}\n  {l['text']}" for l in x['lines']) or '  (没有找到对应的现行行)'
+        block = (f"### {len(cur) + 1}\n位置: {x['where']}\n问题类型: {x['type']}\n原文: {x['original']}\n建议: {x['fix']}\n"
+                 f"理由: {x['reason']} {x['note']}\n现行行:\n{lines}")
+        if cur and (len(cur) >= 10 or clen + len(block) > 14000):
+            groups.append(cur)
+            cur, clen = [], 0
+            block = re.sub(r'^### \d+', '### 1', block)
+        cur.append((x, block))
+        clen += len(block)
+    if cur:
+        groups.append(cur)
+    reqs, est_in, keymap = [], 0.0, {}
+    n0 = sum(1 for b in st['batches'] if b['kind'] == 'leftover')
+    for gi, g in enumerate(groups):
+        cid = f'l{n0:02d}-{gi:05d}'
+        keymap[cid] = [x['key'] for x, _ in g]
+        text = '\n\n'.join(b for _, b in g)
+        reqs.append({'custom_id': cid, 'params': {
+            'model': VERIFY_MODEL, 'max_tokens': 32000,
+            'output_config': {'effort': effort, 'format': {'type': 'json_schema', 'schema': LEFTOVER_SCHEMA}},
+            'system': LEFTOVER_SYSTEM,
+            'messages': [{'role': 'user', 'content': text}],
+        }})
+        est_in += est_tokens(LEFTOVER_SYSTEM + text)
+    submit_batch(st, 'leftover', 'all', reqs, est_in, effort)
+    st = load_state()
+    st['batches'][-1]['keymap'] = keymap
+    st['batches'][-1]['keys'] = [k for ks in keymap.values() for k in ks]
+    save_state(st, f"submitted leftover batch {st['batches'][-1]['id']} ({len(items)} issues)")
+
+
 def text_of(msg):
     return next((b.text for b in msg.content if b.type == 'text'), '')
 
@@ -631,6 +717,15 @@ def collect(st, b):
                 if not r['ok']:
                     continue
                 for v in r['data']['verdicts']:
+                    if 1 <= v['n'] <= len(keys):
+                        f.write(json.dumps({'key': keys[v['n'] - 1], **v}, ensure_ascii=False) + '\n')
+    elif b['kind'] == 'leftover':
+        with open(RES / f"leftover-{b['id'][-8:]}.jsonl", 'w') as f:
+            for r in rows:
+                keys = b['keymap'].get(r['cid'], [])
+                if not r['ok']:
+                    continue
+                for v in r['data']['items']:
                     if 1 <= v['n'] <= len(keys):
                         f.write(json.dumps({'key': keys[v['n'] - 1], **v}, ensure_ascii=False) + '\n')
     elif b['kind'] == 'recheck':
@@ -783,7 +878,7 @@ def cmd_auto():
         kw = args[-1] if args and isinstance(args[-1], dict) else {}
         pos = [a for a in args if not isinstance(a, dict)]
         print(f'== {name} {pos} {kw}', flush=True)
-        {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report, 'recover': cmd_recover, 'rules': cmd_rules, 'recheck': cmd_recheck, 'decide': cmd_decide}[name](*pos, **kw)
+        {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report, 'recover': cmd_recover, 'rules': cmd_rules, 'recheck': cmd_recheck, 'decide': cmd_decide, 'leftover': cmd_leftover}[name](*pos, **kw)
 
 
 if __name__ == '__main__':
@@ -801,4 +896,4 @@ if __name__ == '__main__':
         else:
             pos.append(a[i])
             i += 1
-    {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report, 'auto': cmd_auto, 'recover': cmd_recover, 'rules': cmd_rules, 'recheck': cmd_recheck, 'decide': cmd_decide}[a[0]](*pos, **kw)
+    {'submit': cmd_submit, 'verify': cmd_verify, 'poll': cmd_poll, 'report': cmd_report, 'auto': cmd_auto, 'recover': cmd_recover, 'rules': cmd_rules, 'recheck': cmd_recheck, 'decide': cmd_decide, 'leftover': cmd_leftover}[a[0]](*pos, **kw)
