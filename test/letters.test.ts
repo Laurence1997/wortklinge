@@ -5,9 +5,9 @@ import { regionLevels } from '../src/data/zones';
 import { newGame } from '../src/core/state';
 
 describe('失语者的遗书', () => {
-  it('has 85 letters, 5 per region 4–20, all placed in a scene', () => {
-    expect(LETTERS.length).toBe(85);
-    for (let r = 4; r <= 20; r++) expect(LETTERS.filter((l) => l.region === r).length).toBe(5);
+  it('has 100 letters, 5 per region 1–20, all placed in a scene', () => {
+    expect(LETTERS.length).toBe(100);
+    for (let r = 1; r <= 20; r++) expect(LETTERS.filter((l) => l.region === r).length).toBe(5);
     expect(LETTERS.filter((l) => !letterScene(l.id)).map((l) => l.id)).toEqual([]);
   });
 
