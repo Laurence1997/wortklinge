@@ -3,7 +3,7 @@ import { CONFIG, monsterHpAt, playerBaseHp, XP_CURVE, xpToNext } from './config'
 import { hpBonus, type ClassId } from './classes';
 import type { Item, RegionNo, Slot, WordProgress } from './types';
 import type { RiftRun } from './rift';
-import { convertLegacyAffixes } from './loot';
+import { convertLegacyAffixes, gearMain } from './loot';
 import { UNLOCK } from './unlocks';
 import { levelCapFor } from './stages';
 import { masteryAffix } from './mastery';
@@ -242,33 +242,47 @@ export function itemTier(it: Item | undefined, region: number): number {
   const r = it.region ?? region;
   return r === region ? it.tier : r === region - 1 ? Math.floor(it.tier / 2) : 0;
 }
+/** 蚀变 old maps (数值体检 option 4, Lucas 2026-12-09「按推荐」): segment → first level and the old regions it hangs on
+ *  (data/zones.ts ERODE_DEFS; kept here so state.ts imports nothing new). 蚀变④ (19, regions 9–12) is the C1 rule below. */
+const ERODE_GEAR: Array<{ seg: number; from: number; regions: number[] }> = [
+  { seg: 8, from: 71, regions: [1, 2, 3] },
+  { seg: 11, from: 101, regions: [1, 2, 3, 4, 5, 6, 7] },
+  { seg: 15, from: 141, regions: [4, 5, 6, 7] },
+];
 /** C1 装备 (Lucas 2026-12-09「按推荐」, src/core/c1.ts): from 161 the 蚀变④ scenes stand on the old maps 9–12, where a
  *  C1 piece used to count 0. There, gear counts as in your front C1 region (the highest of 17 / 18 / 20 you have
- *  shards in, at least 17). Kept here (not in c1.ts) so state.ts imports nothing new; 161 = C1_CFG.from. */
+ *  shards in, at least 17). 161 = C1_CFG.from. Since option 4 the same holds on every old map 1–12 from 161. */
 export const C1_GEAR_FROM = 161;
+/** The region your gear counts in. Normally where you stand. On an old map you came back to for 蚀变①–③ (at or past
+ *  the segment's first level) it is the segment, or the region your level belongs to when that is further on: a
+ *  蚀变① run at 75 counts as region 8 (region-7 gear at half, like any next region), at 85 as region 9. Before, gear
+ *  counted as the old map's (1–7), so everything you wore was tier 0 there. */
 export function gearRegion(s: Pick<GameState, 'region' | 'level' | 'gearKills'>): number {
   const r = s.region ?? 1;
-  if (s.level < C1_GEAR_FROM || r < 9 || r > 12) return r;
-  return Math.max(17, ...Object.keys(s.gearKills ?? {}).map(Number).filter((x) => x >= 17 && x <= 20));
+  if (r > 12) return r;
+  if (s.level >= C1_GEAR_FROM) return Math.max(17, ...Object.keys(s.gearKills ?? {}).map(Number).filter((x) => x >= 17 && x <= 20));
+  let seg = 0;
+  for (const e of ERODE_GEAR) if (s.level >= e.from && e.regions.includes(r)) seg = e.seg;
+  return seg ? Math.max(seg, r, Math.min(16, Math.ceil(s.level / 10))) : r;
 }
-/** Region a shard goes to. Below 161 the word's own region; from 161 the region whose gear you wear here, because
- *  C1 adds no words: every C1 monster is an old word, and its shard used to go back to regions 1–16, so C1 gear
- *  stayed at tier 0–1 (review 2026-12-09). */
+/** Region a shard goes to. Normally the word's own region. Where gear counts elsewhere (蚀变 old maps, and anywhere
+ *  from 161) the region whose gear you wear there: C1 adds no words, so C1 shards used to go back to regions 1–16 and
+ *  C1 gear stayed at tier 0–1 (review 2026-12-09); old words met on a 蚀变 map likewise fed the old map. */
 export function shardRegion(s: Pick<GameState, 'region' | 'level' | 'gearKills'>, wordRegion: number): number {
-  return s.level >= C1_GEAR_FROM ? gearRegion(s) : wordRegion;
+  const g = gearRegion(s);
+  return s.level >= C1_GEAR_FROM || g !== (s.region ?? 1) ? g : wordRegion;
 }
 const slotTier = (s: Pick<GameState, 'equipped' | 'rift' | 'region' | 'level' | 'gearKills'>, slot: 'pen' | 'coat' | 'amulet') => itemTier(gear(s)[slot], gearRegion(s));
 
 export function maxHp(s: GameState): number {
-  const coat = gear(s).coat?.main ?? 0;
-  // 0.4: the coat's HP counts as a percentage (+0.5% per point); the coat's tier does the heavy lifting.
-  return Math.round(playerBaseHp(s.level) * (1 + coat * 0.005) * (1 + hpBonus(s)) * (1 + CONFIG.gear.hp * slotTier(s, 'coat')) * (1 + affixTotal(s, 'hp')) * (1 + 0.2 * blessed(s, 'hp')));
+  // 2026-12-09: the coat's main stat is HP +% by quality (loot.ts COAT_MAIN); the coat's tier does the heavy lifting.
+  return Math.round(playerBaseHp(s.level) * (1 + gearMain(gear(s).coat)) * (1 + hpBonus(s)) * (1 + CONFIG.gear.hp * slotTier(s, 'coat')) * (1 + affixTotal(s, 'hp')) * (1 + 0.2 * blessed(s, 'hp')));
 }
 
-/** 0.4 伤害: half a same-level monster's HP, × (1 + 0.18 × the pen's tier); the pen adds +1% per attack point. */
+/** 0.4 伤害: half a same-level monster's HP, × (1 + 0.18 × the pen's tier) × (1 + the pen's quality bonus) × (1 + damage
+ *  affixes, gear's at most +30%) (数值体检和设计模板 2026-12-09). */
 export function attack(s: GameState): number {
-  const pen = gear(s).pen?.main ?? 0;
-  return CONFIG.playerDmgShare * monsterHpAt(s.level) * (1 + CONFIG.gear.dmg * slotTier(s, 'pen')) * (1 + pen * 0.01) * (1 + affixTotal(s, 'dmg')) * (1 + 0.15 * blessed(s, 'atk'));
+  return CONFIG.playerDmgShare * monsterHpAt(s.level) * (1 + CONFIG.gear.dmg * slotTier(s, 'pen')) * (1 + gearMain(gear(s).pen)) * (1 + dmgAffix(s)) * (1 + 0.15 * blessed(s, 'atk'));
 }
 
 /** Tier reached in one region: tier n after 40 × n² shards there (1 per kill), at most 8. */
@@ -324,7 +338,7 @@ export function addGearKill(s: GameState, region: number, roll = 1, shards = 1):
 }
 
 export function critChance(s: GameState): number {
-  return CONFIG.player.baseCrit + (gear(s).amulet?.main ?? 0) + 0.08 * blessed(s, 'crit');
+  return CONFIG.player.baseCrit + gearMain(gear(s).amulet) + 0.08 * blessed(s, 'crit');
 }
 
 /** 词典 no longer raises the note cap (系统审查 2026-11-26: its main stat is now typed damage). */
@@ -335,6 +349,13 @@ export function hintsPerFight(_s: GameState): number {
 /** 刻字 (0.6, 25 级): how many worn items carry this particle. */
 export function engraved(s: GameState, word: 'auch' | 'denn' | 'mal' | 'doch'): number {
   return Object.values(gear(s)).filter((it) => it && !it.unidentified && it.socket === word).length;
+}
+
+/** 伤害 +% from affixes: gear's add up to at most CONFIG.gear.dmgAffixCap (+30%); 言灵精通 comes on top. */
+export function dmgAffix(s: GameState): number {
+  let t = 0;
+  for (const it of Object.values(gear(s))) if (!it?.unidentified) for (const a of it?.affixes ?? []) if (a.key === 'dmg') t += a.value;
+  return Math.min(CONFIG.gear.dmgAffixCap, t) + masteryAffix(s.flags, 'dmg');
 }
 
 export function affixTotal(s: GameState, key: string): number {

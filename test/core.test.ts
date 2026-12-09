@@ -1141,7 +1141,7 @@ describe('0.5 示例战斗 with 词性三相 (acceptance: right, wrong, soft bef
       const b = startBattle(s, WORD_BY_ID['brot'], rng);
       b.pluralMon = false;
       b.monster.lvl = 9;
-      b.monster.hp = b.monster.maxHp = Math.round(monsterHpAt(9)); // 37
+      b.monster.hp = b.monster.maxHp = Math.round(monsterHpAt(9)); // 52 (20 + 4 × 8; was 37 before the 2026-12-09 linear HP)
       b.monster.dmg = 7;
       s.hp = 58;
       b.cfx.res = 3;
@@ -1152,20 +1152,20 @@ describe('0.5 示例战斗 with 词性三相 (acceptance: right, wrong, soft bef
         const q = makeQuestion(s, b, move, rng);
         return { q, r: resolveTurn(s, b, move, q, right ? q.answer! : 'zzz', rng) };
       };
-      // 1: das (right) + 铭刻 typing: armor one tier lower = none → 26 of 37; 言灵 +1 typed +1 stance; das = poison.
+      // 1: das (right) + 铭刻 typing: armor one tier lower = none → 36 of 52; 言灵 +1 typed +1 stance; das = poison.
       b.phase = 'das';
       const t1 = turn('inscribe', 3);
       expect(t1.r.phase).toBe('right');
       expect(qTier(t1.q)).toBe(1);
-      expect(t1.r.playerDamage).toBe(26);
+      expect(t1.r.playerDamage).toBe(36);
       expect(t1.r.element).toBe('poison');
       expect(b.cfx.res).toBe(5);
       expect(b.phaseHit).toBe(true);
-      // 2: switched to der (wrong): doubled armor on the typed cloze → 6.
+      // 2: switched to der (wrong): doubled armor on the typed cloze → 8.
       b.phase = 'der';
       const t2 = turn('attack');
       expect(t2.r.phase).toBe('wrong');
-      expect(t2.r.playerDamage).toBe(6);
+      expect(t2.r.playerDamage).toBe(8);
       expect(b.monster.broken).toBe(0);
       // 3: a missed answer still lets the poison tick: it dies on its own weak point.
       turn('attack', 3, false);
