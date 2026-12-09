@@ -47,7 +47,7 @@ export const UNLOCK = {
   breakB1: 120,
   // 0.6 第 6 块 (21–30 级系统)
   waystation: 21,
-  // 今日三件事 (1.0.53, Lucas 2026-12-09): from 5, was 每日委托 at 21.
+  // 今日三件事 (1.0.59, Lucas 2026-12-09): from 5, was 每日委托 at 21.
   dailies: 5,
   order: 21,
   // A1 写作 (2026-11-22): 排句, 槽位造句, 连句 (und / oder / aber / denn, then weil / dass / wenn), 篝火日记.

@@ -389,7 +389,7 @@ export class Controller {
     this.refresh();
   }
 
-  /** 失语者的遗书: reading files the letter in the archive. Since 1.0.53 (信使) it gives no XP: the story never gates. */
+  /** 失语者的遗书: reading files the letter in the archive. Since 1.0.59 (信使) it gives no XP: the story never gates. */
   letterRead(id: string): void {
     const s = this.state;
     if (!readLetter(s, id)) return;
@@ -1030,7 +1030,7 @@ export class Controller {
     if (d.chest) this.dailyAllDone();
   }
 
-  /** 今日三件事 ② 特别的事 (1.0.53): a side activity was done. */
+  /** 今日三件事 ② 特别的事 (1.0.59): a side activity was done. */
   dailySpecialTick(sp: SpecialKind): void {
     const s = this.state;
     if (!has(s.level, 'dailies')) return;
@@ -1053,7 +1053,7 @@ export class Controller {
     this.scene?.nodes?.draw();
   }
 
-  // ---- 留存改版 (游戏设计 十一, Lucas 2026-12-09, 1.0.53): 「今天」卡、信使、火种 ----
+  // ---- 留存改版 (游戏设计 十一, Lucas 2026-12-09, 1.0.59): 「今天」卡、信使、火种 ----
 
   /** 「今天」 card. auto = the first open of a game day (once a day, from Lv5, waits for a free moment). */
   todayCard(auto = false, tries = 0): void {
@@ -2163,7 +2163,7 @@ export class Controller {
     const camp = this.campBadge();
     this.scene.nodes?.draw(); // the 守火人's 「!」
     if (camp) lines.push({ who: SYS, text: `【抽查和复习】守火人那里有 ${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp} 道题等你（到期的语境复习和入学测试推定会的词）。一组 ${CAMP.round} 道，不扣血、不限时，答对给经验和碎片；不做也不罚。` });
-    // 信使 (1.0.53): the courier's daily visit; the bag and 火种 are offered here.
+    // 信使 (1.0.59): the courier's daily visit; the bag and 火种 are offered here.
     const arrived = checkPost(s);
     const bag = inbox(s);
     if (arrived.length) lines.push({ who: SYS, text: `信使来过：带来了 ${arrived.map((l) => `「${l.title}」`).join('')}。` });
@@ -2184,7 +2184,7 @@ export class Controller {
     } else if (tradeOpt.length) say(lines, undefined, [...tradeOpt, { label: '先不了', act: () => undefined }]);
     else say(lines);
     };
-    // 留存改版 (1.0.53): with no summary card, the 「明天」 line goes into the bonfire talk.
+    // 留存改版 (1.0.59): with no summary card, the 「明天」 line goes into the bonfire talk.
     const tm = summary ? '' : this.tomorrowLine();
     if (tm) lines.push({ who: SYS, text: `明天：${tm}。` });
     // The summary card first; the bonfire talk (抽查和复习, 日记, 碎片换档) once it is closed.
