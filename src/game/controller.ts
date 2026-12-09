@@ -1,3 +1,4 @@
+import { nearGoals } from '../core/goals';
 import { freshNote } from '../core/npcNotes';
 import { articleB2ById, ARTICLE_B2_CFG, isArticleWord } from '../core/gram/articleB2';
 import { loadArticlesB1, loadArticlesB2, loadArticlesC1 } from '../data/articlesB2';
@@ -1081,6 +1082,17 @@ export class Controller {
       else if (bag.length) news.push(h('p', `✉ 信袋里还有 ${bag.length} 封没读的信。`));
       if (embers) news.push(h('p', `🔥 火种 ${embers} 颗：坐篝火时可以换铁箱，或让信使提前送一封信。`));
       wrap.append(...news);
+      const goals = nearGoals(s);
+      if (goals.length) {
+        wrap.append(h('h3', '差一点'));
+        for (const g of goals) {
+          const sc = g.scene ? SCENE_BY_ID[g.scene] : undefined;
+          const go = sc && sc.region === (s.region ?? 1) && this.scene?.nodes
+            ? h('button.btn.small', { style: 'margin-left:8px', onclick: () => { this.panels.close(); window.setTimeout(() => this.scene.nodes?.travel(sc.id), 60); } }, `去 ${sc.zh}`)
+            : '';
+          wrap.append(h('p', '★ ', g.text, go));
+        }
+      }
       wrap.append(h('h3', '今日三件事'));
       for (const d of b.list) wrap.append(h('p', { style: d.done ? 'opacity:.6' : '' }, d.done ? '✓ ' : '○ ', dailyText(d), h('span.small.muted', `（${d.have}/${d.need}）`)));
       wrap.append(h('p.small.muted', b.bonus ? '今天的铁箱已经领了。' : `三件都做完：铁箱一个${nextLetter(s) ? '，信使多送一封信' : '，火种一颗'}。每件另给经验、金币和碎片。`));
@@ -1133,6 +1145,8 @@ export class Controller {
     if (n) parts.push(`信使送 ${n} 封信`);
     if (has(s.level, 'dailies')) parts.push('3 件新的事');
     if (dueTomorrow) parts.push(`${dueTomorrow} 个词到期复习`);
+    const g = nearGoals(s, 1)[0];
+    if (g) parts.push(`差一点：${g.short}`);
     return parts.join(' · ');
   }
 
