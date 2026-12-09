@@ -1,4 +1,4 @@
-// 音频 (游戏设计 十三「音频」). 1.0.70 (Lucas 2026-12-09 选方案 1「混合」+ 附加 A): the music is CC0 track files
+// 音频 (游戏设计 十三「音频」). 1.0.71 (Lucas 2026-12-09 选方案 1「混合」+ 附加 A): the music is CC0 track files
 // (src/game/music.ts), loaded only when a scene needs them, cross-faded, played for 2–3 minutes and then rested for
 // about a minute; code adds the layers around them (wind and birds on daily maps, the fire by the bonfire, the drone and
 // whispers on 蚀变 maps and in 零号站台, a heartbeat at low HP). Sound effects are CC0 files with the old code bleeps
@@ -12,7 +12,7 @@ let master: GainNode | null = null;
 /** Track files (gain = music volume × FILE_GAIN) → duck → master. */
 let songBus: GainNode | null = null;
 let duckBus: GainNode | null = null;
-/** Code layers and the fallback tune (gain = music volume × 0.35, as before 1.0.70). */
+/** Code layers and the fallback tune (gain = music volume × 0.35, as before 1.0.71). */
 let musicBus: GainNode | null = null;
 let sfxBus: GainNode | null = null;
 let sfxVerb: ConvolverNode | null = null;
@@ -795,7 +795,7 @@ export function speak(text: string, enabled: boolean, rate = 0.9, onEnd?: () => 
       u.pitch = 0.85;
       let started = false;
       u.onstart = () => (started = true);
-      // Music steps back while the line is read (1.0.70); released on end, error or after 10 s at most.
+      // Music steps back while the line is read (1.0.71); released on end, error or after 10 s at most.
       let held = false;
       const release = () => held && ((held = false), duck(false));
       u.onend = () => {
