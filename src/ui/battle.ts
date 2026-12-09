@@ -1,5 +1,6 @@
 import { battleBackdropURL } from './battleStage';
-import { castFx, comboFx, critFx, dodgeFx, elementColor, foeAttackFx, foeAttackOf, hpGhost, kick as fxKick, shatterFx, type FxKind } from './battleFx';
+import { castFx, comboFx, critFx, dodgeFx, elementColor, eliteBanner, eliteCoreBreak, eliteFinaleFx, foeAttackFx, foeAttackOf, hpGhost, kick as fxKick, shatterFx, type FxKind } from './battleFx';
+import { SCENE_BY_ID } from '../data/world';
 import { gramPageFor } from './rulesGrammar';
 import { monsterArt, monsterIcon, heroIcon } from './icons';
 import { genderHint } from '../core/genderRules';
@@ -238,6 +239,17 @@ export class BattleUI {
     $('battle').hidden = false;
     this.rtSetup();
     this.startTurn();
+    this.eliteEntrance();
+  }
+
+  /** 精英外观 (1.0.76): a banner 「◈ 场景精英 · 场景名」 slides in when an elite fight opens (first part only). */
+  private eliteEntrance(): void {
+    const el = this.ctrl.battle?.elite;
+    const st = $('battle').querySelector<HTMLElement>('.b-stage');
+    if (!el || el.seg !== 0 || !st) return;
+    const scene = SCENE_BY_ID[el.scene]?.zh ?? '';
+    const parts = el.words.map((_, i) => ['认', '用', '写'][i] ?? String(i + 1)).join(' · ');
+    eliteBanner(st, `◈ ${el.review ? '复习精英' : '场景精英'}${scene ? ` · ${scene}` : ''}`, `${el.words.length} 段：${parts}`, !!this.ctrl.state.settings.lessMotion);
   }
 
   close(): void {
@@ -1242,10 +1254,11 @@ export class BattleUI {
     const bright = this.ctrl.dungeon?.left !== 1 && !!this.ctrl.scene?.bright;
     // Kept across re-renders while nothing on it changes, so a hit animation is not cut off by the next render.
     const calm = !!s.settings.lessMotion;
-    const key = [bright, calm, JSON.stringify(s.look ?? ''), ...pack.map((pb) => `${pb.word.id}:${!!pb.letterMon}:${!!pb.outcome}:${pb === this.b}`)].join('|');
+    const el = this.b.elite;
+    const key = [bright, calm, JSON.stringify(s.look ?? ''), el ? `el${el.seg}` : '', ...pack.map((pb) => `${pb.word.id}:${!!pb.letterMon}:${!!pb.outcome}:${pb === this.b}`)].join('|');
     if (this.stageEl && key === this.stageKey) return this.stageEl;
     this.stageKey = key;
-    const st = h(`div.b-stage${bright ? '.lit' : ''}${calm ? '.calm' : ''}`);
+    const st = h(`div.b-stage${bright ? '.lit' : ''}${calm ? '.calm' : ''}${el ? '.el' : ''}`);
     this.stageEl = st;
     // 美术和动画 2.0: the region's own backdrop; figures sized by the stage height (CSS), not by canvas scale.
     const back = h('img.st-back', { alt: '', draggable: false }) as HTMLImageElement;
@@ -1264,10 +1277,35 @@ export class BattleUI {
       const f = h(`div.st-foe${pb === this.b && pack.length > 1 ? '.sel' : ''}${dead ? '.dead' : ''}`, cv);
       f.dataset.i = String(i);
       if (pack.length > 1 && !dead) f.onclick = () => this.target(i);
+      if (pb.elite) this.eliteShell(f, pb);
       foes.append(f);
     });
     st.append(foes);
     return st;
+  }
+
+  /** 精英外观 (1.0.76): the elite's shell — one word core per part circling the figure (the parts already won are
+   *  gone); a new part's figure lights up out of white instead of a hard cut. */
+  private eliteSeg = '';
+  private eliteShell(f: HTMLElement, pb: Battle): void {
+    const el = pb.elite!;
+    const n = el.words.length;
+    const cores = h('div.el-cores');
+    cores.style.setProperty('--n', String(n));
+    for (let i = 0; i < n; i++) {
+      const c = h(`i.el-core${i < el.seg ? '.gone' : ''}${i === el.seg ? '.cur' : ''}`);
+      c.style.setProperty('--i', String(i));
+      cores.append(c);
+    }
+    f.append(cores);
+    const seg = `${el.scene}:${el.words.join(',')}:${el.seg}`;
+    if (seg !== this.eliteSeg) {
+      this.eliteSeg = seg;
+      if (el.seg > 0 && !pb.outcome && !this.ctrl.state.settings.lessMotion) {
+        f.classList.add('el-in');
+        window.setTimeout(() => f.classList.remove('el-in'), 700);
+      }
+    }
   }
 
   /** 打击感: the monster flashes and shakes with the damage number, the hero lunges; its hit back shakes the hero. */
@@ -1312,6 +1350,12 @@ export class BattleUI {
       window.setTimeout(() => {
         foe?.classList.add('dying');
         if (!calm) shatterFx(st, foe, !!target.cutReady);
+        // 精英外观 (1.0.76): the part's word core breaks; the last part adds orange shards and a column of light.
+        const el = target.elite;
+        if (el && target.outcome === 'win' && !calm) {
+          eliteCoreBreak(st, foe?.querySelector<HTMLElement>('.el-core.cur') ?? null);
+          if (el.seg >= el.words.length - 1) eliteFinaleFx(st, foe);
+        }
       }, travel + 260);
     if (r.monsterDamage > 0) {
       const style = foeAttackOf(intent, target.word.id);
