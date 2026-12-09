@@ -27,9 +27,15 @@ describe('1.0.72 music files', () => {
       expect(pool.filter((t) => t === REGION_TRACKS[r][0]).length).toBe(3);
     }
   });
-  it('boss and elite fights have at least 15 tracks between them, own composer first', () => {
-    expect(new Set([...TRACKS.elite, ...TRACKS.boss, ...TRACKS.storyBoss, ...TRACKS.erodedBoss]).size).toBeGreaterThanOrEqual(15);
+  it('boss and elite fights have 40 tracks between them (1.0.74), own composer only lightly favoured', () => {
+    expect(new Set([...TRACKS.elite, ...TRACKS.boss, ...TRACKS.storyBoss, ...TRACKS.erodedBoss]).size).toBeGreaterThanOrEqual(40);
     const pool = battleTracks('elite', 10);
-    expect(pool.filter((t) => t === 'r-battle').length).toBe(3);
+    expect(pool.filter((t) => t === 'r-battle').length).toBe(2);
+    // the region's own composer stays a minority of what an elite fight can play
+    const own = battleTracks('elite', 3).filter((t) => t[0] === 'j').length;
+    expect(own / battleTracks('elite', 3).length).toBeLessThan(0.25);
+  });
+  it('story dialogue has its own tracks', () => {
+    expect(TRACKS.story.length).toBeGreaterThanOrEqual(3);
   });
 });

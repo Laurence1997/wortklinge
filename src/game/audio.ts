@@ -124,6 +124,7 @@ const want = {
   inBattle: false,
   dungeon: false,
   camp: false,
+  story: false,
 };
 
 type Plan = { key: string; list: readonly string[]; rest: boolean; layer: 'birds' | 'drone' | 'none'; fallback: 'tune' | 'drone' };
@@ -135,6 +136,7 @@ function plan(): Plan | null {
     const list = battleTracks(want.battle, want.region);
     return { key: `b-${want.battle}-${want.region}`, list, rest: false, layer: 'none', fallback: 'drone' };
   }
+  if (want.story && !want.inBattle) return { key: 'story', list: TRACKS.story, rest: false, layer: 'none', fallback: 'tune' };
   const dark = want.dungeon || !want.bright;
   if (want.dungeon) return { key: 'zero', list: TRACKS.zero, rest: true, layer: 'drone', fallback: 'drone' };
   if (want.camp && want.bright) return { key: 'camp', list: TRACKS.camp, rest: false, layer: 'none', fallback: 'tune' };
@@ -243,6 +245,16 @@ export function setBattleMusic(on: boolean, kind: BattleKind = 'normal'): void {
 }
 
 /** 零号站台 run: its own track and the drone, fights inside keep it. */
+let storyOff = 0;
+/** A long talk with a named character (ui/feedback say(), Lucas 12-09 选 2) plays a story tune. Closing waits 4 s so a
+ *  scene told in several dialogs back to back keeps one tune instead of flipping between map and story music. */
+export function setStoryMusic(on: boolean): void {
+  clearTimeout(storyOff);
+  if (on) {
+    if (!want.story) (want.story = true), direct();
+  } else if (want.story) storyOff = window.setTimeout(() => ((want.story = false), direct()), 4000);
+}
+
 export function setDungeonMusic(on: boolean): void {
   want.dungeon = on;
   direct();
@@ -603,12 +615,14 @@ async function loadSfx() {
 }
 
 /** Play a file; false when it is not loaded (the caller then bleeps). */
+const JINGLES = new Set<SfxFile>(['quest-step', 'quest-done', 'letter', 'solved', 'first-kill']);
 function file(name: SfxFile, vol = 1, rate = 1): boolean {
   const b = sfxBuf.get(name);
   if (!ctx || !sfxBus || !b) return false;
   const s = ctx.createBufferSource();
   s.buffer = b;
-  s.playbackRate.value = rate * (0.96 + Math.random() * 0.08);
+  // Jingles keep their pitch so they stay in tune with the music; hits and steps vary a little.
+  s.playbackRate.value = JINGLES.has(name) ? rate : rate * (0.96 + Math.random() * 0.08);
   const g = ctx.createGain();
   g.gain.value = vol;
   s.connect(g).connect(sfxBus);
@@ -712,6 +726,12 @@ export const sfx = {
   },
   step: () => file(pick(['step0', 'step2', 'step4', 'step6'] as const), 0.18) || blip([90], 0.02, 'square', 0.05),
   ui: () => file('ui', 0.6) || blip([700], 0.03, 'square', 0.15),
+  /** Quest and story jingles (Kenney Music Jingles, CC0; Lucas 12-09 选 1). */
+  questStep: () => file('quest-step', 0.7) || blip([523, 784], 0.08, 'triangle'),
+  questDone: () => file('quest-done', 0.8) || chime([523, 659, 784, 1047], 0.09, 0.2, 1.2),
+  letter: () => file('letter', 0.7) || blip([659, 880], 0.08, 'triangle'),
+  solved: () => file('solved', 0.8) || chime([392, 523, 659, 784], 0.09, 0.2, 1.2),
+  firstKill: () => file('first-kill', 0.9),
   death: () => {
     blip([330, 262, 196, 131, 98], 0.18, 'sawtooth', 0.3);
     swell([65, 69, 98], 2.2, 0.08);
