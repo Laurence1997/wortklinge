@@ -159,7 +159,7 @@ const WRITTEN: DiaryPage[] = [
   { scene: 'r1-d2', lines: [
     "Ich {haben:habe} {viel} Papier, aber {wenig} Zeit.",
     "Jedes Ding im Zimmer bekommt einen Zettel. Ich {machen:mache} das {selbst}.",
-    "Du {fragen:fragst}: „wieso zuerst der Stuhl?“ Ich sage: „Der Stuhl vergisst {halt} schnell.“",
+    "Du {fragen:fragst}: „Wieso zuerst der Stuhl?“ Ich sage: „Der Stuhl vergisst {halt} schnell.“",
     "Du lachst. Ich {versuchen:versuche} auch zu lachen.",
   ] },
   { scene: 'r1-d3', lines: [
@@ -220,7 +220,7 @@ const WRITTEN: DiaryPage[] = [
   { scene: 'r1-e3', lines: [
     "Ich {laufen:laufe} jeden Morgen um das Haus, {damit} ich wach bleibe.",
     "Ich schreibe, {weil} ich {nie} wieder {vergessen} will.",
-    "Du gehst zu deiner {vorlesung}. Sie ist auf englisch. Der Saal ist leer.",
+    "Du gehst zu deiner {vorlesung}. Sie ist auf Englisch. Der Saal ist leer.",
     "Am {feierabend} {erinnern:erinnere} ich dich an deinen Namen, und du mich an meinen, so gut es geht.",
   ] },
   { scene: 'r1-e4', lines: [
@@ -270,10 +270,10 @@ const WRITTEN: DiaryPage[] = [
     "Seine Tochter Lina kommt herein. Sie isst nur vegetarisch, sagt er.",
   ] },
   { scene: 'r2-a3', lines: [
-    "Lina {ruehren:rührt} {mehl} und Wasser. Sie spricht nicht.",
+    "Lina {ruehren:rührt} {mehl} ins Wasser. Sie spricht nicht.",
     "Ich {probieren:probiere} ihr Brot. Es ist etwas sauer.",
     "Konrad brät Eier in {oel}. Das ganze Haus riecht danach.",
-    "Ich trinke einen {kaffee} und gebe ihm zwei Euro. „Stimmt so.“, sage ich.",
+    "Ich trinke einen {kaffee} und gebe ihm zwei Euro. „Stimmt so“, sage ich.",
   ] },
   { scene: 'r2-a4', lines: [
     "Konrad {bedienen:bedient} jeden, auch ohne Geld.",
@@ -310,7 +310,7 @@ const WRITTEN: DiaryPage[] = [
     "Am Markt sage ich: „Ich hätte gern ein Kilo Äpfel.“",
     "Die Frau legt {ungefaehr} zehn Äpfel in meinen Korb.",
     "Ich habe kein {bargeld}. Wir {tauschen} Äpfel gegen Brot.",
-    "In der {drogerie} {vergleichen:vergleicht} Lina zwei Seifen. „Ich nehme das.“, sagt sie.",
+    "In der {drogerie} {vergleichen:vergleicht} Lina zwei Seifen. „Ich nehme das“, sagt sie.",
   ] },
   { scene: 'r2-b4', lines: [
     "Auf dem Flohmarkt verkauft Lina alte Sachen. Konrad weiß es nicht.",
@@ -347,13 +347,13 @@ const WRITTEN: DiaryPage[] = [
     "Lina geht jeden Abend {alleine} zum Bahnhof.",
     "Ich frage: „{wohin} willst du?“ Sie sagt: „{dahin}, wo mein Name ist.“",
     "„Und wozu?“ Sie zuckt mit den Schultern. Sie weiß es {selber} nicht.",
-    "mitten in der Nacht kommt sie zurück. {wenigstens} kommt sie zurück.",
+    "Mitten in der Nacht kommt sie zurück. {wenigstens} kommt sie zurück.",
   ] },
   { scene: 'r2-c4', lines: [
-    "{ueberall} in der Stadt hängen jetzt Zettel. Ich lese, was {darin} steht: „Letzter Zug.“",
+    "{ueberall} in der Stadt liegen jetzt Briefe. Ich öffne einen und lese, was {darin} steht: „Letzter Zug.“",
     "Lina geht die Treppe {runter} und {hinaus} auf die Straße.",
     "Sie läuft durch die Stadt, immer im Kreis um den Bahnhof {herum}.",
-    "Ich laufe ihr hinterher und frage: „wofür das alles?“ Sie antwortet nicht.",
+    "Ich laufe ihr hinterher und frage: „Wofür das alles?“ Sie antwortet nicht.",
   ] },
   { scene: 'r2-c5', lines: [
     "Lina trägt einen {blau:blauen} {pullover}. Darunter {verstecken:versteckt} sie etwas.",
@@ -376,7 +376,7 @@ const WRITTEN: DiaryPage[] = [
   ] },
   { scene: 'r2-d2', lines: [
     "Auf dem {markt} gibt es nur noch wenige Stände. Ich bin der einzige {kunde}.",
-    "Ich kaufe ein {pfund} Mehl für Konrad. „Das ist alles.“, sage ich.",
+    "Ich kaufe ein {pfund} Mehl für Konrad. „Das ist alles“, sage ich.",
     "Kurz vor Ladenschluss steht ein leerer {einkaufswagen} vor dem Bahnhof.",
     "Darin liegt Linas Schal. Sie hat {genuegend:genügend} Brot für eine Reise gekauft.",
   ] },
@@ -423,7 +423,7 @@ const WRITTEN: DiaryPage[] = [
     "Lina {verbringen:verbringt} den Tag im alten {theater}.",
     "Dort singt sie, ganz allein. Ich höre zu.",
     "Sie macht eine {runde} über die Bühne, jeden {schritt} ganz langsam.",
-    "Sie sagt: „Ich will nicht {aufhoeren}. deswegen gehe ich.“",
+    "Sie sagt: „Ich will nicht {aufhoeren}. Deswegen gehe ich.“",
   ] },
   { scene: 'r2-e4', lines: [
     "Konrad geht zur {bank}. Er will sein {konto} für Lina leeren.",
@@ -529,7 +529,7 @@ const WRITTEN: DiaryPage[] = [
     "Vom {rathaus} sind wir zur {bruecke} gegangen.",
     "{unten} am Wasser hat eine Uhr getickt. Lina wollte sofort {hingehen}.",
     "Ich habe gesagt: „Diese {gegend} ist nicht gut. Dieser {ort} auch nicht.“",
-    "Wir sind trotzdem gegangen. Unter der Brücke war eine Tür. Lina ist {eintreten:eingetreten}, und ich auch.",
+    "Wir sind trotzdem hingegangen. Unter der Brücke war eine Tür. Lina ist {eintreten:eingetreten}, und ich auch.",
   ] },
   { scene: 'r3-b7', lines: [
     "Die Stadt hinter dem Bahnhof war still.",
@@ -666,15 +666,15 @@ const WRITTEN: DiaryPage[] = [
     "Am Gleis haben {dreissig-num} Schatten gewartet. Vielleicht ein {dutzend} mehr.",
   ] },
   { scene: 'r3-e7', lines: [
-    "Lina hat auf die andere Seite gezeigt. drüben hat ein Licht gebrannt.",
-    "Wir sind rüber gegangen. Der Kiosk dort war offen, und alles war {gratis}.",
+    "Lina hat auf die andere Seite gezeigt. Drüben hat ein Licht gebrannt.",
+    "Wir sind rübergegangen. Der Kiosk dort war offen, und alles war {gratis}.",
     "Ich habe gefragt: „{wonach} suchst du eigentlich?“",
     "Sie hat gesagt: „{worum} es geht? Um einen Namen. Er ist {woanders}.“",
   ] },
   { scene: 'r3-e8', lines: [
     "Ich bin auf der Bank eingeschlafen. {drueben} am Gleis hat ein Licht gebrannt.",
     "Am Morgen war Lina weg. Ich weiß nicht, {woran} ich es gemerkt habe. Die Stille war anders.",
-    "Ich bin {rueber} zum Gleis gelaufen. Unter der Bank lag ihre Fahrkarte. Ich lese nur: „Miet…“.",
+    "Ich bin {rueber} zum Gleis gelaufen. Unter der Bank lag ihre Fahrkarte. Ich konnte nur „Miet…“ lesen.",
     "Ich bin nicht {vorwaerts} gegangen.",
     "Ich bin nach Hause gegangen. Ich habe ihre Fahrkarte noch.",
   ] },

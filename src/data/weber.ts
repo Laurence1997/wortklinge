@@ -44,7 +44,7 @@ const POOL: BossQuestion[] = [
   { id: 'gekommen', ask: ['Wann sind Sie nach Gleisdorf gekommen?'], zh: '问你什么时候来的（完成时）', accept: [], grade: gradePerfekt, model: 'Ich bin gestern gekommen.' },
   { id: 'vorher', ask: ['Wo haben Sie vorher gewohnt?'], zh: '问你以前住在哪里（完成时）', accept: [], grade: gradePerfekt, model: 'Ich habe in Brotmarkt gewohnt.' },
   { id: 'gestern', ask: ['Was haben Sie gestern gemacht?'], zh: '问你昨天做了什么（完成时）', accept: [], grade: gradePerfekt, model: 'Ich habe Deutsch gelernt.' },
-  { id: 'zug', ask: ['Sind Sie mit dem Zug gekommen?', 'Wie sind Sie hierher gekommen?'], zh: '问你怎么来的（完成时）', accept: [], grade: gradePerfekt, model: 'Ich bin mit dem Bus gekommen.' },
+  { id: 'zug', ask: ['Sind Sie mit dem Zug gekommen?', 'Wie sind Sie hierhergekommen?'], zh: '问你怎么来的（完成时）', accept: [], grade: gradePerfekt, model: 'Ich bin mit dem Bus gekommen.' },
 ];
 
 export const WEBER_POOL = POOL;
