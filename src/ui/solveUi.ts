@@ -276,7 +276,7 @@ export function solveBody(v: SolveView, ctx: SolveCtx): HTMLElement {
       h(
         "div.row",
         { style: "flex-wrap:wrap;gap:6px" },
-        ...q.options.map((o, i) =>
+        ...stableShuffle(q.options, q.q).map((o, i) =>
           h(
             "button.btn.ml-opt",
             {
@@ -368,4 +368,15 @@ export function solveBody(v: SolveView, ctx: SolveCtx): HTMLElement {
     ),
   );
   return wrap;
+}
+
+/** The data lists the right answer first; show the options in an order fixed per question (a hash, so a redraw or
+ *  a wrong click never reshuffles them). */
+function stableShuffle(options: string[], seed: string): string[] {
+  const hash = (t: string) => {
+    let x = 2166136261;
+    for (let i = 0; i < t.length; i++) x = Math.imul(x ^ t.charCodeAt(i), 16777619);
+    return x >>> 0;
+  };
+  return [...options].sort((a, b) => hash(seed + a) - hash(seed + b));
 }

@@ -26,7 +26,7 @@ import type { Look } from '../core/look';
 
 import { answerBoss, bossPay, EARLY_BOSS_LEVEL, startBoss, type BossFight } from '../core/boss';
 import { addItem, bonfireRefill, grantStarter, tabletHeal, useItem, CONSUMABLE, count as itemCount, buyConsumable, type Consumable } from '../core/items';
-import { activateClue, ERRAND_BY_ID, effectZh, favorOf, finishSolve, goTitle, grantFavor, noteWins, payCost, startFight, startGo, startTalk, takeSoup, soupReadyIn, TIER_ZH, TROUBLE_BY_ID, tryGoal, SOLVE, type Tier } from '../core/solve';
+import { activateClue, ERRAND_BY_ID, effectZh, favorOf, finishSolve, goTitle, grantFavor, noteWins, payCost, startFight, startGo, startTalk, takeSoup, soupReadyIn, takeService, serviceReadyIn, TIER_ZH, TROUBLE_BY_ID, tryGoal, SOLVE, type Tier } from '../core/solve';
 import { PERSUADE_SPOTS } from '../data/solve';
 import { alignPairs, dropLetter, phaseCase, canHint, hintOf, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, shoutLine, startBattle, type Battle, type Question, type TurnReport, type Tutorial } from '../core/combat';
 import { CONFIG, xpToNext } from '../core/config';
@@ -2911,6 +2911,21 @@ export class Controller {
     const heal = takeSoup(this.state);
     if (!heal) return;
     say([{ who: 'Frau Albers（伙房）', text: `「Eine Suppe für dich. Guten Appetit!」生命 +${heal}。（每小时一碗）` }]);
+    this.persist();
+    this.refresh();
+  }
+
+  /** 小服务 (说服对象 of regions 4–20). */
+  takeServiceNow(id: string): void {
+    const spot = PERSUADE_SPOTS.find((x) => x.id === id);
+    if (spot?.effect.kind !== 'service') return;
+    const left = serviceReadyIn(this.state, id);
+    if (left > 0) return toast(`还要等约 ${Math.ceil(left / 60000)} 分钟（每小时一次）`);
+    const heal = takeService(this.state, id);
+    if (!heal) return;
+    const p = Object.values(REGION_PERSUADE).flat().find((x) => x.id === id);
+    const [de, zh] = spot.effect.line;
+    say([{ who: p?.npc ?? SYS, text: `「${de}」（${zh}）生命 +${heal}。（每小时一次）` }]);
     this.persist();
     this.refresh();
   }

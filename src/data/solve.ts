@@ -1,5 +1,6 @@
 // 用德语解决问题 (游戏设计 十一「用德语解决问题」, Lucas 2026-12-04「按推荐」; 方案 wortklinge-docs/德语解决问题/方案-2026-12-04.md).
-// 1–3 区试点: 15 麻烦事 (one per field), 3 办事, the 6 local persuasion people standing on the map. 线索 letters live
+// 1–3 区试点 here: 15 麻烦事 (one per field), 3 办事, the 6 local persuasion people standing on the map; regions 4–20
+// (铺开, 2026-12-09) in solveMore.ts. 线索 letters live
 // with the other notices (src/data/grammar/notices.ts, field `goal`).
 //
 // Every answer is judged by rules on normalize()d text (lower case, ä → ae, ß → ss, punctuation and hyphens become
@@ -7,6 +8,8 @@
 // is the better way to say it (the full chunk, the polite form, the right du / Sie). A line without `best` counts as
 // best once it is right. Written by Claude in short everyday German (announcements, notices, notes, counter talk),
 // only with words of the region; checked with LanguageTool before release.
+
+import { ERRANDS_MORE, PERSUADE_SPOTS_MORE, TROUBLES_MORE } from "./solveMore";
 
 export interface SolveLine {
   /** What the other person says (German) and its Chinese. */
@@ -32,7 +35,7 @@ export interface SolveDoc {
 
 export interface Trouble {
   id: string;
-  region: 1 | 2 | 3;
+  region: number;
   /** The scene it waits in. */
   scene: string;
   /** Shown from this level on. */
@@ -74,7 +77,7 @@ export interface FormField {
 
 export interface Errand {
   id: string;
-  region: 1 | 2 | 3;
+  region: number;
   scene: string;
   from: number;
   who: string;
@@ -90,7 +93,9 @@ export interface Errand {
 export type FavorEffect =
   | { kind: "discount"; region: number }
   | { kind: "soup" }
-  | { kind: "short"; a: string; b: string };
+  | { kind: "short"; a: string; b: string }
+  /** 小服务 (regions 4–20): once an hour where the person stands, heal like the soup; `line` is what they say. */
+  | { kind: "service"; label: string; line: [string, string] };
 
 /** A local persuasion person (src/data/persuadeRegions.ts) standing on the map, and what winning them over does. */
 export interface PersuadeSpot {
@@ -118,7 +123,7 @@ const T = (
   ...(best ? { best, bestModel } : {}),
 });
 
-export const TROUBLES: Trouble[] = [
+const PILOT_TROUBLES: Trouble[] = [
   // ---- 第 1 区 ----
   {
     id: "t1-umzug",
@@ -991,7 +996,7 @@ export const TROUBLES: Trouble[] = [
   },
 ];
 
-export const ERRANDS: Errand[] = [
+const PILOT_ERRANDS: Errand[] = [
   {
     id: "e1-vhs",
     region: 1,
@@ -1309,7 +1314,7 @@ export const ERRANDS: Errand[] = [
 ];
 
 /** The six local persuasion people of regions 1–3 on the map (ids from src/data/persuadeRegions.ts). */
-export const PERSUADE_SPOTS: PersuadeSpot[] = [
+const PILOT_SPOTS: PersuadeSpot[] = [
   {
     id: "r1-suppe",
     scene: "r1-camp",
@@ -1347,3 +1352,8 @@ export const PERSUADE_SPOTS: PersuadeSpot[] = [
     payZh: "自己补差价，以后本区商店 95 折",
   },
 ];
+
+// 铺到全部 16 区 (Lucas 2026-12-09): regions 4–20 are in solveMore.ts (type-only import back, so no cycle).
+export const TROUBLES: Trouble[] = [...PILOT_TROUBLES, ...TROUBLES_MORE];
+export const ERRANDS: Errand[] = [...PILOT_ERRANDS, ...ERRANDS_MORE];
+export const PERSUADE_SPOTS: PersuadeSpot[] = [...PILOT_SPOTS, ...PERSUADE_SPOTS_MORE];

@@ -598,8 +598,11 @@ export function startBattle(
     const readBefore = new Set(Object.keys(read));
     // 告示怪 / 信件怪 are their own monsters now (Lucas 2026-12-03): only an ordinary shadow becomes one, never a
     // review (遗忘之物, 复习怪, 斩杀 check), so no review is taken over and the word's record stays as it was.
-    const letterOk = kind === 'shadow' && !b.verify && !b.reviewMon;
-    const n = s.level >= NOTICE_CFG.articleFrom && rng() < NOTICE_CFG.articleChance / NOTICE_CFG.chance ? (regionArticleFor(artRegion, rng, read, now(s)) ?? articleFor(rng)) : letterOk ? noticeFor(word.zone, rng, word.region, s.lettersDone) : null;
+    // 线索 (用德语解决问题 铺开, 2026-12-09): in a C1 field almost every monster is an old 归名 word, so a 归名 monster
+    // there may carry the region's clue letter (clues only; the old regions' notices stay where they were).
+    const c1Clue = c1 && kind === 'guiming' && !b.verify && !b.reviewMon;
+    const letterOk = (kind === 'shadow' && !b.verify && !b.reviewMon) || c1Clue;
+    const n = s.level >= NOTICE_CFG.articleFrom && rng() < NOTICE_CFG.articleChance / NOTICE_CFG.chance ? (regionArticleFor(artRegion, rng, read, now(s)) ?? articleFor(rng)) : letterOk ? noticeFor(word.zone, rng, word.region, s.lettersDone, s.region ?? 1, c1Clue) : null;
     if (n) {
       b.notice = { id: n.id, i: 0, ...(readBefore.has(n.id) ? { reread: true } : {}) };
       if (n.kind !== 'article') {

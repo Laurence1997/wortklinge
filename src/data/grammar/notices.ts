@@ -26,6 +26,7 @@ export interface Notice {
 }
 
 import { NOTICES_112, NOTICES_B2 } from './noticesB2-gen';
+import { CLUES_MORE } from './cluesMore';
 
 export const NOTICES: Notice[] = [
   {
@@ -184,6 +185,7 @@ export const NOTICES: Notice[] = [
       { q: '告示让大家怎么做？', options: ['直接按门铃', '先打电话', '写信'], answer: '直接按门铃' },
     ],
   },
+  ...CLUES_MORE,
   ...NOTICES_112,
   ...NOTICES_B2,
 ];
