@@ -41,6 +41,7 @@ import { gradeStorm, stormForms, type StormForm } from './storm';
 import { gradeGram, gramKey, type GramTask } from './gram/task';
 import { gramFor, GRAM_LV } from './gram/hook';
 import { noteGram } from './gram/pickGram';
+import { entryForKind, entryForSys, noteBook } from './gram/bookStat';
 import { boardDue, markBoard, type ShownBoard } from './gram/boards';
 import { notePrep, prepBlankTask, PREP_CFG } from './gram/prepBlank';
 import { dungeonTask } from './gram/dungeons';
@@ -2564,6 +2565,8 @@ export function resolveTurn(
     if (q.gram?.pb && !q.whispered) notePrep(s, q.gram.pb, ok);
     // 按需出语法 (1.0.50): right / asked per grammar, so weak and long-unseen grammar comes first.
     if (q.gram && !q.gram.pb && !q.whispered && GRAM_LV[q.gram.sys] !== undefined) noteGram(s, q.gram.sys, ok);
+    // 规律书 2.0 (1.0.78): the same answer counted on its book entry (我的语法、三档、弱项).
+    if (!q.whispered) noteBook(s, bookEntryOfQuestion(q, b.word), ok);
     if (q.gram?.sys === 'notice' && b.notice) {
       // C1 文章: which content questions were answered right (a hint or a miss ends the article bonus).
       const n = noticeById(b.notice.id);
@@ -2817,6 +2820,7 @@ export function resolveTurn(
           // Not punished yet: Lv1–5, and the first level of each case (acc at 7, dat at 15).
           const soft = (b.perfekt && s.level <= CONFIG.perfekt.softUntil) || s.level <= CONFIG.phase.softUntil || (pc === 'acc' && s.level === CONFIG.phase.accFrom) || (pc === 'dat' && s.level === CONFIG.phase.datFrom);
           phaseFx = phaseRight(b) ? 'right' : soft ? 'soft' : 'wrong';
+          if (b.perfekt && phaseFx !== 'soft' && !q.whispered) noteBook(s, entryForKind('perfekt'), phaseFx === 'right');
         }
         if (phaseFx === 'wrong') {
           // Resisted: whatever break it had is gone, and this hit meets doubled armor.
@@ -3733,4 +3737,12 @@ export function lineLeaks(line: string | undefined, q: Question | null | undefin
     const n = norm(a).trim();
     return n.length >= 2 && l.includes(` ${n} `);
   });
+}
+
+/** 规律书 2.0 (1.0.78): the book entry a question belongs to (counted, and 「📜 看规律」 after a wrong answer), or null. */
+export function bookEntryOfQuestion(q: Question, w: Word | undefined): string | null {
+  if (q.gram) return entryForSys(q.gram.sys);
+  if (q.type === 'plural') return entryForKind('plural');
+  if (q.type === 'conj') return w && CONJ[w.de]?.strong ? 'ablaut' : entryForKind('conj');
+  return null;
 }

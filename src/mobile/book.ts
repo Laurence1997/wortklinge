@@ -1,13 +1,13 @@
 // 手机看语法书 (1.0.48, Lucas 2026-12-04 选 6): the computer's grammar book (src/ui/rulesBook.ts, 7 chapters / 86 entries)
 // and the pronunciation pages, read-only, laid out for a phone: contents → entry, with a search box. Same content as the
 // 规律 panel; grey entries are not asked in battles yet but always open.
-import { CHAPTERS, allEntries, boardsOf, entryById, isLit, type Entry } from '../ui/rulesBook';
+import { CHAPTERS, allEntries, boardsOf, entryById, entryText, lvLabel, type Entry } from '../ui/rulesBook';
+import { STATE_MARK, STATE_ZH, bookCounts, bookState, homeGroups } from '../core/gram/bookStat';
+import { PRACTICE_N, canPractice, practiceTasks as bookTasks } from '../core/gram/bookPractice';
 import { SOUND_PAGES, type Item, type Page } from '../ui/rulesBoard';
 import { clear, h, umlautButtons } from '../ui/dom';
-import { gramTaskOf } from '../core/gram/hook';
-import { gradeGram, type GramSys, type GramTask } from '../core/gram/task';
+import { gradeGram } from '../core/gram/task';
 import type { GameState } from '../core/state';
-import { WORDS, WORD_BY_ID } from '../data/words';
 
 const CH_NUM = ['', '一', '二', '三', '四', '五', '六', '七'];
 
@@ -25,9 +25,6 @@ export interface BookCtx {
 /** Where the reader is, kept while the page is open (so 返回 lands where they were). */
 const at: { view: 'toc' | 'entry' | 'sound'; id?: string; open?: number; q: string } = { view: 'toc', q: '' };
 
-function textOf(e: Entry): string {
-  return [e.title, e.tab, e.intro, e.one, e.why, e.pic, ...(e.pit ?? []), ...e.items.flatMap((it) => [it.head, it.body, it.mean, it.exc, ...(it.ex ?? [])])].filter(Boolean).join(' ').toLowerCase();
-}
 
 export function openBook(ctx: BookCtx): void {
   if (at.view === 'entry' && entryById(at.id)) return entry(ctx, at.id!);
@@ -43,19 +40,20 @@ function shell(ctx: BookCtx, ...kids: Array<HTMLElement | string>): void {
 function toc(ctx: BookCtx): void {
   at.view = 'toc';
   const all = allEntries();
-  const lit = all.filter((e) => isLit(e, ctx.level, ctx.seen)).length;
+  const c = bookCounts(ctx.state);
   const list = h('div.m-book-list');
   const search = h('input.m-input', { type: 'search', placeholder: '搜：Dativ、weil、-ung、第三格……', value: at.q, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search' }) as HTMLInputElement;
   const row = (e: Entry) => {
     const ch = all.filter((x) => x.ch === e.ch);
-    return h(`button.m-book-it${isLit(e, ctx.level, ctx.seen) ? '' : '.off'}`, { onclick: () => entry(ctx, e.id) }, h('span', `${CH_NUM[e.ch]}·${ch.indexOf(e) + 1} ${e.tab}`), h('small', `${e.cefr} · ${e.lv <= 1 ? '一开始' : `${e.lv} 级`}`));
+    const st = bookState(e, ctx.state);
+    return h(`button.m-book-it${st === 'todo' ? '.off' : ''}`, { onclick: () => entry(ctx, e.id) }, h('span', `${STATE_MARK[st]} ${CH_NUM[e.ch]}·${ch.indexOf(e) + 1} ${e.tab}`), h('small', `${e.cefr} · ${e.lv <= 1 ? '一开始' : `${e.lv} 级`}`));
   };
   const draw = () => {
     at.q = search.value;
     const q = search.value.trim().toLowerCase();
     clear(list);
     if (q) {
-      const hits = all.filter((e) => textOf(e).includes(q));
+      const hits = all.filter((e) => entryText(e).includes(q));
       list.append(hits.length ? h('div', ...hits.map(row)) : h('p.m-muted', '没找到。换个词试试，德语或中文都可以。'));
       return;
     }
@@ -64,7 +62,7 @@ function toc(ctx: BookCtx): void {
       if (c.part !== part) list.append(h('p.m-label', c.part === '词法' ? '上篇 · 词法' : '下篇 · 句法'));
       part = c.part;
       const es = all.filter((e) => e.ch === c.n);
-      const n = es.filter((e) => isLit(e, ctx.level, ctx.seen)).length;
+      const n = es.filter((e) => bookState(e, ctx.state) === 'master').length;
       const open = at.open === c.n;
       list.append(
         h(
@@ -83,7 +81,18 @@ function toc(ctx: BookCtx): void {
     ctx,
     h('div.m-row', h('button.m-btn.m-ghost', { onclick: () => ctx.back() }, '← 回首页'), h('button.m-btn', { onclick: () => sound(ctx) }, '发音')),
     h('div.m-big', '语法书'),
-    h('p.m-muted', `和电脑上的语法书同一份。已点亮 ${lit} / ${all.length} 条；灰色的是战斗里还没考到的，也能看。点德语听读音。`),
+    h('p.m-muted', `和电脑上的语法书同一份。● 掌握 ${c.master} · ◐ 在练 ${c.practice} · ○ 还没考 ${c.todo}；灰色的也能看。点德语听读音。章名旁是「掌握 / 共几条」。`),
+    ...homeGroups(ctx.state).map((g) =>
+      h(
+        'div.m-card',
+        h('b', `★ ${g.head}`),
+        h('p.m-muted', g.sub),
+        ...g.rows.map((r) => {
+          const x = entryById(r.id);
+          return x ? h('button.m-book-it', { onclick: () => entry(ctx, x.id) }, h('span', `${STATE_MARK[bookState(x, ctx.state)]} ${x.tab}`), h('small', r.note)) : '';
+        }),
+      ),
+    ),
     search,
     list,
   );
@@ -102,7 +111,7 @@ function entry(ctx: BookCtx, id: string): void {
     h('div.m-row', h('button.m-btn.m-ghost', { onclick: () => toc(ctx) }, '← 目录'), h('button.m-btn.m-ghost', { onclick: () => ctx.back() }, '回首页')),
     h('p.m-muted', `${ch.part} › ${CH_NUM[ch.n]} ${ch.title} › ${idx}`),
     h('div.m-big', e.title),
-    h('p.m-muted', `${e.cefr} · ${e.lv <= 1 ? '一开始就用' : `${e.lv} 级起战斗里会考`}${isLit(e, ctx.level, ctx.seen) ? '' : '（还没学到，也能看）'}`),
+    h('p.m-muted', `${e.cefr} · ${lvLabel(e)} · ${STATE_MARK[bookState(e, ctx.state)]} ${STATE_ZH[bookState(e, ctx.state)]}${bookState(e, ctx.state) === 'todo' ? '（还没学到，也能看）' : ''}`),
   ];
   if (e.intro) kids.push(h('p', e.intro));
   if (e.one) kids.push(h('div.m-card.m-ok', h('b', e.one)));
@@ -112,8 +121,8 @@ function entry(ctx: BookCtx, id: string): void {
   const later = e.items.filter((it) => it.later);
   if (later.length) kids.push(h('details.m-card', h('summary', `以后再看（${later.length} 条，少见一些或 B1 以后常见）`), ...later.map((it) => itemEl(ctx, it))));
   if (e.pit?.length) kids.push(h('div.m-card.m-no', h('b', '常见坑'), ...e.pit.map((p) => h('p', p))));
-  for (const b of boardsOf(e)) kids.push(h('details.m-card', h('summary', `📜 规则怪谈：${b.title}${ctx.seen.includes(b.sys) ? '（战斗里见过）' : ''}`), ...b.lines.map((l) => h('p', l))));
-  if (e.boards?.length && practiceTasks(ctx, e.boards, 1).length) kids.push(h('button.m-btn.m-primary', { onclick: () => practice(ctx, e) }, '✎ 做几道这条的练习（只练习，不计分）'));
+  for (const b of boardsOf(e)) kids.push(h('details.m-card', h('summary', `📜 规则怪谈：${b.title}${b.lv !== undefined && b.lv !== e.lv ? ` · ${b.lv} 级起考` : ''}${ctx.seen.includes(b.sys) ? '（战斗里见过）' : ''}`), ...b.lines.map((l) => h('p', l))));
+  if (canPractice(e) && bookTasks(ctx.state, e, 1).length) kids.push(h('button.m-btn.m-primary', { onclick: () => practice(ctx, e) }, '✎ 做几道这条的练习（只练习，不计分）'));
   const see = (e.see ?? []).map((x) => entryById(x)).filter((x): x is Entry => !!x);
   if (see.length) kids.push(h('p.m-label', '相关'), h('div', ...see.map((x) => h('button.m-book-it', { onclick: () => entry(ctx, x.id) }, h('span', `→ ${x.tab}`), h('small', `${CH_NUM[x.ch]}·${all.filter((y) => y.ch === x.ch).indexOf(x) + 1}`)))));
   const i = all.indexOf(e);
@@ -183,37 +192,8 @@ function itemEl(ctx: BookCtx, it: Item): HTMLElement {
 // ---- 语法书练习题 (1.0.49, Lucas 2026-12-04 选 12): a few tasks of the entry's grammar, made by the game's own generators
 // on words you have met (then any word) and graded by the game's rules. Practice only (规则 ①): no 答对, no review_log,
 // no 语法榜 / 语法秘境 progress, nothing in the save.
-const PRACTICE_N = 5;
-
-function practiceTasks(ctx: BookCtx, systems: GramSys[], n: number): GramTask[] {
-  const met = Object.keys(ctx.state.words).map((id) => WORD_BY_ID[id]).filter((w) => !!w);
-  const pool = [...shuffle(met), ...shuffle(WORDS.slice())].slice(0, 400);
-  const out: GramTask[] = [];
-  const seen = new Set<string>();
-  for (const w of pool) {
-    for (const sys of shuffle(systems.slice())) {
-      const t = gramTaskOf(ctx.state, sys, w, Math.random);
-      if (t && !seen.has(t.focus)) {
-        seen.add(t.focus);
-        out.push(t);
-        break;
-      }
-    }
-    if (out.length >= n) break;
-  }
-  return out;
-}
-
-function shuffle<T>(a: T[]): T[] {
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 function practice(ctx: BookCtx, e: Entry): void {
-  const tasks = practiceTasks(ctx, e.boards ?? [], PRACTICE_N);
+  const tasks = bookTasks(ctx.state, e, PRACTICE_N);
   let i = 0;
   let right = 0;
   const step = (): void => {
