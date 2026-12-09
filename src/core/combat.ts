@@ -4,6 +4,7 @@
 import { isPreviewed } from './preview';
 import { genderHint } from './genderRules';
 import { CONFIG, DAY, HOUR, monsterHpAt, playerBaseHp } from './config';
+import { runMult } from './run';
 import { gradeTyped, levenshtein, normalize, type Verdict } from './grading';
 import { ELEMENT_ZH, generateIntent, INTENT_ZH } from './intents';
 import { between, makeRng, pick, shuffle, type Rng } from './rng';
@@ -584,7 +585,8 @@ export function startBattle(
   // its typed questions ask for the plural, and it is half again as tough.
   // 斩杀: a retired noun only comes back as its plural crowd (复数怪 don't retire with the word).
   const retiredPl = canPlural && !!s.words[word.id]?.retired;
-  if (canPlural && !opts.isEcho && !tutorial && !opts.trial && !opts.elite && word.family !== 'truhe' && (retiredPl || rng() < CONFIG.phase.pluralChance)) {
+  // 试玩 2026-12-09: a 挑战怪 or 复习怪 opens with a sentence of the singular word, so it never comes as a crowd.
+  if (canPlural && !opts.isEcho && !tutorial && !opts.trial && !opts.elite && word.family !== 'truhe' && (retiredPl || (!challenge && !isReview && rng() < CONFIG.phase.pluralChance))) {
     b.pluralMon = true;
     b.pluralDue = true;
     monster.hp = monster.maxHp = Math.round(monster.maxHp * CONFIG.phase.pluralHp);
@@ -3062,11 +3064,16 @@ export function resolveTurn(
   // 眼镜 (系统审查 2026-11-26): its main stat adds to the 答错受伤 affix.
   const wrongReduce = ok ? 0 : Math.min(0.8, affixTotal(s, 'wrongDmgReduce') + (gear(s).glasses?.main ?? 0));
   // 铁壁: the turn the right stance landed, hits on you are lighter.
-  const takenMult = (phaseFx === 'right' ? 1 - 0.05 * rank(s, 'tiebi') : 1) * (ok && !itemTurn ? 1 - Math.min(0.5, gemSum(s, q.gram?.sys, 'guard')) : 1);
+  const takenMult = (phaseFx === 'right' ? 1 - 0.05 * rank(s, 'tiebi') : 1) * (!ok && !itemTurn ? 1 - Math.min(0.5, gemSum(s, q.gram?.sys, 'guard')) : 1);
   const chillMult = (m.chilled ? CONFIG.status.iceDamageMult : 1) * (1 + CONFIG.armor.monsterDmgPerLevelBelow * Math.max(0, m.lvl - s.level));
 
+  // 答对不挨打 (游戏性评估 2026-12-09): turn-based only. A right answer (not a 药片 turn) makes the target's action miss;
+  // a wrong one hits ×wrongMult, × the trip's 连斩 risk (src/core/run.ts). Pack mates still act (齐鸣 stops them).
+  const turnBased = !rt;
+  const parryRight = turnBased && ok && !itemTurn && b.tutorial !== 'loss'; // the scripted Lv4 loss must still land
+  const wrongTurnMult = turnBased && !itemTurn ? CONFIG.monster.wrongMult * runMult(s) : 1;
   const hitPlayer = (raw: number) => {
-    let d = Math.max(1, Math.round(raw * (1 - wrongReduce) * (ok ? 1 : wrongHitShare(s)) * (b.fx.cheap ? 0.5 : 1) * takenMult * charmTaken(target, ok)));
+    let d = Math.max(1, Math.round(raw * (1 - wrongReduce) * (ok ? 1 : wrongHitShare(s) * wrongTurnMult) * (b.fx.cheap ? 0.5 : 1) * takenMult * charmTaken(target, ok)));
     if (guarded) d = 0;
     const tfx = target.cfx.tf;
     if (d > 0 && tfx?.voiceShield) {
@@ -3091,6 +3098,11 @@ export function resolveTurn(
     // 「Wie bitte?」 cancels silently; a charge (on the target, or a mate hit by 齐鸣) says it broke.
     if (intent.kind === 'charge') say({ text: '打断了！它憋的那口气散了。', tone: 'good' });
   } else {
+    if (parryRight && b === target && (intent.kind === 'attack' || intent.kind === 'charge')) {
+      parried = true;
+      say({ text: intent.kind === 'charge' ? '你答对了：它憋的那一下没砸下来。' : '你答对了：它这一下落空。', tone: 'good' });
+      return;
+    }
     switch (intent.kind) {
       case 'attack': {
         if (blocking && b === target) {

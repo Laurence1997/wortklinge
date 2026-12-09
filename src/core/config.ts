@@ -110,6 +110,10 @@ export const CONFIG = {
      *  10–15 s; here the monster acts once per answer (3–10 s), so per action it is lower: about what 0.3 had. */
     dmgPct: (level: number) => (level <= 5 ? 0.06 : 0.12),
     chargeMult: 2, // 0.4 示例战斗: the big one hits ×2
+    /** 答对不挨打 (游戏性评估 2026-12-09, Lucas 按推荐): in turn-based fights (1–80) the monster you answered right misses;
+     *  a wrong answer hits this much harder than one plain action. 即时战 (81+) keeps its cast bar (answer in time = 躲开).
+     *  1.5 was the first pick; simProg showed a weak player (40–65% right on harder questions) then levelled ~15% slower and died 24× in 38 h, so 1.1. */
+    wrongMult: 1.1,
     /** Field monsters are at most this many levels above you (their word may be higher); none above you at Lv1–5. */
     maxAbove: (level: number) => (level <= 5 ? 0 : 1),
     /** HP multiplier by stage: 新怪(无名) / 裂形 / 半名 / shadow. 牙越少，血越薄。 */

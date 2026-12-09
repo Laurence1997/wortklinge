@@ -41,6 +41,7 @@ import { hourGold, resetOldTree, resMax, respec, respecCost, spent, talentPoints
 import { noteVisit } from '../core/redname';
 import { BLESSINGS, blessCount, blessScale, bossFloor, canDescend, descend, endRift, offerBlessings, RIFT, riftAct, riftItemLevel, riftOpen, riftWord, silenceLeft, startRift, takeBlessing } from '../core/rift';
 import { makeItem, slotsAt, QUALITY_ZH, rollQuality, SLOT_ZH } from '../core/loot';
+import { RUN, runEnd, runWin, runWins } from '../core/run';
 import { applyLoss, applyWin, bankGold, lossTutorialDue, postFightHeal } from '../core/outcomes';
 import { defaultRng, type Rng } from '../core/rng';
 import { gradeLines } from '../core/aiVerdict';
@@ -1512,7 +1513,8 @@ export class Controller {
         if (b.c1Article) toast(`文章「${noticeById(b.notice!.id)?.title ?? ''}」的题全答对了：这一只按新词 ×1.75 算经验（每篇一次）`, 'gold');
         if (stageOf(s, b.word) >= 2) this.achieve('half1');
         // 剧情片段 (节奏表 20–25 分): from Lv2 the first kill drops the neighbour's note.
-        if (s.level >= 2 && !s.flags.note_neighbour && !b.phrase) this.findNote('neighbour');
+        // 试玩 2026-12-09: only in region 1 (a placed player starting in region 13 got the neighbour's note there).
+        if (s.level >= 2 && !s.flags.note_neighbour && !b.phrase && (s.region ?? 1) === 1) this.findNote('neighbour');
         logLine(b.phrase ? `击败残句：${b.phrase.a} ${b.phrase.b}（${b.phrase.zh}）` : `击败 ${fullForm(b.word)}（${b.word.zh}）`, 'good');
         if (res.card) {
           const x = SAYINGS.find((y) => y.id === res.card!.id);
@@ -1598,6 +1600,8 @@ export class Controller {
     else b.outcome = 'fled';
     if (!won) for (const x of pack) restorePresumed(s, x);
 
+    const streakWas = runWins(s);
+    if (won && !this.dungeon && !this.gramRun && !this.inRift && !b.tutorial && !b.trial) runWin(s); // 连斩 (src/core/run.ts)
     if (won) {
       if (b.tutorial === 'loss') s.flags.pendingLoss = false;
       if (pack.length > 1) {
@@ -1633,6 +1637,7 @@ export class Controller {
           { who: SYS, text: `【回响】${loss.newEcho?.gold ?? 0} 金币（上次休息后赚的）和 ${loss.newEcho?.xp ?? 0} 经验留在了「${fullForm(b.word)}」身上。打败它就能拿回；再死一次，就没了${s.gold ? `。休息时带着的 ${s.gold} 金币还在你身上` : ''}` },
         );
         if (loss.lostEcho) lines.push({ who: SYS, text: `上一份回响（${loss.lostEcho.gold} 金币、${loss.lostEcho.xp} 经验）散了。` });
+        if (streakWas >= RUN.showFrom) lines.push({ who: SYS, text: `这一趟的 ${streakWas} 连斩断了。` });
       }
       // 1.0.28: after the first death the lines come as one page (where the 回响 is, how much).
       if (s.flags.diedOnce && lines.length > 1) say([{ who: SYS, text: lines.map((l) => l.text).join('\n') }]);
@@ -1920,7 +1925,7 @@ export class Controller {
     const lines: Line[] = [];
     if (!s.flags.gemSeen) {
       s.flags.gemSeen = true;
-      lines.push({ who: SYS, text: `【言石】每颗刻着一条你学过的语法。合成花 ${GEM.craftCost} 片碎片，答一道言灵锁（最该复习的词）：答对品质掷两次取好的。镶进紫装或橙装，答对这条语法的题就触发它的效果（伤害、回血、穿透或减伤）。言石跟着装备走；取下来换到别的装备要 ${GEM.moveCost} 片。语气词孔另算，不会被挤掉。` });
+      lines.push({ who: SYS, text: `【言石】每颗刻着一条你学过的语法。合成花 ${GEM.craftCost} 片碎片，答一道言灵锁（最该复习的词）：答对品质掷两次取好的。镶进紫装或橙装，答这条语法的题就触发它的效果（答对时伤害、回血、穿透；减伤石是答错时少挨点打）。言石跟着装备走；取下来换到别的装备要 ${GEM.moveCost} 片。语气词孔另算，不会被挤掉。` });
     }
     const worn = gemItems(s).filter((it) => it.gem);
     lines.push({ who: SYS, text: `本区碎片 ${bal} 片 · 背包里的言石 ${(s.gems ?? []).length} 颗${worn.length ? ` · 已镶 ${worn.map((it) => `「${it.name}」${gemTitle(it.gem!.sys)}`).join('、')}` : ''}` });
@@ -2161,6 +2166,8 @@ export class Controller {
     const summary = takeRestSummary(s); // 篝火小结 (1.0.26): the stretch since the last rest
     bankGold(s); // 试玩 12-09 #1: gold carried away from a rest never goes on an echo
     this.milestone('bonfire');
+    // 一趟出门 = 一局: a rest banks the trip and ends its 连斩 (the 守火人's 抽查 and the courier's letters don't need a rest).
+    const streak = runEnd(s);
     s.hp = maxHp(s);
     s.combo = 0;
     resetClassFx(s);
@@ -2170,6 +2177,7 @@ export class Controller {
     const due = WORDS.filter((w) => kindOf(s, w) === 'due').length;
     banner('篝火', '生命回满');
     const lines: Line[] = [{ who: SYS, text: due ? `火噼啪响。外面有 ${due} 个名字又长出了牙（头上有「!」）。` : '火噼啪响。外面很安静。明天，昨天打散的东西会回来。' }];
+    if (streak >= RUN.showFrom) lines.push({ who: SYS, text: `这一趟连斩 ${streak} 场（最后几场经验金币 +${Math.round(Math.min(RUN.cap, RUN.perWin * streak) * 100)}%），金币都存下了，连斩从头算。` });
     // 越区引导: about 70% of this region written → point at the higher fields and the examiner (once per region).
     const region = s.region ?? 1;
     const rw = WORDS.filter((w) => (w.region ?? 1) === region && w.pos !== 'phr');

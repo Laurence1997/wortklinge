@@ -9,6 +9,9 @@ import { $, bar, clear, h } from './dom';
 import { heroIcon } from './icons';
 import { DEFAULT_LOOK } from '../core/look';
 import { chapterOf, currentTask, isDone, taskProgress, MAIN_TASKS } from '../core/mainline';
+import { RUN, runBonus, runWins } from '../core/run';
+import { bankedGold } from '../core/outcomes';
+import { has } from '../core/unlocks';
 
 /** 学习主线 (1.0.31): what clicking the tracker line does (the controller opens the J panel's 学习主线 page). */
 let mainClick: (() => void) | null = null;
@@ -93,7 +96,24 @@ export function renderHud(s: GameState, place?: string): void {
       h('div', h('b', String(s.daily.newCount)), h('span', '今日新词')),
       h('div', h('b', String(p.due)), h('span', '待复习')),
     ),
+    tripRow(s),
     h('div.hud-zone', h('span', place ?? (zone ? `${zone.zh} · ${zone.levels}` : '浓雾边缘')), s.echo ? h('span.gold', '回响未取回') : ''),
     mainLine(s),
+  );
+}
+
+/** 一趟出门 = 一局 (游戏性评估 2026-12-09): the trip so far — 连斩, its bonus, and the gold a death would leave on an
+ *  echo (earned since the last rest). Shown once deaths cost something (4 级, 回响). */
+function tripRow(s: GameState): HTMLElement | string {
+  if (!has(s.level, 'echo')) return '';
+  const wins = runWins(s);
+  const loose = Math.max(0, s.gold - Math.min(s.gold, bankedGold(s)));
+  if (wins < RUN.showFrom && !loose) return '';
+  const bonus = Math.round(runBonus(s) * 100);
+  return h(
+    'div.hud-trip',
+    { title: '这一趟：上次在篝火休息后连着打赢的场数。每场经验金币 +1%（最多 +20%），答错也疼一点点。回篝火休息就存下金币、连斩从头算；死了，没存的金币留在回响上。' },
+    h('span', wins >= RUN.showFrom ? `这一趟 ${wins} 连斩 · +${bonus}%` : '这一趟'),
+    loose ? h('span.gold', `未存 ${loose} 金币`) : '',
   );
 }
