@@ -7,7 +7,7 @@ import type { Battle, Question, TurnReport } from '../core/combat';
 import { count as itemCount, itemsOpen, tabletHeal } from '../core/items';
 import { CHARM, equippedCharms } from '../core/charms';
 import { listenRate } from '../core/listening';
-import { bestHeard, lineLeaks, plateZh, castMs, gcdMs, realtimeOn, voiceOpen } from '../core/combat';
+import { bestHeard, lineLeaks, splitSentenceZh, plateZh, castMs, gcdMs, realtimeOn, voiceOpen } from '../core/combat';
 import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stancesFor, phaseShown, teachPhase, autoPhase, readTarget, readRecall, readShown, phaseWrongWhy, stanceRuleNote, nameStanceWhy } from '../core/combat';
 import { articleSlip, clarity, shadowOk } from '../core/shadow';
 import { has } from '../core/unlocks';
@@ -319,8 +319,9 @@ export class BattleUI {
     if (this.question.listen) this.ctrl.speak(this.question.listen, this.question.gram?.sys === 'listen' || this.question.gram?.sys === 'blind' ? listenRate(this.ctrl.state.level) : undefined);
     this.echoSetup();
     // Listening step: the monster says its own name, the player picks the meaning.
-    if (this.question.type === 'pickZh' && this.question.focus) this.ctrl.speak(this.question.focus);
-    else if (this.question.teach) this.ctrl.speak(this.question.teach.de); // 初见教学: hear it once
+    // 初见教学: hear the word once, then (1.0.54, Lucas 2026-12-09) its whole example sentence right after it.
+    if (this.question.teach) this.speakTeach(this.question);
+    else if (this.question.type === 'pickZh' && this.question.focus) this.ctrl.speak(this.question.focus);
     if (this.question.type === 'saying') this.ctrl.speak(this.question.say!.a);
     this.phase = 'answer';
     this.askedAt = performance.now();
@@ -1296,6 +1297,13 @@ export class BattleUI {
     return wrap;
   }
 
+  /** 1.0.54 初见教学: the word, a short pause, then the example — only while that same question is still up. */
+  private speakTeach(qq: Question): void {
+    const t = qq.teach!;
+    const ex = t.ex;
+    this.ctrl.speak(t.de, undefined, ex ? () => window.setTimeout(() => this.question === qq && this.phase === 'answer' && this.ctrl.speak(ex), 350) : undefined);
+  }
+
   /** 审查 C1/C2: while answering, never read out a line that contains the answer (a participle, an article …). */
   private speakLine(): void {
     const line = this.b.intent.line;
@@ -1349,16 +1357,18 @@ export class BattleUI {
             h('b', qq.teach.de),
             // 德语释义: in the de tier the definition stands in for the Chinese, which is one tap away (free).
             qq.teach.hideZh && !this.qZhOpen && !this.zhOpen.has(this.b.word.id) ? '　' : `　${qq.teach.zh}　`,
-            h('button.btn.ghost.small', { onclick: () => this.ctrl.speak(qq.teach!.de), title: '再听一遍' }, '🔊'),
+            h('button.btn.ghost.small', { onclick: () => this.speakTeach(qq), title: qq.teach.ex ? '再听一遍（词和例句）' : '再听一遍' }, '🔊'),
             qq.teach.hideZh && !this.qZhOpen && !this.zhOpen.has(this.b.word.id) ? h('button.btn.ghost.small', { onclick: () => { this.qZhOpen = true; this.render(); }, title: '看中文不花任何代价' }, '看中文') : '',
           ),
           qq.teach.def ? h('div', { style: DEF_LINE_STYLE }, qq.teach.def) : '',
         ),
       );
-    wrap.append(h('div.prompt', h('span', qq.prompt), tags ? h('span.tag', tags) : '', hintBtn));
+    const sz = splitSentenceZh(qq);
+    wrap.append(h('div.prompt', h('span', sz.prompt), tags ? h('span.tag', tags) : '', hintBtn));
     const focusColor = qq.type === 'article' && this.phase === 'result' && this.b.word.art ? NAME_RED : '';
     const long = qq.type === 'cloze' ? 'font-size:22px;line-height:1.4;' : '';
     wrap.append(h('div.focus', { style: (focusColor ? `color:${focusColor};` : '') + (qq.defDe && qq.type !== 'cloze' ? 'font-size:20px;line-height:1.4;' : long) }, qq.focus));
+    if (sz.zh) wrap.append(h('div.q-zh', sz.zh));
     // 德语释义 (1.0.12): first letter + letter count, and the Chinese clue — a tap away, or shown after answering.
     if (qq.defHint) wrap.append(h('div.def-hint', { style: 'font-family:var(--mono);font-size:18px;letter-spacing:1px;margin:2px 0 4px' }, qq.defHint));
     if (qq.zhHidden)
