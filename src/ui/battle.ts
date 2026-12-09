@@ -1,4 +1,4 @@
-import { gramPageFor } from './rulesGrammar';
+import { entryForGenderRule, entryForSys } from './rulesBook';
 import { monsterArt, monsterIcon, heroIcon } from './icons';
 import { genderHint } from '../core/genderRules';
 import type { Word } from '../core/types';
@@ -8,6 +8,7 @@ import { count as itemCount, itemsOpen, tabletHeal } from '../core/items';
 import { CHARM, equippedCharms } from '../core/charms';
 import { listenRate } from '../core/listening';
 import { bestHeard, lineLeaks, splitSentenceZh, plateZh, castMs, gcdMs, realtimeOn, voiceOpen } from '../core/combat';
+import { bookEntryOfQuestion } from '../core/combat';
 import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stancesFor, phaseShown, teachPhase, autoPhase, readTarget, readRecall, readShown, phaseWrongWhy, stanceRuleNote, nameStanceWhy } from '../core/combat';
 import { articleSlip, clarity, shadowOk } from '../core/shadow';
 import { has } from '../core/unlocks';
@@ -1588,8 +1589,13 @@ export class BattleUI {
       else if (!qq.item && !r.correct && r.monsterDamage) fb.append(h('span', `  你挨了 ${r.monsterDamage}`));
       for (const n of r.verdict.notes) fb.append(h('span.note', n));
       // 告示牌「格和介词」 (Lucas 2026-12-03): a wrong case / preposition answer opens the page that explains it.
-      const gp = !r.correct ? gramPageFor(qq.gram?.sys) : null;
+      // 1.0.73 规律书 2.0: 复数、变位、结构魔 and a missed stance (gender page / 完成时) open their entry too.
+      const gp = !r.correct || r.phase === 'wrong' ? entryAfterTurn(qq, ab, r.phase) : null;
       if (gp) fb.append(h('button.btn.small.ghost', { onclick: () => (window.clearTimeout(this.autoTimer), this.ctrl.panels.showRules('book', gp)) }, '📜 看规律'));
+      // 1.0.73: a 规则怪谈 board just taught this grammar → its full entry, one click away (after the answer, so a
+      // real-time fight never loses time to it).
+      const fullPage = !gp && qq.board ? entryForSys(qq.board.sys) : null;
+      if (fullPage) fb.append(h('button.btn.small.ghost', { onclick: () => (window.clearTimeout(this.autoTimer), this.ctrl.panels.showRules('book', fullPage)) }, '📖 在语法书里看完整'));
       if (r.readRight) fb.append(h('span.note', '读懂了它：连击 +1'));
       if (this.voicedFull) fb.append(h('span.note', `它刚才念的是：${this.voicedFull}`));
       fb.append(this.shadowRow());
@@ -1685,4 +1691,13 @@ function asksMeaning(q: Question | null | undefined): boolean {
 function taughtRule(w: Word): string {
   const g = genderHint(w);
   return g && g.follows ? `　${g.text}` : '';
+}
+
+/** 答错跳转 after a turn: the question's own entry, else (a stance that missed) 完成时 or the gender page. */
+function entryAfterTurn(q: Question, b: Pick<Battle, 'word' | 'perfekt'>, phase: TurnReport['phase']): string | null {
+  const own = bookEntryOfQuestion(q, b.word);
+  if (own) return own;
+  if (phase !== 'wrong') return null;
+  if (b.perfekt) return 'perfekt';
+  return b.word?.art ? entryForGenderRule(genderHint(b.word)?.rule?.id) : null;
 }

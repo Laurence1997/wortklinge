@@ -36,8 +36,8 @@ import { favour, FAVOUR, QUESTS, type QuestId } from '../core/quests';
 import { canCheck, chapterOf, chapterTasks, currentItem, currentTask, isDone, placedPast, isMust, MAIN, MAIN_TASKS, mainTaskOfScene, taskMinutes, taskProgress, upcoming, type MainRun } from '../core/mainline';
 import { MAIN_CHAPTERS, type MainTask } from '../data/mainline';
 import { gramPageFor } from './rulesGrammar';
-import { weakGrams } from '../core/gram/pickGram';
-import { BOARDS } from '../core/gram/boards';
+import { BOOK_CFG, weakEntries } from '../core/gram/bookStat';
+import { entryById } from './rulesBook';
 import type { GramSys } from '../core/gram/task';
 import { gradeTyped } from '../core/grading';
 import { DEF_LANG_ZH, defDe, defHintLine, defLangOf, defTier, hidesZh, letterHint, meaningLine, meaningShort, SYN_NOTE, synonymHit, type DefLang } from '../core/dedef';
@@ -391,7 +391,7 @@ export class Panels {
       tabs.append(h(`button.btn${this.open === k ? '.on' : ''}`, { onclick: () => this.show(k) }, titles[k])),
     );
     panel.append(h('h2', h('span', titles[(this.open === 'codex' ? 'words' : this.open) as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today' | 'codex'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
-    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), today: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, this.ctrl.state.gram?.boards ?? [], this.ctrl.state.level), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
+    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), today: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, { state: this.ctrl.state, persist: () => this.ctrl.persist() }), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
     panel.append(body);
     clear(el).append(panel);
     if (keepTop) panel.scrollTop = keepTop;
@@ -2322,21 +2322,20 @@ export class Panels {
       ),
     );
 
-    // 语法弱项 (1.0.50, 语法体检 选 1): the grammar answered worst so far; these come up more often in fights.
-    const weak = weakGrams(s);
+    // 语法弱项 (1.0.50, 语法体检 选 1; 1.0.73 规律书 2.0 counts per book entry, so 复数、完成时、从句 show here too).
+    const weak = weakEntries(s);
     if (weak.length) {
       wrap.append(
         h('div.sl-head', h('h3', '语法弱项')),
-        h('p.small.muted', '答得最差的几种语法（至少做过 5 道、正确率不到 85%）。战斗里会多出这几种，答对就慢慢少出。'),
+        h('p.small.muted', `答得最差的几条语法（至少做过 ${BOOK_CFG.weakMinN} 道、正确率不到 ${Math.round(BOOK_CFG.weakAcc * 100)}%）。战斗里会多出这几种，答对就慢慢少出。`),
         ...weak.map((g) => {
-          const name = BOARDS[g.sys]?.title.replace(/^规则怪谈 · /, '') ?? g.sys;
-          const page = gramPageFor(g.sys);
+          const e = entryById(g.id);
           return h(
             'div.row',
             { style: 'gap:8px;align-items:center;margin:2px 0' },
-            h('b', name),
+            h('b', e?.tab ?? g.id),
             h('span.small.muted', `对 ${g.right} / ${g.asked}（${Math.round((100 * g.right) / g.asked)}%）`),
-            page ? h('button.btn.ghost.small', { onclick: () => this.showRules('book', page) }, '📜 看规律') : '',
+            h('button.btn.ghost.small', { onclick: () => this.showRules('book', g.id) }, '📜 看规律'),
           );
         }),
       );
@@ -2604,7 +2603,7 @@ export class Panels {
           ['复习', '到期的词攒到篝火守火人的「抽查和复习（N）」里，用例句挖空打字填回，战斗里不插题。一次写对的词 2 天、7 天、30 天各复习一次，三次都对就毕业；答错过的词间隔更密。'],
           ['遗忘之物', '头上有「!」的怪是复习答错或太久没复习的词，会刷到你附近，经验和掉落同普通怪。'],
           ['影子', '半透明的怪是还没到期的词：给金币和经验，但不推进归名。'],
-          ['规律书', '面板顶上的「规律」页（余烬营地的告示牌也能打开）：一本按语法体系排的书，上篇词法、下篇句法，每条有一句话规律、为什么、形象地记和常见坑；还没学到的灰着，也能看。另有发音一栏。例词点一下能听；战斗里语法题答错，点「📜 看规律」直接跳到那一条。'],
+          ['规律书', '面板顶上的「规律」页（余烬营地的告示牌也能打开）：一本按语法体系排的书，上篇词法、下篇句法，每条有一句话规律、为什么、形象地记和常见坑；打开先看到「我的语法」：最近答错、弱项和新点亮的条目。每条标 ○ 还没考 / ◐ 在练 / ● 掌握，能搜索，能「练 5 道」（算进对错，不给奖励）。另有发音一栏。例词点一下能听；战斗里语法题、复数、变位答错或选错相，点「📜 看规律」直接跳到那一条。'],
           ['变音字母', '点 ä ö ü ß 按钮，或写 ae oe ue ss，大小写也不算错。'],
         ],
       },

@@ -2,7 +2,6 @@
 // pronouns and prepositions as pages to look up any time. Only for reading: the questions stay in 介词空, 介词秘境,
 // 与格代词 and the 言石. `lv` is the level from which the game asks it (shown on the page, never a lock).
 import type { Item, Page } from './rulesBoard';
-import { BOARDS } from '../core/gram/boards';
 import type { GramSys } from '../core/gram/task';
 import { entryForSys } from './rulesBook';
 
@@ -177,21 +176,6 @@ export const GRAMMAR_PAGES: GramPage[] = [
     ],
   },
 ];
-
-/** 学过的规则怪谈: every grammar board this save has shown, in the order met, to read again. */
-export function seenBoardsPage(seen: readonly string[]): GramPage {
-  const items: Item[] = seen
-    .map((sys) => BOARDS[sys as GramSys])
-    .filter((b) => !!b)
-    .map((b) => ({ head: b!.title.replace(/^规则怪谈 · /, ''), body: b!.lines.join('\n') }));
-  return {
-    id: 'seen',
-    tab: '学过的规则怪谈',
-    title: '学过的规则怪谈',
-    intro: items.length ? `战斗里第一次遇到某种语法时弹出的看板都收在这里，按遇到的顺序排，共 ${items.length} 块。` : '还没有。某种语法第一次在战斗里出题时会弹一块「规则怪谈」看板，看过的都会收到这里。',
-    items,
-  };
-}
 
 /** 答错跳转: the 规律书 entry that explains this grammar system (every 规则怪谈 board has one). */
 export function gramPageFor(sys: GramSys | undefined): string | null {

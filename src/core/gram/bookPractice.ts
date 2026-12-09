@@ -1,0 +1,73 @@
+// 规律书「练 5 道」 (1.0.49 phone, 1.0.73 computer too; Lucas 2026-12-09 选 2): a few tasks of an entry's grammar, made by
+// the game's own generators on words you have met (then any word) and graded by the game's rules. On the computer the
+// answers count on the entry and on the grammar's 弱项 statistics (bookStat / pickGram) but pay nothing (no XP, gold or
+// 学习主线). The phone writes no save, so there it is practice only.
+
+import type { Rng } from '../rng';
+import type { GameState } from '../state';
+import type { EntryDef } from '../../data/rulesBookDefs';
+import { WORDS, WORD_BY_ID } from '../../data/words';
+import { starPool } from '../stars';
+import { GRAM_LV, gramTaskOf } from './hook';
+import { noteGram } from './pickGram';
+import { noteBook } from './bookStat';
+import type { GramSys, GramTask } from './task';
+
+export const PRACTICE_N = 5;
+
+/** Entries with no board of their own whose questions come from the 语法星位 generators (stars.ts). */
+const STAR_GEN: Record<string, string[]> = {
+  plural: ['plural'],
+  present: ['present'],
+  ablaut: ['irregular'],
+  perfekt: ['perfekt'],
+  subClause: ['subOrder'],
+};
+
+/** Can this entry be practised at all (some generator for it)? */
+export function canPractice(e: EntryDef): boolean {
+  return !!e.boards?.length || !!STAR_GEN[e.id];
+}
+
+function shuffle<T>(a: T[], rng: Rng): T[] {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** Up to n different tasks for this entry: its boards' generators on met words (then any word), then the star pools. */
+export function practiceTasks(s: GameState, e: EntryDef, n = PRACTICE_N, rng: Rng = Math.random): GramTask[] {
+  const out: GramTask[] = [];
+  const seen = new Set<string>();
+  const add = (t: GramTask | null | undefined) => {
+    if (t && !seen.has(t.focus) && out.length < n) {
+      seen.add(t.focus);
+      out.push(t);
+    }
+  };
+  const systems = (e.boards ?? []).slice();
+  if (systems.length) {
+    const met = Object.keys(s.words).map((id) => WORD_BY_ID[id]).filter((w) => !!w);
+    const pool = [...shuffle(met, rng), ...shuffle(WORDS.slice(), rng)].slice(0, 400);
+    for (const w of pool) {
+      for (const sys of shuffle(systems.slice(), rng)) {
+        const t = gramTaskOf(s, sys, w, rng);
+        if (t) {
+          add(t);
+          break;
+        }
+      }
+      if (out.length >= n) break;
+    }
+  }
+  if (out.length < n) for (const id of STAR_GEN[e.id] ?? []) for (const t of shuffle(starPool(s, id, rng), rng)) add(t);
+  return out;
+}
+
+/** Computer only: count one practice answer (entry + the grammar's own statistics). No reward. */
+export function notePractice(s: GameState, e: EntryDef, t: GramTask, ok: boolean): void {
+  noteBook(s, e.id, ok);
+  if (GRAM_LV[t.sys as GramSys] !== undefined) noteGram(s, t.sys, ok);
+}

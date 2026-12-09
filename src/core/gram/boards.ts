@@ -5,6 +5,7 @@
 import { EXAMPLES, parse } from '../cloze';
 import type { GameState } from '../state';
 import type { GramSys } from './task';
+import type { BookSave } from './bookStat';
 
 export interface Board {
   title: string;
@@ -110,7 +111,7 @@ export function seenExamples(s: GameState, re?: RegExp): string[] {
   return out;
 }
 
-export interface GramSave {
+export interface GramSave extends BookSave {
   /** Boards already shown. */
   boards?: string[];
   /** 变音秘境: cleared floors (strong-verb group ids). */

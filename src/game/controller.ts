@@ -10,6 +10,7 @@ import { loadPassages } from '../data/passages';
 import { carriesShout } from '../core/skillPool';
 import { track } from '../net/social';
 import { noteGram, stampBoard } from '../core/board';
+import { litAtLevel } from '../core/gram/bookStat';
 import { pkOpen, runPk } from '../ui/pk';
 import { ORIGINS } from '../ui/title';
 import { ADV, adventurerById, adventurerPrompt, adventurerScene, GREET, notePkPaid, noteAnswer, pkPaidLeft, regionGrammar, type Adventurer } from '../core/adventurers';
@@ -648,6 +649,9 @@ export class Controller {
     if (level === CHARM.slangFrom) this.grantOwedSlang();
     const unlocked = UNLOCK_TEXT[level] ?? [];
     const lines: Line[] = unlocked.map((t) => ({ who: SYS, text: `【新能力】${t}` }));
+    // 规律书 2.0 (1.0.73): entries that light at this level, one line (they get a dot in the book until opened).
+    const lit = litAtLevel(level);
+    if (lit.length) lines.push({ who: SYS, text: `【语法书新点亮】${lit.map((e) => e.tab).join('、')}（面板顶上「规律」页的「我的语法」里能看到）` });
     if (grantStarter(s)) lines.push({ who: SYS, text: `【物品栏】送你 ${itemCount(s, 'hint')} 张低语纸条和 ${itemCount(s, 'tablet')} 片药片。${CONSUMABLE.hint.zh}：${CONSUMABLE.hint.use}。${CONSUMABLE.tablet.zh}：${CONSUMABLE.tablet.use}。篝火休息会把纸条补到 3 张。` });
     switch (level) {
       case 23:

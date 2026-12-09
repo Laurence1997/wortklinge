@@ -103,6 +103,11 @@ const GEN: Record<string, (s: GameState, rng: Rng) => GramTask[]> = {
   nDecl: (s) => regexTasks(s, /\b(?:den|dem|des|einen|einem|eines) ((?:Mensch|Student|Kolleg|Jung|Nam|Herr|Kund|Nachbar|Praktikant|Polizist|Expert|Patient|Kunde)e?n)\b/, 1, 'n 变化名词：除了第一格单数都加 -(e)n（den Kollegen, dem Herrn）。', '填名词（n 变化）'),
 };
 
+/** 规律书「练 5 道」 (1.0.73): every question this star's generator can make now (may be empty). */
+export function starPool(s: GameState, id: string, rng: Rng): GramTask[] {
+  return GEN[id]?.(s, rng) ?? [];
+}
+
 /** Questions available for this star now (more than 8 → a random 8). Null when there are too few met sentences. */
 export function starTrial(s: GameState, id: string, rng: Rng): GramTask[] | null {
   const gen = GEN[id];
