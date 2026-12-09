@@ -57,6 +57,8 @@ export interface SolveSave {
   /** Persuasion people: id → full (persuaded) or half (paid). */
   favor?: Record<string, "full" | "half">;
   soupAt?: number;
+  /** 小服务 (regions 4–20): spot id → when it was last used. */
+  svcAt?: Record<string, number>;
 }
 
 export function solveSave(s: GameState): SolveSave {
@@ -356,6 +358,36 @@ export function takeSoup(s: GameState): number {
   return heal;
 }
 
+/** 小服务 (regions 4–20, 2026-12-09): the persuasion people of this scene who give one, once an hour, like the soup. */
+export function servicesIn(
+  s: GameState,
+  scene: string,
+): Array<{ spot: PersuadeSpot; how: "full" | "half"; readyIn: number }> {
+  const out: Array<{ spot: PersuadeSpot; how: "full" | "half"; readyIn: number }> = [];
+  for (const p of PERSUADE_SPOTS) {
+    if (p.effect.kind !== "service" || p.scene !== scene) continue;
+    const how = favorOf(s, p.id);
+    if (how) out.push({ spot: p, how, readyIn: serviceReadyIn(s, p.id) });
+  }
+  return out;
+}
+
+export function serviceReadyIn(s: GameState, id: string): number {
+  const at = s.solve?.svcAt?.[id] ?? 0;
+  return Math.max(0, at + SOLVE.soupEvery - now(s));
+}
+
+/** Use a service: heals like the soup (50 % persuaded, 25 % paid). 0 = not won over yet, or not ready. */
+export function takeService(s: GameState, id: string): number {
+  const p = PERSUADE_SPOTS.find((x) => x.id === id);
+  const how = p?.effect.kind === "service" ? favorOf(s, id) : undefined;
+  if (!how || serviceReadyIn(s, id) > 0) return 0;
+  const heal = Math.max(1, Math.round(maxHp(s) * SOLVE.soupHeal[how]));
+  s.hp = Math.min(maxHp(s), s.hp + heal);
+  (solveSave(s).svcAt ??= {})[id] = now(s);
+  return heal;
+}
+
 /** Shortcuts leaving this scene: persuaded ones go both ways, paid ones only a → b. */
 export function shortcutsFrom(
   s: GameState,
@@ -379,6 +411,8 @@ export function effectZh(p: PersuadeSpot, how: "full" | "half"): string {
     return `第 ${e.region} 区商店${how === "full" ? "九折" : "九五折"}（和「用德语说」的折扣叠加）`;
   if (e.kind === "soup")
     return `余烬营地伙房每小时一碗汤，回 ${Math.round(SOLVE.soupHeal[how] * 100)}% 生命`;
+  if (e.kind === "service")
+    return `${e.label.replace(/^\S+\s/, "")}：在 ${SCENE_BY_ID[p.scene]?.zh ?? p.scene} 每小时一次，回 ${Math.round(SOLVE.soupHeal[how] * 100)}% 生命`;
   const a = SCENE_BY_ID[e.a]?.zh ?? e.a;
   const b = SCENE_BY_ID[e.b]?.zh ?? e.b;
   return how === "full"
