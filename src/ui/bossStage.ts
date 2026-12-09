@@ -245,6 +245,18 @@ export function bossBackdrop(key: string): HTMLCanvasElement {
   g.fillStyle = sky;
   g.fillRect(0, 0, BW, FLOOR);
   R(g, 0, FLOOR, BW, BH - FLOOR, C.floor);
+  // 首领战动画 3.0 ⑧: a perspective floor (rows closer together far off, seams running to the centre) and a soft red
+  // pool of light where the two stand, instead of a flat black strip.
+  for (let i = 1, y = FLOOR + 2; y < BH; i++, y += i) R(g, 0, y, BW, 1, 'rgba(90,26,32,.35)');
+  for (let k = -12; k <= 12; k++) {
+    const x0 = BW / 2 + k * 9;
+    const x1 = BW / 2 + k * 26;
+    for (let y = FLOOR + 1; y < BH; y++) R(g, x0 + ((x1 - x0) * (y - FLOOR)) / (BH - FLOOR), y, 1, 1, 'rgba(90,26,32,.22)');
+  }
+  for (let y = FLOOR + 1; y < BH; y++) {
+    const w = 150 - (y - FLOOR) * 2;
+    R(g, BW / 2 - w / 2, y, w, 1, `rgba(200,50,60,${(0.07 * (BH - y)) / (BH - FLOOR)})`);
+  }
   R(g, 0, FLOOR, BW, 1, C.line);
   (SCENES[key] ?? SCENES['12']!)(g, rng(key));
   // 19 虚无: the same booth, but grey — even the red light is out.

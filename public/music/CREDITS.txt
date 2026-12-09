@@ -11,14 +11,36 @@ RandomMind — Medieval: Exploration, The Bard's Tale, The Old Tower Inn, Minstr
   https://opengameart.org/users/randommind                         → files r-*.ogg
 cynicmusic — Town Theme RPG, A New Town (RPG Theme), Another August, Crystal Cave (song18), Aquaria,
   Icy Realm (Seven and Eight), November Snow, Calm Piano 1 (Vaporware), Battle Theme A,
-  Battle Theme B for RPG, Dramatic Boss Encounter, Sinister Boss Appears, Epic Endgame Cinematic
+  Battle Theme B for RPG, Dramatic Boss Encounter, Sinister Boss Appears, Epic Endgame Cinematic,
+  Happy Lullaby (song17), Mysterious Ambience (song21), The Charm (68)
   https://opengameart.org/users/cynicmusic                         → files c-*.ogg
 Battle and boss tracks by other OpenGameArt artists                → files x-*.ogg
   CleytonKauffman — Boss Battle Theme (Battle RPG Theme Var)  https://opengameart.org/content/boss-battle-theme
   bojidar-bg — "Prepare your swords"                          https://opengameart.org/content/prepare-your-swords
   Emma_MA — Determined Pursuit (epic orchestra loop)          https://opengameart.org/content/determined-pursuit-epic-orchestra-loop
   Wolfgang_ — Battle Theme                                    https://opengameart.org/content/battle-theme-0
+  Added in 1.0.74 (40 battle tracks in all):
+  Loyalty Freak Music (Komiku) — Battle Theme; This one is tough  https://opengameart.org/content/battle-theme-3 , /this-one-is-tough
+  HydroGene — JRPG Epic Rock Battle Theme 1                  https://opengameart.org/content/jrpg-epic-rock-battle-theme-1
+  CleytonKauffman — RPG Battle Theme II (Fighting is not an option)  https://opengameart.org/content/rpg-battle-theme-ii
+  Chester01 — Epic Combat                                     https://opengameart.org/content/epic-combat
+  Tsorthan Grove — Fight or Flee                              https://opengameart.org/content/fight-or-flee
+  Louswan — Heroic Stance                                     https://opengameart.org/content/heroic-stance
+  zesona — Cavern and Blade                                   https://opengameart.org/content/cavern-and-blade
+  Centurion_of_war — Confrontation; Too Strong; Inferior Deity  https://opengameart.org/users/centurionofwar
+  nene — Fight for Better Future; Boss Battle #9 Metal; Unchained Destiny; Evil Approach; Pandemia
+                                                              https://opengameart.org/users/nene
+  northivanastan — Savior of Humanity                         https://opengameart.org/content/savior-of-humanity
+  Spring Spring — Great Boss; War Theme                       https://opengameart.org/users/spring-spring
+  skrjablin — The Final Battle                                https://opengameart.org/content/the-final-battle
+  Kosmo The Cat — Evil Boss Music                             https://opengameart.org/content/evil-boss-music
+  Umplix — The Fire Dragon                                    https://opengameart.org/content/the-fire-dragon
+  Emma_MA — QaziJamJam (orchestral battle theme)              https://opengameart.org/content/qazijamjam-orchestral-battle-theme
+  Fupi — OMG The Big Bad Has Awakened                         https://opengameart.org/content/omg-the-big-bad-has-awakened
+  vitalezzz — Hunter-Class Lifeform                           https://opengameart.org/content/hunter-class-lifeform
 
 SOUND EFFECTS (public/sfx/)
 Kenney (www.kenney.nl) — Interface Sounds, RPG Sounds   (correct, wrong, ui, glass, hurt1, hurt2, step*)
+Kenney — Music Jingles (85 short music jingles)  https://opengameart.org/content/85-short-music-jingles
+  (quest-step, quest-done, letter, solved, first-kill)
 artisticdude — RPG Sound Pack, https://opengameart.org/content/rpg-sound-pack   (hit1-3, crit, parry, loot)
