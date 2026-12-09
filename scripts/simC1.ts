@@ -80,7 +80,6 @@ function fight(s: GameState, w: Word, cat: Cat, P: (typeof TYPES)[T], rng: () =>
     if (!q.review && moveReady(s, b, 'sentence')) { move = 'sentence'; q = makeQuestion(s, b, move, rng); }
     else if (!q.review && P.inscribe && moveReady(s, b, 'inscribe') && qTier(q) < 2) { move = 'inscribe'; q = makeQuestion(s, b, move, rng); }
     else if (P.whisper && qTier(q) > 0 && canHint(s, b, 'attack', q)) { move = 'whisper'; q = hintOf(b, q); }
-    const tier = qTier(q); (globalThis as any).TC ??= [0,0,0]; (globalThis as any).TC[tier]++;
     const acc = P.acc[tier] + (known && tier > 0 ? KB : 0) + (q.whispered ? 0.25 : 0);
     const right = rng() < Math.min(0.99, acc);
     sec += QT[tier] * P.tm[tier] + (right ? 1 : 2.6);

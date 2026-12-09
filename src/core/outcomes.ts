@@ -7,14 +7,14 @@ import { makeItem, rollQuality } from './loot';
 import { markUnidentified } from './identify';
 import type { Rng } from './rng';
 import { flushSkill, recordKill, type KillOutcome } from './srs';
-import { addGearKill, addXp, affixTotal, maxHp, now, rollDay, todayLog, type GameState, type LevelUpResult } from './state';
+import { addGearKill, addXp, affixTotal, maxHp, now, rollDay, shardRegion, todayLog, type GameState, type LevelUpResult } from './state';
 import type { Item } from './types';
 import { has } from './unlocks';
 import { rollItemDrops, type Consumable } from './items';
 import { CONJ } from '../data/verbs';
 import { CHEST_RATE, type ChestKind } from './chest';
 import { noticeById } from './gram/notice';
-import { c1ArticleAllRight } from './c1';
+import { c1ArticleAllRight, c1Hard, C1_CFG } from './c1';
 
 export interface WinResult {
   xp: number;
@@ -96,6 +96,8 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
   // 场景精英: each part pays what its word pays as a normal monster, ×1.2.
   if (b.elite) xp *= CONFIG.elite.rewardMult;
   if (b.challenge || c1Art) xp *= CHALLENGE_CFG.xpMult;
+  // C1 野怪出难题 (Lucas 2026-12-09「按推荐」): a known word in a C1 field asks one step harder (src/core/c1.ts).
+  if (c1Hard(b) && b.c1Up && !b.whispered) xp *= C1_CFG.hardXpMult; // not when a 低语 turned it back into an easy one
   // 审查修订 C7: a pack member pays ×0.7 of a lone monster (less HP each, and 齐鸣 hits two).
   if (opts.pack && !b.elite) xp *= CONFIG.pack.xpMult;
   xp *= quickFightXp(s, b); // 天赋「一气呵成」
@@ -128,7 +130,7 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
   log.kills += 1;
   s.stats.kills += 1;
   // 碎片 count from Lv1, but a tier-up is only announced once gear opens (Lv3, 节奏表).
-  const gearUpRaw = b.tutorial === 'loss' ? null : addGearKill(s, b.phrase ? s.region ?? 1 : w.region ?? 1, rng(), 1 + (b.cursed ? CONFIG.curse.shards : 0) + (b.fx.charm?.shard ?? 0));
+  const gearUpRaw = b.tutorial === 'loss' ? null : addGearKill(s, b.phrase ? s.region ?? 1 : shardRegion(s, w.region ?? 1), rng(), 1 + (b.cursed ? CONFIG.curse.shards : 0) + (b.fx.charm?.shard ?? 0));
   const gearUp = has(s.level, 'gear') ? gearUpRaw : null;
 
   // Drops: 20% from small monsters once gear is unlocked; the first one is a guaranteed green (Lv5 lesson).
