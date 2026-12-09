@@ -8,7 +8,7 @@ import { setPiece } from '../src/core/forge';
 
 const rng = () => 0.3;
 
-describe('差一点 (1.0.62)', () => {
+describe('差一点 (1.0.63)', () => {
   it('puts an open, unbeaten region boss first, with its door', () => {
     const s = newGame('T', 'x');
     s.level = 9;

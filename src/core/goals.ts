@@ -1,5 +1,5 @@
 // 「差一点」: near goals on the 「今天」 card and in the bonfire 「明天」 line (游戏设计 十一「留存改版」, Lucas 2026-12-09,
-// 1.0.62). Display only: it puts progress the save already has in front of the player; no new rewards, no numbers changed.
+// 1.0.63). Display only: it puts progress the save already has in front of the player; no new rewards, no numbers changed.
 
 import { CONFIG, xpToNext } from './config';
 import { gearRegion, regionTier, type GameState } from './state';

@@ -1144,7 +1144,7 @@ button.wb-tile.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--
 /* 1.0.54 整句中文单独一行: the sentence's Chinese under the German, readable, not a grey tail on the prompt line. */
 .q .q-zh { font-size: 16px; line-height: 1.4; margin: -4px 0 8px; color: var(--ink); opacity: 0.85; }
 
-/* 「今天」卡 (留存改版 1.0.59, 卡片样式 1.0.62, Lucas 12-09「做漂亮点」). Theme variables only, so it reads in both themes. */
+/* 「今天」卡 (留存改版 1.0.59, 卡片样式 1.0.63, Lucas 12-09「做漂亮点」). Theme variables only, so it reads in both themes. */
 .td { display: flex; flex-direction: column; gap: 8px; min-width: min(760px, 86vw); }
 .td-date { color: var(--muted); font-size: 13px; margin-top: -4px; }
 .td-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
