@@ -45,7 +45,9 @@ function boot(state: ReturnType<typeof newGame>) {
   joinWorld(() => ({ level: ctrl.state.level, hidden: !!ctrl.state.settings.hideBoard }));
   initAdvChat(() => ctrl.state);
   window.setInterval(() => logBox.setVisible($('title').hidden), 1000);
-  if (cloud.session) watchPhone(ctrl);
+  // 留存改版 (1.0.53): the 「今天」 card once a game day, after the phone's answers are folded in.
+  const firstFold = cloud.session ? watchPhone(ctrl) : Promise.resolve();
+  void firstFold.then(() => window.setTimeout(() => ctrl.todayCard(true), 1200));
   if (cloud.session && !mustChangePassword() && (!cloud.profile || !state.look)) window.setTimeout(() => ctrl.panels.show('account'), 2500);
   new Phaser.Game({
     type: Phaser.AUTO,
@@ -63,7 +65,7 @@ function boot(state: ReturnType<typeof newGame>) {
 }
 
 /** 手机复习页 (游戏设计 三): fold the phone's answers into the save on start, when the window comes back, every 5 min. */
-function watchPhone(ctrl: Controller) {
+function watchPhone(ctrl: Controller): Promise<void> {
   let busy = false;
   const check = async () => {
     if (busy || savesBlocked() || document.visibilityState === 'hidden') return;
@@ -75,9 +77,9 @@ function watchPhone(ctrl: Controller) {
       busy = false;
     }
   };
-  window.setTimeout(check, 4000);
   window.setInterval(check, 5 * 60_000);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void check());
+  return new Promise((done) => window.setTimeout(() => void check().finally(done), 2500));
 }
 
 /** 新版本自动刷新 (1.0.30): reload into a new release between fights; on the title / login screen any time. */

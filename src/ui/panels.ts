@@ -52,7 +52,8 @@ import { canListen, lastConfidence, listening, listenOnce, stopHold } from './li
 import { clarity, shadowOk } from '../core/shadow';
 import { DIARY, DIARY_WRITER, type DiaryBlank } from '../data/diary';
 import { AREAS, SCENE_BY_ID } from '../data/world';
-import { archive, isRead, LETTER_BY_ID, LETTER_CFG } from '../core/letters';
+import { archive, isRead, LETTER_BY_ID } from '../core/letters';
+import { inbox } from '../core/post';
 import { blanksOf, checkBlank, DIARY_MISSES, DIARY_XP, lineText, pageLines, pageNo, pageRegion, pageState } from '../core/diary';
 import { lookPicker, ORIGINS, originPicker } from './title';
 import { CONSUMABLE, cap as itemCap, count as itemCount, itemPrice, type Consumable } from '../core/items';
@@ -964,6 +965,9 @@ export class Panels {
       if (fin.length || cur) wrap.append(row('主线', [fin.length ? `这段完成 ${fin.length} 个任务（${fin.map((t) => t.zh.split('：')[0]).join('、')}）` : '', curText].filter(Boolean).join(' · ')));
     }
     wrap.append(h('p.small.muted', `今天累计：新见 ${r.today.newWords} 个词 · 归名 ${r.today.guiming} 个 · ${r.today.minutes} 分钟`));
+    // 留存改版 (1.0.53): what waits tomorrow.
+    const tm = this.ctrl.tomorrowLine();
+    if (tm) wrap.append(row('明天', tm));
     wrap.append(h('div.row', h('button.btn.primary', { onclick: () => this.close() }, '继续')));
     return wrap;
   }
@@ -1063,7 +1067,10 @@ export class Panels {
     if (isRead(s, l.id)) {
       if (l.clue) wrap.append(h('p.small', { style: 'color:var(--gold, #ffcf4a)' }, `线索：${l.clue}`));
       wrap.append(h('p.small.muted', '已收进图鉴的「档案」，可以随时重读。'));
-    } else wrap.append(h('button.btn.primary', { onclick: () => { this.ctrl.letterRead(l.id); this.render(); } }, `读完了，收进档案（经验 +${Math.round(LETTER_CFG.xpShare * 100)}% 到下一级）`));
+    } else wrap.append(h('button.btn.primary', { onclick: () => { this.ctrl.letterRead(l.id); this.render(); } }, '读完了，收进档案'));
+    // 信使 (1.0.53): the next letter in the bag, straight from here.
+    const more = inbox(s).filter((x) => x !== l.id);
+    if (isRead(s, l.id) && more.length) wrap.append(h('div.row', h('button.btn', { onclick: () => this.showLetter(more[0]) }, `下一封（信袋里还有 ${more.length} 封）`)));
     return wrap;
   }
 

@@ -12,6 +12,7 @@ import { contextDue } from './srs';
 import { addXp, dayKey, type GameState } from './state';
 import { WORD_BY_ID } from '../data/words';
 import { PREVIEW_KEEP, previewedIds } from './preview';
+import { notePhoneAnswer } from './post';
 export { isPreviewed, previewedIds } from './preview';
 
 /** clean = right (and the own sentence right or skipped); shaky = right, sentence still wrong after one fix; wrong.
@@ -44,6 +45,8 @@ export interface FoldReport {
   wrong: number;
   xp: number;
   levels: number[];
+  /** 火种 earned by these answers (1.0.53). */
+  embers: number;
   /** Word ids that changed, with what happened (for the log line). */
   lines: Array<{ word: string; ok: boolean; placed: boolean; next: number | null }>;
 }
@@ -60,7 +63,7 @@ export function stillOpen(s: GameState, id: string, t: number): boolean {
 }
 
 /** Fold one answer into the save at the time it was given. Returns null when the word was no longer open. */
-export function applyReviewEvent(s: GameState, ev: ReviewEvent): FoldReport['lines'][number] & { xp: number; levels: number[] } | null {
+export function applyReviewEvent(s: GameState, ev: ReviewEvent): FoldReport['lines'][number] & { xp: number; levels: number[]; ember: boolean } | null {
   if (ev.result === 'preview') {
     markPreviewed(s, ev.word);
     return null;
@@ -82,7 +85,9 @@ export function applyReviewEvent(s: GameState, ev: ReviewEvent): FoldReport['lin
       xp = Math.max(1, Math.round(xpToNext(s.level) * CAMP.xpShare));
       levels = addXp(s, xp).levels;
     }
-    return { word: ev.word, ok, placed: !!r?.placed, next: r?.next ?? null, xp, levels };
+    // 火种 (1.0.53): clean phone answers earn embers for the computer's bonfire.
+    const ember = notePhoneAnswer(s, ev.at, ok && ev.result === 'clean');
+    return { word: ev.word, ok, placed: !!r?.placed, next: r?.next ?? null, xp, levels, ember };
   } finally {
     s.timeOffset = keep;
   }
@@ -91,7 +96,7 @@ export function applyReviewEvent(s: GameState, ev: ReviewEvent): FoldReport['lin
 /** Fold every row after flags.mobileSeq (rows may come in any order; ids decide). */
 export function foldReviews(s: GameState, events: ReviewEvent[]): FoldReport {
   const seq = mobileSeq(s);
-  const rep: FoldReport = { applied: 0, skipped: 0, previewed: 0, right: 0, wrong: 0, xp: 0, levels: [], lines: [] };
+  const rep: FoldReport = { applied: 0, skipped: 0, previewed: 0, right: 0, wrong: 0, xp: 0, levels: [], embers: 0, lines: [] };
   const todo = events.filter((e) => e.id > seq).sort((a, b) => a.id - b.id);
   for (const ev of todo) {
     if (ev.result === 'preview') {
@@ -106,6 +111,7 @@ export function foldReviews(s: GameState, events: ReviewEvent[]): FoldReport {
       if (r.ok) rep.right++;
       else rep.wrong++;
       rep.xp += r.xp;
+      if (r.ember) rep.embers++;
       rep.levels.push(...r.levels);
       rep.lines.push({ word: r.word, ok: r.ok, placed: r.placed, next: r.next });
     }

@@ -10,7 +10,8 @@ import { gradeCompose } from '../core/aiPractice';
 import { applyReviewEvent, foldReviews, mobileSeq, stillOpen, type ReviewEvent, type ReviewResult } from '../core/mobileReview';
 import { isPlaced } from '../core/placement';
 import { contextDue, contextDueWords, gapZh } from '../core/srs';
-import { LEXICON, migrate, now, todayLog, type GameState } from '../core/state';
+import { dayKey, LEXICON, migrate, now, todayLog, type GameState } from '../core/state';
+import { emberProgress, inbox, nextLetter, POST, postOpen } from '../core/post';
 import { studyTotals } from '../core/studyLog';
 import { AI_TUTOR, aiGrade, knownWords } from '../net/aiTutor';
 import { gradeLines } from '../core/aiVerdict';
@@ -323,6 +324,7 @@ function home(note = ''): void {
         h('div', h('b', st.accuracy === null ? '—' : `${st.accuracy}%`), h('small', '正确率')),
         h('div', h('b', String(today.correct)), h('small', '今天答对')),
       ),
+      pcCard(s),
       due || placed
         ? h('button.m-btn.m-primary', { onclick: () => startRound() }, `开始一组（${CAMP.round} 题）`)
         : h('p.m-muted', '今天没有要复习的词。去电脑上打几只怪，学到的词过两天就会出现在这里。'),
@@ -350,6 +352,26 @@ function home(note = ''): void {
     ),
   );
   drawSync();
+}
+
+/** 火种和信 (1.0.53): what the computer's bonfire holds for you, and how far the next ember is. */
+function pcCard(st: GameState): HTMLElement | string {
+  if (st.level < 5 && !st.post?.embers) return '';
+  const p = st.post;
+  const embers = p?.embers ?? 0;
+  // Letters waiting: in the bag, owed, and today's visit if the computer hasn't had it yet (the phone only estimates).
+  let letters = 0;
+  if (postOpen(st)) {
+    const fresh = p?.day !== dayKey(now(st)) && !!nextLetter(st) ? 1 : 0;
+    letters = Math.min(POST.cap, inbox(st).length + (p?.owed ?? 0) + fresh);
+  }
+  const pr = emberProgress(st);
+  const parts = [`🔥 火种 ${embers} 颗`, ...(letters ? [`✉ ${letters} 封信`] : [])];
+  return h(
+    'div.m-card',
+    h('p', h('b', '电脑上在等你：'), parts.join(' · ')),
+    h('p.m-muted', pr.need === null ? `今天的 ${POST.emberPerDay} 颗火种都攒到了，接着复习只是多练。` : `再干净答对 ${pr.need} 道复习题攒下一颗火种（每 ${POST.emberEvery} 道一颗，今天已攒 ${pr.gotToday}/${POST.emberPerDay}）。火种在电脑的篝火旁换铁箱，或让信使提前送信。`),
+  );
 }
 
 function book(): void {
