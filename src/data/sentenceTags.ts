@@ -23,9 +23,8 @@ const groups: Array<[Pattern[], string]> = [
   [['moechte', 'nehme'], 'apfel banane ei orange broetchen kartoffel kuchen tomate fisch saft salat wurst haehnchen zwiebel bier birne joghurt gurke wein eis suppe zitrone karotte erdbeere schokolade cola traube paprika kirsche pilz brezel limonade mineralwasser kakao steak pizza vorspeise hauptgericht nachtisch fruehstueck mittagessen abendessen getraenk'],
   [['moechte0', 'brauche0'], 'kaese mehl fleisch milch obst butter gemuese zucker reis salz oel schinken pfeffer knoblauch marmelade honig sahne muesli geld kleingeld'],
   [['brauche0'], 'geschirr'],
- [['brauche', 'nehme'], 'tuete packung dose korb portemonnaie becher liste paket muenze quittung teller gabel messer loeffel schuessel topf pfanne kuehlschrank herd speisekarte rezept sack kanne serviette gewuerz ofen mikrowelle brett'],
-  [['brauche'], 'euro cent'],
-  [['nehme'], 'angebot sonderangebot'],
+ [['brauche', 'nehme'], 'tuete packung dose korb portemonnaie becher liste paket muenze quittung teller gabel messer loeffel schuessel topf pfanne kuehlschrank herd speisekarte sack kanne serviette gewuerz ofen mikrowelle brett'],
+  [['brauche'], 'euro cent rezept'],
   [['woist', 'suche'], 'kasse markt supermarkt geschaeft baeckerei kiosk metzgerei kueche restaurant waage'],
   [['mein'], 'kunde'],
 ];
