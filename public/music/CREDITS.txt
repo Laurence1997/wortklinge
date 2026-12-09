@@ -7,11 +7,17 @@ Juhani Junkala (SubspaceAudio) — https://juhanijunkala.com/
   Epic Boss Battle, Horror Atmosphere (Post Apocalyptic Wastelands)
   https://opengameart.org/users/subspaceaudio                      → files j-*.ogg
 RandomMind — Medieval: Exploration, The Bard's Tale, The Old Tower Inn, Minstrel Dance, King's Feast,
-  Rejoicing, Market Day, Harvest Season; Fantasy: Rising Moon
+  Rejoicing, Market Day, Harvest Season, Battle; Fantasy: Rising Moon
   https://opengameart.org/users/randommind                         → files r-*.ogg
 cynicmusic — Town Theme RPG, A New Town (RPG Theme), Another August, Crystal Cave (song18), Aquaria,
-  Icy Realm (Seven and Eight), November Snow, Calm Piano 1 (Vaporware)
+  Icy Realm (Seven and Eight), November Snow, Calm Piano 1 (Vaporware), Battle Theme A,
+  Battle Theme B for RPG, Dramatic Boss Encounter, Sinister Boss Appears, Epic Endgame Cinematic
   https://opengameart.org/users/cynicmusic                         → files c-*.ogg
+Battle and boss tracks by other OpenGameArt artists                → files x-*.ogg
+  CleytonKauffman — Boss Battle Theme (Battle RPG Theme Var)  https://opengameart.org/content/boss-battle-theme
+  bojidar-bg — "Prepare your swords"                          https://opengameart.org/content/prepare-your-swords
+  Emma_MA — Determined Pursuit (epic orchestra loop)          https://opengameart.org/content/determined-pursuit-epic-orchestra-loop
+  Wolfgang_ — Battle Theme                                    https://opengameart.org/content/battle-theme-0
 
 SOUND EFFECTS (public/sfx/)
 Kenney (www.kenney.nl) — Interface Sounds, RPG Sounds   (correct, wrong, ui, glass, hurt1, hurt2, step*)

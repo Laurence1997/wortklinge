@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allTracks, mapTracks, REGION_TRACKS, SFX_FILES } from '../src/game/music';
+import { allTracks, battleTracks, mapTracks, REGION_TRACKS, SFX_FILES, TRACKS } from '../src/game/music';
 
 describe('1.0.72 music files', () => {
   it('every track and sound effect in the tables exists in public/', () => {
@@ -26,5 +26,10 @@ describe('1.0.72 music files', () => {
       expect(new Set(pool).size).toBeGreaterThanOrEqual(4);
       expect(pool.filter((t) => t === REGION_TRACKS[r][0]).length).toBe(3);
     }
+  });
+  it('boss and elite fights have at least 15 tracks between them, own composer first', () => {
+    expect(new Set([...TRACKS.elite, ...TRACKS.boss, ...TRACKS.storyBoss, ...TRACKS.erodedBoss]).size).toBeGreaterThanOrEqual(15);
+    const pool = battleTracks('elite', 10);
+    expect(pool.filter((t) => t === 'r-battle').length).toBe(3);
   });
 });

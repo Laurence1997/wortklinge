@@ -5,7 +5,7 @@
 // as fallback. If a track cannot be loaded (offline, single-file build) the old code-generated tune / drone plays.
 // Spoken lines use the browser's German voice; music ducks while it speaks.
 
-import { mapTracks, SFX_FILES, TRACKS, type BattleKind, type SfxFile } from './music';
+import { battleTracks, mapTracks, SFX_FILES, TRACKS, type BattleKind, type SfxFile } from './music';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -132,8 +132,8 @@ function plan(): Plan | null {
   if (want.title && !want.mapSeen) return { key: 'title', list: TRACKS.title, rest: false, layer: 'none', fallback: 'tune' };
   if (!want.mapSeen) return null;
   if (want.inBattle && want.battle !== 'normal') {
-    const list = TRACKS[want.battle];
-    return { key: `b-${want.battle}`, list, rest: false, layer: 'none', fallback: 'drone' };
+    const list = battleTracks(want.battle, want.region);
+    return { key: `b-${want.battle}-${want.region}`, list, rest: false, layer: 'none', fallback: 'drone' };
   }
   const dark = want.dungeon || !want.bright;
   if (want.dungeon) return { key: 'zero', list: TRACKS.zero, rest: true, layer: 'drone', fallback: 'drone' };

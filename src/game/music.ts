@@ -31,12 +31,13 @@ export const TRACKS = {
   /** C1 regions 17–20 (no bright map of their own). */
   c1: ['j-ancient-evil', 'j-wastelands'],
   zero: ['j-wastelands'],
-  elite: ['j-army', 'j-preparing'],
-  boss: ['j-epic-boss'],
-  /** Story fights (Lina, Weber, …): the witches' encounter. */
-  storyBoss: ['j-witches'],
+  /** Battle pools (Lucas 12-09: 首领和精英合计至少 15 首); battleTracks() favours the region's own composer. */
+  elite: ['j-army', 'j-preparing', 'r-battle', 'c-battle-a', 'c-battle-b', 'x-swords', 'x-wolfgang-battle', 'x-cleyton-battle'],
+  boss: ['j-epic-boss', 'j-witches', 'c-dramatic-boss', 'c-sinister-boss', 'c-endgame', 'x-pursuit'],
+  /** Story fights (Lina, Weber, …). */
+  storyBoss: ['j-witches', 'x-pursuit', 'c-endgame'],
   /** Bosses on 蚀变 maps. */
-  erodedBoss: ['j-apocalypse'],
+  erodedBoss: ['j-apocalypse', 'c-sinister-boss', 'c-dramatic-boss'],
 } as const;
 
 export type BattleKind = 'normal' | 'elite' | 'boss' | 'storyBoss' | 'erodedBoss';
@@ -54,6 +55,14 @@ export function mapTracks(bright: boolean, region: number): readonly string[] {
   const near: string[] = [];
   for (let d = 1; d <= 2; d++) for (const r of [region - d, region + d]) if (r >= lo && r <= hi) near.push(...REGION_TRACKS[r]);
   return [...own, ...own, ...own, ...near.slice(0, 4)];
+}
+
+/** A battle pool with the region's own composer's tracks listed three times (regions 1–8 j-, 9–12 r-, 13–16 c-). */
+export function battleTracks(kind: Exclude<BattleKind, 'normal'>, region: number): readonly string[] {
+  const list: readonly string[] = TRACKS[kind];
+  const mine = region <= 8 ? 'j' : region <= 12 ? 'r' : region <= 16 ? 'c' : 'j';
+  const own = list.filter((t) => t[0] === mine);
+  return [...list, ...own, ...own];
 }
 
 /** Every file name, for the build check in test/music.test.ts. */
