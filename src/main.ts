@@ -19,6 +19,7 @@ import { h } from './ui/dom';
 import { Controller } from './game/controller';
 import { WorldScene } from './game/WorldScene';
 import { showTitle } from './ui/title';
+import { titleMusic } from './game/audio';
 import { hideLoading, setTip, showLoading } from './ui/loading';
 import { toast } from './ui/feedback';
 import { setReportVersion } from './net/report';
@@ -149,6 +150,8 @@ function title(existing: ReturnType<typeof load>) {
 // Lucas 11-26: the title greets you by your character's name; the account nickname (排行榜) only when there is no save.
 const account = h('p.small.muted', `已登录 ${existing?.name ?? cloud.profile?.nickname ?? cloud.session?.user.email ?? ''} · 云存档${cloud.status === 'offline' ? '暂时连不上，先存本地，联网后自动同步' : '已同步'}`);
 hideLoading();
+// 1.0.70 标题曲: starts with the first click or key on the title page.
+titleMusic(existing?.settings.music ?? 0.5, existing?.settings.sfx ?? 0.7);
 showTitle({
   account,
   existing,

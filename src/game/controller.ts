@@ -101,7 +101,7 @@ import { ltCheck } from '../net/languageTool';
 import { berlinHour, CHARM, CHARM_BY_ID, equippedCharms, grantSlang, rotateCard, shoutCharm, SLANG, slangOwed, type ShoutResult } from '../core/charms';
 import { floorRun, floorsOf, GRAM_DUNGEON, markCleared, type DungeonKind, type Floor } from '../core/gram/dungeons';
 import { fullForm, fullFormLong, hasArticleQuestion, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
-import { initAudio, setBattleMusic, setVolumes, sfx, speak, speechAvailable, hasGermanVoice, onSpeechTrouble } from './audio';
+import { initAudio, setBattleMusic, setBonfireDistance, setDungeonMusic, setLowHp, setVolumes, sfx, speak, speechAvailable, hasGermanVoice, onSpeechTrouble } from './audio';
 import type { MonsterEntity, WorldScene } from './WorldScene';
 import type { RegionId } from './map';
 import { BattleUI } from '../ui/battle';
@@ -204,6 +204,8 @@ export class Controller {
         this.state.flags.playSec = ((this.state.flags.playSec as number) ?? 0) + 10;
     }, 10_000);
     window.setInterval(() => (this.checkDiary(), this.persist()), 20_000);
+    // 1.0.70 音乐: bonfire distance, 零号站台 and low HP, checked once a second.
+    window.setInterval(() => this.audioTick(), 1000);
     window.addEventListener('beforeunload', () => this.persist());
   }
 
@@ -485,6 +487,22 @@ export class Controller {
     if (this.scene.monsters.some((m) => m.word.id === 'brot')) return;
     const b = this.scene.map.bonfire;
     this.scene.addMonster(WORD_BY_ID['brot'], 'new', 'camp', (b.x + 2) * 16 + 8, (b.y - 1) * 16 + 8);
+  }
+
+  private audioTick() {
+    if (!this.scene) return;
+    setDungeonMusic(!!this.dungeon);
+    setBonfireDistance(this.bonfireDist());
+    setLowHp(!!(this.battle || this.boss) && this.state.hp < maxHp(this.state) * 0.3);
+  }
+
+  /** Pixels from the hero to this map's bonfire (0 in the camp scene, Infinity without one), for the fire's sound. */
+  private bonfireDist(): number {
+    if (this.scene?.nodes?.here?.bonfire) return 0;
+    if (this.scene?.nodes) return Infinity;
+    const b = this.scene?.map?.bonfire;
+    const p = this.scene?.player;
+    return b && p ? Math.hypot(b.x * 16 + 8 - p.x, b.y * 16 + 8 - p.y) : Infinity;
   }
 
   /** Standing by the bonfire (looks can be changed there for free). */
@@ -889,7 +907,7 @@ export class Controller {
     this.killer = null;
     if (!tutorial && !opts.trial) this.gatherPack(m);
     this.scene.focusBattle(m);
-    setBattleMusic(true);
+    setBattleMusic(true, this.battle?.elite ? 'elite' : 'normal');
     setPrompt(null);
     // 直接叫名 (审查修订): asked before the fight, so nothing about the word is shown or read first.
     const b0 = this.battle;
@@ -3644,7 +3662,7 @@ export class Controller {
       bossLines(LINA.intro, LINA.name),
       () => {
         this.boss = startBoss(this.state, this.rng, 4);
-        setBattleMusic(true, true);
+        setBattleMusic(true, 'storyBoss');
         setPrompt(null);
         this.bossUI.open(this.boss);
       },
@@ -3693,7 +3711,7 @@ export class Controller {
         bossLines(BOSS3.intro, BOSS3.name),
         () => {
           this.boss = startBoss(this.state, this.rng, 3);
-          setBattleMusic(true, true);
+          setBattleMusic(true, 'boss');
           setPrompt(null);
           this.bossUI.open(this.boss);
         },
@@ -3772,7 +3790,7 @@ export class Controller {
         bossLines(BOSS2.intro, BOSS2.name),
         () => {
           this.boss = startBoss(this.state, this.rng, 2);
-          setBattleMusic(true, true);
+          setBattleMusic(true, 'boss');
           setPrompt(null);
           this.bossUI.open(this.boss);
         },
@@ -3885,7 +3903,7 @@ export class Controller {
         bossLines(b.intro, b.name),
         () => {
           this.boss = startBoss(this.state, this.rng, 7, undefined, r);
-          setBattleMusic(true, true);
+          setBattleMusic(true, ERODE_DEF[r] && !REGION_DEF[r] ? 'erodedBoss' : 'boss');
           setPrompt(null);
           this.bossUI.open(this.boss);
         },
@@ -4033,7 +4051,7 @@ export class Controller {
       bossLines(this.state.flags.bossKills ? BOSS.introAgain : BOSS.intro, BOSS.name),
       () => {
         this.boss = startBoss(this.state, this.rng);
-        setBattleMusic(true, true);
+        setBattleMusic(true, 'boss');
         setPrompt(null);
         this.bossUI.open(this.boss);
       },

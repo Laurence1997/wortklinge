@@ -2515,7 +2515,7 @@ export class Panels {
       h(
         'div.set-groups',
         this.accountGroup(group),
-        group('声音', toggle('朗读怪物的台词', 'tts', this.ctrl.voiceNote()), slider('音乐', 'music'), slider('音效', 'sfx')),
+        group('声音', toggle('朗读怪物的台词', 'tts', this.ctrl.voiceNote()), slider('音乐', 'music'), slider('音效', 'sfx'), h('p.small.muted', '音乐：Juhani Junkala、RandomMind、cynicmusic；音效：Kenney、artisticdude（均为 CC0，来自 OpenGameArt）')),
         group(
           '显示',
           toggle('自动显示台词的中文', 'autoZh', '关掉时怪的台词先只显示德语，点一下再看中文，当阅读练习；台词多是这个词的例句，7 级起也决定选相要哪个格（1–3 级总是显示）'),

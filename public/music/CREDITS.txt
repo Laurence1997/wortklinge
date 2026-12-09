@@ -1,0 +1,18 @@
+Wortklinge — music and sound credits (all CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/)
+Files were re-encoded to 64 kbps Ogg Vorbis and loudness-normalised; nothing else was changed.
+
+MUSIC
+Juhani Junkala (SubspaceAudio) — https://juhanijunkala.com/
+  JRPG Music Pack #1 Exploration, #2 Towns, #3 Evil, #4 Calm, #5 Action, JRPG Trailer/Theme,
+  Epic Boss Battle, Horror Atmosphere (Post Apocalyptic Wastelands)
+  https://opengameart.org/users/subspaceaudio                      → files j-*.ogg
+RandomMind — Medieval: Exploration, The Bard's Tale, The Old Tower Inn, Minstrel Dance, King's Feast,
+  Rejoicing, Market Day, Harvest Season; Fantasy: Rising Moon
+  https://opengameart.org/users/randommind                         → files r-*.ogg
+cynicmusic — Town Theme RPG, A New Town (RPG Theme), Another August, Crystal Cave (song18), Aquaria,
+  Icy Realm (Seven and Eight), November Snow, Calm Piano 1 (Vaporware)
+  https://opengameart.org/users/cynicmusic                         → files c-*.ogg
+
+SOUND EFFECTS (public/sfx/)
+Kenney (www.kenney.nl) — Interface Sounds, RPG Sounds   (correct, wrong, ui, glass, hurt1, hurt2, step*)
+artisticdude — RPG Sound Pack, https://opengameart.org/content/rpg-sound-pack   (hit1-3, crit, parry, loot)
