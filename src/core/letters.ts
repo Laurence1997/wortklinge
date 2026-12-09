@@ -2,7 +2,7 @@
 // its field scenes, written with that region's words and grammar. One of the lines is the archivist Ilse Lehmann's.
 // Found in the scene panel; read with the Chinese one paragraph at a time; kept in the 档案 (word book) to re-read.
 // Placement, the read reward and the archive are the systems thread's implementation (暂定, written to the docs).
-// 1.0.53 (信使, src/core/post.ts): letters are no longer shown in scenes and give no XP; the courier brings one a day.
+// 1.0.59 (信使, src/core/post.ts): letters are no longer shown in scenes and give no XP; the courier brings one a day.
 
 import { ERODE_DEF, fieldScenes, regionLevels } from '../data/zones';
 import { LETTERS } from '../data/letters';

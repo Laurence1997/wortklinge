@@ -47,7 +47,7 @@ export const UNLOCK = {
   breakB1: 120,
   // 0.6 第 6 块 (21–30 级系统)
   waystation: 21,
-  // 今日三件事 (1.0.53, Lucas 2026-12-09): from 5, was 每日委托 at 21.
+  // 今日三件事 (1.0.59, Lucas 2026-12-09): from 5, was 每日委托 at 21.
   dailies: 5,
   order: 21,
   // A1 写作 (2026-11-22): 排句, 槽位造句, 连句 (und / oder / aber / denn, then weil / dass / wenn), 篝火日记.
@@ -131,7 +131,7 @@ const GRAM_UNLOCK_TEXT: Record<number, string[]> = {
   10: [
     '时间介词：am Montag、um acht Uhr、im Mai',
     'AI 批改造句（要登录）：篝火边用一个还没记牢的词写一句，AI 只改错、不打分；写对算复习。篝火日记和场景精英的造句也会交给 AI 看',
-    '决斗场（AI 对话，要登录）：篝火边和 AI 用德语办一件事，每场要用上 3–5 个还没记牢的词，用对一个算复习一次',
+    '决斗场（AI 对话，要登录）：找场景里挂「AI」牌子的冒险者用德语聊天，每场要用上 3–5 个还没记牢的词，用对一个算复习一次',
   ],
   20: ['小作文（AI 批改，要登录）：篝火边用 3 个词写 3–5 句；决斗场的对话变长（6–8 轮）'],
   12: ['可分动词：Ich stehe um sieben Uhr auf.'],
@@ -168,7 +168,7 @@ GRAM_UNLOCK_TEXT[91] = [...(GRAM_UNLOCK_TEXT[91] ?? []), '介词空 · 属格介
 GRAM_UNLOCK_TEXT[15] = [...(GRAM_UNLOCK_TEXT[15] ?? []), '新技能「拆词」：复合词写出两部分、可分动词拆开写进短句。答对破甲 3 下（按 T 放进出战栏）'];
 GRAM_UNLOCK_TEXT[30] = [...(GRAM_UNLOCK_TEXT[30] ?? []), '技能格 +1（共 3 格）'];
 GRAM_UNLOCK_TEXT[41] = [...(GRAM_UNLOCK_TEXT[41] ?? []), '新技能「搭配」：写出这个词的固定搭配（warten auf），伤害 ×1.6'];
-GRAM_UNLOCK_TEXT[61] = [...(GRAM_UNLOCK_TEXT[61] ?? []), '新技能「格之封印」：把词放进要变格或变位的短句，写对它 2 回合蓄不了力', '技能格 +1（共 4 格）'];
+GRAM_UNLOCK_TEXT[61] = [...(GRAM_UNLOCK_TEXT[61] ?? []), '新技能「格之封印」：把词放进要变格或变位的短句，写对伤害 ×1.4、破甲 3 下（对精英和首领也有效）', '技能格 +1（共 4 格）'];
 GRAM_UNLOCK_TEXT[34] = [...(GRAM_UNLOCK_TEXT[34] ?? []), '开口作答（可选）：要打字的题旁边多了「🎤 说出来」，按住说、松开就交。听得懂就算对，不看口音；说对算「认得」，要「会写」还得打字。不方便出声可以在设置里开安静模式'];
 GRAM_UNLOCK_TEXT[81] = [...(GRAM_UNLOCK_TEXT[81] ?? []), '新技能「听写」：听它喊出例句，打出被挖掉的词，伤害 ×1.3'];
 GRAM_UNLOCK_TEXT[31] = [...(GRAM_UNLOCK_TEXT[31] ?? []), '快答：仍是回合制，答得快（选择 2 秒内、默写约每 3 个字母 1 秒）有天赋加成，慢了不罚', '天赋点改成每 3 级 1 点（121 级起回到每 2 级 1 点）'];

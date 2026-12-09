@@ -45,7 +45,7 @@ function boot(state: ReturnType<typeof newGame>) {
   joinWorld(() => ({ level: ctrl.state.level, hidden: !!ctrl.state.settings.hideBoard }));
   initAdvChat(() => ctrl.state);
   window.setInterval(() => logBox.setVisible($('title').hidden), 1000);
-  // 留存改版 (1.0.53): the 「今天」 card once a game day, after the phone's answers are folded in.
+  // 留存改版 (1.0.59): the 「今天」 card once a game day, after the phone's answers are folded in.
   const firstFold = cloud.session ? watchPhone(ctrl) : Promise.resolve();
   void firstFold.then(() => window.setTimeout(() => ctrl.todayCard(true), 1200));
   if (cloud.session && !mustChangePassword() && (!cloud.profile || !state.look)) window.setTimeout(() => ctrl.panels.show('account'), 2500);

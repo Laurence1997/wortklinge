@@ -144,7 +144,7 @@ export class BossUI {
           this.submit(input.value);
         }
       });
-      // 开口作答: 34 级起可选；83 级起首领对话以开口为主（打字作为退路仍然可以交）.
+      // 开口作答: 34 级起可选；83 级起「说出来」是主按钮，打字照常能交（12-09 定：开口不做必修）.
       const st = this.ctrl.state;
       const canVoice = st.level >= VOICE.from && !st.settings.quiet && canListen();
       const mic = canVoice ? h(st.level >= VOICE.required ? 'button.btn.primary' : 'button.btn', { title: '按住说，松开就交' }, '🎤 说出来') : '';

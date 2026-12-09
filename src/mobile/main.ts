@@ -354,7 +354,7 @@ function home(note = ''): void {
   drawSync();
 }
 
-/** 火种和信 (1.0.53): what the computer's bonfire holds for you, and how far the next ember is. */
+/** 火种和信 (1.0.59): what the computer's bonfire holds for you, and how far the next ember is. */
 function pcCard(st: GameState): HTMLElement | string {
   if (st.level < 5 && !st.post?.embers) return '';
   const p = st.post;
