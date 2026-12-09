@@ -17,6 +17,14 @@ describe('1.0.72 music files', () => {
   it('dark maps fall back to the 蚀变 / C1 lists', () => {
     expect(mapTracks(false, 3)).toContain('j-catacombs');
     expect(mapTracks(false, 18)).toContain('j-ancient-evil');
-    expect(mapTracks(true, 5)).toEqual(REGION_TRACKS[5]);
+    expect(new Set(mapTracks(true, 5)).size).toBe(6);
+  });
+  it('a region pool never crosses composers and favours its own two', () => {
+    for (let r = 1; r <= 16; r++) {
+      const pool = mapTracks(true, r);
+      expect(new Set(pool.map((t) => t[0])).size, `region ${r}`).toBe(1);
+      expect(new Set(pool).size).toBeGreaterThanOrEqual(4);
+      expect(pool.filter((t) => t === REGION_TRACKS[r][0]).length).toBe(3);
+    }
   });
 });

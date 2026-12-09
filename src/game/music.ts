@@ -25,7 +25,7 @@ export const REGION_TRACKS: Record<number, [string, string]> = {
 
 export const TRACKS = {
   title: ['j-theme'],
-  camp: ['r-rising-moon'],
+  camp: ['r-rising-moon', 'r-old-tower-inn'],
   /** 蚀变 maps of regions 1–16 (and the rift / grammar dungeons). */
   eroded: ['j-catacombs', 'j-whispers', 'j-witchs-lair'],
   /** C1 regions 17–20 (no bright map of their own). */
@@ -41,10 +41,19 @@ export const TRACKS = {
 
 export type BattleKind = 'normal' | 'elite' | 'boss' | 'storyBoss' | 'erodedBoss';
 
-/** Which list plays on a map. `bright` false on regions 1–16 = a 蚀变 map. */
+/** Daily regions by composer: a region also borrows its neighbours' tracks inside its own block (不听腻, Lucas 12-09). */
+const BLOCKS: Array<[number, number]> = [[1, 8], [9, 12], [13, 16]];
+
+/** Which tracks a map may play, own ones listed three times so they come up most (a weighted pool of 4–6 tracks:
+ *  the region's two, plus the two neighbours' on each side within the same composer's block). `bright` false on
+ *  regions 1–16 = a 蚀变 map. */
 export function mapTracks(bright: boolean, region: number): readonly string[] {
-  if (bright && REGION_TRACKS[region]) return REGION_TRACKS[region];
-  return region >= 17 ? TRACKS.c1 : TRACKS.eroded;
+  if (!bright || !REGION_TRACKS[region]) return region >= 17 ? TRACKS.c1 : TRACKS.eroded;
+  const [lo, hi] = BLOCKS.find(([a, b]) => region >= a && region <= b)!;
+  const own = REGION_TRACKS[region];
+  const near: string[] = [];
+  for (let d = 1; d <= 2; d++) for (const r of [region - d, region + d]) if (r >= lo && r <= hi) near.push(...REGION_TRACKS[r]);
+  return [...own, ...own, ...own, ...near.slice(0, 4)];
 }
 
 /** Every file name, for the build check in test/music.test.ts. */

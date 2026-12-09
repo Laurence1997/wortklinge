@@ -1,6 +1,6 @@
 // 音频 (游戏设计 十三「音频」). 1.0.72 (Lucas 2026-12-09 选方案 1「混合」+ 附加 A): the music is CC0 track files
-// (src/game/music.ts), loaded only when a scene needs them, cross-faded, played for 2–3 minutes and then rested for
-// about a minute; code adds the layers around them (wind and birds on daily maps, the fire by the bonfire, the drone and
+// (src/game/music.ts), loaded only when a scene needs them, cross-faded, played once (twice if short) and then rested
+// for 1.5–2.5 minutes, picked from a pool of 4–6 tracks per region; code adds the layers around them (wind and birds on daily maps, the fire by the bonfire, the drone and
 // whispers on 蚀变 maps and in 零号站台, a heartbeat at low HP). Sound effects are CC0 files with the old code bleeps
 // as fallback. If a track cannot be loaded (offline, single-file build) the old code-generated tune / drone plays.
 // Spoken lines use the browser's German voice; music ducks while it speaks.
@@ -147,7 +147,15 @@ let curLayer: Plan['layer'] = 'none';
 let gen = 0;
 let song: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
 let cycleTimer: number | null = null;
-const nextIndex = new Map<string, number>();
+/** The last two tracks per plan, never picked again right away. */
+const recent = new Map<string, string[]>();
+function pickTrack(p: Plan): string {
+  const last = recent.get(p.key) ?? [];
+  const pool = p.list.filter((t) => !last.includes(t));
+  const name = (pool.length ? pool : p.list)[Math.floor(Math.random() * (pool.length || p.list.length))];
+  recent.set(p.key, [name, ...last].slice(0, Math.min(2, new Set(p.list).size - 1)));
+  return name;
+}
 
 function direct(): void {
   if (!ctx) return;
@@ -180,9 +188,7 @@ function stopSong(fade: number) {
 function start(p: Plan, afterRest: boolean): void {
   const my = ++gen;
   stopSong(afterRest ? 0.1 : 1.6);
-  const i = nextIndex.get(p.key) ?? 0;
-  nextIndex.set(p.key, i + 1);
-  const name = p.list[i % p.list.length];
+  const name = pickTrack(p);
   void load(name).then((buf) => {
     if (my !== gen || !ctx || !songBus) return;
     if (!buf) return fallback(p);
@@ -198,16 +204,14 @@ function start(p: Plan, afterRest: boolean): void {
     src.start(t);
     song = { src, gain };
     nameOf.set(src, name);
-    // 播一阵歇一阵: about 150 s (whole loops; a long track plays once), then fade and rest 45–75 s.
-    const playFor = buf.duration * Math.max(1, Math.round(150 / buf.duration));
+    // 播一阵歇一阵 (不听腻, Lucas 12-09): a track plays once (twice if under a minute), then fades and rests 90–150 s.
+    const playFor = buf.duration * (buf.duration < 60 ? 2 : 1);
     if (!p.rest && p.list.length < 2) return;
     cycleTimer = window.setTimeout(() => {
       if (my !== gen) return;
       if (!p.rest) return start(p, false);
       stopSong(4);
-      const quiet = 45_000 + Math.random() * 30_000;
-      // Fetch the next one during the rest.
-      void load(p.list[(i + 1) % p.list.length]);
+      const quiet = 90_000 + Math.random() * 60_000;
       cycleTimer = window.setTimeout(() => my === gen && start(p, true), quiet);
     }, playFor * 1000);
   });
