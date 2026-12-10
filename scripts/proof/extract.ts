@@ -27,6 +27,7 @@ import { RULES } from '../../src/data/dungeon';
 import { CONJ, PERSONS } from '../../src/data/verbs';
 import { expectedSentence, sentenceTags } from '../../src/core/sentence';
 import { makeRng } from '../../src/core/rng';
+import { GAP_BANKS } from '../../src/data/grammar/gaps';
 
 export interface Item {
   id: string;
@@ -150,6 +151,10 @@ story('weber', WEBER, 'src/data/weber.ts');
 // 8. Monster lines and dungeon rules (sentence skills were removed with the skills rework).
 for (const [k, list] of Object.entries(PHRASES)) list.forEach(([de, zh], i) => add('phrase', `${k}:${i}`, de, 'src/data/families.ts', zh));
 for (const r of RULES) add('rule', r.id, r.de, 'src/data/dungeon.ts', r.zh);
+
+// 8b. 语法补全 (1.0.79+): the hand-written grammar banks, right answers only (the wrong options are wrong on purpose).
+for (const [sys, b] of Object.entries(GAP_BANKS))
+  b.items.forEach((it, i) => add('gram', `${sys}:${i}`, it.focus ? it.focus.replace('___', it.ans) : it.ans, 'src/data/grammar/gaps.ts', it.zh));
 
 // 9. Anything else in src/data: walk every exported value and take German-looking strings, so a new data file
 //    is never silently skipped. Strings already collected above are not repeated.

@@ -13,8 +13,8 @@
 import { ENTRY_DEFS, type EntryDef } from '../../data/rulesBookDefs';
 import type { GameState } from '../state';
 import type { GramSys } from './task';
-import type { StageSave } from './stageTest';
-import type { Cefr } from '../../data/rulesBookDefs';
+import type { TrialSave } from './trialReport';
+import type { Stage } from '../stages';
 
 export const BOOK_CFG = {
   /** 掌握: at least this many answers on the entry… */
@@ -40,8 +40,8 @@ export interface BookSave {
   wrongs?: string[];
   /** Entries the player has opened in the book. */
   read?: string[];
-  /** 阶段检测 (1.0.78): last and best try per band. */
-  stage?: Partial<Record<Cefr, StageSave>>;
+  /** 突破试炼 (语法补全 A): the last try per band, with the entries to go back to. */
+  trial?: Partial<Record<Stage, TrialSave>>;
 }
 
 /** Question kinds that are not grammar systems but belong to an entry. */
