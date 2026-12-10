@@ -125,6 +125,34 @@ export const BOOK_TEXT_GAP: Record<string, BookText> = {
       },
     ],
   },
+  quantDet: {
+    intro: '「有些人」「几个朋友」「很少有人」「随便什么问题」：德语用 manche、ein paar、wenige、irgendwelche。它们都站在复数名词前面，像冠词一样用。',
+    one: 'manche 有些；ein paar 几个；wenige 很少几个；irgendwelche 随便哪些。',
+    why: '这几个词回答的是「多少」：全部是 alle，一部分是 manche，少量是 ein paar（中性、口语）和 wenige（强调少），不确定是哪些用 irgendwelche。manche 和 irgendwelche 本身像 die 一样带词尾（manchen Tagen、mit irgendwelchen Leuten），后面的形容词就用 -en；ein paar 永远不变，wenige 后面的形容词自己带词尾（wenige neue Bücher），跟 viele 一样。',
+    pic: '一盆苹果：alle 是整盆，manche 是挑出来的一部分，ein paar 是随手抓几个，wenige 是盆底剩下的几个，irgendwelche 是闭着眼随便拿。',
+    pit: [
+      '✗ ein Paar Freunde → ✓ ein paar Freunde：大写的 ein Paar 是「一双、一对」（ein Paar Schuhe）。',
+      '✗ manche neue Häuser → ✓ manche neuen Häuser：manche 已经带了词尾，形容词用 -en。',
+      '✗ Hast du manche Fragen? → ✓ Hast du irgendwelche Fragen?：问「有没有什么」用 irgendwelche。',
+    ],
+    items: [
+      {
+        head: '四个词',
+        table: [
+          ['', '意思', '例子', '后面的形容词'],
+          ['manche', '有些（一部分）', 'Manche Leute frühstücken nicht.', 'manche alten Häuser'],
+          ['ein paar', '几个', 'Ich treffe ein paar Freunde.', 'ein paar neue Bücher'],
+          ['wenige', '很少几个', 'Nur wenige Studenten sind gekommen.', 'wenige neue Bücher'],
+          ['irgendwelche', '随便哪些、有没有什么', 'Hast du irgendwelche Fragen?', 'irgendwelche alten Sachen'],
+        ],
+      },
+      {
+        head: '跟着介词变格',
+        body: 'manche 和 irgendwelche 照 die 的复数变：第三格 manchen、irgendwelchen；ein paar 不变。',
+        ex: ['An manchen Tagen bin ich sehr müde.|有些日子我很累。', 'In ein paar Tagen komme ich zurück.|几天后我回来。'],
+      },
+    ],
+  },
   // ---- A1–B1 考纲对照 1 (Lucas 2026-12-10) -------------------------------------------------------------------
   demPron: {
     intro: '「这件大衣？我要它。」德语口语里最常说 Den nehme ich.：der / die / das 不带名词，单独站着，指刚说过的那个东西或人。',
@@ -602,6 +630,21 @@ export const BOOK_TEXT_GAP: Record<string, BookText> = {
 
 // ---- 8 小缺口：并进现有条目 ----------------------------------------------------------------------------------
 export const EXTRA_ITEMS_GAP: Record<string, Item[]> = {
+  // 考纲对照 第二版 8 (Lucas 2026-12-10): the passive perfect
+  passive: [
+    {
+      head: '被动的完成时：ist … worden',
+      body: '说「已经被做了」用 sein + 分词 + worden。注意是 worden（不是 geworden）：geworden 只用在 werden 当「变成」时。过去完成时把 ist 换成 war。',
+      table: [
+        ['', '主动', '被动'],
+        ['现在时', 'Man baut das Haus.', 'Das Haus wird gebaut.'],
+        ['过去式', 'Man baute das Haus.', 'Das Haus wurde gebaut.'],
+        ['完成时', 'Man hat das Haus gebaut.', 'Das Haus ist gebaut worden.'],
+        ['过去完成时', 'Man hatte das Haus gebaut.', 'Das Haus war gebaut worden.'],
+      ],
+      ex: ['Mein Fahrrad ist gestohlen worden.|我的自行车被偷了。', 'Er ist Arzt geworden.|他成了医生。（变成，不是被动）'],
+    },
+  ],
   connAdv: [
     {
       head: 'nämlich、allerdings、jedoch',

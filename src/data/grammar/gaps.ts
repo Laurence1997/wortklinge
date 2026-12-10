@@ -7,6 +7,7 @@
 // monsters through the met words.
 
 import { GAP2_BANKS, type Gap2Sys } from './gaps2';
+import { GAP3_BANKS, type Gap3Sys } from './gaps3';
 import { GAP_MORE } from './more';
 
 /** One question. With `focus` the answer fills its ___; without it the options are whole sentences and the Chinese is
@@ -44,7 +45,8 @@ export type GapSys =
   | 'k2Strong'
   | 'zuPerf'
   | 'partPhrase'
-  | Gap2Sys;
+  | Gap2Sys
+  | Gap3Sys;
 
 /** 正在 / 刚做完 / 马上: one verb, three sentences; each item asks one of the first two. */
 const GERADE: Array<[string[], string, string, string, string, string]> = [
@@ -64,6 +66,8 @@ const GERADE: Array<[string[], string, string, string, string, string]> = [
 export const GAP_BANKS: Record<GapSys, GapBank> = {
   // A1–B1 考纲对照 1 (Lucas 2026-12-10)
   ...GAP2_BANKS,
+  // 考纲对照 第二版 7、8 (Lucas 2026-12-10)
+  ...GAP3_BANKS,
   gerade: {
     lv: 22,
     prompt: '「正在」还是「刚……完」：选意思对的一句',

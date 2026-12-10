@@ -64,7 +64,9 @@ export const ENTRY_DEFS: EntryDef[] = [
   { id: 'adj', ch: 1, tab: '形容词词尾', title: '形容词词尾：冠词露了，形容词就省事', cefr: 'A2', lv: 41, boards: ['adj'], see: ['c1', 'dieser'] },
   { id: 'compare', ch: 1, tab: '比较级和最高级', title: '比较级和最高级', cefr: 'A2', lv: 41, boards: ['compare'] },
   { id: 'g7', ch: 1, tab: '冠词不同意思不同', cefr: 'B1', lv: 81 },
-  { id: 'partAdj', ch: 1, tab: '分词当形容词', title: '分词当形容词：die schlafende Stadt', cefr: 'B1', lv: 81, see: ['adj', 'perfekt', 'longAttr'] },
+  { id: 'partAdj', ch: 1, tab: '分词当形容词', title: '分词当形容词：die schlafende Stadt', cefr: 'B1', lv: 81, boards: ['partAdj'], see: ['adj', 'perfekt', 'longAttr'] },
+  // 考纲对照 第二版 8 (Lucas 2026-12-10)
+  { id: 'quantDet', ch: 1, tab: 'manche、ein paar', title: 'manche、ein paar、wenige、irgendwelche：说「有些、几个」', cefr: 'A2', lv: 41, boards: ['quantDet'], see: ['quantAdj', 'kein', 'irgend'] },
   { id: 'quantAdj', ch: 1, tab: 'alle、viele + 形容词', title: 'alle、viele 后面的形容词词尾', cefr: 'B1', lv: 83, boards: ['quantAdj'], see: ['adj', 'dieser'] },
   { id: 'nomAdj', ch: 1, tab: '形容词变名词', title: '形容词变名词：der Deutsche、etwas Gutes', cefr: 'B1', lv: 101, boards: ['nomAdj'], see: ['adj'] },
   { id: 'nDecl', ch: 1, tab: 'n 变化名词', title: 'n 变化名词：den Kunden、dem Herrn', cefr: 'B1', lv: 101, boards: ['nDecl'], see: ['c1'] },
@@ -73,14 +75,14 @@ export const ENTRY_DEFS: EntryDef[] = [
   { id: 'c2', ch: 2, tab: '人称代词表', cefr: 'A1', lv: 7, boards: ['persAcc'], see: ['c3', 'mirror', 'demPron'] },
   // A1–B1 考纲对照 1 (Lucas 2026-12-10): der / die / das standing alone
   { id: 'demPron', ch: 2, tab: 'Den nehme ich.', title: '指示代词：der、die、das 单独用（Den nehme ich.）', cefr: 'A1', lv: 12, boards: ['demPron'], see: ['c2', 'c1', 'dieser', 'einer'] },
-  { id: 'einer', ch: 2, tab: 'einer、eins、meins', title: 'einer、eins、meins：名词省掉以后', cefr: 'A2', lv: 31, see: ['c2', 'mein', 'kein'] },
+  { id: 'einer', ch: 2, tab: 'einer、eins、meins', title: 'einer、eins、meins：名词省掉以后', cefr: 'A2', lv: 31, boards: ['einer'], see: ['c2', 'mein', 'kein'] },
   { id: 'man', ch: 2, tab: 'man、jemand、es gibt', title: 'man、jemand、niemand 和 es gibt', cefr: 'A1', lv: 16, boards: ['man'], see: ['esPlace'] },
   { id: 'mirror', ch: 2, tab: '反身代词', title: '反身代词：mich、dich、sich', cefr: 'A2', lv: 35, boards: ['mirror'], see: ['c2'] },
   { id: 'daWo', ch: 2, tab: 'darauf、worauf', title: 'da- 和 wo- 加介词：darauf、worauf', cefr: 'A2', lv: 41, boards: ['daWo'], see: ['p5'] },
   { id: 'irgend', ch: 2, tab: 'irgendwo、irgendwann', title: 'irgend-：irgendwo、irgendwann、irgendjemand', cefr: 'A2', lv: 57, boards: ['irgend'], see: ['man'] },
   { id: 'relative', ch: 2, tab: '关系代词', title: '关系代词和关系从句', cefr: 'A2', lv: 63, boards: ['relative'], see: ['subClause', 'c1', 'relWas'] },
   { id: 'relWas', ch: 2, tab: 'alles, was', title: 'was 和 wo 引出的关系从句：alles, was …', cefr: 'B1', lv: 97, boards: ['relWas'], see: ['relative'] },
-  { id: 'esPlace', ch: 2, tab: 'es 占位', title: 'es 占位：Es freut mich, dass …', cefr: 'B1', lv: 81, see: ['man', 'subClause'] },
+  { id: 'esPlace', ch: 2, tab: 'es 占位', title: 'es 占位：Es freut mich, dass …', cefr: 'B1', lv: 81, boards: ['esPlace'], see: ['man', 'subClause'] },
   { id: 'einander', ch: 2, tab: 'einander', title: 'einander：互相（miteinander、voneinander）', cefr: 'B1', lv: 81, see: ['mirror'] },
 
   // 三 动词
@@ -98,7 +100,7 @@ export const ENTRY_DEFS: EntryDef[] = [
   { id: 'praetModal', ch: 3, tab: 'konnte、musste', title: '情态动词过去式：konnte、musste', cefr: 'A2', lv: 33, boards: ['praetModal'] },
   { id: 'k2', ch: 3, tab: '第二虚拟式', title: '第二虚拟式：hätte、wäre、würde', cefr: 'A2', lv: 55, boards: ['k2'] },
   { id: 'future', ch: 3, tab: '将来时', title: '将来时 werden：以后和猜测', cefr: 'B1', lv: 61, boards: ['future'], see: ['futur2'] },
-  { id: 'passive', ch: 3, tab: '被动', title: '被动：werden + 过去分词', cefr: 'B1', lv: 65, boards: ['passive', 'passPast'], see: ['passAlt', 'modalCombo', 'werdenAll'] },
+  { id: 'passive', ch: 3, tab: '被动', title: '被动：werden + 过去分词', cefr: 'B1', lv: 65, boards: ['passive', 'passPast', 'passPerf'], see: ['passAlt', 'modalCombo', 'werdenAll'] },
   { id: 'werdenAll', ch: 3, tab: 'werden 三种用法', title: 'werden 的三种用法：变成、将来、被动', cefr: 'B1', lv: 66, see: ['future', 'passive', 'k2'] },
   { id: 'passImp', ch: 3, tab: '没有主语的被动', title: '没有主语的被动：Hier wird nicht geraucht', cefr: 'B1', lv: 69, boards: ['passImp'], see: ['passive', 'man'] },
   { id: 'zuInf', ch: 3, tab: 'zu + 原形', title: 'zu + 原形、um … zu', cefr: 'B1', lv: 67, boards: ['zuInf'] },
@@ -106,7 +108,7 @@ export const ENTRY_DEFS: EntryDef[] = [
   { id: 'lassen', ch: 3, tab: 'lassen', title: 'lassen：让别人做', cefr: 'B1', lv: 75, boards: ['lassen'] },
   { id: 'perceive', ch: 3, tab: 'sehen、hören + 原形', title: '感知动词 + 原形：Ich höre ihn singen', cefr: 'B1', lv: 77, boards: ['perceive'], see: ['lassen', 'modal'] },
   { id: 'praet', ch: 3, tab: '过去式（所有动词）', title: '书面的过去式', cefr: 'B1', lv: 81, boards: ['praet'], see: ['praetSein'] },
-  { id: 'modalCombo', ch: 3, tab: '情态动词叠用', title: '情态动词和完成时、被动叠用', cefr: 'B1', lv: 81, see: ['modal', 'perfekt', 'passive'] },
+  { id: 'modalCombo', ch: 3, tab: '情态动词叠用', title: '情态动词和完成时、被动叠用', cefr: 'B1', lv: 81, boards: ['modalCombo'], see: ['modal', 'perfekt', 'passive'] },
   { id: 'brauchenZu', ch: 3, tab: 'brauchen nicht zu、scheinen zu', title: '「不必」和「好像」：nicht brauchen zu、scheinen zu', cefr: 'B1', lv: 88, boards: ['brauchenZu'], see: ['modal', 'zuInf'] },
   { id: 'k1', ch: 3, tab: '第一虚拟式', title: '第一虚拟式：转述别人的话', cefr: 'B2', lv: 121, boards: ['k1'] },
   { id: 'modalSubj', ch: 3, tab: '情态动词表推测', title: '情态动词表推测：Er muss krank sein', cefr: 'B2', lv: 121, see: ['modal', 'futur2'] },
@@ -128,7 +130,7 @@ export const ENTRY_DEFS: EntryDef[] = [
   // 五 副词和小词 (语法补全 9)
   { id: 'adverbs', ch: 5, tab: '副词总览', title: '副词：不变形的小词', cefr: 'A1', lv: 1, see: ['negAdv', 'particles', 'hinHer', 'connAdv'] },
   { id: 'negAdv', ch: 5, tab: '还没和不再', title: 'noch nicht、nicht mehr、noch kein', cefr: 'A2', lv: 45, boards: ['negAdv'], see: ['nicht'] },
-  { id: 'particles', ch: 5, tab: '语气词', title: '语气词：doch、mal、ja、denn', cefr: 'A2', lv: 45 },
+  { id: 'particles', ch: 5, tab: '语气词', title: '语气词：doch、mal、ja、denn', cefr: 'A2', lv: 45, boards: ['particles'] },
   { id: 'hinHer', ch: 5, tab: 'hin 和 her', title: 'hin 和 her：离开还是过来', cefr: 'B2', lv: 141, boards: ['hinHer'] },
 
   // 六 格由谁决定
@@ -167,7 +169,7 @@ export const ENTRY_DEFS: EntryDef[] = [
   { id: 'subConj', ch: 8, tab: 'da、falls、sobald', title: '更多从属连词：da、falls、sobald、solange、auch wenn', cefr: 'B1', lv: 87, boards: ['subConj'], see: ['conj', 'subClause', 'alsWenn'] },
   { id: 'sodass', ch: 8, tab: 'so … dass', title: '结果：so … dass、sodass', cefr: 'B1', lv: 91, boards: ['sodass'], see: ['conj', 'zuInf'] },
   { id: 'ohneZu', ch: 8, tab: 'ohne … zu、statt … zu', title: 'ohne … zu、statt … zu（和 um … zu 一家）', cefr: 'B1', lv: 95, boards: ['ohneZu'], see: ['zuInf'] },
-  { id: 'mittelfeld', ch: 8, tab: '句子中间的顺序', title: '句子中间的顺序：时间、原因、方式、地点', cefr: 'B1', lv: 81, see: ['c4', 'nicht'] },
+  { id: 'mittelfeld', ch: 8, tab: '句子中间的顺序', title: '句子中间的顺序：时间、原因、方式、地点', cefr: 'B1', lv: 81, boards: ['mittelfeld'], see: ['c4', 'nicht'] },
   { id: 'condV1', ch: 8, tab: '省掉 wenn 的条件句', title: '不用 wenn 的条件句：Hätte ich Zeit, …', cefr: 'B2', lv: 105, boards: ['condV1'], see: ['k2', 'conj', 'k2Strong'] },
   { id: 'dblConj', ch: 8, tab: '成对的连词', title: '成对的连词：entweder … oder', cefr: 'B1', lv: 85, boards: ['dblConj'], see: ['conj'] },
   { id: 'tempClause', ch: 8, tab: 'während、seit、bis', title: '时间从句：während、seit、bis', cefr: 'B1', lv: 89, boards: ['tempClause'] },
