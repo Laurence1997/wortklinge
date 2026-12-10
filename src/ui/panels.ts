@@ -791,11 +791,22 @@ export class Panels {
     const [lo, hi] = trialBand(stage);
     const n = r.counts.master + r.counts.practice + r.counts.todo;
     const tab = (id: string) => entryById(id)?.tab ?? id;
+    // A row opens the entry's 一句话 / 为什么 / 常见坑 right here: leaving for the book would skip examDone.
     const row = (id: string) => {
       const x = entryById(id);
       if (!x) return '';
       const st = bookState(x, s);
-      return h('div.tr-row', { title: x.one ?? '' }, h(`span.tr-mark.${st}`, { title: STATE_ZH[st] }), h('b', x.tab), x.one ? h('span.small.muted', x.one) : '');
+      return h(
+        'details.tr-entry',
+        h('summary.tr-row', h(`span.tr-mark.${st}`, { title: STATE_ZH[st] }), h('b', x.tab), x.one ? h('span.small.muted', x.one) : ''),
+        h(
+          'div.tr-body',
+          x.one ? h('div', h('b', x.one)) : '',
+          x.why ? h('p.small', x.why) : '',
+          ...(x.pit ?? []).slice(0, 3).map((p) => h('div.small', p)),
+          h('div.small.muted', `完整的在语法书「${x.title}」，也能在那里练 5 道。`),
+        ),
+      );
     };
     return h(
       'div.trial-report',
@@ -803,7 +814,7 @@ export class Panels {
       h('p.small', `这一段会考的语法 ${n} 条：`, h('span.tr-mark.master'), ` 掌握 ${r.counts.master}　`, h('span.tr-mark.practice'), ` 在练 ${r.counts.practice}　`, h('span.tr-mark.todo'), ` 还没考 ${r.counts.todo}`),
       r.wrong.length ? h('p.small', `这次语法段错在：${r.wrong.map(tab).join('、')}。`) : h('p.small', '这次语法段全对。'),
       r.fix.length
-        ? h('div', h('div.small.muted', '要补的条目（这次错的在前，其次是这一段的弱项）。离开后在语法书首页「突破试炼要补」里能点开：'), ...r.fix.map(row))
+        ? h('div', h('div.small.muted', '要补的条目（这次错的在前，其次是这一段的弱项）。点一下展开；离开后语法书首页「突破试炼要补」里也有：'), ...r.fix.map(row))
         : h('p.small.muted', '这一段没有要补的条目。'),
     );
   }

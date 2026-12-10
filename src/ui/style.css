@@ -878,6 +878,7 @@ svg.gm-path { display: block; width: 100%; height: auto; max-height: 420px; }
 .rules-board .rb-table tbody th { font-weight: 400; opacity: .75; white-space: nowrap; }
 .rules-board .rb-cell { background: transparent; border: 0; padding: 0; color: var(--ink); font-weight: 600; cursor: pointer; font-size: 14px; }
 .rules-board .rb-cell:hover { color: var(--red); }
+.rules-board .rb-go { color: var(--red); font-weight: 600; }
 .rules-board .rb-mean { margin-top: 4px; line-height: 1.6; }
 .rules-board .rb-mean-tag { display: inline-block; font-size: 12px; color: var(--good); border: 1px solid currentColor; border-radius: 3px; padding: 0 5px; margin-right: 6px; }
 /* 新版本自动刷新 (1.0.30) */
@@ -1395,8 +1396,13 @@ body.bright #ui .panel *:not(canvas):not(.st-num):not(.fx-whirl):not(.fx-wave):n
 .tr-mark { display: inline-block; width: 9px; height: 9px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--muted); vertical-align: 1px; flex: none; }
 .tr-mark.master { background: var(--good); border-color: var(--good); }
 .tr-mark.practice { border-color: var(--red); background: linear-gradient(90deg, var(--red) 50%, transparent 50%); }
-.tr-row { display: grid; grid-template-columns: 1.2em auto 1fr; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding: 5px 2px; font-size: 14px; }
+.tr-row { display: grid; grid-template-columns: 1.2em auto 1fr; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding: 5px 2px; font-size: 14px; cursor: pointer; list-style: none; }
+.tr-row::-webkit-details-marker { display: none; }
+.tr-row:hover b { color: var(--red); }
 .tr-row .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-entry[open] .tr-row .small { white-space: normal; }
+.tr-body { padding: 4px 6px 8px 26px; display: flex; flex-direction: column; gap: 4px; }
+.tr-body p { margin: 2px 0; }
 .trial-ta { width: 100%; box-sizing: border-box; margin-top: 8px; font: inherit; padding: 8px; border-radius: 6px; resize: vertical; }
 /* ---- 首领战动画 3.0 (Lucas 2026-12-09, 首领和精英美术审视 2–5) -------------------------------------------------
    bossFx.ts: per-boss attacks, letters flying into the name plate, the win scene, low-time vignette, phase 2, the

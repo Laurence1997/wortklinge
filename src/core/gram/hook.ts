@@ -20,6 +20,7 @@ import { daWoAll, dieserAll, dochAll, manAll, wfrageAll, wissenAll } from './bas
 import { gramBlocked } from './block';
 import { gramWeight } from './pickGram';
 import { WORD_BY_ID } from '../../data/words';
+import { GAP_LV, GAP_SYSTEMS, gapTaskOn } from './gaps';
 
 /** Unlock levels (游戏设计 十六「语法线」). */
 export const GRAM_LV: Partial<Record<GramSys, number>> = {
@@ -46,6 +47,8 @@ export const GRAM_LV: Partial<Record<GramSys, number>> = {
   /** 变音秘境: only verbs whose family floor is cleared. */
   ablaut: 24,
   ...LINE_LV,
+  // 语法补全 7 (Lucas 2026-12-10)
+  ...GAP_LV,
 };
 
 export const GRAM_CFG = { chance: 0.25, perFight: 2 };
@@ -96,6 +99,7 @@ const GENS: Partial<Record<GramSys, Gen>> = {
   dieser: mix(null, dieserAll),
   daWo: mix(null, daWoAll),
   ...Object.fromEntries(Object.entries(LINE_GENS).map(([k, g]) => [k, mix((_s: GameState, w: Word, rng: Rng) => g!(w, rng))])),
+  ...Object.fromEntries(GAP_SYSTEMS.map((sys) => [sys, mix((_s: GameState, w: Word, rng: Rng) => gapTaskOn(sys, w, rng))])),
 };
 
 /** Every grammar with a generator (for the 复查 export and tests). */

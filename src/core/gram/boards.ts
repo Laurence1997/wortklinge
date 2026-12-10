@@ -85,6 +85,19 @@ export const BOARDS: Partial<Record<GramSys, Board>> = {
   dieser: { title: '规则怪谈 · dieser、welcher、jeder', lines: ['dieser（这个）、welcher（哪个）、jeder（每个）的词尾和 der / die / das 一样。', 'der → dieser，die → diese，das → dieses，den → diesen，dem → diesem。', 'Welchen Bus nimmst du? Jeden Tag. Dieses Jahr.'], shows: /\b(dies|welch|jed)(er|e|es|en|em)\b/i },
   daWo: { title: '规则怪谈 · darauf、worauf', lines: ['动词带介词（warten auf, denken an）时，指东西和事情不用 auf es，要说 da + 介词：Ich warte darauf.', '提问用 wo + 介词：Worauf wartest du? 介词以元音开头时中间加 r：darauf, daran, worüber。', '指人还是用介词 + 代词：Ich warte auf ihn. Auf wen wartest du?'], shows: /\b(da|wo)r?(auf|an|über|mit|für|von|zu|nach)\b/i },
   wordfam: { title: '规则怪谈 · 一个词根长出一家', lines: ['fahren → die Fahrt, der Fahrer, abfahren。', '认出词根，新词就不陌生。'] },
+  // 语法补全 7 (Lucas 2026-12-10 选 7)
+  gerade: { title: '规则怪谈 · 德语没有「正在」', lines: ['德语动词没有进行时：正在做 = 现在时 + gerade：Ich koche gerade.', '刚做完 = 完成时 + gerade：Ich habe gerade gekocht.', 'gleich 是「马上、一会儿」：Ich koche gleich.（还没开始）'], shows: /\bgerade\b/ },
+  measure: { title: '规则怪谈 · 一杯水、两公斤苹果', lines: ['单位直接放在东西前面，不加 von：eine Tasse Kaffee, ein Glas Wasser。', '阴性单位词要变复数：zwei Flaschen, drei Tassen。', 'Kilo、Gramm、Liter 跟数字时不变：zwei Kilo Äpfel, 200 Gramm Käse。'], shows: /\b(Tasse|Tassen|Flasche|Flaschen|Glas|Kilo|Gramm|Liter|Packung|Dose|Scheibe|Scheiben) [A-ZÄÖÜ][a-zäöüß]+\b/ },
+  subConj: { title: '规则怪谈 · 既然、万一、一……就', lines: ['da 既然、因为；falls 万一；sobald 一……就；solange 只要还……；auch wenn 即使。', '都是从属连词，从句里变位动词放最后：Falls es regnet, bleiben wir zu Hause.'], shows: /(^|, )(Da|da|Falls|falls|Sobald|sobald|Solange|solange|Auch wenn|auch wenn) [a-zäöüß]/ },
+  condV1: { title: '规则怪谈 · 省掉 wenn 的条件句', lines: ['条件句可以不说 wenn，把变位动词放到句首：Hätte ich Zeit, würde ich kommen.', '信件里常说 Sollten Sie Fragen haben, …（万一您有问题）', '后面的主句照样动词紧跟在逗号后。'], shows: /^(Hätte|Hätten|Wäre|Wären|Sollte|Sollten) [^,]+, [a-zäöüß]+ / },
+  brauchenZu: { title: '规则怪谈 · 「不必」不是 nicht dürfen', lines: ['不必 = nicht brauchen + zu + 原形（= nicht müssen）：Du brauchst nicht zu kommen.', 'nicht dürfen 是「不许」：Du darfst hier nicht rauchen.', 'scheinen（好像）后面也要 zu：Er scheint krank zu sein.'], shows: /\bbrauch\w* [^.!?]*\bzu [a-zäöüß]+en\b|\bschein\w* [^.!?]*\bzu [a-zäöüß]+en\b/ },
+  postPrep: { title: '规则怪谈 · 跟在名词后面的介词', lines: ['meiner Meinung nach（依我看）、dem Bericht zufolge（据报道）', 'den Fluss entlang（沿着河，第四格）、dem Bahnhof gegenüber（在火车站对面，第三格）'], shows: /\b(Meinung nach|zufolge|entlang|gegenüber)\b/ },
+  perceive: { title: '规则怪谈 · 看见他来，听见他唱', lines: ['sehen、hören、fühlen、spüren + 第四格 + 原形，不加 zu。', 'Ich höre ihn singen. Ich sehe die Kinder spielen.', '和 lassen、情态动词一样：后面直接跟原形。'] },
+  quantAdj: { title: '规则怪谈 · alle 还是 viele', lines: ['alle 像 die 一样，后面的形容词用 -en：alle neuen Bücher。', 'viele、einige、wenige 不算冠词，形容词自己带词尾：viele neue Bücher。'], shows: /\b(alle|viele|einige|wenige|mehrere) [a-zäöüß]+e[n]? [A-ZÄÖÜ]/i },
+  passImp: { title: '规则怪谈 · 没有主语的被动', lines: ['只说发生了什么，不管谁做：Hier wird nicht geraucht. Auf der Party wurde getanzt.', '没有主语，werden 一律用单数 wird / wurde。', '第三格照样保留：Hier wird dir geholfen.（不说 Hier wirst du geholfen）'] },
+  k2Strong: { title: '规则怪谈 · käme、gäbe、wüsste', lines: ['强变化动词的第二虚拟式 = 过去式 + 变音 + e：kam → käme，gab → gäbe，wusste → wüsste。', 'Wenn er jetzt käme, … Es gäbe keine Probleme. Wenn ich das wüsste!', '口语也可以说 würde + 原形，但 gäbe、wüsste、ginge 很常见。'], shows: /\b(käme|gäbe|wüsste|ginge|bliebe|fände|täte|läge|sähe)\b/ },
+  zuPerf: { title: '规则怪谈 · 已经做了、被做', lines: ['先发生的事：gefunden zu haben、angekommen zu sein。', '被做的事：eingeladen zu werden。', 'Ich freue mich, Sie kennengelernt zu haben. Er hofft, eingeladen zu werden.'], shows: /\b[a-zäöüß]+(t|en) zu (haben|sein|werden)\b/ },
+  partPhrase: { title: '规则怪谈 · 正在做的、做完的、要做的', lines: ['-end = 正在做的：das weinende Kind。', '第二分词 = 做完的、被做的：das reparierte Fahrrad。', 'zu + -end = 要做的：die zu erledigende Arbeit。'], shows: /\bzu [a-zäöüß]+ende[nmrs]?\b/ },
 };
 
 export interface ShownBoard extends Board {

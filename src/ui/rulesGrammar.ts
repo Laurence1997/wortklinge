@@ -23,7 +23,7 @@ export const GRAMMAR_PAGES: GramPage[] = [
       { head: '第四格 Akkusativ：做什么、做谁', body: '大多数动词的宾语。只有阳性看得出来：der → den，ein → einen。', ex: ['Ich sehe den Mann.|我看见那个男人。', 'Ich habe einen Hund.|我有一只狗。'] },
       { head: '第三格 Dativ：给谁、对谁', body: '东西给到的那个人；helfen、gefallen 这类动词的对象；mit、bei、zu 这些介词后面。', ex: ['Ich gebe dem Mann das Buch.|我把书给那个男人。', 'Ich helfe dir.|我帮你。', 'mit dem Bus|坐公交'] },
       { head: '第二格 Genitiv：谁的', body: '书面语多，口语常用 von + 第三格代替。', ex: ['das Auto des Vaters|父亲的车', 'das Auto von meinem Vater|我父亲的车', 'Annas Auto|安娜的车'] },
-      { head: '怎么判断', body: '① 名词前面有介词：格由介词定（看第六章「介词」）。② 没有介词：看动词。大多数动词要第四格；少数要第三格（看「这些动词后面的人用第三格」）；给东西类动词两个都要（看「给谁（第三格）什么（第四格）」）。③ 不带介词的时间说法用第四格：jeden Tag, nächsten Montag。' },
+      { head: '怎么判断', body: '① 名词前面有介词：格由介词定（看第七章「介词」）。② 没有介词：看动词。大多数动词要第四格；少数要第三格（看「这些动词后面的人用第三格」）；给东西类动词两个都要（看「给谁（第三格）什么（第四格）」）。③ 不带介词的时间说法用第四格：jeden Tag, nächsten Montag。' },
     ],
   },
   {

@@ -9,7 +9,7 @@ import { clear, h, umlautButtons } from '../ui/dom';
 import { gradeGram } from '../core/gram/task';
 import type { GameState } from '../core/state';
 
-const CH_NUM = ['', '一', '二', '三', '四', '五', '六', '七'];
+const CH_NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八'];
 
 export interface BookCtx {
   app: HTMLElement;
@@ -159,6 +159,8 @@ function sound(ctx: BookCtx, id?: string): void {
 
 function itemEl(ctx: BookCtx, it: Item): HTMLElement {
   const el = h('div.m-card.m-book-item', h('b', it.head));
+  // 时态总览 (语法补全 9): a linked row's first cell opens that entry.
+  const rowHead = (c: string, id?: string) => (id && entryById(id) ? h('th', { onclick: () => entry(ctx, id) }, `${c} →`) : h('th', c));
   if (it.mean) el.append(h('p', h('span.m-tag', '意思'), it.mean));
   if (it.body) el.append(h('p', it.body));
   if (it.table) {
@@ -169,7 +171,7 @@ function itemEl(ctx: BookCtx, it: Item): HTMLElement {
         h(
           'table.m-table',
           h('thead', h('tr', ...head.map((c) => h('th', c)))),
-          h('tbody', ...body.map((r) => h('tr', ...r.map((c, k) => (k === 0 ? h('th', c) : h('td', { onclick: () => ctx.say(c.replace(/\(.*?\)/g, '')) }, c)))))),
+          h('tbody', ...body.map((r, j) => h('tr', ...r.map((c, k) => (k === 0 ? rowHead(c, it.go?.[j]) : h('td', { onclick: () => ctx.say(c.replace(/\(.*?\)/g, '')) }, c)))))),
         ),
       ),
     );

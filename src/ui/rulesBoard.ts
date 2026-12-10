@@ -30,6 +30,8 @@ export interface Item {
   table?: string[][];
   /** 以后再看 (规律书 1.0.47): rarer or harder, folded under the items a beginner needs first. */
   later?: boolean;
+  /** 语法补全 9 (时态总览): an entry id per table body row; the row's first cell jumps there. */
+  go?: string[];
 }
 
 export interface Page {
@@ -435,7 +437,7 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
 }
 
 const HOME = 'home';
-const CH_NUM = ['', '一', '二', '三', '四', '五', '六', '七'];
+const CH_NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八'];
 /** 「我的语法」: the counts and up to four groups (突破试炼要补 / 最近答错 / 弱项 / 新点亮还没看过). */
 function homeEls(s: GameState, go: (id: string) => void): HTMLElement[] {
   const c = bookCounts(s);
@@ -490,8 +492,8 @@ function entryEls(e: Entry, s: GameState, go: (id: string) => void, posOf: (x: E
   if (e.why) out.push(h('div.rb-card.rb-why', h('b', '为什么'), h('div', e.why)));
   if (e.pic) out.push(h('div.rb-card.rb-pic', h('b', '形象地记'), h('div', e.pic)));
   const later = e.items.filter((it) => it.later);
-  for (const it of e.items) if (!it.later) out.push(itemEl(it));
-  if (later.length) out.push(h('details.rb-later', h('summary', `以后再看（${later.length} 条，少见一些或 B1 以后常见）`), ...later.map(itemEl)));
+  for (const it of e.items) if (!it.later) out.push(itemEl(it, go));
+  if (later.length) out.push(h('details.rb-later', h('summary', `以后再看（${later.length} 条，少见一些或 B1 以后常见）`), ...later.map((it) => itemEl(it, go))));
   if (e.pit?.length) out.push(h('div.rb-card.rb-pit', h('b', '常见坑'), ...e.pit.map((p) => h('div', p))));
   const seen = s.gram?.boards ?? [];
   for (const b of boardsOf(e)) {
@@ -595,7 +597,7 @@ function quizEl(o: QuizOpts): HTMLElement {
   return box;
 }
 
-function itemEl(it: Item): HTMLElement {
+function itemEl(it: Item, go?: (id: string) => void): HTMLElement {
   const el = h('div.rb-item');
   const head = h('div.rb-head', h('b', it.head));
   if (it.rule) {
@@ -608,18 +610,24 @@ function itemEl(it: Item): HTMLElement {
   el.append(head);
   if (it.mean) el.append(h('div.rb-mean', h('span.rb-mean-tag', '意思'), it.mean));
   if (it.body) el.append(h('div.rb-body', it.body));
-  if (it.table) el.append(tableEl(it.table));
+  if (it.table) el.append(tableEl(it.table, go ? it.go : undefined, go));
   if (it.ex?.length) el.append(h('div.rb-ex', ...it.ex.map(exEl)));
   if (it.exc) el.append(h('div.rb-exc', h('span.rb-exc-tag', '例外'), it.exc));
   return el;
 }
 
-function tableEl(rows: string[][]): HTMLElement {
+function tableEl(rows: string[][], links?: string[], go?: (id: string) => void): HTMLElement {
   const [head, ...body] = rows;
+  // 时态总览 (语法补全 9): the first cell of a linked row opens that entry.
+  const first = (c: string, k: number) => {
+    const id = links?.[k];
+    const x = id ? entryById(id) : undefined;
+    return x && go ? h('th', h('button.rb-cell.rb-go', { title: `打开「${x.tab}」`, onclick: () => go(x.id) }, `${c} →`)) : h('th', c);
+  };
   return h(
     'table.rb-table',
     h('thead', h('tr', ...head.map((c) => h('th', c)))),
-    h('tbody', ...body.map((r) => h('tr', ...r.map((c, i) => (i === 0 ? h('th', c) : h('td', h('button.rb-cell', { title: '点一下听读音', onclick: () => speak(c.replace(/\(.*?\)/g, ''), true, 0.8) }, c))))))),
+    h('tbody', ...body.map((r, k) => h('tr', ...r.map((c, i) => (i === 0 ? first(c, k) : h('td', h('button.rb-cell', { title: '点一下听读音', onclick: () => speak(c.replace(/\(.*?\)/g, ''), true, 0.8) }, c))))))),
   );
 }
 
