@@ -125,6 +125,7 @@ import { hideLoading } from '../ui/loading';
 import { Panels } from '../ui/panels';
 import { canListen } from '../ui/listen';
 import { $, h, isTyping } from '../ui/dom';
+import { pxIcon, type PxIcon } from '../ui/pixelIcons';
 import { meaningLine, meaningShort, wordCue } from '../core/dedef';
 
 const SYS = '系统';
@@ -4301,22 +4302,28 @@ export class Controller {
   renderMenu(): void {
     const menu = $('menu');
     menu.replaceChildren();
-    const btn = (label: string, key: string, act: () => void, k = '') => {
+    // UI 2.0 像素图标栏 (1.0.81): each entry is a pixel icon over a two-character name, its key on a small corner
+    // badge; the full name and key are in the tooltip. data-k stays (技能's 「新」 dot finds its button by it).
+    const btn = (label: string, key: string, act: () => void, k = '', icon?: PxIcon) => {
       const b = document.createElement('button');
-      b.className = 'btn panel';
+      b.className = icon ? 'btn panel mi' : 'btn panel';
       if (k) b.dataset.k = k;
-      b.innerHTML = key ? `<kbd>${key}</kbd>${label}` : label;
+      b.title = key ? `${label}（${key}）` : label;
+      if (icon) {
+        b.append(pxIcon(icon, 24), h('span.mi-t', label));
+        if (key) b.append(h('kbd.mi-k', key));
+      } else b.innerHTML = key ? `<kbd>${key}</kbd>${label}` : label;
       b.onclick = act;
       menu.append(b);
     };
-    btn('角色', 'C', () => this.panels.toggle('hero'));
-    if (this.state.level >= CONFIG.region2Level) btn('技能', 'T', () => this.panels.toggle('talents'), 'talents');
-    btn('任务', 'J', () => this.panels.toggle('quests'));
-    btn('图鉴', 'B', () => this.panels.toggle('words'));
-    btn('记录', '', () => this.panels.toggle('data'));
-    btn('排行', '', () => this.panels.toggle('account'));
-    btn('设置', '', () => this.panels.toggle('settings'));
-    btn('帮助', 'H', () => this.panels.toggle('help'));
+    btn('角色', 'C', () => this.panels.toggle('hero'), '', 'hero');
+    if (this.state.level >= CONFIG.region2Level) btn('技能', 'T', () => this.panels.toggle('talents'), 'talents', 'skill');
+    btn('任务', 'J', () => this.panels.toggle('quests'), '', 'quest');
+    btn('图鉴', 'B', () => this.panels.toggle('words'), '', 'codex');
+    btn('记录', '', () => this.panels.toggle('data'), '', 'log');
+    btn('排行', '', () => this.panels.toggle('account'), '', 'rank');
+    btn('设置', '', () => this.panels.toggle('settings'), '', 'gear');
+    btn('帮助', 'H', () => this.panels.toggle('help'), '', 'help');
     if (this.dev) {
       btn('+1 天', '', () => this.devSkip(24));
       btn('+1 级', '', () => {

@@ -1,0 +1,107 @@
+/* ==== UI 2.0 地图信息栏和像素皮肤 (1.0.81, 美术和 UI 吸引力评估 2026-12-10 方案 2 + 3) =========================
+   Loaded after style.css (main.ts), so it wins over the older rules of the same weight. Only shared classes and the
+   map HUD here (.panel .btn .tabs kbd input #hud #menu #scene-panel .pxi): battle classes (.b-* .st-* .el-* .bf-*)
+   belong to the battle layout (UI 2.0 方案 1). Chinese body text keeps the clear system font; the larger numbers and
+   levels use Pixelify Sans (SIL OFL 1.1, public/fonts, Latin only; Silkscreen was tried and its small 4 reads as %). */
+@font-face { font-family: 'Pixelify Sans'; src: url('/fonts/pixelify-sans-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Pixelify Sans'; src: url('/fonts/pixelify-sans-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+:root {
+  --px: 'Pixelify Sans', 'JetBrains Mono', 'Courier New', monospace;
+  /* the pixel edge: dark outline, light top-left bevel, dark bottom-right bevel */
+  --px-edge: #2d2118;
+  --px-hi: rgba(255, 255, 255, .55);
+  --px-lo: rgba(60, 35, 10, .22);
+}
+body:not(.bright) { --px-edge: #000; --px-hi: rgba(255, 120, 130, .16); --px-lo: rgba(0, 0, 0, .45); }
+
+/* ---- 像素图标 ---- */
+.pxi { display: inline-block; flex: none; width: var(--pxi, 24px); height: var(--pxi, 24px); background: center / 100% 100% no-repeat; image-rendering: pixelated; vertical-align: middle; }
+body:not(.bright) .pxi { filter: drop-shadow(0 0 1px rgba(255, 230, 210, .55)); }
+.px { font-family: var(--px); font-weight: 400; letter-spacing: 0; }
+
+/* ---- 通用像素皮肤: panels, buttons, tabs, keys, text boxes, scroll bars (both themes) ---- */
+.panel { border-radius: 0; border: 2px solid var(--px-edge); box-shadow: inset 2px 2px 0 var(--px-hi), inset -2px -2px 0 var(--px-lo), 4px 4px 0 rgba(0, 0, 0, .28); }
+body.bright .panel { border: 2px solid #4a3828; box-shadow: inset 0 0 0 2px #fffdf6, inset 0 0 0 3px #e6d6b8, 4px 4px 0 rgba(70, 45, 10, .22); }
+.btn { border-radius: 0; border-width: 2px; box-shadow: inset -2px -2px 0 var(--px-lo), inset 2px 2px 0 var(--px-hi); }
+.btn:active:not(:disabled) { box-shadow: inset 2px 2px 0 var(--px-lo); transform: translateY(1px); }
+.btn.ghost, body.bright .btn.ghost { box-shadow: none; }
+.btn .pxi { margin: -4px 6px -4px -2px; }
+kbd { border-radius: 0; border-width: 1px 1px 2px; }
+.tabs .btn { box-shadow: none; }
+.tabs .btn.on { border-bottom-width: 3px; }
+input[type='text'], input:not([type]), input[type='email'], input[type='password'], input[type='number'], input[type='search'], textarea, select { border-radius: 0; }
+#ui .panel ::-webkit-scrollbar, #scene-panel::-webkit-scrollbar { width: 10px; height: 10px; }
+#ui .panel ::-webkit-scrollbar-thumb, #scene-panel::-webkit-scrollbar-thumb { background: var(--line-hi); border: 2px solid transparent; background-clip: padding-box; border-radius: 0; }
+#ui .panel ::-webkit-scrollbar-track, #scene-panel::-webkit-scrollbar-track { background: transparent; }
+.bar { border-radius: 0; }
+
+/* ---- 地图信息栏: one slim strip + a thin line (hud.ts) ---- */
+#hud, #hud.min { width: auto; max-width: calc(100vw - 440px); padding: 5px 8px 5px 6px; font-size: 12px; }
+#hud .hud-strip { display: flex; align-items: center; gap: 10px; }
+#hud .name { display: flex; align-items: center; gap: 6px; font-size: 13px; flex: none; }
+#hud .name canvas.hero-icon { width: 45px; height: 26px; }
+#hud .name .nm { max-width: 92px; }
+#hud .name .lv { font-size: 15px; color: var(--ink); }
+body.bright #hud .name .lv { color: #2d2118; }
+#hud .hud-bars { display: flex; flex-direction: column; gap: 3px; width: 180px; flex: none; }
+#hud .hud-bars .bar, #hud.min .hud-bars .bar { margin: 0; height: 16px; border-width: 2px; }
+#hud .hud-bars .bar > span { font-size: 11px; line-height: 12px; padding: 0 2px; }
+#hud .hud-bars .bar > span.r { font: 700 11px/12px var(--mono); } /* small numbers stay in the clear mono face: Pixelify's 5 and 3 blur at 11 px */
+#hud .hud-stats { display: flex; gap: 2px; margin: 0; flex: none; }
+#hud .hud-stats > .hud-chip { display: flex; flex-direction: row; align-items: center; gap: 3px; padding: 2px 6px 2px 3px; background: transparent; border-radius: 0; cursor: default; }
+#hud .hud-stats > .hud-chip:hover { background: rgba(120, 80, 30, .08); }
+#hud .hud-chip .pxi { --pxi: 24px; }
+#hud .hud-chip b { font: 700 15px/1 var(--px); color: var(--ink); }
+#hud .hud-chip b.combo { color: var(--gold); }
+body.bright #hud .hud-chip b.combo { color: #b8662a; }
+#hud .hud-min { margin: 0 0 0 auto; align-self: center; border-radius: 0; font-family: var(--px); }
+#hud .hud-sub { display: flex; align-items: center; gap: 8px; margin-top: 4px; padding-top: 4px; border-top: 2px solid var(--line); min-width: 0; color: var(--muted); }
+#hud .hud-sub > * { white-space: nowrap; }
+#hud .hud-sub .hud-zone { display: inline; margin: 0; padding: 0; border: 0; font-size: 12px; flex: none; }
+#hud .hud-sub .hud-trip { display: inline-flex; gap: 6px; margin: 0; padding: 1px 6px; border-radius: 0; }
+#hud .hud-sub .hud-main { margin: 0; padding: 1px 6px; border-radius: 0; min-width: 0; flex: 0 1 auto; }
+/* a narrow window: the counters drop under the bars instead of running into the menu */
+@media (max-width: 1180px) {
+  #hud .hud-strip { flex-wrap: wrap; row-gap: 3px; }
+  #hud .hud-stats { order: 5; width: 100%; }
+  #hud { max-width: 380px; }
+}
+
+/* ---- 像素图标栏 (controller.renderMenu) ---- */
+#menu { gap: 4px; max-width: none; }
+#menu .btn.mi { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 44px; height: 46px; padding: 3px 0 2px; font-size: 11px; line-height: 1.1; }
+#menu .btn.mi .pxi { margin: 0; }
+#menu .btn.mi .mi-t { white-space: nowrap; }
+#menu .btn.mi .mi-k { position: absolute; top: -5px; left: -5px; margin: 0; padding: 0 2px; font: 700 10px/11px var(--mono); background: var(--panel-2); color: var(--ink); border-color: var(--px-edge); }
+body.bright #menu .btn.mi .mi-k { background: #fff; color: #2d2118; border-color: #6b5640; }
+#menu .btn.mi:hover:not(:disabled) .pxi { transform: translateY(-1px); }
+#menu .btn:not(.mi) { height: 46px; }
+#menu .btn.has-dot::after { border-radius: 0; width: 8px; height: 8px; top: -4px; right: -4px; box-shadow: 0 0 0 2px var(--px-edge); }
+
+/* ---- 场景面板收紧 (nodes.ts) ---- */
+#scene-panel { width: 264px; padding: 8px 9px; font-size: 12px; }
+#scene-panel .sp-head { font-size: 13px; }
+#scene-panel .sp-sec { gap: 3px; margin-top: 6px; }
+#scene-panel .sp-sec .btn { display: flex; align-items: center; gap: 0; min-height: 30px; padding: 2px 6px; font-size: 12px; line-height: 1.25; }
+#scene-panel .sp-sec .btn .pxi { margin: -2px 5px -2px -2px; }
+#scene-panel .sp-mon { min-height: 26px; }
+#scene-panel .sp-mon kbd { flex: none; }
+#scene-panel .sp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+#scene-panel .sp-grid > .btn { grid-column: 1 / -1; }
+#scene-panel .sp-grid > .btn.half { grid-column: auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#scene-panel .sp-foot { display: flex; gap: 3px; margin-top: 6px; align-items: flex-start; }
+#scene-panel .sp-foot > .btn { display: flex; align-items: center; height: 30px; padding: 2px 6px; font-size: 12px; white-space: nowrap; }
+#scene-panel .sp-foot .btn .pxi { margin: -2px 4px -2px -2px; }
+#scene-panel .sp-foot kbd { margin: 0 0 0 4px; }
+#scene-panel .sp-exits { flex: 1; min-width: 0; }
+#scene-panel .sp-exits > summary { display: flex; align-items: center; height: 30px; padding: 2px 6px; list-style: none; font-size: 12px; }
+#scene-panel .sp-exits > summary::-webkit-details-marker { display: none; }
+#scene-panel .sp-exits > summary::after { content: '▸'; margin-left: auto; padding-left: 4px; color: var(--muted); }
+#scene-panel .sp-exits[open] > summary::after { content: '▾'; }
+#scene-panel .sp-exit-list { display: flex; flex-direction: column; gap: 3px; margin-top: 3px; }
+#scene-panel .sp-exit-list .btn { text-align: left; font-size: 12px; padding: 3px 6px; }
+#scene-panel .sp-exit .px { display: inline-block; min-width: 18px; font: 700 12px var(--mono); color: var(--muted); }
+#scene-panel.min .sp-foot { display: none; }
+
+/* the slim strip ends about 92 px down; toasts start below it instead of over its right end */
+#toasts { top: 100px; }
