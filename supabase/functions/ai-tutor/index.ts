@@ -17,6 +17,10 @@
 // Every model call (but an unprompted world line) takes one use of the player's daily quota (public.ai_take; caps are settings, migration 0004).
 // Secrets (Supabase dashboard → Edge Functions → Secrets): DEEPSEEK_API_KEY and/or OPENAI_API_KEY; optional DEEPSEEK_MODEL, AI_MODEL (OpenAI).
 // SUPABASE_URL and SUPABASE_ANON_KEY are provided by Supabase. No key ever reaches the browser.
+// 1.0.95 (Lucas 12-10: used words called unused): the game sends the tokens its own check found as each word's first
+// form (ging, genommen, rufe an, Männern, größer), so the rule check below agrees with the game; up to 40 forms a word
+// are kept; LanguageTool hints that only differ in case or ae/oe/ue/ss are dropped (never an error in this game); the
+// prompts say every inflected form counts as the word; 'duel' also returns `wrong` (used, but judged used wrong).
 
 // 中文翻译易错词对照表 (1.0.10, from the proofreading thread's zh-guide.ts; inlined so the function stays one file):
 // appended to the prompts whose JSON reply has a "zh" field.
@@ -247,7 +251,10 @@ async function languageTool(text: string): Promise<Array<{ msg: string; bad: str
     });
     if (!r.ok) return [];
     const j = await r.json();
-    return (j.matches ?? []).slice(0, 6).map((m: any) => ({ msg: m.message, bad: text.substr(m.offset, m.length), fix: m.replacements?.[0]?.value }));
+    return (j.matches ?? [])
+      .map((m: any) => ({ msg: m.message, bad: text.substr(m.offset, m.length), fix: m.replacements?.[0]?.value }))
+      .filter((m: { bad: string; fix?: string }) => !m.fix || norm(m.fix) !== norm(m.bad))
+      .slice(0, 6);
   } catch {
     return [];
   }
@@ -279,17 +286,20 @@ async function chat(system: string, user: string): Promise<{ json: any; model: s
 
 const GRADE_SYS = `你是德语老师，批改一款给中国人学德语的游戏里玩家写的一句德语（A1–B1）。
 先看是否完成了任务，再看语法、拼写、冠词、格、变位、语序。LanguageTool 的提示仅供参考，可能误报。
+大小写、ae/oe/ue/ss 代替 ä/ö/ü/ß 都不算错，不要列出。要用的词以任何变形出现都算用上了（变位、过去式、完成时、可分动词前缀分开、复数、变格、比较级、反身代词），不要因为形式不是原形就说没用上。
 标准德语里正确、自然的说法就算对，不要挑风格；只指出真正的错误，最多 3 条，用中文简短说明。
 只输出 JSON：{"ok":true|false,"errors":[{"bad":"错的部分","fix":"改法","why":"中文一句话"}],"better":"改好的整句（ok 时可给更自然的说法或空字符串）"}`;
 
 const ESSAY_SYS = `你是德语老师，批改一款给中国人学德语的游戏里玩家写的小作文（3–5 句，A1–B1）。
 看语法、拼写、冠词、格、变位、语序，以及给的词用得对不对。LanguageTool 的提示仅供参考，可能误报。
+大小写、ae/oe/ue/ss 代替 ä/ö/ü/ß 都不算错，不要列出。要用的词以任何变形出现都算用上了（变位、过去式、完成时、可分动词前缀分开、复数、变格、比较级、反身代词），不要因为形式不是原形就说没用上。
 只指出真正的错误，最多 5 条，用中文简短说明；改写时只用玩家学过的词。不打分。
 只输出 JSON：{"ok":true|false,"errors":[{"bad":"错的部分","fix":"改法","why":"中文一句话"}],"better":"改好的全文（ok 时可为空字符串）"}`;
 
 const DUEL_SYS = `你在一款学德语的游戏里扮演场景里的人物，和玩家用简单德语对话（玩家水平 A1–B1，按给的等级调整用词；1–19 级用最短最简单的句子）。
 每次只说一两句，自然、口语化，推动对话往场景目标走；玩家还没用上的「要用的词」，用提问自然地引他说出来，但你自己不要先说出这些词。玩家的德语有错时，在 note 里用中文简短指出最重要的一处（没有错就留空）。
 note 只针对玩家最新的这一句，前几轮已经纠正过的错误不要再提。zh 按场景译成准确、自然的中文，不要逐词硬译：Termin 是预约、约好的时间或安排（看医生、去办事处、开会），不要译成「约会」（「约会」只用于恋爱的 Date 或朋友间的 Verabredung）；Sie 译「您」，du 译「你」。
+大小写、ae/oe/ue/ss 代替 ä/ö/ü/ß 都不算错，不要列出。要用的词以任何变形出现都算用上了（变位、过去式、完成时、可分动词前缀分开、复数、变格、比较级、反身代词），不要因为形式不是原形就说没用上。bad 只放真的用错的词（意思用错，或这个词本身的变位、变格错了），并在 note 里说明错在哪。
 只输出 JSON：{"de":"你说的德语","zh":"中文翻译","note":"对玩家上一句的纠错，中文，可为空","done":true|false（场景目标完成时为 true）,"bad":["「要用的词」里玩家上一句用错了的词（只算意思或语法用错；大小写、ae/oe/ue/ss 代替 ä/ö/ü/ß 不算错），照给的写法，没有就空数组"],"gram_ok":["「本场语法」里玩家上一句用对了的语法点，照给的写法，没有就空数组"]}`;
 
 // 冒险者 in the world chat (游戏设计 六, Lucas 2026-11-25): one short German line, no reward.
@@ -351,7 +361,7 @@ Deno.serve(async (req) => {
 
   if (body.mode === 'grade') {
     const sentence = clip(body.sentence, 300).trim();
-    const forms = (Array.isArray(body.forms) ? body.forms : []).slice(0, 20).map((f) => clip(f, 40)).filter(Boolean);
+    const forms = (Array.isArray(body.forms) ? body.forms : []).slice(0, 40).map((f) => clip(f, 40)).filter(Boolean);
     if (!sentence) return Response.json({ error: 'empty' }, { status: 400, headers: h });
     // 1. Rule check: no model call when the monster's word is missing.
     if (forms.length && !uses(sentence, forms)) {
@@ -374,7 +384,7 @@ Deno.serve(async (req) => {
   if (body.mode === 'essay') {
     const text = clip(body.text, 1200).trim();
     const zhs = Array.isArray(body.zhs) ? body.zhs : [];
-    const given = (Array.isArray(body.words) ? body.words : []).slice(0, 6).map((fs, i) => ({ forms: (Array.isArray(fs) ? fs : []).slice(0, 20).map((f) => clip(f, 40)).filter(Boolean), zh: clip(zhs[i], 40).trim() })).filter((g) => g.forms.length);
+    const given = (Array.isArray(body.words) ? body.words : []).slice(0, 6).map((fs, i) => ({ forms: (Array.isArray(fs) ? fs : []).slice(0, 40).map((f) => clip(f, 40)).filter(Boolean), zh: clip(zhs[i], 40).trim() })).filter((g) => g.forms.length);
     const words = given.map((g) => g.forms);
     if (!text) return Response.json({ error: 'empty' }, { status: 400, headers: h });
     const skipped = given.filter((g) => !uses(text, g.forms));
@@ -397,7 +407,7 @@ Deno.serve(async (req) => {
 
   if (body.mode === 'duel') {
     const reply = clip(body.reply, 300).trim();
-    const targets = (Array.isArray(body.targets) ? body.targets : []).slice(0, 5).map((t) => ({ id: clip(t?.id, 60), de: clip(t?.de, 60), forms: (Array.isArray(t?.forms) ? t.forms : []).slice(0, 20).map((f) => clip(f, 40)).filter(Boolean) }));
+    const targets = (Array.isArray(body.targets) ? body.targets : []).slice(0, 5).map((t) => ({ id: clip(t?.id, 60), de: clip(t?.de, 60), forms: (Array.isArray(t?.forms) ? t.forms : []).slice(0, 40).map((f) => clip(f, 40)).filter(Boolean) }));
     const used = reply ? targets.filter((t) => t.forms.length && uses(reply, t.forms)).map((t) => t.id) : [];
     const history = (Array.isArray(body.history) ? body.history : []).slice(-10).map((x) => `${x.who === 'npc' ? '人物' : '玩家'}：${clip(x.de, 300)}`);
     const q = await takeQuota(auth, 'duel');
@@ -422,7 +432,7 @@ Deno.serve(async (req) => {
     const bare = (x: string) => norm(x).trim().replace(/^(der|die|das|sich) /, '');
     const bad = new Set((Array.isArray(out.json.bad) ? out.json.bad : []).map((x: unknown) => bare(clip(x, 60))));
     const gramOk = reply ? (Array.isArray(out.json.gram_ok) ? out.json.gram_ok : []).map((x: unknown) => clip(x, 40)).filter((x: string) => grammar.includes(x)) : [];
-    return Response.json({ de: clip(out.json.de, 400), zh: clip(out.json.zh, 400), note: clip(out.json.note, 300), done: !!out.json.done, used: used.filter((id) => !bad.has(bare(targets.find((t) => t.id === id)!.de))), dropped, gramOk, model: out.model }, { headers: h });
+    return Response.json({ de: clip(out.json.de, 400), zh: clip(out.json.zh, 400), note: clip(out.json.note, 300), done: !!out.json.done, used: used.filter((id) => !bad.has(bare(targets.find((t) => t.id === id)!.de))), wrong: used.filter((id) => bad.has(bare(targets.find((t) => t.id === id)!.de))), dropped, gramOk, model: out.model }, { headers: h });
   }
   if (body.mode === 'world') {
     if (body.mention) {
