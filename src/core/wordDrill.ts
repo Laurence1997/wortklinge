@@ -7,11 +7,12 @@
 import { makeCloze } from './cloze';
 import { gradeTyped } from './grading';
 import { isPlaced } from './placement';
-import type { Rng } from './rng';
+import { shuffle, type Rng } from './rng';
+import { sepTwoBlank } from './reviewCloze';
 import { isPattern } from './satzmuster';
 import { now, type GameState } from './state';
 import type { Word } from './types';
-import { fullForm, hasArticleQuestion, WORD_BY_ID } from '../data/words';
+import { fullForm, hasArticleQuestion, WORD_BY_ID, WORDS } from '../data/words';
 import { SCENES } from '../data/world';
 import { erodeOpen } from './erosion';
 import { eligible } from './spawn';
@@ -93,4 +94,55 @@ export function exampleOf(id: string, rng: Rng): { de: string; zh: string } | nu
   const w = WORD_BY_ID[id];
   const c = w ? makeCloze(w, 'base', rng) ?? makeCloze(w, 'form', rng) : null;
   return c ? { de: c.full, zh: c.zh } : null;
+}
+
+// ---- 新词预习先猜后看 (游戏设计 三「手机复习页」教学评估第二版 ⑤, 手机复习页教学评估 8) --------------------------
+
+/** The senses of a Chinese gloss: 「毯子，被子；天花板」 → 毯子 / 被子 / 天花板. */
+function senses(zh: string): string[] {
+  return zh.split(/[；;，,、（）()／/]/).map((x) => x.trim()).filter(Boolean);
+}
+
+/** Two meanings of other words of the same kind (near its level when there are enough) that share no sense with it. */
+function decoys(w: Word, rng: Rng): string[] {
+  const mine = senses(w.zh);
+  const clash = (zh: string) => senses(zh).some((x) => mine.some((m) => m.includes(x) || x.includes(m)));
+  const ok = (x: Word) => x.id !== w.id && x.pos === w.pos && !x.digit && !!x.zh && x.zh !== w.zh && !clash(x.zh);
+  const near = WORDS.filter((x) => ok(x) && Math.abs(x.lvl - w.lvl) <= 20);
+  const pool = near.length >= 6 ? near : WORDS.filter(ok);
+  const out: string[] = [];
+  for (const x of shuffle(rng, [...pool])) {
+    if (out.length >= 2) break;
+    if (!out.includes(x.zh) && !out.some((o) => clash(o) || senses(o).some((y) => senses(x.zh).includes(y)))) out.push(x.zh);
+  }
+  return out;
+}
+
+export interface PreviewGuess {
+  /** The sentence in pieces; `mark` = the word (both parts of a separable verb). */
+  segs: Array<{ t: string; mark?: boolean }>;
+  de: string;
+  zh: string;
+  /** Its meaning and two others, shuffled. */
+  options: string[];
+}
+
+/** 先猜后看: one example sentence with the word in bold and no Chinese, and its meaning among two others. Null for a
+ *  word without a sentence (or without two fitting other meanings): it is shown at once. */
+export function previewGuess(id: string, rng: Rng): PreviewGuess | null {
+  const w = WORD_BY_ID[id];
+  const c0 = w ? makeCloze(w, 'base', rng) ?? makeCloze(w, 'form', rng) : null;
+  if (!w || !c0 || !c0.zh) return null;
+  const c = sepTwoBlank(w, c0);
+  const parts = c.shown.split('___');
+  const words = c.answer.split(' … ');
+  if (parts.length !== words.length + 1) return null;
+  const segs: PreviewGuess['segs'] = [];
+  parts.forEach((t, i) => {
+    if (t) segs.push({ t });
+    if (i < words.length) segs.push({ t: words[i], mark: true });
+  });
+  const others = decoys(w, rng);
+  if (others.length < 2) return null;
+  return { segs, de: c.full, zh: c.zh, options: shuffle(rng, [w.zh, ...others]) };
 }

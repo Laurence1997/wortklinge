@@ -358,7 +358,8 @@ function listenQ(w: Word, pool: Word[], rng: Rng): Question | null {
 
 /** 语块：the word's sentence (or its 句型) with the chunk blanked. */
 function chunkQ(s: GameState, w: Word, rng: Rng): Question | null {
-  const q = reviewQuestion(s, w.id, rng);
+  // A 语块 is always the word in a sentence, also when its next review would be typed from the Chinese.
+  const q = reviewQuestion(s, w.id, rng, { sentence: true });
   if (!q) return null;
   return { ...q, prompt: q.prompt.replace(/^[^：·]*(·[^：]*)?：/, '语块：') };
 }

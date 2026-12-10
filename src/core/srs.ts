@@ -103,6 +103,15 @@ function gapOf(p: WordProgress): number {
   return p.ivl ?? CONFIG.srs.context[0];
 }
 
+/** 最后一次复习看中文写词 (游戏设计 七「语境复习换句子、最后一次看中文写词」, 手机复习页教学评估 4): the review whose
+ *  clean pass ends the reviews — the 30-day step of the clean 2 / 7 / 30-day ladder, or an adaptive review on a gap
+ *  over doneAfter — is asked without a sentence. Spot checks of 推定会 words are not reviews. */
+export function finalReview(p: WordProgress | undefined): boolean {
+  if (!p || p.stage !== 3 || p.retired || p.ctxDone || p.placed) return false;
+  if (p.fix !== undefined) return p.fix >= CONFIG.srs.cleanLadder.length - 1;
+  return gapOf(p) > CONFIG.srs.adaptive.doneAfter;
+}
+
 /** A 归名 word whose context review is 2 gaps overdue: it is back in the field as a review monster. */
 export function overdueMon(p: WordProgress | undefined, t: number): boolean {
   return !!p && p.stage === 3 && !p.retired && !p.ctxDone && t >= p.due + CONFIG.srs.overdueToMonster * gapOf(p);

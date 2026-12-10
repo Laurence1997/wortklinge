@@ -110,7 +110,11 @@ describe('可分动词挖两个空、提示照实写 (手机复习页教学评�
     const w = W('einziehen');
     s.words[w.id] = { stage: 3, due: T0 - 1000, ivl: DAY, ctx: 0, firstSeen: 0, lastSeen: 0, relapse: 0, correct: 3, wrong: 0, read: 1, write: 2 } as never;
     const seen = new Set<string>();
-    for (let i = 0; i < 40; i++) seen.add(reviewQuestion(s, w.id, makeRng(i))!.answer!);
+    // 复习句轮换 (手机复习页教学评估第二版): each answer moves the review to the next sentence, so successive reviews cover them all.
+    for (let i = 0; i < 12; i++) {
+      (s.words[w.id] as { correct: number }).correct = i;
+      seen.add(reviewQuestion(s, w.id, makeRng(i))!.answer!);
+    }
     expect([...seen].some((a) => a.includes('… ein'))).toBe(true);
     for (const line of EXAMPLES[w.id]) {
       const p = parse(line)!;

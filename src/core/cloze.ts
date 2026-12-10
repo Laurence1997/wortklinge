@@ -57,24 +57,44 @@ export function clozeModeFor(level: number): ClozeMode {
   return level >= 11 ? 'form' : level >= 6 ? 'base' : 'pick';
 }
 
+/** 复习句轮换 (游戏设计 七「语境复习换句子」, 手机复习页教学评估 4): `at` takes the sentences in turn (the caller passes
+ *  how often the word was answered, so the next review is the next sentence); `avoid` is a sentence not to take again
+ *  when there is another one (「再练一遍」 after a miss). */
+export interface ClozeTurn {
+  at: number;
+  avoid?: string;
+}
+
+const flat = (x: string) => x.replace(/\s+/g, ' ').trim();
+
+/** The sentence `turn` stands on in `pool` (pool kept in the data's order, so phone and computer agree). */
+function turnPick<T extends { before: string; blank: string; after: string }>(pool: T[], turn: ClozeTurn): T {
+  const avoid = turn.avoid ? flat(turn.avoid) : '';
+  const rest = avoid ? pool.filter((x) => flat(x.before + x.blank + x.after) !== avoid) : pool;
+  const from = rest.length ? rest : pool;
+  return from[Math.abs(Math.floor(turn.at)) % from.length];
+}
+
 /** Builds a cloze for this word, or null when it has no fitting sentence. */
-/** `prefer` (1.0.54, 写的题用框里这句): a sentence to take when it fits this mode — the one the monster is saying now. */
-export function makeCloze(w: Word, mode: ClozeMode, rng: Rng, prefer?: (full: string) => boolean): Cloze | null {
+/** `prefer` (1.0.54, 写的题用框里这句): a sentence to take when it fits this mode — the one the monster is saying now.
+ *  `turn` (复习句轮换): the sentences in turn instead of at random. */
+export function makeCloze(w: Word, mode: ClozeMode, rng: Rng, prefer?: (full: string) => boolean, turn?: ClozeTurn): Cloze | null {
   const parsed = (EXAMPLES[w.id] ?? []).map(parse).filter((x): x is NonNullable<typeof x> => !!x);
   if (!parsed.length) return null;
   const base = key(w.de);
   const tail = (b: string) => key(b).split(' ').slice(-base.split(' ').length).join(' ');
   if (mode === 'form') {
-    // Prefer a sentence where the form differs from the dictionary form (that is the point of this step).
+    // Prefer a sentence where the form differs from the dictionary form (that is the point of this step). Taken in
+    // turn, variety comes first: only two or more such sentences keep the turn among them.
     const changed = parsed.filter((p) => key(p.blank) !== base);
-    const pool = changed.length ? changed : parsed;
-    const p = (prefer && pool.find((x) => prefer(x.before + x.blank + x.after))) || pick(rng, pool);
+    const pool = turn ? (changed.length >= 2 ? changed : parsed) : changed.length ? changed : parsed;
+    const p = turn ? turnPick(pool, turn) : (prefer && pool.find((x) => prefer(x.before + x.blank + x.after))) || pick(rng, pool);
     return { shown: `${p.before}___${p.after}`, full: p.before + p.blank + p.after, zh: p.zh, answer: p.blank };
   }
   // pick / base: only the dictionary form is blanked; the rest of the braces stays in the sentence.
   const fits = parsed.filter((p) => tail(p.blank) === base);
   if (!fits.length) return null;
-  const p = (prefer && fits.find((x) => prefer(x.before + x.blank + x.after))) || pick(rng, fits);
+  const p = turn ? turnPick(fits, turn) : (prefer && fits.find((x) => prefer(x.before + x.blank + x.after))) || pick(rng, fits);
   const words = p.blank.split(' ');
   const n = w.de.split(' ').length;
   const keep = words.slice(0, words.length - n).join(' ');
