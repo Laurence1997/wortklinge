@@ -712,6 +712,21 @@ function stageEl(ctx: RulesCtx, st: Stage, back: () => void, go: (id: string) =>
   return wrap;
 }
 
+/** One entry's essentials under a review answer (三档判分, 手机复习页教学评估 1): the one-liner, why, the items and the
+ *  pitfalls, in the book's own style. Null when the entry does not exist. */
+export function entryBrief(id: string): HTMLElement | null {
+  const e = entryById(id);
+  if (!e) return null;
+  return h(
+    'div.rules-board.rb-brief',
+    h('h3', e.title),
+    e.one ? h('div.rb-one', e.one) : '',
+    e.why ? h('div.rb-card.rb-why', h('b', '为什么'), h('div', e.why)) : '',
+    ...e.items.filter((it) => !it.later).map(itemEl),
+    e.pit?.length ? h('div.rb-card.rb-pit', h('b', '常见坑'), ...e.pit.map((p) => h('div', p))) : '',
+  );
+}
+
 function itemEl(it: Item): HTMLElement {
   const el = h('div.rb-item');
   const head = h('div.rb-head', h('b', it.head));

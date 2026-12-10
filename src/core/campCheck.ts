@@ -5,6 +5,7 @@
 // overdue comes back as a review monster (as before), a 推定会 word simply stays 推定会.
 
 import { answerReview, genderSlip, gradeQuestion, reviewQuestion, setArtKnown, typedArticle, type Battle, type Question, type TurnReport } from './combat';
+import type { Slip } from './formSlip';
 import { xpToNext } from './config';
 import { noteRestMiss } from './restSummary';
 import { placedPick, isPlaced } from './placement';
@@ -28,9 +29,11 @@ export interface CampRun {
   q: Question | null;
   right: number;
   wrong: number;
+  /** 勉强通过 (三档判分, 手机复习页教学评估 1): the right word with its form off. */
+  shaky: number;
   xp: number;
   confirmed: number;
-  last?: { ok: boolean; input: string; answer: string; full?: string; notes: string[]; review: NonNullable<TurnReport['review']>; levels: number[] };
+  last?: { ok: boolean; slip?: Slip; input: string; answer: string; full?: string; notes: string[]; review: NonNullable<TurnReport['review']>; levels: number[] };
 }
 
 /** How many are waiting: due 语境复习 words plus 推定会 words. */
@@ -57,7 +60,7 @@ export function startCamp(s: GameState, rng: Rng): CampRun | null {
     taken.add(id);
   }
   if (!ids.length) return null;
-  const run: CampRun = { ids, at: 0, q: null, right: 0, wrong: 0, xp: 0, confirmed: 0 };
+  const run: CampRun = { ids, at: 0, q: null, right: 0, wrong: 0, shaky: 0, xp: 0, confirmed: 0 };
   nextQ(s, run, rng);
   return run;
 }
@@ -77,8 +80,11 @@ export function answerCamp(s: GameState, run: CampRun, input: string, rng: Rng):
   if (!q) return;
   // A review question never looks at the fight's monster (typed / cloze grade the reviewed word itself).
   const v = gradeQuestion(s, null as unknown as Battle, q, input);
-  const ok = v.ok;
-  const review = answerReview(s, q, ok);
+  // 三档判分 (手机复习页教学评估 1, Lucas 2026-12-10 按推荐): the right word with its form off is 勉强通过 — reviewed
+  // sooner, no relapse, counted right with its XP; a spot check counts as confirmed.
+  const slip = v.ok ? undefined : v.slip;
+  const ok = v.ok || !!slip;
+  const review = answerReview(s, q, ok, slip ? 'shaky' : 'clean');
   // 1.0.48 (Lucas 2026-12-04): reviews at the 守火人 count in today's 答对 / 答错 (学习记录, 今日答对) like any answer.
   if (review) {
     const log = todayLog(s);
@@ -94,7 +100,8 @@ export function answerCamp(s: GameState, run: CampRun, input: string, rng: Rng):
   }
   let levels: number[] = [];
   if (ok) {
-    run.right++;
+    if (slip) run.shaky++;
+    else run.right++;
     const xp = Math.max(1, Math.round(xpToNext(s.level) * CAMP.xpShare));
     run.xp += xp;
     levels = addXp(s, xp).levels;
@@ -103,7 +110,7 @@ export function answerCamp(s: GameState, run: CampRun, input: string, rng: Rng):
     if (q.review) noteRestMiss(s, q.review); // 篝火小结 (1.0.26)
   }
   run.confirmed += review?.confirmed ?? 0;
-  if (review) run.last = { ok, input, answer: q.answer ?? '', full: q.full, notes: v.notes, review, levels };
+  if (review) run.last = { ok, slip, input, answer: q.answer ?? '', full: q.full, notes: v.notes, review, levels };
   run.at++;
   // Skip words that stopped being due / 推定会 meanwhile (a band confirmed as a whole).
   while (run.at < run.ids.length) {
