@@ -1,0 +1,132 @@
+// 改写题 (Lucas 2026-12-10 选 14, 游戏设计「语法掌握度到处算，加产出练习」): a sentence and what to change; the player
+// types the whole new sentence, graded by rule (no AI). Seven kinds, each on one 语法书 entry: 时间词放句首 13 (v2),
+// 加情态动词 17 (modal), 改成完成时 32 (perfekt), weil 连句 36 (subClause), 被动 82 (passive), 关系从句 86 (relative),
+// 名词式 141 (nominal, the old 改写怪 bank graded by key words).
+//   · 改写怪: from 13 a met word monster sometimes comes as one (b2mons.ts rollB2Mon: 5% below 121, then the B2 roll);
+//     every other attack question is its rewrite. Which kind: a kind opened in the last 10 levels and not met yet first
+//     (so each new kind introduces itself), else the open kinds, entries not mastered weighted ×3.
+//   · 语法书「练 5 道」: the last task of these seven entries is a rewrite (bookPractice.ts).
+
+import type { Rng } from '../rng';
+import type { GameState } from '../state';
+import { ENTRY_DEFS } from '../../data/rulesBookDefs';
+import { REWRITES, RW_BANKS, RW_NOMINAL, type RwItem, type RwKind } from '../../data/grammar/rewrites';
+import { bookState } from './bookStat';
+import type { GramTask } from './task';
+
+export type { RwKind } from '../../data/grammar/rewrites';
+
+export const RW_KINDS: RwKind[] = ['front', 'modal', 'perfekt', 'weil', 'passive', 'relative', 'nominal'];
+
+export const RW_CFG = {
+  /** The first kind opens here (= RW_BANKS.front.lv). */
+  from: RW_BANKS.front.lv,
+  /** Below 121 (no other B2 kind open): chance that a met word monster comes as a 改写怪. */
+  lowChance: 0.05,
+  /** A kind opened within this many levels and not met yet is asked first. */
+  freshWithin: 10,
+  /** Weight of a kind whose entry is not mastered (mastered = 1). */
+  unmasteredWeight: 3,
+};
+
+export function rwLevel(k: RwKind): number {
+  return k === 'nominal' ? RW_NOMINAL.lv : RW_BANKS[k].lv;
+}
+
+export function rwEntry(k: RwKind): string {
+  return k === 'nominal' ? RW_NOMINAL.entry : RW_BANKS[k].entry;
+}
+
+export function rwZh(k: RwKind): string {
+  return k === 'nominal' ? RW_NOMINAL.zh : RW_BANKS[k].zh;
+}
+
+export function openRwKinds(level: number): RwKind[] {
+  return RW_KINDS.filter((k) => level >= rwLevel(k));
+}
+
+/** 语法书 entry → its rewrite kind (练 5 道 ends with one). */
+export const RW_OF_ENTRY: Readonly<Record<string, RwKind>> = Object.fromEntries(RW_KINDS.map((k) => [rwEntry(k), k]));
+
+const metKinds = (s: GameState): string[] => String(s.flags.rwMet ?? '').split(',').filter(Boolean);
+
+/** Kinds opened in the last freshWithin levels that no 改写怪 has asked yet (oldest first). */
+export function freshRwKinds(s: GameState): RwKind[] {
+  const met = metKinds(s);
+  return openRwKinds(s.level).filter((k) => !met.includes(k) && rwLevel(k) > s.level - RW_CFG.freshWithin);
+}
+
+/** Which kind a 改写怪 asks (null below 13). Remembers the kind as met (flags.rwMet, optional). */
+export function pickRwKind(s: GameState, rng: Rng): RwKind | null {
+  const open = openRwKinds(s.level);
+  if (!open.length) return null;
+  let k = freshRwKinds(s)[0];
+  if (!k) {
+    const weights = open.map((x) => {
+      const e = ENTRY_DEFS.find((d) => d.id === rwEntry(x));
+      return e && bookState(e, s) === 'master' ? 1 : RW_CFG.unmasteredWeight;
+    });
+    let r = rng() * weights.reduce((a, b) => a + b, 0);
+    k = open[open.length - 1];
+    for (let i = 0; i < open.length; i++) {
+      r -= weights[i];
+      if (r < 0) {
+        k = open[i];
+        break;
+      }
+    }
+  }
+  const met = metKinds(s);
+  if (!met.includes(k)) s.flags.rwMet = [...met, k].join(',');
+  return k;
+}
+
+/** One hand-written item as a task. `battle`: worded for the 改写怪 (else for 练 5 道). */
+export function rwItemTask(k: Exclude<RwKind, 'nominal'>, it: RwItem, battle = true): GramTask {
+  const b = RW_BANKS[k];
+  return {
+    sys: 'rewrite',
+    prompt: `${battle ? '改写怪' : '改写'}：${b.task.replace('{add}', it.add ?? '')} · ${it.zh}`,
+    focus: `„${it.src}“`,
+    answer: it.ans,
+    ...(it.alts?.length ? { alts: it.alts } : {}),
+    tier: 2,
+    rule: b.rule,
+    order: b.order,
+    full: it.ans,
+    zh: it.zh,
+    special: true,
+    entry: b.entry,
+  };
+}
+
+/** 名词式 (the old 改写怪): graded by key words. */
+export function nominalTask(rng: Rng, battle = true): GramTask {
+  const r = REWRITES[Math.floor(rng() * REWRITES.length)];
+  return {
+    sys: 'rewrite',
+    prompt: `${battle ? '改写怪：把它的话' : '改写：把这句'}改成书面名词式（从句 → 介词 + 名词） · ${r.zh}`,
+    focus: `„${r.a2}“`,
+    answer: r.b2,
+    keys: r.keys,
+    tier: 2,
+    rule: '书面语常把从句变成介词 + 名词：weil → wegen + 属格，obwohl → trotz，nachdem → nach，bevor → vor，während → während + 属格，wenn → bei，seit → seit。动词变名词：ankommen → die Ankunft，benutzen → die Benutzung。',
+    full: r.b2,
+    zh: r.zh,
+    special: true,
+    entry: RW_NOMINAL.entry,
+  };
+}
+
+/** A task of this kind (a random item). */
+export function rwTask(k: RwKind, rng: Rng, battle = true): GramTask {
+  if (k === 'nominal') return nominalTask(rng, battle);
+  const items = RW_BANKS[k].items;
+  return rwItemTask(k, items[Math.floor(rng() * items.length)], battle);
+}
+
+/** The 改写怪's line when it shows up (what this one wants). */
+export function rwMonLine(k: RwKind): string {
+  if (k === 'nominal') return '改写怪：它说的是 A2 的大白话。改成书面的名词式（weil es regnet → wegen des Regens）才伤得了它。';
+  return `改写怪：它的话要「${rwZh(k)}」。按要求把整句改写打出来才伤得了它。`;
+}

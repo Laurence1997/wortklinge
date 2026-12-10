@@ -3,8 +3,14 @@
 // battles ask it more). Done here, on the client, from the correction itself (bad → fix) and the AI's Chinese reason:
 // the server prompt stays as it is. AI corrections are not answers, so nothing is ever counted right from writing.
 //
-// From level 81 a 小作文 also names two learned grammar points to try (the weakest first) and says afterwards which
-// ones the text used, found by the patterns below. Only a suggestion: grading and rewards don't depend on it.
+// A 小作文 also names two learned grammar points to try (the weakest first) and says afterwards which ones the text
+// used, found by the patterns below. Only a suggestion: grading and rewards don't depend on it. 1.0.78 started this
+// at level 81; Lucas 2026-12-10 (选 15) moved it to level 20, where the 小作文 opens, and added 完成时, war / hatte, 情态动词
+// and kein as targets (from level 40 the too-early ones, 情态动词 and kein, no longer come).
+//
+// AI 对话 小目标 (same choice): a talk on the duel engine (冒险者聊天, 剧本) opens with one grammar point to use N times
+// (duelGoal), each line the player sends is checked here by the same patterns (goalHits). The AI request is not
+// changed and the goal pays nothing.
 
 import type { Rng } from '../rng';
 import type { GameState } from '../state';
@@ -20,7 +26,9 @@ export interface AiError {
   why: string;
 }
 
-export const WRITE_CFG = { maxPerText: 3, targetsFrom: 81, targets: 2 };
+export const WRITE_CFG = { maxPerText: 3, targetsFrom: 20, targets: 2, earlyCut: 40, earlyLv: 20 };
+/** AI 对话 小目标: use it twice; once for a structure taught from level 81 on. */
+export const GOAL_CFG = { need: 2, needHigh: 1, highFrom: 81 };
 
 const SUB_CONJ = /\b(weil|dass|wenn|ob|obwohl|nachdem|bevor|damit|sobald|während|bis|seit|seitdem|als|falls|sodass)\b/i;
 const DAT_PREP = /\b(mit|bei|von|zu|aus|nach|seit|zum|zur|beim|vom)\b/i;
@@ -97,8 +105,22 @@ export function noteWriting(s: GameState, errors: readonly AiError[] | undefined
   return ids;
 }
 
-/** Does a text use this grammar point at all (小作文 targets)? Only entries listed here can be targets. */
+// Word edges by letters, not \b: JavaScript's \b treats ä ö ü ß as non-word characters, so 「Brötchen」 would hold a
+// word 「tchen」.
+const L = 'A-Za-zÄÖÜäöüß';
+const AUX = String.raw`\b(?:[Hh]abe|[Hh]ast|[Hh]at|[Hh]aben|[Hh]abt|[Bb]in|[Bb]ist|[Ii]st|[Ss]ind|[Ss]eid)\b`;
+/** A past participle: ge-…-t/-en (also after a separable prefix), be-/ver-/er-… without ge-, or -iert; not after zu. */
+const PART = String.raw`(?<!(?:^|\s)zu\s)(?<![${L}])(?:(?:ab|an|auf|aus|ein|mit|vor|zu|zurück|weg|los|nach|her|hin|fest|kennen|teil)?ge(?!gen\b|nug\b|rade\b|rne?\b|stern\b|sund\b|recht\b|mein\b|wiss\b|nau\b)[a-zäöüß]{2,}(?:t|en)|(?:be|ver|er|ent|zer|emp|miss)[a-zäöüß]{2,}(?:t|en)|[a-zäöüß]{3,}iert)(?![${L}])`;
+const MODAL = String.raw`\b(?:[Kk]ann|[Kk]annst|[Kk]önnen|[Kk]önnt|[Mm]uss|[Mm]usst|[Mm]üssen|[Mm]üsst|[Ww]ill|[Ww]illst|[Ww]ollen|[Ww]ollt|[Ss]oll|[Ss]ollst|[Ss]ollen|[Ss]ollt|[Dd]arf|[Dd]arfst|[Dd]ürfen|[Dd]ürft|[Mm]öchte|[Mm]öchtest|[Mm]öchten|[Mm]öchtet)\b`;
+
+/** Does a text use this grammar point at all (小作文 targets, AI 对话 小目标)? Only entries listed here can be targets. */
 export const USE_RE: Record<string, RegExp> = {
+  // Lucas 2026-12-10 (选 15): the A1/A2 ones the 小作文 can now ask from level 20.
+  perfekt: new RegExp(`${AUX}[^.!?,;]*?${PART}`),
+  praetSein: /\b(?:[Ww]ar|[Ww]arst|[Ww]aren|[Ww]art|[Hh]atte|[Hh]attest|[Hh]atten|[Hh]attet)\b/,
+  // A modal with an infinitive closing the clause (「Ich möchte einen Kaffee」 is the full verb, not counted).
+  modal: new RegExp(`${MODAL}[^.!?,;]*\\s[a-zäöüß]{2,}(?:en|ern|eln|n)\\s*(?=[.!?,;]|$)`),
+  kein: /\b[Kk]ein(?:e|en|em|er|es)?\b/,
   subClause: /, (weil|dass|wenn|ob|obwohl|bevor|nachdem|damit|sobald)\b/i,
   relative: /, (der|die|das|den|dem|denen|dessen|deren) [^,.!?]* [a-zäöüß]+[,.!?]/,
   zuInf: /\bzu [a-zäöüß]{3,}en\b|\b[a-zäöüß]+zu[a-zäöüß]{3,}en\b/,
@@ -130,21 +152,51 @@ export const USE_RE: Record<string, RegExp> = {
   irgend: /\birgend(wo|wann|wie|was|etwas|jemand|ein)/i,
 };
 
-/** Two grammar points to try in a 小作文 (from level 81): learned, checkable, weakest (then least practised) first. */
-export function essayTargets(s: GameState, rng: Rng = Math.random): EntryDef[] {
-  if (s.level < WRITE_CFG.targetsFrom) return [];
+/** Grammar points a text can be asked to use: checkable, learned (lit), and from level 40 not the too-early ones. */
+export function goalPool(s: GameState): EntryDef[] {
+  return ENTRY_DEFS.filter((e) => USE_RE[e.id] && isLit(e, s.level, s.gram?.boards ?? []) && !(s.level >= WRITE_CFG.earlyCut && e.lv < WRITE_CFG.earlyLv));
+}
+
+/** Weakest first: Laplace accuracy, plus a little noise so the same ones don't come every time. */
+function byWeakness(s: GameState, pool: EntryDef[], rng: Rng): EntryDef[] {
   const book = s.gram?.book ?? {};
-  const pool = ENTRY_DEFS.filter((e) => USE_RE[e.id] && isLit(e, s.level, s.gram?.boards ?? []) && (e.cefr === 'B1' || e.cefr === 'B2' || e.lv >= 23));
   const score = (e: EntryDef) => {
     const [r, n] = book[e.id] ?? [0, 0];
-    // Laplace accuracy, plus a little noise so the same two don't come every time.
     return (r + 1) / (n + 2) + rng() * 0.15;
   };
   return pool
     .map((e) => ({ e, k: score(e) }))
     .sort((a, b) => a.k - b.k)
-    .slice(0, WRITE_CFG.targets)
     .map((x) => x.e);
+}
+
+/** Two grammar points to try in a 小作文 (from level 20): learned, checkable, weakest (then least practised) first. */
+export function essayTargets(s: GameState, rng: Rng = Math.random): EntryDef[] {
+  if (s.level < WRITE_CFG.targetsFrom) return [];
+  return byWeakness(s, goalPool(s), rng).slice(0, WRITE_CFG.targets);
+}
+
+export interface DuelGoal {
+  id: string;
+  tab: string;
+  need: number;
+}
+
+/** AI 对话 小目标: one learned grammar point to use `need` times, weakest first; `prefer` (entry ids, e.g. the grammar
+ *  the adventurer brings into the talk) first when any of them can be a goal. Null when nothing fits. */
+export function duelGoal(s: GameState, prefer: readonly string[] = [], rng: Rng = Math.random): DuelGoal | null {
+  const pool = goalPool(s);
+  const pref = pool.filter((e) => prefer.includes(e.id));
+  const e = byWeakness(s, pref.length ? pref : pool, rng)[0];
+  if (!e) return null;
+  return { id: e.id, tab: e.tab, need: e.lv >= GOAL_CFG.highFrom ? GOAL_CFG.needHigh : GOAL_CFG.need };
+}
+
+/** How many times one line uses the grammar point (0 when it can't be checked). */
+export function goalHits(text: string, id: string): number {
+  const re = USE_RE[id];
+  if (!re || !text) return 0;
+  return text.match(new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`))?.length ?? 0;
 }
 
 /** Which of the targets the text used. */

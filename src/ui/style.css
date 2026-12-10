@@ -1458,7 +1458,7 @@ body.bright #ui .panel *:not(canvas):not(.st-num):not(.fx-whirl):not(.fx-wave):n
 .bf-card.short { animation-duration: .9s; }
 .bf-card-de { font: 700 34px/1.15 var(--mono); color: #ffe8e0; letter-spacing: 2px; text-shadow: 0 0 14px #c8323c, 2px 2px 0 #000; }
 .bf-card-zh { font: 700 18px/1.4 sans-serif; color: #ff8a7a; letter-spacing: 8px; }
-.bf-card-sub { font: 400 12px/1.6 var(--mono); color: #a87a74; letter-spacing: 3px; }
+.bf-card-sub { font: 400 12px/1.6 var(--mono); color: #a87a74; letter-spacing: 3px; white-space: pre-line; }
 .bf-card.short .bf-card-zh, .bf-card.short .bf-card-sub { display: none; }
 @keyframes bf-card { 0% { opacity: 0; clip-path: inset(0 50%); } 14% { opacity: 1; clip-path: inset(0 0); } 80% { opacity: 1; } 100% { opacity: 0; } }
 /* ⑧ ambient */
@@ -1608,3 +1608,23 @@ body.bright .feedback.shaky { color: #9a6312; }
 body.bright .camp-tip { color: #9a6312; }
 .rules-board.rb-brief { margin-top: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); max-height: 46vh; overflow-y: auto; font-size: 14px; }
 .rules-board.rb-brief h3 { margin: 0 0 4px; font-size: 15px; }
+
+/* 首领战标出考哪几条 (Lucas 2026-12-10 选 12) */
+#boss .boss-topic { text-align: center; margin: 4px 0 2px; color: var(--gold, #ffcf4a); }
+#boss .boss-tally { margin-top: 8px; padding: 6px 8px; border: 1px dashed var(--line-hi, #555); border-radius: 4px; line-height: 1.6; }
+/* 语法掌握度圆点 (Lucas 2026-12-10 选 11): same look as the book's (.rules-board .rb-mark), usable anywhere. */
+.gm-dot { display: inline-block; width: 9px; height: 9px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--muted); vertical-align: 1px; flex: none; margin-right: 4px; }
+.gm-dot.master { background: var(--good); border-color: var(--good); }
+.gm-dot.practice { border-color: var(--red); background: linear-gradient(90deg, var(--red) 50%, transparent 50%); }
+/* 一段语法全部掌握 (Lucas 2026-12-10 选 13): band progress on 「我的语法」, swatches in the book's colours. */
+.rules-board .rb-bands { display: flex; flex-direction: column; gap: 3px; }
+.rules-board .rb-bands > .small { margin-bottom: 4px; }
+.rules-board .rb-band summary { cursor: pointer; list-style: none; }
+.rules-board .rb-band summary::-webkit-details-marker { display: none; }
+.rules-board .rb-band.got .rb-band-t { color: var(--good); font-weight: bold; }
+.rules-board .rb-band-left { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 6px 18px; }
+.rb-band-sw { display: inline-block; width: 10px; height: 10px; border: 1px solid rgba(0,0,0,.45); vertical-align: -1px; }
+.rb-band-sw.A1 { background: #3fae5a; }
+.rb-band-sw.A2 { background: #3f7fe0; }
+.rb-band-sw.B1 { background: #9b5cf0; }
+.rb-band-sw.B2 { background: #e0a800; }

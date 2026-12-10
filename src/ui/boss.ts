@@ -1,5 +1,6 @@
 import { portrait } from './icons';
-import type { BossFight, BossVerdict } from '../core/boss';
+import { bossEntries, bossEntryOf, bossKey, type BossFight, type BossVerdict } from '../core/boss';
+import { ENTRY_DEFS } from '../data/rulesBookDefs';
 import type { BossQuestion } from '../data/boss';
 import type { Board } from '../data/boss3';
 import { maxHp } from '../core/state';
@@ -20,6 +21,14 @@ import { heroIcon } from './icons';
 import { DEFAULT_LOOK } from '../core/look';
 
 const MIRA_ID = { name: '商人 Mira · 鉴定', de: 'Mira', healLine: '', healZh: '' };
+/** 首领战标出考哪几条 (Lucas 2026-12-10 选 12): an entry's short name. */
+const tabOf = (id: string): string => ENTRY_DEFS.find((e) => e.id === id)?.tab ?? id;
+/** 「这一战考：A、B、C」 (at most 4 names). */
+function fightTopics(f: BossFight): string {
+  const ids = bossEntries(bossKey(f));
+  if (!ids.length) return '';
+  return `这一战考：${ids.slice(0, 4).map(tabOf).join('、')}${ids.length > 4 ? ' 等' : ''}`;
+}
 const GRETA_ENG = { name: '导师 Greta · 刻字', de: 'Greta', healLine: '', healZh: '' };
 const single = (f: BossFight) => (f.current.id.startsWith('engrave-') ? GRETA_ENG : MIRA_ID);
 import type { Controller } from '../game/controller';
@@ -141,7 +150,8 @@ export class BossUI {
       const meta = f.which === 7 ? LATER_BOSS[f.region!]! : f.which === 4 ? LINA : f.which === 3 ? BOSS3 : f.which === 2 ? BOSS2 : BOSS1;
       const killed = f.which === 7 ? s.flags[`boss${f.region}Kills`] : f.which === 4 ? s.flags.linaFreed : f.which === 3 ? s.flags.boss3Kills : f.which === 2 ? s.flags.boss2Kills : s.flags.bossKills;
       const lv = f.which === 7 ? LATER_BOSS[f.region!]!.level : 0;
-      titleCard(st, meta.de, meta.name, `第 ${f.which === 4 ? 3 : region} 区首领${lv ? ` · Lv ${lv}` : ''}`, !!killed);
+      const topics = fightTopics(f);
+      titleCard(st, meta.de, meta.name, `第 ${f.which === 4 ? 3 : region} 区首领${lv ? ` · Lv ${lv}` : ''}${topics ? `\n${topics}` : ''}`, !!killed);
     }
     this.stageEl = st;
     return st;
@@ -313,6 +323,7 @@ export class BossUI {
         v.note ? h('div.small', v.note) : '',
         !v.ok ? h('div.small', `可以这样说：${v.model}`) : '',
         v.healed ? h('div.small', { style: 'color:var(--bad)' }, '它趁机休息，回复了生命。') : '',
+        f.outcome ? this.tallyEl(f) : '',
         h('div.small.muted', { style: 'margin-top:6px' }, f.outcome ? '按 Enter 结束' : '按 Enter 继续'),
       );
     }
@@ -337,7 +348,30 @@ export class BossUI {
           ? h('div.tagplate', { style: 'font-size:16px;margin:6px auto;display:inline-block;white-space:pre;text-align:left;opacity:.7' }, `Abfahrt\n${boardText(shown.board)}`)
           : '',
       h('div.row', { style: 'justify-content:center' }, h('button.btn.ghost.small', { onclick: () => this.ctrl.speak(shown.asked) }, '🔊 再听'), h('span.askzh', killed ? '' : `（${shown.current.zh}）`)),
+      this.topicEl(f, shown.current.id),
       panel,
+    );
+  }
+
+  /** 首领战标出考哪几条: 「这一问考：X」 under the question, and the fight's list (登场卡 also says it). */
+  private topicEl(f: BossFight, qid: string): HTMLElement | string {
+    const all = fightTopics(f);
+    if (!all) return '';
+    const one = bossEntryOf(bossKey(f), qid);
+    // A question that asks no grammar entry is not marked: only the fight's list shows.
+    return h('div.small.boss-topic', one ? h('span', `这一问考：${tabOf(one)}　·　`) : '', h('span.muted', all));
+  }
+
+  /** The fight's grammar, after the last answer: each entry right / asked; wrong ones went to 「最近答错」. */
+  private tallyEl(f: BossFight): HTMLElement | string {
+    const rows = Object.entries(f.book ?? {});
+    if (!rows.length) return '';
+    const wrong = rows.some(([, [r, n]]) => r < n);
+    return h(
+      'div.small.boss-tally',
+      h('b', '这一战的语法：'),
+      rows.map(([id, [r, n]]) => `${tabOf(id)} ${r < n ? '✗' : '✓'} 对 ${r}/${n}`).join(' · '),
+      wrong ? h('div.muted', '答错的条目记进了语法书「我的语法 · 最近答错」，可以去那里看规则、练 5 道。') : '',
     );
   }
 }

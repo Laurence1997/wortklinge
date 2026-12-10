@@ -7,6 +7,7 @@ import { cleared, floorsOf, GRAM_DUNGEON, REL_ZH, type DungeonKind, type Floor, 
 import type { GameState } from '../core/state';
 import { WORD_BY_ID } from '../data/words';
 import { clear, h } from './dom';
+import { gramDot } from './gramDot';
 import { dungeonClearMult } from '../core/c1';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -19,6 +20,8 @@ function s<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, s
 
 const KINDS: DungeonKind[] = ['ablaut', 'prep', 'wordfam'];
 const COLOR: Record<DungeonKind, string> = { ablaut: '#d9822b', prep: '#3f8fd2', wordfam: '#5aa55a' };
+/** 语法掌握度 (Lucas 2026-12-10 选 11): the 语法书 entry each tower trains (its dot on the tower). */
+const DUNGEON_ENTRY: Record<DungeonKind, string> = { ablaut: 'ablaut', prep: 'p5', wordfam: 'wordfam' };
 const WHAT: Record<DungeonKind, string> = {
   ablaut: '强变化动词的元音变化：现在时 du / er 的形式和完成时，81 级起加过去式层。打通一族后，野外也会考这一族的变音。',
   prep: '动词搭哪个介词、介词后面用第几格。锁链怪两道锁：先打介词，再打格。',
@@ -65,7 +68,7 @@ export function gramMap(st: GameState, enter: (kind: DungeonKind, f: Floor) => v
           `button.gm-tower${k === pickedKind ? '.on' : ''}${locked ? '.locked' : ''}`,
           { style: `--c:${COLOR[k]}`, disabled: locked, onclick: () => { pickedKind = k; pickedFloor = null; draw(); } },
           s('svg', { viewBox: '0 0 24 24', width: 40, height: 40, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linejoin': 'round', class: 'gm-ic' }, s('path', { d: TOWER })),
-          h('div.gm-tn', h('b', GRAM_DUNGEON.name[k]), h('span.small', locked ? `${GRAM_DUNGEON.from[k]} 级开` : floors.length ? `已打通 ${n} / ${floors.length} 层` : '还没有可打的层')),
+          h('div.gm-tn', h('b', locked ? '' : gramDot(st, DUNGEON_ENTRY[k]), GRAM_DUNGEON.name[k]), h('span.small', locked ? `${GRAM_DUNGEON.from[k]} 级开` : floors.length ? `已打通 ${n} / ${floors.length} 层` : '还没有可打的层')),
         ),
       );
     }

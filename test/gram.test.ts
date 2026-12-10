@@ -87,6 +87,8 @@ describe('grammar on word monsters', () => {
     const w = byDe('helfen');
     s.words[w.id] = { stage: 1, due: 9e15, firstSeen: 0, lastSeen: 0, relapse: 0, correct: 1, wrong: 0, read: 1, write: 1 };
     s.gram = { boards: Object.keys(BOARDS).filter((k) => k !== 'datPron') };
+    s.flags.b2Met = 'rewrite'; // not a 改写怪 (opens at 13, Lucas 2026-12-10 选 14)
+    s.flags.rwMet = 'front';
     const b = startBattle(s, w, makeRng(4));
     b.kind = 'shadow';
     b.step = 1;

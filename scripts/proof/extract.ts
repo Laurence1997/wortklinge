@@ -28,6 +28,7 @@ import { CONJ, PERSONS } from '../../src/data/verbs';
 import { expectedSentence, sentenceTags } from '../../src/core/sentence';
 import { makeRng } from '../../src/core/rng';
 import { GAP_BANKS } from '../../src/data/grammar/gaps';
+import { RW_BANKS, REWRITES } from '../../src/data/grammar/rewrites';
 
 export interface Item {
   id: string;
@@ -155,6 +156,13 @@ for (const r of RULES) add('rule', r.id, r.de, 'src/data/dungeon.ts', r.zh);
 // 8b. 语法补全 (1.0.79+): the hand-written grammar banks, right answers only (the wrong options are wrong on purpose).
 for (const [sys, b] of Object.entries(GAP_BANKS))
   b.items.forEach((it, i) => add('gram', `${sys}:${i}`, it.focus ? it.focus.replace('___', it.ans) : it.ans, 'src/data/grammar/gaps.ts', it.zh));
+// 改写题 (Lucas 2026-12-10 选 14): the source sentence and every accepted rewrite.
+for (const [k, b] of Object.entries(RW_BANKS))
+  b.items.forEach((it, i) => {
+    add('gram', `rw:${k}:${i}:src`, it.src, 'src/data/grammar/rewrites.ts', it.zh);
+    [it.ans, ...(it.alts ?? [])].forEach((a, j) => add('gram', `rw:${k}:${i}:${j}`, a, 'src/data/grammar/rewrites.ts', it.zh));
+  });
+REWRITES.forEach((r, i) => add('gram', `rw:nominal:${i}`, r.b2, 'src/data/grammar/rewrites.ts', r.zh));
 
 // 9. Anything else in src/data: walk every exported value and take German-looking strings, so a new data file
 //    is never silently skipped. Strings already collected above are not repeated.

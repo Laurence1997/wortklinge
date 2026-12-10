@@ -58,8 +58,12 @@ describe('B2 怪种', () => {
   it('open by level, and a battle can come as one', () => {
     const s = newGame('T', 'student');
     const verb = WORDS.find((w) => w.pos === 'v' && reportTasks(w).length)!;
-    s.level = 120;
+    s.level = 12;
     expect(rollB2Mon(s, verb, () => 0)).toBe(null);
+    // 改写题 (Lucas 2026-12-10 选 14): below 121 the 改写怪 is the only kind.
+    s.level = 120;
+    expect(rollB2Mon(s, verb, () => 0)).toBe('rewrite');
+    delete s.flags.b2Met;
     s.level = 200;
     s.words[verb.id] = { stage: 2, due: Date.now() + 9e9, firstSeen: 1, lastSeen: 1, relapse: 0, correct: 2, wrong: 0, read: 1 } as never;
     expect(rollB2Mon(s, verb, () => 0)).toBeTruthy();

@@ -1,6 +1,8 @@
 // B2–C1 新怪种 (游戏设计 四「121–200 级」各区「新怪种或新题型」): rule-graded ones, built only on what 0.8 already has
 // (grammar tasks on a word monster, the passage box, choice and typed answers).
 //   转述怪 121 · 数字怪 131 · 改写题 141 · 时间线怪 161 · 三语域怪 181 · 回顾怪 191
+// 改写怪 starts at 13 (改写题, Lucas 2026-12-10 选 14, ./gram/rewrite.ts): below 121 it is the only kind open and
+// comes with its own small chance (RW_CFG.lowChance); its kind (时间词放句首 … 名词式) is picked per monster.
 // Like 结构魔: the monster is still a word monster; every other attack question is its own kind, other moves only
 // graze it. Chances and the share of questions are 暂定 (not in the doc).
 //
@@ -13,13 +15,14 @@ import type { GramTask } from './gram/task';
 import { exampleLines, LINE_GENS } from './gram/lines';
 import { gramOpen } from './gram/hook';
 import { WORDS } from '../data/words';
+import { freshRwKinds, RW_CFG, rwTask, type RwKind } from './gram/rewrite';
 
 export type B2Mon = 'report' | 'numbers' | 'rewrite' | 'timeline' | 'register' | 'review';
 
 export const B2_MON: Record<B2Mon, { from: number; zh: string; log: string }> = {
   report: { from: 121, zh: '转述怪', log: '转述怪：它只肯被「转述」。把它说的话用第一虚拟式转述出来（Er sagt, er sei …）。' },
   numbers: { from: 131, zh: '数字怪', log: '数字怪：它身上挂着一张图表。读懂数字，说清涨了多少、涨到多少（um / auf）。' },
-  rewrite: { from: 141, zh: '改写怪', log: '改写怪：它说的是 A2 的大白话。改成书面的名词式（weil es regnet → wegen des Regens）才伤得了它。' },
+  rewrite: { from: RW_CFG.from, zh: '改写怪', log: '改写怪：按要求把它的话改写，整句打出来才伤得了它。' },
   timeline: { from: 161, zh: '时间线怪', log: '时间线怪：它把一段记载撕碎打乱了。按先后排好。' },
   register: { from: 181, zh: '三语域怪', log: '三语域怪：同一件事它说三遍——口语、正式、书面。分清哪句是哪种。' },
   review: { from: 191, zh: '回顾怪', log: '回顾怪：它从你走过的路上捡回了旧词和旧句式。' },
@@ -114,45 +117,9 @@ export function numbersTask(rng: Rng): GramTask {
   });
 }
 
-// ---- 改写怪 (141): A2 动词式 → B2 名词式 ---------------------------------------------------------------------
-// The rule checks the key words (doc: 「规则查关键词」); each key is a list of accepted spellings, normalized.
-export const REWRITES: Array<{ a2: string; b2: string; keys: string[][]; zh: string }> = [
-  { a2: 'Weil es stark regnet, fällt das Konzert aus.', b2: 'Wegen des starken Regens fällt das Konzert aus.', keys: [['wegen', 'aufgrund'], ['regens']], zh: '因为下大雨，音乐会取消了。' },
-  { a2: 'Nachdem er angekommen war, rief er sofort an.', b2: 'Nach seiner Ankunft rief er sofort an.', keys: [['nach'], ['ankunft']], zh: '他一到就打了电话。' },
-  { a2: 'Bevor wir abfahren, packen wir die Koffer.', b2: 'Vor der Abfahrt packen wir die Koffer.', keys: [['vor'], ['abfahrt']], zh: '出发前我们收拾行李。' },
-  { a2: 'Während wir essen, sprechen wir nicht.', b2: 'Während des Essens sprechen wir nicht.', keys: [['waehrend des', 'beim'], ['essens', 'essen']], zh: '吃饭的时候我们不说话。' },
-  { a2: 'Obwohl er krank war, ging er zur Arbeit.', b2: 'Trotz seiner Krankheit ging er zur Arbeit.', keys: [['trotz'], ['krankheit']], zh: '他虽然病了，还是去上班了。' },
-  { a2: 'Wenn man das Gerät benutzt, muss man vorsichtig sein.', b2: 'Bei der Benutzung des Geräts muss man vorsichtig sein.', keys: [['bei'], ['benutzung']], zh: '使用这台机器时要小心。' },
-  { a2: 'Als sie geboren wurde, wohnten ihre Eltern in Köln.', b2: 'Bei ihrer Geburt wohnten ihre Eltern in Köln.', keys: [['bei', 'zur zeit', 'zum zeitpunkt'], ['geburt']], zh: '她出生时父母住在科隆。' },
-  { a2: 'Seit sie umgezogen ist, fährt sie mit dem Rad zur Arbeit.', b2: 'Seit ihrem Umzug fährt sie mit dem Rad zur Arbeit.', keys: [['seit'], ['umzug']], zh: '搬家以后她骑车上班。' },
-  { a2: 'Weil die Preise steigen, sparen viele Familien.', b2: 'Wegen der steigenden Preise sparen viele Familien.', keys: [['wegen', 'aufgrund', 'infolge'], ['preise', 'preisanstieg', 'preissteigerung']], zh: '因为物价上涨，很多家庭在省钱。' },
-  { a2: 'Damit die Luft sauberer wird, fahren mehr Busse.', b2: 'Zur Verbesserung der Luft fahren mehr Busse.', keys: [['zur', 'fuer die'], ['verbesserung']], zh: '为了让空气更干净，增加了公交车。' },
-  { a2: 'Bis das Haus renoviert ist, wohnen wir bei Freunden.', b2: 'Bis zur Renovierung des Hauses wohnen wir bei Freunden.', keys: [['bis zur', 'bis zum ende der', 'waehrend der'], ['renovierung']], zh: '房子装修好之前，我们住在朋友家。' },
-  { a2: 'Wenn du dich anmeldest, bekommst du einen Ausweis.', b2: 'Nach der Anmeldung bekommst du einen Ausweis.', keys: [['nach', 'bei', 'mit'], ['anmeldung']], zh: '登记以后你会拿到证件。' },
-  { a2: 'Als der Film begann, wurde es still.', b2: 'Bei Beginn des Films wurde es still.', keys: [['bei', 'mit', 'zu'], ['beginn']], zh: '电影开始时，四周安静下来。' },
-  { a2: 'Nachdem sie die Prüfung bestanden hatte, feierte sie.', b2: 'Nach dem Bestehen der Prüfung feierte sie.', keys: [['nach'], ['bestehen']], zh: '她通过考试以后庆祝了一番。' },
-  { a2: 'Weil er sich verspätet hat, haben wir den Zug verpasst.', b2: 'Wegen seiner Verspätung haben wir den Zug verpasst.', keys: [['wegen', 'aufgrund', 'durch'], ['verspaetung']], zh: '因为他迟到，我们没赶上火车。' },
-  { a2: 'Wenn es einen Notfall gibt, rufen Sie 112 an.', b2: 'Im Notfall rufen Sie 112 an.', keys: [['im notfall', 'bei einem notfall', 'in einem notfall']], zh: '紧急情况请打 112。' },
-  { a2: 'Obwohl es kalt war, gingen wir schwimmen.', b2: 'Trotz der Kälte gingen wir schwimmen.', keys: [['trotz'], ['kaelte']], zh: '虽然很冷，我们还是去游泳了。' },
-  { a2: 'Weil sie uns geholfen hat, sind wir fertig geworden.', b2: 'Dank ihrer Hilfe sind wir fertig geworden.', keys: [['dank', 'mit', 'durch'], ['hilfe']], zh: '多亏她帮忙，我们做完了。' },
-  { a2: 'Wenn man regelmäßig Sport treibt, bleibt man gesund.', b2: 'Durch regelmäßigen Sport bleibt man gesund.', keys: [['durch', 'mit', 'dank'], ['sport']], zh: '经常运动能保持健康。' },
-  { a2: 'Als der Krieg zu Ende war, kehrte er zurück.', b2: 'Nach dem Ende des Krieges kehrte er zurück.', keys: [['nach'], ['ende', 'kriegsende']], zh: '战争结束后他回来了。' },
-];
-
-export function rewriteTask(rng: Rng): GramTask {
-  const r = REWRITES[Math.floor(rng() * REWRITES.length)];
-  return special({
-    sys: 'rewrite',
-    prompt: `改写怪：把它的话改成书面名词式（从句 → 介词 + 名词） · ${r.zh}`,
-    focus: `„${r.a2}“`,
-    answer: r.b2,
-    keys: r.keys,
-    tier: 2,
-    rule: '书面语常把从句变成介词 + 名词：weil → wegen + 属格，obwohl → trotz，nachdem → nach，bevor → vor，während → während + 属格，wenn → bei，seit → seit。动词变名词：ankommen → die Ankunft，benutzen → die Benutzung。',
-    full: r.b2,
-    zh: r.zh,
-  });
-}
+// ---- 改写怪: 改写题 (Lucas 2026-12-10 选 14) live in ./gram/rewrite.ts (13 级起, 名词式 141 级起) ------------------
+export { REWRITES } from '../data/grammar/rewrites';
+export { nominalTask as rewriteTask } from './gram/rewrite';
 
 // ---- 时间线怪 (161): 排出先后 ---------------------------------------------------------------------------------
 export const TIMELINES: string[][] = [
@@ -257,13 +224,18 @@ export function rollB2Mon(s: GameState, w: Word, rng: Rng): B2Mon | null {
   // opened would rarely show up: the first fitting monster after it opens always comes as it (flags.b2Met, optional).
   const met = String(s.flags.b2Met ?? '').split(',').filter(Boolean);
   const fresh = open.find((k) => !met.includes(k));
-  const k = fresh ?? (rng() < B2_CFG.chance ? open[Math.floor(rng() * open.length)] : null);
+  // 改写题 (Lucas 2026-12-10 选 14): below 121 the 改写怪 is the only kind and comes less often; a rewrite kind opened in
+  // the last 10 levels and not asked yet makes this monster a 改写怪 (each kind introduces itself, gram/rewrite.ts).
+  const chance = s.level < B2_MON.report.from ? RW_CFG.lowChance : B2_CFG.chance;
+  const freshRw = open.includes('rewrite') && freshRwKinds(s).length > 0;
+  const k = fresh ?? (freshRw ? 'rewrite' : rng() < chance ? open[Math.floor(rng() * open.length)] : null);
   if (k && !met.includes(k)) s.flags.b2Met = [...met, k].join(',');
   return k;
 }
 
-export function b2Task(s: GameState, w: Word, rng: Rng, k: B2Mon): GramTask | null {
-  const t = b2TaskRaw(s, w, rng, k);
+/** `rw`: the 改写怪's kind for this fight (picked when it shows up); 名词式 without one. */
+export function b2Task(s: GameState, w: Word, rng: Rng, k: B2Mon, rw?: RwKind): GramTask | null {
+  const t = k === 'rewrite' ? rwTask(rw ?? 'nominal', rng) : b2TaskRaw(s, w, rng, k);
   return t?.options ? { ...t, options: shuffle(rng, [...t.options]) } : t;
 }
 
@@ -276,7 +248,7 @@ function b2TaskRaw(s: GameState, w: Word, rng: Rng, k: B2Mon): GramTask | null {
     case 'numbers':
       return numbersTask(rng);
     case 'rewrite':
-      return rewriteTask(rng);
+      return rwTask('nominal', rng);
     case 'timeline':
       return timelineTask(rng);
     case 'register':

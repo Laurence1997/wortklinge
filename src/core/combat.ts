@@ -24,6 +24,7 @@ import { gradeLink, gradeOrder, gradeSlot, linkTask, orderTask, SLOT_RECENT, slo
 import type { LinkRow } from '../data/links';
 import { has } from './unlocks';
 import { B2_CFG, B2_MON, b2Task, rollB2Mon, type B2Mon } from './b2mons';
+import { pickRwKind, rwMonLine, type RwKind } from './gram/rewrite';
 import { echoOptions, echoTask, notePron, PRON_MON, pronMonOk, type EchoTask } from './pron';
 import { count } from './items';
 import { fullForm, genderOf, hasArticleQuestion, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
@@ -397,6 +398,8 @@ export interface Battle {
   pronMon?: boolean;
   /** B2 怪种 (转述怪, 数字怪, 改写怪, 时间线怪, 三语域怪, 回顾怪): every other attack question is its own. */
   b2Mon?: B2Mon;
+  /** 改写怪 (改写题, 13+): the kind this one asks (时间词放句首 … 名词式). */
+  rwKind?: RwKind;
   /** 听段题 (34) / 盲听 (91): this monster opens with a listening question; done once answered. */
   listenMon?: import('./listening').ListenKind;
   listenDone?: boolean;
@@ -665,12 +668,14 @@ export function startBattle(
     b.pronMon = true;
     b.log.push({ text: `发音怪：它只认清楚的发音——每一击都要分清它和它的近音词。别的招式只擦过它。`, tone: 'info' });
   }
-  // B2 怪种 (121+): a word monster sometimes comes as one of the kinds open at your level.
+  // B2 怪种 (121+; the 改写怪 from 13, Lucas 2026-12-10 选 14): a met word monster sometimes comes as one of the kinds
+  // open at your level.
   if (!b.perfekt && !b.notice && !b.mirror && !b.structMon && !b.pronMon && !tutorial && !opts.trial && !opts.elite && !opts.isEcho && !challenge && kind !== 'new' && word.pos !== 'phr') {
     const k = rollB2Mon(s, word, rng);
     if (k) {
       b.b2Mon = k;
-      b.log.push({ text: `${B2_MON[k].log}别的招式只擦过它。`, tone: 'info' });
+      if (k === 'rewrite') b.rwKind = pickRwKind(s, rng) ?? 'nominal';
+      b.log.push({ text: `${k === 'rewrite' ? rwMonLine(b.rwKind!) : B2_MON[k].log}别的招式只擦过它。`, tone: 'info' });
     }
   }
   // 听段题 (34) / 盲听 (91): about 1 in 8 field monsters opens with a listening question.
@@ -1979,7 +1984,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
   }
   // B2 怪种: every other attack question is the monster's own kind.
   if (am === 'attack' && b.b2Mon && b.qIndex % 2 === 0) {
-    const t = b2Task(s, w, rng, b.b2Mon);
+    const t = b2Task(s, w, rng, b.b2Mon, b.rwKind);
     if (t) return gramQuestion(t, null);
   }
   // 先认后写 (Lucas 11-27 改): a word met but never written right gets one writing try in this fight, after any special
@@ -3943,7 +3948,7 @@ export function lineLeaks(line: string | undefined, q: Question | null | undefin
 
 /** 规律书 2.0 (1.0.78): the book entry a question belongs to (counted, and 「📜 看规律」 after a wrong answer), or null. */
 export function bookEntryOfQuestion(q: Question, w: Word | undefined): string | null {
-  if (q.gram) return entryForSys(q.gram.sys);
+  if (q.gram) return q.gram.entry ?? entryForSys(q.gram.sys);
   if (q.type === 'plural') return entryForKind('plural');
   if (q.type === 'conj') return w && CONJ[w.de]?.strong ? 'ablaut' : entryForKind('conj');
   return null;

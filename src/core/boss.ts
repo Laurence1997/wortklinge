@@ -11,6 +11,7 @@ import { LATER_BOSS } from '../data/bossesLater';
 import { normalize } from './grading';
 import { pick, shuffle, type Rng } from './rng';
 import { maxHp, type GameState } from './state';
+import { BOSS_ENTRY } from '../data/bossEntries';
 
 export interface BossFight {
   /** 1 = 无名的邻居, 2 = 吞秤者, 3 = 晚点之王, 4 = 幽灵检票员 Lina (elite: a miss is a fine, not damage), 5 = 秩序会登记表 (untimed, no damage), 6 = Mira 的紫装鉴定 (one untimed cloze). */
@@ -36,6 +37,37 @@ export interface BossFight {
   misses: Array<{ asked: string; answer: string; model: string }>;
   /** 驳回书: Frau Weber's help (ready = the next right answer counts twice). */
   assist?: 'ready' | 'used';
+  /** 首领战标出考哪几条 (Lucas 2026-12-10 选 12): this fight's answers per 语法书 entry, [right, asked]. */
+  book?: Record<string, [number, number]>;
+}
+
+/** The boss of a fight as a key of BOSS_ENTRY ('1'–'3', region 4–20); null for the story fights (Lina, Weber, 鉴定). */
+export function bossKey(f: Pick<BossFight, 'which' | 'region'>): string | null {
+  if (f.which === 7) return f.region ? String(f.region) : null;
+  return f.which <= 3 ? String(f.which) : null;
+}
+
+/** The 语法书 entry a boss question asks, if any (src/data/bossEntries.ts). */
+export function bossEntryOf(key: string | null, qid: string): string | null {
+  const m = key ? BOSS_ENTRY[key] : undefined;
+  if (!m) return null;
+  return m[qid] ?? m[qid.split('-')[0]] ?? m[qid.replace(/\d+$/, '')] ?? null;
+}
+
+/** Every entry a boss asks, in table order (登场卡「这一战考」). */
+export function bossEntries(key: string | null): string[] {
+  return [...new Set(Object.values((key && BOSS_ENTRY[key]) || {}))];
+}
+
+/** Count one answered boss question on this fight's tally (the caller counts it on the 语法书). A timeout or a
+ *  「Abgelehnt」 stamp (du towards an office) is not a grammar answer: null. */
+export function bossTally(f: BossFight, qid: string, v: Pick<BossVerdict, 'ok' | 'healed' | 'damageTaken'>, timedOut: boolean): string | null {
+  const entry = bossEntryOf(bossKey(f), qid);
+  if (!entry || timedOut || (!v.ok && v.healed && !v.damageTaken)) return null;
+  const t = ((f.book ??= {})[entry] ??= [0, 0]);
+  t[0] += v.ok ? 1 : 0;
+  t[1] += 1;
+  return entry;
 }
 
 /** 驳回书: du towards an office, or slang. */
