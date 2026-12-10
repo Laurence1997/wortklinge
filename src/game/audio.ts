@@ -5,7 +5,7 @@
 // as fallback. If a track cannot be loaded (offline, single-file build) the old code-generated tune / drone plays.
 // Spoken lines use the browser's German voice; music ducks while it speaks.
 
-import { battleTracks, mapTracks, SFX_FILES, TRACKS, type BattleKind, type SfxFile } from './music';
+import { battleTracks, mapTracks, normalBattleTracks, SFX_FILES, TRACKS, type BattleKind, type SfxFile } from './music';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -122,6 +122,7 @@ const want = {
   mapSeen: false,
   battle: 'normal' as BattleKind,
   inBattle: false,
+  fightHold: false,
   dungeon: false,
   camp: false,
   story: false,
@@ -135,6 +136,12 @@ function plan(): Plan | null {
   if (want.inBattle && want.battle !== 'normal') {
     const list = battleTracks(want.battle, want.region);
     return { key: `b-${want.battle}-${want.region}`, list, rest: false, layer: 'none', fallback: 'drone' };
+  }
+  // 普通战斗也换曲 (Lucas 12-10, 1.0.96): the region's lively tune. It stays on for a few seconds after a fight
+  // (want.fightHold) so a run of fights in one cell plays one tune instead of flipping back and forth.
+  if ((want.inBattle || want.fightHold) && !want.dungeon && !want.story) {
+    const list = normalBattleTracks(want.bright, want.region);
+    if (list) return { key: `n-${list.join(',')}`, list, rest: false, layer: 'none', fallback: 'tune' };
   }
   if (want.story && !want.inBattle) return { key: 'story', list: TRACKS.story, rest: false, layer: 'none', fallback: 'tune' };
   const dark = want.dungeon || !want.bright;
@@ -237,9 +244,16 @@ export function setMusicMood(bright: boolean, region: number): void {
 }
 
 /** A fight starts / ends. Normal fights keep the map's music; elite fights and bosses bring their own. */
+let holdTimer = 0;
+/** How long the fight tune keeps going after a normal fight ends (walking to the next monster in the cell). */
+export const FIGHT_HOLD_MS = 8000;
 export function setBattleMusic(on: boolean, kind: BattleKind = 'normal'): void {
+  clearTimeout(holdTimer);
+  const wasNormal = want.inBattle && want.battle === 'normal';
   want.inBattle = on;
   want.battle = on ? kind : 'normal';
+  want.fightHold = !on && wasNormal;
+  if (want.fightHold) holdTimer = window.setTimeout(() => ((want.fightHold = false), direct()), FIGHT_HOLD_MS);
   if (!on) setLowHp(false);
   direct();
 }
