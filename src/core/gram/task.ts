@@ -90,7 +90,20 @@ export type GramSys =
   | 'doch'
   | 'wfrage'
   | 'dieser'
-  | 'daWo';
+  | 'daWo'
+  // 语法补全 7 (Lucas 2026-12-10): hand-written banks, src/data/grammar/gaps.ts
+  | 'gerade'
+  | 'measure'
+  | 'subConj'
+  | 'condV1'
+  | 'brauchenZu'
+  | 'postPrep'
+  | 'perceive'
+  | 'quantAdj'
+  | 'passImp'
+  | 'k2Strong'
+  | 'zuPerf'
+  | 'partPhrase';
 
 export interface GramTask {
   sys: GramSys;

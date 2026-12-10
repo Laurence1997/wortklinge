@@ -1,4 +1,4 @@
-import { aiEssay, AI_TUTOR, knownWords } from '../net/aiTutor';
+import { aiEssay, AI_TUTOR, knownWords, type AiGrade } from '../net/aiTutor';
 import { entryBrief, rulesBoard, type RulesKind } from './rulesBoard';
 import { ENTRY_DEFS as BOOK_DEFS } from '../data/rulesBookDefs';
 import { loadPron, MODEL_MB, pronForget, pronStatus } from './phoneme';
@@ -39,7 +39,9 @@ import { favour, FAVOUR, QUESTS, type QuestId } from '../core/quests';
 import { canCheck, chapterOf, chapterTasks, currentItem, currentTask, isDone, placedPast, isMust, MAIN, MAIN_TASKS, mainTaskOfScene, taskMinutes, taskProgress, upcoming, type MainRun } from '../core/mainline';
 import { MAIN_CHAPTERS, type MainTask } from '../data/mainline';
 import { gramPageFor } from './rulesGrammar';
-import { BOOK_CFG, weakEntries } from '../core/gram/bookStat';
+import { BOOK_CFG, STATE_ZH, bookState, weakEntries } from '../core/gram/bookStat';
+import { bandRange as trialBand, TRIAL_WRITE, trialReport, wordCount, writingPasses } from '../core/gram/trialReport';
+import { noteWriting } from '../core/gram/writeTag';
 import { entryById } from './rulesBook';
 import type { GramSys } from '../core/gram/task';
 import { gradeTyped } from '../core/grading';
@@ -133,6 +135,7 @@ export class Panels {
     if (this.open === 'exam' && this.exam) {
       const e = this.exam;
       this.exam = null;
+      this.examWriting = null;
       if (e.over) window.setTimeout(() => this.ctrl.examDone(e), 0);
     }
     if (this.open === 'ask' && this.asking) {
@@ -397,7 +400,7 @@ export class Panels {
       tabs.append(h(`button.btn${this.open === k ? '.on' : ''}`, { onclick: () => this.show(k) }, titles[k])),
     );
     panel.append(h('h2', h('span', titles[(this.open === 'codex' ? 'words' : this.open) as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today' | 'codex'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
-    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), today: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, { state: this.ctrl.state, persist: () => this.ctrl.persist(), essay: this.stageEssay() }), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
+    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), today: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, { state: this.ctrl.state, persist: () => this.ctrl.persist() }), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
     panel.append(body);
     clear(el).append(panel);
     if (keepTop) panel.scrollTop = keepTop;
@@ -867,6 +870,8 @@ export class Panels {
   private exam: Exam | null = null;
   /** 1.0.12 试玩 26: the current choice question's options, for the 1–4 keys. */
   private examPick: ((v: string) => void) | null = null;
+  /** 语法补全 A: the optional AI writing on the trial's result page. */
+  private examWriting: { text: string; busy?: boolean; err?: string; result?: AiGrade; tagged?: string[] } | null = null;
   private examOpts: string[] = [];
 
   /** 突破试炼: 1–4 answer a choice question (the buttons are labelled 1. 2. 3. 4.). */
@@ -885,6 +890,91 @@ export class Panels {
     this.exam = e;
     this.show('exam');
     this.speakExam();
+  }
+
+  /** 语法补全 A: the band's entries with their state, this try's wrong ones and the ones to go back to. */
+  private trialReportEl(e: Exam): HTMLElement | string {
+    if (!e.gram?.length) return '';
+    const s = this.ctrl.state;
+    const stage = e.stage ?? 'A1';
+    const r = trialReport(s, stage, e.gram);
+    const [lo, hi] = trialBand(stage);
+    const n = r.counts.master + r.counts.practice + r.counts.todo;
+    const tab = (id: string) => entryById(id)?.tab ?? id;
+    // A row opens the entry's 一句话 / 为什么 / 常见坑 right here: leaving for the book would skip examDone.
+    const row = (id: string) => {
+      const x = entryById(id);
+      if (!x) return '';
+      const st = bookState(x, s);
+      return h(
+        'details.tr-entry',
+        h('summary.tr-row', h(`span.tr-mark.${st}`, { title: STATE_ZH[st] }), h('b', x.tab), x.one ? h('span.small.muted', x.one) : ''),
+        h(
+          'div.tr-body',
+          x.why ? h('p.small', x.why) : '',
+          ...(x.pit ?? []).slice(0, 3).map((p) => h('div.small', p)),
+          h('div.small.muted', `完整的在语法书「${x.title}」，也能在那里练 5 道。`),
+        ),
+      );
+    };
+    return h(
+      'div.trial-report',
+      h('h4', `语法逐条 · ${stage} 段（${lo}–${hi} 级）`),
+      h('p.small', `这一段会考的语法 ${n} 条：`, h('span.tr-mark.master'), ` 掌握 ${r.counts.master}　`, h('span.tr-mark.practice'), ` 在练 ${r.counts.practice}　`, h('span.tr-mark.todo'), ` 还没考 ${r.counts.todo}`),
+      r.wrong.length ? h('p.small', `这次语法段错在：${r.wrong.map(tab).join('、')}。`) : h('p.small', '这次语法段全对。'),
+      r.fix.length
+        ? h('div', h('div.small.muted', '要补的条目（这次错的在前，其次是这一段的弱项）。点一下展开；离开后语法书首页「突破试炼要补」里也有：'), ...r.fix.map(row))
+        : h('p.small.muted', '这一段没有要补的条目。'),
+    );
+  }
+
+  /** 语法补全 A: one piece of writing for the AI 小作文 grader; it reports, it never decides the pass. */
+  private trialWriting(e: Exam): HTMLElement {
+    const s = this.ctrl.state;
+    const st = this.examWriting!;
+    const stage = e.stage ?? 'A1';
+    const w = TRIAL_WRITE[stage];
+    const back = () => ((this.examWriting = null), this.render());
+    const wrap = h('div.trial-write', h('h3', `写一段 · ${stage}（AI 批改，不算过关）`), h('p', w.task));
+    if (st.result) {
+      const r = st.result;
+      wrap.append(
+        h('p', `${wordCount(st.text)} 词，要约 ${w.words} 词；AI 改了 ${r.errors?.length ?? 0} 处。${e.write ? '达到这一段的要求。' : '还要练：太短，或者错得多。'}`),
+        ...(r.errors ?? []).slice(0, 6).map((x) => h('div.small', `「${x.bad}」${x.fix ? ` →「${x.fix}」` : ''}${x.why ? `：${x.why}` : ''}`)),
+        r.better ? h('p.small.muted', `改好的：${r.better}`) : '',
+        st.tagged?.length ? h('p.small', `记进语法书：${st.tagged.map((id) => entryById(id)?.tab ?? id).join('、')}。`) : '',
+        h('div.row', h('button.btn.primary', { onclick: back }, '回到结果')),
+      );
+      return wrap;
+    }
+    const essay = this.stageEssay();
+    const ta = h('textarea.trial-ta', { rows: 8, spellcheck: 'false', placeholder: '用德语写在这里……' }) as HTMLTextAreaElement;
+    ta.value = st.text;
+    const count = h('span.small.muted', `${wordCount(st.text)} / 约 ${w.words} 词`);
+    ta.addEventListener('input', () => ((st.text = ta.value), (count.textContent = `${wordCount(ta.value)} / 约 ${w.words} 词`)));
+    const send = h('button.btn.primary', { disabled: !!st.busy }, st.busy ? '批改中……' : st.err ? '再试一次' : '交给 AI 批改') as HTMLButtonElement;
+    send.onclick = () => {
+      const text = ta.value.trim();
+      if (!text || !essay || st.busy) return;
+      st.text = text;
+      st.busy = true;
+      st.err = undefined;
+      this.render();
+      void essay(text, `突破试炼 ${stage} 写作：${w.task}`).then((r) => {
+        st.busy = false;
+        if ('error' in r) st.err = `AI 没回应（${r.error}）。可以再试，或者不写了。`;
+        else {
+          st.result = r;
+          st.tagged = noteWriting(s, r.errors);
+          e.write = writingPasses(stage, text, r) ? 1 : 0;
+          this.ctrl.persist();
+        }
+        if (this.open === 'exam' && this.examWriting === st) this.render();
+      });
+    };
+    wrap.append(ta, h('div.row', { style: 'gap:8px;align-items:center;margin-top:6px' }, send, h('button.btn.ghost', { onclick: back }, '不写了'), count), st.err ? h('p.small', st.err) : '');
+    if (!st.busy) window.setTimeout(() => ta.focus(), 0);
+    return wrap;
   }
 
   private speakExam() {
@@ -907,11 +997,22 @@ export class Panels {
       wrap.append(fb);
     }
     if (e.over) {
+      if (this.examWriting) return this.trialWriting(e);
       const ok = examPassed(e);
+      const essay = this.stageEssay();
       wrap.append(
         h('h3', ok ? (e.grammarOnly ? '语法补考通过。' : `${e.stage ?? 'A1'} 突破试炼通过。`) : '这次没过。'),
         h('p', ok ? '考官在你的证件上盖了一个章。等级上限往上走了，存着的经验接着算。' : `每部分要对 ${BREAK.pass} 题。不罚，随时再考，题目会换。`),
-        h('div.row', h('button.btn.primary', { onclick: () => this.close() }, '离开')),
+        this.trialReportEl(e),
+        e.write !== undefined
+          ? h('p.small', `写作：${e.write ? '达到这一段的要求' : '还要练（太短，或者错得多）'}。只是参考，不算过关。`)
+          : '',
+        h(
+          'div.row',
+          { style: 'gap:8px' },
+          h('button.btn.primary', { onclick: () => this.close() }, '离开'),
+          essay && e.write === undefined && e.gram?.length ? h('button.btn', { onclick: () => ((this.examWriting = { text: '' }), this.render()) }, '写一段（AI 批改，不算过关）') : '',
+        ),
       );
       return wrap;
     }
@@ -2697,7 +2798,7 @@ export class Panels {
 
   // ---- 怎么玩 (1.0.42): grouped cards, left-aligned, keys drawn as keycaps ----
 
-  /** 阶段检测 writing (1.0.78): the AI 小作文 grader, when this player can use it. */
+  /** 突破试炼的写作段 (语法补全 A): the AI 小作文 grader, when this player can use it. */
   private stageEssay(): ((text: string, task: string) => ReturnType<typeof aiEssay>) | undefined {
     const s = this.ctrl.state;
     if (!s.owner || s.level < AI_TUTOR.essay) return undefined;

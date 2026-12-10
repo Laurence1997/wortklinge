@@ -14,6 +14,8 @@ import { GRAM_LV } from '../core/gram/hook';
 import { ASKED_ENTRIES } from '../core/gram/bookStat';
 import { BOOK_TEXT } from '../data/rulesBookText';
 import { BOOK_TEXT_B2, EXTRA_ITEMS } from '../data/rulesBookTextB2';
+import { BOOK_TEXT_GAP, EXTRA_ITEMS_GAP, EXTRA_PIT } from '../data/rulesBookTextGap';
+import { askLevel } from '../core/gram/trialReport';
 import { GENDER_PAGES, type Item, type Page } from './rulesBoard';
 import { GRAMMAR_PAGES } from './rulesGrammar';
 
@@ -35,9 +37,10 @@ let OLD_PAGES: Record<string, Page> = {};
 
 function build(d: EntryDef): Entry {
   const old = OLD_PAGES[d.id];
-  const t = BOOK_TEXT[d.id] ?? BOOK_TEXT_B2[d.id] ?? {};
-  const items = [...(old?.items ?? []), ...(t.items ?? []), ...(EXTRA_ITEMS[d.id] ?? [])];
-  return { ...d, title: d.title ?? old?.title ?? d.tab, intro: t.intro ?? old?.intro, one: t.one, why: t.why, pic: t.pic, pit: t.pit, items };
+  const t = BOOK_TEXT[d.id] ?? BOOK_TEXT_B2[d.id] ?? BOOK_TEXT_GAP[d.id] ?? {};
+  const items = [...(old?.items ?? []), ...(t.items ?? []), ...(EXTRA_ITEMS[d.id] ?? []), ...(EXTRA_ITEMS_GAP[d.id] ?? [])];
+  const pit = t.pit || EXTRA_PIT[d.id] ? [...(t.pit ?? []), ...(EXTRA_PIT[d.id] ?? [])] : undefined;
+  return { ...d, title: d.title ?? old?.title ?? d.tab, intro: t.intro ?? old?.intro, one: t.one, why: t.why, pic: t.pic, pit, items };
 }
 
 let CACHE: { list: Entry[]; byId: Map<string, Entry> } | null = null;
@@ -70,6 +73,9 @@ export function boardsOf(e: EntryDef): { sys: GramSys; title: string; lines: str
 /** The level tag under an entry's title (1.0.78: only entries battles ask say 「战斗里会考」). */
 export function lvLabel(e: EntryDef): string {
   if (!ASKED_ENTRIES.has(e.id)) return e.lv <= 1 ? '一开始就用 · 只在书里讲' : `${e.lv} 级起点亮 · 只在书里讲，战斗不单独出题`;
+  // 语法补全: an entry lit before battles ask it (gerade: lit at 6, asked from 22) says both.
+  const ask = askLevel(e);
+  if (ask > Math.max(e.lv, 1)) return `${e.lv <= 1 ? '一开始就用' : `${e.lv} 级起点亮`} · ${ask} 级起战斗里会考`;
   return e.lv <= 1 ? '一开始就用' : `${e.lv} 级起战斗里会考`;
 }
 

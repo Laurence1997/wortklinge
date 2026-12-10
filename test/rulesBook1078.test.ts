@@ -15,7 +15,8 @@ describe('规律书 2.0 (1.0.78)', () => {
   it('level tags match the level battles ask: an entry with boards lights at its earliest board', () => {
     for (const e of ENTRY_DEFS) {
       const lvs = (e.boards ?? []).map((b) => GRAM_LV[b]).filter((x): x is number => x !== undefined);
-      if (!lvs.length || e.id === 'g1') continue; // g1: the gender suffixes help from day 1; its board (猜冠词题) shows its own 37
+      // g1: the gender suffixes help from day 1; its board (猜冠词题) shows its own 37. gerade (语法补全 7): lit at 6, asked from 22.
+      if (!lvs.length || e.id === 'g1' || e.id === 'gerade') continue;
       expect(e.lv, e.id).toBe(Math.min(...lvs));
     }
     expect(entryById('wissen')!.lv).toBe(18);

@@ -19,7 +19,9 @@ import { LINE_GENS } from './gram/lines';
 import { adjTask } from './gram/adj';
 import { mirrorTask } from './gram/mirror';
 import { praetModalTask, praetTask } from './gram/praet';
-import type { GramTask } from './gram/task';
+import type { GramSys, GramTask } from './gram/task';
+import { entryForSys } from './gram/bookStat';
+import type { TrialAnswer } from './gram/trialReport';
 
 export const BREAK = { from: 30, perPart: 8, pass: 5 };
 
@@ -44,6 +46,10 @@ export interface ExamQ {
   full?: string;
   hint?: string;
   zh?: string;
+  /** 语法: the 语法书 entry it asks (语法补全 A: counted there and listed in the result's 语法逐条). */
+  entry?: string;
+  /** 语法 from a battle generator: its system (also counted in gram.stat). */
+  sys?: GramSys;
 }
 
 export interface Exam {
@@ -56,6 +62,10 @@ export interface Exam {
   stage?: Stage;
   last?: { ok: boolean; q: ExamQ; input: string };
   over: boolean;
+  /** 语法补全 A: the grammar answers on their entries, for the result page and the save. */
+  gram?: TrialAnswer[];
+  /** The optional AI writing after the trial: 1 passed, 0 not (absent = not written). Never decides the pass. */
+  write?: 0 | 1;
 }
 
 /** Only words you met; taken early (提前考, Lucas 2026-11-25) or with under 40 met, the whole stage's list. */
@@ -163,7 +173,7 @@ export function grammarQs(s: GameState, rng: Rng, maxRegion = 3, avoid: Set<stri
     if (acc.length >= 2) break;
     const c = shuffle(rng, caseClozes(w, 'acc'))[0];
     if (c) {
-      acc.push({ part: 'grammar', word: w, prompt: c.shown, answer: c.answer, blanks: [c.answer], alts: caseArticles(w, 'acc'), full: c.full, hint: ACC_HINT, zh: c.zh });
+      acc.push({ part: 'grammar', word: w, prompt: c.shown, answer: c.answer, blanks: [c.answer], alts: caseArticles(w, 'acc'), full: c.full, hint: ACC_HINT, zh: c.zh, entry: 'c1' });
       used.add(w.id);
     }
   }
@@ -172,7 +182,7 @@ export function grammarQs(s: GameState, rng: Rng, maxRegion = 3, avoid: Set<stri
     if (used.has(w.id)) continue;
     const c = shuffle(rng, pronounClozes(w))[0];
     if (c) {
-      acc.push({ part: 'grammar', word: w, prompt: c.shown, answer: c.answer, blanks: [c.answer], full: c.full, hint: '宾语换成代词：阳性 ihn，阴性和复数 sie，中性 es。', zh: c.zh });
+      acc.push({ part: 'grammar', word: w, prompt: c.shown, answer: c.answer, blanks: [c.answer], full: c.full, hint: '宾语换成代词：阳性 ihn，阴性和复数 sie，中性 es。', zh: c.zh, entry: 'c2' });
       used.add(w.id);
     }
   }
@@ -184,7 +194,7 @@ export function grammarQs(s: GameState, rng: Rng, maxRegion = 3, avoid: Set<stri
     if (used.has(w.id)) continue;
     const c = shuffle(rng, caseClozes(w, 'dat'))[0];
     if (!c) continue;
-    out.push({ part: 'grammar', word: w, prompt: c.shown, answer: c.answer, blanks: [c.answer], alts: caseArticles(w, 'dat'), full: c.full, hint: datHint(c.prep), zh: c.zh });
+    out.push({ part: 'grammar', word: w, prompt: c.shown, answer: c.answer, blanks: [c.answer], alts: caseArticles(w, 'dat'), full: c.full, hint: datHint(c.prep), zh: c.zh, entry: 'c1' });
     used.add(w.id);
     dat++;
   }
@@ -199,7 +209,7 @@ export function grammarQs(s: GameState, rng: Rng, maxRegion = 3, avoid: Set<stri
     const hint = strong
       ? `${w.de} 是变化动词，du 和 er 要变词干：du ${c.forms.du}，er ${c.forms.er}。`
       : `规则动词：去掉 -en，du 加 -st，er 加 -t，wir 用原形，ihr 加 -t（${c.forms.du} / ${c.forms.er}）。`;
-    out.push({ part: 'grammar', word: w, prompt: `${PERSON_LABEL[person]} ___（${w.de}）`, answer: c.forms[person], blanks: [c.forms[person]], full: `${person === 'er' ? 'er' : person === 'sie' ? 'sie' : person} ${c.forms[person]}`, hint, zh: w.zh });
+    out.push({ part: 'grammar', word: w, prompt: `${PERSON_LABEL[person]} ___（${w.de}）`, answer: c.forms[person], blanks: [c.forms[person]], full: `${person === 'er' ? 'er' : person === 'sie' ? 'sie' : person} ${c.forms[person]}`, hint, zh: w.zh, entry: strong ? 'ablaut' : 'present' });
   };
   conjQ(false);
   conjQ(true);
@@ -210,7 +220,7 @@ export function grammarQs(s: GameState, rng: Rng, maxRegion = 3, avoid: Set<stri
     used.add(w.id);
     const x = perfektParts(PERFEKT[w.de]);
     const hint = aux === 'haben' ? `${w.de} 不是位移也不是状态变化，完成时用 haben。` : w.de === 'sein' || w.de === 'bleiben' ? `sein 和 bleiben 的完成时都用 sein。` : `${w.de} 表示位移或状态变化，完成时用 sein。`;
-    out.push({ part: 'grammar', word: w, prompt: `${x.before}___${x.mid}___（${w.de}）${x.after}`.replace(/\s+/g, ' ').trim(), answer: `${x.aux} … ${x.pp}`, blanks: [x.aux, x.pp], full: `${x.before}${x.aux}${x.mid}${x.pp}${x.after}`, hint, zh: x.zh });
+    out.push({ part: 'grammar', word: w, prompt: `${x.before}___${x.mid}___（${w.de}）${x.after}`.replace(/\s+/g, ' ').trim(), answer: `${x.aux} … ${x.pp}`, blanks: [x.aux, x.pp], full: `${x.before}${x.aux}${x.mid}${x.pp}${x.after}`, hint, zh: x.zh, entry: 'perfekt' });
   }
   return out;
 }
@@ -228,6 +238,7 @@ export function answerExam(e: Exam, input: string): void {
       ? [q.word, ...WORDS.filter((x) => x.id !== q.word.id && !x.tutorial && x.family !== 'truhe' && sameMeaning(x, q.word))].some((c) => gradeTyped(input, c, hasArticleQuestion(c)).ok)
       : input === q.answer;
   if (ok) e.right[q.part] += 1;
+  if (q.part === 'grammar' && q.entry) (e.gram ??= []).push({ entry: q.entry, ok });
   e.last = { ok, q, input };
   e.at += 1;
   if (e.at >= e.qs.length) e.over = true;
@@ -266,7 +277,7 @@ export function stageGrammarQs(s: GameState, rng: Rng, stage: 'A2' | 'B1' | 'B2'
     }
     if (!t || !w) continue;
     used.add(w.id);
-    out.push({ part: 'grammar', word: w, prompt: t.focus, answer: t.answer, options: t.options, blanks: t.options ? undefined : [t.answer], alts: t.options ? undefined : [t.answer, ...(t.alts ?? [])], full: t.full, hint: t.rule, zh: t.zh ?? t.prompt });
+    out.push({ part: 'grammar', word: w, prompt: t.focus, answer: t.answer, options: t.options, blanks: t.options ? undefined : [t.answer], alts: t.options ? undefined : [t.answer, ...(t.alts ?? [])], full: t.full, hint: t.rule, zh: t.zh ?? t.prompt, entry: entryForSys(t.sys) ?? undefined, sys: t.sys });
   }
   void s;
   return out;

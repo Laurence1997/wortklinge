@@ -10,7 +10,10 @@ import { loadPassages } from '../data/passages';
 import { carriesShout } from '../core/skillPool';
 import { track } from '../net/social';
 import { noteGram, stampBoard } from '../core/board';
-import { litAtLevel } from '../core/gram/bookStat';
+import { litAtLevel, noteBook } from '../core/gram/bookStat';
+import { saveTrial, trialReport } from '../core/gram/trialReport';
+import { noteGram as noteGramStat } from '../core/gram/pickGram';
+import { GRAM_LV } from '../core/gram/hook';
 import { pkOpen, runPk } from '../ui/pk';
 import { ORIGINS } from '../ui/title';
 import { ADV, adventurerById, adventurerPrompt, adventurerScene, GREET, notePkPaid, noteAnswer, pkPaidLeft, regionGrammar, type Adventurer } from '../core/adventurers';
@@ -2408,13 +2411,19 @@ export class Controller {
     answerExam(e, input);
     const l = e.last;
     if (l?.ok && q?.word && q.part === 'write') reviewedByWriting(this.state, q.word);
+    // 语法补全 A: the grammar part counts on its 语法书 entry (and the system's own statistics), like practice.
+    if (l && q?.part === 'grammar' && q.entry) {
+      noteBook(this.state, q.entry, l.ok);
+      if (q.sys && GRAM_LV[q.sys] !== undefined) noteGramStat(this.state, q.sys, l.ok);
+    }
     if (l && q) logLine(`突破试炼（${PART_ZH[q.part]}）：${l.ok ? '✓' : `✗ 正确：${q.part === 'write' ? fullForm(q.word) : q.full ?? q.answer}`}`, l.ok ? 'good' : 'bad');
   }
 
   /** Called when the exam panel closes after the last question. */
   examDone(e: Exam): void {
     const s = this.state;
-    if (!examPassed(e)) return;
+    this.saveTrialTry(e);
+    if (!examPassed(e)) return void this.persist();
     if (e.stage && e.stage !== 'A1') return this.stageExamDone(e.stage);
     if (e.grammarOnly) {
       if (s.flags.a1Grammar) return;
@@ -2440,6 +2449,14 @@ export class Controller {
       this.refresh();
       this.persist();
     });
+  }
+
+  /** 语法补全 A: keep this try's grammar result and the entries to go back to (passed or not). */
+  private saveTrialTry(e: Exam): void {
+    if (!e.gram?.length) return;
+    const stage = e.stage ?? 'A1';
+    const asked = e.qs.filter((q) => q.part === 'grammar').length;
+    saveTrial(this.state, stage, { at: Date.now(), g: [e.right.grammar, asked], fix: trialReport(this.state, stage, e.gram).fix, w: e.write, pass: examPassed(e) });
   }
 
   // ---- 入学测试 / 分级考核 (2026-11-25) -------------------------------------------------------
