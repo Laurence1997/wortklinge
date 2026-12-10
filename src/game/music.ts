@@ -28,22 +28,24 @@ export const REGION_TRACKS: Record<number, [string, string]> = {
 /** Normal fights in a daily region (1.0.96, 普通战斗也换曲): the lively tunes that were the map music up to 1.0.92 —
  *  the energy belongs in a fight. Same composer per region as before (1–8 Junkala, 9–12 RandomMind, 13–16 cynicmusic). */
 export const REGION_BATTLE: Record<number, [string, string]> = {
-  1: ['j-grasslands', 'j-place-i-call-home'],
-  2: ['j-bazaar', 'j-grasslands'],
+  // 1.0.99: only the high-energy ones (measured onset strength and percussion); j-place-i-call-home is from the Calm
+  // pack and made fights in region 1 sound calm (Lucas 12-10).
+  1: ['j-grasslands', 'j-bazaar'],
+  2: ['j-bazaar', 'j-tropical-island'],
   3: ['j-military-base', 'j-mines'],
-  4: ['j-time-stands-still', 'j-tropical-island'],
+  4: ['j-time-stands-still', 'j-sunshine-coast'],
   5: ['j-sunshine-coast', 'j-prairie-nights'],
-  6: ['j-tropical-island', 'j-sunshine-coast'],
-  7: ['j-prairie-nights', 'j-bazaar'],
+  6: ['j-tropical-island', 'j-grasslands'],
+  7: ['j-prairie-nights', 'j-mines'],
   8: ['j-mines', 'j-military-base'],
   9: ['r-exploration', 'r-bards-tale'],
   10: ['r-old-tower-inn', 'r-minstrel-dance'],
   11: ['r-kings-feast', 'r-rejoicing'],
   12: ['r-market-day', 'r-harvest-season'],
-  13: ['c-town-theme', 'c-crystal-cave'],
+  13: ['c-town-theme', 'c-another-august'],
   14: ['c-another-august', 'c-crystal-cave'],
-  15: ['c-aquaria', 'c-icy-realm'],
-  16: ['c-icy-realm', 'c-another-august'],
+  15: ['c-battle-a', 'c-crystal-cave'],
+  16: ['c-battle-b', 'c-another-august'],
 };
 
 export const TRACKS = {

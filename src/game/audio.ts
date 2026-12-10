@@ -104,9 +104,9 @@ function load(name: string): Promise<AudioBuffer | null> {
     .then((b) => {
       loading.delete(name);
       buffers.set(name, b);
-      // Decoded tracks are big (≈ 30 MB for 90 s): keep only the last four.
+      // Decoded tracks are big (≈ 30 MB for 90 s): keep only the last five (map, fight and the prefetched fight tune).
       const live = [...buffers.keys()].filter((k) => buffers.get(k));
-      while (live.length > 4) buffers.delete(live.shift()!);
+      while (live.length > 5) buffers.delete(live.shift()!);
       return b;
     });
   loading.set(name, p);
@@ -139,7 +139,9 @@ function plan(): Plan | null {
   }
   // 普通战斗也换曲 (Lucas 12-10, 1.0.96): the region's lively tune. It stays on for a few seconds after a fight
   // (want.fightHold) so a run of fights in one cell plays one tune instead of flipping back and forth.
-  if ((want.inBattle || want.fightHold) && !want.dungeon && !want.story) {
+  // 1.0.99: a fight beats a story dialog (tutorial fights come with named-speaker talk, which used to keep the calm
+  // map/story tune on through the fight — Lucas 12-10「打怪是舒缓的」).
+  if ((want.inBattle || want.fightHold) && !want.dungeon) {
     const list = normalBattleTracks(want.bright, want.region);
     if (list) return { key: `n-${list.join(',')}`, list, rest: false, layer: 'none', fallback: 'tune' };
   }
@@ -158,7 +160,14 @@ let song: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
 let cycleTimer: number | null = null;
 /** The last two tracks per plan, never picked again right away. */
 const recent = new Map<string, string[]>();
+/** A track already chosen (and downloaded) ahead of time for a plan, see prefetchFight(). */
+const preset = new Map<string, string>();
 function pickTrack(p: Plan): string {
+  const pre = preset.get(p.key);
+  if (pre) {
+    preset.delete(p.key);
+    return pre;
+  }
   const last = recent.get(p.key) ?? [];
   const pool = p.list.filter((t) => !last.includes(t));
   const name = (pool.length ? pool : p.list)[Math.floor(Math.random() * (pool.length || p.list.length))];
@@ -174,6 +183,18 @@ function direct(): void {
   if (p.key === curKey) return;
   curKey = p.key;
   start(p, false);
+  prefetchFight();
+}
+
+/** On a daily map, choose and download the next fight tune now, so a fight's music starts with the fight instead of
+ *  a download later (1.0.99: it used to arrive late and keep playing on the map after the fight). */
+function prefetchFight(): void {
+  if (want.inBattle || want.fightHold || want.dungeon || !want.mapSeen) return;
+  const list = normalBattleTracks(want.bright, want.region);
+  if (!list) return;
+  const p: Plan = { key: `n-${list.join(',')}`, list, rest: false, layer: 'none', fallback: 'tune' };
+  if (!preset.has(p.key)) preset.set(p.key, pickTrack(p));
+  void load(preset.get(p.key)!);
 }
 
 function stopSong(fade: number) {
@@ -245,8 +266,9 @@ export function setMusicMood(bright: boolean, region: number): void {
 
 /** A fight starts / ends. Normal fights keep the map's music; elite fights and bosses bring their own. */
 let holdTimer = 0;
-/** How long the fight tune keeps going after a normal fight ends (walking to the next monster in the cell). */
-export const FIGHT_HOLD_MS = 8000;
+/** How long the fight tune keeps going after a normal fight ends (the next monster in the cell): 8 s in 1.0.96 made it
+ *  sound like map music (Lucas 12-10), 4 s since 1.0.99. */
+export const FIGHT_HOLD_MS = 4000;
 export function setBattleMusic(on: boolean, kind: BattleKind = 'normal'): void {
   clearTimeout(holdTimer);
   const wasNormal = want.inBattle && want.battle === 'normal';
