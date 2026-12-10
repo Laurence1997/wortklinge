@@ -226,16 +226,38 @@ export function hourGold(s: GameState): number {
 }
 
 export function respecCost(s: GameState): number {
-  return hourGold(s);
+  return s.flags.freeRespec ? 0 : hourGold(s);
 }
 
 export function respec(s: GameState): boolean {
   const cost = respecCost(s);
   if (s.gold < cost || spent(s) === 0) return false;
   s.gold -= cost;
+  delete s.flags.freeRespec;
   (s.talents as Record<string, Record<string, number>>).shared = {};
   s.flags.starsLit = '';
   return true;
+}
+
+/** 三角度体检 8 (12-10): the order 「按推荐自动点」 follows for a placed player — life first (the deaths were the
+ *  problem), then typed-answer damage (the game is mostly typing), then the other branches in order. */
+export const RECOMMENDED_TALENTS: string[] = [
+  'houpi', 'houpi', 'houpi', 'shoushi',
+  'bifeng', 'bifeng', 'bifeng', 'xingbi', 'xingbi', 'critRun', 'mozi', 'changju', 'changju', 'changju', 'fengli', 'fengli', 'dingming', 'dingming', 'tengxie',
+  'gaiguo', 'gaiguo', 'wenbu', 'wenbu', 'tiebi', 'tiebi', 'tiebi', 'wengu2', 'wengu2', 'gangyi', 'yishou',
+  ...TALENT_TREE.filter((x) => x.branch === 'yanci' || x.branch === 'zhixu' || x.branch === 'xunjie').flatMap((x) => Array(x.max).fill(x.id) as string[]),
+];
+
+/** Spend every free point along RECOMMENDED_TALENTS; returns how many were spent. */
+export function autoTalents(s: GameState): number {
+  let n = 0;
+  for (let pass = 0; pass < 3; pass++)
+    for (const id of RECOMMENDED_TALENTS) {
+      if (spent(s) >= talentPoints(s)) return n;
+      const t = TALENT_BY_ID[id];
+      if (t && learned(s, id) < t.max && learn(s, id)) n += 1;
+    }
+  return n;
 }
 
 /** 言灵 is the only resource: 5 at most, from Lv4 (铭刻 misses cost it; 终结技 spends it from Lv5). */
