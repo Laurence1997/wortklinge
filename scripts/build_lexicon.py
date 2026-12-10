@@ -21,6 +21,7 @@ Run: python3 scripts/build_lexicon.py   (writes src/data/lexicon.ts)
 """
 import csv
 import json
+import os
 import re
 import sys
 from collections import OrderedDict, defaultdict
@@ -888,6 +889,11 @@ def main():
         named.add(name)
         name_taken.add(sid)
 
+    # LEX_DUMP=<file>: write the words (with their sentences) as JSON and stop (scripts/beispiele/cands.py reads it).
+    if os.environ.get('LEX_DUMP'):
+        keys = ('id', 'de', 'zh', 'pos', 'pl', 'three', 'comp', 'lvl', 'rank', 'art', 'situation', '_sents', 'region', 'zone')
+        json.dump([{k: v for k, v in w.items() if k in keys} for w in words], open(os.environ['LEX_DUMP'], 'w'), ensure_ascii=False)
+        return
     # ---- write ----
     def row(w):
         f = [w['id'], w['de'], w.get('art', ''), '+' if w.get('plOnly') else w.get('pl', ''), w['zh'], w['pos'], w['family'],
