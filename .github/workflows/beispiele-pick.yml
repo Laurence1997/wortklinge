@@ -1,0 +1,47 @@
+name: 例句补充筛选 (one-off, 手机复习页教学评估 4b)
+
+# Claude screens every word's example sentences and picks Tatoeba sentences until each word has 3
+# (scripts/claude-review/beispiele_pick.py). Report-only: writes claude-review/beispiele/results-*.jsonl back to this
+# branch; the data files are changed afterwards by scripts/beispiele/apply.py. Started by pushing a change to
+# claude-review/beispiele/request.json ({"limit": groups or 0 for all, "budget": USD}). Needs ANTHROPIC_API_KEY.
+on:
+  push:
+    branches: ['claude/project-thread-gjx2r4']
+    paths: ['claude-review/beispiele/request.json']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: beispiele-pick
+  cancel-in-progress: false
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'anthropic>=0.60'
+      - name: Git identity
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898732+github-actions[bot]@users.noreply.github.com'
+      - name: Pick
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CR_AUTOCOMMIT: '1'
+        run: |
+          R=claude-review/beispiele/request.json
+          export BSP_BUDGET_USD=$(python -c "import json;print(json.load(open('$R')).get('budget') or 5)")
+          LIMIT=$(python -c "import json;print(json.load(open('$R')).get('limit') or 0)")
+          timeout 19000 python scripts/claude-review/beispiele_pick.py auto $LIMIT
+      - name: Commit results back
+        if: always()
+        run: |
+          git add claude-review/beispiele
+          git commit -m "beispiele-pick: results $(date -u +%F' '%H:%M)" || exit 0
+          for i in 1 2 3; do git pull --rebase --autostash && git push && break; sleep 5; done
