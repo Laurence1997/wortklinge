@@ -5,6 +5,45 @@ import type { Item } from '../ui/rulesBoard';
 import type { BookText } from './rulesBookText';
 
 export const BOOK_TEXT_GAP: Record<string, BookText> = {
+  // ---- A1–B1 考纲对照 1 (Lucas 2026-12-10) -------------------------------------------------------------------
+  demPron: {
+    intro: '「这件大衣？我要它。」德语口语里最常说 Den nehme ich.：der / die / das 不带名词，单独站着，指刚说过的那个东西或人。',
+    one: 'der / die / das 单独用 = 「这个、那个」，格跟着名词走，常放句首。',
+    why: 'der 本来就是指示词：「冠词」der 是从「那个」弱化来的。名词说过一遍以后，第二次只留下冠词，它就重新变回「那个」的意思，所以比 er / sie / es 更有指向、更强调。它照样要变格，因为它替的是整个名词短语：den Mantel → den；dem Mann → dem。只有第二格（dessen、deren）和复数第三格（denen）跟冠词长得不一样，多出一截，好让人听出它是单独站着的。',
+    pic: '把名词剪掉，冠词留在原地当代词：Ich nehme den Mantel → Den nehme ich.',
+    pit: [
+      '✗ Der Mantel? Der nehme ich. → ✓ Den nehme ich.：在句子里是宾语，要用第四格。',
+      '✗ Die Kinder? Ich helfe den. → ✓ Ich helfe denen.：复数第三格是 denen，不是 den。',
+      '✗ 当成太随便：Den kenne ich. 在口语里很自然；只是指人时略带距离感，对当面的人说 Sie / er 更礼貌。',
+    ],
+    items: [
+      {
+        head: '变格：和定冠词几乎一样',
+        table: [
+          ['', '阳性', '中性', '阴性', '复数'],
+          ['第一格', 'der', 'das', 'die', 'die'],
+          ['第四格', 'den', 'das', 'die', 'die'],
+          ['第三格', 'dem', 'dem', 'der', 'denen'],
+          ['第二格', 'dessen', 'dessen', 'deren', 'deren'],
+        ],
+      },
+      {
+        head: '放句首，指刚说过的东西',
+        body: '最常见的用法：先提一个东西，接着用 der / die / das 开头回答。动词照常在第二位。',
+        ex: ['Wie findest du den Rock? – Den finde ich schön.|这条裙子你觉得怎么样？——（这条）我觉得好看。', 'Kennst du Frau Weber? – Die kenne ich gut.|你认识韦伯女士吗？——（她）我很熟。', 'Und das Brot? – Das nehme ich auch.|那面包呢？——那个我也要。'],
+      },
+      {
+        head: '指人：比 er / sie 更强调',
+        body: '口语里说人也常用：Der ist nett. Die wohnt nebenan. 带一点「就是他 / 她」的意思。',
+        ex: ['Der Typ da? Mit dem habe ich gestern gesprochen.|那边那个人？我昨天跟他聊过。', 'Meine Nachbarn? Denen helfe ich oft.|我的邻居？我常帮他们。'],
+      },
+      {
+        head: 'das 指一整件事',
+        body: 'das 可以指前面说的一整句话：Das weiß ich nicht.（这个我不知道）Das stimmt.（对）',
+        ex: ['Er kommt morgen. – Das weiß ich schon.|他明天来。——这个我已经知道了。'],
+      },
+    ],
+  },
   // ---- 7 新条目 -----------------------------------------------------------------------------------------------
   gerade: {
     intro: '德语动词没有进行时。「我正在做饭」不用把动词变成别的样子，加一个 gerade 就行。',

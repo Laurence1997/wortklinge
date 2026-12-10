@@ -20,7 +20,7 @@ import { daWoAll, dieserAll, dochAll, manAll, wfrageAll, wissenAll } from './bas
 import { gramBlocked } from './block';
 import { gramWeight } from './pickGram';
 import { WORD_BY_ID } from '../../data/words';
-import { GAP_LV, GAP_SYSTEMS, gapTaskOn } from './gaps';
+import { GAP_LV, GAP_SYSTEMS, gapTaskOn, impFormTask } from './gaps';
 
 /** Unlock levels (游戏设计 十六「语法线」). */
 export const GRAM_LV: Partial<Record<GramSys, number>> = {
@@ -84,7 +84,8 @@ const GENS: Partial<Record<GramSys, Gen>> = {
   modal: mix((_s, w, rng) => modalTask(w, rng)),
   timePrep: mix((_s, w, rng) => timePrepTask(w, rng), timePrepAll),
   sep: mix((_s, w, rng) => sepTask(w, rng), sepAll),
-  imp: mix((_s, w) => impTask(w)),
+  // A1–B1 考纲对照 1: three in four ask the form itself (Komm! / Kommt! / Kommen Sie!), the rest the old Sie request.
+  imp: mix((_s, w, rng) => (rng() < 0.75 ? impFormTask(w, rng) : null) ?? impTask(w)),
   datPron: mix((_s, w, rng) => datPronTask(w, rng), datPronAll),
   praetSein: mix((_s, w, rng) => praetSeinTask(w, rng), praetSeinAll),
   praetModal: mix((_s, w, rng) => praetModalTask(w, rng)),
