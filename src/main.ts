@@ -6,6 +6,7 @@ import Phaser from 'phaser';
 // 德语字体: load it before the map draws its name plates (canvas text does not swap fonts later).
 void document.fonts?.load('700 9px "JetBrains Mono"');
 import './ui/style.css';
+import './ui/ui2.css'; // UI 2.0 地图信息栏和像素皮肤 (1.0.81): its own sheet, loaded after style.css
 import { checkImport, importPrompt, load, markSaved, newGame, save, saveRaw, savesBlocked, setSaveHook } from './core/state';
 import { mobileSeq } from './core/mobileReview';
 import { reviewsSince } from './net/reviewLog';

@@ -33,6 +33,10 @@ import type { GameState } from '../core/state';
 import { WORD_BY_ID, fullForm } from '../data/words';
 import { AREAS, HOME_SCENE, SCENE_BY_ID, SCENES, neighbours, nearestScene, routeTo, scenesOf, type SceneDef } from '../data/world';
 import { h, isTyping } from '../ui/dom';
+import { pxIcon, type PxIcon } from '../ui/pixelIcons';
+
+/** UI 2.0 (1.0.81): the scene panel's pixel icons, one size. */
+const ico = (n: PxIcon): HTMLElement => pxIcon(n, 24);
 import { sfx } from './audio';
 import { ZONES, TILE, type NpcId } from './map';
 import { ERODE_DEFS, REGION_DEF, REGION_DEFS, regionLevels } from '../data/zones';
@@ -97,6 +101,8 @@ export class NodeNav {
   private dirty = true;
   private timer = 0;
   private minimized = false;
+  /** UI 2.0 (1.0.81): the folded exit list, open only while you keep it open (not saved). */
+  private exitsOpen = false;
 
   constructor(private w: WorldScene) {
     let el = document.getElementById('scene-panel');
@@ -491,53 +497,53 @@ export class NodeNav {
       if (!this.w.ctrl.uiBlocking()) this.w.ctrl.interact({ kind, data });
     };
     const things: HTMLElement[] = [];
-    if (sc.bonfire) things.push(h('button.btn', { onclick: ia('bonfire') }, '🔥 篝火休息'));
+    if (sc.bonfire) things.push(h('button.btn', { onclick: ia('bonfire') }, ico('fire'), '篝火休息'));
     // 篝火「抽查和复习」(1.0.13): the 守火人 asks what used to be slipped into fights; a 「!」 with how many.
     const camp = sc.bonfire ? this.w.ctrl.campBadge() : 0;
-    if (camp) things.push(h('button.btn.primary', { disabled: busy, onclick: () => this.w.ctrl.openCamp(), title: '到期的语境复习和入学测试推定会的词。一组 10 题，不扣血、不限时' }, `❗ 守火人 · 抽查和复习（${camp > 99 ? '99+' : camp}）`));
+    if (camp) things.push(h('button.btn.primary', { disabled: busy, onclick: () => this.w.ctrl.openCamp(), title: '到期的语境复习和入学测试推定会的词。一组 10 题，不扣血、不限时' }, ico('alert'), `守火人 · 抽查和复习（${camp > 99 ? '99+' : camp}）`));
     // 告示牌 (Lucas 2026-11-28): der/die/das and pronunciation rules at the spawn camp (also in the menu's 「规律」 tab).
-    if (sc.id === 'r1-camp') things.push(h('button.btn', { onclick: () => this.w.ctrl.panels.showRules() }, '📜 告示牌：德语小规律'));
-    if (sc.id === 'r3-hide' && this.s.level >= DUNGEON.from) things.push(h('button.btn.primary', { disabled: busy, onclick: () => this.w.ctrl.enterDungeon() }, '🚪 进入零号站台（规则表地下城）'));
+    if (sc.id === 'r1-camp') things.push(h('button.btn', { onclick: () => this.w.ctrl.panels.showRules() }, ico('sign'), '告示牌：德语小规律'));
+    if (sc.id === 'r3-hide' && this.s.level >= DUNGEON.from) things.push(h('button.btn.primary', { disabled: busy, onclick: () => this.w.ctrl.enterDungeon() }, ico('door'), '进入零号站台（规则表地下城）'));
     // 语法秘境 (0.7–0.8): entered from a region's camp.
-    if (sc.type === 'camp' && sc.bonfire && this.s.level >= RIFT.from) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.enterRift() }, '🌀 裂隙（白板 roguelite）'));
+    if (sc.type === 'camp' && sc.bonfire && this.s.level >= RIFT.from) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.enterRift() }, ico('rift'), '裂隙（白板 roguelite）'));
     // 审查修订: one 「AI 对话」 entry; the modes (决斗场, AI 批改造句, 小作文) are inside.
-    if (sc.type === 'camp' && sc.bonfire && this.s.level >= Math.min(DUEL.from, AI_TUTOR.grade)) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.openAiHub() }, '💬 AI 对话'));
-    if (sc.type === 'camp' && sc.bonfire && this.s.level >= PARTNER.from) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.choosePartner() }, '🤝 复习伙伴'));
-    if (sc.type === 'camp' && sc.bonfire && this.s.level >= GRAM_DUNGEON.from.ablaut) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.enterGramDungeon() }, '📜 语法秘境'));
+    if (sc.type === 'camp' && sc.bonfire && this.s.level >= Math.min(DUEL.from, AI_TUTOR.grade)) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.openAiHub() }, ico('chat'), 'AI 对话'));
+    if (sc.type === 'camp' && sc.bonfire && this.s.level >= PARTNER.from) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.choosePartner() }, ico('partner'), '复习伙伴'));
+    if (sc.type === 'camp' && sc.bonfire && this.s.level >= GRAM_DUNGEON.from.ablaut) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.enterGramDungeon() }, ico('gram'), '语法秘境'));
     // 留存改版 (1.0.59): the 「今天」 card, the courier's bag and 火种 at every bonfire.
-    if (sc.bonfire && has(this.s.level, 'dailies')) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.showDailies() }, '📋 今天'));
+    if (sc.bonfire && has(this.s.level, 'dailies')) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.showDailies() }, ico('today'), '今天'));
     if (sc.bonfire && postOpen(this.s)) {
       const n = inbox(this.s).length;
-      things.push(h(n ? 'button.btn.primary' : 'button.btn', { disabled: busy, onclick: () => this.w.ctrl.openPost() }, n ? `✉ 信（${n} 封没读）` : '✉ 信'));
+      things.push(h(n ? 'button.btn.primary' : 'button.btn', { disabled: busy, onclick: () => this.w.ctrl.openPost() }, ico('mail'), n ? `信（${n} 封没读）` : '信'));
     }
-    if (sc.bonfire && (this.s.post?.embers ?? 0) > 0) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.useEmber(), title: '手机复习页上攒的火种：换铁箱或让信使提前送信' }, `🔥 火种（${this.s.post!.embers}）`));
+    if (sc.bonfire && (this.s.post?.embers ?? 0) > 0) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.useEmber(), title: '手机复习页上攒的火种：换铁箱或让信使提前送信' }, ico('fire'), `火种（${this.s.post!.embers}）`));
     const npcs: NpcId[] = [...(sc.npcs ?? []), ...(sc.id === 'r3-platz' && this.s.flags.linaFreed ? (['lina'] as NpcId[]) : [])];
-    for (const n of npcs) things.push(h('button.btn', { onclick: ia('npc', n) }, n === 'weber' && this.s.flags.weber18 ? 'Frau Weber' : NPC_ZH[n]));
+    for (const n of npcs) things.push(h('button.btn', { onclick: ia('npc', n) }, ico('person'), n === 'weber' && this.s.flags.weber18 ? 'Frau Weber' : NPC_ZH[n]));
     // 游荡的冒险者: the AI players standing in this scene now (name plate always says AI).
     for (const a of adventurersIn(sc, !!sc.erodeSeg && erodeOpen(this.s, sc.erodeSeg))) things.push(h('button.btn.adv', { onclick: ia('adv', a.id), title: a.origin }, npcFigure(a.name, 1.5, 'adv-fig'), h('span.ai-tag', 'AI'), ` ${a.name}${a.erode ? '（被困的幸存者）' : ''}`));
     // 用德语解决问题 (2026-12-04): 麻烦事, 办事, persuasion people, the soup, shortcuts, and 「📍」 for a search.
     const ctrl = this.w.ctrl;
-    for (const t of troublesIn(this.s, sc.id)) things.push(h('button.btn.primary', { disabled: busy, onclick: () => ctrl.openTrouble(t.id) }, `❓ 麻烦：${t.title}（${t.who.split('（')[0]}）`));
-    for (const e of errandsIn(this.s, sc.id)) things.push(h('button.btn.primary', { disabled: busy, onclick: () => ctrl.openErrand(e.id) }, `📋 办事：${e.title}`));
+    for (const t of troublesIn(this.s, sc.id)) things.push(h('button.btn.primary', { disabled: busy, onclick: () => ctrl.openTrouble(t.id) }, ico('trouble'), `麻烦：${t.title}（${t.who.split('（')[0]}）`));
+    for (const e of errandsIn(this.s, sc.id)) things.push(h('button.btn.primary', { disabled: busy, onclick: () => ctrl.openErrand(e.id) }, ico('errand'), `办事：${e.title}`));
     for (const sp of spotsIn(sc.id)) {
       const p = Object.values(REGION_PERSUADE).flat().find((x) => x.id === sp.id);
       if (!p) continue;
       const f = favorOf(this.s, sp.id);
-      things.push(h('button.btn', { disabled: busy, onclick: () => ctrl.openSpot(sp.id) }, `${f === 'full' ? '✓ ' : f === 'half' ? '½ ' : '🗣 '}${p.npc}：${p.title.split('：').pop()}`));
+      things.push(h('button.btn', { disabled: busy, onclick: () => ctrl.openSpot(sp.id) }, ico(f === 'full' ? 'check' : 'talk'), `${f === 'half' ? '½ ' : ''}${p.npc}：${p.title.split('：').pop()}`));
     }
-    if (sc.id === 'r1-camp' && soupFavor(this.s)) things.push(h('button.btn', { disabled: busy, onclick: () => ctrl.takeSoupNow() }, '🥣 伙房：领一碗汤'));
+    if (sc.id === 'r1-camp' && soupFavor(this.s)) things.push(h('button.btn', { disabled: busy, onclick: () => ctrl.takeSoupNow() }, ico('soup'), '伙房：领一碗汤'));
     for (const sv of servicesIn(this.s, sc.id)) if (sv.spot.effect.kind === 'service') things.push(h('button.btn', { disabled: busy, onclick: () => ctrl.takeServiceNow(sv.spot.id) }, sv.spot.effect.label));
-    for (const c of shortcutsFrom(this.s, sc.id)) things.push(h('button.btn', { disabled: busy, onclick: () => this.jump(c.to) }, `🚲 近路：直接去 ${SCENE_BY_ID[c.to].no} ${SCENE_BY_ID[c.to].zh}`));
-    if (isFieldScene(sc.id)) for (const id of activeGoes(this.s, sc.region)) things.push(h('button.btn.primary', { disabled: busy, onclick: () => ctrl.solveHere(id) }, `📍 就是这儿？· ${goTitle(id)}`));
+    for (const c of shortcutsFrom(this.s, sc.id)) things.push(h('button.btn', { disabled: busy, onclick: () => this.jump(c.to) }, ico('shortcut'), `近路：直接去 ${SCENE_BY_ID[c.to].no} ${SCENE_BY_ID[c.to].zh}`));
+    if (isFieldScene(sc.id)) for (const id of activeGoes(this.s, sc.region)) things.push(h('button.btn.primary', { disabled: busy, onclick: () => ctrl.solveHere(id) }, ico('pin'), `就是这儿？· ${goTitle(id)}`));
     const eb = ERODE_DEFS.find((e) => e.scene === sc.id);
-    if (sc.door) things.push(h('button.btn', { onclick: ia('door', sc.id) }, eb ? eb.doorAct : REGION_DEF[this.w.map.region] ? REGION_DEF[this.w.map.region]!.doorAct : this.w.map.region === 3 ? '走上末班站台' : this.w.map.region === 2 ? '推开秤房的门' : '敲门'));
-    if (sc.gate) things.push(h('button.btn', { onclick: ia('gate', String(sc.gate)) }, GATE_ZH[sc.gate]));
-    for (const sg of sc.signs ?? []) things.push(h('button.btn', { onclick: ia('sign', sg) }, stageOf(this.s, WORD_BY_ID[sg]) >= 3 ? `路牌：${fullForm(WORD_BY_ID[sg])}` : '路牌：▒▒▒'));
+    if (sc.door) things.push(h('button.btn', { onclick: ia('door', sc.id) }, ico('door'), eb ? eb.doorAct : REGION_DEF[this.w.map.region] ? REGION_DEF[this.w.map.region]!.doorAct : this.w.map.region === 3 ? '走上末班站台' : this.w.map.region === 2 ? '推开秤房的门' : '敲门'));
+    if (sc.gate) things.push(h('button.btn', { onclick: ia('gate', String(sc.gate)) }, ico('exit'), GATE_ZH[sc.gate]));
+    for (const sg of sc.signs ?? []) things.push(h('button.btn', { onclick: ia('sign', sg) }, ico('sign'), stageOf(this.s, WORD_BY_ID[sg]) >= 3 ? `路牌：${fullForm(WORD_BY_ID[sg])}` : '路牌：▒▒▒'));
     const exits = neighbours(sc.id)
       .map((id) => SCENE_BY_ID[id])
       .filter(this.revealed)
       .sort((a, b) => a.no - b.no)
-      .map((x) => h('button.btn', { disabled: busy, onclick: () => this.travel(x.id) }, `→ ${x.no} ${x.zh}`));
+      .map((x) => h('button.btn.sp-exit', { disabled: busy, onclick: () => this.travel(x.id) }, h('b.px', String(x.no)), ` ${x.zh}`));
     const locked = sc.type === 'field' ? this.lockedLine(sc, busy) : '';
     const kids: Array<HTMLElement | string> = [
       h(
@@ -569,9 +575,23 @@ export class NodeNav {
         : mons.length
           ? h('div.sp-sec', ...mons.map((m, i) => h('button.btn.sp-mon', { disabled: busy, onclick: () => this.fight(m), 'data-uid': m.uid }, h('kbd', String(i + 1)), star.has(m.word.id) ? h('span.gold', ' ★') : '', ` ${m.label.text} `, h('span.muted', tag(m)))))
           : '',
-      things.length ? h('div.sp-sec', h('div.muted', '这里有'), ...things) : '',
-      h('div.sp-sec', h('div.muted', this.hopping ? '赶路中……' : '出口（也可以点地图上的圆点，远处的会沿路自动走过去）'), ...exits, this.goButton(busy, locked)),
-      h('div.sp-sec', h('button.btn.ghost', { onclick: () => this.bigMap() }, '🗺 大地图（M）')),
+      // UI 2.0 (1.0.81): short entries (篝火, AI 对话, 信, a person …) pair up two to a row; long ones keep a full row.
+      things.length ? h('div.sp-sec.sp-grid', ...things.map((b) => ((b.textContent ?? '').length <= 7 && b.classList.add('half'), b))) : '',
+      // UI 2.0 场景面板收紧 (1.0.81): the 「去哪」 button stays in sight; the exits fold into one line (the circles on
+      // the map do the same job), and the big map sits beside it.
+      h('div.sp-sec', this.hopping ? h('div.muted', '赶路中……') : '', this.goButton(busy, locked)),
+      h(
+        'div.sp-foot',
+        exits.length
+          ? h(
+              'details.sp-exits',
+              { open: this.exitsOpen || undefined, ontoggle: (e: Event) => (this.exitsOpen = (e.currentTarget as HTMLDetailsElement).open) },
+              h('summary.btn', { title: '也可以直接点地图上的圆点，远处的会沿路自动走过去' }, ico('exit'), `出口 ${exits.length}`),
+              h('div.sp-exit-list', ...exits),
+            )
+          : '',
+        h('button.btn', { onclick: () => this.bigMap(), title: '大地图（M）' }, ico('map'), '大地图', h('kbd', 'M')),
+      ),
     ];
     const sig = kids.map((k) => (typeof k === 'string' ? k : k.outerHTML)).join('');
     if (onlyIfChanged && sig === this.lastSig) return;
@@ -617,7 +637,7 @@ export class NodeNav {
     const t = currentTask(this.s);
     const sc = id ? SCENE_BY_ID[id] : null;
     if (!sc || !t || sc.region !== this.w.map.region || sc === this.here || !this.revealed(sc)) return '';
-    return h('button.btn.primary', { disabled: busy, onclick: () => this.travel(sc.id), title: '沿着路走到当前主线任务的场景' }, `★ 主线：去 ${sc.no} ${sc.zh}`);
+    return h('button.btn.primary', { disabled: busy, onclick: () => this.travel(sc.id), title: '沿着路走到当前主线任务的场景' }, ico('star'), `主线：去 ${sc.no} ${sc.zh}`);
   }
 
   /** 1.0.52 (试玩 12-04, Lucas 选 1): one 「去哪」 button. The main-line scene wins; 「下一个没学完的格子」 only when
@@ -633,13 +653,13 @@ export class NodeNav {
     const r = this.w.map.region;
     const door = scenesOf(r).find((x) => x.type === 'door' && x.door);
     if (!door || door === this.here || !this.revealed(door) || !this.w.ctrl.bossDoorReady(r)) return '';
-    return h('button.btn.primary', { disabled: busy, onclick: () => this.travel(door.id), title: '首领的门开了：沿着路走过去' }, `⚔ 首领：去 ${door.no} ${door.zh}`);
+    return h('button.btn.primary', { disabled: busy, onclick: () => this.travel(door.id), title: '首领的门开了：沿着路走过去' }, ico('monster'), `首领：去 ${door.no} ${door.zh}`);
   }
 
   private nextButton(busy: boolean): HTMLElement | string {
     const t = this.nextOpenScene();
     if (!t) return '';
-    return h('button.btn.primary', { disabled: busy, onclick: () => this.travel(t.id), title: '沿着路走到下一个还有新词的格子' }, `➜ 去下一个没学完的格子：${t.no} ${t.zh}`);
+    return h('button.btn.primary', { disabled: busy, onclick: () => this.travel(t.id), title: '沿着路走到下一个还有新词的格子' }, ico('exit'), `去下一个没学完的格子：${t.no} ${t.zh}`);
   }
 
   /** 驿站 (0.6 第 6 块 细则一): from Lv21, free jumps to any crossroads you have visited, only from a bonfire/hub. */

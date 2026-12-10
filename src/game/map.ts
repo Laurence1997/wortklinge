@@ -8,6 +8,7 @@ import { LINKS, SCENES } from '../data/world';
 import { REGION_DEF, REGION_DEFS, fieldLevels, type RegionDef } from '../data/zones';
 import { LEX_FIELDS } from '../data/lexicon';
 import type { RegionNo, ZoneId } from '../core/types';
+import { PROP_SIZE, TOWN_PROPS, type PlacedProp } from './townProps';
 
 export const TILE = 16;
 export const MAP_W = 74;
@@ -34,9 +35,11 @@ export const enum T {
   Rail = 14,
   /** Castle walls and theatre seats. */
   Keep = 15,
+  /** Under a town-square prop (主城小物件, townProps.ts): drawn as ground, the prop on top; blocks like a crate. */
+  Prop = 16,
 }
 
-const BLOCKING = new Set<number>([T.Wall, T.Rubble, T.Tree, T.Fog, T.Lamp, T.Tent, T.Crate, T.Roof, T.Door, T.Water, T.Crop, T.Keep]);
+const BLOCKING = new Set<number>([T.Wall, T.Rubble, T.Tree, T.Fog, T.Lamp, T.Tent, T.Crate, T.Roof, T.Door, T.Water, T.Crop, T.Keep, T.Prop]);
 
 export interface Rect {
   x: number;
@@ -96,6 +99,8 @@ export interface MapData {
   start: { x: number; y: number };
   lamps: Array<{ x: number; y: number }>;
   signs: Array<{ x: number; y: number; wordId: string }>;
+  /** 主城小物件 (UI 2.0 方案 6): props on the town square, drawn over T.Prop tiles. */
+  props: PlacedProp[];
 }
 
 export function idx(x: number, y: number): number {
@@ -107,7 +112,98 @@ export function generateMap(region: RegionId = 1): MapData {
   const m = later ? generateLater(later) : region === 3 ? generateRegion3() : region === 2 ? generateRegion2() : generateRegion1();
   // Every scene stands on open road whatever the street style drew there (the route map sits on these tiles).
   for (const sc of SCENES) if (sc.region === region) m.tiles[idx(sc.at.x, sc.at.y)] = T.Road;
+  m.props = placeTownProps(m);
   return m;
+}
+
+/** Walkable tiles reachable from the start (4-way), as a count. */
+function reachCount(m: MapData): number {
+  const seen = new Uint8Array(MAP_W * MAP_H);
+  const q = [idx(m.start.x, m.start.y)];
+  seen[q[0]] = 1;
+  let n = 0;
+  while (q.length) {
+    const i = q.pop()!;
+    n++;
+    const x = i % MAP_W;
+    const y = (i - x) / MAP_W;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= MAP_W || ny >= MAP_H) continue;
+      const j = idx(nx, ny);
+      if (seen[j] || isBlocked(m, nx, ny)) continue;
+      seen[j] = 1;
+      q.push(j);
+    }
+  }
+  return n;
+}
+
+/** 主城小物件 (UI 2.0 方案 6, Lucas 2026-12-10): the region's set of props on its town square. Fixed per region (own
+ *  seed, so nothing else on the map moves). A prop only stands on open ground, off the street (rows 23–26), with a
+ *  free tile between it and any other prop, 2 tiles from NPCs, the notice board and gates, clear of the scene
+ *  circles' monster patches, and only where it cuts nobody off (the set is placed twice, landmarks once, ≤ 13): every tile you could reach before stays reachable. */
+export function placeTownProps(m: MapData): PlacedProp[] {
+  const set = TOWN_PROPS[m.region];
+  const hub = ZONES.find((z) => z.region === m.region && z.monsters === 0);
+  if (!set || !hub) return [];
+  const rng = makeRng(777000 + m.region);
+  const r = hub.rect;
+  const cells: Array<{ x: number; y: number }> = [];
+  for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) cells.push({ x, y });
+  for (let i = cells.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [cells[i], cells[j]] = [cells[j]!, cells[i]!];
+  }
+  const keep: Array<{ x: number; y: number; d: number }> = [
+    ...m.npcs.map((n) => ({ ...n, d: 2 })),
+    { ...m.sign, d: 2 },
+    { ...m.bonfire, d: 3 },
+    { ...m.start, d: 2 },
+    ...m.gates.map((g) => ({ ...g, d: 2 })),
+    ...m.lamps.map((l) => ({ ...l, d: 1 })),
+    ...m.signs.map((g) => ({ ...g, d: 2 })),
+  ];
+  const scenes = SCENES.filter((sc) => sc.region === m.region).map((sc) => sc.at);
+  const taken = new Set<number>();
+  const free = (x: number, y: number) => {
+    if (x < r.x || y < r.y || x >= r.x + r.w || y >= r.y + r.h) return false;
+    if (y >= 23 && y <= 26) return false;
+    if (m.tiles[idx(x, y)] !== T.Ground) return false;
+    if (keep.some((k) => Math.max(Math.abs(k.x - x), Math.abs(k.y - y)) < k.d)) return false;
+    // scene circles: monsters and plates stand up to 3 tiles sideways, 4 above, 2 below
+    if (scenes.some((a) => Math.abs(a.x - x) <= 3 && y - a.y >= -4 && y - a.y <= 2)) return false;
+    return true;
+  };
+  const out: PlacedProp[] = [];
+  let before = reachCount(m);
+  // The set twice (the square is 18×23 tiles): the second round skips the one-off landmarks.
+  const ONE_OFF = new Set(['fountain', 'statue', 'mast', 'anchor']);
+  const round = [...set, ...set.filter((sp) => !ONE_OFF.has(sp.kind))].slice(0, 13);
+  for (const spec of round) {
+    const [w, hh] = PROP_SIZE[spec.kind];
+    for (const c of cells) {
+      let ok = true;
+      for (let dy = 0; dy < hh && ok; dy++) for (let dx = 0; dx < w && ok; dx++) ok = free(c.x + dx, c.y + dy);
+      // one free tile between props
+      for (let dy = -1; dy <= hh && ok; dy++) for (let dx = -1; dx <= w && ok; dx++) ok = !taken.has(idx(c.x + dx, c.y + dy));
+      if (!ok) continue;
+      const foot: number[] = [];
+      for (let dy = 0; dy < hh; dy++) for (let dx = 0; dx < w; dx++) foot.push(idx(c.x + dx, c.y + dy));
+      for (const i of foot) m.tiles[i] = T.Prop;
+      const after = reachCount(m);
+      if (after !== before - foot.length) {
+        for (const i of foot) m.tiles[i] = T.Ground;
+        continue;
+      }
+      before = after;
+      for (const i of foot) taken.add(i);
+      out.push({ ...spec, x: c.x, y: c.y, w, h: hh });
+      break;
+    }
+  }
+  return out;
 }
 
 function generateRegion1(): MapData {
@@ -220,6 +316,7 @@ function generateRegion1(): MapData {
     start: { x: bonfire.x + 1, y: bonfire.y + 2 },
     lamps,
     signs,
+    props: [],
   };
 }
 
@@ -323,6 +420,7 @@ function generateRegion2(): MapData {
     start: { x: 4, y: 24 },
     lamps,
     signs,
+    props: [],
   };
 }
 
@@ -419,6 +517,7 @@ function generateRegion3(): MapData {
     start: { x: 4, y: 24 },
     lamps,
     signs,
+    props: [],
   };
 }
 
@@ -529,6 +628,7 @@ function generateLater(d: RegionDef): MapData {
     start: { x: 4, y: 24 },
     lamps: lampsHere,
     signs: [],
+    props: [],
   };
 }
 

@@ -33,7 +33,7 @@ import type { SpawnPick } from '../core/spawn';
 import type { SceneDef } from '../data/world';
 import { charRamp, mapRamp, mapShades, shadeRamp, type Ramp5 } from './palette';
 import { REGION_DEF } from '../data/zones';
-import { fieldPlatePref, placeFieldLabel, labelObstacles, placeZoneLabel, ZONE_LABEL_DEPTH, ZONE_LABEL_DEPTH_ROUTE, HUD_MAP_PX, type Box } from './zoneLabels';
+import { fieldPlatePref, placeFieldLabel, labelObstacles, placeZoneLabel, ZONE_LABEL_DEPTH, ZONE_LABEL_DEPTH_ROUTE, HUD_MAP_PX, TOP_BAR_MAP_PX, type Box } from './zoneLabels';
 
 export interface MonsterEntity {
   uid: number;
@@ -100,6 +100,9 @@ export class WorldScene extends Phaser.Scene {
   graceUntil = 0;
   ring?: Phaser.GameObjects.Graphics;
   signTexts: Array<{ text: Phaser.GameObjects.Text; wordId: string; x: number; y: number }> = [];
+  /** UI 2.0 (1.0.81): the zone name plates, so the ones the HUD, menu or scene panel cover can fade out. */
+  private zonePlates: Array<{ text: Phaser.GameObjects.Text; plate: Phaser.GameObjects.Graphics; box: Box; hid: boolean }> = [];
+  private plateTimer = 0;
   private uid = 1;
   private stepTimer = 0;
   private jitterTimer = 0;
@@ -224,6 +227,7 @@ export class WorldScene extends Phaser.Scene {
     // scene circles) in the freest spot near its old place (zoneLabels.ts): on the scene map above the route, below its circles.
     const obs = labelObstacles(this.map, region, !oldmap);
     const placed: Box[] = [];
+    this.zonePlates = [];
     const accent = parseInt(accentOf(region).slice(1), 16);
     const depth = oldmap ? ZONE_LABEL_DEPTH : ZONE_LABEL_DEPTH_ROUTE;
     for (const z of this.zones) {
@@ -252,18 +256,19 @@ export class WorldScene extends Phaser.Scene {
       const h = Math.ceil(t.height) + 4;
       // A town plate on the scene map keeps right of the status box even at the smallest zoom (1.5).
       const x0 = FOG_EDGE + (band || oldmap ? 2 : HUD_MAP_PX);
-      const args = { tiles: this.map.tiles, w, h, obs, placed, above: !oldmap, bounds: { x0, x1: MAP_W * TILE - FOG_EDGE - 2, y0: FOG_EDGE + 2, y1: MAP_H * TILE - FOG_EDGE - 2 } };
+      const args = { tiles: this.map.tiles, w, h, obs, placed, above: !oldmap, bounds: { x0, x1: MAP_W * TILE - FOG_EDGE - 2, y0: FOG_EDGE + (oldmap ? 2 : TOP_BAR_MAP_PX), y1: MAP_H * TILE - FOG_EDGE - 2 } };
       const c = band ? placeFieldLabel(args, at) : placeZoneLabel({ ...args, pref });
       const box = { x0: c.x - w / 2, x1: c.x + w / 2, y0: c.y - h / 2, y1: c.y + h / 2 };
       placed.push(box);
       t.setPosition(c.x, c.y);
-      this.add
+      const plate = this.add
         .graphics()
         .setDepth(depth)
         .fillStyle(this.bright ? 0xfffaf0 : 0x07040a, this.bright ? 0.9 : 0.82)
         .fillRoundedRect(box.x0, box.y0, w, h, 3)
         .lineStyle(1, this.bright ? accent : 0x7a2630, this.bright ? 0.75 : 0.9)
         .strokeRoundedRect(box.x0 + 0.5, box.y0 + 0.5, w - 1, h - 1, 3);
+      this.zonePlates.push({ text: t, plate, box, hid: false });
     }
 
     // Player.
@@ -873,6 +878,30 @@ export class WorldScene extends Phaser.Scene {
 
   // ---- Update loop -------------------------------------------------------------
 
+  /** UI 2.0 (1.0.81, 美术吸引力评估: 区名标签被截断、互相压): a zone plate half under the status strip, the menu bar
+   *  or the scene panel read as a cut-off label. Such a plate fades out while it is covered (the camera moves, the
+   *  plates stay put) and comes back once it is clear. */
+  private fadeCoveredPlates(): void {
+    if (!this.zonePlates.length) return;
+    const cam = this.cameras.main;
+    const canvas = this.game.canvas.getBoundingClientRect();
+    const covers = ['hud', 'menu', 'scene-panel']
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => !!el && !el.hidden)
+      .flatMap((el) => (el.id === 'menu' ? [...el.children] : [el]).map((c) => c.getBoundingClientRect()))
+      .filter((r) => r.width > 0 && r.height > 0);
+    for (const zp of this.zonePlates) {
+      const x0 = canvas.left + (zp.box.x0 - cam.worldView.x) * cam.zoom;
+      const y0 = canvas.top + (zp.box.y0 - cam.worldView.y) * cam.zoom;
+      const x1 = x0 + (zp.box.x1 - zp.box.x0) * cam.zoom;
+      const y1 = y0 + (zp.box.y1 - zp.box.y0) * cam.zoom;
+      const hid = covers.some((r) => x0 < r.right && r.left < x1 && y0 < r.bottom && r.top < y1);
+      if (hid === zp.hid) continue;
+      zp.hid = hid;
+      this.tweens.add({ targets: [zp.text, zp.plate], alpha: hid ? 0 : 1, duration: 160 });
+    }
+  }
+
   update(_t: number, dtMs: number) {
     const dt = Math.min(0.05, dtMs / 1000);
     this.jitterTimer += dtMs;
@@ -882,6 +911,11 @@ export class WorldScene extends Phaser.Scene {
         if (m.stage === 0 || m.stage === 1) this.updateGlyph(m);
         if (m.stage === 0) m.label.setPosition((Math.random() - 0.5) * 1.5, (m.elite ? plateTop(m) + 14 : 0) + (Math.random() - 0.5) * 1.5);
       }
+    }
+    this.plateTimer += dtMs;
+    if (this.plateTimer > 200) {
+      this.plateTimer = 0;
+      this.fadeCoveredPlates();
     }
     if (this.nodes) {
       this.nodes.tick(dtMs);

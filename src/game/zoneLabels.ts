@@ -24,6 +24,10 @@ export const ZONE_LABEL_DEPTH_ROUTE = 3000.4;
 /** How much of the map the status box covers at the scene map's smallest zoom (1.5): about 300 screen px. A town
  *  plate keeps its left edge this far right of the camera's west bound. */
 export const HUD_MAP_PX = 210;
+/** UI 2.0 (1.0.81, 美术吸引力评估: 区名标签被截断): the status strip and the menu bar now run along the whole top
+ *  edge (about 56 screen px, ≈ 22 map px at zoom 2.5). A plate keeps its top this far below the fog edge, so with the
+ *  camera at the map's north edge it is not half under the top bar. */
+export const TOP_BAR_MAP_PX = 22;
 
 /** Scene circles are drawn with radius 9 (nodes.ts); a little air around them. */
 const NODE_R = 12;
@@ -40,6 +44,7 @@ const TILE_COST: Partial<Record<number, number>> = {
   [T.Lamp]: 2,
   [T.Tent]: 2,
   [T.Crate]: 2,
+  [T.Prop]: 2,
   [T.Rubble]: 1,
   [T.Crop]: 1,
 };

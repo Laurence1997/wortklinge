@@ -1,3 +1,4 @@
+import { hudBump } from './rewardFx';
 import { CONFIG, xpToNext } from '../core/config';
 import { capAdvice, levelCapFor } from '../core/stages';
 import { comboTier } from '../core/combat';
@@ -7,6 +8,7 @@ import { WORDS } from '../data/words';
 import { zoneAt } from '../game/map';
 import { $, bar, clear, h } from './dom';
 import { heroIcon } from './icons';
+import { pxIcon, type PxIcon } from './pixelIcons';
 import { DEFAULT_LOOK } from '../core/look';
 import { chapterOf, currentTask, isDone, taskProgress, MAIN_TASKS } from '../core/mainline';
 import { RUN, runBonus, runWins } from '../core/run';
@@ -73,33 +75,56 @@ export function renderHud(s: GameState, place?: string): void {
   const capped = s.level >= levelCapFor(s.flags) && s.xp >= xpToNext(s.level);
   // 1.0.11 试玩: at 30 / 80 / 120 / 160 the bar says which trial opens the cap.
   const capTip = capped ? capAdvice(s.level, s.flags) : null;
+  // UI 2.0 地图信息栏减负 (1.0.81, 美术吸引力评估方案 2): the old 300 px status card (five counter tiles, zone and
+  // tracker lines) shrinks to one slim strip — hero, Lv, 生命 and 经验 bars, then small pixel-icon counters — with a
+  // thin second line for the place, the trip and the 学习主线 tracker. Folded (–): just hero, Lv and the two bars.
+  // data-hud="xp" / "gold" / "combo" mark where 奖励反馈 flies numbers to (UI 2.0 方案 5, the battle thread).
+  const xpBar = s.level >= CONFIG.levelCap
+    ? bar('xp', s.xp, xpToNext(s.level), '满级 · 言灵精通', `${s.xp} / ${xpToNext(s.level)}`)
+    : bar('xp', s.xp, xpToNext(s.level), capped ? (capTip ? `经验已满：${capTip.replace('去主城', '')}` : '经验已满：等级到当前上限') : '经验', capped ? '' : `${s.xp} / ${xpToNext(s.level)}`);
+  xpTag(xpBar);
+  xpBar.title = capped && capTip ? capTip : `经验 ${s.xp} / ${xpToNext(s.level)}`;
+  const hpBar = bar('hp', s.hp, maxHp(s), '生命', `${s.hp} / ${maxHp(s)}`);
+  hpBar.title = `生命 ${s.hp} / ${maxHp(s)}`;
+  const chip = (icon: PxIcon, value: HTMLElement | string, tip: string, key?: string) =>
+    h('div.hud-chip', { title: tip, 'data-hud': key }, pxIcon(icon, 24), typeof value === 'string' ? h('b.px', value) : value);
   clear(el).append(
     h(
-      'div.name',
-      heroIcon(s.look ?? DEFAULT_LOOK, 2),
-      h('span.nm', s.name),
-      h('span', `Lv ${s.level}`),
-      h('button.hud-min', { onclick: toggleHudMin, title: min ? '展开状态框' : '收起状态框（只留生命和经验）' }, min ? '+' : '–'),
+      'div.hud-strip',
+      h('div.name', heroIcon(s.look ?? DEFAULT_LOOK, 2), h('span.nm', s.name), h('span.lv.px', `Lv ${s.level}`)),
+      h('div.hud-bars', hpBar, xpBar),
+      min
+        ? ''
+        : h(
+            'div.hud-stats',
+            chip('coin', s.gold > 99999 ? `${Math.floor(s.gold / 1000)}k` : String(s.gold), `金币 ${s.gold}`, 'gold'),
+            chip('combo', h('b.px.combo', String(s.combo)), `连击 ${s.combo}${tier ? ` · ${tier}` : ''}`, 'combo'),
+            chip('word', String(p.guiming), `归名 ${p.guiming}：彻底会了、不再出现的词`),
+            chip('sparkle', String(s.daily.newCount), `今日新词 ${s.daily.newCount}`),
+            chip('due', String(p.due), `待复习 ${p.due}`),
+          ),
+      h('button.hud-min', { onclick: toggleHudMin, title: min ? '展开状态栏' : '收起状态栏（只留等级、生命和经验）' }, min ? '+' : '–'),
     ),
-    // 状态框 (Lucas 11-26: 血条里的数字看不清): taller bars, white numbers with a dark edge, label left and
-    // numbers right; the counters sit in a 3-column grid with the number above its name.
-    bar('hp', s.hp, maxHp(s), '生命', `${s.hp} / ${maxHp(s)}`),
-    // 1.0.12 试玩 #91: at the top level the bar says 满级; its experience now fills toward the next 言灵精通 point.
-    s.level >= CONFIG.levelCap
-      ? bar('xp', s.xp, xpToNext(s.level), '满级 · 攒言灵精通', `${s.xp} / ${xpToNext(s.level)}`)
-      : bar('xp', s.xp, xpToNext(s.level), capped ? (capTip ? `经验已满：${capTip.replace('去主城', '')}` : '经验已满：等级到当前上限') : '经验', capped ? '' : `${s.xp} / ${xpToNext(s.level)}`),
-    h(
-      'div.hud-stats',
-      h('div', h('b.gold', String(s.gold)), h('span', '金币')),
-      h('div', h('b.combo', String(s.combo), tier ? ` ${tier.split(' ')[0]}` : ''), h('span', '连击')),
-      h('div', h('b', String(p.guiming)), h('span', '归名')),
-      h('div', h('b', String(s.daily.newCount)), h('span', '今日新词')),
-      h('div', h('b', String(p.due)), h('span', '待复习')),
-    ),
-    tripRow(s),
-    h('div.hud-zone', h('span', place ?? (zone ? `${zone.zh} · ${zone.levels}` : '浓雾边缘')), s.echo ? h('span.gold', '回响未取回') : ''),
-    mainLine(s),
+    min
+      ? ''
+      : h(
+          'div.hud-sub',
+          h('span.hud-zone', place ?? (zone ? `${zone.zh} · ${zone.levels}` : '浓雾边缘')),
+          s.echo ? h('span.gold', '回响未取回') : '',
+          tripRow(s),
+          mainLine(s),
+        ),
   );
+  // UI 2.0 奖励反馈: the combo counter bumps when it goes up.
+  if (s.combo > lastCombo && !s.settings.lessMotion) window.setTimeout(() => hudBump('combo'), 0);
+  lastCombo = s.combo;
+}
+let lastCombo = 0;
+
+/** UI 2.0 奖励反馈: the XP bar is where flying XP lands. */
+function xpTag(el: HTMLElement): HTMLElement {
+  el.dataset.hud = 'xp';
+  return el;
 }
 
 /** 一趟出门 = 一局 (游戏性评估 2026-12-09): the trip so far — 连斩, its bonus, and the gold a death would leave on an

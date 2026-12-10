@@ -113,6 +113,7 @@ import type { MonsterEntity, WorldScene } from './WorldScene';
 import type { RegionId } from './map';
 import { BattleUI } from '../ui/battle';
 import { BossUI } from '../ui/boss';
+import { dropCard, rewardFly } from '../ui/rewardFx';
 import { advance, banner, levelBanner, nameBanner, dialogHasChoices, dialogOpen, say, setPrompt, toast, waitToast, type Line } from '../ui/feedback';
 import { logLine } from '../ui/gamelog';
 import { ACHIEVEMENTS, NOTES } from '../data/achievements';
@@ -127,6 +128,7 @@ import { hideLoading } from '../ui/loading';
 import { Panels } from '../ui/panels';
 import { canListen } from '../ui/listen';
 import { $, h, isTyping } from '../ui/dom';
+import { pxIcon, type PxIcon } from '../ui/pixelIcons';
 import { meaningLine, meaningShort, wordCue } from '../core/dedef';
 
 const SYS = '系统';
@@ -1581,6 +1583,7 @@ export class Controller {
         if (res.review) bits.push('复习 +50%');
         if (res.kill.to > res.kill.from && !res.kill.guiming) bits.push(`${b.word.de}：${['无名', '裂形', '半名', '归名'][res.kill.to]}`);
         toast(bits.join(' · '));
+        rewardFly(res.xp, res.gold, !!s.settings.lessMotion); // UI 2.0 奖励反馈
         if (res.kill.needsTypedFinal && !s.flags.taughtFinal) {
           s.flags.taughtFinal = true;
           say([{ who: SYS, text: '【差一步】选择题叫不回名字。下次遇到它，默写全名收尾' }]);
@@ -1601,6 +1604,7 @@ export class Controller {
           this.scene.lootBeam(m.x, m.y, res.drop.quality, !!s.settings.lessMotion);
           (res.drop.quality === 'orange' || res.drop.quality === 'red' ? sfx.orange : sfx.loot)();
           toast(`掉落：${res.drop.name}（${QUALITY_ZH[res.drop.quality]}）`, res.drop.quality === 'white' ? '' : 'gold', icon(SLOT_TILE[res.drop.slot], 1, false, `slot-icon q-${res.drop.quality}`));
+          dropCard(icon(SLOT_TILE[res.drop.slot], 3, false, `slot-icon q-${res.drop.quality}`), res.drop.name, res.drop.quality, QUALITY_ZH[res.drop.quality], !!s.settings.lessMotion);
           // 1.0.12 试玩: the kill that opens gear says it in its level-up line (no second, different 【装备】 tip).
           if (!s.flags.taughtGear && !res.levelUp.levels.includes(UNLOCK.gear)) {
             s.flags.taughtGear = true;
@@ -4315,22 +4319,28 @@ export class Controller {
   renderMenu(): void {
     const menu = $('menu');
     menu.replaceChildren();
-    const btn = (label: string, key: string, act: () => void, k = '') => {
+    // UI 2.0 像素图标栏 (1.0.81): each entry is a pixel icon over a two-character name, its key on a small corner
+    // badge; the full name and key are in the tooltip. data-k stays (技能's 「新」 dot finds its button by it).
+    const btn = (label: string, key: string, act: () => void, k = '', icon?: PxIcon) => {
       const b = document.createElement('button');
-      b.className = 'btn panel';
+      b.className = icon ? 'btn panel mi' : 'btn panel';
       if (k) b.dataset.k = k;
-      b.innerHTML = key ? `<kbd>${key}</kbd>${label}` : label;
+      b.title = key ? `${label}（${key}）` : label;
+      if (icon) {
+        b.append(pxIcon(icon, 24), h('span.mi-t', label));
+        if (key) b.append(h('kbd.mi-k', key));
+      } else b.innerHTML = key ? `<kbd>${key}</kbd>${label}` : label;
       b.onclick = act;
       menu.append(b);
     };
-    btn('角色', 'C', () => this.panels.toggle('hero'));
-    if (this.state.level >= CONFIG.region2Level) btn('技能', 'T', () => this.panels.toggle('talents'), 'talents');
-    btn('任务', 'J', () => this.panels.toggle('quests'));
-    btn('图鉴', 'B', () => this.panels.toggle('words'));
-    btn('记录', '', () => this.panels.toggle('data'));
-    btn('排行', '', () => this.panels.toggle('account'));
-    btn('设置', '', () => this.panels.toggle('settings'));
-    btn('帮助', 'H', () => this.panels.toggle('help'));
+    btn('角色', 'C', () => this.panels.toggle('hero'), '', 'hero');
+    if (this.state.level >= CONFIG.region2Level) btn('技能', 'T', () => this.panels.toggle('talents'), 'talents', 'skill');
+    btn('任务', 'J', () => this.panels.toggle('quests'), '', 'quest');
+    btn('图鉴', 'B', () => this.panels.toggle('words'), '', 'codex');
+    btn('记录', '', () => this.panels.toggle('data'), '', 'log');
+    btn('排行', '', () => this.panels.toggle('account'), '', 'rank');
+    btn('设置', '', () => this.panels.toggle('settings'), '', 'gear');
+    btn('帮助', 'H', () => this.panels.toggle('help'), '', 'help');
     if (this.dev) {
       btn('+1 天', '', () => this.devSkip(24));
       btn('+1 级', '', () => {
