@@ -39,6 +39,26 @@ Battle and boss tracks by other OpenGameArt artists                → files x-*
   Fupi — OMG The Big Bad Has Awakened                         https://opengameart.org/content/omg-the-big-bad-has-awakened
   vitalezzz — Hunter-Class Lifeform                           https://opengameart.org/content/hunter-class-lifeform
 
+Calm map tracks added in 1.0.96 (files m-*.ogg, all CC0 on OpenGameArt):
+  aroachifoundonmypillow — Peaceful Town                     https://opengameart.org/content/peaceful-town
+  neonarkade — Quaint Town                                    https://opengameart.org/content/quaint-town
+  kistol — Daisy; Hot Spring Town; Waiting II                 https://opengameart.org/users/kistol
+  karatestudios — Sea side Village                            https://opengameart.org/content/seaside-village
+  Fupi — Sleepy Clouds                                        https://opengameart.org/content/sleepy-clouds
+  tozan — Piano melody soft; Soft piano 20; Pianosoft6         https://opengameart.org/users/tozan
+  holizna — Quiet Village                                     https://opengameart.org/content/quiet-village-collection
+  Centurion_of_war — Morning Sky                              https://opengameart.org/content/morning-sky
+  cynicmusic — Calm Ambient 2 (Synthwave 15k)                 https://opengameart.org/content/calm-ambient-2-synthwave-15k
+  écrivain — Meadow Thoughts                                  https://opengameart.org/content/meadow-thoughts
+  yd — Tavern                                                 https://opengameart.org/content/tavern-0
+  adiutorium — Daydream                                       https://opengameart.org/content/daydream
+  samza — Peaceful Forest                                     https://opengameart.org/content/peaceful-forest
+  Tsorthan Grove — Lanterns in the Hollowed Forest            https://opengameart.org/content/lanterns-in-the-hollowed-forest
+  RandomMind — Fantasy: Lament for a Warrior's Soul           https://opengameart.org/content/fantasy-lament-for-a-warriors-soul
+  trex0n — A Small Fire Will Do (calming loop)                https://opengameart.org/content/a-small-fire-will-do-calming-loop
+  joth — Contemplation                                        https://opengameart.org/content/contemplation-0
+  yoiyami — Sunset Plains                                     https://opengameart.org/content/sunset-plains
+
 SOUND EFFECTS (public/sfx/)
 Kenney (www.kenney.nl) — Interface Sounds, RPG Sounds   (correct, wrong, ui, glass, hurt1, hurt2, step*)
 Kenney — Music Jingles (85 short music jingles)  https://opengameart.org/content/85-short-music-jingles
