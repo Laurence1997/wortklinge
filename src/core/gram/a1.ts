@@ -125,7 +125,16 @@ export function meinTask(w: Word, rng: Rng, datOpen = false): GramTask | null {
     const du = /[\s,]du[\s,.!?]|[\s,](dir|dich)[\s,.!?]/.test(t);
     return ich && !du ? 'mein' : du && !ich ? 'dein' : null;
   };
-  const ok = slots.filter((x) => who(x));
+  // 考纲对照 3 (Lucas 2026-12-10): not after a preposition with der / die / das (in den Griff kriegen, in die Bibliothek,
+  // in den Supermarkt: idioms and public places turned odd as «my»), unless the Chinese itself says 我的 / 你的.
+  const PREP_END = /\b(in|im|an|am|auf|zu|zum|zur|bei|beim|nach|vor|aus|von|vom|mit|über|unter|hinter|neben|zwischen|durch|für|gegen|ohne|um)\s*$/i;
+  const natural = (x: NounSlot) => {
+    const st = who(x);
+    if (!st) return false;
+    if (x.zh.includes(st === 'mein' ? '我的' : '你的')) return true;
+    return !(/^d/i.test(x.art) && PREP_END.test(x.before));
+  };
+  const ok = slots.filter(natural);
   if (!ok.length) return null;
   const x = pick(rng, ok);
   const [stem, zhp] = who(x) === 'mein' ? ['mein', '我的'] : ['dein', '你的'];

@@ -57,6 +57,20 @@ type Gen = (s: GameState, w: Word, rng: Rng) => GramTask | null;
 
 const datOpen = (s: GameState) => s.level >= CONFIG.phase.datFrom;
 
+/** 考纲对照 3 (Lucas 2026-12-10): a sentence that also needs a grammar the player hasn't reached yet is not asked —
+ *  Konjunktiv I (er sei, ob ich könne) and the modal perfect (hätte anrufen sollen) before 121, «als wäre» and the
+ *  past subjunctive (hätte gemacht) before 101 — unless that grammar is what the question is about. */
+const LATE: Array<{ lv: number; re: RegExp; own: GramSys[] }> = [
+  { lv: 121, re: /\b(könne|müsse|solle|wolle|dürfe)\b|\b(er|sie|es|man) (habe|werde|sei)\b|, [^.!?]*\bsei\b/i, own: ['k1', 'report', 'indirect'] },
+  { lv: 121, re: /\b(hätte|hätten|hättest|habe|hat|haben|hatte)\b[^.!?]* [a-zäöüß]+en (müssen|können|sollen|dürfen|wollen)\b/, own: ['modalPerf'] },
+  { lv: 101, re: /\bals (wäre|wären|hätte|hätten|würde|könnte|sei)\b/, own: ['alsWenn'] },
+  { lv: 101, re: /\b(hätte|hätten|hättest|wäre|wären|wärst)\b[^.!?,]* (ge[a-zäöüß]+(t|en)|[a-zäöüß]+iert)\b/, own: ['k2Past', 'k2Strong'] },
+];
+export function tooLate(t: GramTask, level: number): boolean {
+  const text = t.full ?? t.focus.replace('___', t.answer);
+  return LATE.some((x) => level < x.lv && !x.own.includes(t.sys) && x.re.test(text));
+}
+
 /** A hand-written generator (one random task) plus the 1.0.50 ones found in the word's examples (every task), minus the
  *  questions Claude 复查 blocked. */
 const mix =
@@ -73,7 +87,7 @@ const mix =
       }
     }
     for (const a of autos) xs.push(...a(w, s.level));
-    const ok = xs.filter((t) => !gramBlocked(t));
+    const ok = xs.filter((t) => !gramBlocked(t) && !tooLate(t, s.level));
     return ok.length ? ok[Math.floor(rng() * ok.length)] : null;
   };
 
