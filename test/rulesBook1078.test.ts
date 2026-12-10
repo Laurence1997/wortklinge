@@ -21,7 +21,7 @@ describe('规律书 2.0 (1.0.78)', () => {
       expect(e.lv, e.id).toBe(Math.min(...lvs));
     }
     expect(entryById('wissen')!.lv).toBe(18);
-    expect(lvLabel(entryById('futur2')!)).toContain('只在书里讲');
+    expect(lvLabel(entryById('g5')!)).toContain('只在书里讲');
     expect(lvLabel(entryById('kein')!)).toBe('5 级起战斗里会考');
   });
 
@@ -34,8 +34,8 @@ describe('规律书 2.0 (1.0.78)', () => {
     for (let i = 0; i < BOOK_CFG.masterN; i++) noteBook(s, 'kein', true);
     expect(bookState(kein, s)).toBe('master');
     // An entry battles never ask stays 在练 however it is counted.
-    for (let i = 0; i < 10; i++) noteBook(s, 'futur2', true);
-    expect(bookState(entryById('futur2')!, s)).not.toBe('master');
+    for (let i = 0; i < 10; i++) noteBook(s, 'g5', true);
+    expect(bookState(entryById('g5')!, s)).not.toBe('master');
     for (const id of ['sep', 'plural', 'sep', 'modal', 'imp', 'perfekt', 'present', 'c3']) noteBook(s, id, false);
     expect(recentWrongs(s, 10)).toEqual(['c3', 'present', 'perfekt', 'imp', 'modal', 'sep']);
     for (let i = 0; i < 5; i++) noteBook(s, 'plural', i < 3);
@@ -79,7 +79,7 @@ describe('规律书 2.0 (1.0.78)', () => {
     const s = newGame('T', 'x');
     s.level = 60;
     for (const w of WORDS.filter((x) => x.lvl <= 60)) s.words[w.id] = s.words[w.id] ?? ({} as never);
-    expect(canPractice(entryById('futur2')!)).toBe(false);
+    expect(canPractice(entryById('g5')!)).toBe(false);
     for (const id of ['kein', 'plural', 'present', 'perfekt', 'subClause', 'p3']) {
       const e = entryById(id)!;
       expect(canPractice(e), id).toBe(true);

@@ -123,7 +123,11 @@ export type GramSys =
   | 'timeSpan'
   | 'werden3'
   | 'einander'
-  | 'artSense';
+  | 'artSense'
+  | 'modalGuess'
+  | 'fut2'
+  | 'passK2'
+  | 'longAttr';
 
 export interface GramTask {
   sys: GramSys;

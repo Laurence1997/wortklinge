@@ -14,7 +14,7 @@ const SYS = Object.keys(GAP3_BANKS) as Gap3Sys[];
 
 describe('A1–B1 考纲对照 第二版', () => {
   it('every bank item: words exist, one blank, unique options, the answer grades right and the wrong ones do not', () => {
-    expect(SYS.length).toBe(12);
+    expect(SYS.length).toBe(16);
     for (const sys of SYS) {
       const b = GAP3_BANKS[sys];
       expect(b.items.length, sys).toBeGreaterThanOrEqual(24);
