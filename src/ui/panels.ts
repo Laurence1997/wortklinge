@@ -801,7 +801,6 @@ export class Panels {
         h('summary.tr-row', h(`span.tr-mark.${st}`, { title: STATE_ZH[st] }), h('b', x.tab), x.one ? h('span.small.muted', x.one) : ''),
         h(
           'div.tr-body',
-          x.one ? h('div', h('b', x.one)) : '',
           x.why ? h('p.small', x.why) : '',
           ...(x.pit ?? []).slice(0, 3).map((p) => h('div.small', p)),
           h('div.small.muted', `完整的在语法书「${x.title}」，也能在那里练 5 道。`),
