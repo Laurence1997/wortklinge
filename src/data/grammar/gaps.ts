@@ -7,6 +7,7 @@
 // monsters through the met words.
 
 import { GAP2_BANKS, type Gap2Sys } from './gaps2';
+import { GAP_MORE } from './more';
 
 /** One question. With `focus` the answer fills its ___; without it the options are whole sentences and the Chinese is
  *  the big text. No `wrong` = typed (with `hint` after the prompt). */
@@ -284,3 +285,6 @@ export const GAP_BANKS: Record<GapSys, GapBank> = {
     ],
   },
 };
+
+// A1–B1 考纲对照 2 (Lucas 2026-12-10): the thin banks get more items (src/data/grammar/more.ts).
+for (const [sys, xs] of Object.entries(GAP_MORE)) GAP_BANKS[sys as GapSys].items.push(...xs);

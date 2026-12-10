@@ -424,10 +424,11 @@ const ALS_WENN: Spec = {
 };
 const PLQ: Spec = {
   sys: 'plq',
-  re: /\b(hatte|hatten|hattest|war|waren|warst)\b((?:(?! und | aber | oder )[^.!?,])*) ([a-zäöüß]*(?:ge[a-zäöüß]+(?:t|en)|iert))[,.!?]/,
+  re: /\b(hatte|hatten|hattest|war|waren|warst)\b((?:(?! und | aber | oder )[^.!?,—–;:])*) ([a-zäöüß]*(?:ge[a-zäöüß]+(?:t|en)|iert))[,.!?]/,
   group: 1,
   // war + participle is mostly a state (war geschlossen); only verbs that take sein in the perfect count.
-  skip: (m) => /^war/.test(m[1].toLowerCase()) && !/(gegangen|gefahren|gekommen|geflogen|gelaufen|geblieben|gewesen|geworden|passiert|gestorben|gestanden|geschwommen|gereist|gefallen|eingeschlafen|aufgewacht|umgezogen|angekommen|abgefahren|ausgestiegen|eingestiegen|zurückgekommen|losgegangen|aufgestanden)$/.test(m[3]),
+  // 考纲对照 2: the whole participle must be one of these (heruntergekommen 破旧的 is an adjective, not -gekommen).
+  skip: (m) => /^war/.test(m[1].toLowerCase()) && !/^(?:[a-zäöü]*(?:gegangen|gefahren|gekommen|geflogen|gelaufen|geblieben|gewesen|geworden|passiert|gestorben|geschwommen|gereist|gefallen)|eingeschlafen|aufgewacht|umgezogen|angekommen|abgefahren|ausgestiegen|eingestiegen|zurückgekommen|losgegangen|aufgestanden|aufgewachsen|weggelaufen|ausgezogen|eingezogen)$/.test(m[3]) || /^(?:herunter|vorge|unge|ange(?:sehen|nehm|messen))/.test(m[3]),
   prompt: '过去完成时：填 hatte / war 的变位',
   rule: '过去完成时（比过去更早的事）：hatte / war + 第二分词（Nachdem ich gegessen hatte, …）。位移和状态变化用 war。',
   hint: (a) => (/^h/.test(a.toLowerCase()) ? 'haben，过去' : 'sein，过去'),
@@ -820,6 +821,16 @@ export function nominalTask(w: Word): GramTask[] {
 }
 
 const one = (...specs: Spec[]): Gen => (w, rng) => pickOne(rng, specs.flatMap((sp) => build(w, sp)));
+
+/** 考纲对照 2: prompt and rule of the grammars that also get hand-written items (src/data/grammar/more.ts). */
+export const LINE_TEXT = {
+  plq: PLQ,
+  lassen: LASSEN,
+  irgend: IRGEND,
+  relWas: REL_WAS,
+  nomAdj: NOM_ADJ,
+  ohneZu: OHNE_ZU,
+} satisfies Record<string, { prompt: string; rule: string }>;
 
 export const LINE_GENS: Partial<Record<GramSys, Gen>> = {
   twoway: one(TWOWAY),

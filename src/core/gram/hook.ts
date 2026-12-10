@@ -7,7 +7,7 @@ import type { Rng } from '../rng';
 import type { GameState } from '../state';
 import type { Word } from '../types';
 import type { GramSys, GramTask } from './task';
-import { LINE_GENS, LINE_LV } from './lines';
+import { LINE_GENS, LINE_LV, LINE_TEXT } from './lines';
 import { impTask, keinTask, meinTask, modalTask, sepTask } from './a1';
 import { datPronTask, nichtTask, timePrepTask } from './a1b';
 import { praetModalTask, praetSeinTask, praetTask } from './praet';
@@ -20,7 +20,7 @@ import { daWoAll, dieserAll, dochAll, manAll, wfrageAll, wissenAll } from './bas
 import { gramBlocked } from './block';
 import { gramWeight } from './pickGram';
 import { WORD_BY_ID } from '../../data/words';
-import { GAP_LV, GAP_SYSTEMS, gapTaskOn, impFormTask } from './gaps';
+import { GAP_LV, GAP_SYSTEMS, LINE_MORE_SYSTEMS, gapTaskOn, impFormTask, lineMoreTaskOn } from './gaps';
 
 /** Unlock levels (游戏设计 十六「语法线」). */
 export const GRAM_LV: Partial<Record<GramSys, number>> = {
@@ -102,6 +102,17 @@ const GENS: Partial<Record<GramSys, Gen>> = {
   ...Object.fromEntries(Object.entries(LINE_GENS).map(([k, g]) => [k, mix((_s: GameState, w: Word, rng: Rng) => g!(w, rng))])),
   ...Object.fromEntries(GAP_SYSTEMS.map((sys) => [sys, mix((_s: GameState, w: Word, rng: Rng) => gapTaskOn(sys, w, rng))])),
 };
+
+// 考纲对照 2: grammars found only in example sentences also ask their hand-written items (half the time when both can).
+for (const sys of LINE_MORE_SYSTEMS) {
+  const found = GENS[sys]!;
+  GENS[sys] = (s, w, rng) => {
+    const a = found(s, w, rng);
+    const b = lineMoreTaskOn(sys, LINE_TEXT[sys], w, rng);
+    const b2 = b && !gramBlocked(b) ? b : null;
+    return a && b2 ? (rng() < 0.5 ? a : b2) : (a ?? b2);
+  };
+}
 
 /** Every grammar with a generator (for the 复查 export and tests). */
 export const GRAM_SYSTEMS = Object.keys(GENS) as GramSys[];
