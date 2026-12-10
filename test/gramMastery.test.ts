@@ -210,6 +210,10 @@ describe('15 写作和 AI 对话的语法目标', () => {
     expect(duelGoal(s, ['genitive'], () => 0)!.need).toBe(GOAL_CFG.needHigh);
     expect(duelGoal(s, ['kein'], () => 0)!.id).not.toBe('kein'); // too early from 40: the preference is dropped
     expect(goalHits('Ich habe Brot gekauft und bin nach Hause gegangen. Dann habe ich gegessen.', 'perfekt')).toBe(3);
+    // Only a participle closing the clause (or before the auxiliary in a subordinate clause); look-alike adjectives don't count.
+    expect(goalHits('Ich bin zum ersten Mal in Berlin.', 'perfekt')).toBe(0);
+    expect(goalHits('Das ist kompliziert. Ich bin bereit.', 'perfekt')).toBe(0);
+    expect(goalHits('Ich weiß nicht, ob er gekommen ist.', 'perfekt')).toBe(1);
     expect(goalHits('Ich möchte zwei Brötchen.', 'modal')).toBe(0);
     expect(goalHits('Ich kann heute nicht kommen.', 'modal')).toBe(1);
     expect(goalHits('Das geht.', 'nope')).toBe(0);

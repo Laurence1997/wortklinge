@@ -109,14 +109,17 @@ export function noteWriting(s: GameState, errors: readonly AiError[] | undefined
 // word 「tchen」.
 const L = 'A-Za-zÄÖÜäöüß';
 const AUX = String.raw`\b(?:[Hh]abe|[Hh]ast|[Hh]at|[Hh]aben|[Hh]abt|[Bb]in|[Bb]ist|[Ii]st|[Ss]ind|[Ss]eid)\b`;
-/** A past participle: ge-…-t/-en (also after a separable prefix), be-/ver-/er-… without ge-, or -iert; not after zu. */
-const PART = String.raw`(?<!(?:^|\s)zu\s)(?<![${L}])(?:(?:ab|an|auf|aus|ein|mit|vor|zu|zurück|weg|los|nach|her|hin|fest|kennen|teil)?ge(?!gen\b|nug\b|rade\b|rne?\b|stern\b|sund\b|recht\b|mein\b|wiss\b|nau\b)[a-zäöüß]{2,}(?:t|en)|(?:be|ver|er|ent|zer|emp|miss)[a-zäöüß]{2,}(?:t|en)|[a-zäöüß]{3,}iert)(?![${L}])`;
+/** A past participle: ge-…-t/-en (also after a separable prefix), be-/ver-/er-… without ge-, or -iert; not after zu,
+ *  and not the common adjectives that look like one (bekannt, bereit, kompliziert …). */
+const PART = String.raw`(?<!(?:^|\s)zu\s)(?<![${L}])(?!(?:bekannt|bereit|beliebt|berühmt|bestimmt|verrückt|verschieden|verwandt|entspannt|kompliziert)(?![${L}]))(?:(?:ab|an|auf|aus|ein|mit|vor|zu|zurück|weg|los|nach|her|hin|fest|kennen|teil)?ge(?!gen\b|nug\b|rade\b|rne?\b|stern\b|sund\b|recht\b|mein\b|wiss\b|nau\b)[a-zäöüß]{2,}(?:t|en)|(?:be|ver|er|ent|zer|emp|miss)[a-zäöüß]{2,}(?:t|en)|[a-zäöüß]{3,}iert)(?![${L}])`;
 const MODAL = String.raw`\b(?:[Kk]ann|[Kk]annst|[Kk]önnen|[Kk]önnt|[Mm]uss|[Mm]usst|[Mm]üssen|[Mm]üsst|[Ww]ill|[Ww]illst|[Ww]ollen|[Ww]ollt|[Ss]oll|[Ss]ollst|[Ss]ollen|[Ss]ollt|[Dd]arf|[Dd]arfst|[Dd]ürfen|[Dd]ürft|[Mm]öchte|[Mm]öchtest|[Mm]öchten|[Mm]öchtet)\b`;
 
 /** Does a text use this grammar point at all (小作文 targets, AI 对话 小目标)? Only entries listed here can be targets. */
 export const USE_RE: Record<string, RegExp> = {
   // Lucas 2026-12-10 (选 15): the A1/A2 ones the 小作文 can now ask from level 20.
-  perfekt: new RegExp(`${AUX}[^.!?,;]*?${PART}`),
+  // The participle closes the clause (「Ich bin zum ersten Mal hier」 is no perfect), or stands before the auxiliary at the
+  // end of a subordinate clause (…, weil ich Pizza gegessen habe).
+  perfekt: new RegExp(`${AUX}[^.!?,;]*?${PART}\\s*(?=[.!?,;]|$|\\s(?:und|oder|aber|denn|sondern)\\b)|${PART}\\s+${AUX}\\s*(?=[.!?,;]|$)`),
   praetSein: /\b(?:[Ww]ar|[Ww]arst|[Ww]aren|[Ww]art|[Hh]atte|[Hh]attest|[Hh]atten|[Hh]attet)\b/,
   // A modal with an infinitive closing the clause (「Ich möchte einen Kaffee」 is the full verb, not counted).
   modal: new RegExp(`${MODAL}[^.!?,;]*\\s[a-zäöüß]{2,}(?:en|ern|eln|n)\\s*(?=[.!?,;]|$)`),
