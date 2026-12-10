@@ -518,14 +518,18 @@ export class NodeNav {
     }
     if (sc.bonfire && (this.s.post?.embers ?? 0) > 0) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.useEmber(), title: '手机复习页上攒的火种：换铁箱或让信使提前送信' }, ico('fire'), `火种（${this.s.post!.embers}）`));
     const npcs: NpcId[] = [...(sc.npcs ?? []), ...(sc.id === 'r3-platz' && this.s.flags.linaFreed ? (['lina'] as NpcId[]) : [])];
-    for (const n of npcs) things.push(h('button.btn', { onclick: ia('npc', n) }, ico('person'), n === 'weber' && this.s.flags.weber18 ? 'Frau Weber' : NPC_ZH[n]));
+    // 三角度体检 6 (1.0.88): only what is open shows — Mira from her shop level, the examiner from Lv2 (when the
+    // 入学测试 question comes), persuasion people from Lv3. A paused 入学测试 gets its own button at the camp.
+    if (sc.bonfire && this.s.placeRun && !this.s.placeRun.daily) things.push(h('button.btn.primary', { disabled: busy, onclick: () => this.w.ctrl.openPlacement(false) }, ico('alert'), `入学测试：接着测（已答 ${this.s.placeRun.results?.length ?? 0} 题）`));
+    const npcOpen = (n: NpcId) => (n === 'mira' ? has(this.s.level, 'shop') : n === 'examiner' ? this.s.level >= 2 : true);
+    for (const n of npcs.filter(npcOpen)) things.push(h('button.btn', { onclick: ia('npc', n) }, ico('person'), n === 'weber' && this.s.flags.weber18 ? 'Frau Weber' : NPC_ZH[n]));
     // 游荡的冒险者: the AI players standing in this scene now (name plate always says AI).
     for (const a of adventurersIn(sc, !!sc.erodeSeg && erodeOpen(this.s, sc.erodeSeg))) things.push(h('button.btn.adv', { onclick: ia('adv', a.id), title: a.origin }, npcFigure(a.name, 1.5, 'adv-fig'), h('span.ai-tag', 'AI'), ` ${a.name}${a.erode ? '（被困的幸存者）' : ''}`));
     // 用德语解决问题 (2026-12-04): 麻烦事, 办事, persuasion people, the soup, shortcuts, and 「📍」 for a search.
     const ctrl = this.w.ctrl;
     for (const t of troublesIn(this.s, sc.id)) things.push(h('button.btn.primary', { disabled: busy, onclick: () => ctrl.openTrouble(t.id) }, ico('trouble'), `麻烦：${t.title}（${t.who.split('（')[0]}）`));
     for (const e of errandsIn(this.s, sc.id)) things.push(h('button.btn.primary', { disabled: busy, onclick: () => ctrl.openErrand(e.id) }, ico('errand'), `办事：${e.title}`));
-    for (const sp of spotsIn(sc.id)) {
+    for (const sp of this.s.level >= 3 ? spotsIn(sc.id) : []) {
       const p = Object.values(REGION_PERSUADE).flat().find((x) => x.id === sp.id);
       if (!p) continue;
       const f = favorOf(this.s, sp.id);
@@ -637,6 +641,7 @@ export class NodeNav {
     const t = currentTask(this.s);
     const sc = id ? SCENE_BY_ID[id] : null;
     if (!sc || !t || sc.region !== this.w.map.region || sc === this.here || !this.revealed(sc)) return '';
+    if (!this.s.flags.brotDone) return ''; // 三角度体检 6: the bread first; the tutorial points at it
     return h('button.btn.primary', { disabled: busy, onclick: () => this.travel(sc.id), title: '沿着路走到当前主线任务的场景' }, ico('star'), `主线：去 ${sc.no} ${sc.zh}`);
   }
 

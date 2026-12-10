@@ -501,7 +501,10 @@ function home(note = ''): void {
   const done = setsToday(s);
   const mins = Math.max(3, Math.round(plan.ids.length * 0.35 + Math.min(MAX_COMPOSE, plan.ids.length) * (ai ? 0.6 : 0) + plan.recall.length * 0.3 + plan.preview.length * 0.5));
   const empty = !plan.ids.length && !plan.recall.length && !plan.preview.length;
-  const parts = [plan.ids.length ? `复习 ${plan.ids.length} 题` : '', plan.recall.length ? `回想新词 ${plan.recall.length} 个` : '', plan.preview.length ? `预习 ${plan.preview.length} 个新词` : ''].filter(Boolean);
+  // 三角度体检 12 (1.0.88): 入学测试推定会的抽查 counted apart, so 「今天该复习 0 个」 and the set's line agree.
+  const nPlaced = plan.ids.filter((id) => phoneKind(s!, id, t) === 'placed').length;
+  const nRev = plan.ids.length - nPlaced;
+  const parts = [nRev ? `复习 ${nRev} 题` : '', nPlaced ? `抽查 ${nPlaced} 题` : '', plan.recall.length ? `回想新词 ${plan.recall.length} 个` : '', plan.preview.length ? `预习 ${plan.preview.length} 个新词` : ''].filter(Boolean);
   const settings = h(
     'div.m-card',
     speechAvailable() ? h('label.m-toggle', h('input', { type: 'checkbox', checked: ttsOn(), onchange: (e: Event) => setTts((e.target as HTMLInputElement).checked) }), h('span', '答完自动朗读整句（用手机自带的德语语音；随时可以点 🔊 重听）')) : '',

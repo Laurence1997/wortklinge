@@ -131,8 +131,10 @@ export class Panels {
       const run = this.place.run;
       const daily = this.place.daily;
       const go = !!this.place.go;
+      const paused = !!this.place.paused;
       this.place = null;
-      window.setTimeout(() => this.ctrl.placeClosed(run, daily, go), 0);
+      // 三角度体检 1 (1.0.88): 「先去打怪，回头接着测」 keeps the run in the save and applies nothing yet.
+      window.setTimeout(() => (paused ? this.ctrl.placePaused() : this.ctrl.placeClosed(run, daily, go)), 0);
     }
     if (this.open === 'exam' && this.exam) {
       const e = this.exam;
@@ -261,7 +263,8 @@ export class Panels {
       const pl = this.place;
       const title = pl.daily ? '分级考核 · 考官' : '入学测试';
       const btn = pl.run?.outcome ? '出发 Esc' : pl.run ? '结束测试 Esc' : '先不测了 Esc';
-      panel.append(h('h2', h('span', title), h('button.btn.ghost', { onclick: () => this.close() }, btn)), this.placeBody());
+      const pause = pl.run && !pl.run.outcome && !pl.daily && !pl.run.over ? h('button.btn.ghost', { onclick: () => { pl.paused = true; this.close(); }, title: '已答的题存着，不算结果；之后在营地的考官那里接着做' }, '先去打怪，回头接着测') : '';
+      panel.append(h('h2', h('span', title), h('span', pause, ' ', h('button.btn.ghost', { onclick: () => this.close() }, btn))), this.placeBody());
       clear(el).append(panel);
       el.onclick = null;
       window.setTimeout(() => (el.querySelector('input.duel, button.duel-next') as HTMLElement | null)?.focus(), 0);
@@ -1454,7 +1457,7 @@ export class Panels {
 
   private screen: ScreenRun | null = null;
   /** 入学测试 / 分级考核: run is null while picking the starting band. */
-  private place: { run: PlaceRun | null; daily: boolean; hold: boolean; board?: PickBoard; picked: Set<string>; go?: boolean } | null = null;
+  private place: { run: PlaceRun | null; daily: boolean; hold: boolean; board?: PickBoard; picked: Set<string>; go?: boolean; paused?: boolean } | null = null;
 
   showPlacement(daily: boolean, run: PlaceRun | null = null): void {
     this.place = { run, daily, hold: false, picked: new Set() };

@@ -28,7 +28,7 @@ export default defineConfig(({ mode }) => ({
       mode === 'single'
         ? {}
         : {
-            input: { main: resolve(__dirname, 'index.html'), m: resolve(__dirname, 'm/index.html') },
+            input: { main: resolve(__dirname, 'index.html'), m: resolve(__dirname, 'm/index.html'), stats: resolve(__dirname, 'stats/index.html') },
             // 1.0.49 (手机首次打开更快): the word data and the Supabase client get chunks of their own, so a release that only
             // changes code keeps them cached in the browser instead of downloading ~1.9 MB again (phone and computer).
             output: {
