@@ -44,6 +44,8 @@ export interface Word {
   base?: string;
   /** 0.7/0.8 (游戏设计 rev 341): the field scene whose word group this word belongs to (regions 4–12 and 蚀变 words). */
   scene?: string;
+  /** 生活情境 of the word (列「情境」, else its scene's): 住房家具、吃喝、办手续… 造句情境 (手机复习页教学评估 7) builds on it. */
+  sit?: string;
   /** 0.7/0.8: second batch of its scene (row 9+), opens once half the scene's words are 半名 (游戏设计 四「每个区域」). */
   batch?: 2;
   /** 0.7/0.8 蚀变 word of segment 8, 11 or 15: lives in an old scene, `region` is the segment (level band, gear, trials). */

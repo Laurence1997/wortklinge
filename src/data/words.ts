@@ -32,7 +32,9 @@ function build(): Word[] {
     if (goethe) w.goethe = goethe as Word['goethe'];
     if (+rank > 0) w.rank = +rank;
     // The word's own situation (列「情境」), else its scene's.
-    if (pos === 'n' && !erode && w.pl && w.pl !== '-' && MOECHTE_SITUATIONS.has(sit || (situation.get(id) ?? ''))) w.moechte = true;
+    const where = sit || situation.get(id);
+    if (where) w.sit = where;
+    if (pos === 'n' && !erode && w.pl && w.pl !== '-' && MOECHTE_SITUATIONS.has(where ?? '')) w.moechte = true;
     return w;
   });
   // The opening bread by the bonfire (tutorial respawn) is the list's Brot.

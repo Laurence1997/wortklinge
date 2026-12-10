@@ -8,7 +8,7 @@ import { runMult } from './run';
 import { gradeTyped, levenshtein, normalize, spellingNotes, type Verdict } from './grading';
 import { ELEMENT_ZH, generateIntent, INTENT_ZH } from './intents';
 import { between, makeRng, pick, shuffle, type Rng } from './rng';
-import { contextFail, contextPass, reviewedByUse, reviewedByWriting, reviewMon, failVerify, retire, setGuiming, isRetired, kindOf, stageOf, overdueSteps, verifyOf, type Kind, type Stage } from './srs';
+import { contextFail, contextPass, finalReview, reviewedByUse, reviewedByWriting, reviewMon, failVerify, retire, setGuiming, isRetired, kindOf, stageOf, overdueSteps, verifyOf, type Kind, type Stage } from './srs';
 import { typoOk } from './cut';
 import { isPlaced, placedCheck, placedConfirm, regionFor } from './placement';
 import { blindLine, blindTask, LISTEN, passageFor, passageTask, rollListen } from './listening';
@@ -49,7 +49,7 @@ import { dungeonTask } from './gram/dungeons';
 import { hasMirror, mirrorTask, MIRROR } from './gram/mirror';
 import { partnerOf } from './gram/partner';
 import { praetFull } from './gram/praet';
-import { formSlip, type Slip } from './formSlip';
+import { formSlip, typedSlip, type Slip } from './formSlip';
 import { nounHint, sepTwoBlank } from './reviewCloze';
 import { articleOfWord, ARTICLE_B2_CFG, contextLine, regionArticleFor } from './gram/articleB2';
 import { c1ArticleOpen, c1Hard } from './c1';
@@ -126,6 +126,9 @@ export interface Question {
   defHint?: string;
   /** 语境复习 / 抽查 (1.0.13): word class, the form wanted and the first letter, under the blank. */
   formHint?: string;
+  /** 最后一次复习看中文写词 (手机复习页教学评估 4): the last review of a word, typed from the Chinese with no sentence;
+   *  a slip of a letter or a missing article is 差一点 (gradeQuestion → slip). */
+  finalReview?: boolean;
   /** 德语释义: the Chinese clue the definition replaced — one tap away, and shown once the question is answered. */
   zhHidden?: string;
   /** 句型怪 (Lucas 2026-11-27): the key words of a classic pattern; typing the whole example also counts. */
@@ -1272,19 +1275,44 @@ const SENTENCE_ZH: Record<Pattern, (zh: string) => string> = {
  *  into a fight any more): the word's example sentence with that word blanked (nouns with the declined article,
  *  verbs conjugated), typed, with a hint line (word class, the form wanted, first letter — not the whole
  *  dictionary form, or it turns into copying a conjugation). Words without an example sentence: 看中文写. */
-export function reviewQuestion(s: GameState, id: string, rng: Rng): Question | null {
+export function reviewQuestion(s: GameState, id: string, rng: Rng, opts: ReviewOpts = {}): Question | null {
   const rw = WORD_BY_ID[id];
   if (!rw) return null;
-  const placed = isPlaced(s.words[id]);
-  const pw = placed ? null : partnerOf(s);
+  const p = s.words[id];
+  const placed = isPlaced(p);
+  // 手机复习页教学评估 8: the phone leaves the 复习伙伴 line out (a computer-only companion).
+  const pw = placed || opts.noPartner ? null : partnerOf(s);
   const tag = placed ? '抽查（入学测试推定你会）' : pw ? `语境复习 · 复习伙伴 ${fullForm(pw)} 陪你` : '语境复习';
-  const pl = isPattern(rw) ? patLine(rw, Math.floor(rng() * patCount(rw))) : null;
+  // 复习句轮换 (手机复习页教学评估 4): every answer on the word moves its review to the next sentence.
+  const at = (p?.correct ?? 0) + (p?.wrong ?? 0);
+  // 最后一次复习看中文写词: no sentence, the Chinese and the first letter; nouns with the article.
+  if (!opts.sentence && finalReview(p)) return finalTyped(s, rw, tag);
+  const pl = isPattern(rw) ? patLine(rw, at % patCount(rw)) : null;
   if (pl) return dedefQ(s, rw, { type: 'cloze', review: id, pat: true, prompt: `${tag} · 句型：按顺序打出空里的关键词（空格隔开）· ${pl.zh}`, focus: pl.shown, answer: pl.answer, clozeMode: 'base', full: pl.full, clozeZh: pl.zh });
   // 可分动词挖两个空 (手机复习页教学评估 2, 1.0.83): the prefix standing apart in the sentence is blanked too.
-  const c0 = makeCloze(rw, 'form', rng);
+  const c0 = makeCloze(rw, 'form', rng, undefined, { at, avoid: opts.avoid });
   const c = c0 && sepTwoBlank(rw, c0);
   if (c) return dedefQ(s, rw, { type: 'cloze', review: id, prompt: `${tag}：${c.answer.includes('…') ? '打出两个空里的词（空格隔开）' : '打出空里的词'} · ${c.zh}`, focus: c.shown, answer: c.answer, clozeMode: 'form', full: c.full, clozeZh: c.zh, formHint: formHint(rw, c.answer, c.shown) });
   return dedefQ(s, rw, { type: 'typed', review: id, prompt: `${tag}：${hasArticleQuestion(rw) ? '默写，带上冠词' : '默写这个词'}`, focus: zhWithPos(rw), withArticle: hasArticleQuestion(rw), answer: fullForm(rw) });
+}
+
+export interface ReviewOpts {
+  /** 手机复习页 (教学评估 8): no 「复习伙伴 X 陪你」 in the prompt. */
+  noPartner?: boolean;
+  /** 「再练一遍」 (教学评估 4): the sentence just asked; another one is taken when the word has one. */
+  avoid?: string;
+  /** Always a sentence (学习主线「语块」): never the final review typed from the Chinese. */
+  sentence?: boolean;
+}
+
+/** 最后一次复习看中文写词 (游戏设计 七「语境复习换句子、最后一次看中文写词」, 手机复习页教学评估 4): the review that
+ *  would end a word's reviews is typed from the Chinese, no sentence (remembering the word, not that one sentence).
+ *  The first letter keeps a Chinese with several German words fair (方案 = Variante / Lösung / Option); a German
+ *  definition (德语释义) brings its own letter hint. */
+function finalTyped(s: GameState, w: Word, tag: string): Question {
+  const art = hasArticleQuestion(w);
+  const q = dedefQ(s, w, { type: 'typed', review: w.id, finalReview: true, prompt: `${tag} · 这次不给句子：看中文写出这个词${art ? '，带上冠词' : ''}`, focus: zhWithPos(w), withArticle: art, answer: fullForm(w) });
+  return q.defHint ? q : { ...q, formHint: `首字母 ${w.de.replace(/^sich /i, '').charAt(0)}` };
 }
 
 const REFL = new Set(['mich', 'dich', 'sich', 'uns', 'euch', 'mir', 'dir']);
@@ -1654,8 +1682,10 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
   if (b.direct && move === 'attack') return { ...bareTyped(), directName: true, prompt: `直接叫名：不看提示写出它${isNoun ? '（带冠词）' : ''}。写对就能斩杀，写错照常学、不罚` };
   // 斩杀 (0.6.x): a verification fight opens with typing, no hint (nouns with the article).
   if (b.verify && !b.verifyDone && move === 'attack') {
+    // 回响抽查 (手机复习页教学评估 4): typed from the Chinese, no sentence, the same as on the phone.
+    if (b.verify === 'recheck') return { ...bareTyped(), prompt: `回响抽查——不给句子，看中文写出它${isNoun ? '（带冠词）' : ''}` };
     const v = typed();
-    return { ...v, prompt: `${b.verify === 'recheck' ? '回响抽查' : '你昨天会写它'}——不看提示再写一次${isNoun ? '（带冠词）' : ''}${v.clozeZh ? ` · ${v.clozeZh}` : ''}` };
+    return { ...v, prompt: `你昨天会写它——不看提示再写一次${isNoun ? '（带冠词）' : ''}${v.clozeZh ? ` · ${v.clozeZh}` : ''}` };
   }
   // 复习怪 (rev 425): its first question is the 句中默写; right brings it straight back to 归名.
   if (b.reviewMon && b.qIndex === 0 && move === 'attack' && canType && !b.tutorial) {
@@ -2261,6 +2291,9 @@ export function gradeQuestion(s: GameState, b: Battle, q: Question, input: strin
     case 'typed': {
       const tw = q.review ? WORD_BY_ID[q.review] : b.word;
       const v = gradeTyped(input, tw, !!q.withArticle);
+      // 最后一次复习看中文写词 (手机复习页教学评估 4): a letter or two off, or the noun without its article, is 差一点.
+      const slip = !v.ok && q.finalReview ? typedSlip(input, tw, !!q.withArticle) : null;
+      if (slip) return { ...v, notes: [`正确答案：${v.correct}`, ...slip.lines], slip };
       // 词性规律 (2026-11-28): a wrong article says the rule the noun falls under, if any.
       return v.notes.some((n) => n.startsWith('冠词错了')) ? { ...v, notes: [...v.notes, ...ruleNote(tw)] } : v;
     }

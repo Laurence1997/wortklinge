@@ -460,3 +460,46 @@ function adjSlip(w: Word, answer: string, input: string, shown = ''): Slip | nul
   if (ra === '') return { what: '形容词不加词尾', lines: [`这里形容词不加词尾（放在 sein、werden 后面，或者当副词用）：${A.raw}。`], book: 'adj' };
   return { what: '形容词词尾不对', lines: [`形容词词尾跟着前面的冠词、名词的性和格变：这里是 ${A.raw}。`], book: 'adj' };
 }
+
+// ---- 看中文写词 (the last review, 手机复习页教学评估 4) -----------------------------------------------------------
+
+const GENDER_ZH: Record<'m' | 'f' | 'n' | 'pl', string> = { m: '阳性', f: '阴性', n: '中性', pl: '只有复数' };
+const ANY_ART = new Set(['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'eines']);
+
+/** 最后一次复习看中文写词: the word typed from the Chinese, no sentence. Its slips are a letter or two off, and a noun
+ *  written right without its article, with ein / eine of its own gender, or in the plural. A der / die / das that
+ *  cannot be the noun's (its gender) or another word stays a miss. */
+export function typedSlip(input: string, w: Word, withArticle: boolean): Slip | null {
+  const t = toks(input, true).filter((x) => x.n !== 'sich');
+  if (!t.length) return null;
+  const bare = normalize(w.de.replace(/^sich /i, '')).replace(/ /g, '');
+  if (!(withArticle && w.art)) {
+    const got = t.map((x) => x.n).join('');
+    return got !== bare && spellSlip(got, bare) ? { what: '拼写差一点', lines: [`正确拼法：${w.de}`] } : null;
+  }
+  const g = genderOf(w) ?? 'pl';
+  const correct = `${w.art} ${w.de}`;
+  const first = t[0].n;
+  const hasArt = t.length > 1 && ANY_ART.has(first);
+  const noun = (hasArt ? t.slice(1) : t).map((x) => x.n).join('');
+  const pl = w.pl && w.pl !== '-' && !w.plOnly ? normalize(w.pl).replace(/ /g, '') : '';
+  const right = noun === bare;
+  const near = !right && spellSlip(noun, bare);
+  const plural = !!pl && pl !== bare && noun === pl;
+  if (!right && !near && !plural) return null;
+  const spell = near ? ['拼写也差一点。'] : [];
+  if (!hasArt) {
+    if (plural) return null;
+    return { what: '冠词漏了', lines: [`看中文写名词要带上冠词：${correct}（${GENDER_ZH[g]}）。名词的性是这个词的一部分，连冠词一起记。`, ...spell], book: 'g0' };
+  }
+  if (plural && first === 'die') return { what: '要写单数', lines: [`看中文写词写单数：${correct}，复数是 die ${w.pl}。`], book: 'plural' };
+  if (first === w.art) return near ? { what: '拼写差一点', lines: [`正确拼法：${correct}`] } : null;
+  if (plural) return null;
+  if ((first === 'ein' && (g === 'm' || g === 'n')) || (first === 'eine' && g === 'f')) return { what: '要写定冠词', lines: [`性写对了，看中文写名词时用定冠词：${correct}。`, ...spell], book: 'articleUse' };
+  // den Tisch, dem Kind, einer Frau: the gender is right, the case is not the dictionary's (der / die / das = 第一格).
+  if ((OBLIQUE[first] ?? []).includes(g)) return { what: '要写第一格', lines: [`性写对了，看中文写词写原形（第一格）：${correct}。`, ...spell], book: 'c1' };
+  return null;
+}
+
+/** Article forms that are not the dictionary's (第一格), and the genders each can belong to. */
+const OBLIQUE: Record<string, Array<'m' | 'f' | 'n' | 'pl'>> = { den: ['m'], dem: ['m', 'n'], des: ['m', 'n'], einen: ['m'], einem: ['m', 'n'], eines: ['m', 'n'], einer: ['f'] };
