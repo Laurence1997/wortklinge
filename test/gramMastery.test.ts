@@ -54,6 +54,8 @@ describe('14 改写题', () => {
     const v = gradeGram(t, it.src);
     expect(v.ok).toBe(false);
     expect(wordDiffNote([t.answer], it.src, t.order ?? '')).toMatch(/少了|多了/);
+    // The answer sentence is said once (as 「正确答案」), not repeated as the full sentence under it.
+    expect(v.notes.filter((n) => n.includes(t.answer)).length).toBe(1);
     const words = t.answer.replace(/[.!?]$/, '').split(' ');
     const swapped = [words[1], words[0], ...words.slice(2)].join(' ');
     expect(wordDiffNote([t.answer], swapped, 'HINT')).toBe('词都对，顺序不对。HINT');

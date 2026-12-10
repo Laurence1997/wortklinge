@@ -182,7 +182,9 @@ export function gradeGram(t: GramTask, input: string): GramVerdict {
     const k = gramKey(input).replace(/\bbitte\b/g, '').replace(/\s+/g, ' ').trim();
     ok = accepted.some((a) => gramKey(a).replace(/\bbitte\b/g, '').replace(/\s+/g, ' ').trim() === k);
   }
-  const notes = ok ? (t.full ? [t.full] : []) : [`正确答案：${t.answer}`, ...(t.full ? [t.full] : []), ...(t.order && input.trim() ? [wordDiffNote([t.answer, ...(t.alts ?? [])], input, t.order)] : []), t.rule];
+  // 改写题 (whole-sentence answers): the full sentence is the answer itself, so it isn't repeated under 「正确答案」.
+  const fullNote = t.full && t.full.trim() !== t.answer.trim() ? [t.full] : [];
+  const notes = ok ? (t.full ? [t.full] : []) : [`正确答案：${t.answer}`, ...fullNote, ...(t.order && input.trim() ? [wordDiffNote([t.answer, ...(t.alts ?? [])], input, t.order)] : []), t.rule];
   return { ok, notes, correct: t.answer };
 }
 
