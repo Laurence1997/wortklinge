@@ -63,7 +63,7 @@ export const ENTRY_DEFS: EntryDef[] = [
   { id: 'dieser', ch: 1, tab: 'dieser、welcher、jeder', title: 'dieser、welcher、jeder：跟 der 一样变', cefr: 'A2', lv: 31, boards: ['dieser'], see: ['c1', 'adj'] },
   { id: 'adj', ch: 1, tab: '形容词词尾', title: '形容词词尾：冠词露了，形容词就省事', cefr: 'A2', lv: 41, boards: ['adj'], see: ['c1', 'dieser'] },
   { id: 'compare', ch: 1, tab: '比较级和最高级', title: '比较级和最高级', cefr: 'A2', lv: 41, boards: ['compare'] },
-  { id: 'g7', ch: 1, tab: '冠词不同意思不同', cefr: 'B1', lv: 81 },
+  { id: 'g7', ch: 1, tab: '冠词不同意思不同', cefr: 'B1', lv: 81, boards: ['artSense'] },
   { id: 'partAdj', ch: 1, tab: '分词当形容词', title: '分词当形容词：die schlafende Stadt', cefr: 'B1', lv: 81, boards: ['partAdj'], see: ['adj', 'perfekt', 'longAttr'] },
   // 考纲对照 第二版 8 (Lucas 2026-12-10)
   { id: 'quantDet', ch: 1, tab: 'manche、ein paar', title: 'manche、ein paar、wenige、irgendwelche：说「有些、几个」', cefr: 'A2', lv: 41, boards: ['quantDet'], see: ['quantAdj', 'kein', 'irgend'] },
@@ -83,7 +83,7 @@ export const ENTRY_DEFS: EntryDef[] = [
   { id: 'relative', ch: 2, tab: '关系代词', title: '关系代词和关系从句', cefr: 'A2', lv: 63, boards: ['relative'], see: ['subClause', 'c1', 'relWas'] },
   { id: 'relWas', ch: 2, tab: 'alles, was', title: 'was 和 wo 引出的关系从句：alles, was …', cefr: 'B1', lv: 97, boards: ['relWas'], see: ['relative'] },
   { id: 'esPlace', ch: 2, tab: 'es 占位', title: 'es 占位：Es freut mich, dass …', cefr: 'B1', lv: 81, boards: ['esPlace'], see: ['man', 'subClause'] },
-  { id: 'einander', ch: 2, tab: 'einander', title: 'einander：互相（miteinander、voneinander）', cefr: 'B1', lv: 81, see: ['mirror'] },
+  { id: 'einander', ch: 2, tab: 'einander', title: 'einander：互相（miteinander、voneinander）', cefr: 'B1', lv: 81, boards: ['einander'], see: ['mirror'] },
 
   // 三 动词
   { id: 'tenses', ch: 3, tab: '时态总览', title: '时态、语式、语态总览', cefr: 'A1', lv: 1, see: ['present', 'perfekt', 'praet', 'k2', 'passive'] },
@@ -101,7 +101,7 @@ export const ENTRY_DEFS: EntryDef[] = [
   { id: 'k2', ch: 3, tab: '第二虚拟式', title: '第二虚拟式：hätte、wäre、würde', cefr: 'A2', lv: 55, boards: ['k2'] },
   { id: 'future', ch: 3, tab: '将来时', title: '将来时 werden：以后和猜测', cefr: 'B1', lv: 61, boards: ['future'], see: ['futur2'] },
   { id: 'passive', ch: 3, tab: '被动', title: '被动：werden + 过去分词', cefr: 'B1', lv: 65, boards: ['passive', 'passPast', 'passPerf'], see: ['passAlt', 'modalCombo', 'werdenAll'] },
-  { id: 'werdenAll', ch: 3, tab: 'werden 三种用法', title: 'werden 的三种用法：变成、将来、被动', cefr: 'B1', lv: 66, see: ['future', 'passive', 'k2'] },
+  { id: 'werdenAll', ch: 3, tab: 'werden 三种用法', title: 'werden 的三种用法：变成、将来、被动', cefr: 'B1', lv: 66, boards: ['werden3'], see: ['future', 'passive', 'k2'] },
   { id: 'passImp', ch: 3, tab: '没有主语的被动', title: '没有主语的被动：Hier wird nicht geraucht', cefr: 'B1', lv: 69, boards: ['passImp'], see: ['passive', 'man'] },
   { id: 'zuInf', ch: 3, tab: 'zu + 原形', title: 'zu + 原形、um … zu', cefr: 'B1', lv: 67, boards: ['zuInf'] },
   { id: 'plq', ch: 3, tab: '过去完成时', title: '过去完成时：过去的过去', cefr: 'B1', lv: 71, boards: ['plq'], see: ['nachdem'] },
@@ -143,7 +143,7 @@ export const ENTRY_DEFS: EntryDef[] = [
 
   // 七 介词
   { id: 'p4', ch: 7, tab: '时间和去处', cefr: 'A1', lv: 10, boards: ['timePrep', 'woher'], see: ['ordinal'] },
-  { id: 'timePrep', ch: 7, tab: 'vor、in、seit、ab', title: '时间介词：vor 两年前，in 一周后', cefr: 'A1', lv: 10, see: ['p4', 'ordinal'] },
+  { id: 'timePrep', ch: 7, tab: 'vor、in、seit、ab', title: '时间介词：vor 两年前，in 一周后', cefr: 'A1', lv: 10, boards: ['timeSpan'], see: ['p4', 'ordinal'] },
   { id: 'p1', ch: 7, tab: '三格介词', cefr: 'A1', lv: 15, boards: ['prepDat'], see: ['p2', 'p3'] },
   { id: 'p2', ch: 7, tab: '四格介词', cefr: 'A1', lv: 15, boards: ['prepAcc'], see: ['p1', 'p3'] },
   { id: 'p3', ch: 7, tab: '双向介词', cefr: 'A2', lv: 32, boards: ['twoway', 'posVerb'], see: ['p1', 'p2'] },
