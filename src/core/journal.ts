@@ -31,7 +31,7 @@ export interface JournalHint {
   text: string;
 }
 
-const tokens = (text: string) => text.replace(/[.,!?;:"„“()]/g, ' ').split(/\s+/).filter(Boolean);
+const tokens = (text: string) => text.replace(/[.,!?;:"„“()…/’']/g, ' ').split(/\s+/).filter(Boolean);
 const k = (v: string) => normalize(v);
 
 // Articles that can stand before a singular noun of each gender in some case.
@@ -71,16 +71,79 @@ const PRON: Record<string, Person[]> = { ich: ['ich'], du: ['du'], er: ['er'], e
 
 /** Does the text use this word (any form we know: plural, conjugated, declined adjective)? */
 export function usesWord(text: string, w: Word): boolean {
-  const ts = tokens(text).map(k);
+  return findUse(text, w) !== null;
+}
+
+/** Irregular comparison (gut → besser / best-): normalized base → [comparative stem, superlative stem]. */
+const COMPARE: Record<string, [string, string]> = {
+  gut: ['besser', 'best'], viel: ['mehr', 'meist'], gern: ['lieber', 'liebst'], hoch: ['hoeher', 'hoechst'],
+  nah: ['naeher', 'naechst'], nahe: ['naeher', 'naechst'], gross: ['groesser', 'groesst'], wenig: ['weniger', 'wenigst'],
+};
+/** Umlaut the last a / o / u / au of a normalized stem (alt → aelt, jung → jueng, laut → laeut is never needed but harmless). */
+const umlaut = (x: string) => x.replace(/(au|a|o|u)([^aeiou]*)$/, (_, v: string, rest: string) => `${v === 'au' ? 'aeu' : `${v}e`}${rest}`);
+
+/** Comparative / superlative forms of an adjective, with any ending (größer, älteste, teurer, dunkleren, besser). */
+function compareForms(bare: string): Array<(t: string) => boolean> {
+  const irr = COMPARE[bare];
+  const stems = new Set<string>();
+  if (irr) stems.add(irr[0]).add(irr[1]);
+  // teuer → teur-, dunkel → dunkl-, sauer → saur-.
+  const cut = bare.replace(/e([lr])$/, '$1');
+  for (const b of new Set([bare, cut, umlaut(bare), umlaut(cut)])) {
+    if (b.length < 2) continue;
+    stems.add(`${b}er`);
+    stems.add(/[sztd]$|sch$|ss$/.test(b) ? `${b}est` : `${b}st`);
+  }
+  return [...stems].map((st) => (t: string) => t.startsWith(st) && /^(|e|en|em|er|es)$/.test(t.slice(st.length)));
+}
+
+/**
+ * Which tokens of the text use this word, as the player wrote them; null when it is not used. For a verb whose
+ * particle is written apart, the verb form and its particle (rufe … an → ['rufe', 'an']). The AI function gets these
+ * tokens as the word's forms, so its own rule check can never miss a form the game accepts (ging, genommen, rufe … an).
+ * Nouns: singular, plural, dative plural (Männern), genitive / weak-noun endings (Mannes, Studenten, Namens).
+ * Adjectives: any ending, comparative and superlative (größer, älteste, besser). `sich` is never required.
+ */
+export function findUse(text: string, w: Word): string[] | null {
+  const raw = tokens(text);
+  const ts = raw.map(k);
+  const at = (...is: number[]) => is.map((i) => raw[i].replace(/[^A-Za-zÄÖÜäöüß-]/g, ''));
   const inf = w.de.replace(/^(der|die|das|sich) /i, '');
   const bare = k(inf);
   const c = CONJ[w.de] ?? CONJ[inf];
-  if (c && usesVerb(ts, inf, c)) return true;
-  if (bare.includes(' ')) return ` ${ts.join(' ')} `.includes(` ${bare} `);
-  if (ts.includes(bare)) return true;
-  if (w.pl && w.pl !== '-' && ts.includes(k(w.pl))) return true;
-  if (w.pos === 'adj') return ts.some((t) => t.startsWith(bare) && t.length <= bare.length + 3);
-  return false;
+  if (c) {
+    const hit = usesVerb(ts, inf, c);
+    if (hit) return at(...hit);
+  }
+  if (bare.includes(' ')) {
+    // A multi-word entry (wie viel): the words in a row; one that ends in a verb also with that verb inflected.
+    const parts = bare.split(' ');
+    for (let i = 0; i + parts.length <= ts.length; i++) if (parts.every((x, n) => ts[i + n] === x)) return at(...parts.map((_, n) => i + n));
+    return null;
+  }
+  const one = (ok: (t: string) => boolean) => {
+    const i = ts.findIndex(ok);
+    return i >= 0 ? at(i) : null;
+  };
+  const exact = one((t) => t === bare);
+  if (exact) return exact;
+  const pl = w.pl && w.pl !== '-' ? k(w.pl) : '';
+  if (pl) {
+    const p = one((t) => t === pl || (t === `${pl}n` && !/[ns]$/.test(pl)));
+    if (p) return p;
+  }
+  if (w.art || /^[A-ZÄÖÜ]/.test(w.de)) {
+    // Genitive and weak-noun endings: des Mannes, den Studenten, des Namens, dem Kinde.
+    return one((t) => t.startsWith(bare) && /^(s|es|n|en|ns|ens|e)$/.test(t.slice(bare.length)) && bare.length >= 3);
+  }
+  if (w.pos === 'adj' || COMPARE[bare]) {
+    // Any case ending (schöne, schönen, teure, dunkle), comparative or superlative; Armee is not a form of arm.
+    const cmp = compareForms(bare);
+    const cut = bare.replace(/e([lr])$/, '$1');
+    const end = (t: string, st: string) => t.startsWith(st) && /^(e|en|em|er|es)$/.test(t.slice(st.length));
+    return one((t) => end(t, bare) || end(t, cut) || cmp.some((f) => f(t)));
+  }
+  return null;
 }
 
 const INSEP = /^(be|ver|er|ent|zer|emp|miss|ge|hinter|ueber|unter|wider)/;
@@ -89,7 +152,7 @@ const STRONG_PREFIX = /^(be|ver|er|ent|zer|emp|miss|ge|hinter|ueber|unter|wider|
 
 /** A verb in any form a learner writes: present (split or joined: rufe … an, anrufe), imperative, zu-infinitive,
  *  Partizip II and Präteritum (also split: zog … aus). Loose on purpose: it only checks that the word is there. */
-function usesVerb(ts: string[], inf: string, c: (typeof CONJ)[string]): boolean {
+function usesVerb(ts: string[], inf: string, c: (typeof CONJ)[string]): number[] | null {
   const word = k(inf);
   const parts = c.forms.er.split(' ');
   const particle = parts.length > 1 ? k(parts.slice(1).join(' ')) : '';
@@ -135,9 +198,11 @@ function usesVerb(ts: string[], inf: string, c: (typeof CONJ)[string]): boolean 
   for (const f of pps) singles.add(glue && !f.startsWith(glue) ? glue + f : f);
   if (!particle) {
     for (const f of [...stems, ...pps]) singles.add(f);
-    return ts.some((t) => singles.has(t));
+    const i = ts.findIndex((t) => singles.has(t));
+    return i >= 0 ? [i] : null;
   }
-  if (ts.some((t) => singles.has(t))) return true;
+  const one = ts.findIndex((t) => singles.has(t));
+  if (one >= 0) return [one];
   // Particle written apart: a stem form, then the particle later (ich rufe dich morgen an), or a multi-word verb.
   const pw = particle.split(' ');
   const ppBare = [...pps].map((f) => (f.startsWith(glue) ? f.slice(glue.length) : f));
@@ -145,10 +210,10 @@ function usesVerb(ts: string[], inf: string, c: (typeof CONJ)[string]): boolean 
     if (!stems.has(ts[i]) && !ppBare.includes(ts[i])) continue;
     for (let j = 0; j + pw.length <= ts.length; j++) {
       if (j === i) continue;
-      if (pw.every((x, n) => ts[j + n] === x) && (stems.has(ts[i]) ? j > i : true)) return true;
+      if (pw.every((x, n) => ts[j + n] === x) && (stems.has(ts[i]) ? j > i : true)) return [i, ...pw.map((_, n) => j + n)];
     }
   }
-  return false;
+  return null;
 }
 
 /** Hints for an entry. Empty = nothing the rules are sure about. */
