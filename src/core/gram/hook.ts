@@ -3,7 +3,8 @@
 // always comes (with its 规则怪谈看板); after that about one attack question in four, at most two per fight.
 
 import { CONFIG } from '../config';
-import type { Rng } from '../rng';
+import { shuffle, type Rng } from '../rng';
+import { chunks } from '../writing';
 import type { GameState } from '../state';
 import type { Word } from '../types';
 import type { GramSys, GramTask } from './task';
@@ -125,6 +126,73 @@ for (const sys of LINE_MORE_SYSTEMS) {
     const b = lineMoreTaskOn(sys, LINE_TEXT[sys], w, rng);
     const b2 = b && !gramBlocked(b) ? b : null;
     return a && b2 ? (rng() < 0.5 ? a : b2) : (a ?? b2);
+  };
+}
+
+// 考纲对照 5 (Lucas 2026-12-10): from 30, half of the word-order choices become typing — the start the right and the
+// wrong sentence share is given, the rest is shown as 3–5 shuffled chunks to type in order. Only a single clause (no
+// comma in the part to type), so the order asked is the one the rule fixes.
+/** The orders the rule allows: first and last chunk fixed (the verb's place), personal pronouns fixed (they come right
+ *  after the verb), the other middle chunks free (heute / draußen / sehr kalt can swap). */
+const PRON = /^(ich|du|er|sie|es|wir|ihr|man|mich|dich|ihn|uns|euch|mir|dir|ihm|ihnen|sich)$/i;
+export function freeMiddle(cs: string[]): string[][] {
+  if (cs.length < 4) return [];
+  const mid = cs.slice(1, -1);
+  const free = mid.map((c, i) => (PRON.test(c) ? -1 : i)).filter((i) => i >= 0);
+  const out: string[][] = [];
+  const perm = (xs: number[]): number[][] => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => perm([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [x, ...r])));
+  for (const p of perm(free)) {
+    const m = [...mid];
+    free.forEach((slot, k) => (m[slot] = mid[p[k]]));
+    out.push([cs[0], ...m, cs[cs.length - 1]]);
+  }
+  return out;
+}
+
+export const TYPED_ORDER: GramSys[] = ['v2', 'klammer', 'subOrder', 'connAdv', 'dblObj'];
+export const TYPED_ORDER_LV = 30;
+export function typedOrder(t: GramTask, rng: Rng): GramTask | null {
+  if (!t.options || t.options.length !== 2) return null;
+  const right = t.answer;
+  const wrong = t.options.find((o) => o !== right)!;
+  const a = right.split(' ');
+  const b = wrong.split(' ');
+  let n = 0;
+  while (n < a.length && n < b.length && a[n] === b[n]) n++;
+  const prefix = a.slice(0, n).join(' ');
+  const rest = a.slice(n).join(' ');
+  if (/[,;:]/.test(rest.replace(/[.!?]$/, ''))) return null;
+  // An article or adjective chunk sticks to the noun after it (eine zweite + Bettdecke).
+  const cs: string[] = [];
+  for (const c of chunks(rest)) {
+    const prev = cs[cs.length - 1];
+    if (prev && cs.length > 1 && /^[A-ZÄÖÜ]/.test(c) && !/^[A-ZÄÖÜ]/.test(prev)) cs[cs.length - 1] = `${prev} ${c}`;
+    else cs.push(c);
+  }
+  if (cs.length < 3 || cs.length > 5 || new Set(cs).size !== cs.length) return null;
+  if (t.sys === 'dblObj' && cs.length > 3) return null;
+  let shown = shuffle(rng, [...cs]);
+  for (let i = 0; i < 5 && shown.join(' ') === cs.join(' '); i++) shown = shuffle(rng, [...cs]);
+  if (shown.join(' ') === cs.join(' ')) shown = [...shown.slice(1), shown[0]];
+  const end = /[.!?]$/.test(rest) ? rest.slice(-1) : '';
+  const answer = cs.join(' ');
+  return {
+    ...t,
+    prompt: `排句 · ${t.prompt.replace(/：选语序正确的一句$/, '')}：把词块排好，接着打完这句 · ${t.zh ?? ''}`.replace(/ · $/, ''),
+    focus: `${prefix ? `${prefix} ` : ''}___${end}　　${shown.join('  /  ')}`,
+    answer,
+    alts: [right, ...freeMiddle(cs).map((x) => x.join(' '))],
+    options: undefined,
+    tier: 1,
+    order: t.rule,
+  };
+}
+for (const sys of TYPED_ORDER) {
+  const base = GENS[sys]!;
+  GENS[sys] = (s, w, rng) => {
+    const t = base(s, w, rng);
+    if (!t || s.level < TYPED_ORDER_LV || rng() >= 0.5) return t;
+    return typedOrder(t, rng) ?? t;
   };
 }
 

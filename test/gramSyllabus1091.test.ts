@@ -77,3 +77,22 @@ describe('A1–B1 考纲对照 1：A1 核心题', () => {
     expect(d.boards).toContain('demPron');
   });
 });
+
+import { typedOrder, freeMiddle } from '../src/core/gram/hook';
+describe('考纲对照 5：语序题打字排句', () => {
+  const base = { sys: 'v2' as const, prompt: '时间、地点放句首：选语序正确的一句', focus: '今天外面非常冷。', tier: 0 as const, rule: '动词第二位', zh: '今天外面非常冷。' };
+  it('gives the shared start, asks the rest, accepts the free middle orders but not a moved verb or pronoun', () => {
+    const right = 'Heute ist es draußen sehr kalt.';
+    const t = typedOrder({ ...base, answer: right, options: [right, 'Heute es ist draußen sehr kalt.'], full: right }, () => 0.3)!;
+    expect(t.focus.startsWith('Heute ___.')).toBe(true);
+    expect(t.options).toBeUndefined();
+    expect(gradeGram(t, 'ist es draußen sehr kalt').ok).toBe(true);
+    expect(gradeGram(t, right).ok).toBe(true);
+    expect(gradeGram(t, 'es ist draußen sehr kalt').ok).toBe(false);
+    expect(freeMiddle(['ist', 'es', 'draußen', 'sehr kalt']).every((x) => x[1] === 'es')).toBe(true);
+  });
+  it('leaves two-clause rests as a choice', () => {
+    const right = 'Heute bleibe ich zu Hause, weil ich krank bin.';
+    expect(typedOrder({ ...base, answer: right, options: [right, 'Heute ich bleibe zu Hause, weil ich krank bin.'], full: right }, () => 0.3)).toBeNull();
+  });
+});
