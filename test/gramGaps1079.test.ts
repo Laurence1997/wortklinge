@@ -127,6 +127,6 @@ describe('语法补全 9：结构', () => {
     const it = entryById('tenses')!.items.find((x) => x.go)!;
     expect(it.go!.length).toBe(it.table!.length - 1);
     for (const id of it.go!) expect(entryById(id), id).toBeTruthy();
-    expect(allEntries().length).toBe(112);
+    expect(allEntries().length).toBe(116);
   });
 });

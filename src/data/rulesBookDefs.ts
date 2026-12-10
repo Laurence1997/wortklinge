@@ -43,6 +43,8 @@ export interface EntryDef {
 /** The book, in reading order. Old page ids (g*, c*, p*) are kept so old links still land. */
 export const ENTRY_DEFS: EntryDef[] = [
   // 一 名词、冠词和形容词
+  // 考纲对照 6 (Lucas 2026-12-10): 体系页「里子」, first in their chapters
+  { id: 'signal', ch: 1, tab: '一套信号词尾', title: '一套信号词尾：der / er、den / ihn、dem / ihm', cefr: 'A1', lv: 1, see: ['c1', 'c2', 'dieser', 'adj'] },
   { id: 'g0', ch: 1, tab: '名词有三种性', cefr: 'A1', lv: 1, see: ['g1', 'g6', 'plural'] },
   { id: 'articleUse', ch: 1, tab: 'der、ein 还是不用', title: '什么时候用 der，什么时候用 ein，什么时候不用冠词', cefr: 'A1', lv: 1, boards: ['artUse'], see: ['g0', 'kein', 'c1'] },
   { id: 'g6', ch: 1, tab: '复合词', cefr: 'A1', lv: 1, see: ['g0'] },
@@ -83,6 +85,7 @@ export const ENTRY_DEFS: EntryDef[] = [
 
   // 三 动词
   { id: 'tenses', ch: 3, tab: '时态总览', title: '时态、语式、语态总览', cefr: 'A1', lv: 1, see: ['present', 'perfekt', 'praet', 'k2', 'passive'] },
+  { id: 'verbForms', ch: 3, tab: '动词的几个形式', title: '动词的几个形式：fahren – fährt – fuhr – gefahren – führe', cefr: 'A2', lv: 1, see: ['ablaut', 'praet', 'perfekt', 'k2'] },
   { id: 'present', ch: 3, tab: '现在时变位、sein、haben', title: '现在时变位，和 sein、haben', cefr: 'A1', lv: 1, see: ['ablaut', 'v2'] },
   { id: 'gerade', ch: 3, tab: '正在：gerade', title: '「正在」：gerade 和 am … sein', cefr: 'A1', lv: 6, boards: ['gerade'], see: ['present', 'perfekt'] },
   { id: 'wissen', ch: 3, tab: 'wissen 还是 kennen', title: 'wissen 还是 kennen：知道一件事，认识一个人', cefr: 'A1', lv: 18, boards: ['wissen'], see: ['present', 'subClause'] },
@@ -130,6 +133,7 @@ export const ENTRY_DEFS: EntryDef[] = [
 
   // 六 格由谁决定
   { id: 'parts', ch: 6, tab: '句子成分', title: '句子成分：谁做、做什么、给谁', cefr: 'A1', lv: 1, see: ['c0', 'c3', 'c4', 'genitive'] },
+  { id: 'caseSense', ch: 6, tab: '三格和四格的意思', title: '第三格和第四格到底是什么意思', cefr: 'A1', lv: 1, see: ['c0', 'c3', 'c4', 'p1', 'p2'] },
   { id: 'c0', ch: 6, tab: '四个格', cefr: 'A1', lv: 7, see: ['c1', 'c2', 'c3', 'c4', 'p1', 'p2', 'p3'] },
   { id: 'c3', ch: 6, tab: '要第三格的动词', cefr: 'A1', lv: 15, boards: ['datPron'], see: ['c2'] },
   { id: 'c4', ch: 6, tab: '给谁什么', cefr: 'A2', lv: 35, boards: ['dblObj'], see: ['mittelfeld'] },
@@ -148,6 +152,7 @@ export const ENTRY_DEFS: EntryDef[] = [
   { id: 'nomPrep', ch: 7, tab: '书面介词', title: '书面介词：aufgrund、infolge', cefr: 'B2', lv: 135, boards: ['nomPrep'], see: ['p6'] },
 
   // 八 语序和从句
+  { id: 'sentMap', ch: 8, tab: '句子地图', title: '句子地图：动词站哪儿，其余排哪儿', cefr: 'A1', lv: 1, see: ['v2', 'klammer', 'nicht', 'mittelfeld', 'conj', 'subClause'] },
   { id: 'v2', ch: 8, tab: '动词第二位和疑问句', title: '动词放第二位，疑问句', cefr: 'A1', lv: 7, boards: ['v2'], see: ['klammer', 'subClause'] },
   { id: 'questions', ch: 8, tab: '疑问词', title: '疑问词：wer、wen、wem、welcher、was für ein', cefr: 'A1', lv: 22, boards: ['wfrage'], see: ['v2', 'indirect', 'daWo'] },
   { id: 'klammer', ch: 8, tab: '句框', title: '句框：另一半动词放句尾', cefr: 'A1', lv: 9, boards: ['klammer'], see: ['modal', 'sep', 'perfekt'] },
