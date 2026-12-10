@@ -1373,6 +1373,19 @@ body.bright #ui .panel *:not(canvas):not(.st-num):not(.fx-whirl):not(.fx-wave):n
 .rules-board .rb-home { align-self: flex-start; margin-bottom: 6px; }
 .rules-board .rb-search { width: 100%; box-sizing: border-box; margin-bottom: 6px; padding: 5px 8px; border: 1px solid var(--line-hi); border-radius: 3px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; }
 .rules-board .rb-toc-list { display: flex; flex-direction: column; gap: 2px; }
+/* 语法树 (考纲对照, Lucas 2026-12-10): chapters down, A1–B2 across. */
+.rules-board .rb-toc-top { gap: 6px; flex-wrap: wrap; }
+.rules-board .rb-tree { display: flex; flex-direction: column; gap: 0; font-size: 13px; }
+.rules-board .rb-tree-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 4px 0 8px; align-items: start; }
+.rules-board .rb-tree-chrow { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 6px; }
+.rules-board .rb-tree-head { position: sticky; top: 0; background: var(--panel, #fff7e8); z-index: 1; border-top: 0; font-weight: 700; }
+.rules-board .rb-tree-ch { font-weight: 700; color: var(--ink); grid-column: 1 / -1; }
+.rules-board .rb-tree-lv { text-align: left; color: var(--muted); }
+.rules-board .rb-tree-cell { display: flex; flex-wrap: wrap; gap: 3px; }
+.rules-board .rb-chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px; border: 1px solid var(--line-hi); border-radius: 3px; background: transparent; color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; text-align: left; }
+.rules-board .rb-chip:hover { border-color: var(--red); color: var(--red); }
+.rules-board .rb-chip.todo { color: var(--muted); }
+.rules-board .rb-chip.master { border-color: var(--good); }
 .rules-board .rb-mark { display: inline-block; width: 9px; height: 9px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--muted); vertical-align: 1px; flex: none; }
 .rules-board .rb-mark.master { background: var(--good); border-color: var(--good); }
 .rules-board .rb-mark.practice { border-color: var(--red); background: linear-gradient(90deg, var(--red) 50%, transparent 50%); }

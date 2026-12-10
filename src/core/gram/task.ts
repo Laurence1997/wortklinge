@@ -103,7 +103,14 @@ export type GramSys =
   | 'passImp'
   | 'k2Strong'
   | 'zuPerf'
-  | 'partPhrase';
+  | 'partPhrase'
+  // A1–B1 考纲对照 1 (Lucas 2026-12-10): src/data/grammar/gaps2.ts
+  | 'uhr'
+  | 'datum'
+  | 'artUse'
+  | 'persAcc'
+  | 'conjA'
+  | 'demPron';
 
 export interface GramTask {
   sys: GramSys;

@@ -2206,7 +2206,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
   "ablaut": {
     "intro": "有些动词在 du 和 er 这两个人称换元音，其他人称照常。",
     "one": "换元音的动词只在 du 和 er / sie / es 换，其他人称不变。",
-    "why": "这些都是德语里最老、最常用的动词，换元音是很早以前留下来的。现在时只有 du 和 er 两个人称换，要记的不多。从原形看不出换不换（gehen、kommen 就不换），只能跟着词记；好在同一种换法放一起记，很快。",
+    "why": "这些都是德语里最老、最常用的动词，换元音是很早以前留下来的。现在时只有 du 和 er 两个人称换，而且只有三种换法：a → ä（fahren、schlafen、tragen）、e → i（geben、nehmen、helfen）、e → ie（sehen、lesen）。从原形看不出换不换（gehen、kommen 就不换），要跟着词记，但有一条很有用的提醒：现在时换元音的动词，过去式和分词也一定是强变化。看到 du fährst，就知道 fuhr、gefahren 也要单独记。",
     "pic": "变位表里只有 du 和 er 两行涂了颜色，只有这两行换元音。",
     "pit": [
       "✗ Er fahrt nach Hause. → ✓ Er fährt nach Hause.：a → ä，er 要变音。",
@@ -3918,7 +3918,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
     ]
   },
   "c0": {
-    "intro": "德语的名词前面的冠词会跟着「格」变。格不用背定义，看它在句子里干什么：谁在做（第一格）、做给谁（第三格）、做什么（第四格）、谁的（第二格，口语少用）。决定格的只有两样：动词，和名词前面的介词。",
+    "intro": "德语的名词前面的冠词会跟着「格」变。格不用背定义，看它在句子里干什么：谁在做（第一格）、做给谁（第三格）、做什么（第四格）、谁的（第二格，口语少用）。决定格的主要看两样：动词，和名词前面的介词。",
     "one": "做事的人第一格，被做的第四格，接手的人第三格。",
     "why": "汉语靠语序分谁做谁：「狗看见人」和「人看见狗」不一样。德语靠冠词的词尾来分，所以位置能换：Den Mann sieht der Hund. 还是「狗看见那个男人」。英语只在代词里留了这一套：he / him，和德语的 er / ihn 一样。",
     "pic": "每个名词胸前挂一块号码牌，站在句子哪儿都行，看牌子就知道它是做事的、被做的，还是接手的。",
@@ -3931,7 +3931,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
   "c3": {
     "intro": "中文里「帮你」「谢谢你」「这个我喜欢」的「你」「我」，德语里是第三格。这批动词不多，常用的就下面这些。",
     "one": "helfen、danken、gefallen 这些动词，后面的人用 mir、dir。",
-    "why": "这些动词里的人，多半是好处或感觉落到的那个人，跟「给谁」很像：帮忙是给人帮忙，道谢是向人道谢，好吃是对某人好吃。gefallen 和汉语「喜欢」方向相反，更像英语 It pleases me：东西是主语，人是接受这份好感的一方。folgen、begegnen 这几个就没什么道理，记住例句就行。",
+    "why": "这些动词里的人，多半是好处或感觉落到的那个人，跟「给谁」很像：帮忙是给人帮忙，道谢是向人道谢，好吃是对某人好吃。gefallen 和汉语「喜欢」方向相反，更像英语 It pleases me：东西是主语，人是接受这份好感的一方。folgen（跟在后面）和 begegnen（迎面遇上）也一样：动作没有直接落到人身上，人只是在旁边、受影响。一句话管住全部：第四格的人是被直接作用的（Ich sehe ihn.），第三格的人是受影响、在旁边的（Ich helfe ihm.）。",
     "pic": "把这些动词想成递东西：帮助、谢意、好味道递过去，伸手接的那个人就是第三格。",
     "pit": [
       "✗ Ich helfe dich. → ✓ Ich helfe dir.：helfen 后面的人用第三格，不是第四格。",
@@ -3942,7 +3942,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
   "c4": {
     "intro": "geben、schenken、zeigen、bringen、schicken、erklären、sagen、empfehlen、leihen、kaufen：人用第三格，东西用第四格。",
     "one": "给东西：人用第三格，东西用第四格；两个名词时人在前。",
-    "why": "一件东西从一个人手里到另一个人手里：被递过去的东西是第四格，接手的人是第三格。英语 give him the book 和汉语「给他一本书」也是人在前，顺序上很好记。德语有格，顺序主要看是名词还是代词：短的代词往前挪，两个代词时第四格在前，这一条只能记住。",
+    "why": "一件东西从一个人手里到另一个人手里：被递过去的东西是第四格，接手的人是第三格。顺序背后是一条规律：短的、已经知道的在前，新的、重要的在后。两个名词时，人多半是已经知道的，东西是新信息，所以人在前（Ich gebe dem Kind den Ball.）；代词指的都是说过的东西，又短，所以往前挪（Ich gebe ihn dem Kind.）；两个代词时，es / ihn 比 mir / dir 更短、更「旧」，排在最前（Ich gebe es ihm.）。一条规律管住三种情况，不用死记。",
     "pic": "手里递出去的是第四格，伸手接的是第三格。",
     "pit": [
       "✗ Ich gebe den Mann das Buch. → ✓ Ich gebe dem Mann das Buch.：接手的人是第三格，阳性要用 dem。",
@@ -4057,7 +4057,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
   "p1": {
     "intro": "这七个后面不管什么情况都用第三格，最好整串背下来：aus – bei – mit – nach – seit – von – zu（再加 gegenüber）。",
     "one": "aus bei mit nach seit von zu，后面永远第三格，跟动作方向无关。",
-    "why": "这是习惯，没有道理可讲，只能记住。要特别小心 zu 和 nach：它们表示「去」，但还是第三格，别拿双向介词「去哪里 = 第四格」那一套去套。好记的办法：每天念几遍「aus-bei-mit-nach-seit-von-zu」，像念电话号码，念顺了就不会忘。",
+    "why": "第三格的基本意思是「在某处、跟着谁、从哪儿来」：静止的，或者从源头出发的。aus、von（从……来）、bei、mit（在……那里、和……一起）、seit（从那时起一直在）都是这个意思，所以一律第三格。zu 和 nach 虽然是「去」，但它们只指出终点、不说「进到里面去」，从古德语起就跟第三格，记成两个例外：zu 和 nach 是「去」，还是第三格。别拿双向介词「去哪里 = 第四格」那一套去套它们。顺口溜照样有用：aus-bei-mit-nach-seit-von-zu，念顺了就不会忘。",
     "pic": "把这七个想成一支小队，队服背后都印着大大的「3」。不管走到哪儿，衣服都不换。",
     "pit": [
       "✗ mit meinen Freund → ✓ mit meinem Freund：mit 后面是第三格，阳性要用 meinem。",
@@ -4068,7 +4068,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
   "p2": {
     "intro": "五个：durch – für – gegen – ohne – um（再加 bis）。只有阳性看得出来：den / einen / meinen。",
     "one": "durch für gegen ohne um，后面永远第四格；阳性变 den、einen。",
-    "why": "这也是习惯，没有道理，记住就行。好在跟英语很像：英语说 for me、without him，不说 for I；德语这五个后面也是「宾语」那一格，für mich、ohne ihn。名词只有阳性会变，错了常常听不出来，但一碰到阳性名词或代词就露馅。",
+    "why": "第四格的基本意思是「动作冲着它去、碰到它、穿过它」。durch（穿过）、um（绕着）、gegen（撞上、冲着）、für（冲着某人去：为了、给）都带着方向或目标，跟双向介词「去哪里用第四格」是同一个道理；bis（直到）也是一路走到终点。ohne 是例外，记住就行。这样三格介词、四格介词、双向介词其实是一条规律：第三格是位置和来源，第四格是方向和目标。英语也一样留着这一格：for me、without him，不说 for I。名词只有阳性会变，错了常听不出来，一碰到阳性名词或代词就露馅。",
     "pic": "按字母顺序念成一句口令：d-f-g-o-u，durch、für、gegen、ohne、um。第三格那串 aus-bei-mit-nach-seit-von-zu 也是按字母排的，两句口令一起背。",
     "pit": [
       "✗ für mir → ✓ für mich：für 接第四格，ich 的第四格是 mich。",
@@ -4090,7 +4090,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
   "p5": {
     "intro": "这类搭配没有道理可讲，整块记。双向介词在这里大多跟第四格（auf、über 几乎都是）。更多在介词秘境里练。",
     "one": "动词、介词、格三样一起背：warten auf + 第四格。",
-    "why": "这些搭配大多是习惯，跟汉语、英语都对不上：汉语「等公交」不用介词，英语 wait for，德语却是 warten auf。小规律有一条：这类搭配里 auf 和 über 几乎都接第四格；另外 sich freuen auf 是盼着将来的事，sich freuen über 是为已经有的事高兴。背的时候别只背 warten auf，要背整句：Ich warte auf den Bus。",
+    "why": "这些搭配跟汉语、英语都对不上：汉语「等公交」不用介词，英语 wait for，德语却是 warten auf。但不全是乱的，有三条线索：① 介词常留着本义：Angst vor（东西挡在面前让人怕）、teilnehmen an（在场，第三格）、denken an、sich erinnern an（脑子朝它去，第四格）。② 搭配里 auf 和 über 几乎都接第四格；sich freuen auf 是盼着将来的事，sich freuen über 是为已经有的事高兴。③ 本来就是第三格的介词（mit、von、nach、zu、bei、aus）配动词也永远第三格，不用另记。剩下的整块记，背整句：Ich warte auf den Bus。",
     "pic": "动词和介词像拴在同一个钥匙圈上的两把钥匙，拿起一把，另一把就跟着出来。",
     "pit": [
       "✗ Ich warte für den Bus. → ✓ Ich warte auf den Bus.：这是英语 wait for 带来的错，德语用 auf。",

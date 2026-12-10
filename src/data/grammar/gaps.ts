@@ -6,6 +6,9 @@
 // generator (src/core/gram/gaps.ts) asks it on those monsters, and like every grammar it is borrowed onto other
 // monsters through the met words.
 
+import { GAP2_BANKS, type Gap2Sys } from './gaps2';
+import { GAP_MORE } from './more';
+
 /** One question. With `focus` the answer fills its ___; without it the options are whole sentences and the Chinese is
  *  the big text. No `wrong` = typed (with `hint` after the prompt). */
 export interface GapItem {
@@ -15,6 +18,8 @@ export interface GapItem {
   ans: string;
   wrong?: string[];
   hint?: string;
+  /** Other accepted typed answers. */
+  alts?: string[];
 }
 
 export interface GapBank {
@@ -38,7 +43,8 @@ export type GapSys =
   | 'passImp'
   | 'k2Strong'
   | 'zuPerf'
-  | 'partPhrase';
+  | 'partPhrase'
+  | Gap2Sys;
 
 /** 正在 / 刚做完 / 马上: one verb, three sentences; each item asks one of the first two. */
 const GERADE: Array<[string[], string, string, string, string, string]> = [
@@ -56,6 +62,8 @@ const GERADE: Array<[string[], string, string, string, string, string]> = [
 ];
 
 export const GAP_BANKS: Record<GapSys, GapBank> = {
+  // A1–B1 考纲对照 1 (Lucas 2026-12-10)
+  ...GAP2_BANKS,
   gerade: {
     lv: 22,
     prompt: '「正在」还是「刚……完」：选意思对的一句',
@@ -277,3 +285,6 @@ export const GAP_BANKS: Record<GapSys, GapBank> = {
     ],
   },
 };
+
+// A1–B1 考纲对照 2 (Lucas 2026-12-10): the thin banks get more items (src/data/grammar/more.ts).
+for (const [sys, xs] of Object.entries(GAP_MORE)) GAP_BANKS[sys as GapSys].items.push(...xs);

@@ -5,6 +5,165 @@ import type { Item } from '../ui/rulesBoard';
 import type { BookText } from './rulesBookText';
 
 export const BOOK_TEXT_GAP: Record<string, BookText> = {
+  // ---- 考纲对照 6 (Lucas 2026-12-10)：体系页「里子」 ------------------------------------------------------------
+  signal: {
+    intro: '冠词变格、人称代词、dieser、形容词词尾，书里分在四页讲，其实是同一套东西：五个信号字母 -r、-n、-m、-e、-s。学会这一张小表，四页就连成一页。',
+    one: 'der / er、den / ihn、dem / ihm、die / sie、das / es：冠词和代词的尾巴是同一套字母。',
+    why: '德语靠词尾告诉你一个名词在句子里干什么（谁做、做给谁、做什么）。这个信号只需要说一遍：冠词说了，形容词就不用再说；冠词没说（ein、没有冠词），形容词就替它说。所以 der Tee 后面是 heiße（弱尾巴），ein Tee 后面却是 heißer：ein 没露出 -r，heißer 替它露。dieser、jeder、welcher、kein 的复数，带的都是这套字母。代词也一样：er 对 der，ihn 对 den，ihm 对 dem，连字母都一样。',
+    pic: '把 -r、-n、-m、-e、-s 想成五面小旗。一个名词短语里只要有一个词举起小旗就够了：冠词举了，形容词就放下；冠词没举，形容词就举起来。',
+    pit: [
+      '✗ ein heiße Tee → ✓ ein heißer Tee：ein 没有小旗，形容词要补上 der 的 -r。',
+      '✗ der heißer Tee → ✓ der heiße Tee：der 已经举了 -r，形容词不用再举。',
+      '✗ mit ihn → ✓ mit ihm：mit 要第三格，代词也跟着 dem 的 -m。',
+    ],
+    items: [
+      {
+        head: '同一套字母',
+        table: [
+          ['', '阳性', '中性', '阴性', '复数'],
+          ['第一格', 'der · er · dieser · guter', 'das · es · dieses · gutes', 'die · sie · diese · gute', 'die · sie · diese · gute'],
+          ['第四格', 'den · ihn · diesen · guten', 'das · es · dieses · gutes', 'die · sie · diese · gute', 'die · sie · diese · gute'],
+          ['第三格', 'dem · ihm · diesem · gutem', 'dem · ihm · diesem · gutem', 'der · ihr · dieser · guter', 'den · ihnen · diesen · guten'],
+        ],
+      },
+      {
+        head: '小旗只举一次',
+        body: '冠词露出信号（der、dieser），形容词用 -e / -en；冠词没露（ein、mein、kein 没词尾时，或者根本没冠词），形容词举起信号字母。',
+        ex: ['der kalte Kaffee / ein kalter Kaffee / kalter Kaffee|冷咖啡：信号在 der 上、在 kalter 上、在 kalter 上。', 'das neue Auto / ein neues Auto|新车：das 举了 -s，ein 没举，neues 补上。'],
+      },
+    ],
+  },
+  caseSense: {
+    intro: '三格动词、四格介词、双向介词、双宾语……书里有六七页在讲格，看起来是一堆互不相关的规定。其实背后只有一个意思：第四格是动作直接打到、或者朝着去的目标；第三格是位置、接受者、在旁边受影响的人。',
+    one: '第四格 = 直接作用、方向、目标；第三格 = 位置、来源、接受的人、受影响的人。',
+    why: '想象一个箭头。箭头直接打中的、箭头指向的，是第四格：Ich sehe den Hund（看直接落到狗上），Ich gehe in die Stadt（往城里去），durch den Park（穿过公园）。箭头不打的、只是待在那儿的、从那儿出发的、最后接手或受影响的，是第三格：Ich bin in der Stadt（在城里），mit dem Bus（和车在一起），aus dem Haus（从屋里出来），Ich gebe dem Kind den Ball（孩子接手，球被递）。helfen、gefallen 的人也是「受影响的一方」，不是被直接作用的，所以第三格。时间也一样：jeden Tag、den ganzen Tag（一整段时间被占满）用第四格。',
+    pic: '一支箭：箭头打中和指着的是第四格，箭旁边站着的、箭的出发点、最后接住箭的人，是第三格。',
+    pit: [
+      '✗ Ich helfe dich. → ✓ Ich helfe dir.：帮忙不直接作用在人身上，人是受益的一方。',
+      '✗ Ich gehe in der Stadt.（想说进城）→ ✓ in die Stadt：有方向用第四格。',
+      '✗ zu den Arzt → ✓ zum (zu dem) Arzt：zu 是例外，虽然是「去」，还是第三格。',
+    ],
+    items: [
+      {
+        head: '一个意思，六个地方',
+        table: [
+          ['', '第四格：打到、朝着去', '第三格：位置、接受、受影响'],
+          ['动词', 'sehen, kaufen, besuchen + den Mann', 'helfen, danken, gefallen + dem Mann'],
+          ['双宾语', '递出去的东西：den Ball', '接手的人：dem Kind'],
+          ['介词', 'durch, für, gegen, um（穿过、为了、冲着、绕着）', 'aus, bei, mit, von, seit（从、在、和）'],
+          ['双向介词', 'Wohin? in die Stadt', 'Wo? in der Stadt'],
+          ['时间', 'jeden Tag, den ganzen Abend', 'am Montag, im Mai（am / im = an dem / in dem）'],
+        ],
+      },
+      {
+        head: '例外记两个',
+        body: 'zu 和 nach 是「去」，但跟第三格；ohne 不带方向，却跟第四格。其余大多能用箭头想明白。',
+        ex: ['Ich fahre zum Bahnhof.|我去火车站。', 'Ich komme ohne meinen Bruder.|我不带我弟弟来。'],
+      },
+    ],
+  },
+  sentMap: {
+    intro: '德语句子像一张地图，每样东西有固定的区：第一位、变位动词、中间、句尾、句框外。v2、句框、nicht、句子中间的顺序、连词、从句，书里六页讲的都是这张图的一部分。',
+    one: '动词站哪儿决定句子种类；其余的东西按「已知在前、新的在后」排进中间。',
+    why: '德语句子的骨架是两块动词：变位动词和句尾的另一部分（原形、分词、可分前缀）。它们像两片面包，把其余的东西夹在中间（句框）。陈述句里变位动词站第二位，第一位放什么都行（主语、时间、宾语），所以 Heute gehe ich … 主语就跑到动词后面去了。是非问句和命令句里变位动词站第一位；从句里变位动词被连词赶到最后。中间部分的规律是「短的、已知的在前，新的、重要的在后」：代词最前，然后大致是时间、原因、方式、地点；nicht 放在它否定的那块前面，否定整句时尽量靠后。',
+    pic: '一节火车：车头（第一位）、司机（变位动词，永远在第二节车厢）、中间车厢装乘客、车尾挂着另一半动词。从句是另一列车，司机坐到了最后一节。',
+    pit: [
+      '✗ Heute ich gehe ins Kino. → ✓ Heute gehe ich ins Kino.：第一位只能放一样东西，动词永远第二。',
+      '✗ Ich kann heute schwimmen gehen nicht. → ✓ Ich kann heute nicht schwimmen gehen.：句尾的动词块最后，nicht 在它前面。',
+      '✗ …, weil ich bin müde. → ✓ …, weil ich müde bin.：从句里变位动词到最后。',
+    ],
+    items: [
+      {
+        head: '一张图',
+        table: [
+          ['第一位', '变位动词', '中间', '句尾', '句框外'],
+          ['Heute', 'will', 'ich dir das Buch', 'zeigen', ''],
+          ['Ich', 'habe', 'gestern nicht lange', 'gearbeitet', ''],
+          ['', 'Kommst', 'du morgen', 'mit', '?'],
+          ['Ich', 'bin', 'müde', '', ', weil ich wenig geschlafen habe.'],
+        ],
+      },
+      {
+        head: '三种骨架',
+        body: '陈述句：动词第二位。是非问句、命令句：动词第一位。从句（weil、dass、ob、wenn、关系从句）：变位动词最后。',
+        ex: ['Ich komme morgen.|我明天来。', 'Kommst du morgen?|你明天来吗？', '…, dass ich morgen komme.|……我明天来。'],
+      },
+      {
+        head: '中间的顺序',
+        body: '代词最前（mir, es, ihn）；然后大致是 时间 → 原因 → 方式 → 地点；新信息、重要的放后面。',
+        ex: ['Ich gebe es dir morgen.|我明天给你。', 'Wir fahren morgen wegen des Wetters mit dem Zug nach Hamburg.|我们明天因为天气坐火车去汉堡。'],
+      },
+    ],
+  },
+  verbForms: {
+    intro: '一个动词背一行：fahren – fährt – fuhr – ist gefahren – führe。现在时、过去式、完成时、第二虚拟式，全从这一行里来。',
+    one: '原形 – er 形式 – 过去式 – 分词（带 haben / sein）– 第二虚拟式：五个形式一行背。',
+    why: '德语的时态其实没有几十种「变法」，只是这几个形式的组合。现在时用原形和 er 形式（换不换元音看 er 形式）；过去式单独一个形式（fuhr、ging、machte）；完成时、过去完成时、被动都用分词，前面配 haben / sein / werden；第二虚拟式是从过去式变来的：kam → käme，hatte → hätte，war → wäre，ging → ginge，规则动词干脆用 würde + 原形。所以强变化动词要多背的也就是过去式和分词两格，背熟一行，后面所有时态都能拼出来。',
+    pic: '一个动词像一副五张的扑克牌。时态就是不同的出牌组合：完成时 = haben / sein 牌 + 分词牌，虚拟式 = 过去式牌加个变音点。',
+    pit: [
+      '✗ ich kommte / ich komme（想说过去）→ ✓ ich kam：强变化动词的过去式要单独背。',
+      '✗ ich würde haben → ✓ ich hätte：haben、sein 和情态动词的虚拟式直接从过去式变。',
+      '✗ Ich habe gefahren.（自己开车去）→ ✓ Ich bin gefahren.：位置变化的分词配 sein。',
+    ],
+    items: [
+      {
+        head: '五个形式一行背',
+        table: [
+          ['原形', 'er 形式', '过去式', '分词', '第二虚拟式'],
+          ['machen', 'macht', 'machte', 'hat gemacht', 'würde machen'],
+          ['fahren', 'fährt', 'fuhr', 'ist gefahren', 'führe / würde fahren'],
+          ['kommen', 'kommt', 'kam', 'ist gekommen', 'käme'],
+          ['haben', 'hat', 'hatte', 'hat gehabt', 'hätte'],
+          ['sein', 'ist', 'war', 'ist gewesen', 'wäre'],
+          ['können', 'kann', 'konnte', 'hat gekonnt', 'könnte'],
+        ],
+      },
+      {
+        head: '时态 = 形式的组合',
+        body: '现在时：er 形式。过去式：过去式。完成时：haben / sein 现在时 + 分词。过去完成时：hatte / war + 分词。被动：werden + 分词。第二虚拟式：过去式加变音，或者 würde + 原形。',
+        ex: ['Er fährt nach Berlin. / Er fuhr nach Berlin. / Er ist nach Berlin gefahren.|他去柏林（现在 / 过去式 / 完成时）。', 'Wenn ich Zeit hätte, käme ich mit.|要是我有时间，我就一起去了。'],
+      },
+    ],
+  },
+  // ---- A1–B1 考纲对照 1 (Lucas 2026-12-10) -------------------------------------------------------------------
+  demPron: {
+    intro: '「这件大衣？我要它。」德语口语里最常说 Den nehme ich.：der / die / das 不带名词，单独站着，指刚说过的那个东西或人。',
+    one: 'der / die / das 单独用 = 「这个、那个」，格跟着名词走，常放句首。',
+    why: 'der 本来就是指示词：「冠词」der 是从「那个」弱化来的。名词说过一遍以后，第二次只留下冠词，它就重新变回「那个」的意思，所以比 er / sie / es 更有指向、更强调。它照样要变格，因为它替的是整个名词短语：den Mantel → den；dem Mann → dem。只有第二格（dessen、deren）和复数第三格（denen）跟冠词长得不一样，多出一截，好让人听出它是单独站着的。',
+    pic: '把名词剪掉，冠词留在原地当代词：Ich nehme den Mantel → Den nehme ich.',
+    pit: [
+      '✗ Der Mantel? Der nehme ich. → ✓ Den nehme ich.：在句子里是宾语，要用第四格。',
+      '✗ Die Kinder? Ich helfe den. → ✓ Ich helfe denen.：复数第三格是 denen，不是 den。',
+      '✗ 当成太随便：Den kenne ich. 在口语里很自然；只是指人时略带距离感，对当面的人说 Sie / er 更礼貌。',
+    ],
+    items: [
+      {
+        head: '变格：和定冠词几乎一样',
+        table: [
+          ['', '阳性', '中性', '阴性', '复数'],
+          ['第一格', 'der', 'das', 'die', 'die'],
+          ['第四格', 'den', 'das', 'die', 'die'],
+          ['第三格', 'dem', 'dem', 'der', 'denen'],
+          ['第二格', 'dessen', 'dessen', 'deren', 'deren'],
+        ],
+      },
+      {
+        head: '放句首，指刚说过的东西',
+        body: '最常见的用法：先提一个东西，接着用 der / die / das 开头回答。动词照常在第二位。',
+        ex: ['Wie findest du den Rock? – Den finde ich schön.|这条裙子你觉得怎么样？——（这条）我觉得好看。', 'Kennst du Frau Weber? – Die kenne ich gut.|你认识韦伯女士吗？——（她）我很熟。', 'Und das Brot? – Das nehme ich auch.|那面包呢？——那个我也要。'],
+      },
+      {
+        head: '指人：比 er / sie 更强调',
+        body: '口语里说人也常用：Der ist nett. Die wohnt nebenan. 带一点「就是他 / 她」的意思。',
+        ex: ['Der Typ da? Mit dem habe ich gestern gesprochen.|那边那个人？我昨天跟他聊过。', 'Meine Nachbarn? Denen helfe ich oft.|我的邻居？我常帮他们。'],
+      },
+      {
+        head: 'das 指一整件事',
+        body: 'das 可以指前面说的一整句话：Das weiß ich nicht.（这个我不知道）Das stimmt.（对）',
+        ex: ['Er kommt morgen. – Das weiß ich schon.|他明天来。——这个我已经知道了。'],
+      },
+    ],
+  },
   // ---- 7 新条目 -----------------------------------------------------------------------------------------------
   gerade: {
     intro: '德语动词没有进行时。「我正在做饭」不用把动词变成别的样子，加一个 gerade 就行。',

@@ -4446,6 +4446,8 @@ export class Controller {
     if (this.state.level >= CONFIG.region2Level) btn('技能', 'T', () => this.panels.toggle('talents'), 'talents', 'skill');
     btn('任务', 'J', () => this.panels.toggle('quests'), '', 'quest');
     btn('图鉴', 'B', () => this.panels.toggle('words'), '', 'codex');
+    // 考纲对照 (Lucas 2026-12-10「随时可以查询不熟悉的语法」): the grammar book on the menu, key G.
+    btn('语法', 'G', () => this.panels.toggle('rules'), '', 'gram');
     btn('记录', '', () => this.panels.toggle('data'), '', 'log');
     btn('排行', '', () => this.panels.toggle('account'), '', 'rank');
     btn('设置', '', () => this.panels.toggle('settings'), '', 'gear');
@@ -4493,6 +4495,15 @@ export class Controller {
       this.panels.close();
       return;
     }
+    // 语法树 (考纲对照, Lucas 2026-12-10): 「/」 in the grammar book jumps to its search box.
+    if (e.key === '/' && this.panels.open === 'rules' && !isTyping()) {
+      const box = document.querySelector<HTMLInputElement>('.rb-search');
+      if (box) {
+        e.preventDefault();
+        box.focus();
+        return;
+      }
+    }
     if (isTyping()) return;
     if (this.battle || this.boss) return;
     const k = e.key.toLowerCase();
@@ -4502,6 +4513,7 @@ export class Controller {
     // 1.0.12 试玩 #76: T / J only where the menu shows 技能 / 任务.
     else if (k === 't' && this.state.level >= CONFIG.region2Level) this.panels.toggle('talents');
     else if (k === 'j') this.panels.toggle('quests');
+    else if (k === 'g') this.panels.toggle('rules');
     else if (k === 'h') this.panels.toggle('help');
     // First interaction unlocks audio in browsers.
     initAudio(this.state.settings.music, this.state.settings.sfx);

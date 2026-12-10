@@ -6,6 +6,20 @@ import { shuffle, type Rng } from '../rng';
 import type { Word } from '../types';
 import type { GramTask } from './task';
 import { GAP_BANKS, type GapItem, type GapSys } from '../../data/grammar/gaps';
+import { IMP_FORMS, NO_ART } from '../../data/grammar/gaps2';
+import { LINE_MORE, type LineMoreSys } from '../../data/grammar/more';
+
+/** The sentence with the answer filled in; 「（不加）」 (artUse) drops the blank. */
+export function fillGap(focus: string, ans: string): string {
+  if (ans !== NO_ART) {
+    // Two blanks (Mach … auf): the parts around 「…」 go in order.
+    const parts = focus.split('___').length > 2 ? ans.split(/\s*…\s*/) : [ans];
+    let i = 0;
+    return focus.replace(/___/g, () => parts[Math.min(i++, parts.length - 1)]);
+  }
+  const out = focus.replace(/\s*___\s*/, ' ').trim();
+  return focus.trimStart().startsWith('___') ? out.charAt(0).toUpperCase() + out.slice(1) : out;
+}
 
 export const GAP_SYSTEMS = Object.keys(GAP_BANKS) as GapSys[];
 
@@ -30,10 +44,11 @@ export function gapTask(sys: GapSys, it: GapItem, wordId?: string): GramTask {
     prompt: whole ? b.prompt : `${b.prompt}${it.hint ? `（${it.hint}）` : ''} · ${it.zh}`,
     focus: whole ? it.zh : it.focus!,
     answer: it.ans,
+    alts: it.alts,
     options: it.wrong ? [it.ans, ...it.wrong] : undefined,
     tier: it.wrong ? 0 : 1,
     rule: b.rule,
-    full: whole ? it.ans : it.focus!.replace('___', it.ans),
+    full: whole ? it.ans : fillGap(it.focus!, it.ans),
     zh: it.zh,
     wordId,
   };
@@ -49,5 +64,66 @@ export function gapTaskOn(sys: GapSys, w: Word, rng: Rng): GramTask | null {
   const xs = BY_WORD.get(sys)?.get(w.de) ?? [];
   if (!xs.length) return null;
   const t = gapTask(sys, xs[Math.floor(rng() * xs.length)], w.id);
+  return t.options ? { ...t, options: shuffle(rng, [...t.options]) } : t;
+}
+
+/** A1–B1 考纲对照 1: the imperative's own forms (du / ihr / Sie), typed; null when no item hangs on this word. */
+const IMP_BY_WORD = new Map<string, GapItem[]>();
+for (const it of IMP_FORMS.items) for (const k of it.keys) IMP_BY_WORD.set(k, [...(IMP_BY_WORD.get(k) ?? []), it]);
+
+export function impFormTask(w: Word, rng: Rng): GramTask | null {
+  const xs = IMP_BY_WORD.get(w.de) ?? [];
+  if (!xs.length) return null;
+  const it = xs[Math.floor(rng() * xs.length)];
+  return {
+    sys: 'imp',
+    prompt: `${IMP_FORMS.prompt}${it.hint ? `（${it.hint}）` : ''} · ${it.zh}`,
+    focus: it.focus ?? it.zh,
+    answer: it.ans,
+    alts: it.alts,
+    options: it.wrong ? shuffle(rng, [it.ans, ...it.wrong]) : undefined,
+    tier: it.wrong ? 0 : 1,
+    rule: IMP_FORMS.rule,
+    full: it.focus ? fillGap(it.focus, it.ans) : it.ans,
+    zh: it.zh,
+    wordId: w.id,
+  };
+}
+
+/** Every imperative-form task on this word (tests). */
+export function allImpFormTasks(w: Word): GramTask[] {
+  return (IMP_BY_WORD.get(w.de) ?? []).map((_, i) => impFormTask(w, () => (i + 0.5) / (IMP_BY_WORD.get(w.de)!.length))!);
+}
+
+/** 考纲对照 2: hand-written items for grammars otherwise found only in example sentences; same prompt and rule. */
+const MORE_BY_WORD = new Map<LineMoreSys, Map<string, GapItem[]>>(
+  (Object.keys(LINE_MORE) as LineMoreSys[]).map((sys) => {
+    const m = new Map<string, GapItem[]>();
+    for (const it of LINE_MORE[sys]) for (const k of it.keys) m.set(k, [...(m.get(k) ?? []), it]);
+    return [sys, m];
+  }),
+);
+export const LINE_MORE_SYSTEMS = Object.keys(LINE_MORE) as LineMoreSys[];
+
+export function lineMoreTask(sys: LineMoreSys, it: GapItem, text: { prompt: string; rule: string }, wordId?: string): GramTask {
+  return {
+    sys,
+    prompt: `${text.prompt}${it.hint ? `（${it.hint}）` : ''} · ${it.zh}`,
+    focus: it.focus ?? it.zh,
+    answer: it.ans,
+    alts: it.alts,
+    options: it.wrong ? [it.ans, ...it.wrong] : undefined,
+    tier: it.wrong ? 0 : 1,
+    rule: text.rule,
+    full: it.focus ? fillGap(it.focus, it.ans) : it.ans,
+    zh: it.zh,
+    wordId,
+  };
+}
+
+export function lineMoreTaskOn(sys: LineMoreSys, text: { prompt: string; rule: string }, w: Word, rng: Rng): GramTask | null {
+  const xs = MORE_BY_WORD.get(sys)?.get(w.de) ?? [];
+  if (!xs.length) return null;
+  const t = lineMoreTask(sys, xs[Math.floor(rng() * xs.length)], text, w.id);
   return t.options ? { ...t, options: shuffle(rng, [...t.options]) } : t;
 }

@@ -7,7 +7,11 @@ import { BOARDS } from '../src/core/gram/boards';
 import { gradeGram } from '../src/core/gram/task';
 import { practiceTasks } from '../src/core/gram/bookPractice';
 import { askLevel } from '../src/core/gram/trialReport';
-import { GAP_SYSTEMS, allGapTasks, gapTask, gapTaskOn } from '../src/core/gram/gaps';
+import { GAP_SYSTEMS as ALL_GAP, allGapTasks, gapTask, gapTaskOn } from '../src/core/gram/gaps';
+import { GAP2_BANKS } from '../src/data/grammar/gaps2';
+
+// The twelve of 1.0.84; the A1 banks of 1.0.91 have their own test (gramSyllabus1091).
+const GAP_SYSTEMS = ALL_GAP.filter((s) => !(s in GAP2_BANKS));
 import { GAP_BANKS } from '../src/data/grammar/gaps';
 import { EXTRA_ITEMS_GAP, EXTRA_PIT } from '../src/data/rulesBookTextGap';
 
@@ -123,6 +127,6 @@ describe('语法补全 9：结构', () => {
     const it = entryById('tenses')!.items.find((x) => x.go)!;
     expect(it.go!.length).toBe(it.table!.length - 1);
     for (const id of it.go!) expect(entryById(id), id).toBeTruthy();
-    expect(allEntries().length).toBe(111);
+    expect(allEntries().length).toBe(116);
   });
 });
