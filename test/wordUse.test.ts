@@ -102,3 +102,13 @@ describe('sentenceShape: imperatives without «!» (1.0.93)', async () => {
     expect(sentenceShape(t, 3)).not.toBeNull();
   });
 });
+
+describe('AI 对话 reward share (1.0.93)', async () => {
+  const { duelShare } = await import('../src/core/aiPractice');
+  test('gold follows the share of words used; none used pays nothing', () => {
+    expect(duelShare(0, 4)).toBe(0);
+    expect(duelShare(1, 4)).toBe(0.25);
+    expect(duelShare(4, 4)).toBe(1);
+    expect(duelShare(0, 0)).toBe(1);
+  });
+});

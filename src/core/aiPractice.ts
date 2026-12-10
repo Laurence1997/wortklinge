@@ -104,3 +104,8 @@ export function gradeCombo(input: string, ws: Word[]): { ok: boolean; notes: str
   const hints = checkJournal(text, used).filter((h) => h.kind === 'article' || h.kind === 'verb');
   return { ok: !hints.length, used, notes: hints.map((h) => h.text) };
 }
+
+/** 1.0.93: the share of a talk's words used (1 when it has none), which scales its gold. */
+export function duelShare(used: number, targets: number): number {
+  return targets > 0 ? Math.min(1, used / targets) : 1;
+}

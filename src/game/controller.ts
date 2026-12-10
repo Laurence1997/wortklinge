@@ -98,7 +98,7 @@ import { duelGoal, essayTargets, goalHits, noteWriting, targetsUsed, type DuelGo
 import { ENTRY_DEFS as BOOK_DEFS } from '../data/rulesBookDefs';
 import { DUEL, duelTurns, type DuelScene } from '../data/grammar/duels';
 import { scriptPrompt, scriptsFor, type Script } from '../data/grammar/scripts';
-import { drawPractice } from '../core/aiPractice';
+import { drawPractice, duelShare } from '../core/aiPractice';
 import { noticeById } from '../core/gram/notice';
 import { partnerChoices, partnerOf, setPartner } from '../core/gram/partner';
 import { allGems, craftGem, fillWornGems, recarve, recarveChoices, GEM, GEM_KIND_ZH, gemChoiceLabel, gemGrammars, gemItems, gemText, gemTitle, rankGemGrammars, setGem, unsetGem, wornGems } from '../core/gems';
@@ -137,7 +137,7 @@ const HILDE = '守火人 Hilde';
 const GRETA = '导师 Greta';
 const MIRA = '商人 Mira';
 
-type DuelRun = { d: DuelScene; turns: number; targets: Word[]; used: Set<string>; known: string[]; clean: number; gramShown: Set<string>; grammar?: string[]; prefer?: string[]; voice?: boolean; onIdle?: () => void; cues?: string[]; goal?: DuelGoal | null; goalN?: number };
+type DuelRun = { d: DuelScene; turns: number; targets: Word[]; used: Set<string>; leaked: Set<string>; known: string[]; clean: number; gramShown: Set<string>; grammar?: string[]; prefer?: string[]; voice?: boolean; onIdle?: () => void; cues?: string[]; goal?: DuelGoal | null; goalN?: number };
 
 export class Controller {
   state: GameState;
@@ -1366,15 +1366,19 @@ export class Controller {
       q.ultGrade = 'fail';
       return [toks.length < 3 ? '要写一整句。' : `没用上它的词（${fullForm(b.word)}）。`];
     }
+    // 1.0.93 (Lucas 12-10 按推荐): LanguageTool is only a hint (it also flags right sentences); the AI decides. Only
+    // when the AI can't be reached does a LanguageTool match fail the sentence, as before.
     const lt = await ltCheck(text);
-    if (lt?.length) {
-      q.ultGrade = 'fail';
-      return lt.slice(0, 3).map((m) => (m.bad ? `「${m.bad}」${m.fix ? `→「${m.fix}」` : ''}：${m.message}` : m.message));
-    }
-    if (lt === null) notes.push('（语法检查连不上，这次跳过）');
+    const ltLines = (lt ?? []).slice(0, 3).map((m) => (m.bad ? `「${m.bad}」${m.fix ? `→「${m.fix}」` : ''}：${m.message}` : m.message));
     const r = await aiGrade(text, b.word, `终极技能：用 ${[b.word, ...q.prompt97.hints.map((id) => WORD_BY_ID[id])].map((w) => w.de).join('、')} 造一句意思通顺的句子`, s.level, knownWords(s));
-    if ('error' in r) notes.push(r.error === 'model' ? 'AI 暂时不可用，这次只按规则和语法检查判。' : `${aiErrorZh(r.error)}这次只按规则和语法检查判。`);
-    else if (!r.ok) {
+    if ('error' in r) {
+      if (ltLines.length) {
+        q.ultGrade = 'fail';
+        return ltLines;
+      }
+      if (lt === null) notes.push('（语法检查连不上，这次跳过）');
+      notes.push(r.error === 'model' ? 'AI 暂时不可用，这次只按规则和语法检查判。' : `${aiErrorZh(r.error)}这次只按规则和语法检查判。`);
+    } else if (!r.ok) {
       q.ultGrade = 'fail';
       return [...r.errors.map((x) => (x.bad ? `「${x.bad}」→「${x.fix}」：${x.why}` : x.why)), ...(r.better ? [`可以这样写：${r.better}`] : [])];
     }
@@ -2984,7 +2988,7 @@ export class Controller {
     const s = this.state;
     const [a, b] = DUEL.words;
     const targets = drawPractice(s, a + Math.floor(this.rng() * (b - a + 1)), this.rng);
-    const run: DuelRun = { d, turns: opt.cues?.length ?? duelTurns(s.level, this.rng), targets, used: new Set<string>(), known: knownWords(s), clean: 0, gramShown: new Set<string>(), ...opt };
+    const run: DuelRun = { d, turns: opt.cues?.length ?? duelTurns(s.level, this.rng), targets, used: new Set<string>(), leaked: new Set<string>(), known: knownWords(s), clean: 0, gramShown: new Set<string>(), ...opt };
     // AI 对话 小目标 (Lucas 2026-12-10 选 15): one grammar point to use N times, checked here on each line you send.
     run.goal = duelGoal(s, opt.prefer ?? [], this.rng);
     run.goalN = 0;
@@ -3021,12 +3025,13 @@ export class Controller {
         return say([{ who: SYS, text: r.error === 'quota' ? '今天的 AI 对话次数用完了，明天再来。' : r.error === 'login' ? '登录过期了，重新登录后再来。' : r.error === 'model' ? 'AI 暂时不可用，AI 对话先关着，其他玩法不受影响。稍后再来。' : '连不上 AI 对话（网络或服务出错），稍后再试。' }]);
       }
       const lines: Line[] = [];
-      // 防泄露 ②: a target the reply could not keep quiet about is dropped from this talk.
+      // 防泄露 ②: a target the reply could not keep quiet about. 1.0.93 (Lucas 12-10 按推荐): it stays in the talk
+      // (the player did nothing wrong); using it still counts as used, but not as a review, since it was shown.
       for (const id of r.dropped ?? []) {
-        const i = run.targets.findIndex((x) => x.id === id);
-        if (i >= 0 && !run.used.has(id)) {
-          const [w] = run.targets.splice(i, 1);
-          lines.push({ who: SYS, text: `「${meaningShort(w, s.settings)}」被对方先说出来了，这场不算这个词。` });
+        const w = run.targets.find((x) => x.id === id);
+        if (w && !run.used.has(id) && !run.leaked.has(id)) {
+          run.leaked.add(id);
+          lines.push({ who: SYS, text: `「${meaningShort(w, s.settings)}」被对方先说出来了。这个词照样留着，你用上它照样算用上（这次不算复习）。` });
         }
       }
       // 1.0.93: a target the game finds in the line but the AI did not count was judged used wrong (the AI function
@@ -3047,7 +3052,8 @@ export class Controller {
         if (!w || run.used.has(id)) continue;
         run.used.add(id);
         // 审核 1.0.10: say 「算复习一次」 only when reviewedByWriting really records one (same test as in srs.ts).
-        const counted = !(spoken && s.words[w.id]?.placed) && reviewedByWriting(s, w);
+        // 1.0.93: a word the NPC said first is no review.
+        const counted = !run.leaked.has(w.id) && !(spoken && s.words[w.id]?.placed) && reviewedByWriting(s, w);
         lines.push({ who: SYS, text: `✓ 用上了 ${w.art ? `${w.art} ` : ''}${w.de}${counted ? `（算复习一次${spoken ? '；说出来的不算会写' : ''}）` : ''}` });
       }
       for (const g of r.gramOk ?? []) {
@@ -3072,20 +3078,23 @@ export class Controller {
       // 审核 1.0.10: never done before the player has said anything; an adventurer chat or 剧本 that reaches its
       // last round counts as done (its goal is to talk the rounds through) once at least half its words were used,
       // so a talk of 「ja」「ok」 does not pay.
+      // 1.0.93 (Lucas 12-10 按推荐): the reward follows the share of words used, not a cut at one half. A talk
+      // that used none of its words pays nothing and keeps the day's paid slot; the day's XP still needs half.
       const freeChat = d.id.startsWith('adv-') || d.id.startsWith('script-');
-      const halfUsed = run.used.size * 2 >= run.targets.length;
-      const done = turns > 0 && (r.done || (freeChat && turns >= run.turns && halfUsed));
+      const share = duelShare(run.used.size, run.targets.length);
+      const halfUsed = share >= 0.5;
+      const done = turns > 0 && (r.done || (freeChat && turns >= run.turns));
       if (done || turns >= run.turns) {
-        if (done) {
+        if (done && share > 0) {
           const today = dayKey(now(s));
           // 审查修订 C8: AI sessions pay XP and gold for the first 5 a day; after that only the reviews count.
           if (s.flags.aiPayDay !== today) (s.flags.aiPayDay = today), (s.flags.aiPayN = 0);
           s.flags.aiPayN = ((s.flags.aiPayN as number) ?? 0) + 1;
           const paid = (s.flags.aiPayN as number) <= CONFIG.aiPaidPerDay;
-          const gold = paid ? Math.round(DUEL.goldPerLevel * s.level) : 0;
+          const gold = paid ? Math.max(1, Math.round(DUEL.goldPerLevel * s.level * share)) : 0;
           s.gold += gold;
-          logLine(paid ? `决斗场「${d.title}」：金币 +${gold}` : `决斗场「${d.title}」：今天前 ${CONFIG.aiPaidPerDay} 场的奖励已领完，这场只算复习`, paid ? 'good' : 'info');
-          if (paid && s.flags.duelDay !== today) {
+          logLine(paid ? `决斗场「${d.title}」：金币 +${gold}${share < 1 ? `（用上 ${run.used.size}/${run.targets.length} 个词，按比例）` : ''}` : `决斗场「${d.title}」：今天前 ${CONFIG.aiPaidPerDay} 场的奖励已领完，这场只算复习`, paid ? 'good' : 'info');
+          if (paid && halfUsed && s.flags.duelDay !== today) {
             s.flags.duelDay = today;
             this.diaryXp(Math.max(1, Math.round(xpToNext(s.level) * DUEL.xpShare)), `决斗场「${d.title}」办成了`);
           }
@@ -3094,7 +3103,7 @@ export class Controller {
         }
         const miss = run.targets.filter((w) => !run.used.has(w.id));
         const goal = this.goalNote(run);
-        lines.push({ who: SYS, text: `${done ? (freeChat ? `${d.title}：${d.id.startsWith('script-') ? '演完了' : '聊完了'}。` : `「${d.title}」办成了。`) : freeChat ? `${d.title}：${d.id.startsWith('script-') ? '演完了' : '聊完了'}，但要用的词用上不到一半，这场没有奖励。` : '时间到了，这次先到这里。'}${run.targets.length ? ` 用上了 ${run.used.size}/${run.targets.length} 个词${miss.length ? `；没用上：${miss.map((w) => w.de).join('、')}` : ''}。` : ''}${goal ? ` ${goal}。` : ''}` });
+        lines.push({ who: SYS, text: `${done ? `${freeChat ? `${d.title}：${d.id.startsWith('script-') ? '演完了' : '聊完了'}。` : `「${d.title}」办成了。`}${share === 0 ? '要用的词一个都没用上，这场没有奖励。' : ''}` : '时间到了，这次先到这里。'}${run.targets.length ? ` 用上了 ${run.used.size}/${run.targets.length} 个词${miss.length ? `；没用上：${miss.map((w) => w.de).join('、')}` : ''}。` : ''}${goal ? ` ${goal}。` : ''}` });
         return say(lines);
       }
       const need = run.targets.filter((w) => !run.used.has(w.id)).map((w) => wordCue(w, s.settings)); // 审查修订: targets in Chinese (德语释义 1.0.12: or the definition + first letter)
