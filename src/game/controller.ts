@@ -93,7 +93,7 @@ import { DUNGEON, RULES, type Rule } from '../data/dungeon';
 import { OPINION, opinionRule, pickClaim } from '../core/opinion';
 import { addGearKill, shardRegion, stampTiers } from '../core/state';
 import { bossRed, rollSetDrop, salvage, shardBalance, tierIlvl, tradeInfo, tradeShards, tradesOpen } from '../core/forge';
-import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, aiGradeText, duelTurn, knownWords, persuadeTurn, wordForms, type AiGrade } from '../net/aiTutor';
+import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, aiGradeText, duelTurn, knownWords, persuadeTurn, type AiGrade } from '../net/aiTutor';
 import { duelGoal, essayTargets, goalHits, noteWriting, targetsUsed, type DuelGoal } from '../core/gram/writeTag';
 import { ENTRY_DEFS as BOOK_DEFS } from '../data/rulesBookDefs';
 import { DUEL, duelTurns, type DuelScene } from '../data/grammar/duels';
@@ -1357,11 +1357,8 @@ export class Controller {
     const text = input.trim();
     // 1.0.17: ae/oe/ue/ss 和大小写不算错，和别的打字题一样（normalize）。
     const toks = normalize(text).split(/\s+/).filter(Boolean);
-    const uses = (w: Word) => {
-      const forms = wordForms(w).map((x) => normalize(x));
-      const stem = normalize(w.de).replace(/(en|n|e)$/, '');
-      return toks.some((t) => forms.includes(t) || (stem.length >= 4 && t.startsWith(stem)) || forms.some((f) => f.includes(' ') && ` ${toks.join(' ')} `.includes(` ${f} `)));
-    };
+    // 1.0.93: the same check as every other writing task (ging, genommen, rufe … an, größer, Männern all count).
+    const uses = (w: Word) => usesWord(text, w);
     const target = uses(b.word);
     const hintsUsed = q.prompt97.hints.filter((id) => uses(WORD_BY_ID[id])).length;
     const notes: string[] = [];
@@ -3032,6 +3029,18 @@ export class Controller {
           lines.push({ who: SYS, text: `「${meaningShort(w, s.settings)}」被对方先说出来了，这场不算这个词。` });
         }
       }
+      // 1.0.93: a target the game finds in the line but the AI did not count was judged used wrong (the AI function
+      // gets the found forms, so it never misses one): it still counts as used for this talk, with no review, and
+      // the player is told so instead of 「没用上」.
+      if (reply) {
+        const wrong = new Set(r.wrong ?? []);
+        for (const w of left) {
+          if (run.used.has(w.id) || r.used?.includes(w.id) || r.dropped?.includes(w.id) || !run.targets.includes(w)) continue;
+          if (!wrong.has(w.id) && !usesWord(reply, w)) continue;
+          run.used.add(w.id);
+          lines.push({ who: SYS, text: `△ 用上了 ${w.art ? `${w.art} ` : ''}${w.de}，但 AI 觉得这里用得不太对（看纠错）。这场算用上，不算复习。` });
+        }
+      }
       // Each target word used right counts as a context review (写对就算复习). Said aloud: a review, never 会写.
       for (const id of r.used ?? []) {
         const w = run.targets.find((x) => x.id === id);
@@ -3419,9 +3428,9 @@ export class Controller {
         if ('error' in r) return say([{ who: SYS, text: aiErrorZh(r.error) }]);
         // 审核 1.0.10: given words the text skipped are named (in Chinese, so the hint gives nothing away); with
         // skipped words the verdict says 「语法没问题」, not 「写得对」, and the day's XP needs at least two words used.
-        const missing = new Set(r.missing ?? []);
-        const skipped = words.filter((w) => missing.has(w.de));
-        const done = words.filter((w) => !missing.has(w.de));
+        // 1.0.93: the game's own check decides which words were used (the AI function's rule is simpler).
+        const skipped = words.filter((w) => !usesWord(text, w));
+        const done = words.filter((w) => usesWord(text, w));
         const lines = gradeLines(r, text.trim(), skipped.length ? '语法没问题' : undefined);
         if (skipped.length && done.length) lines.push({ who: '批改', text: `还没用到 ${skipped.map((w) => wordCue(w, s.settings)).join('、')}。` });
         if (targets.length) {

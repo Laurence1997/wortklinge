@@ -40,10 +40,12 @@ export function sentenceShape(text: string, minWords: number): string | null {
   const distinct = new Set(toks.map((x) => x.toLowerCase()));
   if (distinct.size < minWords) return `写一句完整的话（至少 ${minWords} 个不同的词）`;
   const fin = finiteSet();
-  if (/!\s*$/.test(text)) {
-    // imperative: «Mach das Fenster zu!» / «Kommen Sie bitte!» — the first word must be a verb form or stem.
+  {
+    // imperative: «Mach das Fenster zu!» / «Kommen Sie bitte!» — the first word must be a verb form or stem. 1.0.93:
+    // also without «!» («Nimm den Bus.»), and e → i imperatives (nimm, hilf, lies: du nimmst / hilfst / liest).
     const f = toks[0].toLowerCase();
-    if (fin.has(f) || fin.has(f + 'en') || fin.has(f + 'n') || fin.has(f.replace(/e$/, '') + 'en')) return null;
+    const duStem = f.length >= 3 && (fin.has(f + 'st') || fin.has(f + 't') || fin.has(f.replace(/e$/, '') + 'st'));
+    if (/!\s*$/.test(text) ? fin.has(f) || fin.has(f + 'en') || fin.has(f + 'n') || fin.has(f.replace(/e$/, '') + 'en') || duStem : duStem || (toks[1]?.toLowerCase() === 'sie' && fin.has(f))) return null;
   }
   const vi = toks.findIndex((x) => fin.has(x.toLowerCase()));
   if (vi < 0) return '句子里要有一个变了位的动词（比如 ist / habe / kann / geht）';

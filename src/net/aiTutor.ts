@@ -8,6 +8,7 @@ import type { Word } from '../core/types';
 import type { GameState } from '../core/state';
 import { WORD_BY_ID } from '../data/words';
 import { normalize } from '../core/grading';
+import { findUse } from '../core/journal';
 
 /** Open levels (rev 459). Daily caps live in the database (public.ai_settings, NULL = unlimited) and per account
  *  (public.ai_user_caps); this side only knows the levels. */
@@ -29,6 +30,8 @@ export interface DuelLine {
   used?: string[];
   /** 防泄露: targets the model kept saying first (regenerated once); they leave this talk. */
   dropped?: string[];
+  /** 1.0.93: targets the reply used but the model judged used wrong (meaning or grammar); new ai-tutor only. */
+  wrong?: string[];
   /** 冒险者: grammar points of this talk the player's last line used right (shown, no reward). */
   gramOk?: string[];
 }
@@ -46,6 +49,16 @@ export function wordForms(w: Word): string[] {
   const c = CONJ[w.de];
   if (c) for (const p of PERSONS) out.add(c.forms[p]);
   return [...out];
+}
+
+/** The forms sent to the AI function for one word in this text (1.0.93). When the game's own check finds the word
+ *  (journal.findUse: ging, genommen, rufe … an, Männern, größer), the tokens it found go first, so the function's simpler
+ *  rule check can't call a used word missing; the dictionary forms follow for the NPC leak check. Works with the
+ *  deployed function as it is (it takes up to 20 forms a word). */
+export function sendForms(text: string, w: Word): string[] {
+  const hit = findUse(text, w);
+  const base = wordForms(w);
+  return hit ? [hit.join(' '), ...base.filter((f) => f !== hit.join(' '))] : base;
 }
 
 const NOUN_END = /^(s|es|n|en|e|er|ern|ns)$/;
@@ -100,22 +113,28 @@ async function call<T>(body: Record<string, unknown>): Promise<T | { error: stri
 }
 
 export function aiGrade(sentence: string, w: Word, task: string, level: number, known: string[] = []) {
-  return call<AiGrade>({ mode: 'grade', sentence: canonTargets(sentence, [w]), forms: wordForms(w), task, level, known });
+  const text = canonTargets(sentence, [w]);
+  return call<AiGrade>({ mode: 'grade', sentence: text, forms: sendForms(text, w), task, level, known });
 }
 
 /** `round` / `rounds`: which player line this is and how many the talk allows, so the NPC can wrap up in time. */
 export function duelTurn(scene: string, history: Array<{ who: 'npc' | 'me'; de: string }>, reply: string, level: number, targets: Word[] = [], known: string[] = [], grammar: string[] = [], round = 0, rounds = 0) {
-  return call<DuelLine>({ mode: 'duel', scene, history, reply: canonTargets(reply, targets), level, known, grammar, round, rounds, targets: targets.map((w) => ({ id: w.id, de: w.de, forms: wordForms(w) })) });
+  const text = canonTargets(reply, targets);
+  return call<DuelLine>({ mode: 'duel', scene, history, reply: text, level, known, grammar, round, rounds, targets: targets.map((w) => ({ id: w.id, de: w.de, forms: text ? sendForms(text, w) : wordForms(w) })) });
 }
 
 /** 小作文 (20 级): 3–5 sentences with the given words. `missing` = given words the text did not use. */
 export function aiEssay(text: string, words: Word[], task: string, level: number, known: string[] = []) {
-  return call<AiGrade & { missing?: string[] }>({ mode: 'essay', text: canonTargets(text, words), words: words.map(wordForms), task, level, known });
+  const t = canonTargets(text, words);
+  return call<AiGrade & { missing?: string[] }>({ mode: 'essay', text: t, words: words.map((w) => sendForms(t, w)), task, level, known });
 }
 
 /** Several words at once (篝火日记): the text must use at least one of them. */
 export function aiGradeText(text: string, words: Word[], task: string, level: number, known: string[] = []) {
-  return call<AiGrade>({ mode: 'grade', sentence: canonTargets(text, words), forms: words.flatMap(wordForms), task, level, known });
+  const t = canonTargets(text, words);
+  // The found words' tokens first: the function keeps the first 20 forms of the whole list.
+  const found = words.map((w) => findUse(t, w)).filter((x): x is string[] => !!x).map((x) => x.join(' '));
+  return call<AiGrade>({ mode: 'grade', sentence: t, forms: [...found, ...words.flatMap(wordForms)], task, level, known });
 }
 
 export interface AiOpinion {
