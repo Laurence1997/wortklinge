@@ -4,9 +4,12 @@ import { heroIcon } from './icons';
 import { monsterCanvas, wordArt } from '../game/monsterArt';
 import { DEFAULT_LOOK, type Look } from '../core/look';
 
-const W = 240;
-const H = 84;
-const GROUND = 60;
+// UI 到 7 分 (1.0.90): the scene fills the whole title page behind the login / character box. Logical height is
+// fixed (the pixel scale follows the window height); the width follows the window's shape. Layers drift at different
+// speeds and follow the mouse a little (parallax); the word-creatures wander on the right, the hero sits at the fire.
+const H = 150;
+const GROUND = 112;
+let W = 400;
 
 function loadSheet(url: string): Promise<HTMLImageElement> {
   return new Promise((res) => {
@@ -25,17 +28,27 @@ function seeded(n: number) {
 
 export function titleScene(look: Look = DEFAULT_LOOK): HTMLCanvasElement {
   const cv = document.createElement('canvas');
-  cv.width = W;
-  cv.height = H;
+  const fit = () => {
+    W = Math.max(240, Math.ceil((H * window.innerWidth) / Math.max(1, window.innerHeight)));
+    cv.width = W;
+    cv.height = H;
+  };
+  fit();
   cv.className = 'title-scene';
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  let mx = 0;
+  const onMove = (e: MouseEvent) => (mx = e.clientX / Math.max(1, window.innerWidth) - 0.5);
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('resize', fit);
   const ctx = cv.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
   const hero = heroIcon(look, 1, true);
-  const foes = ['zukunft', 'fallen', 'laut', 'wahrheit', 'vergessen'].map((id, i) => ({
-    cv: monsterCanvas(null, wordArt({ id, pos: ['n', 'v', 'adj', 'n', 'v'][i], cat: '抽象' }), null),
-    x: 150 + i * 18 + (i % 2) * 4,
-    y: GROUND - 14 + (i % 2) * 6,
+  const foes = ['zukunft', 'fallen', 'laut', 'wahrheit', 'vergessen', 'brot', 'schild'].map((id, i) => ({
+    cv: monsterCanvas(null, wordArt({ id, pos: ['n', 'v', 'adj', 'n', 'v', 'n', 'n'][i], cat: '抽象' }), null),
+    fx: 0.6 + i * 0.052, // share of the width where it wanders
+    y: GROUND - 10 + ((i * 2) % 5) * 4,
     ph: i * 1.3,
+    sp: 0.00011 + (i % 3) * 0.00004,
   }));
   let town: HTMLImageElement | null = null;
   void loadSheet('./art/kenney-tiny-town.png').then((im) => (town = im));
@@ -43,60 +56,77 @@ export function titleScene(look: Look = DEFAULT_LOOK): HTMLCanvasElement {
     if (town?.complete && town.naturalWidth) ctx.drawImage(town, (n % 12) * 16, Math.floor(n / 12) * 16, 16, 16, x, y, 16, 16);
   };
   const r = seeded(7);
-  const grass = Array.from({ length: 32 }, () => [0, 0, 1, 2][Math.floor(r() * 4)]);
-  const hill = (base: number, amp: number, f: number, ph: number, color: string) => {
+  const grass = Array.from({ length: 160 }, () => [0, 0, 1, 2][Math.floor(r() * 4)]);
+  const hill = (base: number, amp: number, f: number, ph: number, color: string, shift = 0) => {
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.moveTo(0, GROUND);
-    for (let x = 0; x <= W; x += 2) ctx.lineTo(x, Math.round(base - amp * (0.6 * Math.sin(x * f + ph) + 0.4 * Math.sin(x * f * 2.3 + ph * 2))));
+    for (let x = 0; x <= W; x += 2) { const u = x + shift; ctx.lineTo(x, Math.round(base - amp * (0.6 * Math.sin(u * f + ph) + 0.4 * Math.sin(u * f * 2.3 + ph * 2)))); }
     ctx.lineTo(W, GROUND);
     ctx.fill();
   };
   const draw = (t: number) => {
     const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
-    sky.addColorStop(0, '#bfe3f2');
-    sky.addColorStop(0.7, '#fbe9cc');
-    sky.addColorStop(1, '#ffd9a8');
+    sky.addColorStop(0, '#8fcbe6');
+    sky.addColorStop(0.55, '#cfe8ef');
+    sky.addColorStop(0.85, '#fbe4c2');
+    sky.addColorStop(1, '#ffd29a');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
-    // sun
+    const px = (k: number) => Math.round(mx * k); // parallax: nearer layers move more
+    // sun with a stepped halo
+    const sx = Math.round(W * 0.82) - px(2);
+    ctx.fillStyle = 'rgba(255,243,200,.35)';
+    ctx.fillRect(sx - 15, 9, 30, 22); ctx.fillRect(sx - 12, 6, 24, 28);
     ctx.fillStyle = '#fff3c8';
     ctx.beginPath();
-    ctx.arc(200, 20, 9, 0, Math.PI * 2);
+    ctx.arc(sx, 20, 9, 0, Math.PI * 2);
     ctx.fill();
-    // clouds drifting
-    ctx.fillStyle = 'rgba(255,255,255,.85)';
-    for (const [cx, cy, w] of [[30, 14, 22], [120, 9, 16], [175, 30, 18]]) {
-      const x = ((cx + t * 0.004) % (W + 40)) - 20;
+    // two cloud layers, the far one slower
+    const cloud = (cx: number, cy: number, w: number, sp: number, a: number, k: number) => {
+      const x = ((((cx + t * sp - px(k)) % (W + 60)) + W + 60) % (W + 60)) - 30;
+      ctx.fillStyle = `rgba(255,255,255,${a})`;
       ctx.fillRect(Math.round(x), cy, w, 3);
       ctx.fillRect(Math.round(x) + 4, cy - 2, w - 8, 2);
-    }
-    hill(GROUND - 10, 6, 0.03, 1, '#b5d98f');
-    hill(GROUND - 3, 4, 0.05, 3, '#93c771');
+      ctx.fillRect(Math.round(x) + 8, cy - 4, Math.max(4, w - 18), 2);
+    };
+    const slow = calm ? 0 : 1;
+    for (let i = 0; i < Math.ceil(W / 70); i++) cloud(i * 70 + 13, 12 + ((i * 7) % 15), 18 + ((i * 5) % 10), 0.0025 * slow, 0.55, 2);
+    for (let i = 0; i < Math.ceil(W / 110); i++) cloud(i * 110 + 40, 30 + ((i * 11) % 18), 26 + ((i * 3) % 12), 0.0055 * slow, 0.9, 4);
+    // far mountains, hills, near hills
+    hill(GROUND - 30, 12, 0.018, 2, '#b7c9d8', px(3));
+    hill(GROUND - 18, 8, 0.026, 5, '#a9cf8a', px(6));
+    hill(GROUND - 6, 5, 0.045, 3, '#8cc26b', px(10));
     // ground
-    for (let i = 0; i < 16; i++) {
-      tile(grass[i], i * 16, GROUND);
-      tile(grass[i + 16], i * 16, GROUND + 16);
+    const g0 = -((px(14) % 16) + 16) % 16;
+    for (let i = 0; i * 16 + g0 < W; i++) {
+      tile(grass[i % grass.length], g0 + i * 16, GROUND);
+      tile(grass[(i + 7) % grass.length], g0 + i * 16, GROUND + 16);
+      tile(grass[(i + 3) % grass.length], g0 + i * 16, GROUND + 32);
     }
     if (!town?.naturalWidth) {
       ctx.fillStyle = '#84c669';
       ctx.fillRect(0, GROUND, W, H - GROUND);
     }
-    // trees and bushes behind
-    for (const [n, x] of [[4, 6], [3, 22], [4, 118], [3, 226]]) {
+    // trees and bushes along the horizon, spread over the width
+    const tx = px(12);
+    for (let i = 0; i < Math.ceil(W / 34); i++) {
+      if ((i * 37) % 5 === 1) continue;
+      const n = (i * 13) % 3 === 0 ? 3 : 4;
+      const x = i * 34 + ((i * 17) % 11) - tx;
       tile(n, x, GROUND - 28);
       tile(n + 12, x, GROUND - 12);
     }
-    for (const x of [40, 134]) tile(5, x, GROUND - 12);
+    for (let i = 0; i < Math.ceil(W / 60); i++) tile(5, i * 60 + 22 - tx, GROUND - 12);
     // fire glow
-    const fx = 96;
-    const fy = GROUND + 10;
-    const flick = 0.85 + 0.15 * Math.sin(t / 90) * Math.sin(t / 37);
-    const glow = ctx.createRadialGradient(fx, fy - 4, 1, fx, fy - 4, 34 * flick);
-    glow.addColorStop(0, 'rgba(255,190,90,.55)');
+    const fx = Math.round(W * 0.24) - px(16);
+    const fy = GROUND + 14;
+    const flick = calm ? 1 : 0.85 + 0.15 * Math.sin(t / 90) * Math.sin(t / 37);
+    const glow = ctx.createRadialGradient(fx, fy - 4, 1, fx, fy - 4, 40 * flick);
+    glow.addColorStop(0, 'rgba(255,190,90,.6)');
     glow.addColorStop(1, 'rgba(255,190,90,0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(fx - 40, fy - 40, 80, 60);
+    ctx.fillRect(fx - 46, fy - 46, 92, 70);
     // logs
     ctx.fillStyle = '#763b36';
     ctx.fillRect(fx - 6, fy + 1, 12, 2);
@@ -104,7 +134,7 @@ export function titleScene(look: Look = DEFAULT_LOOK): HTMLCanvasElement {
     ctx.fillRect(fx - 5, fy, 4, 2);
     ctx.fillRect(fx + 1, fy, 4, 2);
     // flame: three tongues with stepped heights
-    const step = Math.floor(t / 110) % 4;
+    const step = calm ? 0 : Math.floor(t / 110) % 4;
     const hs = [[7, 5, 4], [6, 7, 3], [8, 4, 5], [5, 6, 6]][step];
     const tongue = (x: number, h: number, c: string) => {
       ctx.fillStyle = c;
@@ -116,23 +146,30 @@ export function titleScene(look: Look = DEFAULT_LOOK): HTMLCanvasElement {
     tongue(fx - 1, hs[2] + 2, '#fdbe53');
     tongue(fx, Math.max(2, hs[2] - 1), '#ffd896');
     // sparks
-    for (let i = 0; i < 3; i++) {
-      const p = ((t / 900 + i / 3) % 1);
-      ctx.fillStyle = `rgba(255,210,120,${1 - p})`;
-      ctx.fillRect(Math.round(fx - 2 + i * 2 + Math.sin(p * 6 + i) * 2), Math.round(fy - 8 - p * 18), 1, 1);
-    }
+    if (!calm)
+      for (let i = 0; i < 5; i++) {
+        const p = (t / 1100 + i / 5) % 1;
+        ctx.fillStyle = `rgba(255,210,120,${1 - p})`;
+        ctx.fillRect(Math.round(fx - 2 + i + Math.sin(p * 6 + i) * 3), Math.round(fy - 8 - p * 26), 1, 1);
+      }
     // hero, book bobbing a little (the book is part of the icon)
-    ctx.drawImage(hero, 62, GROUND - 1 + Math.round(Math.sin(t / 500)));
-    // creatures creeping
+    ctx.fillStyle = 'rgba(0,0,0,.18)';
+    ctx.fillRect(fx - 32, fy - 16 + hero.height, hero.width - 6, 2);
+    ctx.drawImage(hero, fx - 34, fy - 15 + (calm ? 0 : Math.round(Math.sin(t / 500))));
+    // creatures wander on the right, turning at the ends of their walk
     for (const f of foes) {
-      const bob = Math.round(Math.sin(t / 380 + f.ph) * 1.5);
+      const ph = calm ? f.ph : t * f.sp * 6 + f.ph;
+      const x = Math.round(W * f.fx + Math.sin(ph) * 9) - px(16);
+      const left = Math.cos(ph) < 0;
+      const bob = calm ? 0 : Math.round(Math.abs(Math.sin(t / 160 + f.ph)) * -2);
       ctx.fillStyle = 'rgba(0,0,0,.18)';
-      ctx.fillRect(f.x + 3, f.y + 15, 10, 2);
-      ctx.drawImage(f.cv, f.x, f.y + bob);
+      ctx.fillRect(x + 3, f.y + 15, 10, 2);
+      if (left) ctx.drawImage(f.cv, x, f.y + bob);
+      else { ctx.save(); ctx.translate(x + f.cv.width, 0); ctx.scale(-1, 1); ctx.drawImage(f.cv, 0, f.y + bob); ctx.restore(); }
     }
   };
   const loop = (t: number) => {
-    if (!cv.isConnected && t > 2000) return;
+    if (!cv.isConnected && t > 2000) { window.removeEventListener('mousemove', onMove); window.removeEventListener('resize', fit); return; }
     draw(t);
     requestAnimationFrame(loop);
   };

@@ -15,6 +15,25 @@ function s<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, s
   return el;
 }
 
+/** UI 到 7 分 (1.0.90): line icons for the fixed moves on the battle bar, same style as the skill icons. */
+const MOVE_ICON: Record<string, string> = {
+  attack: 'M4 20l4-1 11-11-3-3L5 16zM14 7l3 3M4 20l3-3',
+  block: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z',
+  break: 'M5 19l7-7M13 5l6 6-3 3-6-6zM9 9l6 6',
+  sentence: 'M12 2l2 6 6 1-5 4 2 7-5-4-5 4 2-7-5-4 6-1z',
+  inscribe: 'M14 3l7 7-9 9H5v-7zM12 5l7 7M5 19l4-4',
+  whisper: 'M4 6h12v8H9l-4 3v-3H4zM19 9c1 1 1 3 0 4M21 7c2 2 2 6 0 8',
+  chorus: 'M12 3c-4 0-6 3-6 7v4l-2 3h16l-2-3v-4c0-4-2-7-6-7zM10 20a2 2 0 0 0 4 0',
+  cut: 'M6 18L18 6M14 6h4v4M4 14l6 6',
+  direct: 'M4 12c3-5 13-5 16 0-3 5-13 5-16 0zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
+  read: 'M9 4a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM6 10a6 6 0 0 0 12 0M12 16v4M9 20h6',
+};
+export function moveIcon(id: string, size = 22): SVGSVGElement | string {
+  const d = MOVE_ICON[id];
+  if (!d) return '';
+  return s('svg', { viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'mv-ic' }, s('path', { d }));
+}
+
 // ---- 技能卡片 ---------------------------------------------------------------------------------------
 
 /** Line icons (24×24 viewBox, stroke = currentColor). */
@@ -29,7 +48,7 @@ const SKILL_ICON: Record<PoolId, string> = {
   slang: 'M4 5h16v10H10l-5 4v-4H4zM13 7l-3 4h3l-2 3',
 };
 
-function skillIcon(id: PoolId, size = 36): SVGSVGElement {
+export function skillIcon(id: PoolId, size = 36): SVGSVGElement {
   return s('svg', { viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'sk-ic' }, s('path', { d: SKILL_ICON[id] }));
 }
 

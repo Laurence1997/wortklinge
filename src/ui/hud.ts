@@ -64,7 +64,10 @@ function toggleHudMin(): void {
 }
 
 /** place: on the scene map, the scene you stand in (1.0.12 试玩 #101); otherwise the street map's zone. */
+const chipSeen = new Map<string, string>();
+
 export function renderHud(s: GameState, place?: string): void {
+  document.body.classList.toggle('calm', !!s.settings.lessMotion); // UI 到 7 分: CSS animations follow 「减少动效」
   const el = $('hud');
   lastArgs = [s, place];
   const min = readHudMin();
@@ -86,8 +89,14 @@ export function renderHud(s: GameState, place?: string): void {
   xpBar.title = capped && capTip ? capTip : `经验 ${s.xp} / ${xpToNext(s.level)}`;
   const hpBar = bar('hp', s.hp, maxHp(s), '生命', `${s.hp} / ${maxHp(s)}`);
   hpBar.title = `生命 ${s.hp} / ${maxHp(s)}`;
-  const chip = (icon: PxIcon, value: HTMLElement | string, tip: string, key?: string) =>
-    h('div.hud-chip', { title: tip, 'data-hud': key }, pxIcon(icon, 24), typeof value === 'string' ? h('b.px', value) : value);
+  // UI 到 7 分 (1.0.90): a counter whose number changed rolls in.
+  const chip = (icon: PxIcon, value: HTMLElement | string, tip: string, key?: string) => {
+    const id = key ?? icon;
+    const txt = typeof value === 'string' ? value : value.textContent ?? '';
+    const rolled = chipSeen.has(id) && chipSeen.get(id) !== txt;
+    chipSeen.set(id, txt);
+    return h('div.hud-chip', { title: tip, 'data-hud': key }, pxIcon(icon, 24), typeof value === 'string' ? h(`b.px${rolled ? '.ui7-roll' : ''}`, value) : (rolled && value.classList.add('ui7-roll'), value));
+  };
   clear(el).append(
     h(
       'div.hud-strip',

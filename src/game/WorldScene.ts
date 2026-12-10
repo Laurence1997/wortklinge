@@ -207,6 +207,7 @@ export class WorldScene extends Phaser.Scene {
           .setDepth(4000 + n.y); // 方案 4: names stay above the hero and the monsters (was hidden behind the hero at the hub)
     }
     this.waterGlints();
+    this.ambientFx();
     for (const g of this.map.gates) {
       this.add.image(g.x * TILE + 8, g.y * TILE + 8, 'glow').setScale(0.7).setTint(0xffcf4a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
     }
@@ -917,6 +918,8 @@ export class WorldScene extends Phaser.Scene {
     if (this.plateTimer > 200) {
       this.plateTimer = 0;
       this.fadeCoveredPlates();
+      // UI 到 7 分 (1.0.90): the ▼ teeth show only on monsters close to you (the scene map skips updateMonsters).
+      if (this.nodes) for (const m of this.monsters) m.teeth.setAlpha(Math.hypot(this.player.x - m.x, this.player.y - m.y) < 70 ? 1 : 0);
     }
     if (this.nodes) {
       this.nodes.tick(dtMs);
@@ -1020,6 +1023,44 @@ export class WorldScene extends Phaser.Scene {
     return pts.every(([px, py]) => !isBlocked(this.map, Math.floor(px / TILE), Math.floor(py / TILE)));
   }
 
+  /** UI 到 7 分 (1.0.90): drifting particles per region (petals, leaves, motes, snow; ash on 蚀变 maps) and, on bright
+   *  maps, slow cloud shadows. Off with 「减少动效」. */
+  private ambientFx() {
+    if (this.ctrl.state.settings.lessMotion) return;
+    const W = MAP_W * TILE;
+    const Hh = MAP_H * TILE;
+    const kinds = [
+      { cols: [0xffc7d9, 0xffffff, 0xf7a8c4], w: 2, h: 1, fall: 50, sway: 14 }, // petals
+      { cols: [0xe8873a, 0xc95b2a, 0xf2b84b], w: 2, h: 2, fall: 60, sway: 18 }, // leaves
+      { cols: [0xfff3b0, 0xffffff], w: 1, h: 1, fall: -24, sway: 10 }, // motes rise
+      { cols: [0xffffff, 0xe8f4ff], w: 1, h: 1, fall: 70, sway: 8 }, // snow
+    ];
+    const k = this.bright ? kinds[this.map.region % 4] : { cols: [0x8a6a6a, 0x5a4040, 0xc04050], w: 1, h: 1, fall: -30, sway: 12 };
+    const n = Math.min(90, Math.round((W * Hh) / 9000));
+    for (let i = 0; i < n; i++) {
+      const p = this.add.rectangle(0, 0, k.w, k.h, k.cols[i % k.cols.length], 1).setDepth(2600).setAlpha(0);
+      const run = () => {
+        const x = Math.random() * W;
+        const y = Math.random() * Hh;
+        p.setPosition(x, y).setAlpha(0);
+        this.tweens.add({ targets: p, y: y + k.fall + Math.random() * 20, x: x + (Math.random() - 0.5) * k.sway * 2, duration: 4000 + Math.random() * 3000, ease: 'Sine.easeInOut', onComplete: run });
+        this.tweens.add({ targets: p, alpha: { from: 0, to: 0.8 }, yoyo: true, duration: 2000 + Math.random() * 1200 });
+      };
+      this.time.delayedCall(Math.random() * 5000, run);
+    }
+    if (!this.bright) return;
+    for (let i = 0; i < 3; i++) {
+      // soft edge: three nested ellipses of very low alpha
+      const x0 = Math.random() * W, y0 = Math.random() * Hh, ew = 180 + i * 50, eh = 70 + i * 20;
+      const c = this.add.container(x0, y0, [1, 0.75, 0.5].map((f) => this.add.ellipse(0, 0, ew * f, eh * f, 0x203040, 0.025))).setDepth(2500);
+      const drift = () => {
+        if (c.x > W + 150) c.setPosition(-150, Math.random() * Hh);
+        this.tweens.add({ targets: c, x: c.x + 120, duration: 30000, ease: 'Linear', onComplete: drift });
+      };
+      drift();
+    }
+  }
+
   /** 美术和动画 2.0 (方案 6): a few glints wander over the water. */
   private waterGlints() {
     if (this.ctrl.state.settings.lessMotion) return;
@@ -1043,7 +1084,7 @@ export class WorldScene extends Phaser.Scene {
       m.container.setDepth(m.y);
       // 方案 4: the ▼ marks are quiet from afar, full when you are close; 方案 6: bodies hop a pixel now and then.
       const near = Math.hypot(this.player.x - m.x, this.player.y - m.y) < 60;
-      m.teeth.setAlpha(near ? 1 : 0.4);
+      m.teeth.setAlpha(near ? 1 : 0); // UI 到 7 分: the teeth show only up close (the map was a field of red marks)
       if (!calm && m.body) {
         const y = Math.sin(t / 420 + m.uid * 1.7) > 0.55 ? 4 : 5;
         m.body.setY(y);

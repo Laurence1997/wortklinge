@@ -1,3 +1,4 @@
+import { moveIcon, skillIcon } from './talentSky';
 import { entryForGenderRule, entryForSys } from './rulesBook';
 import { battleBackdropURL } from './battleStage';
 import { castFx, comboFx, critFx, dodgeFx, elementColor, eliteBanner, eliteCoreBreak, eliteFinaleFx, foeAttackFx, foeAttackOf, hpGhost, kick as fxKick, shatterFx, type FxKind } from './battleFx';
@@ -1095,11 +1096,11 @@ export class BattleUI {
     const movesEl = h('div.moves');
     // 斩杀: a verified word dies in one click (XP and drops as usual).
     if (b.cutReady && !b.outcome)
-      movesEl.append(h('button.btn.primary', { disabled: this.phase !== 'choose', onclick: () => this.cut(), title: '斩杀（Enter）：你会写它了，一键秒杀，经验和掉落照拿' }, h('kbd', 'Enter'), '斩杀', h('small', '一键秒杀 · 以后不用再背')));
+      movesEl.append(h('button.btn.primary.mv', { disabled: this.phase !== 'choose', onclick: () => this.cut(), title: '斩杀（Enter）：你会写它了，一键秒杀，经验和掉落照拿' }, h('kbd', 'Enter'), moveIcon('cut'), '斩杀', h('small', '一键秒杀 · 以后不用再背')));
     // 直接叫名 (Lucas 2026-11-25): first meeting only, before its first question.
     // 1.0.12 (#47): players who said 「没学过」 get this small button instead of a pop-up before every new word.
     if (this.offerDirect() && this.phase === 'choose' && moves.length > 1)
-      movesEl.append(h('button.btn.ghost', { onclick: () => this.directName(), title: '直接叫名（K）：不看提示写出它，写对直接斩杀，写错照常学、不罚' }, h('kbd', 'K'), '我认识它', h('small', this.b.presumed ? '推定会 · 写对就斩杀' : '直接叫名')));
+      movesEl.append(h('button.btn.ghost.mv', { onclick: () => this.directName(), title: '直接叫名（K）：不看提示写出它，写对直接斩杀，写错照常学、不罚' }, h('kbd', 'K'), moveIcon('direct'), '我认识它', h('small', this.b.presumed ? '推定会 · 写对就斩杀' : '直接叫名')));
     if (moves.length > 1 || b.cutReady) {
       for (const mv of moves) {
         // 2026-11-22 精简出手按钮: the finisher shows only when the resource bar is full.
@@ -1111,7 +1112,9 @@ export class BattleUI {
             const cd = b.poolCd[id] ?? 0;
             const ok = poolReady(s, b, id);
             const sub = cd ? `冷却 ${cd}` : ok ? sk.asks : '这只怪用不了';
-            movesEl.append(h(`button.btn${this.move === 'skill' && this.skillId === id && this.phase !== 'choose' ? '.sel' : ''}`, { disabled: this.phase === 'result' || !ok, onclick: () => this.chooseSkill(id), title: `${sk.zh}：${sk.asks}。${sk.effect}（冷却 ${sk.cd} 回合）` }, h('kbd', BattleUI.SKILL_KEYS[i]), sk.zh, h('small', sub)));
+            // UI 到 7 分: icon + name; a cooling skill shows a dark pixel mask that shrinks as the turns pass.
+            const cdStyle = cd && sk.cd ? { style: `--cdp:${Math.round((100 * cd) / sk.cd)}%` } : {};
+            movesEl.append(h(`button.btn.mv${cd ? '.cd' : ''}${this.move === 'skill' && this.skillId === id && this.phase !== 'choose' ? '.sel' : ''}`, { disabled: this.phase === 'result' || !ok, onclick: () => this.chooseSkill(id), title: `${sk.zh}：${sk.asks}。${sk.effect}（冷却 ${sk.cd} 回合）`, ...cdStyle }, h('kbd', BattleUI.SKILL_KEYS[i]), skillIcon(id, 22), sk.zh, h('small', sub)));
           });
           continue;
         }
@@ -1127,9 +1130,10 @@ export class BattleUI {
                 : info.sub;
         movesEl.append(
           h(
-            `button.btn${this.move === mv && this.phase !== 'choose' ? '.sel' : ''}`,
+            `button.btn.mv${this.move === mv && this.phase !== 'choose' ? '.sel' : ''}`,
             { disabled, onclick: () => this.choose(mv) },
             h('kbd', info.key),
+            moveIcon(mv),
             info.zh,
             h('small', sub),
           ),
@@ -1156,10 +1160,11 @@ export class BattleUI {
                 : '这场已经读过了';
       movesEl.append(
         this.holdBtn(
-          'button.btn',
+          'button.btn.mv',
           { disabled: !on, title: '读出来（按住 S 或按住按钮说，松开结束）：新词读得像就是必中的一击；见过的词凭记忆说出来算一次低语；答对后可以跟读整句多拿经验。读不好不扣任何东西' },
           () => void (rt || rr ? this.readAttack() : this.shadow()),
           h('kbd', 'S'),
+          moveIcon('read') as unknown as HTMLElement,
           '按住读',
           h('small', sub),
         ),
@@ -1279,6 +1284,10 @@ export class BattleUI {
       }
       bar.querySelector('i')!.style.width = `${Math.max(0, Math.min(100, (100 * hp) / Math.max(1, max)))}%`;
       bar.title = `${hp} / ${max}`;
+      // UI 到 7 分: the numbers ride on the bar (the info strip under the dialog no longer repeats the bars).
+      let num = bar.querySelector<HTMLElement>(':scope > b');
+      if (!num) bar.append((num = h('b')));
+      num.textContent = `${hp}/${max}`;
     };
     set(st.querySelector('.st-me'), s.hp, maxHp(s), 'me');
     const foes = st.querySelectorAll('.st-foe');
@@ -1424,7 +1433,7 @@ export class BattleUI {
           kick(me, 'hurt');
           kick(st, 'flash');
           num(me, `-${r.monsterDamage}`, '.hurt');
-          const hpBar = $('battle').querySelector<HTMLElement>('.b-me .bar.hp');
+          const hpBar = $('battle').querySelector<HTMLElement>('.st-me .st-hp');
           if (!calm && hpBefore !== undefined) { const mx = maxHp(s); hpGhost(hpBar, (hpBefore / mx) * 100, (s.hp / mx) * 100); }
         }, land);
       }, (r.correct ? 520 : 200) + travel);
