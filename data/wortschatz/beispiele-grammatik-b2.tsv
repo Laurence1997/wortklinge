@@ -26,12 +26,10 @@ Abgeordnete	Der Abgeordnete erklärte, er werde gegen den Beschluss stimmen.	那
 Delegation	Die Journalistin berichtete, die Delegation sei gestern in Berlin angekommen.	记者报道说，代表团昨天到达了柏林。	自写	k1
 Hypothese	Der Professor meinte, die Hypothese müsse noch geprüft werden.	教授认为，这个假设还需要检验。	自写	k1
 Dissertation	Die Studentin sagte, sie habe ihre Dissertation gestern abgegeben.	那位女学生说，她昨天交了博士论文。	自写	k1
-Lehrbuch	Der Verlag erklärte, das Lehrbuch werde im Herbst neu aufgelegt.	出版社解释说，这本教材秋天会再版。	自写	k1
 Impfstoff	Der Arzt sagte, der Impfstoff sei gut verträglich.	医生说，这种疫苗耐受性很好。	自写	k1
 Kleinkind	Die Hebamme meinte, das Kleinkind müsse vor allem viel schlafen.	助产士认为，这个小孩子最需要的是多睡觉。	自写	k1
 abschreiben	Der Lehrer sagte, Paul habe die Hausaufgaben von seinem Nachbarn {abgeschrieben}.	老师说，保罗抄了同桌的作业。	自写	k1
 Stecker	Der Elektriker sagte, der Stecker sei nicht richtig eingesteckt gewesen.	电工说，插头之前没有插好。	自写	k1
-Babysitter	Die Nachbarin erzählte, der Babysitter habe kurzfristig abgesagt.	女邻居说，她的保姆临时取消了。	自写	k1
 Feuchtigkeit	Der Gutachter erklärte, die Feuchtigkeit sei durch einen Schaden im Keller entstanden.	鉴定人解释说，潮气是地下室的一处损坏造成的。	自写	k1
 Vorort	Die Gemeinde berichtete, man wolle einen neuen Spielplatz im Vorort bauen.	市镇通报说，打算在郊区建一个新的游乐场。	自写	k1
 Wanderer	Der Wanderer erzählte, er habe in der Schlucht einen Geier gesehen.	那位徒步者说，他在峡谷里看到了一只秃鹫。	自写	k1
@@ -68,7 +66,6 @@ Gästezimmer	Für die Feier hat uns der Nachbar sein Gästezimmer zur Verfügung
 Evakuierung	Die Stadt hat für die Evakuierung zwei Turnhallen zur Verfügung gestellt.	市里为疏散提供了两座体育馆。	自写	fvg
 Lexikon	Die Bibliothek will den Studierenden jedes Lexikon kostenlos zur Verfügung stellen.	图书馆打算免费向学生提供每一部百科全书。	自写	fvg
 Zuhörer	Nach dem Referat durften die Zuhörer eine Frage stellen.	报告结束后，听众可以提一个问题。	自写	fvg
-Hypothek	Darf ich Ihnen zur Hypothek eine Frage stellen?	关于房贷，我可以问您一个问题吗？	自写	fvg
 Bundeskanzler	Der Journalist hat dem Bundeskanzler eine kritische Frage gestellt.	记者向联邦总理提了一个尖锐的问题。	自写	fvg
 Inspektion	Bei der Inspektion hat der Mechaniker keine einzige Frage gestellt.	检修时修车师傅一个问题都没问。	自写	fvg
 Bürgermeisterin	In ihrer Ansprache hat die Bürgermeisterin ihre Dankbarkeit zum Ausdruck gebracht.	女市长在讲话中表达了她的感激之情。	自写	fvg
@@ -82,7 +79,6 @@ Hochhaus	Eine Wohnung im Hochhaus haben wir nie in Betracht gezogen.	我们从�
 Kur	Die Ärztin hat eine Kur in Betracht gezogen.	女医生考虑过让病人去疗养。	自写	fvg
 Stromausfall	Wir müssen auch einen Stromausfall in Betracht ziehen.	我们也必须考虑到停电的可能。	自写	fvg
 Feuchtigkeit	Der Vermieter hat die Beschwerde über die Feuchtigkeit nur zur Kenntnis genommen.	房东对潮湿的投诉只是表示知悉。	自写	fvg
-Mülltonne	Alle Mieter sollen die neue Regelung zur Mülltonne zur Kenntnis nehmen.	所有租户都应知悉关于垃圾桶的新规定。	自写	fvg
 Wohnsitz	Die Behörde hat die Änderung des Wohnsitzes zur Kenntnis genommen.	主管部门已知悉住址的变更。	自写	fvg
 Mitbewohnerin	Am Bahnhof haben wir von unserer Mitbewohnerin Abschied genommen.	我们在火车站和室友告别了。	自写	fvg
 Heimatstadt	Vor dem Umzug wollte sie noch von ihrer Heimatstadt Abschied nehmen.	搬家前她还想跟家乡告个别。	自写	fvg
@@ -163,7 +159,6 @@ Arbeitszimmer	Der Zugang zum Arbeitszimmer erfolgt mittels einer Chipkarte.	进�
 Brauerei	Die Kunden zahlen mittels einer App direkt an der Kasse der Brauerei.	顾客在啤酒厂的收银台直接用应用付款。	自写	nomPrep
 Injektion	Mittels einer Injektion wirkte das Schmerzmittel schneller.	通过注射，止痛药起效更快。	自写	nomPrep
 Magnet	Mittels eines Magneten hält der Zettel an der Kühlschranktür.	便条用磁铁贴在冰箱门上。	自写	nomPrep
-Quarantäne	Aufgrund der Quarantäne durfte die Familie zwei Wochen nicht verreisen.	由于隔离，这家人两个星期不能出门旅行。	自写	nomPrep
 Trinkwasser	Infolge der Hitze ist das Trinkwasser in einigen Dörfern knapp geworden.	由于炎热，一些村子的饮用水变得紧张了。	自写	nomPrep
 Garderobe	Komm doch herein, die Garderobe ist gleich links.	快进来吧，衣帽间就在左边。	自写	hinHer
 Dachboden	Der Hausmeister ging die Treppe hinauf zum Dachboden.	管理员顺着楼梯上了阁楼。	自写	hinHer
@@ -182,7 +177,6 @@ Dessert	Der Kellner kam mit dem Dessert vom Buffet herüber.	服务员端着甜�
 Ostküste	Wir sind am Wochenende an die Ostküste gefahren.	我们周末开车去了东海岸。	自写	hinHer
 zuziehen	Er zog sich eine schwere Erkältung zu.	他得了重感冒。	自写	hinHer
 Dachboden	Die Katze kletterte auf den Dachboden hinauf und kam nicht mehr herunter.	猫爬上了阁楼，再也不下来了。	自写	hinHer
-Vollmacht	Kommen Sie morgen mit der Vollmacht zu uns herein, die Tür ist offen.	您明天带着委托书进来找我们吧，门开着。	自写	hinHer
 Tablett	Der Pfleger ging mit dem Tablett ins Zimmer hinein.	护工端着托盘走进了房间。	自写	hinHer
 Ostsee	Im Sommer wollen wir mit dem Wohnmobil an die Ostsee fahren.	夏天我们想开着房车去波罗的海。	自写	hinHer
 Wartezeit	Kommen Sie ruhig herein, die Wartezeit ist heute kurz.	请进吧，今天等候时间很短。	自写	hinHer
@@ -195,7 +189,6 @@ Hypothek	Ich hätte die Hypothek lieber bei einer anderen Bank aufgenommen.	我�
 ausgebucht	Wenn wir früher gebucht hätten, wäre das Gasthaus nicht ausgebucht gewesen.	要是我们早点预订，旅馆就不会订满了。	自写	k2Past
 Wanderer	Mit einem Kompass wären die Wanderer nicht vom Weg abgekommen.	要是有指南针，徒步者就不会偏离道路了。	自写	k2Past
 Ausfahrt	Fast wäre ich im Parkhaus in die falsche Ausfahrt gefahren.	我差点在停车楼里开错了出口。	自写	k2Past
-Hochhaus	Ohne die Hilfe der Nachbarn hätten wir den Umzug ins Hochhaus nie geschafft.	没有邻居帮忙，我们根本搬不完家。	自写	k2Past
 Vorführung	Ich wäre gern zur Vorführung gegangen, aber ich hatte Nachtschicht.	我本来很想去看演出，可是我上夜班。	自写	k2Past
 Ersatzteil	Der Mechaniker hätte das Ersatzteil gleich eingebaut, wenn es da gewesen wäre.	要是零件到了，修车师傅当时就装上了。	自写	k2Past
 Schmerzmittel	Hätte sie das Schmerzmittel genommen, wäre die Migräne schneller vergangen.	要是她吃了止痛药，偏头痛会好得快一些。	自写	k2Past
@@ -235,11 +228,8 @@ Verlegenheit	Sie lächelte, als wäre die Verlegenheit schon vergessen.	她笑�
 Nachtschicht	Der Chef tat so, als ob die Nachtschicht freiwillig wäre.	老板装作夜班是自愿的一样。	自写	k2Past
 Eindringling	Der Hund bellte, als ob ein Eindringling im Garten wäre.	狗叫个不停，好像花园里有闯入者一样。	自写	k2Past
 Wohnhaus	Das Wohnhaus sah aus, als ob dort seit Jahren niemand gewohnt hätte.	那栋住宅楼看起来好像好几年都没人住过。	自写	k2Past
-Lehrbuch	Er sprach über das Lehrbuch, als ob er es selbst geschrieben hätte.	他谈起那本教材，好像是他自己写的一样。	自写	k2Past
 Garderobe	Mir ist, als ob ich den Schlüssel in der Garderobe gelassen hätte.	我觉得我好像把钥匙落在衣帽间了。	自写	k2Past
 Abgeordnete	Der Abgeordnete redete, als ob die Inflation kein Problem wäre.	那位议员说话好像通货膨胀不是问题一样。	自写	k2Past
-Soße	Die Köchin schaute, als ob die Soße völlig misslungen wäre.	女厨师的表情好像酱汁完全做砸了。	自写	k2Past
-Gästezimmer	Wir hätten das Gästezimmer schon früher gestrichen.	我们本来会早点粉刷客房的。	自写	k2Past
 Beihilfe	Ohne die Beihilfe hätte die Familie keine Möbel für das Kinderzimmer gekauft.	要是没有补助，这家人就不会给儿童房买家具了。	自写	k2Past
 Besen	Ich wäre fast im Korridor über den Besen gestolpert.	我差点在走廊里被扫帚绊倒。	自写	k2Past
 Wanderer	Hätte der Wetterdienst gewarnt, wären die Wanderer im Tal geblieben.	要是气象部门发了预警，徒步者就会留在山谷里了。	自写	k2Past
@@ -282,7 +272,6 @@ Köchin	Soweit ich gehört habe, sucht die Kantine eine neue Köchin.	据我听�
 Anzahlung	Soweit ich verstanden habe, ist die Anzahlung bis Freitag fällig.	据我理解，定金周五前要付。	自写	b2Conj
 Schmerzmittel	Wie mir die Apothekerin erklärt hat, soll man das Schmerzmittel nach dem Essen nehmen.	按药剂师给我解释的，止痛药应该饭后吃。	自写	b2Conj
 Bearbeitung	Soweit ich das beurteilen kann, ist die Bearbeitung schnell erledigt.	就我能判断的来说，处理很快就能完成。	自写	b2Conj
-Lehrbuch	Soweit ich das Lehrbuch kenne, ist es für Anfänger gut geeignet.	就我对这本教材的了解，它很适合初学者。	自写	b2Conj
 Hypothek	Soweit ich weiß, hat der Vermieter die Hypothek schon abbezahlt.	据我所知，房东已经还清了房贷。	自写	b2Conj
 Vorort	Mein Bruder wohnt gern in einem Vorort, wohingegen ich die Innenstadt bevorzuge.	我哥哥喜欢住在郊区，而我更喜欢市中心。	自写	b2Conj
 Effizienz	Die alte Heizung verbrauchte viel Strom, wohingegen die neue eine hohe Effizienz hat.	旧暖气耗电很多，而新的效率很高。	自写	b2Conj
