@@ -119,7 +119,11 @@ export type GramSys =
   | 'esPlace'
   | 'mittelfeld'
   | 'particles'
-  | 'quantDet';
+  | 'quantDet'
+  | 'timeSpan'
+  | 'werden3'
+  | 'einander'
+  | 'artSense';
 
 export interface GramTask {
   sys: GramSys;

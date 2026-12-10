@@ -8,13 +8,13 @@ import { GAP3_BANKS, type Gap3Sys } from '../src/data/grammar/gaps3';
 import { entryForSys } from '../src/core/gram/bookStat';
 import { entryById } from '../src/ui/rulesBook';
 
-// A1–B1 考纲对照 第二版 7、8.
+// A1–B1 考纲对照 第二版 7、8 (1.0.94) and 第三版 (the last four book-only entries: timeSpan, werden3, einander, artSense).
 const BY_DE = new Map(WORDS.map((w) => [w.de, w]));
 const SYS = Object.keys(GAP3_BANKS) as Gap3Sys[];
 
 describe('A1–B1 考纲对照 第二版', () => {
   it('every bank item: words exist, one blank, unique options, the answer grades right and the wrong ones do not', () => {
-    expect(SYS.length).toBe(8);
+    expect(SYS.length).toBe(12);
     for (const sys of SYS) {
       const b = GAP3_BANKS[sys];
       expect(b.items.length, sys).toBeGreaterThanOrEqual(24);
