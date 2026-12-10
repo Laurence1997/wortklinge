@@ -465,12 +465,17 @@ export class Controller {
     if (rollDay(this.state)) this.scene.spawnAll();
     if (this.state.region === 2 && startQuest(this.state, 'main2')) questEvent(this.state, 'enterMarket');
     if (!this.state.flags.intro) {
-      if (!this.state.flags.placeAsked) {
-        // 1.0.12 (#37): a test interrupted by a reload carries on where it stopped.
-        if (this.state.placeRun && !this.state.placeRun.daily) this.openPlacement(false);
-        else this.askPlacement();
+      // 三角度体检 1 (1.0.88, Lucas 12-10): play first, test later. A new game starts with the opening; the question
+      // 「学过德语吗」 comes after the Lv2 card (askPlacementLater). A test interrupted by a reload still carries on.
+      if (!this.state.flags.placeAsked && this.state.placeRun && !this.state.placeRun.daily) this.openPlacement(false);
+      else if (!this.state.flags.placeAsked) {
+        this.state.flags.placeLater = true;
+        this.intro();
       } else this.opening(regionFor(this.state.level));
-    } else this.welcomeBack();
+    } else {
+      this.welcomeBack();
+      this.askPlacementLater();
+    }
     hideLoading();
   }
 
@@ -767,6 +772,7 @@ export class Controller {
     // 1.0.28 (Lucas 2026-12-03): one card per level — the new abilities as a list, the rest of the lines under it —
     // closed with one press instead of 「继续」 page after page.
     if (lines.length && !quiet) say(levelCard(level, lines));
+    if (level === 2 && !quiet) this.askPlacementLater(); // 三角度体检 1: 「学过德语吗」 after the first level card
     this.scene.restyleAll();
   }
 
@@ -2377,6 +2383,12 @@ export class Controller {
     // 1.0.11 试玩: the A2 / B1 / B2 trial sits in both menus (it was only in the under-Lv2 one, so Lv80/120/160 got stuck).
     const trial = examinerTrial(s.level, s.flags);
     const atCap = capAdvice(s.level, s.flags);
+    // 三角度体检 1: an 入学测试 paused mid-way is finished here, in as many sittings as you like.
+    if (s.placeRun && !s.placeRun.daily)
+      return say([{ who: '考官', text: `「Weiter?」入学测试做到一半（已答 ${s.placeRun.results?.length ?? 0} 题），接着做吗？` }], undefined, [
+        { label: '接着做入学测试', act: () => this.openPlacement(false) },
+        { label: '先不了', act: () => {} },
+      ]);
     if (s.level < SCREEN.fromLevel)
       return say([{ who: '考官', text: `「Noch nicht.」筛选 ${SCREEN.fromLevel} 级再来。不过你要是以前学过德语，可以先考分级考核。` }], undefined, [
         ...(trial ? [{ label: trial.label, act: () => this.stageExam(trial.stage) }] : []),
@@ -2587,12 +2599,31 @@ export class Controller {
     ]);
   }
 
-  /** New game: asked once before the opening. */
+  /** 三角度体检 1 (1.0.88): a new game is asked once it has played a little (from Lv2, after the level card), when
+   *  nothing else is on screen. Only games started with this flow (flags.placeLater); older saves are never asked. */
+  askPlacementLater(tries = 0): void {
+    const s = this.state;
+    if (!s.flags.placeLater || s.flags.placeAsked || s.level < 2) return;
+    if (this.uiBlocking() || dialogOpen() || this.panels.open) {
+      if (tries < 120) window.setTimeout(() => this.askPlacementLater(tries + 1), 1000);
+      return;
+    }
+    this.askPlacement();
+  }
+
   private askPlacement(): void {
-    say([{ who: SYS, text: '开始之前：你学过德语吗？学过的话，先测一下你会多少词，会的直接跳过。' }], undefined, [
-      { label: '没学过，从头开始', act: () => { this.state.flags.placeAsked = true; this.state.flags.noGerman = true; this.persist(); this.intro(); } },
-      { label: '学过一些，先测一下（会得越多题越多，随时可以停，进度会保存）', act: () => this.openPlacement(false) },
+    say([{ who: HILDE, text: '你叫名字叫得挺顺。以前学过德语？' }, { who: SYS, text: '学过的话，做一次入学测试：会的词直接跳过，等级只会往上调。题不少，可以随时点「先去打怪，回头接着测」，之后在营地的考官那里接着做。' }], undefined, [
+      { label: '没学过，接着打', act: () => { this.state.flags.placeAsked = true; this.state.flags.noGerman = true; this.persist(); } },
+      { label: '学过一些，做入学测试', act: () => this.openPlacement(false) },
     ]);
+  }
+
+  /** 三角度体检 1: 「先去打怪，回头接着测」 — the answers so far stay in the save (keepPlaceRun), nothing is applied yet. */
+  placePaused(): void {
+    this.state.flags.placeAsked = true;
+    this.persist();
+    this.refresh();
+    toast('测试先存着。回营地找考官（或点场景面板里的「入学测试：接着测」）就能接着做。', 'gold');
   }
 
   /** 全量筛选: called by the panel after each answer (skip = 「不会，下一个」). */
@@ -4415,6 +4446,13 @@ export class Controller {
 
   private onKey(e: KeyboardEvent) {
     if (!$('title').hidden) return;
+    // 三角度体检 4 (1.0.88): a dialog over a fight (the elite lesson, a story note) turns its page with Enter first;
+    // the fight underneath used to take the key, so only a click went on.
+    if (dialogOpen() && e.key === 'Enter' && !e.isComposing && !dialogHasChoices() && (this.battle || this.boss)) {
+      e.preventDefault();
+      advance();
+      return;
+    }
     if (this.bossUI.onKey(e)) return;
     if (this.battleUI.onKey(e)) return;
     if (dialogOpen() && !isTyping()) {
