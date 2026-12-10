@@ -45,7 +45,7 @@ export const GAP2_BANKS: Record<Gap2Sys, Bank2> = {
       c(['Zug', 'abfahren'], '火车几点开？', 'Um wie viel ___ fährt der Zug ab?', 'Uhr', ['Stunde', 'Zeit']),
       c(['Kilo', 'Tomate'], '请给我半公斤西红柿。', 'Ich hätte gern ein ___ Kilo Tomaten.', 'halbes', ['halb', 'halbe']),
       c(['Stunde', 'warten'], '我已经等了半个小时了。', 'Ich warte schon eine ___ Stunde.', 'halbe', ['halb', 'halben']),
-      c(['Viertel', 'Stunde'], '一刻钟以后我到。', 'Ich bin in einer ___ Stunde da.', 'Viertel', ['Viertelstunden', 'halben']),
+      c(['Viertel', 'Uhr'], '现在差一刻三点（2:45）。', 'Es ist ___ drei.', 'Viertel vor', ['Viertel nach', 'halb']),
       c(['Zahl'], '46 怎么说？', '46 = ___', 'sechsundvierzig', ['vierzigsechs', 'vierundsechzig']),
       c(['Zahl'], '68 怎么说？', '68 = ___', 'achtundsechzig', ['sechsundachtzig', 'sechzigacht']),
       c(['Zahl'], '17 怎么说？', '17 = ___', 'siebzehn', ['siebenzehn', 'siebzig']),

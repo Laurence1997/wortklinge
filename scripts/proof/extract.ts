@@ -28,6 +28,10 @@ import { CONJ, PERSONS } from '../../src/data/verbs';
 import { expectedSentence, sentenceTags } from '../../src/core/sentence';
 import { makeRng } from '../../src/core/rng';
 import { GAP_BANKS } from '../../src/data/grammar/gaps';
+import { IMP_FORMS } from '../../src/data/grammar/gaps2';
+import { LINE_MORE } from '../../src/data/grammar/more';
+import { DOCH_ITEMS, WFRAGE_ITEMS } from '../../src/data/grammar/basics';
+import { fillGap } from '../../src/core/gram/gaps';
 import { RW_BANKS, REWRITES } from '../../src/data/grammar/rewrites';
 
 export interface Item {
@@ -155,7 +159,13 @@ for (const r of RULES) add('rule', r.id, r.de, 'src/data/dungeon.ts', r.zh);
 
 // 8b. 语法补全 (1.0.79+): the hand-written grammar banks, right answers only (the wrong options are wrong on purpose).
 for (const [sys, b] of Object.entries(GAP_BANKS))
-  b.items.forEach((it, i) => add('gram', `${sys}:${i}`, it.focus ? it.focus.replace('___', it.ans) : it.ans, 'src/data/grammar/gaps.ts', it.zh));
+  b.items.forEach((it, i) => add('gram', `${sys}:${i}`, it.focus ? fillGap(it.focus, it.ans) : it.ans, 'src/data/grammar/gaps.ts', it.zh));
+// 考纲对照 (1.0.92): imperative forms, the hand-written items of the found grammars, doch and wer / wen / wem.
+IMP_FORMS.items.forEach((it, i) => add('gram', `impForm:${i}`, it.focus ? fillGap(it.focus, it.ans) : it.ans, 'src/data/grammar/gaps2.ts', it.zh));
+for (const [sys, xs] of Object.entries(LINE_MORE))
+  xs.forEach((it, i) => add('gram', `more:${sys}:${i}`, it.focus ? fillGap(it.focus, it.ans) : it.ans, 'src/data/grammar/more.ts', it.zh));
+DOCH_ITEMS.forEach(([, q, r, a, zh], i) => add('gram', `doch:${i}`, `${q} ${r.replace('___', a)}`, 'src/data/grammar/basics.ts', zh));
+WFRAGE_ITEMS.forEach(([, q, r, a, zh], i) => add('gram', `wfrage:${i}`, `${q.replace('___', a)} ${r}`, 'src/data/grammar/basics.ts', zh));
 // 改写题 (Lucas 2026-12-10 选 14): the source sentence and every accepted rewrite.
 for (const [k, b] of Object.entries(RW_BANKS))
   b.items.forEach((it, i) => {

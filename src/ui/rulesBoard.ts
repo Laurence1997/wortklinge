@@ -5,7 +5,7 @@
 import { h, umlautButtons } from './dom';
 import { speak } from '../game/audio';
 import { ruleById, ruleStats } from '../core/genderRules';
-import { CHAPTERS, allEntries, boardsOf, entryById, entryText, lvLabel, type Entry } from './rulesBook';
+import { CHAPTERS, allEntries, boardsOf, entryById, lvLabel, searchEntries, type Entry } from './rulesBook';
 import type { GameState } from '../core/state';
 import { BOOK_CFG, STATE_ZH, bookCounts, bookState, homeGroups, markRead, unreadLit } from '../core/gram/bookStat';
 import { PRACTICE_N, canPractice, notePractice, practiceTasks } from '../core/gram/bookPractice';
@@ -393,13 +393,13 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
       );
     };
     // Table of contents: 我的语法, search, two parts, seven chapters; the open chapter lists its entries.
-    const search = h('input.rb-search', { type: 'search', placeholder: '搜：Dativ、weil、-ung、第三格……', value: query, autocomplete: 'off', spellcheck: 'false' }) as HTMLInputElement;
+    const search = h('input.rb-search', { type: 'search', placeholder: '搜：Dativ、weil、-ung、第三格、被动……（按 / 跳到这里）', value: query, autocomplete: 'off', spellcheck: 'false' }) as HTMLInputElement;
     const tocList = h('div.rb-toc-list');
     const drawToc = () => {
       tocList.replaceChildren();
       const q = query.trim().toLowerCase();
       if (q) {
-        const hits = ENTRIES.filter((x) => entryText(x).includes(q));
+        const hits = searchEntries(q, ENTRIES);
         tocList.append(hits.length ? h('div', ...hits.map((x) => itemBtn(x, `${posOf(x)} ${x.tab}`))) : h('p.small.muted', '没找到。换个词试试，德语或中文都可以。'));
         return;
       }
@@ -425,12 +425,26 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
     };
     search.addEventListener('input', () => ((query = search.value), drawToc()));
     drawToc();
-    const toc = h('nav.rb-toc', h(`button.btn.small${home ? '.primary' : '.ghost'}.rb-home`, { onclick: () => go(HOME) }, '★ 我的语法'), search, tocList);
+    const tree = pageId === TREE;
+    const toc = h(
+      'nav.rb-toc',
+      h('div.row.rb-toc-top', h(`button.btn.small${home && !tree ? '.primary' : '.ghost'}.rb-home`, { onclick: () => go(HOME) }, '★ 我的语法'), h(`button.btn.small${tree ? '.primary' : '.ghost'}.rb-home`, { onclick: () => go(TREE), title: '全部语法按章节和级别排成一张表' }, '🌳 语法树')),
+      search,
+      tocList,
+    );
     const main = h('div.rb-page.rb-main');
-    if (!e) main.append(...homeEls(s, go));
+    if (tree) main.append(...treeEls(s, ENTRIES, go));
+    else if (!e) main.append(...homeEls(s, go));
     else if (practising) main.append(practiceEl(ctx, e, () => go(e.id), () => ((practising = true), render())));
     else main.append(...entryEls(e, s, go, posOf, () => ((practising = true), render())));
     wrap.replaceChildren(kinds, h('div.rb-book', toc, main));
+    // 「/」 jumps to the search box from anywhere in the book.
+    wrap.onkeydown = (ev: KeyboardEvent) => {
+      if (ev.key === '/' && document.activeElement !== search) {
+        ev.preventDefault();
+        search.focus();
+      }
+    };
     main.scrollTop = 0;
   };
   render();
@@ -438,6 +452,35 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
 }
 
 const HOME = 'home';
+const TREE = 'tree';
+const LEVELS: Array<Entry['cefr']> = ['A1', 'A2', 'B1', 'B2'];
+
+/** 语法树 (Lucas 2026-12-10): every entry on one page, chapters down, A1–B2 across, each chip coloured by its state. */
+function treeEls(s: GameState, entries: Entry[], go: (id: string) => void): HTMLElement[] {
+  const head = h('div.rb-tree-row.rb-tree-head', h('span.rb-tree-ch', ''), ...LEVELS.map((l) => h('span.rb-tree-lv', l)));
+  const rows = CHAPTERS.map((ch) =>
+    h(
+      'div.rb-tree-row',
+      h('span.rb-tree-ch', `${CH_NUM[ch.n]} ${ch.title}`),
+      ...LEVELS.map((l) =>
+        h(
+          'span.rb-tree-cell',
+          ...entries
+            .filter((x) => x.ch === ch.n && (x.cefr === l || (l === 'B2' && !LEVELS.slice(0, 3).includes(x.cefr))))
+            .map((x) => {
+              const st = bookState(x, s);
+              return h(`button.rb-chip.${st}`, { onclick: () => go(x.id), title: `${x.title ?? x.tab} · ${STATE_ZH[st]} · ${lvLabel(x)}` }, h(`span.rb-mark.${st}`), ` ${x.tab}`);
+            }),
+        ),
+      ),
+    ),
+  );
+  return [
+    h('h3', '语法树'),
+    h('p.small.muted', '全部语法按章节（竖）和级别（横）排开，点一条直接打开。圆点：实心 = 掌握，半个 = 在练，空心 = 还没考。不知道叫什么时，左上角搜索框中文、德语、术语都能搜（按 / 跳过去）。'),
+    h('div.rb-tree', head, ...rows),
+  ];
+}
 const CH_NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八'];
 /** 「我的语法」: the counts and up to four groups (突破试炼要补 / 最近答错 / 弱项 / 新点亮还没看过). */
 function homeEls(s: GameState, go: (id: string) => void): HTMLElement[] {

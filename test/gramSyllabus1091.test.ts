@@ -96,3 +96,15 @@ describe('考纲对照 5：语序题打字排句', () => {
     expect(typedOrder({ ...base, answer: right, options: [right, 'Heute ich bleibe zu Hause, weil ich krank bin.'], full: right }, () => 0.3)).toBeNull();
   });
 });
+
+import { searchEntries } from '../src/ui/rulesBook';
+describe('语法树和搜索', () => {
+  it('finds pages by Chinese, German or the Latin name, title hits first', () => {
+    expect(searchEntries('Dativ').slice(0, 8).map((e) => e.id)).toEqual(expect.arrayContaining(['c3']));
+    expect(searchEntries('与格').length).toBeGreaterThan(3);
+    expect(searchEntries('passiv').map((e) => e.id)).toContain('passive');
+    expect(searchEntries('Imperativ').map((e) => e.id)).toContain('imp');
+    expect(searchEntries('Den nehme ich').map((e) => e.id)[0]).toBe('demPron');
+    expect(searchEntries('')).toEqual([]);
+  });
+});
