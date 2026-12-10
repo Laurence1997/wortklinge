@@ -341,9 +341,22 @@ export class NodeNav {
         if (!this.revealed(b) || a.id > b.id) continue;
         const pa = anchorPx(a);
         const pb = anchorPx(b);
-        // 区内路网 (方案 3): one route, all of it drawn bold; only the hidden path is gold.
-        g.lineStyle(bright ? 3 : 2, b.type === 'hidden' || a.type === 'hidden' ? 0xb8963a : bright ? accent : 0x7a2630, bright ? 0.85 : 0.7);
+        // 区内路网 (方案 3): one route; only the hidden path is gold. UI 到 7 分 (1.0.90): drawn as a worn dirt track
+        // with pixel stepping stones instead of a flat line.
+        const col = b.type === 'hidden' || a.type === 'hidden' ? 0xb8963a : bright ? accent : 0x7a2630;
+        g.lineStyle(bright ? 6 : 4, bright ? 0xd8b98c : 0x2a1418, bright ? 0.45 : 0.55);
         g.lineBetween(pa.x, pa.y, pb.x, pb.y);
+        const len = Math.hypot(pb.x - pa.x, pb.y - pa.y);
+        const nx = -(pb.y - pa.y) / Math.max(1, len);
+        const ny = (pb.x - pa.x) / Math.max(1, len);
+        for (let d = 11, i = 0; d < len - 10; d += 6, i++) {
+          const k = d / len;
+          const off = i % 2 ? 1.2 : -1.2;
+          const x = Math.round(pa.x + (pb.x - pa.x) * k + nx * off);
+          const y = Math.round(pa.y + (pb.y - pa.y) * k + ny * off);
+          g.fillStyle(0x2d2118, bright ? 0.35 : 0.6).fillRect(x - 1, y, 3, 2);
+          g.fillStyle(col, bright ? 0.95 : 0.8).fillRect(x - 1, y - 1, 3, 2);
+        }
       }
     const mainHere = mainStarScenes(this.s);
     for (const sc of list) {
@@ -356,7 +369,11 @@ export class NodeNav {
       const st = sc.type === 'field' ? sceneState(sceneProgress(this.s, sc)) : null;
       const pr = st === 'part' ? sceneProgress(this.s, sc) : null;
       const grey = bright ? 0xa09a90 : 0x6a6260;
-      g.fillStyle(st === 'done' ? color : bright ? 0xfffaf0 : 0x07040a, st === 'done' ? 1 : bright ? 0.95 : 0.85).fillCircle(p.x, p.y, 9);
+      // UI 到 7 分: a pixel stone plate (octagon, drop shadow, dark edge) under the progress ring.
+      const oct = (r: number, dx = 0, dy = 0) => { const c = r * 0.42; return [[-c, -r], [c, -r], [r, -c], [r, c], [c, r], [-c, r], [-r, c], [-r, -c]].map(([x, y]) => new Phaser.Math.Vector2(p.x + x + dx, p.y + y + dy)); };
+      g.fillStyle(0x000000, bright ? 0.22 : 0.4).fillPoints(oct(10, 1, 2), true);
+      g.fillStyle(bright ? 0x2d2118 : 0x000000, 1).fillPoints(oct(10.5), true);
+      g.fillStyle(st === 'done' ? color : bright ? 0xfffaf0 : 0x07040a, st === 'done' ? 1 : bright ? 0.97 : 0.9).fillPoints(oct(9.5), true);
       if (st === 'new') {
         g.lineStyle(1.5, grey, 1);
         for (let a = 0; a < 12; a++) g.beginPath().arc(p.x, p.y, 9, (a * Math.PI) / 6, (a * Math.PI) / 6 + Math.PI / 12).strokePath();
@@ -366,7 +383,14 @@ export class NodeNav {
         g.lineStyle(bright ? 2.5 : 2, color, 1).beginPath().arc(p.x, p.y, 9, -Math.PI / 2, end).strokePath();
       } else g.lineStyle(bright ? 1.5 : 1, color, 1).strokeCircle(p.x, p.y, 9);
       if (sc === this.here) g.lineStyle(2, bright ? 0x2d2118 : 0xffffff, 1).strokeCircle(p.x, p.y, 12);
-      if (st === 'done') g.lineStyle(2, bright ? 0x1e7a32 : 0x7ad08a, 1).beginPath().moveTo(p.x + 6, p.y - 9).lineTo(p.x + 8.5, p.y - 6).lineTo(p.x + 13, p.y - 13).strokePath();
+      // done: a small pixel pennant on the plate's top right (was a tick)
+      if (st === 'done') {
+        const fx = Math.round(p.x + 7), fy = Math.round(p.y - 15);
+        g.fillStyle(0x2d2118, 1).fillRect(fx, fy, 1, 9);
+        g.fillStyle(0x2d2118, 1).fillRect(fx + 1, fy - 1, 7, 6);
+        g.fillStyle(bright ? 0x2f9e44 : 0x7ad08a, 1).fillRect(fx + 1, fy, 6, 4);
+        g.fillStyle(0xffffff, 0.5).fillRect(fx + 1, fy, 6, 1);
+      }
       // 全量筛选: XP waiting here (待领) → a small gold dot beside the circle until it is claimed.
       if (this.s.screen?.pending?.[sc.id]?.length) g.fillStyle(0xffcf4a, 1).fillCircle(p.x + 9, p.y - 8, 2.5);
       // 学习主线 (1.0.31): a gold ★ beside the scenes of the current task that still have a 必会词 to write.

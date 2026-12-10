@@ -1,3 +1,5 @@
+import { monsterCanvas, wordArt } from '../game/monsterArt';
+import { pxIcon, type PxIcon } from './pixelIcons';
 import { aiEssay, AI_TUTOR, knownWords, type AiGrade } from '../net/aiTutor';
 import { entryBrief, rulesBoard, type RulesKind } from './rulesBoard';
 import { ENTRY_DEFS as BOOK_DEFS } from '../data/rulesBookDefs';
@@ -72,6 +74,9 @@ import { solveBody, solveTitle, type SolveView } from './solveUi';
 import { regionSolveList, shopFactor } from '../core/solve';
 
 export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today';
+
+/** UI 到 7 分 (1.0.90): the pixel icon of each tab (the same icons as the top menu). */
+const TAB_ICON: Record<string, PxIcon> = { hero: 'hero', talents: 'skill', quests: 'quest', words: 'codex', rules: 'gram', data: 'log', account: 'rank', settings: 'gear', help: 'help' };
 
 export class Panels {
   open: PanelName | null = null;
@@ -402,9 +407,9 @@ export class Panels {
     const titles: Record<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today' | 'codex'>, string> = { hero: '角色与装备', talents: '技能与天赋', quests: '任务', words: '图鉴', rules: '规律', data: '学习记录', account: '排行榜', settings: '设置', help: '怎么玩' };
     const tabs = h('div.tabs');
     (Object.keys(titles) as Array<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today' | 'codex'>>).forEach((k) =>
-      tabs.append(h(`button.btn${this.open === k ? '.on' : ''}`, { onclick: () => this.show(k) }, titles[k])),
+      tabs.append(h(`button.btn${this.open === k ? '.on' : ''}`, { onclick: () => this.show(k) }, pxIcon(TAB_ICON[k], 18), titles[k])),
     );
-    panel.append(h('h2', h('span', titles[(this.open === 'codex' ? 'words' : this.open) as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today' | 'codex'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
+    panel.append(h('h2', h('span', pxIcon(TAB_ICON[(this.open === 'codex' ? 'words' : this.open) as keyof typeof TAB_ICON] ?? 'codex', 28), titles[(this.open === 'codex' ? 'words' : this.open) as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today' | 'codex'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
     const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), today: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, { state: this.ctrl.state, persist: () => this.ctrl.persist() }), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
     panel.append(body);
     clear(el).append(panel);
@@ -431,7 +436,8 @@ export class Panels {
       ['最高连击', String(s.bestCombo)],
       ['击杀 / 倒下', `${s.stats.kills} / ${s.stats.deaths}`],
     ];
-    left.append(h('div.hero-stats', ...stats.map(([k, v]) => h('div.hero-stat', h('span', k), h('b', v)))));
+    const HS_ICON: Record<string, PxIcon> = { 等级: 'star', 经验: 'sparkle', 生命: 'heart', 攻击: 'skill', 暴击率: 'combo', 金币: 'coin', 低语纸条上限: 'mail', 最高连击: 'combo', '击杀 / 倒下': 'monster' };
+    left.append(h('div.hero-stats', ...stats.map(([k, v]) => h('div.hero-stat', HS_ICON[k] ? pxIcon(HS_ICON[k], 20) : '', h('span', k), h('b', v)))));
     if (this.ctrl.nearBonfire()) {
       const originZh = ORIGINS.find(([id]) => id === s.origin)?.[1] ?? '未选';
       left.append(
@@ -2257,7 +2263,7 @@ export class Panels {
     const claims = pendingScenes(s);
     // Number tiles; a tile is also the 状态 filter.
     const statTile = (n: number, label: string, st: typeof this.codexState, cls = '') =>
-      h(`button.wb-tile${this.codexState === st ? '.on' : ''}${cls}`, { onclick: () => { this.codexState = this.codexState === st && st !== 'all' ? 'all' : st; this.render(); } }, h('b', String(n)), h('span', label));
+      h(`button.wb-tile${this.codexState === st ? '.on' : ''}${cls}`, { onclick: () => { this.codexState = this.codexState === st && st !== 'all' ? 'all' : st; this.render(); } }, pxIcon(({ all: 'monster', done: 'check', learning: 'word', shaky: 'alert', due: 'due' } as Record<string, PxIcon>)[st] ?? 'word', 24), h('b', String(n)), h('span', label));
     wrap.append(
       h('div.small.muted', { style: 'margin-bottom:6px' }, scopeZh),
       h(
@@ -2346,7 +2352,9 @@ export class Panels {
       grid.append(card);
     }
     if (grid.childElementCount) wrap.append(grid);
-    else wrap.append(h('p.muted', met ? '没有符合这些条件的词。' : '这里的词还没遇见过。出去打几只吧。'));
+    else if (met) wrap.append(h('p.muted', '没有符合这些条件的词。'));
+    // UI 到 7 分 (1.0.90): an empty 图鉴 page shows three of the creatures waiting outside instead of a bare line.
+    else wrap.append(h('div.empty-art', h('div.ea-figs', ...['brot', 'tuer', 'schluessel'].map((id) => { const c = monsterCanvas(null, wordArt({ id, pos: 'n', cat: '物' }), null); c.className = 'ea-fig'; return c; })), h('p', '这里的词还没遇见过。出去打几只吧。')));
     if (this.codexScope === 'region' && unseen) wrap.append(h('p.small.muted', { style: 'margin-top:10px' }, `本区还有 ${unseen} 个词没遇见，在这一区的格子里打怪就会遇到。`));
     if (s.level >= SAYING_CFG.fromLevel) {
       const got = SAYINGS.filter((x) => s.sayings?.[x.id]);
@@ -2545,7 +2553,9 @@ export class Panels {
     const s = this.ctrl.state;
     const wrap = h('div.studylog');
     const t = studyTotals(s);
-    const tile = (num: string, label: string, sub = '', unit = '') => h('div.sl-tile', h('div.sl-num', num, unit ? h('small', unit) : ''), h('div.sl-label', label), sub ? h('div.sl-sub', sub) : '');
+    // UI 到 7 分 (1.0.90): each tile is a badge with its pixel icon.
+    const SL_ICON: Record<string, PxIcon> = { 总游玩时长: 'today', 会的词: 'check', 学过的新词: 'word', 累计归名: 'sparkle', 连续学习: 'fire', 正确率: 'star' };
+    const tile = (num: string, label: string, sub = '', unit = '') => h('div.sl-tile', SL_ICON[label] ? pxIcon(SL_ICON[label], 28) : '', h('div.sl-num', num, unit ? h('small', unit) : ''), h('div.sl-label', label), sub ? h('div.sl-sub', sub) : '');
     const hours = t.minutes >= 60;
     wrap.append(
       h(
