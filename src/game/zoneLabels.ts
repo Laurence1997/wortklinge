@@ -40,6 +40,7 @@ const TILE_COST: Partial<Record<number, number>> = {
   [T.Lamp]: 2,
   [T.Tent]: 2,
   [T.Crate]: 2,
+  [T.Prop]: 2,
   [T.Rubble]: 1,
   [T.Crop]: 1,
 };

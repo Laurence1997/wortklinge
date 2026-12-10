@@ -5,6 +5,7 @@ import { HAIR_COLORS, type Look } from '../core/look';
 import { makeRng } from '../core/rng';
 import { MAP_H, MAP_W, TILE, T, type MapData, idx } from './map';
 import { REGION_DEF } from '../data/zones';
+import { drawProp } from './townProps';
 
 export const PAL = {
   void: '#07040a',
@@ -56,6 +57,7 @@ function drawTile(c: Ctx, t: number, ox: number, oy: number, seed: number) {
   // new layout tiles fall back to their nearest classic look on the dark maps
   if (t === T.Rail) t = T.Road;
   else if (t === T.Keep) t = T.Wall;
+  else if (t === T.Prop) t = T.Ground;
   switch (t) {
     case T.Ground:
       fill(PAL.ground);
@@ -438,6 +440,7 @@ export function renderBrightMap(m: MapData, town: CanvasImageSource, farm: Canva
           c.fillRect(ox + 7, oy + 9, 2, 6);
           break;
         case T.Ground:
+        case T.Prop:
           ground();
           break;
         default:
@@ -455,6 +458,8 @@ export function renderBrightMap(m: MapData, town: CanvasImageSource, farm: Canva
         c.fillRect(ox, oy, TILE, TILE);
       }
     }
+  // 主城小物件 (UI 2.0 方案 6): props over their ground tiles, under the region's light tint.
+  for (const p of m.props ?? []) drawProp(c, p, p.x * TILE, p.y * TILE);
   if (style.tint) {
     c.globalCompositeOperation = 'soft-light';
     c.globalAlpha = style.tintAlpha ?? 0.15;
@@ -488,7 +493,8 @@ export function renderMapCanvas(m: MapData, sheet?: CanvasImageSource | null, hi
   const pal = shades;
   for (let y = 0; y < MAP_H; y++)
     for (let x = 0; x < MAP_W; x++) {
-      const t = m.tiles[idx(x, y)];
+      const t0 = m.tiles[idx(x, y)];
+      const t = t0 === T.Prop ? T.Ground : t0;
       const seed = x * 7349 + y * 1931;
       const list = sheet ? set[t] : undefined;
       if (!list) {
@@ -501,6 +507,20 @@ export function renderMapCanvas(m: MapData, sheet?: CanvasImageSource | null, hi
       if (OVERLAY.has(t)) c.drawImage(townTile(sheet!, pickOf(set[T.Ground]!), dark ? RAMP_HIDDEN : RAMP_FLOOR, pal), x * TILE, y * TILE);
       c.drawImage(townTile(sheet!, pickOf(list), OVERLAY.has(t) && !dark ? RAMP_WALL : ramp, pal), x * TILE, y * TILE);
     }
+  // 主城小物件 on dark (蚀变) maps: the same props, sunk into the map's shades.
+  if (m.props?.length) {
+    const pc = document.createElement('canvas');
+    pc.width = cv.width;
+    pc.height = cv.height;
+    const p2 = pc.getContext('2d')!;
+    for (const p of m.props) drawProp(p2, p, p.x * TILE, p.y * TILE);
+    p2.globalCompositeOperation = 'color';
+    p2.fillStyle = pal[3] ?? '#4e191c';
+    p2.fillRect(0, 0, pc.width, pc.height);
+    p2.globalCompositeOperation = 'destination-in';
+    for (const p of m.props) drawProp(p2, p, p.x * TILE, p.y * TILE);
+    c.drawImage(pc, 0, 0);
+  }
   return cv;
 }
 
