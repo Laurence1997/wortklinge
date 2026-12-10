@@ -140,6 +140,11 @@ export interface GramTask {
   mix?: string;
   /** 介词空 (blank: true) and the 介词秘境: the preposition and its kind, for the error weights and the grading. */
   pb?: PrepInfo;
+  /** 语法书 entry the answer counts on, when the system alone doesn't say (改写题: every kind is sys 'rewrite'). */
+  entry?: string;
+  /** 改写题 (whole sentence typed): on a miss, say which words are missing or extra; when only the order is wrong,
+   *  this hint. */
+  order?: string;
 }
 
 const strip = (s: string) =>
@@ -177,6 +182,29 @@ export function gradeGram(t: GramTask, input: string): GramVerdict {
     const k = gramKey(input).replace(/\bbitte\b/g, '').replace(/\s+/g, ' ').trim();
     ok = accepted.some((a) => gramKey(a).replace(/\bbitte\b/g, '').replace(/\s+/g, ' ').trim() === k);
   }
-  const notes = ok ? (t.full ? [t.full] : []) : [`正确答案：${t.answer}`, ...(t.full ? [t.full] : []), t.rule];
+  // 改写题 (whole-sentence answers): the full sentence is the answer itself, so it isn't repeated under 「正确答案」.
+  const fullNote = t.full && t.full.trim() !== t.answer.trim() ? [t.full] : [];
+  const notes = ok ? (t.full ? [t.full] : []) : [`正确答案：${t.answer}`, ...fullNote, ...(t.order && input.trim() ? [wordDiffNote([t.answer, ...(t.alts ?? [])], input, t.order)] : []), t.rule];
   return { ok, notes, correct: t.answer };
+}
+
+/** 改写题: what differs between the input and the closest accepted answer — missing words, extra words, or (same words)
+ *  only the order. Compared like grading (case, punctuation, ae/oe/ue/ss don't matter); words shown as written. */
+export function wordDiffNote(accepted: readonly string[], input: string, orderHint: string): string {
+  const toks = (x: string) => x.replace(/[.,!?;:„“”"»«]/g, ' ').split(/\s+/).filter(Boolean).map((w) => ({ w, k: normalize(w) }));
+  const mine = toks(input);
+  let best: { missing: string[]; extra: string[] } | null = null;
+  for (const a of accepted) {
+    const left = [...mine];
+    const missing: string[] = [];
+    for (const t of toks(a)) {
+      const i = left.findIndex((x) => x.k === t.k);
+      if (i >= 0) left.splice(i, 1);
+      else missing.push(t.w);
+    }
+    const cand = { missing, extra: left.map((x) => x.w) };
+    if (!best || cand.missing.length + cand.extra.length < best.missing.length + best.extra.length) best = cand;
+  }
+  if (!best || (!best.missing.length && !best.extra.length)) return `词都对，顺序不对。${orderHint}`;
+  return [best.missing.length ? `少了：${best.missing.join(' ')}` : '', best.extra.length ? `多了：${best.extra.join(' ')}` : ''].filter(Boolean).join('；') + '。';
 }

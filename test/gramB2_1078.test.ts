@@ -98,10 +98,14 @@ describe('写作接语法 (1.0.78)', () => {
     expect(noteWriting(s, undefined)).toEqual([]);
   });
 
-  it('小作文 targets from 81: two learned, checkable entries, weakest first; usage found by pattern', () => {
+  it('小作文 targets (from 20 since Lucas 2026-12-10 选 15): two learned, checkable entries, weakest first; usage found by pattern', () => {
     const s = newGame('T', 'x');
-    s.level = 60;
+    s.level = 19;
     expect(essayTargets(s)).toEqual([]);
+    s.level = 20;
+    expect(essayTargets(s, () => 0).map((e) => e.id).sort()).toEqual(['kein', 'modal']);
+    s.level = 40;
+    expect(essayTargets(s, () => 0).some((e) => e.id === 'kein' || e.id === 'modal')).toBe(false);
     s.level = 100;
     s.gram = { book: { relative: [1, 8] } };
     const t = essayTargets(s, () => 0);

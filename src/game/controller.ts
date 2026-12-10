@@ -10,13 +10,14 @@ import { loadPassages } from '../data/passages';
 import { carriesShout } from '../core/skillPool';
 import { track } from '../net/social';
 import { noteGram, stampBoard } from '../core/board';
-import { litAtLevel, noteBook } from '../core/gram/bookStat';
+import { entryForSys, litAtLevel, noteBook } from '../core/gram/bookStat';
+import { awardBands, BAND_COLOR_ZH, BAND_TITLE } from '../core/gram/bands';
 import { saveTrial, trialReport } from '../core/gram/trialReport';
 import { noteGram as noteGramStat } from '../core/gram/pickGram';
 import { GRAM_LV } from '../core/gram/hook';
 import { pkOpen, runPk } from '../ui/pk';
 import { ORIGINS } from '../ui/title';
-import { ADV, adventurerById, adventurerPrompt, adventurerScene, GREET, notePkPaid, noteAnswer, pkPaidLeft, regionGrammar, type Adventurer } from '../core/adventurers';
+import { ADV, adventurerById, adventurerPrompt, adventurerScene, GREET, notePkPaid, noteAnswer, pkPaidLeft, regionGrammar, regionGrammarPick, type Adventurer } from '../core/adventurers';
 import { TICK_TURN } from '../core/combat';
 import { noteRestGram, noteRestMiss, takeRestSummary } from '../core/restSummary';
 import { loadPron, pronCached } from '../ui/phoneme';
@@ -29,7 +30,7 @@ import type { Look } from '../core/look';
 // The game controller: owns the save, runs battles and tutorials, and glues the
 // Phaser world to the DOM interface. Game rules live in src/core and stay pure.
 
-import { answerBoss, bossPay, EARLY_BOSS_LEVEL, startBoss, type BossFight } from '../core/boss';
+import { answerBoss, bossPay, bossTally, EARLY_BOSS_LEVEL, startBoss, type BossFight } from '../core/boss';
 import { addItem, bonfireRefill, grantStarter, tabletHeal, useItem, CONSUMABLE, count as itemCount, buyConsumable, type Consumable } from '../core/items';
 import { activateClue, ERRAND_BY_ID, effectZh, favorOf, finishSolve, goTitle, grantFavor, noteWins, payCost, startFight, startGo, startTalk, takeSoup, soupReadyIn, takeService, serviceReadyIn, TIER_ZH, TROUBLE_BY_ID, tryGoal, SOLVE, type Tier } from '../core/solve';
 import { PERSUADE_SPOTS } from '../data/solve';
@@ -93,14 +94,14 @@ import { OPINION, opinionRule, pickClaim } from '../core/opinion';
 import { addGearKill, shardRegion, stampTiers } from '../core/state';
 import { bossRed, rollSetDrop, salvage, shardBalance, tierIlvl, tradeInfo, tradeShards, tradesOpen } from '../core/forge';
 import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, aiGradeText, duelTurn, knownWords, persuadeTurn, wordForms, type AiGrade } from '../net/aiTutor';
-import { essayTargets, noteWriting, targetsUsed } from '../core/gram/writeTag';
+import { duelGoal, essayTargets, goalHits, noteWriting, targetsUsed, type DuelGoal } from '../core/gram/writeTag';
 import { ENTRY_DEFS as BOOK_DEFS } from '../data/rulesBookDefs';
 import { DUEL, duelTurns, type DuelScene } from '../data/grammar/duels';
 import { scriptPrompt, scriptsFor, type Script } from '../data/grammar/scripts';
 import { drawPractice } from '../core/aiPractice';
 import { noticeById } from '../core/gram/notice';
 import { partnerChoices, partnerOf, setPartner } from '../core/gram/partner';
-import { allGems, craftGem, fillWornGems, recarve, recarveChoices, GEM, GEM_KIND_ZH, gemGrammars, gemItems, gemText, gemTitle, setGem, unsetGem, wornGems } from '../core/gems';
+import { allGems, craftGem, fillWornGems, recarve, recarveChoices, GEM, GEM_KIND_ZH, gemChoiceLabel, gemGrammars, gemItems, gemText, gemTitle, rankGemGrammars, setGem, unsetGem, wornGems } from '../core/gems';
 import type { GramSys } from '../core/gram/task';
 import { PERSUADE, PERSUADE_SCENES, type PersuadeScene } from '../core/persuade';
 import { REGION_PERSUADE, regionPersuade } from '../data/persuadeRegions';
@@ -136,7 +137,7 @@ const HILDE = '守火人 Hilde';
 const GRETA = '导师 Greta';
 const MIRA = '商人 Mira';
 
-type DuelRun = { d: DuelScene; turns: number; targets: Word[]; used: Set<string>; known: string[]; clean: number; gramShown: Set<string>; grammar?: string[]; voice?: boolean; onIdle?: () => void; cues?: string[] };
+type DuelRun = { d: DuelScene; turns: number; targets: Word[]; used: Set<string>; known: string[]; clean: number; gramShown: Set<string>; grammar?: string[]; prefer?: string[]; voice?: boolean; onIdle?: () => void; cues?: string[]; goal?: DuelGoal | null; goalN?: number };
 
 export class Controller {
   state: GameState;
@@ -549,9 +550,25 @@ export class Controller {
 
   refresh(): void {
     const here = this.scene?.nodes?.here;
-    if (!this.battle && !this.boss) this.mainTickNow();
+    if (!this.battle && !this.boss) {
+      this.mainTickNow();
+      this.gramBandTick();
+    }
     renderHud(this.state, here ? placeLabel(here) : undefined);
     this.talentDot();
+  }
+
+  /** 一段语法全部掌握 (Lucas 2026-12-10 选 13, core/gram/bands.ts): out of fights, earn every band whose battle grammar is
+   *  all 掌握 now — the title 「A1 语法通」… and the book at the shoulder in that band's colour. Looks only; kept for good. */
+  private gramBandTick(): void {
+    const got = awardBands(this.state);
+    if (!got.length) return;
+    const top = got[got.length - 1];
+    this.state.flags.title = BAND_TITLE[top];
+    for (const st of got.slice(0, -1)) logLine(`称号「${BAND_TITLE[st]}」：${st} 战斗会考的语法全部掌握。`, 'good');
+    banner(BAND_TITLE[top], `${top} 战斗会考的语法全部掌握 · 肩旁的书换成${BAND_COLOR_ZH[top]}（只是外观）`);
+    this.scene?.applyLook();
+    this.persist();
   }
 
   /** 1.0.10: a red dot on 「技能」 while talent points are left; the first time, one line says so. */
@@ -678,7 +695,7 @@ export class Controller {
     const lines: Line[] = unlocked.map((t) => ({ who: SYS, text: `【新能力】${t}` }));
     // 规律书 2.0 (1.0.78): entries that light at this level, one line (they get a dot in the book until opened).
     const lit = litAtLevel(level);
-    if (lit.length) lines.push({ who: SYS, text: `【语法书新点亮】${lit.map((e) => e.tab).join('、')}（面板顶上「规律」页的「我的语法」里能看到）` });
+    if (lit.length) lines.push({ who: SYS, text: `【语法书新点亮】${lit.map((e) => `「${e.tab}」`).join('、')}（面板顶上「规律」页的「我的语法」里能看到）` });
     if (grantStarter(s)) lines.push({ who: SYS, text: `【物品栏】送你 ${itemCount(s, 'hint')} 张低语纸条和 ${itemCount(s, 'tablet')} 片药片。${CONSUMABLE.hint.zh}：${CONSUMABLE.hint.use}。${CONSUMABLE.tablet.zh}：${CONSUMABLE.tablet.use}。篝火休息会把纸条补到 3 张。` });
     switch (level) {
       case 23:
@@ -2045,8 +2062,8 @@ export class Controller {
     say([{ who: SYS, text: '重刻哪颗？品质和刻满攒下的档都保留。' }], undefined, [
       ...ready.slice(0, 6).map((g) => ({
         label: `${QUALITY_ZH[g.q]} ${gemTitle(g.sys)} · ${GEM_KIND_ZH[g.kind]}`,
-        act: () => say([{ who: SYS, text: '换成哪条？（刻满过的语法不再列出）' }], undefined, [
-          ...recarveChoices(s).slice(-12).map((sys) => ({ label: gemTitle(sys), act: () => { recarve(s, g.id, sys); toast(`重刻成「${gemTitle(sys)}」`, 'gold'); this.refresh(); this.persist(); } })),
+        act: () => say([{ who: SYS, text: '换成哪条？（刻满过的语法不再列出；在练的推荐先刻）' }], undefined, [
+          ...rankGemGrammars(s, recarveChoices(s)).slice(0, 12).map((sys) => ({ label: gemChoiceLabel(s, sys), act: () => { recarve(s, g.id, sys); toast(`重刻成「${gemTitle(sys)}」`, 'gold'); this.refresh(); this.persist(); } })),
           { label: '算了', act: () => undefined },
         ]),
       })),
@@ -2056,10 +2073,11 @@ export class Controller {
 
   private gemCraftPick(): void {
     const s = this.state;
-    const gs = gemGrammars(s).slice(-12);
-    say([{ who: SYS, text: '刻哪条语法？' }], undefined, [
+    // 语法掌握度 (Lucas 2026-12-10 选 11): 在练 grammars first, marked 推荐.
+    const gs = rankGemGrammars(s, gemGrammars(s)).slice(0, 12);
+    say([{ who: SYS, text: '刻哪条语法？（括号里是语法书里的掌握程度，在练的推荐先刻）' }], undefined, [
       ...gs.map((sys) => ({
-        label: gemTitle(sys),
+        label: gemChoiceLabel(s, sys),
         act: () => {
           const bal = s.shardBal?.[String(s.region ?? 1)] ?? 0;
           if (bal < GEM.craftCost) return say([{ who: SYS, text: `碎片不够（要 ${GEM.craftCost} 片，本区余额 ${bal}）。` }]);
@@ -2831,12 +2849,16 @@ export class Controller {
     const s = this.state;
     if (!s.owner) return say([{ who: SYS, text: '和冒险者聊天要登录才能用（AI 在云端）。PK 不用登录。' }]);
     const sc = adventurerScene(a);
-    const grammar = regionGrammar(a.region, s.level, this.rng);
+    const pick = regionGrammarPick(a.region, s.level, this.rng);
+    const grammar = pick.names;
+    // AI 对话 小目标 (Lucas 2026-12-10 选 15): prefer the grammar this adventurer brings into the talk.
+    const prefer = [...pick.sys.map((x) => entryForSys(x)), ...pick.entries].filter((x): x is string => !!x);
     const originZh = ORIGINS.find(([v]) => v === s.origin)?.[1] ?? s.origin;
     const d: DuelScene = { id: `adv-${a.id}`, title: `和 ${a.name} 聊天`, npc: `${a.name}（AI）`, scene: adventurerPrompt(a, sc, originZh, grammar) };
     if (grammar.length) toast(`这场会用到：${grammar.join('、')}`);
     this.startDuel(d, {
       grammar,
+      prefer,
       voice: true,
       onIdle: () => say([{ who: `${a.name}（AI）`, text: '……（在发呆）' }, { who: SYS, text: 'AI 暂时不可用，冒险者在发呆。可以和它 PK。' }], undefined, [{ label: '⚔ PK', act: () => this.pkAdventurer(a) }, { label: '走开', act: () => undefined }]),
     });
@@ -2877,6 +2899,11 @@ export class Controller {
         recordAnswer(s, q.word, right, q.kind === 'typed' ? 'write' : 'read');
         (right ? sfx.correct : sfx.wrong)();
         if (q.gram) noteGram(s, right);
+        // 语法掌握度 (Lucas 2026-12-10 选 11): a PK grammar question counts on its 语法书 entry too.
+        if (q.gram) {
+          noteBook(s, q.gram.entry ?? entryForSys(q.gram.sys), right);
+          if (GRAM_LV[q.gram.sys] !== undefined) noteGramStat(s, q.gram.sys, right);
+        }
         const log = todayLog(s);
         if (right) log.correct += 1;
         else log.wrong += 1;
@@ -2900,13 +2927,25 @@ export class Controller {
   }
 
   // ---- 决斗场 · AI 对话 (10): the chat with a wandering adventurer (chatAdventurer) and the scripts run on it ----
-  private startDuel(d: DuelScene, opt: { grammar?: string[]; voice?: boolean; onIdle?: () => void; cues?: string[] } = {}): void {
+  private startDuel(d: DuelScene, opt: { grammar?: string[]; prefer?: string[]; voice?: boolean; onIdle?: () => void; cues?: string[] } = {}): void {
     const s = this.state;
     const [a, b] = DUEL.words;
     const targets = drawPractice(s, a + Math.floor(this.rng() * (b - a + 1)), this.rng);
     const run: DuelRun = { d, turns: opt.cues?.length ?? duelTurns(s.level, this.rng), targets, used: new Set<string>(), known: knownWords(s), clean: 0, gramShown: new Set<string>(), ...opt };
-    if (targets.length) say([{ who: SYS, text: `这场要用上的词（用德语${run.voice && canListen() ? '说或写' : '写'}出来）：${targets.map((w) => wordCue(w, s.settings)).join('、')}。最多 ${run.turns} 轮。` }], () => this.duelStep(run, [], ''));
+    // AI 对话 小目标 (Lucas 2026-12-10 选 15): one grammar point to use N times, checked here on each line you send.
+    run.goal = duelGoal(s, opt.prefer ?? [], this.rng);
+    run.goalN = 0;
+    const goalLine = run.goal ? `小目标：这次试着用 ${run.goal.need} 次「${run.goal.tab}」（只是建议，不影响奖励）。` : '';
+    if (targets.length) say([{ who: SYS, text: `这场要用上的词（用德语${run.voice && canListen() ? '说或写' : '写'}出来）：${targets.map((w) => wordCue(w, s.settings)).join('、')}。最多 ${run.turns} 轮。${goalLine ? `\n${goalLine}` : ''}` }], () => this.duelStep(run, [], ''));
+    else if (goalLine) say([{ who: SYS, text: goalLine }], () => this.duelStep(run, [], ''));
     else this.duelStep(run, [], '');
+  }
+
+  /** AI 对话 小目标: how far the goal is, for the round prompt and the end lines ('' without a goal). */
+  private goalNote(run: DuelRun): string {
+    if (!run.goal) return '';
+    const n = run.goalN ?? 0;
+    return n >= run.goal.need ? `小目标「${run.goal.tab}」：用了 ${n} 次 ✓` : `小目标「${run.goal.tab}」：${n}/${run.goal.need}`;
   }
 
   private duelStep(run: DuelRun, history: Array<{ who: 'npc' | 'me'; de: string }>, reply: string, spoken = false): void {
@@ -2951,6 +2990,13 @@ export class Controller {
         run.gramShown.add(g);
         lines.push({ who: SYS, text: `✓ 这句用对了「${g}」` });
       }
+      // AI 对话 小目标: checked on the line you sent, by rule (no extra AI call); one note per use until it is reached.
+      if (reply && run.goal) {
+        const before = run.goalN ?? 0;
+        run.goalN = before + goalHits(reply, run.goal.id);
+        if (run.goalN > before && before < run.goal.need)
+          lines.push({ who: SYS, text: run.goalN >= run.goal.need ? `✓ 小目标达成：「${run.goal.tab}」用了 ${run.goalN} 次` : `✓ 小目标：这句用上了「${run.goal.tab}」（${run.goalN}/${run.goal.need}）` });
+      }
       if (r.used?.length) this.persist();
       r.note = freshNote(run, r.note, reply); // 审核 1.0.10: a correction shows once, in the round it is about
       if (reply && !r.note.trim()) run.clean += 1; // 天赋「健谈」: lines with nothing to correct
@@ -2982,11 +3028,12 @@ export class Controller {
           this.refresh();
         }
         const miss = run.targets.filter((w) => !run.used.has(w.id));
-        lines.push({ who: SYS, text: `${done ? (freeChat ? `${d.title}：${d.id.startsWith('script-') ? '演完了' : '聊完了'}。` : `「${d.title}」办成了。`) : freeChat ? `${d.title}：${d.id.startsWith('script-') ? '演完了' : '聊完了'}，但要用的词用上不到一半，这场没有奖励。` : '时间到了，这次先到这里。'}${run.targets.length ? ` 用上了 ${run.used.size}/${run.targets.length} 个词${miss.length ? `；没用上：${miss.map((w) => w.de).join('、')}` : ''}。` : ''}` });
+        const goal = this.goalNote(run);
+        lines.push({ who: SYS, text: `${done ? (freeChat ? `${d.title}：${d.id.startsWith('script-') ? '演完了' : '聊完了'}。` : `「${d.title}」办成了。`) : freeChat ? `${d.title}：${d.id.startsWith('script-') ? '演完了' : '聊完了'}，但要用的词用上不到一半，这场没有奖励。` : '时间到了，这次先到这里。'}${run.targets.length ? ` 用上了 ${run.used.size}/${run.targets.length} 个词${miss.length ? `；没用上：${miss.map((w) => w.de).join('、')}` : ''}。` : ''}${goal ? ` ${goal}。` : ''}` });
         return say(lines);
       }
       const need = run.targets.filter((w) => !run.used.has(w.id)).map((w) => wordCue(w, s.settings)); // 审查修订: targets in Chinese (德语释义 1.0.12: or the definition + first letter)
-      const cue = run.cues?.[turns] ? `\n🎭 这一句：${run.cues[turns]}` : '';
+      const cue = (run.cues?.[turns] ? `\n🎭 这一句：${run.cues[turns]}` : '') + (run.goal && (run.goalN ?? 0) < run.goal.need ? `\n（${this.goalNote(run)}）` : '');
       const ask = (): void =>
         this.panels.ask(d.npc, `${r.de}\n（${r.zh}）${r.note ? `\n纠错：${r.note}` : ''}${need.length ? `\n（还要用上：${need.join('、')}；第 ${turns + 1}/${run.turns} 轮）` : `\n（第 ${turns + 1}/${run.turns} 轮）`}${cue}`, (text: string, sp?: boolean) => (text.trim() ? this.duelStep(run, h2, text.trim(), !!sp) : this.confirmLeave(ask, () => this.leaveDuel(run))), false, true); // 1.0.10 (Lucas): every AI talk has 🎤 按住说
       say(lines, ask);
@@ -3003,7 +3050,8 @@ export class Controller {
 
   private leaveDuel(run: DuelRun): void {
     const miss = run.targets.filter((w) => !run.used.has(w.id));
-    say([{ who: SYS, text: `这次先到这里。${run.targets.length ? `用上了 ${run.used.size}/${run.targets.length} 个词${miss.length ? `；没用上：${miss.map((w) => w.de).join('、')}` : ''}。` : ''}` }]);
+    const goal = this.goalNote(run);
+    say([{ who: SYS, text: `这次先到这里。${run.targets.length ? `用上了 ${run.used.size}/${run.targets.length} 个词${miss.length ? `；没用上：${miss.map((w) => w.de).join('、')}` : ''}。` : ''}${goal ? ` ${goal}。` : ''}` }]);
   }
 
   // ---- 说服段 (21, AI 对话; the story's persuasion scenes use persuade() with their own scene) -------------------
@@ -3307,7 +3355,7 @@ export class Controller {
     const list = words.map((w) => wordCue(w, s.settings)).join('、'); // 审查修订: given in Chinese (德语释义 1.0.12: or the definition + first letter)
     // 1.0.78 写作接语法: from 81, two learned grammar points to try (only a suggestion).
     const targets = essayTargets(s, this.rng);
-    const tryLine = targets.length ? `\n这次试着用上：${targets.map((e) => e.tab).join('、')}（不用也照常批改）。` : '';
+    const tryLine = targets.length ? `\n这次试着用上：${targets.map((e) => `「${e.tab}」`).join('、')}（不用也照常批改）。` : '';
     this.panels.ask('小作文', `用 ${list} 写 3–5 句，题目随你（今天、周末、你住的地方……）。AI 只改错、不打分。${tryLine}`, (text) => {
       if (!text.trim()) return;
       waitToast('批改中……');
@@ -3322,7 +3370,7 @@ export class Controller {
         if (skipped.length && done.length) lines.push({ who: '批改', text: `还没用到 ${skipped.map((w) => wordCue(w, s.settings)).join('、')}。` });
         if (targets.length) {
           const { used, missed } = targetsUsed(text, targets);
-          lines.push({ who: '语法', text: `${used.length ? `用上了：${used.map((e) => e.tab).join('、')}。` : ''}${missed.length ? `没看到：${missed.map((e) => e.tab).join('、')}。` : ''}` });
+          lines.push({ who: '语法', text: `${used.length ? `用上了：${used.map((e) => `「${e.tab}」`).join('、')}。` : ''}${missed.length ? `没看到：${missed.map((e) => `「${e.tab}」`).join('、')}。` : ''}` });
         }
         lines.push(...this.writingGramLines(r.errors));
         if (r.ok) {
@@ -4172,7 +4220,11 @@ export class Controller {
   }
 
   answerBoss(input: string, timedOut: boolean) {
+    const qid = this.boss!.current.id;
     const v = answerBoss(this.state, this.boss!, input, this.rng, timedOut);
+    // 首领战标出考哪几条 / 一份掌握度 (Lucas 2026-12-10 选 11、12): the question's entry, on the fight's tally and the book.
+    const entry = bossTally(this.boss!, qid, v, timedOut);
+    if (entry) noteBook(this.state, entry, v.ok);
     (v.ok ? sfx.correct : sfx.wrong)();
     const log = todayLog(this.state);
     if (v.ok) log.correct += 1;

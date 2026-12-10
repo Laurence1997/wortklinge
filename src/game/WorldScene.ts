@@ -21,7 +21,8 @@ import { FAMILIES } from '../data/families';
 import type { Controller } from './controller';
 import { DEFAULT_LOOK } from '../core/look';
 import { generateMap, idx, isBlocked, T, MAP_H, MAP_W, TILE, walkableTilesIn, zonesOf, zoneAt, type MapData, type NpcId, type RegionId, type ZoneDef } from './map';
-import { GLITCH, CHARM_W, heroFramesKenney, dungeonTile, SHADE_RAMP, CHAR_RAMP, makeTextures, renderMapCanvas, PAL, BRIGHT, renderBrightMap, rawFigure } from './sprites';
+import { GLITCH, CHARM_W, setCharmTier, heroFramesKenney, dungeonTile, SHADE_RAMP, CHAR_RAMP, makeTextures, renderMapCanvas, PAL, BRIGHT, renderBrightMap, rawFigure } from './sprites';
+import { bookTier } from '../core/gram/bands';
 import { setProgress } from '../ui/loading';
 import { NPC_TILE, isRestored, wordArt } from '../ui/icons';
 import { artKey, monsterCanvas, type SheetId } from './monsterArt';
@@ -998,6 +999,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   applyLook(): void {
+    // 一段语法全部掌握 (Lucas 2026-12-10 选 13): the shoulder book in the highest band's colour (icons drawn later too).
+    setCharmTier(bookTier(this.ctrl.state));
     const frames = heroFramesKenney(this.ctrl.state.look ?? DEFAULT_LOOK, this.dsheet(), true, this.bright);
     ['hero0', 'hero1'].forEach((k, i) => {
       const t = this.textures.get(k) as Phaser.Textures.CanvasTexture;

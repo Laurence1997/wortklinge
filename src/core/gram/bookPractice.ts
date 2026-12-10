@@ -2,6 +2,8 @@
 // the game's own generators on words you have met (then any word) and graded by the game's rules. On the computer the
 // answers count on the entry and on the grammar's 弱项 statistics (bookStat / pickGram) but pay nothing (no XP, gold or
 // 学习主线). The phone writes no save, so there it is practice only.
+// 改写题 (Lucas 2026-12-10 选 14): the seven entries with a rewrite kind (动词第二位、情态动词、完成时、从句、被动、
+// 关系从句、名词化) end their set with a rewrite (whole sentence typed, graded by rule).
 
 import type { Rng } from '../rng';
 import type { GameState } from '../state';
@@ -13,6 +15,7 @@ import { noteGram } from './pickGram';
 import { noteBook } from './bookStat';
 import { PREP_SYS, prepSlots, prepTaskOf } from './prepBlank';
 import type { GramSys, GramTask } from './task';
+import { RW_OF_ENTRY, rwTask } from './rewrite';
 
 export const PRACTICE_N = 5;
 
@@ -27,7 +30,7 @@ const STAR_GEN: Record<string, string[]> = {
 
 /** Can this entry be practised at all (some generator for it)? */
 export function canPractice(e: EntryDef): boolean {
-  return !!e.boards?.length || !!STAR_GEN[e.id];
+  return !!e.boards?.length || !!STAR_GEN[e.id] || !!RW_OF_ENTRY[e.id];
 }
 
 function shuffle<T>(a: T[], rng: Rng): T[] {
@@ -40,7 +43,15 @@ function shuffle<T>(a: T[], rng: Rng): T[] {
 
 /** Up to n different tasks for this entry: its boards' generators on met words (then any word), then the star pools. */
 export function practiceTasks(s: GameState, e: EntryDef, n = PRACTICE_N, rng: Rng = Math.random): GramTask[] {
+  // 改写题: the last one is a rewrite of this entry's kind.
+  const rw = RW_OF_ENTRY[e.id];
+  if (rw && n >= 1) return [...practiceTasks0(s, e, n - 1, rng), rwTask(rw, rng, false)];
+  return practiceTasks0(s, e, n, rng);
+}
+
+function practiceTasks0(s: GameState, e: EntryDef, n: number, rng: Rng): GramTask[] {
   const out: GramTask[] = [];
+  if (n <= 0) return out;
   const seen = new Set<string>();
   const add = (t: GramTask | null | undefined) => {
     if (t && !seen.has(t.focus) && out.length < n) {

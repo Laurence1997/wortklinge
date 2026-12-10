@@ -42,6 +42,8 @@ export interface BookSave {
   read?: string[];
   /** 突破试炼 (语法补全 A): the last try per band, with the entries to go back to. */
   trial?: Partial<Record<Stage, TrialSave>>;
+  /** 一段全掌握 (Lucas 2026-12-10 选 13): bands whose title and book colour were earned (kept for good). */
+  bands?: Stage[];
 }
 
 /** Question kinds that are not grammar systems but belong to an entry. */

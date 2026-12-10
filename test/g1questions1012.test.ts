@@ -60,6 +60,7 @@ describe('1.0.12 g1 试玩修复: questions', () => {
   it('#89 a B2 kind that just opened comes on the next fitting monster', () => {
     const s = newGame('T', 'student');
     s.level = 121;
+    s.flags.b2Met = 'rewrite'; // the 改写怪 opens at 13 (Lucas 2026-12-10 选 14), met long before 121
     const verb = WORDS.find((w) => w.pos === 'v' && reportTasks(w).length)!;
     expect(rollB2Mon(s, verb, () => 0.99)).toBe('report');
     expect(rollB2Mon(s, verb, () => 0.99)).toBe(null);

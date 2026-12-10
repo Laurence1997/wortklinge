@@ -610,17 +610,37 @@ export function heroTinyCanvas(tile: number, color: number, sheet: CanvasImageSo
  *  maps: 10×8 book, a two-step gold halo and twinkling sparks. `frame` 0/1 bobs it against the walk bob.
  *  Pixels: O outline, C page, G gold glyph lines, B cover. */
 const CHARM_ROWS = ['.OOO..OOO.', 'OCCCOOCCCO', 'OCGGCCGGCO', 'OCCCCCCCCO', 'OCGGCCGGCO', 'OCCCCCCCCO', 'OBBBBBBBBO', '.OOOOOOOO.'];
-const CHARM_COL: Record<string, string> = { O: '#3f2631', C: '#fffbe8', G: '#ffb800', B: '#9b5cf0' };
 /** Spark centres (book coords); each is a small + with a white core. */
 const CHARM_SPARK = [[[-1, 0], [11, 6], [4, 10]], [[11, -1], [-1, 7], [7, 10]]];
 /** Width the book (with its halo) adds on the right of the figure. */
 export const CHARM_W = 11;
 /** Where the charm canvas sits relative to the figure's left edge. */
 export const CHARM_X = 13;
-const charmCache: HTMLCanvasElement[] = [];
+
+/** 一段语法全部掌握 (Lucas 2026-12-10 选 13): the book's colours by the highest band earned (core/gram/bands.ts bookTier).
+ *  base = the original purple cover with the gold glow; A1 green, A2 blue, B1 purple (purple glow), B2 gold (gold
+ *  cover, brighter glow). Looks only. */
+export type CharmTier = 'A1' | 'A2' | 'B1' | 'B2' | null;
+const CHARM_LOOK: Record<'base' | 'A1' | 'A2' | 'B1' | 'B2', { B: string; G: string; halo: string; spark: string; a: [number, number] }> = {
+  base: { B: '#9b5cf0', G: '#ffb800', halo: '255, 214, 90', spark: '#ffd640', a: [0.55, 0.22] },
+  A1: { B: '#3fae5a', G: '#2f9a4c', halo: '120, 230, 140', spark: '#8ff0a0', a: [0.6, 0.25] },
+  A2: { B: '#3f7fe0', G: '#2f66c8', halo: '110, 170, 255', spark: '#a8ccff', a: [0.6, 0.25] },
+  B1: { B: '#9b5cf0', G: '#7a3fd0', halo: '196, 140, 255', spark: '#dcb8ff', a: [0.62, 0.27] },
+  B2: { B: '#e0a800', G: '#ffb800', halo: '255, 214, 90', spark: '#fff3a8', a: [0.78, 0.36] },
+};
+let charmTier: CharmTier = null;
+/** Set the book's colours (the hero's frames and icons drawn after this use them). */
+export function setCharmTier(t: CharmTier): void {
+  charmTier = t;
+}
+const charmCache = new Map<string, HTMLCanvasElement>();
 /** 16×16 canvas: halo + book + sparks; the book's top-left is at (2, 2 + frame). */
-export function heroCharm(frame: number): HTMLCanvasElement {
-  if (charmCache[frame]) return charmCache[frame];
+export function heroCharm(frame: number, tier: CharmTier = charmTier): HTMLCanvasElement {
+  const key = `${tier ?? 'base'}${frame}`;
+  const hit = charmCache.get(key);
+  if (hit) return hit;
+  const L = CHARM_LOOK[tier ?? 'base'];
+  const col: Record<string, string> = { O: '#3f2631', C: '#fffbe8', G: L.G, B: L.B };
   const cv = document.createElement('canvas');
   cv.width = cv.height = 16;
   const c = cv.getContext('2d')!;
@@ -632,23 +652,23 @@ export function heroCharm(frame: number): HTMLCanvasElement {
       let d = 9;
       for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (solid(x + dx, y + dy)) d = Math.min(d, Math.max(Math.abs(dx), Math.abs(dy)));
       if (d > 2) continue;
-      c.fillStyle = d === 1 ? 'rgba(255, 214, 90, 0.55)' : 'rgba(255, 214, 90, 0.22)';
+      c.fillStyle = `rgba(${L.halo}, ${d === 1 ? L.a[0] : L.a[1]})`;
       c.fillRect(bx + x, by + y, 1, 1);
     }
   CHARM_ROWS.forEach((row, j) =>
     [...row].forEach((ch, i) => {
       if (ch === '.') return;
-      c.fillStyle = CHARM_COL[ch];
+      c.fillStyle = col[ch];
       c.fillRect(bx + i, by + j, 1, 1);
     }),
   );
   for (const [sx, sy] of CHARM_SPARK[frame]) {
-    c.fillStyle = '#ffd640';
+    c.fillStyle = L.spark;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) c.fillRect(bx + sx + dx, by + sy + dy, 1, 1);
     c.fillStyle = '#ffffff';
     c.fillRect(bx + sx, by + sy, 1, 1);
   }
-  charmCache[frame] = cv;
+  charmCache.set(key, cv);
   return cv;
 }
 

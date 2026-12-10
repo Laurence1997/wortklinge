@@ -1035,6 +1035,10 @@ describe('0.4 战斗修正版', () => {
     const s = newGame('T', 'student', T0);
     s.level = 15;
     s.region = 2;
+    // 改写题 (Lucas 2026-12-10 选 14): the 改写怪 opens at 13 and introduces itself on the next met monster; these tests
+    // are about plain fights, so it counts as met already.
+    s.flags.b2Met = 'rewrite';
+    s.flags.rwMet = 'front';
     return s;
   };
   it('same-level monster: 4 choice hits, 3 typed, 2 hard (no roll)', () => {

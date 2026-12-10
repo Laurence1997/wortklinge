@@ -10,6 +10,8 @@ import { BOARDS } from './gram/boards';
 import type { Rng } from './rng';
 import type { GameState } from './state';
 import type { Item, Quality } from './types';
+import { ENTRY_DEFS } from '../data/rulesBookDefs';
+import { bookState, entryForSys, STATE_ZH, type BookState } from './gram/bookStat';
 
 export type GemQ = Exclude<Quality, 'red'>;
 export type GemKind = 'dmg' | 'heal' | 'pen' | 'guard';
@@ -175,6 +177,30 @@ export function wornGems(s: GameState): Gem[] {
  *  just filled. */
 export function fillWornGems(s: GameState): Gem[] {
   return [...new Set(wornGems(s).map((g) => g.sys))].flatMap((sys) => fillGems(s, sys));
+}
+
+/** 语法掌握度 (Lucas 2026-12-10 选 11): a grammar's 语法书 state (null when no entry). */
+function gemState(s: GameState, sys: GramSys): { st: BookState; acc: number } | null {
+  const id = entryForSys(sys);
+  const e = id ? ENTRY_DEFS.find((d) => d.id === id) : undefined;
+  if (!e) return null;
+  const [r, n] = s.gram?.book?.[e.id] ?? [0, 0];
+  return { st: bookState(e, s), acc: (r + 1) / (n + 2) };
+}
+
+/** 合成 / 重刻 choices in the order they are offered: 在练 first (weakest first, 「推荐」), then 还没考, then 掌握. */
+export function rankGemGrammars(s: GameState, list: readonly GramSys[]): GramSys[] {
+  const rank: Record<BookState, number> = { practice: 0, todo: 1, master: 2 };
+  return list
+    .map((sys, i) => ({ sys, i, x: gemState(s, sys) }))
+    .sort((a, b) => (a.x ? rank[a.x.st] : 1) - (b.x ? rank[b.x.st] : 1) || (a.x?.acc ?? 1) - (b.x?.acc ?? 1) || b.i - a.i)
+    .map((y) => y.sys);
+}
+
+/** A choice's label: the grammar and its state (在练 ones say 推荐). */
+export function gemChoiceLabel(s: GameState, sys: GramSys): string {
+  const x = gemState(s, sys);
+  return `${gemTitle(sys)}${x ? `（${STATE_ZH[x.st]}${x.st === 'practice' ? ' · 推荐' : ''}）` : ''}`;
 }
 
 /** Grammars a filled gem may be re-carved to for free: taught, never filled before (Lucas 2026-11-25). */

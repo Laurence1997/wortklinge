@@ -9,8 +9,9 @@ import { CHAPTERS, allEntries, boardsOf, entryById, entryText, lvLabel, type Ent
 import type { GameState } from '../core/state';
 import { BOOK_CFG, STATE_ZH, bookCounts, bookState, homeGroups, markRead, unreadLit } from '../core/gram/bookStat';
 import { PRACTICE_N, canPractice, notePractice, practiceTasks } from '../core/gram/bookPractice';
-import { gradeGram, type GramTask } from '../core/gram/task';
+import { gradeGram, wordDiffNote, type GramTask } from '../core/gram/task';
 import { trialFixRows } from '../core/gram/trialReport';
+import { BAND_COLOR_ZH, BAND_ORDER, BAND_TITLE, bandProgress } from '../core/gram/bands';
 
 /** 'book' = the grammar book; 'gender' and 'grammar' are old names for it (old callers, saved links). */
 export type RulesKind = 'book' | 'gender' | 'sound' | 'grammar';
@@ -445,6 +446,7 @@ function homeEls(s: GameState, go: (id: string) => void): HTMLElement[] {
     h('h3', '我的语法'),
     h('p.rb-intro', h('span.rb-mark.master'), ` 掌握 ${c.master} 条　`, h('span.rb-mark.practice'), ` 在练 ${c.practice} 条　`, h('span.rb-mark.todo'), ` 还没考 ${c.todo} 条。`, h('br'), `「掌握」= 这条的题至少答过 ${BOOK_CFG.masterN} 道、正确率够高；只在书里讲、战斗不出题的条目最多到「在练」。`),
   ];
+  out.push(bandCard(s, go));
   const groups = homeGroups(s);
   // 语法补全 A: what the latest 突破试炼 listed to go back to, while not mastered yet.
   const trial = trialFixRows(s);
@@ -471,6 +473,34 @@ function homeEls(s: GameState, go: (id: string) => void): HTMLElement[] {
   }
   if (!groups.length) out.push(h('div.rb-card', h('b', '还没有要你回头看的'), h('div', '战斗里答错的语法、答得差的语法、新点亮的条目都会出现在这里。左边目录随时能翻。')));
   return out;
+}
+
+/** 一段语法全部掌握 (Lucas 2026-12-10 选 13): each band's 掌握 count, and the title and book colour it gives; a band not
+ *  earned yet opens to the entries still missing. */
+function bandCard(s: GameState, go: (id: string) => void): HTMLElement {
+  return h(
+    'div.rb-card.rb-bands',
+    h('b', '一段全部掌握：称号和书的颜色'),
+    h('div.small.muted', '一段里战斗会考的条目全部「掌握」，就拿这一段的称号，肩旁的书换成这一段的颜色（只是外观，拿到就一直留着）。'),
+    ...BAND_ORDER.map((st) => {
+      const p = bandProgress(s, st);
+      const head = [h(`span.rb-band-sw.${st}`), h('b', ` ${st}`), ` 掌握 ${p.master} / ${p.total}`];
+      if (p.earned) return h('div.rb-band.got', ...head, h('span.rb-band-t', ` ✓ ${BAND_TITLE[st]}`));
+      return h(
+        'details.rb-band',
+        h('summary', ...head, h('span.small.muted', ` · 还差 ${p.left.length} 条 →「${BAND_TITLE[st]}」，${BAND_COLOR_ZH[st]}的书`)),
+        h(
+          'div.rb-band-left',
+          ...p.left.map((id) => {
+            const x = entryById(id);
+            if (!x) return '';
+            const bs = bookState(x, s);
+            return h('button.rb-home-row', { onclick: () => go(x.id) }, h(`span.rb-mark.${bs}`, { title: STATE_ZH[bs] }), h('span.rb-home-t', x.tab), h('span.rb-home-go', '→'));
+          }),
+        ),
+      );
+    }),
+  );
 }
 
 function entryEls(e: Entry, s: GameState, go: (id: string) => void, posOf: (x: Entry) => string, practise: () => void): HTMLElement[] {
@@ -572,7 +602,7 @@ function quizEl(o: QuizOpts): HTMLElement {
       if (t.full) speak(t.full, true);
       const next = h('button.btn.primary', { onclick: () => ((i += 1), step()) }, i + 1 < tasks.length ? '下一题（Enter）' : '做完了（Enter）');
       fb.replaceChildren(
-        h(`div.feedback.${v.ok ? 'ok' : 'no'}`, h('b', v.ok ? '✓ 对了' : `✗ 正确：${t.answer}`), !v.ok && text ? h('span', `  你写的：${text}`) : '', t.full ? h('div', t.full) : '', t.zh ? h('div.small.muted', t.zh) : '', !v.ok && t.rule ? h('div.note', t.rule) : ''),
+        h(`div.feedback.${v.ok ? 'ok' : 'no'}`, h('b', v.ok ? '✓ 对了' : `✗ 正确：${t.answer}`), !v.ok && text ? h('span', `  你写的：${text}`) : '', t.full && (v.ok || t.full !== t.answer) ? h('div', t.full) : '', t.zh ? h('div.small.muted', t.zh) : '', !v.ok && t.order && text.trim() ? h('div.note', wordDiffNote([t.answer, ...(t.alts ?? [])], text, t.order)) : '', !v.ok && t.rule ? h('div.note', t.rule) : ''),
         next,
       );
       next.focus();

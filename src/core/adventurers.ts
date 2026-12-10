@@ -127,11 +127,21 @@ export function regionGramSys(region: number, level: number): GramSys[] {
   return (Object.entries(LINE_LV) as Array<[GramSys, number]>).filter(([, lv]) => lv >= lo && lv <= hi && lv <= level).map(([sys]) => sys);
 }
 
+/** The 语法书 entries behind EARLY_GRAM (regions before their line rules open), for the AI talk's 小目标. */
+const EARLY_GRAM_ENTRY: Record<number, string[]> = { 1: ['g0', 'present'], 2: ['c1', 'modal'], 3: ['perfekt', 'p1'] };
+
+/** 1–2 grammar points the adventurer works into the talk: Chinese names (for the model), their systems, and for the
+ *  early regions the 语法书 entries of EARLY_GRAM (AI 对话 小目标, Lucas 2026-12-10 选 15, prefers these). */
+export function regionGrammarPick(region: number, level: number, rng: Rng): { names: string[]; sys: GramSys[]; entries: string[] } {
+  const sys = regionGramSys(region, level);
+  if (!sys.length) return { names: shuffle(rng, EARLY_GRAM[region] ?? []).slice(0, 2), sys: [], entries: EARLY_GRAM_ENTRY[region] ?? [] };
+  const picked = shuffle(rng, sys).slice(0, 2);
+  return { names: picked.map((x) => (BOARDS[x]?.title ?? x).replace(/^规则怪谈 · /, '')), sys: picked, entries: [] };
+}
+
 /** 1–2 grammar points (Chinese names) the adventurer works into the talk. */
 export function regionGrammar(region: number, level: number, rng: Rng): string[] {
-  const sys = regionGramSys(region, level);
-  const names = sys.length ? sys.map((x) => (BOARDS[x]?.title ?? x).replace(/^规则怪谈 · /, '')) : EARLY_GRAM[region] ?? [];
-  return shuffle(rng, names).slice(0, 2);
+  return regionGrammarPick(region, level, rng).names;
 }
 
 /** The scene line for the duel engine (persona, situation, grammar). */

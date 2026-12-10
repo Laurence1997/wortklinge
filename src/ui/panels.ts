@@ -23,7 +23,8 @@ import { MASTERY, masteryFree, masteryIn, masteryPts, spendMastery, type Mastery
 import { canLight, lightStar, litStars, STARS, STARS_FROM, starsPassed, TALENT_FROM_LEVEL } from '../core/classes';
 import { skillCards, talentSky } from './talentSky';
 import { gramMap } from './gramMap';
-import { finishStarTrial, starTrial, STAR_TRIAL } from '../core/stars';
+import { finishStarTrial, starTrial, STAR_ENTRY, STAR_TRIAL } from '../core/stars';
+import { gramDot, gramDotLabel } from './gramDot';
 import type { RestSummary } from '../core/restSummary';
 import { EXAMPLES, parse } from '../core/cloze';
 import { fullForm, fullFormLong, genderOf, reflNote, hasArticleQuestion, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
@@ -39,8 +40,9 @@ import { favour, FAVOUR, QUESTS, type QuestId } from '../core/quests';
 import { canCheck, chapterOf, chapterTasks, currentItem, currentTask, isDone, placedPast, isMust, MAIN, MAIN_TASKS, mainTaskOfScene, taskMinutes, taskProgress, upcoming, type MainRun } from '../core/mainline';
 import { MAIN_CHAPTERS, type MainTask } from '../data/mainline';
 import { gramPageFor } from './rulesGrammar';
-import { BOOK_CFG, STATE_ZH, bookState, weakEntries } from '../core/gram/bookStat';
+import { BOOK_CFG, STATE_ZH, bookState, entryForSys, weakEntries } from '../core/gram/bookStat';
 import { bandRange as trialBand, TRIAL_WRITE, trialReport, wordCount, writingPasses } from '../core/gram/trialReport';
+import { BAND_COLOR_ZH, BAND_TITLE, bandProgress } from '../core/gram/bands';
 import { noteWriting } from '../core/gram/writeTag';
 import { entryById } from './rulesBook';
 import type { GramSys } from '../core/gram/task';
@@ -638,6 +640,9 @@ export class Panels {
     if (!done && t.kind === 'scene' && t === cur) btns.push(h('button.btn.ghost.small', { onclick: () => this.ctrl.mainGo() }, '去那里'));
     const min = done ? taskMinutes(s, t) : null;
     const what = t.kind === 'scene' ? (t.scenes ?? []).map((id) => SCENE_BY_ID[id]?.zh.split(' · ').pop()).join('、') : '';
+    // 语法掌握度 (Lucas 2026-12-10 选 11): a grammar task shows its 语法书 entry's state.
+    const mainEntry = (k: string): string | null => (k === 'conj' ? 'present' : k === 'link' ? 'subClause' : k === 'stance:perfekt' ? 'perfekt' : k.includes(':') ? null : entryForSys(k as GramSys));
+    const gEntry = t.kind === 'gram' ? (t.gram ?? []).map(mainEntry).find((x): x is string => !!x) ?? null : null;
     return h(
       `div.ml-task${done ? '.done' : t === cur ? '.cur' : ''}`,
       h('span.ml-mark', mark),
@@ -645,7 +650,7 @@ export class Panels {
         'div.ml-body',
         h('div', h('b', t.zh)),
         t.chunk ? h('div.ml-chunk', t.chunk) : '',
-        h('div.small.muted', done ? `完成${min !== null ? ` · 用时约 ${min} 分钟` : ''}` : `${pr.text}${t.kind === 'scene' && pr.ready ? ' · 可以收尾' : ''}${what ? ` · 场景：${what}` : ''}`),
+        h('div.small.muted', done ? `完成${min !== null ? ` · 用时约 ${min} 分钟` : ''}` : `${pr.text}${t.kind === 'scene' && pr.ready ? ' · 可以收尾' : ''}${what ? ` · 场景：${what}` : ''}`, gEntry ? h('span', '　', gramDotLabel(s, gEntry)) : ''),
         btns.length ? h('div.row', { style: 'gap:6px;margin-top:4px;flex-wrap:wrap' }, ...btns) : '',
       ),
     );
@@ -901,6 +906,16 @@ export class Panels {
     const [lo, hi] = trialBand(stage);
     const n = r.counts.master + r.counts.practice + r.counts.todo;
     const tab = (id: string) => entryById(id)?.tab ?? id;
+    // 一段语法全部掌握 (Lucas 2026-12-10 选 13): how far this band is from its title and book colour.
+    const bandLine = () => {
+      const bp = bandProgress(s, stage);
+      return h(
+        'p.small.tr-band',
+        bp.earned
+          ? `已拿到「${BAND_TITLE[stage]}」，肩旁的书是${BAND_COLOR_ZH[stage]}的。`
+          : `这一段还差 ${bp.left.length} 条掌握，就能拿称号「${BAND_TITLE[stage]}」，肩旁的书换成${BAND_COLOR_ZH[stage]}（只是外观）。`,
+      );
+    };
     // A row opens the entry's 一句话 / 为什么 / 常见坑 right here: leaving for the book would skip examDone.
     const row = (id: string) => {
       const x = entryById(id);
@@ -922,6 +937,7 @@ export class Panels {
       h('h4', `语法逐条 · ${stage} 段（${lo}–${hi} 级）`),
       h('p.small', `这一段会考的语法 ${n} 条：`, h('span.tr-mark.master'), ` 掌握 ${r.counts.master}　`, h('span.tr-mark.practice'), ` 在练 ${r.counts.practice}　`, h('span.tr-mark.todo'), ` 还没考 ${r.counts.todo}`),
       r.wrong.length ? h('p.small', `这次语法段错在：${r.wrong.map(tab).join('、')}。`) : h('p.small', '这次语法段全对。'),
+      bandLine(),
       r.fix.length
         ? h('div', h('div.small.muted', '要补的条目（这次错的在前，其次是这一段的弱项）。点一下展开；离开后语法书首页「突破试炼要补」里也有：'), ...r.fix.map(row))
         : h('p.small.muted', '这一段没有要补的条目。'),
@@ -2056,7 +2072,7 @@ export class Panels {
         row.append(
           h(
             `div.gstar${lit ? '.lit' : passed ? '.passed' : ''}`,
-            h('div.k', `${lit ? '✦' : passed ? '✧' : '·'} ${st.zh}`),
+            h('div.k', gramDot(s, STAR_ENTRY[st.id]), `${lit ? '✦' : passed ? '✧' : '·'} ${st.zh}`),
             h('div.small', lit ? '已点亮' : passed ? '试炼已过，可以点亮' : '还没过试炼'),
             lit ? '' : passed
               ? h('button.btn.small', { disabled: !canLight(s, st.id), onclick: () => { lightStar(s, st.id); this.ctrl.persist(); this.render(); } }, '点亮')

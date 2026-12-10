@@ -16,6 +16,10 @@ import { CONJ, type Person } from '../data/verbs';
 import { PERFEKT, perfektFull, perfektParts } from '../data/perfekt';
 import { REFLEXIVE_ACC, REFLEXIVE_DAT } from '../data/grammar/reflexive';
 import { WORD_BY_ID } from '../data/words';
+import { entryForSys, noteBook } from './gram/bookStat';
+import { GRAM_LV } from './gram/hook';
+import { noteGram } from './gram/pickGram';
+import type { GramSys } from './gram/task';
 
 export const STAR_TRIAL = { n: 8, pass: 6 };
 
@@ -124,9 +128,29 @@ export function starTrialReady(s: GameState, id: string, rng: Rng): boolean {
   return !!starTrial(s, id, rng);
 }
 
-/** Grade a finished trial: answers in order. Passing marks the star (it can then be lit with a point). */
+/** 语法掌握度 (Lucas 2026-12-10 选 11): the 语法书 entry a star's question counts on when its system has none of its
+ *  own (the generators write sys 'wordform' for forms). 冠词 is not counted (the gender pages are not graded by answers). */
+export const STAR_ENTRY: Record<string, string | null> = {
+  article: null, plural: 'plural', present: 'present', irregular: 'ablaut', separable: 'sep', modal: 'modal', perfekt: 'perfekt',
+  acc: 'kein', dat: 'p1', twoway: 'p3', adjEnd: 'adj', compare: 'compare', reflexive: 'mirror', subOrder: 'subClause',
+  relative: 'relative', k2: 'k2', passive: 'passive', praet: 'praet', genitive: 'genitive', nDecl: 'nDecl',
+};
+
+/** The entry one star-trial question counts on. */
+export function starTaskEntry(id: string, t: GramTask): string | null {
+  if (id === 'article') return null;
+  return t.entry ?? (t.sys === 'wordform' ? null : entryForSys(t.sys)) ?? STAR_ENTRY[id] ?? null;
+}
+
+/** Grade a finished trial: answers in order. Passing marks the star (it can then be lit with a point). Every answer also
+ *  counts on its 语法书 entry and on the grammar's own statistics, like practice (no reward). */
 export function finishStarTrial(s: GameState, id: string, tasks: GramTask[], answers: string[]): { right: number; passed: boolean } {
-  const right = tasks.filter((t, i) => gradeGram(t, answers[i] ?? '').ok).length;
+  const oks = tasks.map((t, i) => gradeGram(t, answers[i] ?? '').ok);
+  tasks.forEach((t, i) => {
+    noteBook(s, starTaskEntry(id, t), oks[i]);
+    if (GRAM_LV[t.sys as GramSys] !== undefined) noteGram(s, t.sys, oks[i]);
+  });
+  const right = oks.filter(Boolean).length;
   const passed = right >= STAR_TRIAL.pass;
   if (passed) passStar(s, id);
   return { right, passed };

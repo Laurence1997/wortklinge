@@ -57,6 +57,8 @@ describe('0.6 Lv21–30 systems', () => {
     s.level = 30;
     s.words['tee'] = { ...met };
     s.words['tasse'] = { ...met };
+    s.flags.b2Met = 'rewrite'; // plain fights, not the 改写怪 (opens at 13, Lucas 2026-12-10 选 14)
+    s.flags.rwMet = 'front,modal';
     const fight = () => {
       const b = startBattle(s, WORD_BY_ID['tee'], makeRng(1));
       b.intent = { ...b.intent, kind: 'wait', hits: 0 };

@@ -152,7 +152,7 @@ const GRAM_UNLOCK_TEXT: Record<number, string[]> = {
   125: ['功能动词结构：eine Entscheidung treffen、Rücksicht nehmen'],
   131: ['不用 werden 的被动：sein + zu、sich lassen、-bar', '数字怪：读图表，说清涨了多少（um）、涨到多少（auf）'],
   135: ['书面介词：aufgrund、infolge、angesichts、mithilfe'],
-  141: ['hin 和 her：朝说话人来是 her，离开是 hin', '改写怪：把大白话改成书面名词式（weil es regnet → wegen des Regens）'],
+  141: ['hin 和 her：朝说话人来是 her，离开是 hin', '改写怪新题「改成名词式」：把大白话改成书面名词式（weil es regnet → wegen des Regens）'],
   161: ['第二虚拟式过去时：Ich hätte dich angerufen. / als ob', '时间线怪：把打乱的记载按先后排好'],
   165: ['sofern、indem、soweit、wohingegen'],
   171: ['zwar … aber、einerseits … andererseits'],
@@ -185,4 +185,11 @@ GRAM_UNLOCK_TEXT[21] = [...(GRAM_UNLOCK_TEXT[21] ?? []), '说服段（AI 对话�
 GRAM_UNLOCK_TEXT[34] = [...(GRAM_UNLOCK_TEXT[34] ?? []), '耳机（第 6 个部位）：听力题伤害更高', '听段怪：野外有的怪先播一段话，不给文字，听懂了回答问题（免费重听一次）'];
 GRAM_UNLOCK_TEXT[91] = [...(GRAM_UNLOCK_TEXT[91] ?? []), '盲听：怪说一句话不给文字，打出缺的词；听段题语速更快'];
 GRAM_UNLOCK_TEXT[62] = [...(GRAM_UNLOCK_TEXT[62] ?? []), '言石：在篝火用碎片合成，每颗刻一条学过的语法，镶进紫装或橙装；答对这条语法的题就触发它的效果。遗忘宝箱起必出一颗'];
+// 改写题 (Lucas 2026-12-10 选 14): the 改写怪 from 13, one more kind at each of these levels.
+GRAM_UNLOCK_TEXT[13] = [...(GRAM_UNLOCK_TEXT[13] ?? []), '改写怪：有的怪要你按要求把它的话改写，整句打出来（先是把时间词放到句首：Heute gehe ich …）。别的招式只擦过它'];
+GRAM_UNLOCK_TEXT[17] = [...(GRAM_UNLOCK_TEXT[17] ?? []), '改写怪新题「加情态动词」：Ich schwimme gut. + können → Ich kann gut schwimmen.'];
+GRAM_UNLOCK_TEXT[32] = [...(GRAM_UNLOCK_TEXT[32] ?? []), '改写怪新题「改成完成时」：Ich kaufe ein Brot. → Ich habe ein Brot gekauft.'];
+GRAM_UNLOCK_TEXT[36] = [...(GRAM_UNLOCK_TEXT[36] ?? []), '改写怪新题「用 weil 连成一句」：动词放到从句最后'];
+GRAM_UNLOCK_TEXT[82] = [...(GRAM_UNLOCK_TEXT[82] ?? []), '改写怪新题「改成被动」：Man repariert das Auto. → Das Auto wird repariert.'];
+GRAM_UNLOCK_TEXT[86] = [...(GRAM_UNLOCK_TEXT[86] ?? []), '改写怪新题「并成关系从句」：Das ist der Mann, der neben mir wohnt.'];
 for (const [lv, lines] of Object.entries(GRAM_UNLOCK_TEXT)) UNLOCK_TEXT[Number(lv)] = [...(UNLOCK_TEXT[Number(lv)] ?? []), ...lines];
