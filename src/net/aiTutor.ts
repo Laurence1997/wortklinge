@@ -30,7 +30,7 @@ export interface DuelLine {
   used?: string[];
   /** 防泄露: targets the model kept saying first (regenerated once); they leave this talk. */
   dropped?: string[];
-  /** 1.0.93: targets the reply used but the model judged used wrong (meaning or grammar); new ai-tutor only. */
+  /** 1.0.95: targets the reply used but the model judged used wrong (meaning or grammar); new ai-tutor only. */
   wrong?: string[];
   /** 冒险者: grammar points of this talk the player's last line used right (shown, no reward). */
   gramOk?: string[];
@@ -51,7 +51,7 @@ export function wordForms(w: Word): string[] {
   return [...out];
 }
 
-/** The forms sent to the AI function for one word in this text (1.0.93). When the game's own check finds the word
+/** The forms sent to the AI function for one word in this text (1.0.95). When the game's own check finds the word
  *  (journal.findUse: ging, genommen, rufe … an, Männern, größer), the tokens it found go first, so the function's simpler
  *  rule check can't call a used word missing; the dictionary forms follow for the NPC leak check. Works with the
  *  deployed function as it is (it takes up to 20 forms a word). */

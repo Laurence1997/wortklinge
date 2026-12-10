@@ -17,7 +17,7 @@
 // Every model call (but an unprompted world line) takes one use of the player's daily quota (public.ai_take; caps are settings, migration 0004).
 // Secrets (Supabase dashboard → Edge Functions → Secrets): DEEPSEEK_API_KEY and/or OPENAI_API_KEY; optional DEEPSEEK_MODEL, AI_MODEL (OpenAI).
 // SUPABASE_URL and SUPABASE_ANON_KEY are provided by Supabase. No key ever reaches the browser.
-// 1.0.93 (Lucas 12-10: used words called unused): the game sends the tokens its own check found as each word's first
+// 1.0.95 (Lucas 12-10: used words called unused): the game sends the tokens its own check found as each word's first
 // form (ging, genommen, rufe an, Männern, größer), so the rule check below agrees with the game; up to 40 forms a word
 // are kept; LanguageTool hints that only differ in case or ae/oe/ue/ss are dropped (never an error in this game); the
 // prompts say every inflected form counts as the word; 'duel' also returns `wrong` (used, but judged used wrong).

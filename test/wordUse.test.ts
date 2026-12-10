@@ -1,4 +1,4 @@
-// 1.0.93 (Lucas 12-10: 「有些词用到了，也被判为没用到」): one check for 「用上了这个词」 everywhere, and the AI
+// 1.0.95 (Lucas 12-10: 「有些词用到了，也被判为没用到」): one check for 「用上了这个词」 everywhere, and the AI
 // function's rule can no longer miss a form the game accepts.
 import { describe, expect, test } from 'vitest';
 import { findUse, usesWord } from '../src/core/journal';
@@ -11,7 +11,7 @@ const W = (de: string) => {
   return w;
 };
 
-// The rule of supabase/functions/ai-tutor (deployed version 9 and the 1.0.93 file alike): every part of one form,
+// The rule of supabase/functions/ai-tutor (deployed version 9 and the 1.0.95 file alike): every part of one form,
 // each a token or a token with up to three more letters.
 const norm = (s: string) => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
 function tokenIs(t: string, p: string): boolean {
@@ -93,7 +93,7 @@ describe('the AI function agrees with the game', () => {
   });
 });
 
-describe('sentenceShape: imperatives without «!» (1.0.93)', async () => {
+describe('sentenceShape: imperatives without «!» (1.0.95)', async () => {
   const { sentenceShape } = await import('../src/core/aiPractice');
   test.each(['Nimm den Bus.', 'Hilf mir bitte.', 'Mach das Fenster zu.', 'Kommen Sie bitte herein.', 'Lies das Buch.'])('«%s» is a sentence', (t) => {
     expect(sentenceShape(t, 3)).toBeNull();
@@ -103,7 +103,7 @@ describe('sentenceShape: imperatives without «!» (1.0.93)', async () => {
   });
 });
 
-describe('AI 对话 reward share (1.0.93)', async () => {
+describe('AI 对话 reward share (1.0.95)', async () => {
   const { duelShare } = await import('../src/core/aiPractice');
   test('gold follows the share of words used; none used pays nothing', () => {
     expect(duelShare(0, 4)).toBe(0);

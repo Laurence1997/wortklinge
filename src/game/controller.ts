@@ -1357,7 +1357,7 @@ export class Controller {
     const text = input.trim();
     // 1.0.17: ae/oe/ue/ss 和大小写不算错，和别的打字题一样（normalize）。
     const toks = normalize(text).split(/\s+/).filter(Boolean);
-    // 1.0.93: the same check as every other writing task (ging, genommen, rufe … an, größer, Männern all count).
+    // 1.0.95: the same check as every other writing task (ging, genommen, rufe … an, größer, Männern all count).
     const uses = (w: Word) => usesWord(text, w);
     const target = uses(b.word);
     const hintsUsed = q.prompt97.hints.filter((id) => uses(WORD_BY_ID[id])).length;
@@ -1366,7 +1366,7 @@ export class Controller {
       q.ultGrade = 'fail';
       return [toks.length < 3 ? '要写一整句。' : `没用上它的词（${fullForm(b.word)}）。`];
     }
-    // 1.0.93 (Lucas 12-10 按推荐): LanguageTool is only a hint (it also flags right sentences); the AI decides. Only
+    // 1.0.95 (Lucas 12-10 按推荐): LanguageTool is only a hint (it also flags right sentences); the AI decides. Only
     // when the AI can't be reached does a LanguageTool match fail the sentence, as before.
     const lt = await ltCheck(text);
     const ltLines = (lt ?? []).slice(0, 3).map((m) => (m.bad ? `「${m.bad}」${m.fix ? `→「${m.fix}」` : ''}：${m.message}` : m.message));
@@ -3025,7 +3025,7 @@ export class Controller {
         return say([{ who: SYS, text: r.error === 'quota' ? '今天的 AI 对话次数用完了，明天再来。' : r.error === 'login' ? '登录过期了，重新登录后再来。' : r.error === 'model' ? 'AI 暂时不可用，AI 对话先关着，其他玩法不受影响。稍后再来。' : '连不上 AI 对话（网络或服务出错），稍后再试。' }]);
       }
       const lines: Line[] = [];
-      // 防泄露 ②: a target the reply could not keep quiet about. 1.0.93 (Lucas 12-10 按推荐): it stays in the talk
+      // 防泄露 ②: a target the reply could not keep quiet about. 1.0.95 (Lucas 12-10 按推荐): it stays in the talk
       // (the player did nothing wrong); using it still counts as used, but not as a review, since it was shown.
       for (const id of r.dropped ?? []) {
         const w = run.targets.find((x) => x.id === id);
@@ -3034,7 +3034,7 @@ export class Controller {
           lines.push({ who: SYS, text: `「${meaningShort(w, s.settings)}」被对方先说出来了。这个词照样留着，你用上它照样算用上（这次不算复习）。` });
         }
       }
-      // 1.0.93: a target the game finds in the line but the AI did not count was judged used wrong (the AI function
+      // 1.0.95: a target the game finds in the line but the AI did not count was judged used wrong (the AI function
       // gets the found forms, so it never misses one): it still counts as used for this talk, with no review, and
       // the player is told so instead of 「没用上」.
       if (reply) {
@@ -3052,7 +3052,7 @@ export class Controller {
         if (!w || run.used.has(id)) continue;
         run.used.add(id);
         // 审核 1.0.10: say 「算复习一次」 only when reviewedByWriting really records one (same test as in srs.ts).
-        // 1.0.93: a word the NPC said first is no review.
+        // 1.0.95: a word the NPC said first is no review.
         const counted = !run.leaked.has(w.id) && !(spoken && s.words[w.id]?.placed) && reviewedByWriting(s, w);
         lines.push({ who: SYS, text: `✓ 用上了 ${w.art ? `${w.art} ` : ''}${w.de}${counted ? `（算复习一次${spoken ? '；说出来的不算会写' : ''}）` : ''}` });
       }
@@ -3078,7 +3078,7 @@ export class Controller {
       // 审核 1.0.10: never done before the player has said anything; an adventurer chat or 剧本 that reaches its
       // last round counts as done (its goal is to talk the rounds through) once at least half its words were used,
       // so a talk of 「ja」「ok」 does not pay.
-      // 1.0.93 (Lucas 12-10 按推荐): the reward follows the share of words used, not a cut at one half. A talk
+      // 1.0.95 (Lucas 12-10 按推荐): the reward follows the share of words used, not a cut at one half. A talk
       // that used none of its words pays nothing and keeps the day's paid slot; the day's XP still needs half.
       const freeChat = d.id.startsWith('adv-') || d.id.startsWith('script-');
       const share = duelShare(run.used.size, run.targets.length);
@@ -3437,7 +3437,7 @@ export class Controller {
         if ('error' in r) return say([{ who: SYS, text: aiErrorZh(r.error) }]);
         // 审核 1.0.10: given words the text skipped are named (in Chinese, so the hint gives nothing away); with
         // skipped words the verdict says 「语法没问题」, not 「写得对」, and the day's XP needs at least two words used.
-        // 1.0.93: the game's own check decides which words were used (the AI function's rule is simpler).
+        // 1.0.95: the game's own check decides which words were used (the AI function's rule is simpler).
         const skipped = words.filter((w) => !usesWord(text, w));
         const done = words.filter((w) => usesWord(text, w));
         const lines = gradeLines(r, text.trim(), skipped.length ? '语法没问题' : undefined);

@@ -110,7 +110,16 @@ export type GramSys =
   | 'artUse'
   | 'persAcc'
   | 'conjA'
-  | 'demPron';
+  | 'demPron'
+  // 考纲对照 第二版 (Lucas 2026-12-10): src/data/grammar/gaps3.ts
+  | 'modalCombo'
+  | 'passPerf'
+  | 'partAdj'
+  | 'einer'
+  | 'esPlace'
+  | 'mittelfeld'
+  | 'particles'
+  | 'quantDet';
 
 export interface GramTask {
   sys: GramSys;

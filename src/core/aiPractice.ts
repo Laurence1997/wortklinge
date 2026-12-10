@@ -41,7 +41,7 @@ export function sentenceShape(text: string, minWords: number): string | null {
   if (distinct.size < minWords) return `写一句完整的话（至少 ${minWords} 个不同的词）`;
   const fin = finiteSet();
   {
-    // imperative: «Mach das Fenster zu!» / «Kommen Sie bitte!» — the first word must be a verb form or stem. 1.0.93:
+    // imperative: «Mach das Fenster zu!» / «Kommen Sie bitte!» — the first word must be a verb form or stem. 1.0.95:
     // also without «!» («Nimm den Bus.»), and e → i imperatives (nimm, hilf, lies: du nimmst / hilfst / liest).
     const f = toks[0].toLowerCase();
     const duStem = f.length >= 3 && (fin.has(f + 'st') || fin.has(f + 't') || fin.has(f.replace(/e$/, '') + 'st'));
@@ -105,7 +105,7 @@ export function gradeCombo(input: string, ws: Word[]): { ok: boolean; notes: str
   return { ok: !hints.length, used, notes: hints.map((h) => h.text) };
 }
 
-/** 1.0.93: the share of a talk's words used (1 when it has none), which scales its gold. */
+/** 1.0.95: the share of a talk's words used (1 when it has none), which scales its gold. */
 export function duelShare(used: number, targets: number): number {
   return targets > 0 ? Math.min(1, used / targets) : 1;
 }
