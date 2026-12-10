@@ -1,0 +1,120 @@
+{"id": "ganz", "drop": [], "pick": []}
+{"id": "sehr", "drop": [], "pick": []}
+{"id": "mann", "drop": [], "pick": []}
+{"id": "kind", "drop": [], "pick": []}
+{"id": "vater", "drop": [], "pick": []}
+{"id": "nennen", "drop": [], "pick": []}
+{"id": "maedchen", "drop": [{"k": "e3", "why": "duplicate"}], "pick": []}
+{"id": "junge", "drop": [], "pick": []}
+{"id": "lehrer", "drop": [], "pick": []}
+{"id": "eltern", "drop": [], "pick": []}
+{"id": "studieren", "drop": [], "pick": []}
+{"id": "klasse", "drop": [{"k": "e0", "why": "sense"}], "pick": []}
+{"id": "herr", "drop": [], "pick": []}
+{"id": "heissen", "drop": [{"k": "e0", "why": "unnatural"}], "pick": []}
+{"id": "hallo", "drop": [], "pick": []}
+{"id": "dank", "drop": [], "pick": []}
+{"id": "alter", "drop": [], "pick": []}
+{"id": "entschuldigung", "drop": [], "pick": []}
+{"id": "uni", "drop": [], "pick": []}
+{"id": "vorstellen", "drop": [], "pick": []}
+{"id": "student", "drop": [], "pick": []}
+{"id": "tschuess", "drop": [], "pick": []}
+{"id": "onkel", "drop": [], "pick": []}
+{"id": "genau", "drop": [], "pick": []}
+{"id": "stecken", "drop": [], "pick": []}
+{"id": "jacke", "drop": [], "pick": []}
+{"id": "oeffnen", "drop": [], "pick": []}
+{"id": "liste", "drop": [{"k": "e4", "why": "unnatural"}], "pick": []}
+{"id": "scharf", "drop": [], "pick": []}
+{"id": "holen", "drop": [{"k": "e3", "why": "unnatural"}], "pick": []}
+{"id": "tragen", "drop": [], "pick": []}
+{"id": "buch", "drop": [], "pick": []}
+{"id": "voll", "drop": [], "pick": []}
+{"id": "verschwinden", "drop": [], "pick": []}
+{"id": "muell", "drop": [], "pick": []}
+{"id": "rot", "drop": [], "pick": []}
+{"id": "zimmer", "drop": [], "pick": []}
+{"id": "problem", "drop": [], "pick": []}
+{"id": "ziehen", "drop": [], "pick": []}
+{"id": "sitzen", "drop": [], "pick": []}
+{"id": "strom", "drop": [], "pick": []}
+{"id": "ordnung", "drop": [], "pick": []}
+{"id": "bauen", "drop": [], "pick": []}
+{"id": "tisch", "drop": [], "pick": []}
+{"id": "fehlen", "drop": [], "pick": []}
+{"id": "ruhig", "drop": [], "pick": []}
+{"id": "decke", "drop": [], "pick": []}
+{"id": "haengen", "drop": [{"k": "e1", "why": "unnatural"}], "pick": []}
+{"id": "paket", "drop": [], "pick": []}
+{"id": "hemd", "drop": [], "pick": []}
+{"id": "tasche", "drop": [], "pick": []}
+{"id": "vergleich", "drop": [], "pick": []}
+{"id": "normal", "drop": [], "pick": []}
+{"id": "geschehen", "drop": [], "pick": []}
+{"id": "wahrheit", "drop": [], "pick": []}
+{"id": "fehler", "drop": [], "pick": []}
+{"id": "zukunft", "drop": [], "pick": []}
+{"id": "nutzen", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c0", "zh": "好好利用这个机会！"}]}
+{"id": "bieten", "drop": [{"k": "e4", "why": "sense"}], "pick": []}
+{"id": "rolle", "drop": [], "pick": []}
+{"id": "herd", "drop": [], "pick": []}
+{"id": "einziehen", "drop": [], "pick": []}
+{"id": "umziehen", "drop": [], "pick": []}
+{"id": "garten", "drop": [], "pick": []}
+{"id": "mieter", "drop": [], "pick": []}
+{"id": "schrank", "drop": [], "pick": []}
+{"id": "mal", "drop": [], "pick": []}
+{"id": "karte", "drop": [], "pick": []}
+{"id": "schwer", "drop": [], "pick": []}
+{"id": "legen", "drop": [], "pick": []}
+{"id": "weiss", "drop": [], "pick": []}
+{"id": "schwarz", "drop": [], "pick": []}
+{"id": "entscheiden", "drop": [], "pick": []}
+{"id": "entscheidung", "drop": [], "pick": []}
+{"id": "moeglichkeit", "drop": [], "pick": []}
+{"id": "verschieden", "drop": [], "pick": []}
+{"id": "thema", "drop": [], "pick": []}
+{"id": "dienen", "drop": [], "pick": []}
+{"id": "note", "drop": [], "pick": []}
+{"id": "so", "drop": [], "pick": []}
+{"id": "ja", "drop": [], "pick": []}
+{"id": "doch", "drop": [], "pick": [{"k": "c7", "zh": "你有空的时候来看看我们吧。"}]}
+{"id": "schule", "drop": [], "pick": []}
+{"id": "frau", "drop": [], "pick": []}
+{"id": "fenster", "drop": [], "pick": []}
+{"id": "ausziehen", "drop": [], "pick": []}
+{"id": "haus", "drop": [], "pick": []}
+{"id": "nachbar", "drop": [], "pick": []}
+{"id": "keller", "drop": [], "pick": []}
+{"id": "fest", "drop": [], "pick": []}
+{"id": "laut", "drop": [], "pick": []}
+{"id": "tuer", "drop": [], "pick": []}
+{"id": "gehoeren", "drop": [], "pick": []}
+{"id": "offen", "drop": [], "pick": []}
+{"id": "drin", "drop": [], "pick": []}
+{"id": "kuehlschrank", "drop": [], "pick": []}
+{"id": "benutzen", "drop": [], "pick": []}
+{"id": "fallen", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "stueck", "drop": [], "pick": []}
+{"id": "drauf", "drop": [], "pick": []}
+{"id": "mantel", "drop": [], "pick": []}
+{"id": "mitnehmen", "drop": [], "pick": []}
+{"id": "schuh", "drop": [{"k": "e1", "why": "duplicate"}], "pick": []}
+{"id": "hose", "drop": [], "pick": []}
+{"id": "bild", "drop": [], "pick": []}
+{"id": "schliessen", "drop": [{"k": "e5", "why": "sense"}], "pick": []}
+{"id": "verlieren", "drop": [], "pick": []}
+{"id": "reichen", "drop": [], "pick": []}
+{"id": "kueche", "drop": [], "pick": []}
+{"id": "stuhl", "drop": [], "pick": []}
+{"id": "wohnung", "drop": [], "pick": []}
+{"id": "schluessel", "drop": [{"k": "e5", "why": "sense"}], "pick": []}
+{"id": "bett", "drop": [], "pick": []}
+{"id": "verlassen", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "miete", "drop": [], "pick": []}
+{"id": "stock", "drop": [], "pick": []}
+{"id": "wohnen", "drop": [], "pick": []}
+{"id": "bad", "drop": [], "pick": []}
+{"id": "raum", "drop": [], "pick": []}
+{"id": "licht", "drop": [], "pick": []}
