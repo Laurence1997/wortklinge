@@ -26,6 +26,58 @@ function stripPunct(s: string): string {
     .trim();
 }
 
+const UMLAUT_PAIRS: Array<[string, string]> = [
+  ['ä', 'ae'],
+  ['ö', 'oe'],
+  ['ü', 'ue'],
+  ['ß', 'ss'],
+];
+const foldUmlauts = (x: string) => x.replace(/ä/g, 'ae').replace(/Ä/g, 'Ae').replace(/ö/g, 'oe').replace(/Ö/g, 'Oe').replace(/ü/g, 'ue').replace(/Ü/g, 'Ue').replace(/ß/g, 'ss');
+const count = (x: string, ch: string) => x.toLowerCase().split(ch).length - 1;
+
+/**
+ * 大小写和 ae / oe / ue / ss 不扣分，但提醒 (手机复习页教学评估 5, Lucas 2026-12-10 按推荐): what to fix in an answer
+ * that already counts (`raw` and `exp` are equal after normalize). 「名词要大写：Galerie」「句首要大写：Mein」
+ * 「要小写：den」「ä 不要写成 ae：Mädchen」; anything else that differs (a hyphen, a space) is 「正确拼法」.
+ * `sentenceStart`: the answer opens the sentence. `firstFree`: a word typed on its own may start with a capital.
+ */
+export function spellingNotes(raw: string, exp: string, opts: { sentenceStart?: boolean; firstFree?: boolean } = {}): string[] {
+  const r = stripPunct(raw);
+  const e = stripPunct(exp);
+  if (r === e) return [];
+  const rt = r.split(' ');
+  const et = e.split(' ');
+  if (rt.length !== et.length) return [`正确拼法：${exp.replace(/…/g, '').replace(/\s+/g, ' ').trim()}`];
+  const out: string[] = [];
+  const big: string[] = [];
+  const small: string[] = [];
+  const uml = new Set<string>();
+  let start = false;
+  let other = false;
+  et.forEach((x, i) => {
+    const y = rt[i];
+    if (x === y) return;
+    for (const [ch] of UMLAUT_PAIRS) if (count(x, ch) > count(y, ch)) uml.add(ch);
+    const fx = foldUmlauts(x);
+    const fy = foldUmlauts(y);
+    if (fx === fy) return;
+    if (fx.toLowerCase() !== fy.toLowerCase() || fx.slice(1) !== fy.slice(1)) {
+      other = true;
+      return;
+    }
+    const up = fx[0] !== fx[0].toLowerCase();
+    if (up && i === 0 && opts.sentenceStart) start = true;
+    else if (up) big.push(x);
+    else if (!(i === 0 && opts.firstFree)) small.push(x);
+  });
+  if (start) out.push(`句首要大写：${et[0]}`);
+  if (big.length) out.push(big.every((x) => /^(Sie|Ihnen|Ihr\w*)$/.test(x)) ? `敬称要大写：${big.join('、')}` : `名词要大写：${big.join('、')}`);
+  if (small.length) out.push(`要小写：${small.join('、')}`);
+  if (uml.size) out.push(`${[...uml].map((ch) => `${ch} 不要写成 ${UMLAUT_PAIRS.find((p) => p[0] === ch)![1]}`).join('，')}：${e}`);
+  if (other && !out.length) out.push(`正确拼法：${e}`);
+  return out;
+}
+
 export function levenshtein(a: string, b: string): number {
   const m = a.length;
   const n = b.length;
@@ -89,13 +141,8 @@ export function gradeTyped(input: string, w: Word, withArticle: boolean): Verdic
   }
 
   if (sameText(nIn, nExp, withArticle && !!w.art)) {
-    const raw = stripPunct(input);
-    const exp = stripPunct(expected);
-    if (raw !== exp) {
-      if (raw.toLowerCase() !== exp.toLowerCase()) notes.push(`正确拼法：${expected}`);
-      else if (w.pos === 'n' || w.pos === 'name') notes.push(`名词首字母大写：${expected}`);
-      else notes.push(`正确拼法：${expected}`);
-    }
+    // 大小写和 ae / oe / ue / ss 不扣分，但提醒 (手机复习页教学评估 5): a word on its own may start with a capital.
+    notes.push(...spellingNotes(input, expected, { firstFree: true }));
     return { ok: true, notes, correct: expected };
   }
 

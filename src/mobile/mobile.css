@@ -115,3 +115,8 @@ a { color: var(--red); }
 .m-list p.m-say { margin: 4px 0 0; align-items: center; }
 /* 1.0.70: consecutive rows (login: inputs + 登录, then 注册 / 忘记密码) had no gap between them. */
 .row + .row { margin-top: 8px; }
+/* 三档判分 (手机复习页教学评估 1): 差一点 = 勉强通过, amber; the grammar entry laid over the question. */
+.m-shaky { border-color: #c9a227; border-left-width: 4px; }
+.m-book-link { display: block; text-align: left; color: var(--hint); }
+.m-sheet { position: fixed; inset: 0; z-index: 50; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.m-sheet-in { max-width: 560px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }

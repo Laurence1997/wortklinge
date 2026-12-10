@@ -5,7 +5,7 @@ import { isPreviewed } from './preview';
 import { genderHint } from './genderRules';
 import { CONFIG, DAY, HOUR, monsterHpAt, playerBaseHp } from './config';
 import { runMult } from './run';
-import { gradeTyped, levenshtein, normalize, type Verdict } from './grading';
+import { gradeTyped, levenshtein, normalize, spellingNotes, type Verdict } from './grading';
 import { ELEMENT_ZH, generateIntent, INTENT_ZH } from './intents';
 import { between, makeRng, pick, shuffle, type Rng } from './rng';
 import { contextFail, contextPass, reviewedByUse, reviewedByWriting, reviewMon, failVerify, retire, setGuiming, isRetired, kindOf, stageOf, overdueSteps, verifyOf, type Kind, type Stage } from './srs';
@@ -49,6 +49,8 @@ import { dungeonTask } from './gram/dungeons';
 import { hasMirror, mirrorTask, MIRROR } from './gram/mirror';
 import { partnerOf } from './gram/partner';
 import { praetFull } from './gram/praet';
+import { formSlip, type Slip } from './formSlip';
+import { nounHint, sepTwoBlank } from './reviewCloze';
 import { articleOfWord, ARTICLE_B2_CFG, contextLine, regionArticleFor } from './gram/articleB2';
 import { c1ArticleOpen, c1Hard } from './c1';
 import { gradePat, gradePatSentence, isPattern, patCount, patLine, patOptions, optionText } from './satzmuster';
@@ -1278,23 +1280,24 @@ export function reviewQuestion(s: GameState, id: string, rng: Rng): Question | n
   const tag = placed ? '抽查（入学测试推定你会）' : pw ? `语境复习 · 复习伙伴 ${fullForm(pw)} 陪你` : '语境复习';
   const pl = isPattern(rw) ? patLine(rw, Math.floor(rng() * patCount(rw))) : null;
   if (pl) return dedefQ(s, rw, { type: 'cloze', review: id, pat: true, prompt: `${tag} · 句型：按顺序打出空里的关键词（空格隔开）· ${pl.zh}`, focus: pl.shown, answer: pl.answer, clozeMode: 'base', full: pl.full, clozeZh: pl.zh });
-  const c = makeCloze(rw, 'form', rng);
-  if (c) return dedefQ(s, rw, { type: 'cloze', review: id, prompt: `${tag}：打出空里的词 · ${c.zh}`, focus: c.shown, answer: c.answer, clozeMode: 'form', full: c.full, clozeZh: c.zh, formHint: formHint(rw, c.answer) });
+  // 可分动词挖两个空 (手机复习页教学评估 2, 1.0.83): the prefix standing apart in the sentence is blanked too.
+  const c0 = makeCloze(rw, 'form', rng);
+  const c = c0 && sepTwoBlank(rw, c0);
+  if (c) return dedefQ(s, rw, { type: 'cloze', review: id, prompt: `${tag}：${c.answer.includes('…') ? '打出两个空里的词（空格隔开）' : '打出空里的词'} · ${c.zh}`, focus: c.shown, answer: c.answer, clozeMode: 'form', full: c.full, clozeZh: c.zh, formHint: formHint(rw, c.answer, c.shown) });
   return dedefQ(s, rw, { type: 'typed', review: id, prompt: `${tag}：${hasArticleQuestion(rw) ? '默写，带上冠词' : '默写这个词'}`, focus: zhWithPos(rw), withArticle: hasArticleQuestion(rw), answer: fullForm(rw) });
 }
 
 const REFL = new Set(['mich', 'dich', 'sich', 'uns', 'euch', 'mir', 'dir']);
 
 /** The hint line under a 语境复习 / 抽查 blank: word class, the form the sentence wants, the first letter.
- *  Er ___ viel Geld bei.（beisteuern → steuerte）reads 「动词 · 过去式 · 首字母 s」. */
-export function formHint(w: Word, answer: string): string {
+ *  Er ___ viel Geld bei.（beisteuern → steuerte）reads 「动词 · 过去式 · 首字母 s」. Nouns say what the blank really
+ *  holds (提示照实写, 手机复习页教学评估 3, 1.0.83): with an article or not, a number, plural; `shown` is the sentence
+ *  with the blank (an article merged into im / zum is named). */
+export function formHint(w: Word, answer: string, shown = ''): string {
   const toks = normalize(answer).split(' ').filter((x) => x && !REFL.has(x));
   const first = toks[0] ?? '';
   const letter = (x: string) => `首字母 ${x.charAt(0)}`;
-  if (hasArticleQuestion(w)) {
-    const noun = w.de.replace(/^(der|die|das) /i, '');
-    return `名词 · 带冠词${adjInSlot(answer) ? '和形容词' : ''}，按句子变格 · 名词首字母 ${noun.charAt(0)}`;
-  }
+  if (hasArticleQuestion(w)) return nounHint(w, answer, shown);
   if (w.pos === 'v') {
     const inf = w.de.replace(/^sich /, '');
     const k = (x: string) => normalize(x).split(' ')[0];
@@ -1306,7 +1309,7 @@ export function formHint(w: Word, answer: string): string {
     else if (PERSONS.some((p) => { const f = praetFull(inf, p); return !!f && k(f) === first; })) form = '过去式';
     else if (present.includes(first)) form = '现在时变位';
     else if (/^(ge|.+ge).+(t|en)$/.test(first) && !normalize(inf).startsWith('ge')) form = '完成时分词（Partizip II）';
-    return `动词 · ${form} · ${letter(first)}`;
+    return `动词 · ${answer.includes('…') ? '可分动词，两个空（变位的动词 … 前缀）· ' : ''}${form} · ${letter(first)}`;
   }
   if (w.pos === 'adj') return `形容词 · ${first === normalize(w.de) ? '原形' : '按句子加词尾或比较'} · ${letter(first)}`;
   if (w.pos === 'num') return `数词 · ${letter(first)}`;
@@ -2218,7 +2221,17 @@ export function stanceRuleNote(b: Battle): string {
   return genderHint(b.word)?.text ?? '';
 }
 
-export function gradeQuestion(s: GameState, b: Battle, q: Question, input: string): Verdict & { word?: Word } {
+/** 大小写和 ae / oe / ue / ss 不扣分，但提醒 (手机复习页教学评估 5, 1.0.83): a right fill-in says what to fix. When
+ *  another article of the same case was taken (den / einen), only the noun is compared. */
+function clozeSpelling(q: Question, input: string): string[] {
+  const ans = q.answer ?? '';
+  const start = (q.focus ?? '').trim().startsWith('___');
+  if (normalize(input).replace(/ /g, '') === normalize(ans).replace(/ /g, '')) return spellingNotes(input, ans, { sentenceStart: start });
+  const last = (x: string) => x.trim().split(/\s+/).pop() ?? '';
+  return normalize(last(input)) === normalize(last(ans)) ? spellingNotes(last(input), last(ans)) : [];
+}
+
+export function gradeQuestion(s: GameState, b: Battle, q: Question, input: string): Verdict & { word?: Word; slip?: Slip } {
   // 齐鸣 (点名齐鸣, rev 234): the mates' boxes come after the target's answer, joined with |; each mate written right
   // (its own word with the article) is hit, the others are not.
   if (q.mates?.length) {
@@ -2284,7 +2297,12 @@ export function gradeQuestion(s: GameState, b: Battle, q: Question, input: strin
       }
       const cw = q.review ? WORD_BY_ID[q.review] : q.partner ? WORD_BY_ID[q.partner] : b.word;
       const ok = q.pat ? gradePat(input, q.answer!, q.full!) : gradeCloze(input, q.answer!, cw, q.clozeZh);
-      return { ok, notes: ok ? [q.full!] : [`正确答案：${q.answer}`, q.full!, ...clozeWhy(q.answer!, cw, input)], correct: q.answer! };
+      if (ok) return { ok, notes: [q.full!, ...(q.pat ? [] : clozeSpelling(q, input))], correct: q.answer! };
+      // 语境复习三档判分 (手机复习页教学评估 1, 1.0.83): the right word with its form off is a slip — the caller counts it
+      // as 勉强通过 (shaky); the lines say what was off, in place of the case note.
+      const slip = q.review ? formSlip(q, input, cw) : null;
+      if (slip) return { ok, notes: [`正确答案：${q.answer}`, q.full!, ...slip.lines], correct: q.answer!, slip };
+      return { ok, notes: [`正确答案：${q.answer}`, q.full!, ...clozeWhy(q.answer!, cw, input)], correct: q.answer! };
     }
     case 'saying': {
       const x = q.say!;
