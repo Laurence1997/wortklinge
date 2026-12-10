@@ -2592,12 +2592,15 @@ export function saidOwnWord(input: string, own: Word, reviewed: string): boolean
  *  next kill's drop ×1.5; wrong → the word relapses to a 半名 review monster. */
 /** `quality` 'shaky' (手机复习页: fill-in right, own sentence still wrong after one fix) puts a 2/7/30 word on the
  *  adaptive schedule instead of the next clean step. */
-export function answerReview(s: GameState, q: Question, ok: boolean, quality: 'clean' | 'shaky' = 'clean'): TurnReport['review'] {
+export function answerReview(s: GameState, q: Question, ok: boolean, quality: 'clean' | 'shaky' = 'clean', slipBook?: string): TurnReport['review'] {
   const w = WORD_BY_ID[q.review!];
   if (!w) return undefined;
   const p = s.words[w.id];
   if (p?.placed && !p.retired) {
     // 入学测试 spot check: right → retired; wrong → review monster (and maybe the whole band).
+    // 三角度体检 11 (12-10): the right word with its form off still confirms the word, but the grammar entry behind
+    // the slip gets one wrong (语法书 圆点 / 薄弱条目).
+    if (ok && quality === 'shaky' && slipBook) noteBook(s, slipBook, false);
     const reverted = placedCheck(s, w, ok);
     const confirmed = ok ? placedConfirm(s, w) : 0;
     if (ok) addGearKill(s, shardRegion(s, w.region ?? 1), 1, 1);
@@ -3455,12 +3458,14 @@ function holdCombo(b: Battle, log: LogLine[]): void {
 }
 
 /** 精英 2.0 三词合击 answered: not a combat turn (nobody hits back). Right → the blow that ends it, +50% reward on
- *  this part (outcomes.ts), each word used counts as written; wrong → no penalty, it falls anyway, no bonus. */
+ *  this part (outcomes.ts), no word counts as written (三角度体检 3); wrong → no penalty, it falls anyway, no bonus. */
 function comboTurn(s: GameState, b: Battle, q: Question, input: string): TurnReport {
   const ws = (q.combo ?? []).map((id) => WORD_BY_ID[id]).filter((x): x is Word => !!x);
   const v = gradeCombo(input, ws);
   const ok = v.ok;
-  const verdict: Verdict & { word?: Word } = { ok, notes: v.notes, correct: ok ? input.trim() : q.answer!, word: ok && v.used.some((x) => x.id === b.word.id) ? b.word : undefined };
+  // 三角度体检 3 (12-10): a combo sentence is graded by rule only, so it gives the +50% reward but no longer counts as
+  // writing any word (a loose rule check must not retire words).
+  const verdict: Verdict & { word?: Word } = { ok, notes: v.notes, correct: ok ? input.trim() : q.answer! };
   const log: LogLine[] = [];
   const m = b.monster;
   const dealt = m.hp;
@@ -3468,13 +3473,8 @@ function comboTurn(s: GameState, b: Battle, q: Question, input: string): TurnRep
   b.eliteCombo = ok ? 'ok' : 'miss';
   m.hp = 0;
   b.outcome = 'win';
-  // Written by heart (only the Chinese was on screen): the 3rd word used right is its writing and its 归名 blow.
-  b.lastKillTyped = !!verdict.word;
+  b.lastKillTyped = false;
   if (ok) {
-    for (const x of v.used) {
-      if (x.id === b.word.id) b.writeOk = (b.writeOk ?? 0) + 1;
-      else if (s.words[x.id] && !s.words[x.id].retired) reviewedByWriting(s, x);
-    }
     log.push({ text: `三词合击！${v.used.map((x) => fullForm(x)).join(' + ')}：这一句收掉了它（这一段奖励 +50%）。`, tone: 'crit' });
   } else log.push({ text: `合击没成${v.notes.length ? `：${v.notes.join('；')}` : ''}。不罚，它还是散了。`, tone: 'info' });
   log.push({ text: '它散了。', tone: 'sys' });

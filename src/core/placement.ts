@@ -678,7 +678,10 @@ export function placedPick(s: GameState, rng: Rng, not?: string | Set<string>): 
   if (!byBand.size) return null;
   const n = (b: number) => s.placement?.checks[String(b)]?.n ?? 0;
   const band = [...byBand.keys()].sort((a, b) => n(a) - n(b) || a - b)[0];
-  const ids = byBand.get(band)!;
+  // 三角度体检 10 (12-10): most common words first (by word-list rank), one of the 3 most common so rounds vary;
+  // the band is still the least-checked one, so every band keeps getting samples.
+  const r = (id: string) => WORD_BY_ID[id]?.rank ?? 1e9;
+  const ids = byBand.get(band)!.sort((a, b) => r(a) - r(b)).slice(0, 3);
   return ids[Math.floor(rng() * ids.length)];
 }
 

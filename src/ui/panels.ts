@@ -1873,6 +1873,8 @@ export class Panels {
 
   /** Which 「用德语说」 box is open: `c:hint` (consumable), `b:3` (shelf item 3), `s:<item id>` (selling), or null. */
   saying: string | null = null;
+  /** 三角度体检 7: the 「一键卖白绿」 button was pressed once and now asks to confirm. */
+  sellAllArmed = false;
   /** The bag item whose 「丢弃」 was clicked once: a second click on 「确定丢弃」 deletes it (试玩 30). */
   dropAsk: string | null = null;
   /** When 「丢弃」 was clicked: a double click doesn't count as the confirm. */
@@ -2008,6 +2010,22 @@ export class Panels {
     }
     // Selling.
     wrap.append(h('h3', `卖掉或分解背包里的东西（卖价是买价的五分之一，用德语说多给一成；分解得 3 片本区碎片，本区余额 ${s.shardBal?.[String(s.region ?? 1)] ?? 0} 片，在篝火换档）`));
+    // 三角度体检 7 (12-10): one click sells every plain white / green piece in the bag (never worn, set, engraved or gemmed).
+    const junk = s.bag.filter((it) => (it.quality === 'white' || it.quality === 'green') && !it.set && !it.socket && !it.gem);
+    if (junk.length) {
+      const total = junk.reduce((n, it) => n + sellPrice(s, it), 0);
+      wrap.append(
+        h('div.row', {},
+          ...(this.sellAllArmed
+            ? [
+                h('button.btn', { onclick: () => { this.sellAllArmed = false; this.ctrl.shopSellAll(junk.map((it) => it.id)); } }, `确认卖掉 ${junk.length} 件，共 ${total} 金币`),
+                h('button.btn.ghost', { onclick: () => { this.sellAllArmed = false; this.render(); } }, '算了'),
+              ]
+            : [h('button.btn.ghost', { onclick: () => { this.sellAllArmed = true; this.render(); } }, `一键卖掉白色和绿色（${junk.length} 件，${total} 金币）`)]),
+          h('span.muted.small', ' 不含穿着的、套装、刻了字或镶了言石的'),
+        ),
+      );
+    } else this.sellAllArmed = false;
     const bag = h('div.bag');
     for (const it of s.bag) {
       const g = sellPrice(s, it);
@@ -2104,7 +2122,7 @@ export class Panels {
       }
       wrap.append(row);
     }
-    wrap.append(h('p.small.muted', '洗点：在导师 Greta 那里花一小时的金币。'));
+    wrap.append(h('p.small.muted', s.flags.freeRespec ? '洗点：在导师 Greta 那里，这一次免费（入学测试跳级时天赋是按推荐自动点的）。' : '洗点：在导师 Greta 那里花一小时的金币。'));
     return wrap;
   }
 

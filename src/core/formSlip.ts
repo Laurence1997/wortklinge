@@ -156,9 +156,44 @@ export function contractionBefore(shown: string): string | null {
 export function formSlip(q: SlipQ, input: string, w: Word | undefined): Slip | null {
   if (!w || q.type !== 'cloze' || q.pat || !q.answer || !input.trim()) return null;
   if (normalize(input).replace(/ /g, '') === normalize(q.answer).replace(/ /g, '')) return null;
-  if (w.pos === 'v') return verbSlip(w, q.answer, input);
+  if (w.pos === 'v') {
+    const r = verbSlip(w, q.answer, input);
+    if (r?.book) r.book = contextBook(q.focus ?? '', q.answer) ?? r.book;
+    return r;
+  }
   if (w.pos === 'adj') return adjSlip(w, q.answer, input, q.focus ?? '');
   if (w.art) return nounSlip(w, q.answer, input, q.focus ?? '');
+  return null;
+}
+
+// ---- 三角度体检 9 (12-10): the 语法书 entry by the sentence, not only by the form ----------------------------------
+// «Darf ich mich ___ ?» → vorstellen is there because of the modal, not the present tense.
+
+const MODAL_FORMS = new Set('kann kannst können könnt konnte konntest konnten könnte könntest könnten muss musst müssen müsst musste musstest mussten müsste will willst wollen wollt wollte wolltest wollten soll sollst sollen sollt sollte solltest sollten darf darfst dürfen dürft durfte durften dürfte mag magst mögen möchte möchtest möchten möchtet'.split(' '));
+const WERDEN_FORMS = new Set('werde wirst wird werden werdet wurde wurdest wurden würde würdest würden würdet'.split(' '));
+const AUX_FORMS = new Set('habe hast hat haben habt bin bist ist sind seid hatte hattest hatten war warst waren'.split(' '));
+
+const SEP_PRE = '(?:ab|an|auf|aus|bei|ein|fest|her|hin|los|mit|nach|vor|weg|zurück|zusammen)';
+/** A participle that shows it (gemacht, vorgestellt, studiert); besucht / verstanden stay unknown. */
+const looksPP = (a: string): boolean => new RegExp(`^${SEP_PRE}?ge[a-zäöüß]{2,}(t|en)$`, 'i').test(a) || /iert$/i.test(a);
+const looksZuInf = (a: string): boolean => new RegExp(`^${SEP_PRE}zu[a-zäöüß]{2,}en$`, 'i').test(a);
+
+/** The 语法书 entry the sentence around a verb blank points to, or null to keep the one from the form. */
+export function contextBook(focus: string, answer: string): string | null {
+  const [before = '', after = ''] = focus.split('___');
+  const words = (x: string) => x.toLowerCase().replace(/[.,;:!?"„“«»()]/g, ' ').split(/\s+/).filter(Boolean);
+  const b = words(before);
+  const ans = answer.trim().split(/\s+/);
+  const last = ans[ans.length - 1];
+  if (b[b.length - 1] === 'zu' || looksZuInf(last)) return 'zuInf';
+  const around = [...b, ...words(after)];
+  const pp = looksPP(last);
+  const inf = !pp && /[^e]en$|ern$|eln$|[aeiouäöü]hen$|sein$|tun$/i.test(last);
+  if (pp && around.some((x) => WERDEN_FORMS.has(x) && !x.startsWith('w\u00fcrd'))) return 'passive';
+  if (inf && around.some((x) => x.startsWith('w\u00fcrd'))) return 'k2';
+  if (inf && around.some((x) => WERDEN_FORMS.has(x))) return 'future';
+  if (inf && around.some((x) => MODAL_FORMS.has(x))) return 'modal';
+  if (pp && around.some((x) => AUX_FORMS.has(x))) return 'perfekt';
   return null;
 }
 

@@ -224,7 +224,7 @@ describe('精英 2.0 三词合击', () => {
     expect(r.correct).toBe(true);
     expect(b.outcome).toBe('win');
     expect(b.eliteCombo).toBe('ok');
-    expect(b.lastKillTyped).toBe(true);
+    expect(b.lastKillTyped).toBe(false); // 三角度体检 3: a rule-graded combo no longer counts as writing the word
 
     const { s: s2, b: b2, ws: w2 } = setup();
     b2.monster.hp = 1;

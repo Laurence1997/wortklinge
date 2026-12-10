@@ -84,7 +84,7 @@ export function answerCamp(s: GameState, run: CampRun, input: string, rng: Rng):
   // sooner, no relapse, counted right with its XP; a spot check counts as confirmed.
   const slip = v.ok ? undefined : v.slip;
   const ok = v.ok || !!slip;
-  const review = answerReview(s, q, ok, slip ? 'shaky' : 'clean');
+  const review = answerReview(s, q, ok, slip ? 'shaky' : 'clean', slip?.book);
   // 1.0.48 (Lucas 2026-12-04): reviews at the 守火人 count in today's 答对 / 答错 (学习记录, 今日答对) like any answer.
   if (review) {
     const log = todayLog(s);

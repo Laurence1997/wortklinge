@@ -42,7 +42,7 @@ import { playChest } from '../ui/chestFx';
 import { gradeTyped, normalize } from '../core/grading';
 import { buy as buyItem, openShop, refresh as refreshShop, sell as sellItem, SLOT_NOUN } from '../core/shop';
 import { buyModel } from '../core/shopTalk';
-import { hourGold, resetOldTree, resMax, respec, respecCost, spent, talentPoints } from '../core/classes';
+import { autoTalents, hourGold, resetOldTree, resMax, respec, respecCost, spent, talentPoints } from '../core/classes';
 import { noteVisit } from '../core/redname';
 import { BLESSINGS, blessCount, blessScale, bossFloor, canDescend, descend, endRift, offerBlessings, RIFT, riftAct, riftItemLevel, riftOpen, riftWord, silenceLeft, startRift, takeBlessing } from '../core/rift';
 import { makeItem, slotsAt, QUALITY_ZH, rollQuality, SLOT_ZH } from '../core/loot';
@@ -2146,6 +2146,22 @@ export class Controller {
     return r;
   }
 
+  /** 三角度体检 7: sell several bag items at the plain price in one go. */
+  shopSellAll(ids: string[]): void {
+    let gold = 0;
+    let n = 0;
+    for (const id of ids) {
+      const r = sellItem(this.state, id);
+      if (r.ok) { gold += r.gold ?? 0; n += 1; }
+    }
+    if (n) {
+      toast(`卖掉了 ${n} 件，+${gold} 金币`);
+      this.refresh();
+      this.persist();
+    }
+    this.panels.render();
+  }
+
   shopRefresh(): void {
     if (!refreshShop(this.state, this.rng)) toast('金币不够');
     this.refresh();
@@ -2207,7 +2223,7 @@ export class Controller {
     }
     const choices: Array<{ label: string; act: () => void }> = [];
     choices.push({ label: '看技能和天赋（T）', act: () => this.panels.show('talents') });
-    if (spent(s) > 0) choices.push({ label: `洗点（${respecCost(s)} 金币）`, act: () => this.doRespec() });
+    if (spent(s) > 0) choices.push({ label: respecCost(s) ? `洗点（${respecCost(s)} 金币）` : '洗点（这次免费）', act: () => this.doRespec() });
     choices.push({ label: '离开', act: () => undefined });
     if (!lines.length) lines.push({ who: GRETA, text: '今天想练什么？' });
     say(lines, undefined, choices);
@@ -2221,7 +2237,7 @@ export class Controller {
       say([{ who: GRETA, text: `${cost} 金币。你没有。` }]);
       return;
     }
-    toast(`天赋已重置，花了 ${cost} 金币`);
+    toast(cost ? `天赋已重置，花了 ${cost} 金币` : '天赋已重置（免费）');
     this.refresh();
     this.persist();
   }
@@ -2583,12 +2599,21 @@ export class Controller {
     const heads = o.gained.map((l) => ((UNLOCK_TEXT[l] ?? [])[0] ? `${l} 级 ${unlockHead((UNLOCK_TEXT[l] ?? [])[0])}` : '')).filter(Boolean);
     const lines: Line[] = [{ who: SYS, text: `【新能力 · 跳到 ${o.level} 级】这一路的功能都开了，每样第一次出现时只给一行提示。按 H 能看怎么玩。之前各区没归名的词照常出怪，按你的等级给经验；标「推定会」的怪点「我认识它」写对一次就斩杀。营地篝火随时能传送到第 ${o.region} 区。` }];
     if (o.region > 1 && o.kit) lines.push({ who: SYS, text: `入学礼：第 ${o.region} 区的碎片按一路打过来的进度记上，换上一套 ${PLACE_KIT_TIER} 档装备，补了${o.kit?.gold ? ` ${o.kit.gold} ` : ''}金币，药片装满。之后靠碎片在篝火换更高档。` });
+    // 三角度体检 8 (12-10): a jump lands with many talent points (27 at Lv61) — spend them by the recommended order,
+    // and give one free respec at Greta so nobody is stuck with it.
+    const auto = autoTalents(s);
+    if (auto > 0) {
+      s.flags.freeRespec = true;
+      lines.push({ who: SYS, text: `天赋：按推荐自动点了 ${auto} 点（先加生命，再加打字题伤害）。想自己点，找 Greta 免费洗一次点，或按 T 看。` });
+    }
     const tLeft = talentPoints(s) - spent(s);
     if (tLeft > 0) lines.push({ who: SYS, text: `你有 ${tLeft} 个天赋点没点：按 T 打开「技能」点上，能加生命和伤害。` });
     // 1.0.57 (试玩 12-04, Lucas 按推荐): one page, not one per 8 levels (a 111 级 jump was 6 pages of names). The newest
     // few, since those are the ones coming up next; the rest are in 怎么玩 (H).
     if (heads.length) lines.push({ who: SYS, text: `这一路开了 ${heads.length} 样功能，最近的几样：${heads.slice(-6).join(' · ')}。其余的按 H 在「怎么玩」里查，每样第一次遇到时也会有一行提示。` });
-    say(lines, next);
+    this.persist();
+    // 三角度体检 8: one page, not one per paragraph.
+    say([{ who: SYS, text: lines.map((l) => l.text).join('\n\n') }], next);
   }
 
   private offerPlaceTravel(region: number): void {

@@ -2,7 +2,7 @@
 // challenge pool, so a strong player meets harder words early (能力到了就不卡时间).
 //   Pool, in order: the same 情境's next layer, the layer after → the same 功能线's higher-layer words → earlier
 //   regions' words never met (审查修订 B6) → the next region's words. Never a 近义词 / 同根词 / 形近词 of a word of this scene not yet written right.
-//   Share: from the last 20 monsters' 「第一次就写对」 rate: 10%; 80%+ → 25%; 90%+ and mostly by dictation → 40%;
+//   Share: from the last 20 monsters' 「第一次就写对」 rate: 10%;  below 60% → 3% (三角度体检 5); 80%+ → 25%; 90%+ and mostly by dictation → 40%;
 //   a player who wrote many words right in 分级考核 / 全量筛选 starts at 25%.
 //   Stats: level = your level + 2 (your level until Lv5, 审查修订 B2; armor by that), XP ×1.75 for the hard word plus the usual level-gap bonus.
 //   Written right once (no spelling seen) → the field's quick 斩杀 (verified tomorrow, then retired).
@@ -19,6 +19,8 @@ import { WORDS } from '../data/words';
 export const CHALLENGE_CFG = {
   window: 20,
   base: 0.1,
+  /** 三角度体检 5 (12-10): last-20 first-write rate below this → only `lowShare` (weak players kept dying to them). */
+  low: { rate: 0.6, share: 0.03 },
   mid: { rate: 0.8, share: 0.25 },
   high: { rate: 0.9, share: 0.4, dictation: 0.5 },
   /** 分级考核 / 全量筛选: this many words written right there count as «lots». */
@@ -71,6 +73,7 @@ export function challengeShare(s: GameState): number {
   const dict = r.filter((x) => x === 2).length / r.length;
   if (right >= CHALLENGE_CFG.high.rate && dict >= CHALLENGE_CFG.high.dictation) return CHALLENGE_CFG.high.share;
   if (right >= CHALLENGE_CFG.mid.rate) return CHALLENGE_CFG.mid.share;
+  if (right < CHALLENGE_CFG.low.rate) return CHALLENGE_CFG.low.share;
   return CHALLENGE_CFG.base;
 }
 
