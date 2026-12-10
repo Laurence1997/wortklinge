@@ -4495,6 +4495,15 @@ export class Controller {
       this.panels.close();
       return;
     }
+    // 语法树 (考纲对照, Lucas 2026-12-10): 「/」 in the grammar book jumps to its search box.
+    if (e.key === '/' && this.panels.open === 'rules' && !isTyping()) {
+      const box = document.querySelector<HTMLInputElement>('.rb-search');
+      if (box) {
+        e.preventDefault();
+        box.focus();
+        return;
+      }
+    }
     if (isTyping()) return;
     if (this.battle || this.boss) return;
     const k = e.key.toLowerCase();

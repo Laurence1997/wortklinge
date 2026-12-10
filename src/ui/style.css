@@ -1376,12 +1376,13 @@ body.bright #ui .panel *:not(canvas):not(.st-num):not(.fx-whirl):not(.fx-wave):n
 /* 语法树 (考纲对照, Lucas 2026-12-10): chapters down, A1–B2 across. */
 .rules-board .rb-toc-top { gap: 6px; flex-wrap: wrap; }
 .rules-board .rb-tree { display: flex; flex-direction: column; gap: 0; font-size: 13px; }
-.rules-board .rb-tree-row { display: grid; grid-template-columns: 7.5em repeat(4, 1fr); gap: 6px; padding: 6px 0; border-top: 1px solid var(--line); align-items: start; }
+.rules-board .rb-tree-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 4px 0 8px; align-items: start; }
+.rules-board .rb-tree-chrow { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 6px; }
 .rules-board .rb-tree-head { position: sticky; top: 0; background: var(--panel, #fff7e8); z-index: 1; border-top: 0; font-weight: 700; }
-.rules-board .rb-tree-ch { font-weight: 700; color: var(--ink); }
+.rules-board .rb-tree-ch { font-weight: 700; color: var(--ink); grid-column: 1 / -1; }
 .rules-board .rb-tree-lv { text-align: left; color: var(--muted); }
 .rules-board .rb-tree-cell { display: flex; flex-wrap: wrap; gap: 3px; }
-.rules-board .rb-chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 6px; border: 1px solid var(--line-hi); border-radius: 3px; background: transparent; color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; text-align: left; }
+.rules-board .rb-chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px; border: 1px solid var(--line-hi); border-radius: 3px; background: transparent; color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; text-align: left; }
 .rules-board .rb-chip:hover { border-color: var(--red); color: var(--red); }
 .rules-board .rb-chip.todo { color: var(--muted); }
 .rules-board .rb-chip.master { border-color: var(--good); }

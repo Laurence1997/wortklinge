@@ -438,13 +438,6 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
     else if (practising) main.append(practiceEl(ctx, e, () => go(e.id), () => ((practising = true), render())));
     else main.append(...entryEls(e, s, go, posOf, () => ((practising = true), render())));
     wrap.replaceChildren(kinds, h('div.rb-book', toc, main));
-    // 「/」 jumps to the search box from anywhere in the book.
-    wrap.onkeydown = (ev: KeyboardEvent) => {
-      if (ev.key === '/' && document.activeElement !== search) {
-        ev.preventDefault();
-        search.focus();
-      }
-    };
     main.scrollTop = 0;
   };
   render();
@@ -457,11 +450,11 @@ const LEVELS: Array<Entry['cefr']> = ['A1', 'A2', 'B1', 'B2'];
 
 /** 语法树 (Lucas 2026-12-10): every entry on one page, chapters down, A1–B2 across, each chip coloured by its state. */
 function treeEls(s: GameState, entries: Entry[], go: (id: string) => void): HTMLElement[] {
-  const head = h('div.rb-tree-row.rb-tree-head', h('span.rb-tree-ch', ''), ...LEVELS.map((l) => h('span.rb-tree-lv', l)));
+  const head = h('div.rb-tree-row.rb-tree-head', ...LEVELS.map((l) => h('span.rb-tree-lv', l)));
   const rows = CHAPTERS.map((ch) =>
     h(
       'div.rb-tree-row',
-      h('span.rb-tree-ch', `${CH_NUM[ch.n]} ${ch.title}`),
+      h('span.rb-tree-ch.rb-tree-chrow', `${CH_NUM[ch.n]} ${ch.title}`),
       ...LEVELS.map((l) =>
         h(
           'span.rb-tree-cell',
