@@ -97,9 +97,10 @@ body:not(.bright) #modal .tabs .btn.on { border-bottom-color: var(--panel); }
 .sl-tile > .pxi { grid-row: 1 / span 3; }
 .sl-tile > :not(.pxi) { grid-column: 2; }
 .sl-num { font-family: var(--px); }
-.hero-stat { border-radius: 0; border-width: 2px; display: grid; grid-template-columns: auto 1fr; column-gap: 6px; align-items: center; }
-.hero-stat > .pxi { grid-row: 1 / span 2; }
-.hero-stat > span, .hero-stat > b { grid-column: 2; }
+.hero-stat { border-radius: 0; border-width: 2px; display: grid; grid-template-columns: auto 1fr; column-gap: 5px; align-items: center; }
+.hero-stat > .pxi { --pxi: 16px !important; width: 16px; height: 16px; }
+.hero-stat > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-stat > b { grid-column: 1 / -1; white-space: nowrap; }
 .hero-stat b { font-family: var(--px); font-size: 17px; }
 /* empty page */
 .empty-art { text-align: center; padding: 26px 0 18px; color: var(--muted); }
