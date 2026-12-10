@@ -1,0 +1,2400 @@
+{"id": "dreckig", "drop": [], "pick": [{"k": "c0", "zh": "她把脏盘子放进了水池里。"}]}
+{"id": "alarm", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c0", "zh": "听到警报时，请走，不要跑！"}, {"k": "c2", "zh": "整件事是一场虚惊。"}]}
+{"id": "oberflaeche", "drop": [], "pick": [{"k": "c7", "zh": "他潜入水中，然后又浮上水面换气。"}]}
+{"id": "muster", "drop": [], "pick": []}
+{"id": "loeffel", "drop": [], "pick": []}
+{"id": "schalter", "drop": [], "pick": []}
+{"id": "heben", "drop": [], "pick": [{"k": "c5", "zh": "您一个人抬不动这架钢琴。"}]}
+{"id": "gebrauchen", "drop": [{"k": "e1", "why": "blank"}], "pick": []}
+{"id": "ersetzen", "drop": [], "pick": [{"k": "c4", "zh": "她用人造黄油代替了黄油。"}]}
+{"id": "braun", "drop": [], "pick": [{"k": "c0", "zh": "你在附近看见过一个棕色的钱包吗？"}]}
+{"id": "holz", "drop": [], "pick": [{"k": "c1", "zh": "在村子里，我们还是用木头给房子取暖。"}]}
+{"id": "reissen", "drop": [{"k": "e2", "why": "blank"}, {"k": "e3", "why": "sense"}], "pick": [{"k": "c0", "zh": "这根粗绳子不会断。"}]}
+{"id": "eintritt", "drop": [], "pick": []}
+{"id": "quittung", "drop": [{"k": "e3", "why": "duplicate"}], "pick": []}
+{"id": "guenstig", "drop": [], "pick": []}
+{"id": "umsonst", "drop": [], "pick": []}
+{"id": "t-shirt", "drop": [], "pick": []}
+{"id": "option", "drop": [], "pick": []}
+{"id": "bedarf", "drop": [], "pick": []}
+{"id": "pfand", "drop": [], "pick": []}
+{"id": "umtauschen", "drop": [], "pick": []}
+{"id": "einkauf", "drop": [{"k": "e3", "why": "duplicate"}], "pick": []}
+{"id": "hotline", "drop": [], "pick": []}
+{"id": "ei", "drop": [{"k": "e3", "why": "duplicate"}], "pick": []}
+{"id": "bluehen", "drop": [{"k": "e2", "why": "sense"}], "pick": []}
+{"id": "argentinien", "drop": [], "pick": [{"k": "c6", "zh": "探戈是一种来自阿根廷的非常受欢迎的舞蹈。"}]}
+{"id": "berg", "drop": [], "pick": [{"k": "c5", "zh": "富士山是日本最高的山。"}]}
+{"id": "brennen", "drop": [{"k": "e2", "why": "sense"}], "pick": [{"k": "c0", "zh": "木头很容易燃烧。"}]}
+{"id": "italien", "drop": [], "pick": []}
+{"id": "trocken", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c4", "zh": "我喉咙很干。"}, {"k": "c7", "zh": "干树叶很容易燃烧。"}]}
+{"id": "rueckkehr", "drop": [], "pick": [{"k": "c0", "zh": "暴风雪使我们难以返回大本营。"}]}
+{"id": "katastrophe", "drop": [], "pick": [{"k": "c7", "zh": "一点小小的疏忽就可能造成一场大灾难。"}]}
+{"id": "kuehl", "drop": [], "pick": [{"k": "c3", "zh": "到了十一月，天气逐渐变凉了。"}]}
+{"id": "ausruestung", "drop": [], "pick": [{"k": "c6", "zh": "没有合适的装备攀岩是非常危险的。"}]}
+{"id": "hahn", "drop": [], "pick": [{"k": "c0", "zh": "厨房的水龙头在滴水。"}]}
+{"id": "aegypten", "drop": [], "pick": [{"k": "c1", "zh": "我希望有一天能去埃及。"}]}
+{"id": "wg", "drop": [], "pick": [{"k": "c1", "zh": "留学奖学金期间，我们住在一个小合租公寓里。"}, {"k": "c0", "zh": "我的合租公寓里有很多过敏的人。"}]}
+{"id": "befestigen", "drop": [{"k": "e0", "why": "sense"}], "pick": [{"k": "c3", "zh": "文件上用回形针固定着一张便条。"}, {"k": "c5", "zh": "她在窗框上固定了钩子。"}]}
+{"id": "renovieren", "drop": [], "pick": [{"k": "c0", "zh": "我的邻居把她的房子彻底翻新了一遍。"}]}
+{"id": "wand", "drop": [], "pick": [{"k": "c3", "zh": "墙上有一只蜘蛛。"}]}
+{"id": "hof", "drop": [], "pick": [{"k": "c3", "zh": "窗户朝向院子。"}]}
+{"id": "teppich", "drop": [], "pick": [{"k": "c4", "zh": "这块地毯和窗帘不搭。"}]}
+{"id": "stufe", "drop": [], "pick": []}
+{"id": "aufzug", "drop": [], "pick": []}
+{"id": "regal", "drop": [], "pick": [{"k": "c0", "zh": "我母亲把一个大花瓶放在了架子上。"}]}
+{"id": "biomuell", "drop": [], "pick": [{"k": "c1", "zh": "我刚把厨余垃圾拿下楼了。"}]}
+{"id": "elektriker", "drop": [], "pick": [{"k": "c1", "zh": "您是做电工的吗？"}]}
+{"id": "saubermachen", "drop": [], "pick": [{"k": "c0", "zh": "把你的房间打扫干净。"}]}
+{"id": "dauern", "drop": [], "pick": []}
+{"id": "beginn", "drop": [], "pick": []}
+{"id": "zeitpunkt", "drop": [], "pick": []}
+{"id": "mai", "drop": [], "pick": []}
+{"id": "august", "drop": [], "pick": []}
+{"id": "november", "drop": [], "pick": []}
+{"id": "mittwoch", "drop": [], "pick": []}
+{"id": "zukuenftig", "drop": [], "pick": []}
+{"id": "jaehrlich", "drop": [], "pick": []}
+{"id": "uhrzeit", "drop": [], "pick": []}
+{"id": "damals", "drop": [], "pick": []}
+{"id": "irgendwie", "drop": [], "pick": []}
+{"id": "kamera", "drop": [], "pick": [{"k": "c0", "zh": "您的相机是在哪里修的？"}]}
+{"id": "energie", "drop": [], "pick": [{"k": "c1", "zh": "一台好冰箱不需要很多能量。"}]}
+{"id": "text", "drop": [], "pick": [{"k": "c7", "zh": "这篇文章错误百出。"}]}
+{"id": "fernsehen", "drop": [], "pick": [{"k": "c2", "zh": "汤姆电视看得太多了。"}]}
+{"id": "bedeutung", "drop": [], "pick": [{"k": "c7", "zh": "一个词可以有不同的意思。"}]}
+{"id": "technisch", "drop": [], "pick": [{"k": "c4", "zh": "这在技术上可行吗？"}]}
+{"id": "ton", "drop": [], "pick": []}
+{"id": "real", "drop": [], "pick": [{"k": "c0", "zh": "那是一个真实的人。"}]}
+{"id": "technik", "drop": [], "pick": [{"k": "c0", "zh": "老年人很难理解现代技术。"}]}
+{"id": "live", "drop": [], "pick": [{"k": "c7", "zh": "这场足球比赛在电视上直播了。"}]}
+{"id": "prinzessin", "drop": [], "pick": [{"k": "c2", "zh": "公主穿着一条金色的裙子。"}]}
+{"id": "unbekannt", "drop": [], "pick": []}
+{"id": "umso", "drop": [], "pick": []}
+{"id": "kuerzlich", "drop": [], "pick": []}
+{"id": "zuvor", "drop": [], "pick": []}
+{"id": "soweit", "drop": [], "pick": [{"k": "c4", "zh": "我还没准备好。"}]}
+{"id": "grad", "drop": [], "pick": []}
+{"id": "land", "drop": [], "pick": []}
+{"id": "urlaub", "drop": [], "pick": []}
+{"id": "kalt", "drop": [], "pick": []}
+{"id": "warm", "drop": [], "pick": []}
+{"id": "trotzdem", "drop": [], "pick": []}
+{"id": "schnee", "drop": [], "pick": []}
+{"id": "flug", "drop": [], "pick": []}
+{"id": "wahrscheinlich", "drop": [], "pick": []}
+{"id": "bisher", "drop": [], "pick": []}
+{"id": "vorher", "drop": [], "pick": []}
+{"id": "sobald", "drop": [], "pick": []}
+{"id": "solange", "drop": [], "pick": []}
+{"id": "irgendwann", "drop": [], "pick": []}
+{"id": "laengst", "drop": [], "pick": []}
+{"id": "sicherlich", "drop": [], "pick": []}
+{"id": "beinahe", "drop": [], "pick": []}
+{"id": "einst", "drop": [], "pick": []}
+{"id": "derzeit", "drop": [], "pick": []}
+{"id": "anschliessend", "drop": [], "pick": []}
+{"id": "daraus", "drop": [], "pick": []}
+{"id": "mitten", "drop": [], "pick": []}
+{"id": "wozu", "drop": [], "pick": []}
+{"id": "absehen", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "gruen", "drop": [{"k": "e2", "why": "sense"}], "pick": [{"k": "c3", "zh": "您喝绿茶吗？"}]}
+{"id": "brechen", "drop": [], "pick": []}
+{"id": "greifen", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "verstecken", "drop": [], "pick": []}
+{"id": "behalten", "drop": [], "pick": []}
+{"id": "blau", "drop": [], "pick": []}
+{"id": "druecken", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "papier", "drop": [], "pick": []}
+{"id": "unterwegs", "drop": [], "pick": []}
+{"id": "flugzeug", "drop": [], "pick": []}
+{"id": "linie", "drop": [], "pick": []}
+{"id": "strecke", "drop": [], "pick": []}
+{"id": "anhalten", "drop": [], "pick": []}
+{"id": "strassenbahn", "drop": [], "pick": []}
+{"id": "anhaenger", "drop": [], "pick": [{"k": "c0", "zh": "体育场里有很多兴奋的支持者。"}]}
+{"id": "blockieren", "drop": [], "pick": []}
+{"id": "krachen", "drop": [], "pick": [{"k": "c5", "zh": "花盆砰的一声砸在了人行道上。"}]}
+{"id": "strafzettel", "drop": [], "pick": []}
+{"id": "flughafen", "drop": [], "pick": []}
+{"id": "ticket", "drop": [], "pick": []}
+{"id": "affe", "drop": [], "pick": [{"k": "c1", "zh": "猴子爬上了树。"}]}
+{"id": "rauch", "drop": [], "pick": [{"k": "c0", "zh": "房间里满是烟。"}]}
+{"id": "strauss", "drop": [], "pick": [{"k": "c6", "zh": "我把花束插进了花瓶里。"}]}
+{"id": "zelt", "drop": [], "pick": [{"k": "c6", "zh": "这是你的帐篷吗？"}]}
+{"id": "ufer", "drop": [], "pick": [{"k": "c5", "zh": "河的右岸很陡。"}]}
+{"id": "ernte", "drop": [], "pick": [{"k": "c7", "zh": "农民们期待今年有个好收成。"}]}
+{"id": "kaelte", "drop": [], "pick": [{"k": "c7", "zh": "皮毛保护动物免受寒冷。"}]}
+{"id": "moor", "drop": [], "pick": [{"k": "c5", "zh": "旅途中最后也是最难受的一段是穿过沼泽的路。"}]}
+{"id": "muehle", "drop": [{"k": "e0", "why": "archaic"}], "pick": [{"k": "c7", "zh": "风越大，磨坊转得越快。"}, {"k": "c6", "zh": "马雷特和莫默在磨坊边玩捉迷藏。"}]}
+{"id": "doppelzimmer", "drop": [], "pick": [{"k": "c3", "zh": "很遗憾我没有预订。你们还有空的双人间吗？"}]}
+{"id": "wild", "drop": [], "pick": []}
+{"id": "ueberleben", "drop": [], "pick": [{"k": "c5", "zh": "只有两个人在地震中幸存。"}]}
+{"id": "cool", "drop": [], "pick": []}
+{"id": "merken", "drop": [], "pick": []}
+{"id": "planen", "drop": [], "pick": []}
+{"id": "tanzen", "drop": [], "pick": []}
+{"id": "party", "drop": [], "pick": []}
+{"id": "bewegung", "drop": [], "pick": []}
+{"id": "treiben", "drop": [], "pick": []}
+{"id": "lied", "drop": [], "pick": []}
+{"id": "aufstehen", "drop": [], "pick": []}
+{"id": "aufwachen", "drop": [], "pick": []}
+{"id": "lustig", "drop": [], "pick": []}
+{"id": "daher", "drop": [], "pick": []}
+{"id": "herz", "drop": [], "pick": []}
+{"id": "praxis", "drop": [], "pick": []}
+{"id": "verletzen", "drop": [], "pick": []}
+{"id": "bewegen", "drop": [], "pick": []}
+{"id": "notfall", "drop": [], "pick": []}
+{"id": "tablette", "drop": [], "pick": []}
+{"id": "husten", "drop": [], "pick": []}
+{"id": "polizei", "drop": [], "pick": []}
+{"id": "gott", "drop": [], "pick": []}
+{"id": "glaube", "drop": [], "pick": []}
+{"id": "geschichte", "drop": [], "pick": []}
+{"id": "wahl", "drop": [], "pick": []}
+{"id": "notruf", "drop": [{"k": "e0", "why": "unnatural"}], "pick": []}
+{"id": "magen", "drop": [], "pick": [{"k": "c7", "zh": "你的肚子刚才一直在咕咕叫。没事吧？"}]}
+{"id": "hausarzt", "drop": [], "pick": [{"k": "c0", "zh": "您有家庭医生吗？"}]}
+{"id": "halsschmerzen", "drop": [], "pick": [{"k": "c0", "zh": "你发烧和嗓子疼吗？"}]}
+{"id": "chemisch", "drop": [], "pick": [{"k": "c3", "zh": "水的化学式是 H₂O。"}]}
+{"id": "erschoepft", "drop": [], "pick": [{"k": "c5", "zh": "我们筋疲力尽，但很满足。"}]}
+{"id": "patientin", "drop": [], "pick": [{"k": "c7", "zh": "女医生检查了这位女病人的脉搏。"}]}
+{"id": "niere", "drop": [], "pick": [{"k": "c0", "zh": "一个人有几个肾？"}]}
+{"id": "chirurg", "drop": [], "pick": [{"k": "c7", "zh": "外科医生切除了病人的阑尾。"}]}
+{"id": "facharzt", "drop": [{"k": "e0", "why": "unnatural"}], "pick": [{"k": "c3", "zh": "她的医生想把她转诊给专科医生。"}, {"k": "c4", "zh": "我约了皮肤科专科医生。"}]}
+{"id": "zustand", "drop": [], "pick": [{"k": "c6", "zh": "他的状况稳定。"}]}
+{"id": "innerer", "drop": [], "pick": [{"k": "c6", "zh": "他生活在巨大的内心困苦之中。"}]}
+{"id": "notieren", "drop": [], "pick": [{"k": "c4", "zh": "你为什么没把重点记下来？"}]}
+{"id": "betrueger", "drop": [], "pick": [{"k": "c4", "zh": "你们上了一个骗子的当。"}]}
+{"id": "befragung", "drop": [], "pick": [{"k": "c2", "zh": "询问是怎么进行的？"}]}
+{"id": "einspruch", "drop": [], "pick": [{"k": "c6", "zh": "我会提出异议。"}]}
+{"id": "anstalt", "drop": [], "pick": []}
+{"id": "eid", "drop": [], "pick": [{"k": "c1", "zh": "宣誓后说谎会受到什么惩罚？"}]}
+{"id": "geschlecht", "drop": [{"k": "e2", "why": "sense"}], "pick": [{"k": "c3", "zh": "不能因为性别而歧视人。"}]}
+{"id": "bestimmung", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c4", "zh": "规定要求电梯必须定期保养。"}, {"k": "c7", "zh": "这项规定适用于法国人，但不适用于德国人。"}]}
+{"id": "verwechseln", "drop": [], "pick": [{"k": "c1", "zh": "这两个词很容易混淆。"}]}
+{"id": "testament", "drop": [], "pick": [{"k": "c5", "zh": "我请公证人帮我起草了遗嘱。"}]}
+{"id": "einhalten", "drop": [], "pick": []}
+{"id": "gesetzlich", "drop": [], "pick": [{"k": "c1", "zh": "乞讨是法律禁止的。"}]}
+{"id": "wunderschoen", "drop": [], "pick": [{"k": "c6", "zh": "今天天气非常好。"}]}
+{"id": "dennoch", "drop": [], "pick": [{"k": "c2", "zh": "我觉得不太舒服，但还是去上班了。"}]}
+{"id": "gebiet", "drop": [], "pick": [{"k": "c2", "zh": "人们在多雨地区种植水稻。"}]}
+{"id": "typisch", "drop": [], "pick": [{"k": "c5", "zh": "又是老一套！"}]}
+{"id": "bord", "drop": [], "pick": [{"k": "c0", "zh": "船上有多少乘客？"}]}
+{"id": "schatten", "drop": [], "pick": [{"k": "c0", "zh": "把车停在阴凉处。"}]}
+{"id": "entkommen", "drop": [{"k": "e1", "why": "unnatural"}], "pick": [{"k": "c0", "zh": "我会帮你逃跑的。"}, {"k": "c4", "zh": "他伪装成警察逃跑了。"}]}
+{"id": "israel", "drop": [], "pick": [{"k": "c2", "zh": "我出生在以色列。"}]}
+{"id": "suedlich", "drop": [], "pick": [{"k": "c0", "zh": "那还要更往南。"}]}
+{"id": "jagen", "drop": [{"k": "e2", "why": "sense"}], "pick": []}
+{"id": "samen", "drop": [], "pick": [{"k": "c3", "zh": "我们种下种子。"}, {"k": "c1", "zh": "种子已经发芽了。"}]}
+{"id": "adler", "drop": [], "pick": [{"k": "c5", "zh": "鹰有很大的翅膀，也有锋利的爪子。"}]}
+{"id": "locken", "drop": [], "pick": [{"k": "c6", "zh": "我们怎样才能吸引更多顾客到我们店里来？"}]}
+{"id": "unterbrechen", "drop": [], "pick": [{"k": "c7", "zh": "她打断了我。"}]}
+{"id": "humor", "drop": [], "pick": [{"k": "c5", "zh": "我喜欢有幽默感的人。"}]}
+{"id": "neugierig", "drop": [], "pick": [{"k": "c3", "zh": "别这么好奇嘛！"}]}
+{"id": "nerven", "drop": [], "pick": [{"k": "c6", "zh": "他放很吵的音乐，烦到了邻居。"}]}
+{"id": "trauen", "drop": [], "pick": [{"k": "c2", "zh": "很多人不信任政府。"}]}
+{"id": "vermissen", "drop": [], "pick": [{"k": "c3", "zh": "你走了，我们都会想你的。"}]}
+{"id": "bewusst", "drop": [], "pick": [{"k": "c1", "zh": "他们粗心大意，还没意识到危险。"}]}
+{"id": "eindruck", "drop": [], "pick": [{"k": "c1", "zh": "您对美国印象如何？"}]}
+{"id": "vermuten", "drop": [], "pick": [{"k": "c7", "zh": "那里到底发生了什么，只能猜测。"}]}
+{"id": "schweigen", "drop": [], "pick": []}
+{"id": "mut", "drop": [], "pick": [{"k": "c2", "zh": "我们不能失去勇气。"}]}
+{"id": "anziehen", "drop": [], "pick": [{"k": "c0", "zh": "我明天约会该穿什么？"}]}
+{"id": "schieben", "drop": [{"k": "e1", "why": "sense"}, {"k": "e2", "why": "sense"}], "pick": []}
+{"id": "binden", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "rand", "drop": [], "pick": [{"k": "c7", "zh": "他把桶装满到了边沿。"}]}
+{"id": "besitzer", "drop": [], "pick": [{"k": "c0", "zh": "我在找这把吉他的主人。"}]}
+{"id": "geraeusch", "drop": [], "pick": [{"k": "c6", "zh": "又是这个声音！"}]}
+{"id": "wegwerfen", "drop": [{"k": "e1", "why": "wrong"}], "pick": [{"k": "c0", "zh": "他扔掉了很多旧信。"}, {"k": "c2", "zh": "我几乎从不扔掉食物。"}]}
+{"id": "streifen", "drop": [], "pick": []}
+{"id": "strich", "drop": [], "pick": [{"k": "c5", "zh": "这条线是用尺子画的。"}]}
+{"id": "stift", "drop": [], "pick": []}
+{"id": "platzen", "drop": [], "pick": [{"k": "c6", "zh": "气球突然破了。"}]}
+{"id": "leder", "drop": [], "pick": [{"k": "c1", "zh": "这双靴子是皮革做的。"}]}
+{"id": "nicken", "drop": [], "pick": [{"k": "c4", "zh": "汤姆紧张地点了点头。"}]}
+{"id": "gegenseitig", "drop": [], "pick": [{"k": "c4", "zh": "友谊需要相互信任。"}]}
+{"id": "quatsch", "drop": [], "pick": [{"k": "c5", "zh": "这简直是胡扯！"}]}
+{"id": "besucher", "drop": [], "pick": [{"k": "c5", "zh": "您的访客多吗？"}]}
+{"id": "wehren", "drop": [], "pick": [{"k": "c4", "zh": "我们必须帮助那些无法保护自己的人。"}]}
+{"id": "verbergen", "drop": [], "pick": [{"k": "c2", "zh": "她笑是为了掩饰自己的恐惧。"}]}
+{"id": "verstaendnis", "drop": [], "pick": [{"k": "c3", "zh": "相互理解很重要。"}]}
+{"id": "affaere", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c5", "zh": "我知道你有外遇。"}, {"k": "c3", "zh": "萨米没有否认有婚外情。"}]}
+{"id": "wut", "drop": [], "pick": [{"k": "c2", "zh": "我无法压抑心中的怒火。"}]}
+{"id": "fuerchten", "drop": [], "pick": [{"k": "c2", "zh": "谁说我害怕他？"}]}
+{"id": "hochzeit", "drop": [], "pick": [{"k": "c5", "zh": "婚礼在哪儿举行？"}]}
+{"id": "geheim", "drop": [], "pick": [{"k": "c4", "zh": "这是绝密的。"}]}
+{"id": "bedauern", "drop": [], "pick": []}
+{"id": "bedanken", "drop": [], "pick": []}
+{"id": "gratulieren", "drop": [], "pick": []}
+{"id": "stadt", "drop": [], "pick": []}
+{"id": "kirche", "drop": [], "pick": []}
+{"id": "strasse", "drop": [], "pick": []}
+{"id": "irgendwo", "drop": [], "pick": []}
+{"id": "naeher", "drop": [], "pick": []}
+{"id": "zeichen", "drop": [], "pick": [{"k": "c1", "zh": "这个字我会读，但不会写。"}]}
+{"id": "ecke", "drop": [], "pick": []}
+{"id": "hierher", "drop": [], "pick": [{"k": "c0", "zh": "您经常来这儿吗？"}]}
+{"id": "schild", "drop": [{"k": "e5", "why": "sense"}], "pick": []}
+{"id": "iran", "drop": [], "pick": [{"k": "c4", "zh": "在伊朗，YouTube被封锁了。"}]}
+{"id": "kater", "drop": [], "pick": [{"k": "c1", "zh": "我的公猫好像渴了。"}]}
+{"id": "norwegen", "drop": [], "pick": [{"k": "c2", "zh": "我昨天收到了一张来自挪威的明信片。"}]}
+{"id": "weiden", "drop": [], "pick": [{"k": "c2", "zh": "山上的高山牧场里有许多牛在吃草。"}]}
+{"id": "stein", "drop": [], "pick": [{"k": "c7", "zh": "一块石头从上面掉了下来。"}]}
+{"id": "schwanz", "drop": [], "pick": [{"k": "c2", "zh": "兔子有长耳朵和短尾巴。"}]}
+{"id": "reservieren", "drop": [], "pick": []}
+{"id": "maus", "drop": [], "pick": [{"k": "c7", "zh": "猫抓住了一只老鼠。"}]}
+{"id": "mexiko", "drop": [], "pick": [{"k": "c4", "zh": "她出生在墨西哥。"}]}
+{"id": "kueste", "drop": [], "pick": [{"k": "c3", "zh": "小船在靠近海岸的地方抛了锚。"}]}
+{"id": "fuettern", "drop": [], "pick": [{"k": "c3", "zh": "你已经喂过马了吗？"}]}
+{"id": "schleichen", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c0", "zh": "这只胖胖的黑猫经常在这里悄悄地转悠。"}, {"k": "c5", "zh": "她从后面悄悄地靠近我。"}]}
+{"id": "wert", "drop": [], "pick": []}
+{"id": "konto", "drop": [], "pick": []}
+{"id": "reich", "drop": [], "pick": [{"k": "c4", "zh": "要是我有钱，我就会到处去旅行。"}]}
+{"id": "versicherung", "drop": [], "pick": [{"k": "c0", "zh": "请把这份表格寄给您的保险公司。"}]}
+{"id": "besitzen", "drop": [], "pick": []}
+{"id": "sicherheit", "drop": [], "pick": []}
+{"id": "beitrag", "drop": [], "pick": []}
+{"id": "schuetzen", "drop": [], "pick": []}
+{"id": "kuendigen", "drop": [{"k": "e1", "why": "unnatural"}], "pick": []}
+{"id": "ueberweisung", "drop": [], "pick": []}
+{"id": "rente", "drop": [], "pick": []}
+{"id": "kreditkarte", "drop": [], "pick": []}
+{"id": "kassierer", "drop": [], "pick": []}
+{"id": "baecker", "drop": [], "pick": []}
+{"id": "sonderangebot", "drop": [], "pick": []}
+{"id": "automat", "drop": [{"k": "e3", "why": "unnatural"}], "pick": []}
+{"id": "allerdings", "drop": [{"k": "e1", "why": "unnatural"}], "pick": []}
+{"id": "selber", "drop": [], "pick": []}
+{"id": "alleine", "drop": [], "pick": []}
+{"id": "wenigstens", "drop": [], "pick": []}
+{"id": "jedoch", "drop": [], "pick": []}
+{"id": "heraus", "drop": [{"k": "e0", "why": "blank"}, {"k": "e3", "why": "blank"}], "pick": []}
+{"id": "fort", "drop": [{"k": "e3", "why": "blank"}], "pick": []}
+{"id": "wohin", "drop": [], "pick": []}
+{"id": "physisch", "drop": [{"k": "e0", "why": "content"}], "pick": [{"k": "c3", "zh": "他很活跃，身体状况良好。"}, {"k": "c6", "zh": "他的失忆更多是心理问题，而不是身体问题。"}]}
+{"id": "sauerstoff", "drop": [], "pick": [{"k": "c0", "zh": "树木释放氧气，吸收二氧化碳。"}]}
+{"id": "wange", "drop": [], "pick": [{"k": "c1", "zh": "眼泪顺着她的脸颊流下来。"}]}
+{"id": "dosis", "drop": [{"k": "e1", "why": "archaic"}], "pick": [{"k": "c3", "zh": "分小剂量服用。"}, {"k": "c7", "zh": "我们恐怕得给她用足剂量的镇静剂。"}]}
+{"id": "verschreiben", "drop": [{"k": "e2", "why": "duplicate"}], "pick": [{"k": "c2", "zh": "我的医生给我开了两种不同的药。"}]}
+{"id": "ruecken", "drop": [], "pick": [{"k": "c4", "zh": "你能在我背上涂点防晒霜吗？"}]}
+{"id": "warnen", "drop": [], "pick": [{"k": "c7", "zh": "汤姆警告玛丽不要一个人去那里。"}]}
+{"id": "gehirn", "drop": [], "pick": [{"k": "c2", "zh": "人类的大脑很擅长识别规律。"}]}
+{"id": "einnehmen", "drop": [], "pick": []}
+{"id": "kopfschmerzen", "drop": [], "pick": [{"k": "c2", "zh": "您头痛多久了？"}]}
+{"id": "maske", "drop": [], "pick": [{"k": "c6", "zh": "我的口罩在哪儿？"}]}
+{"id": "gestalt", "drop": [], "pick": [{"k": "c1", "zh": "鲸鱼的外形和鱼很相似。"}]}
+{"id": "nase", "drop": [], "pick": [{"k": "c5", "zh": "我没法用鼻子呼吸。"}]}
+{"id": "figur", "drop": [], "pick": [{"k": "c4", "zh": "我只是担心我的身材。"}]}
+{"id": "abnehmen", "drop": [], "pick": []}
+{"id": "duenn", "drop": [], "pick": [{"k": "c6", "zh": "这台笔记本电脑又薄又轻。"}]}
+{"id": "therapie", "drop": [], "pick": [{"k": "c6", "zh": "您考虑过接受治疗吗？"}]}
+{"id": "stoehnen", "drop": [], "pick": [{"k": "c4", "zh": "他因为剧痛呻吟了一整夜。"}]}
+{"id": "zahnbuerste", "drop": [{"k": "e1", "why": "duplicate"}], "pick": [{"k": "c0", "zh": "这是我的牙刷。"}, {"k": "c5", "zh": "我超爱我的电动牙刷！"}]}
+{"id": "rettung", "drop": [], "pick": [{"k": "c7", "zh": "她又一次在危难中救了我们。"}]}
+{"id": "spucken", "drop": [{"k": "e3", "why": "content"}], "pick": []}
+{"id": "aerztin", "drop": [], "pick": []}
+{"id": "erkaeltet", "drop": [], "pick": [{"k": "c0", "zh": "他虽然感冒了，还是去上班了。"}]}
+{"id": "gleichgewicht", "drop": [], "pick": [{"k": "c0", "zh": "他失去平衡，从自行车上摔了下来。"}]}
+{"id": "kohle", "drop": [], "pick": []}
+{"id": "verschaffen", "drop": [], "pick": []}
+{"id": "bevorzugen", "drop": [], "pick": []}
+{"id": "jeweils", "drop": [], "pick": []}
+{"id": "beschweren", "drop": [], "pick": []}
+{"id": "ware", "drop": [], "pick": []}
+{"id": "kassenbon", "drop": [], "pick": []}
+{"id": "friseur", "drop": [], "pick": []}
+{"id": "ec-karte", "drop": [], "pick": []}
+{"id": "ermaessigung", "drop": [], "pick": []}
+{"id": "interessant", "drop": [], "pick": []}
+{"id": "deswegen", "drop": [], "pick": []}
+{"id": "landschaft", "drop": [], "pick": [{"k": "c3", "zh": "美丽的风景不一定能拍出好照片。"}]}
+{"id": "australien", "drop": [], "pick": [{"k": "c5", "zh": "澳大利亚有很多中餐馆。"}]}
+{"id": "afghanistan", "drop": [], "pick": [{"k": "c4", "zh": "我最好的女性朋友在阿富汗的一个非政府组织工作。"}]}
+{"id": "unwahrscheinlich", "drop": [], "pick": [{"k": "c0", "zh": "这有可能，但极不可能。"}]}
+{"id": "flaeche", "drop": [], "pick": [{"k": "c6", "zh": "三角形的面积怎么算？"}, {"k": "c1", "zh": "法国的面积比德国大。"}]}
+{"id": "klima", "drop": [], "pick": []}
+{"id": "praechtig", "drop": [], "pick": []}
+{"id": "sonnenuntergang", "drop": [], "pick": [{"k": "c7", "zh": "我们大约在日落后三刻钟到达。"}]}
+{"id": "landwirtschaft", "drop": [], "pick": [{"k": "c4", "zh": "许多国家依赖农业。"}]}
+{"id": "legendaer", "drop": [], "pick": [{"k": "c6", "zh": "汤姆乘坐传奇的东方快车从巴黎去了伊斯坦布尔。"}]}
+{"id": "abgrund", "drop": [], "pick": [{"k": "c4", "zh": "这位艺术家画了自己坐在深渊前的样子。"}]}
+{"id": "pferd", "drop": [], "pick": [{"k": "c3", "zh": "马吃草。"}]}
+{"id": "schicken", "drop": [{"k": "e5", "why": "sense"}], "pick": []}
+{"id": "rede", "drop": [], "pick": []}
+{"id": "ansehen", "drop": [], "pick": []}
+{"id": "anruf", "drop": [], "pick": []}
+{"id": "zeitung", "drop": [], "pick": []}
+{"id": "e-mail", "drop": [], "pick": []}
+{"id": "satz", "drop": [], "pick": []}
+{"id": "auch", "drop": [], "pick": []}
+{"id": "wenn", "drop": [], "pick": []}
+{"id": "immer", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c3", "zh": "年轻人总是精力充沛。"}]}
+{"id": "hoeren", "drop": [{"k": "e4", "why": "sense"}], "pick": []}
+{"id": "spiel", "drop": [], "pick": []}
+{"id": "umgeben", "drop": [], "pick": [{"k": "c6", "zh": "一道栅栏围着房子。"}]}
+{"id": "seil", "drop": [], "pick": [{"k": "c6", "zh": "抓紧绳子！"}]}
+{"id": "anblick", "drop": [], "pick": [{"k": "c5", "zh": "这是一幅令人悲伤的景象。"}]}
+{"id": "fels", "drop": [], "pick": [{"k": "c0", "zh": "海浪拍打着岸边的岩石。"}]}
+{"id": "sachsen", "drop": [{"k": "e2", "why": "sense"}], "pick": []}
+{"id": "echo", "drop": [{"k": "e0", "why": "unnatural"}], "pick": [{"k": "c7", "zh": "我们听到了从山谷另一边传来的我们声音的回声。"}, {"k": "c2", "zh": "她的脚步声在瓷砖上回荡。"}]}
+{"id": "kriechen", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "asien", "drop": [], "pick": [{"k": "c2", "zh": "大象生活在亚洲和非洲。"}]}
+{"id": "europa", "drop": [], "pick": [{"k": "c5", "zh": "你去过欧洲几次？"}]}
+{"id": "rom", "drop": [], "pick": [{"k": "c1", "zh": "罗马以其古代建筑而闻名。"}]}
+{"id": "reisen", "drop": [{"k": "e4", "why": "duplicate"}], "pick": []}
+{"id": "maul", "drop": [{"k": "e0", "why": "sense"}], "pick": []}
+{"id": "scheibe", "drop": [], "pick": [{"k": "c6", "zh": "您能给我切一片火腿吗？"}]}
+{"id": "anfassen", "drop": [], "pick": [{"k": "c5", "zh": "别碰我的车！"}]}
+{"id": "kaputtmachen", "drop": [], "pick": [{"k": "c3", "zh": "男孩们把收音机弄坏了。"}]}
+{"id": "lager", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "hut", "drop": [], "pick": [{"k": "c0", "zh": "你的帽子在哪儿？"}]}
+{"id": "rock", "drop": [], "pick": [{"k": "c3", "zh": "我妈妈给我买了一条新裙子。"}]}
+{"id": "haufen", "drop": [], "pick": [{"k": "c4", "zh": "他在银行里有一大笔钱。"}]}
+{"id": "weich", "drop": [], "pick": [{"k": "c5", "zh": "猫有漂亮柔软的毛。"}]}
+{"id": "objekt", "drop": [], "pick": [{"k": "c3", "zh": "太阳是天空中最亮的物体。"}]}
+{"id": "kiste", "drop": [], "pick": [{"k": "c3", "zh": "这个箱子太重了，搬不动。"}]}
+{"id": "fleck", "drop": [{"k": "e1", "why": "unnatural"}], "pick": [{"k": "c2", "zh": "这块污渍洗不掉。"}]}
+{"id": "gegenstand", "drop": [], "pick": []}
+{"id": "luft", "drop": [], "pick": []}
+{"id": "blick", "drop": [], "pick": []}
+{"id": "obwohl", "drop": [], "pick": []}
+{"id": "feuer", "drop": [], "pick": []}
+{"id": "gefaehrlich", "drop": [], "pick": []}
+{"id": "see", "drop": [{"k": "e5", "why": "sense"}], "pick": []}
+{"id": "regnen", "drop": [], "pick": []}
+{"id": "blume", "drop": [], "pick": []}
+{"id": "welt", "drop": [], "pick": []}
+{"id": "regen", "drop": [], "pick": []}
+{"id": "wind", "drop": [], "pick": []}
+{"id": "wetter", "drop": [], "pick": []}
+{"id": "schreibtisch", "drop": [], "pick": [{"k": "c2", "zh": "把它放回书桌上就行了！"}]}
+{"id": "handwerker", "drop": [], "pick": [{"k": "c6", "zh": "我们需要一个手艺人来修理。"}]}
+{"id": "backofen", "drop": [], "pick": [{"k": "c7", "zh": "汤姆在清洁烤箱。"}]}
+{"id": "garage", "drop": [], "pick": [{"k": "c1", "zh": "我租了一栋带车库的房子。"}]}
+{"id": "rohr", "drop": [], "pick": [{"k": "c5", "zh": "天太冷，管子里的水结冰了。"}]}
+{"id": "schublade", "drop": [], "pick": [{"k": "c0", "zh": "最上面的抽屉里应该有一盒火柴。"}]}
+{"id": "reinigen", "drop": [], "pick": [{"k": "c0", "zh": "他先清洗了伤口，再缠上绷带。"}]}
+{"id": "lueften", "drop": [], "pick": [{"k": "c1", "zh": "这床垫需要通通风。"}]}
+{"id": "rauswerfen", "drop": [], "pick": [{"k": "c6", "zh": "玛丽把我赶出了厨房。"}]}
+{"id": "riesig", "drop": [], "pick": [{"k": "c0", "zh": "我从没见过这么大的西瓜。"}]}
+{"id": "moebel", "drop": [], "pick": [{"k": "c4", "zh": "我们把家具搬到楼上去吧！"}]}
+{"id": "einrichtung", "drop": [], "pick": []}
+{"id": "blutung", "drop": [], "pick": [{"k": "c1", "zh": "医生终于止住了出血。"}]}
+{"id": "vergiftet", "drop": [], "pick": [{"k": "c1", "zh": "您给我的狗下毒了吗？"}]}
+{"id": "fuss", "drop": [], "pick": [{"k": "c1", "zh": "我的脚疼。"}]}
+{"id": "untersuchen", "drop": [], "pick": [{"k": "c2", "zh": "你得去检查一下眼睛。"}]}
+{"id": "pflege", "drop": [], "pick": [{"k": "c3", "zh": "医院在招聘护士来护理病人。"}]}
+{"id": "zelle", "drop": [], "pick": [{"k": "c3", "zh": "人体由数十亿个小细胞组成。"}]}
+{"id": "virus", "drop": [], "pick": [{"k": "c0", "zh": "病毒开始变异了。"}]}
+{"id": "brille", "drop": [], "pick": []}
+{"id": "zunehmen", "drop": [], "pick": [{"k": "c5", "zh": "她最近变胖了。"}]}
+{"id": "apotheker", "drop": [], "pick": [{"k": "c6", "zh": "你根本没告诉我你是药剂师！"}]}
+{"id": "operieren", "drop": [], "pick": []}
+{"id": "infektion", "drop": [], "pick": [{"k": "c6", "zh": "洗手可以预防感染。"}]}
+{"id": "lachen", "drop": [], "pick": []}
+{"id": "hassen", "drop": [], "pick": []}
+{"id": "versprechen", "drop": [], "pick": []}
+{"id": "kuemmern", "drop": [], "pick": []}
+{"id": "traum", "drop": [], "pick": []}
+{"id": "einladen", "drop": [{"k": "e4", "why": "blank"}, {"k": "e5", "why": "blank"}], "pick": []}
+{"id": "kennen", "drop": [{"k": "e1", "why": "unnatural"}], "pick": [{"k": "c2", "zh": "我不知道他的地址。"}]}
+{"id": "treffen", "drop": [], "pick": []}
+{"id": "lieb", "drop": [], "pick": []}
+{"id": "hoffen", "drop": [], "pick": []}
+{"id": "wahr", "drop": [], "pick": []}
+{"id": "egal", "drop": [], "pick": []}
+{"id": "zahlreich", "drop": [], "pick": []}
+{"id": "einkaufen", "drop": [], "pick": []}
+{"id": "trinkgeld", "drop": [], "pick": []}
+{"id": "nachfrage", "drop": [], "pick": []}
+{"id": "anprobieren", "drop": [], "pick": []}
+{"id": "flohmarkt", "drop": [], "pick": []}
+{"id": "kundenservice", "drop": [], "pick": []}
+{"id": "bezahlen", "drop": [{"k": "e3", "why": "unnatural"}], "pick": []}
+{"id": "geoeffnet", "drop": [], "pick": []}
+{"id": "getrennt", "drop": [], "pick": []}
+{"id": "teuer", "drop": [{"k": "e5", "why": "archaic"}], "pick": []}
+{"id": "besorgen", "drop": [{"k": "e4", "why": "unnatural"}], "pick": []}
+{"id": "u-bahn", "drop": [], "pick": []}
+{"id": "aussteigen", "drop": [{"k": "e3", "why": "unnatural"}], "pick": []}
+{"id": "verspaetung", "drop": [{"k": "e2", "why": "duplicate"}], "pick": []}
+{"id": "erwischen", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c3", "zh": "他考试作弊时被抓到了。"}]}
+{"id": "vorsicht", "drop": [], "pick": []}
+{"id": "stau", "drop": [], "pick": []}
+{"id": "reifen", "drop": [], "pick": [{"k": "c6", "zh": "您会换轮胎吗？"}]}
+{"id": "hauptbahnhof", "drop": [], "pick": []}
+{"id": "tunnel", "drop": [], "pick": []}
+{"id": "tanken", "drop": [], "pick": []}
+{"id": "monatskarte", "drop": [], "pick": []}
+{"id": "farbe", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "pullover", "drop": [], "pick": []}
+{"id": "gebuehr", "drop": [], "pick": []}
+{"id": "beantragen", "drop": [], "pick": []}
+{"id": "auslaender", "drop": [], "pick": []}
+{"id": "boden", "drop": [{"k": "e4", "why": "sense"}], "pick": []}
+{"id": "putzen", "drop": [], "pick": []}
+{"id": "heizung", "drop": [], "pick": []}
+{"id": "vermieter", "drop": [], "pick": []}
+{"id": "schlafzimmer", "drop": [{"k": "e1", "why": "unnatural"}], "pick": [{"k": "c2", "zh": "这是你的卧室吗？"}]}
+{"id": "kaution", "drop": [], "pick": []}
+{"id": "starten", "drop": [{"k": "e3", "why": "unnatural"}], "pick": []}
+{"id": "aufnehmen", "drop": [{"k": "e5", "why": "sense"}, {"k": "e3", "why": "sense"}], "pick": []}
+{"id": "musik", "drop": [], "pick": []}
+{"id": "schlafen", "drop": [], "pick": []}
+{"id": "kino", "drop": [], "pick": []}
+{"id": "interessiert", "drop": [], "pick": []}
+{"id": "werfen", "drop": [{"k": "e4", "why": "sense"}], "pick": []}
+{"id": "interessieren", "drop": [], "pick": []}
+{"id": "singen", "drop": [], "pick": []}
+{"id": "rennen", "drop": [], "pick": []}
+{"id": "semester", "drop": [], "pick": []}
+{"id": "hobby", "drop": [], "pick": []}
+{"id": "wieder", "drop": [], "pick": []}
+{"id": "also", "drop": [], "pick": []}
+{"id": "oma", "drop": [], "pick": []}
+{"id": "chinesisch", "drop": [], "pick": []}
+{"id": "tante", "drop": [], "pick": []}
+{"id": "erfolg", "drop": [], "pick": []}
+{"id": "firma", "drop": [], "pick": []}
+{"id": "veraendern", "drop": [], "pick": []}
+{"id": "aehnlich", "drop": [], "pick": []}
+{"id": "arbeitslos", "drop": [], "pick": []}
+{"id": "meter", "drop": [], "pick": []}
+{"id": "haelfte", "drop": [], "pick": []}
+{"id": "zwoelf-num", "drop": [], "pick": []}
+{"id": "null-num", "drop": [], "pick": []}
+{"id": "verbinden", "drop": [], "pick": []}
+{"id": "system", "drop": [], "pick": []}
+{"id": "daten", "drop": [], "pick": []}
+{"id": "wirken", "drop": [], "pick": []}
+{"id": "weise", "drop": [], "pick": []}
+{"id": "verwenden", "drop": [], "pick": []}
+{"id": "unternehmen-2", "drop": [], "pick": []}
+{"id": "arbeitgeber", "drop": [], "pick": []}
+{"id": "bestellen", "drop": [], "pick": []}
+{"id": "rezept", "drop": [], "pick": []}
+{"id": "gemuese", "drop": [], "pick": []}
+{"id": "uebrig", "drop": [], "pick": []}
+{"id": "zentral", "drop": [], "pick": []}
+{"id": "vorn", "drop": [], "pick": []}
+{"id": "block", "drop": [], "pick": [{"k": "c6", "zh": "他们和我们住在同一栋楼里。"}]}
+{"id": "bezirk", "drop": [], "pick": []}
+{"id": "einwohner", "drop": [], "pick": []}
+{"id": "rueberkommen", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "verloren", "drop": [{"k": "e1", "why": "sense"}, {"k": "e2", "why": "sense"}, {"k": "e3", "why": "sense"}, {"k": "e4", "why": "sense"}], "pick": [{"k": "c2", "zh": "我会帮你找回你丢失的戒指。"}]}
+{"id": "oben", "drop": [], "pick": []}
+{"id": "befinden", "drop": [], "pick": []}
+{"id": "entfernt", "drop": [], "pick": []}
+{"id": "kreis", "drop": [], "pick": []}
+{"id": "aufhalten", "drop": [], "pick": []}
+{"id": "zwar", "drop": [], "pick": []}
+{"id": "meist", "drop": [], "pick": []}
+{"id": "darum", "drop": [], "pick": []}
+{"id": "kaum", "drop": [], "pick": []}
+{"id": "manchmal", "drop": [], "pick": []}
+{"id": "danach", "drop": [], "pick": []}
+{"id": "gefallen", "drop": [], "pick": []}
+{"id": "nachdem", "drop": [], "pick": []}
+{"id": "dran", "drop": [], "pick": []}
+{"id": "falls", "drop": [], "pick": []}
+{"id": "niemals", "drop": [], "pick": []}
+{"id": "zuerst", "drop": [], "pick": []}
+{"id": "badewanne", "drop": [], "pick": [{"k": "c1", "zh": "我把浴缸放满了水。"}]}
+{"id": "gang", "drop": [], "pick": [{"k": "c0", "zh": "左边有一条隐蔽的走廊。"}]}
+{"id": "geschlossen", "drop": [], "pick": []}
+{"id": "wohnzimmer", "drop": [], "pick": [{"k": "c6", "zh": "你把客厅的灯关了吗？"}]}
+{"id": "treppenhaus", "drop": [], "pick": [{"k": "c6", "zh": "玛丽在楼梯间碰到了她的新邻居。"}]}
+{"id": "kissen", "drop": [], "pick": [{"k": "c3", "zh": "我的枕头真软啊！"}]}
+{"id": "dusche", "drop": [], "pick": [{"k": "c4", "zh": "我想要一间带淋浴的单人间。"}]}
+{"id": "rausbringen", "drop": [{"k": "e2", "why": "sense"}], "pick": [{"k": "c2", "zh": "把她带出去。"}]}
+{"id": "abwaschen", "drop": [], "pick": [{"k": "c1", "zh": "轮到我洗碗了。"}]}
+{"id": "erdgeschoss", "drop": [], "pick": []}
+{"id": "heizen", "drop": [{"k": "e2", "why": "blank"}, {"k": "e0", "why": "unnatural"}], "pick": [{"k": "c3", "zh": "您用什么给房子供暖？"}, {"k": "c1", "zh": "这里供暖很贵。"}]}
+{"id": "eimer", "drop": [], "pick": [{"k": "c7", "zh": "他把桶装得满满的。"}]}
+{"id": "gemein", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c1", "zh": "你为什么对我这么刻薄？"}, {"k": "c6", "zh": "这简直太卑鄙了。"}]}
+{"id": "single", "drop": [], "pick": [{"k": "c6", "zh": "我又单身了。我想享受我的自由。"}]}
+{"id": "ansprechen", "drop": [], "pick": [{"k": "c0", "zh": "哦！你提到了一个重点。"}]}
+{"id": "traene", "drop": [], "pick": [{"k": "c2", "zh": "她试图掩饰她的泪水。"}]}
+{"id": "heulen", "drop": [], "pick": []}
+{"id": "leidenschaft", "drop": [], "pick": [{"k": "c7", "zh": "我对我的工作不再有激情了。"}]}
+{"id": "freude", "drop": [], "pick": [{"k": "c5", "zh": "音乐让我们的生活充满快乐。"}]}
+{"id": "sorge", "drop": [], "pick": [{"k": "c6", "zh": "你为什么为我担心？"}]}
+{"id": "reagieren", "drop": [], "pick": []}
+{"id": "bemerken", "drop": [], "pick": [{"k": "c7", "zh": "我很久以后才注意到这一点。"}]}
+{"id": "vergeben", "drop": [], "pick": []}
+{"id": "sozial", "drop": [], "pick": [{"k": "c2", "zh": "这是一个社会问题。"}]}
+{"id": "dahin", "drop": [], "pick": []}
+{"id": "miteinander", "drop": [], "pick": []}
+{"id": "bereiten", "drop": [{"k": "e3", "why": "blank"}], "pick": []}
+{"id": "wovon", "drop": [], "pick": []}
+{"id": "wofuer", "drop": [], "pick": []}
+{"id": "worauf", "drop": [], "pick": []}
+{"id": "ueberall", "drop": [], "pick": []}
+{"id": "runter", "drop": [], "pick": [{"k": "c4", "zh": "别从那儿下去。"}]}
+{"id": "darin", "drop": [], "pick": []}
+{"id": "hinaus", "drop": [{"k": "e2", "why": "sense"}], "pick": [{"k": "c2", "zh": "她把他从窗户推了出去。"}]}
+{"id": "rum", "drop": [], "pick": []}
+{"id": "herum", "drop": [], "pick": []}
+{"id": "anschluss", "drop": [], "pick": []}
+{"id": "fahrzeug", "drop": [], "pick": []}
+{"id": "platt", "drop": [], "pick": []}
+{"id": "verkehr", "drop": [], "pick": []}
+{"id": "geschwindigkeit", "drop": [], "pick": []}
+{"id": "motorrad", "drop": [], "pick": []}
+{"id": "zurueckgehen", "drop": [{"k": "e2", "why": "unnatural"}], "pick": [{"k": "c3", "zh": "我不回那儿去！"}]}
+{"id": "busfahrer", "drop": [], "pick": []}
+{"id": "bus", "drop": [], "pick": []}
+{"id": "bahnhof", "drop": [{"k": "e4", "why": "unnatural"}], "pick": []}
+{"id": "steigen", "drop": [], "pick": []}
+{"id": "loesen", "drop": [], "pick": []}
+{"id": "groesse", "drop": [], "pick": []}
+{"id": "geschaeft", "drop": [], "pick": []}
+{"id": "gold", "drop": [], "pick": []}
+{"id": "empfehlen", "drop": [], "pick": []}
+{"id": "extra", "drop": [{"k": "e2", "why": "unnatural"}], "pick": [{"k": "c2", "zh": "电池要额外付钱。"}]}
+{"id": "billig", "drop": [], "pick": []}
+{"id": "lediglich", "drop": [], "pick": []}
+{"id": "insgesamt", "drop": [], "pick": []}
+{"id": "verkauf", "drop": [], "pick": []}
+{"id": "gewinn", "drop": [], "pick": []}
+{"id": "verkaeufer", "drop": [], "pick": []}
+{"id": "wiegen", "drop": [], "pick": []}
+{"id": "registrieren", "drop": [], "pick": []}
+{"id": "fuegen", "drop": [], "pick": []}
+{"id": "auslaendisch", "drop": [], "pick": [{"k": "c3", "zh": "我收集外国硬币。"}]}
+{"id": "faelschen", "drop": [], "pick": [{"k": "c1", "zh": "这张钞票是伪造的。"}]}
+{"id": "voraussetzung", "drop": [], "pick": [{"k": "c5", "zh": "听得好是说得好的前提。"}]}
+{"id": "anordnen", "drop": [], "pick": [{"k": "c1", "zh": "医生吩咐我要卧床休息。"}]}
+{"id": "institution", "drop": [], "pick": [{"k": "c2", "zh": "她在一家公益机构工作。"}]}
+{"id": "kennzeichen", "drop": [], "pick": [{"k": "c2", "zh": "您有什么明显的特征吗？"}]}
+{"id": "widerspruch", "drop": [], "pick": []}
+{"id": "inspektor", "drop": [], "pick": [{"k": "c3", "zh": "督察先生，我可以看一下您的证件吗？"}]}
+{"id": "verschicken", "drop": [], "pick": [{"k": "c7", "zh": "我可以在这里发电子邮件吗？"}]}
+{"id": "dokumentieren", "drop": [], "pick": [{"k": "c4", "zh": "这在哪里都没有记录。"}]}
+{"id": "erhalten", "drop": [], "pick": []}
+{"id": "adresse", "drop": [], "pick": []}
+{"id": "schuld", "drop": [], "pick": [{"k": "c3", "zh": "不要把这个错误归咎于她！"}]}
+{"id": "ausweis", "drop": [], "pick": []}
+{"id": "botschaft", "drop": [], "pick": []}
+{"id": "steuer", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "anmelden", "drop": [], "pick": []}
+{"id": "formular", "drop": [], "pick": []}
+{"id": "post", "drop": [], "pick": []}
+{"id": "wichtig", "drop": [], "pick": []}
+{"id": "grund", "drop": [], "pick": []}
+{"id": "moeglich", "drop": [], "pick": []}
+{"id": "heimat", "drop": [], "pick": []}
+{"id": "sprache", "drop": [], "pick": []}
+{"id": "familie", "drop": [], "pick": []}
+{"id": "wirklich", "drop": [], "pick": []}
+{"id": "danke", "drop": [], "pick": []}
+{"id": "recht", "drop": [], "pick": []}
+{"id": "name", "drop": [], "pick": []}
+{"id": "mutter", "drop": [], "pick": []}
+{"id": "deutsch", "drop": [], "pick": []}
+{"id": "sohn", "drop": [], "pick": []}
+{"id": "bruder", "drop": [], "pick": []}
+{"id": "tochter", "drop": [], "pick": []}
+{"id": "stirn", "drop": [], "pick": [{"k": "c3", "zh": "擦掉你额头上的汗。"}]}
+{"id": "bruch", "drop": [], "pick": []}
+{"id": "schmerzhaft", "drop": [], "pick": [{"k": "c2", "zh": "被蜜蜂蜇可能会非常疼。"}]}
+{"id": "sturz", "drop": [], "pick": []}
+{"id": "besserung", "drop": [], "pick": [{"k": "c6", "zh": "他已经在好转了。"}]}
+{"id": "mund", "drop": [], "pick": [{"k": "c0", "zh": "请把嘴张大。"}]}
+{"id": "riechen", "drop": [], "pick": []}
+{"id": "atmen", "drop": [], "pick": []}
+{"id": "weiblich", "drop": [], "pick": [{"k": "c4", "zh": "西班牙语的名词可以是阳性或阴性的。"}]}
+{"id": "bauch", "drop": [], "pick": [{"k": "c0", "zh": "我肚子疼。"}]}
+{"id": "geistig", "drop": [], "pick": [{"k": "c3", "zh": "动脑筋的游戏能让头脑保持灵活。"}]}
+{"id": "hirn", "drop": [], "pick": []}
+{"id": "aergern", "drop": [], "pick": [{"k": "c4", "zh": "他的行为让我生气。"}]}
+{"id": "argument", "drop": [], "pick": [{"k": "c3", "zh": "您的论据说服不了我。"}]}
+{"id": "andererseits", "drop": [], "pick": [{"k": "c5", "zh": "一方面我害怕这些人，另一方面我觉得他们很好。"}]}
+{"id": "veraergert", "drop": [], "pick": [{"k": "c1", "zh": "你还在恼火吗？"}]}
+{"id": "genervt", "drop": [], "pick": [{"k": "c7", "zh": "他明显很烦躁。"}]}
+{"id": "geizig", "drop": [], "pick": [{"k": "c7", "zh": "他也许很有钱，但他很小气。"}]}
+{"id": "hilfsbereit", "drop": [], "pick": [{"k": "c7", "zh": "她是一个乐于助人的人。"}]}
+{"id": "vergesslich", "drop": [], "pick": [{"k": "c4", "zh": "我年纪越大，就越健忘。"}]}
+{"id": "launisch", "drop": [], "pick": [{"k": "c2", "zh": "猫是情绪化的动物。"}]}
+{"id": "tollpatschig", "drop": [], "pick": [{"k": "c0", "zh": "你是个非常笨手笨脚的家伙。"}]}
+{"id": "unsympathisch", "drop": [], "pick": [{"k": "c2", "zh": "我开始不喜欢她了。"}]}
+{"id": "grenze", "drop": [], "pick": [{"k": "c5", "zh": "在边境，我被要求出示护照。"}]}
+{"id": "angehen", "drop": [{"k": "e2", "why": "unnatural"}], "pick": [{"k": "c0", "zh": "这些问题必须谨慎处理。"}]}
+{"id": "fair", "drop": [], "pick": [{"k": "c0", "zh": "可这不公平！"}]}
+{"id": "negativ", "drop": [], "pick": [{"k": "c5", "zh": "这部电影的评论大多是负面的。"}]}
+{"id": "drohen", "drop": [], "pick": []}
+{"id": "begegnen", "drop": [], "pick": [{"k": "c6", "zh": "没过多久，我们又偶然相遇了。"}]}
+{"id": "treu", "drop": [], "pick": [{"k": "c7", "zh": "汤姆是个忠诚的丈夫。"}]}
+{"id": "unsinn", "drop": [], "pick": [{"k": "c7", "zh": "别信这种胡话！"}]}
+{"id": "auffallen", "drop": [], "pick": [{"k": "c0", "zh": "你的彩色衬衫真引人注目。"}]}
+{"id": "charakter", "drop": [], "pick": [{"k": "c5", "zh": "这不符合他的性格。"}]}
+{"id": "schaemen", "drop": [], "pick": [{"k": "c1", "zh": "我们没理由感到羞愧。"}]}
+{"id": "vorbeikommen", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c4", "zh": "你今晚什么时候过来？"}, {"k": "c5", "zh": "你们找时间来吃午饭吧！"}]}
+{"id": "geschieden", "drop": [], "pick": [{"k": "c7", "zh": "你认识离过婚的人吗？"}]}
+{"id": "begleiten", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "akzeptieren", "drop": [], "pick": [{"k": "c0", "zh": "我不接受这个。"}]}
+{"id": "ruf", "drop": [], "pick": [{"k": "c0", "zh": "她们享有盛名。"}]}
+{"id": "hass", "drop": [], "pick": [{"k": "c7", "zh": "为什么有这么多仇恨？"}]}
+{"id": "empfinden", "drop": [], "pick": [{"k": "c0", "zh": "他把这个奖视为最高荣誉。"}]}
+{"id": "ex", "drop": [], "pick": [{"k": "c1", "zh": "你说话听起来像我的前女友。"}]}
+{"id": "aussprechen", "drop": [{"k": "e3", "why": "duplicate"}], "pick": []}
+{"id": "bedrohen", "drop": [{"k": "e0", "why": "content"}], "pick": [{"k": "c2", "zh": "它们面临灭绝的威胁。"}, {"k": "c1", "zh": "金牧师和他的支持者们受到威胁。"}]}
+{"id": "scheiden", "drop": [], "pick": [{"k": "c0", "zh": "她告诉他，她想离婚。"}]}
+{"id": "uebertreiben", "drop": [], "pick": [{"k": "c5", "zh": "人们喜欢夸张。"}]}
+{"id": "benehmen", "drop": [], "pick": [{"k": "c3", "zh": "你今天乖吗？"}]}
+{"id": "verstorben", "drop": [{"k": "e1", "why": "unnatural"}], "pick": [{"k": "c3", "zh": "我的父母都已去世。"}, {"k": "c7", "zh": "我叔叔几个月前去世了。"}]}
+{"id": "irisch", "drop": [], "pick": [{"k": "c5", "zh": "他们在学习爱尔兰语。"}]}
+{"id": "postkarte", "drop": [], "pick": []}
+{"id": "packen", "drop": [], "pick": [{"k": "c7", "zh": "警察抓住了那个男孩的手臂。"}]}
+{"id": "feld", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c4", "zh": "农民在田里干活。"}, {"k": "c7", "zh": "田野完全被雪覆盖了。"}]}
+{"id": "strand", "drop": [], "pick": [{"k": "c3", "zh": "海滩上只有很少的人。"}]}
+{"id": "welle", "drop": [], "pick": [{"k": "c0", "zh": "没有风就没有浪。"}]}
+{"id": "jaeger", "drop": [], "pick": [{"k": "c7", "zh": "猫是天生的猎手。"}]}
+{"id": "crew", "drop": [], "pick": [{"k": "c3", "zh": "我会把您介绍给其他机组人员。"}]}
+{"id": "gift", "drop": [], "pick": [{"k": "c5", "zh": "他误服了毒药。"}]}
+{"id": "beute", "drop": [], "pick": [{"k": "c0", "zh": "狮子在追踪它的猎物。"}]}
+{"id": "fang", "drop": [{"k": "e2", "why": "blank"}, {"k": "e3", "why": "sense"}], "pick": []}
+{"id": "ozean", "drop": [], "pick": [{"k": "c0", "zh": "太平洋是地球上最大的海洋。"}]}
+{"id": "griechenland", "drop": [], "pick": [{"k": "c7", "zh": "希腊有很多岛屿。"}]}
+{"id": "klimawandel", "drop": [], "pick": [{"k": "c0", "zh": "气候变化是一个全球性问题。"}]}
+{"id": "asche", "drop": [], "pick": [{"k": "c1", "zh": "灰烬还在冒烟。"}]}
+{"id": "untergehen", "drop": [], "pick": [{"k": "c2", "zh": "船慢慢地沉没了。"}, {"k": "c1", "zh": "太阳从东方升起，在西方落下。"}]}
+{"id": "syrien", "drop": [], "pick": [{"k": "c0", "zh": "大马士革是叙利亚的首都。"}]}
+{"id": "stall", "drop": [], "pick": [{"k": "c1", "zh": "他在打扫畜棚。"}]}
+{"id": "ski", "drop": [], "pick": [{"k": "c6", "zh": "你是第一次滑雪吗？"}]}
+{"id": "mailand", "drop": [], "pick": [{"k": "c5", "zh": "米兰在地图上的什么位置？"}]}
+{"id": "sommer", "drop": [], "pick": [{"k": "c1", "zh": "你的夏天过得怎么样？"}]}
+{"id": "winter", "drop": [], "pick": [{"k": "c0", "zh": "冬天快来了。"}]}
+{"id": "wesen", "drop": [], "pick": []}
+{"id": "afrika", "drop": [], "pick": [{"k": "c2", "zh": "非洲有多少个国家？"}]}
+{"id": "beschaeftigt", "drop": [], "pick": []}
+{"id": "universitaet", "drop": [], "pick": []}
+{"id": "studium", "drop": [], "pick": []}
+{"id": "bewerbung", "drop": [], "pick": []}
+{"id": "lohn", "drop": [], "pick": []}
+{"id": "bewerben", "drop": [], "pick": []}
+{"id": "stelle", "drop": [], "pick": []}
+{"id": "arbeiten", "drop": [], "pick": []}
+{"id": "job", "drop": [], "pick": []}
+{"id": "einzig", "drop": [], "pick": [{"k": "c7", "zh": "这不是这里唯一的问题。"}]}
+{"id": "art", "drop": [], "pick": []}
+{"id": "idee", "drop": [], "pick": []}
+{"id": "verletzte", "drop": [], "pick": [{"k": "c5", "zh": "请帮助这位伤者！"}]}
+{"id": "pflaster", "drop": [], "pick": [{"k": "c2", "zh": "她在手指上贴了一个创可贴。"}]}
+{"id": "husten-2", "drop": [], "pick": [{"k": "c3", "zh": "我咳嗽的时候胸口疼。"}, {"k": "c2", "zh": "你咳嗽、打喷嚏或打哈欠的时候要用手捂住嘴。"}]}
+{"id": "harmlos", "drop": [], "pick": [{"k": "c2", "zh": "对不起！那只是一个无害的玩笑！"}]}
+{"id": "lunge", "drop": [{"k": "e0", "why": "duplicate"}], "pick": [{"k": "c0", "zh": "首先我们必须彻底检查他的肺。"}, {"k": "c5", "zh": "有毒的蒸汽灼烧着我的肺。"}]}
+{"id": "psychologisch", "drop": [{"k": "e1", "why": "duplicate"}], "pick": [{"k": "c3", "zh": "马拉松的心理准备非常重要。"}, {"k": "c2", "zh": "您最好去接受心理治疗。"}]}
+{"id": "empfindlich", "drop": [], "pick": [{"k": "c1", "zh": "你对批评反应太敏感了。"}]}
+{"id": "allergisch", "drop": [], "pick": [{"k": "c1", "zh": "你对什么过敏吗？"}]}
+{"id": "schlank", "drop": [], "pick": [{"k": "c6", "zh": "玛丽有一双修长苗条的腿。"}]}
+{"id": "kondom", "drop": [], "pick": [{"k": "c4", "zh": "避孕套可以预防性传播疾病。"}]}
+{"id": "rollstuhl", "drop": [], "pick": [{"k": "c4", "zh": "有位坐轮椅的女士想和你谈谈。"}]}
+{"id": "schaden", "drop": [], "pick": [{"k": "c0", "zh": "吸烟损害了他的肺。"}]}
+{"id": "mitte", "drop": [], "pick": []}
+{"id": "kreuzung", "drop": [], "pick": []}
+{"id": "weisen", "drop": [{"k": "e4", "why": "sense"}], "pick": []}
+{"id": "sueden", "drop": [], "pick": []}
+{"id": "zentrum", "drop": [], "pick": []}
+{"id": "hafen", "drop": [], "pick": []}
+{"id": "turm", "drop": [], "pick": []}
+{"id": "fussgaengerzone", "drop": [], "pick": []}
+{"id": "geradeaus", "drop": [], "pick": []}
+{"id": "ort", "drop": [], "pick": []}
+{"id": "unten", "drop": [], "pick": []}
+{"id": "link", "drop": [], "pick": []}
+{"id": "grossvater", "drop": [], "pick": []}
+{"id": "geburtsdatum", "drop": [], "pick": []}
+{"id": "studentin", "drop": [], "pick": []}
+{"id": "papa", "drop": [], "pick": []}
+{"id": "empfangen", "drop": [], "pick": []}
+{"id": "glueckwunsch", "drop": [], "pick": []}
+{"id": "angenehm", "drop": [], "pick": []}
+{"id": "erwachsene", "drop": [], "pick": []}
+{"id": "jugendliche", "drop": [], "pick": []}
+{"id": "top", "drop": [], "pick": []}
+{"id": "prima", "drop": [], "pick": []}
+{"id": "franzose", "drop": [], "pick": []}
+{"id": "preis", "drop": [], "pick": []}
+{"id": "kleidung", "drop": [], "pick": []}
+{"id": "supermarkt", "drop": [], "pick": []}
+{"id": "knapp", "drop": [], "pick": []}
+{"id": "deal", "drop": [], "pick": []}
+{"id": "summe", "drop": [], "pick": []}
+{"id": "qualitaet", "drop": [], "pick": []}
+{"id": "handschuh", "drop": [], "pick": []}
+{"id": "relativ", "drop": [], "pick": []}
+{"id": "reduzieren", "drop": [], "pick": []}
+{"id": "hoechstens", "drop": [], "pick": []}
+{"id": "muenze", "drop": [], "pick": []}
+{"id": "stil", "drop": [], "pick": [{"k": "c1", "zh": "据说有些英国人喜欢日式风格的房间。"}]}
+{"id": "erfinden", "drop": [], "pick": [{"k": "c7", "zh": "眼镜是谁发明的？"}]}
+{"id": "signal", "drop": [], "pick": [{"k": "c7", "zh": "信号灯是红的时候不要过马路。"}]}
+{"id": "schalten", "drop": [{"k": "e2", "why": "sense"}], "pick": [{"k": "c0", "zh": "请把收音机关掉。"}]}
+{"id": "ladegeraet", "drop": [], "pick": [{"k": "c1", "zh": "我的手机充电器坏了。"}]}
+{"id": "erscheinen", "drop": [], "pick": []}
+{"id": "programm", "drop": [], "pick": []}
+{"id": "modern", "drop": [], "pick": [{"k": "c4", "zh": "我对现代艺术不感兴趣。"}]}
+{"id": "verlauf", "drop": [], "pick": []}
+{"id": "veroeffentlichen", "drop": [], "pick": [{"k": "c0", "zh": "他的新书下个月出版。"}]}
+{"id": "loeschen", "drop": [{"k": "e0", "why": "archaic"}], "pick": [{"k": "c1", "zh": "消防队一眨眼的功夫就把火扑灭了。"}, {"k": "c6", "zh": "我想知道怎么删除我的Facebook账号。"}]}
+{"id": "verbreiten", "drop": [], "pick": [{"k": "c0", "zh": "这种气体散发出一股强烈难闻的气味。"}]}
+{"id": "woher", "drop": [], "pick": []}
+{"id": "koennen", "drop": [], "pick": []}
+{"id": "gehen", "drop": [], "pick": []}
+{"id": "sehen", "drop": [], "pick": []}
+{"id": "ander", "drop": [], "pick": []}
+{"id": "gross", "drop": [], "pick": []}
+{"id": "bleiben", "drop": [], "pick": []}
+{"id": "mensch", "drop": [], "pick": []}
+{"id": "weit", "drop": [], "pick": []}
+{"id": "liegen", "drop": [], "pick": []}
+{"id": "hoch", "drop": [], "pick": []}
+{"id": "kriegen", "drop": [], "pick": []}
+{"id": "entdeckung", "drop": [], "pick": [{"k": "c7", "zh": "发现石油是一个幸运的偶然。"}]}
+{"id": "ertrinken", "drop": [{"k": "e0", "why": "content"}], "pick": [{"k": "c0", "zh": "那个孩子差点淹死。"}, {"k": "c5", "zh": "汤姆差点在河里淹死了。"}]}
+{"id": "oesterreichisch", "drop": [{"k": "e1", "why": "duplicate"}], "pick": [{"k": "c2", "zh": "我们想在奥地利的阿尔卑斯山度假。"}, {"k": "c0", "zh": "奥地利议会宣布了一项新法律。"}]}
+{"id": "flut", "drop": [], "pick": [{"k": "c7", "zh": "什么时候涨潮？"}]}
+{"id": "thailand", "drop": [], "pick": [{"k": "c3", "zh": "曼谷是泰国的首都。"}]}
+{"id": "dunkel", "drop": [], "pick": [{"k": "c2", "zh": "现在太暗了，不能打网球。"}]}
+{"id": "boot", "drop": [], "pick": [{"k": "c4", "zh": "湖上有一些船。"}]}
+{"id": "gelb", "drop": [], "pick": [{"k": "c6", "zh": "在美国，校车是黄色的。"}]}
+{"id": "verwandeln", "drop": [], "pick": [{"k": "c1", "zh": "恐惧很快变成了愤怒。"}]}
+{"id": "europaeisch", "drop": [], "pick": [{"k": "c1", "zh": "西班牙是一个欧洲国家。"}]}
+{"id": "gefaehrden", "drop": [], "pick": [{"k": "c5", "zh": "如果你吃发霉的面包，就会危害你的健康。"}]}
+{"id": "loewe", "drop": [], "pick": [{"k": "c1", "zh": "狮子在跟踪它的猎物。"}]}
+{"id": "denn", "drop": [], "pick": []}
+{"id": "spielen", "drop": [], "pick": []}
+{"id": "lesen", "drop": [], "pick": []}
+{"id": "lernen", "drop": [], "pick": []}
+{"id": "gewinnen", "drop": [{"k": "e3", "why": "sense"}], "pick": [{"k": "c2", "zh": "哪个队赢得比赛并不重要。"}]}
+{"id": "film", "drop": [], "pick": []}
+{"id": "bereit", "drop": [], "pick": []}
+{"id": "fangen", "drop": [], "pick": []}
+{"id": "gemeinsam", "drop": [], "pick": []}
+{"id": "feiern", "drop": [], "pick": []}
+{"id": "verein", "drop": [], "pick": []}
+{"id": "leise", "drop": [{"k": "e4", "why": "unnatural"}], "pick": []}
+{"id": "westen", "drop": [{"k": "e3", "why": "unnatural"}], "pick": []}
+{"id": "muenchen", "drop": [], "pick": []}
+{"id": "daneben", "drop": [], "pick": []}
+{"id": "abstand", "drop": [{"k": "e1", "why": "unnatural"}], "pick": []}
+{"id": "frankfurt", "drop": [], "pick": []}
+{"id": "hauptstadt", "drop": [], "pick": []}
+{"id": "altstadt", "drop": [], "pick": []}
+{"id": "nah", "drop": [{"k": "e2", "why": "duplicate"}], "pick": [{"k": "c1", "zh": "你和爸爸更亲还是和妈妈更亲？"}]}
+{"id": "rechts", "drop": [], "pick": []}
+{"id": "lage", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "hinten", "drop": [], "pick": []}
+{"id": "eingang", "drop": [], "pick": []}
+{"id": "hart", "drop": [], "pick": []}
+{"id": "plan", "drop": [], "pick": []}
+{"id": "handeln", "drop": [{"k": "e3", "why": "duplicate"}], "pick": []}
+{"id": "sinn", "drop": [{"k": "e2", "why": "unnatural"}], "pick": []}
+{"id": "wagen", "drop": [{"k": "e2", "why": "duplicate"}], "pick": []}
+{"id": "ziel", "drop": [{"k": "e2", "why": "unnatural"}], "pick": []}
+{"id": "punkt", "drop": [{"k": "e1", "why": "unnatural"}], "pick": [{"k": "c0", "zh": "这是一个关键点。"}]}
+{"id": "beispiel", "drop": [], "pick": []}
+{"id": "wasser", "drop": [], "pick": []}
+{"id": "bitte", "drop": [{"k": "e2", "why": "duplicate"}], "pick": []}
+{"id": "schlecht", "drop": [], "pick": []}
+{"id": "milch", "drop": [], "pick": []}
+{"id": "falsch", "drop": [], "pick": []}
+{"id": "erklaeren", "drop": [], "pick": []}
+{"id": "beweisen", "drop": [], "pick": []}
+{"id": "stand", "drop": [], "pick": []}
+{"id": "gelten", "drop": [], "pick": []}
+{"id": "folge", "drop": [{"k": "e0", "why": "wrong"}], "pick": []}
+{"id": "leicht", "drop": [], "pick": []}
+{"id": "bedeuten", "drop": [], "pick": []}
+{"id": "direkt", "drop": [], "pick": []}
+{"id": "aendern", "drop": [], "pick": []}
+{"id": "chance", "drop": [], "pick": []}
+{"id": "bestehen", "drop": [], "pick": []}
+{"id": "panik", "drop": [], "pick": [{"k": "c5", "zh": "请保持冷静！别慌！"}]}
+{"id": "ausflippen", "drop": [], "pick": []}
+{"id": "tod", "drop": [], "pick": [{"k": "c6", "zh": "她不怕死。"}]}
+{"id": "freiheit", "drop": [], "pick": [{"k": "c7", "zh": "自由是有代价的。"}]}
+{"id": "vereinen", "drop": [], "pick": [{"k": "c6", "zh": "这两家公司合并成了一家企业。"}]}
+{"id": "schrecklich", "drop": [], "pick": []}
+{"id": "kumpel", "drop": [], "pick": [{"k": "c6", "zh": "我有个哥们在那儿工作。"}]}
+{"id": "unterhalten", "drop": [], "pick": []}
+{"id": "respekt", "drop": [], "pick": [{"k": "c5", "zh": "老人值得尊重。"}]}
+{"id": "engel", "drop": [], "pick": [{"k": "c5", "zh": "你唱歌像天使一样。"}]}
+{"id": "teilen", "drop": [{"k": "e3", "why": "duplicate"}], "pick": []}
+{"id": "klagen", "drop": [], "pick": [{"k": "c5", "zh": "肯抱怨头疼。"}]}
+{"id": "tankstelle", "drop": [], "pick": []}
+{"id": "wenden", "drop": [], "pick": []}
+{"id": "station", "drop": [], "pick": []}
+{"id": "fahrkarte", "drop": [], "pick": []}
+{"id": "taxi", "drop": [], "pick": []}
+{"id": "umkehren", "drop": [{"k": "e2", "why": "unnatural"}], "pick": []}
+{"id": "ausfallen", "drop": [{"k": "e0", "why": "blank"}, {"k": "e2", "why": "blank"}], "pick": []}
+{"id": "einstieg", "drop": [{"k": "e2", "why": "unnatural"}], "pick": []}
+{"id": "bahnsteig", "drop": [], "pick": []}
+{"id": "auto", "drop": [], "pick": []}
+{"id": "erreichen", "drop": [], "pick": []}
+{"id": "einsteigen", "drop": [{"k": "e4", "why": "blank"}], "pick": []}
+{"id": "klempner", "drop": [], "pick": [{"k": "c6", "zh": "你当水管工多少年了？"}]}
+{"id": "staub", "drop": [], "pick": [{"k": "c3", "zh": "把架子上的灰尘擦一下。"}]}
+{"id": "unterbringen", "drop": [], "pick": []}
+{"id": "obdachlos", "drop": [], "pick": [{"k": "c0", "zh": "成千上万的家庭无家可归了。"}]}
+{"id": "verziehen", "drop": [{"k": "e4", "why": "duplicate"}], "pick": []}
+{"id": "schuppen", "drop": [{"k": "e2", "why": "sense"}, {"k": "e4", "why": "sense"}], "pick": []}
+{"id": "haustuer", "drop": [], "pick": [{"k": "c6", "zh": "昨天晚上我忘了锁大门。"}]}
+{"id": "sauber", "drop": [], "pick": [{"k": "c6", "zh": "没有干净的盘子了。"}]}
+{"id": "hell", "drop": [], "pick": []}
+{"id": "gas", "drop": [], "pick": [{"k": "c7", "zh": "把煤气关了！"}]}
+{"id": "sofa", "drop": [], "pick": [{"k": "c4", "zh": "我们想买一张沙发。"}]}
+{"id": "balkon", "drop": [], "pick": [{"k": "c3", "zh": "阳台上有一盆花。"}]}
+{"id": "nochmal", "drop": [], "pick": []}
+{"id": "schritt", "drop": [], "pick": []}
+{"id": "aufhoeren", "drop": [], "pick": []}
+{"id": "band", "drop": [{"k": "e2", "why": "sense"}, {"k": "e3", "why": "sense"}], "pick": [{"k": "c1", "zh": "Death Cab for Cutie 是个不错的乐队。"}]}
+{"id": "interesse", "drop": [], "pick": []}
+{"id": "beschaeftigen", "drop": [], "pick": []}
+{"id": "verbringen", "drop": [], "pick": []}
+{"id": "runde", "drop": [], "pick": []}
+{"id": "theater", "drop": [], "pick": []}
+{"id": "bank", "drop": [{"k": "e4", "why": "sense"}], "pick": []}
+{"id": "vertrag", "drop": [], "pick": [{"k": "c6", "zh": "我和公司签了一份为期三年的合同。"}]}
+{"id": "arm", "drop": [], "pick": []}
+{"id": "aufbau", "drop": [], "pick": [{"k": "c3", "zh": "他需要资金来建立他的新公司。"}]}
+{"id": "anwesen", "drop": [], "pick": [{"k": "c0", "zh": "汤姆在苏格兰有一处地产。"}]}
+{"id": "wohnungssuche", "drop": [], "pick": [{"k": "c2", "zh": "祝你找房顺利。"}]}
+{"id": "kaputt", "drop": [], "pick": []}
+{"id": "griff", "drop": [], "pick": [{"k": "c5", "zh": "你必须把你的生活打理好。"}]}
+{"id": "spiegel", "drop": [], "pick": [{"k": "c5", "zh": "照照镜子。"}]}
+{"id": "entfernen", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c7", "zh": "把苦苣洗一下，并把烂叶摘掉。"}, {"k": "c6", "zh": "他必须被免职。"}]}
+{"id": "ausmachen", "drop": [], "pick": []}
+{"id": "reparieren", "drop": [], "pick": [{"k": "c1", "zh": "这辆车不值得修理。"}]}
+{"id": "hammer", "drop": [], "pick": [{"k": "c5", "zh": "你要锤子做什么？"}]}
+{"id": "leihen", "drop": [], "pick": [{"k": "c4", "zh": "如果你需要铅笔，我借你一支。"}]}
+{"id": "rosa", "drop": [], "pick": [{"k": "c2", "zh": "保琳娜有一顶粉色的帽子。"}]}
+{"id": "kommentar", "drop": [], "pick": [{"k": "c6", "zh": "请在下方留下评论。"}]}
+{"id": "publikum", "drop": [], "pick": [{"k": "c5", "zh": "观众大部分是小孩子。"}]}
+{"id": "original", "drop": [], "pick": [{"k": "c1", "zh": "这个包是正品。"}]}
+{"id": "realitaet", "drop": [], "pick": [{"k": "c5", "zh": "期望与现实不符。"}]}
+{"id": "wlan", "drop": [], "pick": [{"k": "c1", "zh": "这家酒店的无线网很快。"}]}
+{"id": "bein", "drop": [], "pick": [{"k": "c6", "zh": "我踢足球时伤了腿。"}]}
+{"id": "ohr", "drop": [{"k": "e2", "why": "sense"}], "pick": [{"k": "c2", "zh": "耳朵和鼻子一辈子都在长。"}]}
+{"id": "verursachen", "drop": [], "pick": [{"k": "c7", "zh": "这起事故造成了严重的交通混乱。"}]}
+{"id": "brust", "drop": [], "pick": []}
+{"id": "pflegen", "drop": [{"k": "e1", "why": "sense"}, {"k": "e2", "why": "sense"}], "pick": [{"k": "c2", "zh": "她整夜照顾生病的孩子。"}]}
+{"id": "vermeiden", "drop": [], "pick": []}
+{"id": "wirkung", "drop": [], "pick": [{"k": "c4", "zh": "这对他没有起作用。"}]}
+{"id": "aufschreiben", "drop": [], "pick": [{"k": "c4", "zh": "您能把这个写下来吗？"}]}
+{"id": "handschrift", "drop": [], "pick": [{"k": "c3", "zh": "我的字迹很难辨认。"}]}
+{"id": "richtlinie", "drop": [], "pick": [{"k": "c2", "zh": "我遵守这些准则。"}]}
+{"id": "kopie", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c2", "zh": "您有这个的复印件吗？"}, {"k": "c1", "zh": "这是一份精确的复印件。"}]}
+{"id": "ausreichend", "drop": [], "pick": [{"k": "c3", "zh": "请保证充足的睡眠。"}]}
+{"id": "nochmals", "drop": [], "pick": [{"k": "c5", "zh": "汤姆又问了一遍他的问题。"}]}
+{"id": "stiftung", "drop": [], "pick": [{"k": "c6", "zh": "收益将捐给一个公益基金会。"}]}
+{"id": "definieren", "drop": [], "pick": [{"k": "c3", "zh": "你如何定义真爱？"}]}
+{"id": "verwaltung", "drop": [], "pick": []}
+{"id": "verurteilen", "drop": [], "pick": [{"k": "c4", "zh": "我们谴责一切形式的恐怖主义。"}]}
+{"id": "genehmigen", "drop": [], "pick": [{"k": "c1", "zh": "你的休假申请已经被老板批准了吗？"}]}
+{"id": "einreichen", "drop": [], "pick": []}
+{"id": "mauer", "drop": [], "pick": [{"k": "c4", "zh": "别靠在墙上！"}]}
+{"id": "aufraeumen", "drop": [], "pick": [{"k": "c4", "zh": "我的房间很乱，我得收拾一下。"}]}
+{"id": "bequem", "drop": [], "pick": []}
+{"id": "durcheinander", "drop": [], "pick": [{"k": "c6", "zh": "不管你说什么，你都让我糊涂。"}]}
+{"id": "umbau", "drop": [], "pick": [{"k": "c4", "zh": "因改建暂停营业，另行通知。"}]}
+{"id": "nuetzen", "drop": [], "pick": [{"k": "c1", "zh": "和她争论没有用。"}]}
+{"id": "beseitigen", "drop": [], "pick": [{"k": "c2", "zh": "政府承诺要消除贫困。"}]}
+{"id": "restmuell", "drop": [], "pick": [{"k": "c1", "zh": "报纸要放进纸类垃圾桶，不能扔进其他垃圾。"}, {"k": "c0", "zh": "回收利用和重复使用，就能减少其他垃圾！"}]}
+{"id": "muelleimer", "drop": [], "pick": [{"k": "c1", "zh": "请把垃圾桶拿下楼去！"}]}
+{"id": "toilettenpapier", "drop": [], "pick": [{"k": "c0", "zh": "妈妈，没有卫生纸了！"}]}
+{"id": "nebenan", "drop": [], "pick": [{"k": "c2", "zh": "昨晚隔壁的房子着火了。"}]}
+{"id": "verbrauchen", "drop": [{"k": "e1", "why": "unnatural"}], "pick": [{"k": "c2", "zh": "这辆车耗多少油？"}]}
+{"id": "russe", "drop": [], "pick": []}
+{"id": "cousin", "drop": [], "pick": []}
+{"id": "verwandt", "drop": [], "pick": []}
+{"id": "grossmutter", "drop": [], "pick": []}
+{"id": "geburtsort", "drop": [], "pick": []}
+{"id": "prozent", "drop": [], "pick": []}
+{"id": "hoehe", "drop": [], "pick": []}
+{"id": "kilometer", "drop": [], "pick": []}
+{"id": "vierte-num", "drop": [], "pick": []}
+{"id": "plus", "drop": [], "pick": []}
+{"id": "viertel", "drop": [], "pick": []}
+{"id": "mittlere", "drop": [], "pick": []}
+{"id": "kindergarten", "drop": [], "pick": []}
+{"id": "toilette", "drop": [], "pick": []}
+{"id": "ampel", "drop": [{"k": "e0", "why": "blank"}], "pick": []}
+{"id": "ober", "drop": [], "pick": [{"k": "c2", "zh": "我够不着上层架子上的任何东西。"}]}
+{"id": "herkommen", "drop": [{"k": "e4", "why": "sense"}], "pick": []}
+{"id": "betreten", "drop": [], "pick": [{"k": "c4", "zh": "您进这栋楼的时候是几点？"}]}
+{"id": "herein", "drop": [], "pick": []}
+{"id": "friedhof", "drop": [], "pick": []}
+{"id": "runtergehen", "drop": [{"k": "e3", "why": "sense"}, {"k": "e4", "why": "sense"}], "pick": []}
+{"id": "als", "drop": [], "pick": []}
+{"id": "noch", "drop": [], "pick": []}
+{"id": "schon", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "ploetzlich", "drop": [], "pick": []}
+{"id": "grossartig", "drop": [], "pick": []}
+{"id": "staendig", "drop": [], "pick": []}
+{"id": "zumindest", "drop": [], "pick": []}
+{"id": "naemlich", "drop": [], "pick": []}
+{"id": "indem", "drop": [], "pick": []}
+{"id": "selten", "drop": [], "pick": []}
+{"id": "dadurch", "drop": [], "pick": []}
+{"id": "komisch", "drop": [], "pick": []}
+{"id": "verrueckt", "drop": [], "pick": []}
+{"id": "huebsch", "drop": [], "pick": []}
+{"id": "traurig", "drop": [], "pick": []}
+{"id": "banane", "drop": [], "pick": []}
+{"id": "broetchen", "drop": [], "pick": []}
+{"id": "betrunken", "drop": [], "pick": []}
+{"id": "orange", "drop": [], "pick": []}
+{"id": "pizza", "drop": [], "pick": []}
+{"id": "grillen", "drop": [], "pick": []}
+{"id": "hungrig", "drop": [], "pick": []}
+{"id": "durstig", "drop": [], "pick": []}
+{"id": "schuessel", "drop": [], "pick": []}
+{"id": "markt", "drop": [{"k": "e5", "why": "sense"}], "pick": []}
+{"id": "bar-2", "drop": [], "pick": [{"k": "c3", "zh": "我从不付现金。"}, {"k": "c1", "zh": "我用现金买了那辆车。"}]}
+{"id": "kunde", "drop": [], "pick": []}
+{"id": "vorsichtig", "drop": [], "pick": [{"k": "c1", "zh": "老人小心翼翼地过了马路。"}]}
+{"id": "nackt", "drop": [], "pick": [{"k": "c2", "zh": "我在自己家光着身子走来走去有什么不对的？！"}]}
+{"id": "knie", "drop": [], "pick": [{"k": "c6", "zh": "我只跑了一小会儿，膝盖就开始发抖了。"}]}
+{"id": "ausloesen", "drop": [], "pick": [{"k": "c1", "zh": "咳嗽是由什么引起的？"}]}
+{"id": "verband", "drop": [], "pick": [{"k": "c7", "zh": "这些协会很少能接触到这些年轻人。"}]}
+{"id": "bekaempfen", "drop": [], "pick": [{"k": "c4", "zh": "消防队出动去扑灭火灾。"}]}
+{"id": "hintern", "drop": [], "pick": [{"k": "c5", "zh": "这条裤子屁股那儿对我来说挺紧的。"}]}
+{"id": "intensiv", "drop": [], "pick": [{"k": "c4", "zh": "北极的夏天短暂，但很强烈。"}]}
+{"id": "bewusstsein", "drop": [], "pick": [{"k": "c5", "zh": "培养政治意识需要时间。"}]}
+{"id": "tierarzt", "drop": [], "pick": [{"k": "c3", "zh": "我有个朋友，他爸爸是兽医。"}]}
+{"id": "psychisch", "drop": [], "pick": [{"k": "c2", "zh": "空中交通管制员承受着很大的心理压力。"}]}
+{"id": "suechtig", "drop": [], "pick": [{"k": "c5", "zh": "为什么人们这么沉迷于手机？"}]}
+{"id": "liter", "drop": [], "pick": []}
+{"id": "dreissig-num", "drop": [], "pick": []}
+{"id": "fuenfzehn-num", "drop": [], "pick": []}
+{"id": "aufpassen", "drop": [], "pick": []}
+{"id": "darunter", "drop": [], "pick": [{"k": "c6", "zh": "汤姆会说很多种语言，其中也包括法语。"}]}
+{"id": "drueber", "drop": [], "pick": []}
+{"id": "hinein", "drop": [], "pick": [{"k": "c3", "zh": "再多放点糖进去。"}]}
+{"id": "nieder", "drop": [{"k": "e1", "why": "content"}], "pick": [{"k": "c4", "zh": "房子被烧毁了。"}, {"k": "c7", "zh": "我跪下来系鞋带。"}]}
+{"id": "soviel", "drop": [], "pick": []}
+{"id": "auseinander", "drop": [], "pick": [{"k": "c7", "zh": "这两栋房子相距大约一米。"}]}
+{"id": "woanders", "drop": [], "pick": []}
+{"id": "wonach", "drop": [], "pick": []}
+{"id": "drehen", "drop": [{"k": "e0", "why": "sense"}], "pick": []}
+{"id": "information", "drop": [], "pick": []}
+{"id": "anzeige", "drop": [], "pick": []}
+{"id": "telefon", "drop": [], "pick": []}
+{"id": "englisch", "drop": [], "pick": []}
+{"id": "computer", "drop": [], "pick": []}
+{"id": "anrufen", "drop": [], "pick": []}
+{"id": "internet", "drop": [], "pick": []}
+{"id": "schauen", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "foto", "drop": [], "pick": []}
+{"id": "funktionieren", "drop": [], "pick": []}
+{"id": "erfahren", "drop": [], "pick": []}
+{"id": "zaehlen", "drop": [], "pick": []}
+{"id": "sieben-num", "drop": [], "pick": []}
+{"id": "tausend-num", "drop": [{"k": "e2", "why": "archaic"}], "pick": []}
+{"id": "hundert-num", "drop": [], "pick": []}
+{"id": "drei-num", "drop": [], "pick": []}
+{"id": "zweite-num", "drop": [{"k": "e1", "why": "archaic"}], "pick": [{"k": "c1", "zh": "冬天我总是需要第二条被子。"}]}
+{"id": "fuenf-num", "drop": [], "pick": []}
+{"id": "sechs-num", "drop": [], "pick": []}
+{"id": "nummer", "drop": [], "pick": []}
+{"id": "acht-num", "drop": [], "pick": []}
+{"id": "eins-num", "drop": [], "pick": []}
+{"id": "neun-num", "drop": [], "pick": []}
+{"id": "lippe", "drop": [], "pick": [{"k": "c6", "zh": "您嘴唇干吗？"}]}
+{"id": "kraeftig", "drop": [], "pick": []}
+{"id": "pille", "drop": [], "pick": [{"k": "c1", "zh": "这些药片很难吞下去。"}]}
+{"id": "kinderarzt", "drop": [], "pick": [{"k": "c0", "zh": "玛丽把她生病的小孩带去看儿科医生。"}]}
+{"id": "daumen", "drop": [], "pick": [{"k": "c6", "zh": "祝你今天一切顺利！"}]}
+{"id": "depression", "drop": [], "pick": [{"k": "c5", "zh": "怎样才能最好地应对抑郁症？"}]}
+{"id": "genetisch", "drop": [], "pick": [{"k": "c3", "zh": "几乎不可能避开转基因食品。"}]}
+{"id": "leber", "drop": [{"k": "e0", "why": "sense"}], "pick": [{"k": "c3", "zh": "酒精会损害肝脏。"}]}
+{"id": "stolpern", "drop": [], "pick": [{"k": "c6", "zh": "男孩绊了一下，跪倒在地。"}]}
+{"id": "jucken", "drop": [{"k": "e0", "why": "sense"}], "pick": [{"k": "c1", "zh": "我被蚊子咬得浑身发痒。您有药膏吗？"}]}
+{"id": "heilung", "drop": [], "pick": [{"k": "c4", "zh": "病人的意志对治愈非常重要。"}]}
+{"id": "patient", "drop": [], "pick": [{"k": "c0", "zh": "医生给他的病人开了一些药。"}]}
+{"id": "heiss", "drop": [], "pick": []}
+{"id": "hund", "drop": [], "pick": []}
+{"id": "draussen", "drop": [{"k": "e2", "why": "unnatural"}], "pick": [{"k": "c1", "zh": "请在外面等！"}, {"k": "c3", "zh": "别忘了把垃圾拿出去！"}]}
+{"id": "schiff", "drop": [], "pick": []}
+{"id": "erde", "drop": [], "pick": []}
+{"id": "himmel", "drop": [], "pick": []}
+{"id": "gepaeck", "drop": [], "pick": []}
+{"id": "frankreich", "drop": [], "pick": []}
+{"id": "ankunft", "drop": [], "pick": []}
+{"id": "china", "drop": [], "pick": []}
+{"id": "sonne", "drop": [], "pick": []}
+{"id": "reise", "drop": [], "pick": []}
+{"id": "los", "drop": [], "pick": []}
+{"id": "dabei", "drop": [], "pick": []}
+{"id": "lange", "drop": [], "pick": []}
+{"id": "einmal", "drop": [], "pick": []}
+{"id": "sonst", "drop": [], "pick": []}
+{"id": "gerne", "drop": [], "pick": []}
+{"id": "oft", "drop": [], "pick": []}
+{"id": "eben", "drop": [], "pick": []}
+{"id": "bevor", "drop": [], "pick": []}
+{"id": "deshalb", "drop": [], "pick": []}
+{"id": "schliesslich", "drop": [{"k": "e1", "why": "unnatural"}], "pick": [{"k": "c0", "zh": "她最终决定出国。"}]}
+{"id": "gern", "drop": [], "pick": []}
+{"id": "zurueck", "drop": [], "pick": []}
+{"id": "suchen", "drop": [], "pick": []}
+{"id": "passieren", "drop": [], "pick": []}
+{"id": "her", "drop": [], "pick": []}
+{"id": "wieso", "drop": [], "pick": []}
+{"id": "sogar", "drop": [], "pick": []}
+{"id": "scheinen", "drop": [], "pick": []}
+{"id": "ach", "drop": [], "pick": []}
+{"id": "ding", "drop": [], "pick": []}
+{"id": "werden", "drop": [], "pick": []}
+{"id": "muessen", "drop": [], "pick": []}
+{"id": "sollen", "drop": [], "pick": []}
+{"id": "tumor", "drop": [], "pick": [{"k": "c4", "zh": "肿瘤是良性的。"}]}
+{"id": "wartezimmer", "drop": [], "pick": [{"k": "c2", "zh": "候诊室里完全没人。"}]}
+{"id": "tot", "drop": [], "pick": [{"k": "c1", "zh": "我父亲已经去世十年了。"}]}
+{"id": "tja", "drop": [], "pick": [{"k": "c0", "zh": "唉，事情就是这样。"}]}
+{"id": "ebenso", "drop": [], "pick": [{"k": "c0", "zh": "动物和人一样，也有性格。"}]}
+{"id": "menschlich", "drop": [], "pick": [{"k": "c0", "zh": "人类的大脑大约重三磅。"}]}
+{"id": "wette", "drop": [], "pick": [{"k": "c4", "zh": "我们比赛跑到公交车站吧！"}]}
+{"id": "unterstuetzung", "drop": [], "pick": [{"k": "c1", "zh": "越来越多贫穷和年老的人需要经济支持。"}]}
+{"id": "schicksal", "drop": [], "pick": [{"k": "c7", "zh": "你才是自己命运的主人。"}]}
+{"id": "streit", "drop": [], "pick": [{"k": "c0", "zh": "我们别吵了，和好吧！"}]}
+{"id": "schwoeren", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c1", "zh": "他发誓要戒烟。"}, {"k": "c2", "zh": "我向你发誓，我看到了外星人！"}]}
+{"id": "aufregen", "drop": [], "pick": [{"k": "c6", "zh": "我打赌他会生气。"}]}
+{"id": "stimmung", "drop": [], "pick": [{"k": "c7", "zh": "天气会影响我的心情。"}]}
+{"id": "einsam", "drop": [], "pick": [{"k": "c1", "zh": "最近我感到很孤独。"}]}
+{"id": "einstellung", "drop": [], "pick": []}
+{"id": "brav", "drop": [], "pick": [{"k": "c1", "zh": "她是个很乖的女孩。"}]}
+{"id": "loben", "drop": [], "pick": [{"k": "c3", "zh": "汉森先生很少表扬他的学生。"}]}
+{"id": "sanft", "drop": [], "pick": [{"k": "c3", "zh": "轻柔的音乐常常有助于入睡。"}]}
+{"id": "taeuschen", "drop": [], "pick": []}
+{"id": "humorvoll", "drop": [], "pick": [{"k": "c0", "zh": "这位女作家很幽默。"}]}
+{"id": "schenken", "drop": [], "pick": [{"k": "c5", "zh": "我阿姨送了我一台相机。"}]}
+{"id": "offenbar", "drop": [], "pick": [{"k": "c3", "zh": "他显然撒谎了。"}]}
+{"id": "zufrieden", "drop": [], "pick": [{"k": "c4", "zh": "他对现在的工资不满意。"}]}
+{"id": "sowieso", "drop": [], "pick": [{"k": "c6", "zh": "反正这个家里没人听我的。"}]}
+{"id": "nudel", "drop": [], "pick": []}
+{"id": "salat", "drop": [], "pick": []}
+{"id": "bedienen", "drop": [], "pick": []}
+{"id": "durst", "drop": [], "pick": []}
+{"id": "haehnchen", "drop": [], "pick": []}
+{"id": "schweinefleisch", "drop": [], "pick": [{"k": "c2", "zh": "这块猪肉已经不太新鲜了。"}]}
+{"id": "pilz", "drop": [{"k": "e2", "why": "unnatural"}], "pick": []}
+{"id": "honig", "drop": [], "pick": []}
+{"id": "sahne", "drop": [], "pick": []}
+{"id": "wein", "drop": [{"k": "e0", "why": "unnatural"}], "pick": []}
+{"id": "kochen", "drop": [], "pick": []}
+{"id": "salz", "drop": [], "pick": []}
+{"id": "waschen", "drop": [], "pick": []}
+{"id": "vorlesung", "drop": [], "pick": []}
+{"id": "feierabend", "drop": [], "pick": []}
+{"id": "arbeit", "drop": [], "pick": []}
+{"id": "chef", "drop": [], "pick": []}
+{"id": "kollege", "drop": [], "pick": []}
+{"id": "teil", "drop": [], "pick": []}
+{"id": "schaffen", "drop": [{"k": "e3", "why": "sense"}, {"k": "e4", "why": "sense"}], "pick": []}
+{"id": "eigen", "drop": [], "pick": []}
+{"id": "fuehren", "drop": [], "pick": []}
+{"id": "buero", "drop": [], "pick": []}
+{"id": "team", "drop": [], "pick": []}
+{"id": "glaenzen", "drop": [], "pick": [{"k": "c3", "zh": "我父亲把车擦到闪闪发亮。"}, {"k": "c0", "zh": "地板亮得像镜子一样。"}]}
+{"id": "revier", "drop": [], "pick": [{"k": "c3", "zh": "警察把汤姆带到了警察局。"}]}
+{"id": "wurm", "drop": [], "pick": [{"k": "c0", "zh": "乌鸫在绿草中发现了一条小红虫。"}]}
+{"id": "insekt", "drop": [], "pick": [{"k": "c4", "zh": "你被虫子咬了吗？"}]}
+{"id": "sonnenschein", "drop": [], "pick": []}
+{"id": "kuba", "drop": [{"k": "e1", "why": "duplicate"}], "pick": [{"k": "c7", "zh": "你是第一次来古巴吗？"}, {"k": "c1", "zh": "船上挤满了来自古巴的难民。"}]}
+{"id": "wunder", "drop": [], "pick": [{"k": "c7", "zh": "我们需要一个奇迹。"}]}
+{"id": "schwein", "drop": [], "pick": []}
+{"id": "polen", "drop": [], "pick": [{"k": "c0", "zh": "你在波兰有亲戚或朋友吗？"}]}
+{"id": "kuh", "drop": [], "pick": [{"k": "c0", "zh": "奶牛给我们提供好牛奶。"}]}
+{"id": "universum", "drop": [], "pick": [{"k": "c7", "zh": "宇宙是怎样形成的？"}]}
+{"id": "wolke", "drop": [], "pick": [{"k": "c4", "zh": "天空乌云密布。"}]}
+{"id": "stoff", "drop": [], "pick": []}
+{"id": "rahmen", "drop": [], "pick": [{"k": "c3", "zh": "她把照片重新放回了相框里。"}]}
+{"id": "gebrauch", "drop": [], "pick": [{"k": "c6", "zh": "总统行使了他的否决权。"}]}
+{"id": "aufheben", "drop": [], "pick": []}
+{"id": "loswerden", "drop": [], "pick": []}
+{"id": "schmutzig", "drop": [], "pick": [{"k": "c7", "zh": "房间很脏。"}]}
+{"id": "ausschalten", "drop": [], "pick": [{"k": "c0", "zh": "请把收音机关掉。"}]}
+{"id": "beschaedigen", "drop": [], "pick": [{"k": "c3", "zh": "暴风雨损坏了许多窗户。"}]}
+{"id": "kostuem", "drop": [], "pick": [{"k": "c7", "zh": "你在哪儿找到这套服装的？"}]}
+{"id": "rollen", "drop": [], "pick": [{"k": "c7", "zh": "球在地上朝我滚了过来。"}]}
+{"id": "paeckchen", "drop": [], "pick": [{"k": "c3", "zh": "我想把这个小包裹寄到加拿大。"}]}
+{"id": "sitz", "drop": [], "pick": []}
+{"id": "adoptieren", "drop": [], "pick": [{"k": "c1", "zh": "他们收养了那个孤儿。"}]}
+{"id": "erlaubnis", "drop": [], "pick": [{"k": "c2", "zh": "他未经允许进了我的房间。"}]}
+{"id": "anerkennen", "drop": [], "pick": []}
+{"id": "legal", "drop": [], "pick": [{"k": "c3", "zh": "这完全合法。"}]}
+{"id": "unsicher", "drop": [], "pick": [{"k": "c0", "zh": "他不确定该走哪条路。"}]}
+{"id": "beamte", "drop": [], "pick": [{"k": "c0", "zh": "公务员周六不上班。"}]}
+{"id": "anzeigen", "drop": [], "pick": [{"k": "c5", "zh": "你的表现在显示几点？"}]}
+{"id": "anwesenheit", "drop": [], "pick": [{"k": "c3", "zh": "非常感谢您的出席！"}]}
+{"id": "berufung", "drop": [], "pick": [{"k": "c1", "zh": "我将对判决提起上诉。"}]}
+{"id": "demnach", "drop": [], "pick": []}
+{"id": "unklar", "drop": [], "pick": [{"k": "c7", "zh": "如果我的话说得不清楚，我很抱歉。"}]}
+{"id": "beteiligung", "drop": [], "pick": [{"k": "c4", "zh": "大家的踊跃参与让我们非常高兴。"}]}
+{"id": "schande", "drop": [], "pick": [{"k": "c7", "zh": "多丢人啊！"}]}
+{"id": "besuch", "drop": [], "pick": [{"k": "c0", "zh": "感谢您的光临！"}]}
+{"id": "eh", "drop": [], "pick": []}
+{"id": "geheimnis", "drop": [{"k": "e1", "why": "duplicate"}], "pick": [{"k": "c7", "zh": "小声点！这是个秘密。"}, {"k": "c3", "zh": "这本来应该是我们的小秘密。"}]}
+{"id": "wille", "drop": [{"k": "e0", "why": "archaic"}], "pick": [{"k": "c4", "zh": "你的意志力很强。"}, {"k": "c3", "zh": "我无论如何也想不起她的地址了。"}]}
+{"id": "witzig", "drop": [], "pick": [{"k": "c5", "zh": "你笑什么？我觉得这一点也不好笑。"}]}
+{"id": "beruhigen", "drop": [], "pick": [{"k": "c2", "zh": "音乐让我的心平静下来。"}]}
+{"id": "wunsch", "drop": [], "pick": [{"k": "c5", "zh": "他的愿望终于实现了。"}]}
+{"id": "verliebt", "drop": [], "pick": [{"k": "c3", "zh": "她似乎爱上了我哥哥。"}]}
+{"id": "gegner", "drop": [], "pick": [{"k": "c3", "zh": "永远不要低估你的对手！"}]}
+{"id": "sexuell", "drop": [{"k": "e1", "why": "unnatural"}], "pick": [{"k": "c7", "zh": "她在电梯里遭到了性骚扰。"}]}
+{"id": "guete", "drop": [], "pick": [{"k": "c7", "zh": "天哪！这里到底发生了什么？"}]}
+{"id": "berechtigen", "drop": [], "pick": [{"k": "c0", "zh": "只有俱乐部会员有权使用这个房间。"}]}
+{"id": "ablauf", "drop": [], "pick": [{"k": "c6", "zh": "离期限届满我们只剩不到两个小时了。"}]}
+{"id": "einholen", "drop": [{"k": "e2", "why": "sense"}], "pick": [{"k": "c2", "zh": "我们很快就追上了他们。"}]}
+{"id": "eintrag", "drop": [], "pick": [{"k": "c7", "zh": "数据库有点问题。第一条和第三条条目的ID相同。"}]}
+{"id": "entnehmen", "drop": [], "pick": [{"k": "c6", "zh": "在医院里他们给我抽了血样。"}]}
+{"id": "erteilen", "drop": [], "pick": []}
+{"id": "begruendung", "drop": [], "pick": [{"k": "c3", "zh": "房租被无故上涨了。"}]}
+{"id": "vorschreiben", "drop": [], "pick": [{"k": "c3", "zh": "校规规定学生要穿校服。"}]}
+{"id": "massnahme", "drop": [], "pick": [{"k": "c6", "zh": "我们必须采取措施。"}]}
+{"id": "beschwerde", "drop": [], "pick": [{"k": "c5", "zh": "我最好向谁投诉？"}]}
+{"id": "sicherstellen", "drop": [], "pick": []}
+{"id": "erhalt", "drop": [], "pick": [{"k": "c4", "zh": "领取新驾照时必须交回旧驾照。"}]}
+{"id": "verwirrt", "drop": [], "pick": [{"k": "c1", "zh": "孩子们看起来很困惑。"}]}
+{"id": "zuhoeren", "drop": [], "pick": [{"k": "c4", "zh": "我喜欢听你唱歌。"}]}
+{"id": "scherz", "drop": [], "pick": [{"k": "c7", "zh": "这是个玩笑，对吧？"}]}
+{"id": "romantisch", "drop": [], "pick": [{"k": "c2", "zh": "这不是很浪漫。"}]}
+{"id": "opa", "drop": [], "pick": []}
+{"id": "vorwurf", "drop": [], "pick": [{"k": "c2", "zh": "现在指责也帮不了我们！"}]}
+{"id": "geduld", "drop": [], "pick": [{"k": "c4", "zh": "他对我失去了耐心。"}]}
+{"id": "eingreifen", "drop": [], "pick": [{"k": "c4", "zh": "最后保安出面干预了。"}]}
+{"id": "schlagen", "drop": [{"k": "e1", "why": "sense"}, {"k": "e2", "why": "blank"}], "pick": [{"k": "c3", "zh": "海浪拍打着岸边的岩石。"}]}
+{"id": "seltsam", "drop": [], "pick": [{"k": "c3", "zh": "我午睡时做了一个奇怪的梦。"}]}
+{"id": "naja", "drop": [], "pick": []}
+{"id": "behaupten", "drop": [], "pick": [{"k": "c0", "zh": "我从来没声称自己是专家。"}]}
+{"id": "verschwenderisch", "drop": [], "pick": []}
+{"id": "raten", "drop": [], "pick": []}
+{"id": "dagegen", "drop": [], "pick": []}
+{"id": "froh", "drop": [], "pick": []}
+{"id": "verbindung", "drop": [], "pick": []}
+{"id": "schreien", "drop": [], "pick": []}
+{"id": "kerl", "drop": [], "pick": []}
+{"id": "ueberraschen", "drop": [], "pick": []}
+{"id": "witz", "drop": [], "pick": []}
+{"id": "unterstuetzen", "drop": [], "pick": []}
+{"id": "ehe", "drop": [], "pick": []}
+{"id": "verhalten", "drop": [], "pick": []}
+{"id": "aussetzen", "drop": [], "pick": []}
+{"id": "schweizer", "drop": [], "pick": [{"k": "c1", "zh": "瑞士银行非常守口如瓶。"}]}
+{"id": "noerdlich", "drop": [], "pick": [{"k": "c5", "zh": "一股冷风从北方吹来。"}]}
+{"id": "huegel", "drop": [], "pick": [{"k": "c4", "zh": "孩子们跑下了小山。"}]}
+{"id": "flagge", "drop": [], "pick": [{"k": "c0", "zh": "这是日本国旗。"}]}
+{"id": "oestlich", "drop": [], "pick": [{"k": "c7", "zh": "我们在东岸靠了岸。"}, {"k": "c3", "zh": "城市以东曾有一座古老的城堡。"}]}
+{"id": "busch", "drop": [], "pick": [{"k": "c3", "zh": "你能帮我种这棵灌木吗？"}]}
+{"id": "ziege", "drop": [], "pick": [{"k": "c3", "zh": "山羊几乎什么都能吃。"}]}
+{"id": "daenemark", "drop": [], "pick": [{"k": "c3", "zh": "丹麦和瑞典由厄勒海峡大桥相连。"}]}
+{"id": "aufbrechen", "drop": [], "pick": [{"k": "c5", "zh": "我明天一早必须出发。"}]}
+{"id": "zweig", "drop": [], "pick": [{"k": "c6", "zh": "鸟儿落在了树枝上。"}]}
+{"id": "erleben", "drop": [], "pick": [{"k": "c1", "zh": "我父母那一代经历过战争。"}]}
+{"id": "abendessen", "drop": [], "pick": []}
+{"id": "apfel", "drop": [], "pick": []}
+{"id": "butter", "drop": [], "pick": []}
+{"id": "tomate", "drop": [], "pick": []}
+{"id": "zwiebel", "drop": [], "pick": []}
+{"id": "suess", "drop": [], "pick": []}
+{"id": "geschmack", "drop": [], "pick": []}
+{"id": "mischen", "drop": [{"k": "e6", "why": "sense"}], "pick": []}
+{"id": "hamburger", "drop": [], "pick": []}
+{"id": "erdbeere", "drop": [], "pick": []}
+{"id": "becher", "drop": [], "pick": []}
+{"id": "steak", "drop": [], "pick": []}
+{"id": "fressen", "drop": [], "pick": []}
+{"id": "pflanze", "drop": [], "pick": [{"k": "c3", "zh": "你的花园里长着什么植物？"}]}
+{"id": "saison", "drop": [], "pick": [{"k": "c1", "zh": "现在正是草莓的季节。"}]}
+{"id": "japan", "drop": [], "pick": []}
+{"id": "schweden", "drop": [], "pick": [{"k": "c0", "zh": "瑞典有自己的语言。"}]}
+{"id": "hitze", "drop": [], "pick": [{"k": "c6", "zh": "真热啊！"}]}
+{"id": "fruehling", "drop": [], "pick": [{"k": "c3", "zh": "你更喜欢春天还是秋天？"}]}
+{"id": "aufenthalt", "drop": [], "pick": [{"k": "c6", "zh": "我可以把逗留时间延长一天吗？"}]}
+{"id": "nebel", "drop": [], "pick": [{"k": "c7", "zh": "我们在雾中迷了路。"}]}
+{"id": "reservierung", "drop": [{"k": "e1", "why": "duplicate"}], "pick": [{"k": "c2", "zh": "现在可以更改我的预订吗？"}, {"k": "c1", "zh": "我们没有预订。"}]}
+{"id": "bluete", "drop": [], "pick": []}
+{"id": "fell", "drop": [{"k": "e0", "why": "sense"}], "pick": [{"k": "c3", "zh": "猫有漂亮柔软的皮毛。"}, {"k": "c2", "zh": "那个动物有一身黑色的皮毛。"}]}
+{"id": "hotel", "drop": [], "pick": []}
+{"id": "dorf", "drop": [], "pick": []}
+{"id": "koffer", "drop": [{"k": "e0", "why": "unnatural"}], "pick": []}
+{"id": "tief", "drop": [], "pick": []}
+{"id": "deutschland", "drop": [], "pick": []}
+{"id": "tier", "drop": [], "pick": []}
+{"id": "start", "drop": [], "pick": []}
+{"id": "aufgeben", "drop": [], "pick": [{"k": "c2", "zh": "请提醒我寄信。"}]}
+{"id": "baum", "drop": [], "pick": []}
+{"id": "katze", "drop": [], "pick": []}
+{"id": "ausflug", "drop": [], "pick": []}
+{"id": "fluss", "drop": [], "pick": []}
+{"id": "zwingen", "drop": [], "pick": []}
+{"id": "leiden", "drop": [], "pick": []}
+{"id": "partner", "drop": [], "pick": []}
+{"id": "trennen", "drop": [], "pick": []}
+{"id": "seele", "drop": [{"k": "e1", "why": "archaic"}], "pick": [{"k": "c3", "zh": "没有你，我就像一具没有灵魂的躯体。"}]}
+{"id": "erinnerung", "drop": [], "pick": []}
+{"id": "total", "drop": [], "pick": []}
+{"id": "absolut", "drop": [], "pick": []}
+{"id": "aussehen", "drop": [], "pick": []}
+{"id": "entschuldigen", "drop": [], "pick": []}
+{"id": "mama", "drop": [], "pick": []}
+{"id": "gast", "drop": [], "pick": []}
+{"id": "sache", "drop": [], "pick": []}
+{"id": "raus", "drop": [], "pick": [{"k": "c1", "zh": "我们怎么从这里出去？"}]}
+{"id": "daran", "drop": [], "pick": []}
+{"id": "nachricht", "drop": [], "pick": []}
+{"id": "handy", "drop": [], "pick": []}
+{"id": "folgen", "drop": [], "pick": []}
+{"id": "seite", "drop": [], "pick": []}
+{"id": "klingen", "drop": [], "pick": []}
+{"id": "suche", "drop": [], "pick": []}
+{"id": "ahnung", "drop": [], "pick": []}
+{"id": "erkennen", "drop": [], "pick": []}
+{"id": "laden", "drop": [{"k": "e3", "why": "blank"}], "pick": []}
+{"id": "wiedersehen", "drop": [], "pick": []}
+{"id": "herzlich", "drop": [], "pick": []}
+{"id": "sorry", "drop": [], "pick": []}
+{"id": "danken", "drop": [], "pick": []}
+{"id": "maennlich", "drop": [], "pick": []}
+{"id": "verabschieden", "drop": [], "pick": []}
+{"id": "aufwachsen", "drop": [], "pick": []}
+{"id": "kindheit", "drop": [], "pick": []}
+{"id": "berliner", "drop": [], "pick": []}
+{"id": "ledig", "drop": [], "pick": []}
+{"id": "geschwister", "drop": [{"k": "e2", "why": "unnatural"}], "pick": []}
+{"id": "wohnort", "drop": [], "pick": []}
+{"id": "willkommen", "drop": [], "pick": []}
+{"id": "bitten", "drop": [], "pick": []}
+{"id": "uebrigens", "drop": [], "pick": []}
+{"id": "unbedingt", "drop": [], "pick": []}
+{"id": "wunderbar", "drop": [], "pick": []}
+{"id": "ebenfalls", "drop": [], "pick": []}
+{"id": "kosten", "drop": [], "pick": []}
+{"id": "verkaufen", "drop": [{"k": "e5", "why": "sense"}], "pick": []}
+{"id": "leisten", "drop": [], "pick": []}
+{"id": "kauf", "drop": [], "pick": []}
+{"id": "anbieten", "drop": [], "pick": []}
+{"id": "tuete", "drop": [], "pick": []}
+{"id": "worum", "drop": [], "pick": []}
+{"id": "gratis", "drop": [], "pick": []}
+{"id": "womit", "drop": [], "pick": []}
+{"id": "ran", "drop": [], "pick": [{"k": "c0", "zh": "别开得离那么近！"}]}
+{"id": "rueber", "drop": [], "pick": [{"k": "c5", "zh": "你需要我的话，我马上就过去。"}]}
+{"id": "drueben", "drop": [], "pick": []}
+{"id": "woran", "drop": [], "pick": []}
+{"id": "vorwaerts", "drop": [], "pick": []}
+{"id": "worueber", "drop": [], "pick": []}
+{"id": "hinweg", "drop": [], "pick": []}
+{"id": "hinzu", "drop": [], "pick": []}
+{"id": "hierbei", "drop": [], "pick": []}
+{"id": "bedrohlich", "drop": [], "pick": [{"k": "c4", "zh": "毒品交易正呈现出令人担忧的规模。"}]}
+{"id": "prag", "drop": [], "pick": [{"k": "c4", "zh": "我是捷克人，来自布拉格。"}]}
+{"id": "wachsen", "drop": [], "pick": []}
+{"id": "ebene", "drop": [], "pick": [{"k": "c5", "zh": "这条河蜿蜒流过平原。"}]}
+{"id": "norden", "drop": [], "pick": [{"k": "c3", "zh": "风从北边吹来。"}]}
+{"id": "fuehrung", "drop": [], "pick": [{"k": "c2", "zh": "下一场导览是什么时候？"}]}
+{"id": "ausland", "drop": [], "pick": []}
+{"id": "moskau", "drop": [], "pick": [{"k": "c3", "zh": "莫斯科是俄罗斯的首都。"}]}
+{"id": "bach", "drop": [], "pick": [{"k": "c2", "zh": "小溪流进这个池塘。"}]}
+{"id": "wiese", "drop": [], "pick": [{"k": "c0", "zh": "几个孩子在草地上玩。"}]}
+{"id": "camp", "drop": [], "pick": []}
+{"id": "biene", "drop": [], "pick": [{"k": "c3", "zh": "我们必须保护蜜蜂。"}]}
+{"id": "ueberhaupt", "drop": [], "pick": []}
+{"id": "schlimm", "drop": [], "pick": []}
+{"id": "freuen", "drop": [], "pick": []}
+{"id": "dumm", "drop": [], "pick": []}
+{"id": "tatsaechlich", "drop": [], "pick": []}
+{"id": "ueberrascht", "drop": [], "pick": []}
+{"id": "sein", "drop": [], "pick": []}
+{"id": "gut", "drop": [], "pick": []}
+{"id": "hier", "drop": [], "pick": []}
+{"id": "wissen", "drop": [], "pick": []}
+{"id": "wo", "drop": [], "pick": []}
+{"id": "warum", "drop": [{"k": "e1", "why": "unnatural"}], "pick": [{"k": "c1", "zh": "为什么我们必须学这么多？"}]}
+{"id": "wort", "drop": [], "pick": []}
+{"id": "anders", "drop": [], "pick": []}
+{"id": "wie", "drop": [], "pick": []}
+{"id": "kommen", "drop": [], "pick": []}
+{"id": "geben", "drop": [{"k": "e2", "why": "duplicate"}], "pick": []}
+{"id": "finden", "drop": [], "pick": []}
+{"id": "nehmen", "drop": [], "pick": []}
+{"id": "alt", "drop": [], "pick": []}
+{"id": "duerfen", "drop": [], "pick": []}
+{"id": "sprechen", "drop": [], "pick": []}
+{"id": "helfen", "drop": [], "pick": []}
+{"id": "warten", "drop": [], "pick": []}
+{"id": "zitrone", "drop": [], "pick": []}
+{"id": "fruehstueck", "drop": [], "pick": []}
+{"id": "zucker", "drop": [], "pick": []}
+{"id": "rest", "drop": [], "pick": []}
+{"id": "voller", "drop": [], "pick": []}
+{"id": "bar", "drop": [], "pick": []}
+{"id": "getraenk", "drop": [], "pick": []}
+{"id": "alkohol", "drop": [], "pick": []}
+{"id": "teller", "drop": [], "pick": []}
+{"id": "joghurt", "drop": [{"k": "e1", "why": "unnatural"}], "pick": []}
+{"id": "schokolade", "drop": [], "pick": []}
+{"id": "gabel", "drop": [], "pick": []}
+{"id": "mindestens", "drop": [], "pick": []}
+{"id": "ungefaehr", "drop": [], "pick": []}
+{"id": "lieferung", "drop": [], "pick": []}
+{"id": "gebraucht", "drop": [], "pick": []}
+{"id": "tauschen", "drop": [], "pick": []}
+{"id": "aussuchen", "drop": [], "pick": []}
+{"id": "marke", "drop": [], "pick": []}
+{"id": "silber", "drop": [], "pick": []}
+{"id": "drogerie", "drop": [], "pick": []}
+{"id": "zurueckschicken", "drop": [], "pick": []}
+{"id": "umkleidekabine", "drop": [{"k": "e0", "why": "duplicate"}], "pick": [{"k": "c0", "zh": "我想试试这件。试衣间在哪里？"}]}
+{"id": "geld", "drop": [], "pick": []}
+{"id": "baby", "drop": [], "pick": []}
+{"id": "weinen", "drop": [], "pick": []}
+{"id": "meinung", "drop": [], "pick": []}
+{"id": "kennenlernen", "drop": [], "pick": []}
+{"id": "leute", "drop": [], "pick": []}
+{"id": "freund", "drop": [], "pick": []}
+{"id": "echt", "drop": [], "pick": []}
+{"id": "eigentlich", "drop": [], "pick": []}
+{"id": "meinen", "drop": [], "pick": []}
+{"id": "fuehlen", "drop": [], "pick": []}
+{"id": "glueck", "drop": [], "pick": []}
+{"id": "ernst", "drop": [], "pick": []}
+{"id": "kiosk", "drop": [], "pick": []}
+{"id": "korb", "drop": [], "pick": []}
+{"id": "reklamation", "drop": [], "pick": []}
+{"id": "zahlen", "drop": [], "pick": []}
+{"id": "liefern", "drop": [], "pick": []}
+{"id": "kasse", "drop": [], "pick": []}
+{"id": "euro", "drop": [], "pick": []}
+{"id": "ausgeben", "drop": [{"k": "e5", "why": "sense"}], "pick": []}
+{"id": "produkt", "drop": [], "pick": []}
+{"id": "voraus", "drop": [{"k": "e1", "why": "blank"}], "pick": [{"k": "c0", "zh": "他的想法超前于他的时代。"}, {"k": "c2", "zh": "汤姆远远超前于他的时代。"}]}
+{"id": "lohnen", "drop": [], "pick": []}
+{"id": "haesslich", "drop": [], "pick": []}
+{"id": "verheiratet", "drop": [], "pick": []}
+{"id": "schwester", "drop": [], "pick": []}
+{"id": "dame", "drop": [], "pick": []}
+{"id": "antwort", "drop": [], "pick": []}
+{"id": "verzeihung", "drop": [], "pick": []}
+{"id": "sicher", "drop": [], "pick": []}
+{"id": "brief", "drop": [], "pick": []}
+{"id": "frage", "drop": [{"k": "e0", "why": "duplicate"}], "pick": []}
+{"id": "fall", "drop": [], "pick": []}
+{"id": "schreiben", "drop": [{"k": "e5", "why": "unnatural"}], "pick": []}
+{"id": "kontrolle", "drop": [], "pick": [{"k": "c4", "zh": "这个机器人失控了。"}]}
+{"id": "antrag", "drop": [], "pick": []}
+{"id": "kaputtgehen", "drop": [], "pick": [{"k": "c3", "zh": "汽车的发动机在路上坏了。"}]}
+{"id": "loch", "drop": [], "pick": [{"k": "c1", "zh": "他们在挖一个洞。"}]}
+{"id": "klappe", "drop": [], "pick": []}
+{"id": "material", "drop": [], "pick": [{"k": "c4", "zh": "纸、玻璃和塑料都是可回收的材料。"}]}
+{"id": "kreuz", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c7", "zh": "红十字会向难民分发了食物。"}, {"k": "c0", "zh": "这是一个金色的十字，真漂亮。"}]}
+{"id": "grau", "drop": [], "pick": [{"k": "c0", "zh": "我可以借你的灰色西装吗？"}]}
+{"id": "kette", "drop": [], "pick": [{"k": "c3", "zh": "你拉得太用力的话，链子会断的。"}]}
+{"id": "dreck", "drop": [], "pick": [{"k": "c2", "zh": "你的指甲缝里积了脏东西。"}]}
+{"id": "schief", "drop": [], "pick": []}
+{"id": "geraet", "drop": [], "pick": [{"k": "c0", "zh": "小心！这是一台很贵的设备！"}]}
+{"id": "werkzeug", "drop": [], "pick": [{"k": "c7", "zh": "我的工具在哪儿？"}]}
+{"id": "wegnehmen", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c3", "zh": "请把椅子拿走！它挡路了。"}, {"k": "c2", "zh": "他把格奥尔格的报纸拿走了。"}]}
+{"id": "diskutieren", "drop": [], "pick": []}
+{"id": "peinlich", "drop": [], "pick": [{"k": "c2", "zh": "提问让他觉得很尴尬。"}]}
+{"id": "besorgt", "drop": [], "pick": [{"k": "c6", "zh": "你在担心什么？"}]}
+{"id": "heftig", "drop": [], "pick": [{"k": "c6", "zh": "退休人员也激烈地批评了这些措施。"}]}
+{"id": "nee", "drop": [], "pick": [{"k": "c1", "zh": "不，这些本子不是我的。"}]}
+{"id": "enttaeuscht", "drop": [], "pick": [{"k": "c2", "zh": "我母亲对我的失败感到失望。"}]}
+{"id": "einverstanden", "drop": [], "pick": [{"k": "c5", "zh": "我请他跟我一起来，他同意了。"}]}
+{"id": "gewoehnlich", "drop": [], "pick": []}
+{"id": "wundervoll", "drop": [], "pick": [{"k": "c4", "zh": "你的头发闻起来好香。"}]}
+{"id": "erstaunlich", "drop": [], "pick": [{"k": "c6", "zh": "玛丽的记忆力惊人。"}]}
+{"id": "froehlich", "drop": [], "pick": [{"k": "c3", "zh": "两个年轻女孩开心地笑了。"}]}
+{"id": "befuerchten", "drop": [], "pick": [{"k": "c5", "zh": "我一直担心会发生这种事。"}]}
+{"id": "mehl", "drop": [], "pick": []}
+{"id": "ruehren", "drop": [{"k": "e3", "why": "blank"}], "pick": []}
+{"id": "schluck", "drop": [], "pick": []}
+{"id": "rindfleisch", "drop": [], "pick": []}
+{"id": "bitter", "drop": [], "pick": []}
+{"id": "speisekarte", "drop": [], "pick": []}
+{"id": "schinken", "drop": [], "pick": []}
+{"id": "fisch", "drop": [], "pick": []}
+{"id": "brot", "drop": [], "pick": []}
+{"id": "mittagessen", "drop": [], "pick": []}
+{"id": "tee", "drop": [], "pick": []}
+{"id": "saft", "drop": [], "pick": []}
+{"id": "beeinflussen", "drop": [], "pick": [{"k": "c7", "zh": "情绪会影响你的看法。"}]}
+{"id": "aha", "drop": [], "pick": [{"k": "c2", "zh": "啊哈，是你干的，对吧？"}]}
+{"id": "verlegen", "drop": [], "pick": [{"k": "c5", "zh": "他跟我搭话时，我很难为情。"}]}
+{"id": "gegensatz", "drop": [], "pick": []}
+{"id": "attraktiv", "drop": [], "pick": [{"k": "c5", "zh": "汤姆是个很有魅力的男人。"}]}
+{"id": "zustimmen", "drop": [], "pick": [{"k": "c4", "zh": "我不知道他是否会同意我们的计划。"}]}
+{"id": "aeussern", "drop": [], "pick": [{"k": "c0", "zh": "汤姆也表达过类似的想法。"}]}
+{"id": "krass", "drop": [], "pick": [{"k": "c7", "zh": "你见到他了？！太夸张了！"}]}
+{"id": "mutig", "drop": [], "pick": [{"k": "c7", "zh": "您必须勇敢。"}]}
+{"id": "reizend", "drop": [], "pick": [{"k": "c0", "zh": "多么讨人喜欢的一对儿！"}]}
+{"id": "unangenehm", "drop": [], "pick": [{"k": "c0", "zh": "这种气体散发出一股强烈难闻的气味。"}]}
+{"id": "bloedsinn", "drop": [], "pick": [{"k": "c4", "zh": "他说的完全是胡说八道。"}]}
+{"id": "laecheln", "drop": [], "pick": []}
+{"id": "ueberraschung", "drop": [], "pick": [{"k": "c2", "zh": "真没想到在这儿见到你，太惊喜了！"}]}
+{"id": "ueberzeugen", "drop": [], "pick": []}
+{"id": "ernsthaft", "drop": [], "pick": []}
+{"id": "befreien", "drop": [], "pick": []}
+{"id": "aerger", "drop": [], "pick": [{"k": "c2", "zh": "我私下告诉你，他和老板闹矛盾了。"}]}
+{"id": "schwul", "drop": [], "pick": [{"k": "c0", "zh": "他妈妈不知道他是同性恋。"}]}
+{"id": "locker", "drop": [], "pick": [{"k": "c4", "zh": "汤姆看起来是个随和轻松的人。"}]}
+{"id": "wahnsinn", "drop": [], "pick": [{"k": "c0", "zh": "我们必须结束这种疯狂。"}]}
+{"id": "freundschaft", "drop": [], "pick": [{"k": "c1", "zh": "没有什么比友谊更重要。"}]}
+{"id": "fremde", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c2", "zh": "她开始和一个陌生人交谈。"}, {"k": "c6", "zh": "狗冲着那个陌生人叫。"}]}
+{"id": "hauen", "drop": [{"k": "e1", "why": "blank"}, {"k": "e2", "why": "blank"}, {"k": "e3", "why": "blank"}], "pick": []}
+{"id": "krankenpfleger", "drop": [], "pick": [{"k": "c3", "zh": "你为什么想当男护士？"}]}
+{"id": "wund", "drop": [], "pick": [{"k": "c7", "zh": "他让人给他擦伤的胳膊包扎。"}]}
+{"id": "verwunden", "drop": [], "pick": [{"k": "c0", "zh": "很多士兵在战斗中受了伤。"}]}
+{"id": "isolieren", "drop": [], "pick": [{"k": "c3", "zh": "这个村子因洪水而与外界隔绝。"}]}
+{"id": "kehle", "drop": [], "pick": [{"k": "c3", "zh": "冰冷的水流过我的喉咙。"}]}
+{"id": "psychiater", "drop": [{"k": "e1", "why": "duplicate"}], "pick": [{"k": "c5", "zh": "鲍里斯是这家医院的精神科医生。"}, {"k": "c6", "zh": "她给精神科医生打了电话。"}]}
+{"id": "schweiss", "drop": [{"k": "e0", "why": "archaic"}], "pick": [{"k": "c2", "zh": "汗水从我的额头上滴下来。"}, {"k": "c4", "zh": "这套睡衣吸汗效果很好。"}]}
+{"id": "behinderung", "drop": [], "pick": [{"k": "c5", "zh": "我有残疾。"}]}
+{"id": "dick", "drop": [], "pick": [{"k": "c1", "zh": "谁会读那么厚的一本书呢？"}]}
+{"id": "uebel", "drop": [], "pick": [{"k": "c4", "zh": "这件事会有糟糕的结局。"}]}
+{"id": "stuerzen", "drop": [{"k": "e2", "why": "sense"}, {"k": "e3", "why": "sense"}], "pick": [{"k": "c0", "zh": "他失去了平衡，从自行车上摔了下来。"}]}
+{"id": "ertragen", "drop": [], "pick": [{"k": "c5", "zh": "我受不了他的傲慢。"}]}
+{"id": "birne", "drop": [], "pick": []}
+{"id": "bier", "drop": [], "pick": []}
+{"id": "trinken", "drop": [], "pick": []}
+{"id": "kaese", "drop": [], "pick": []}
+{"id": "messer", "drop": [], "pick": []}
+{"id": "kuchen", "drop": [], "pick": []}
+{"id": "schmecken", "drop": [], "pick": []}
+{"id": "sauer", "drop": [], "pick": []}
+{"id": "gurke", "drop": [], "pick": []}
+{"id": "quark", "drop": [], "pick": []}
+{"id": "huhn", "drop": [], "pick": []}
+{"id": "kombination", "drop": [{"k": "e2", "why": "unnatural"}], "pick": [{"k": "c3", "zh": "水中健身是运动、水和音乐的组合。"}]}
+{"id": "dauer", "drop": [], "pick": []}
+{"id": "juli", "drop": [], "pick": []}
+{"id": "dezember", "drop": [], "pick": []}
+{"id": "februar", "drop": [], "pick": []}
+{"id": "gegenwart", "drop": [], "pick": []}
+{"id": "mitternacht", "drop": [], "pick": []}
+{"id": "tag", "drop": [], "pick": []}
+{"id": "vielleicht", "drop": [], "pick": []}
+{"id": "nun", "drop": [], "pick": []}
+{"id": "gerade", "drop": [], "pick": []}
+{"id": "ende", "drop": [], "pick": []}
+{"id": "stunde", "drop": [], "pick": []}
+{"id": "kern", "drop": [], "pick": []}
+{"id": "braten", "drop": [], "pick": []}
+{"id": "dose", "drop": [], "pick": []}
+{"id": "vegan", "drop": [], "pick": [{"k": "c3", "zh": "这些饼干是纯素的。"}]}
+{"id": "korn", "drop": [{"k": "e2", "why": "archaic"}], "pick": []}
+{"id": "essen", "drop": [], "pick": []}
+{"id": "kaffee", "drop": [], "pick": []}
+{"id": "glas", "drop": [], "pick": []}
+{"id": "schneiden", "drop": [], "pick": []}
+{"id": "oel", "drop": [], "pick": []}
+{"id": "probieren", "drop": [], "pick": []}
+{"id": "tasse", "drop": [], "pick": []}
+{"id": "luege", "drop": [], "pick": [{"k": "c4", "zh": "她被指责说了谎。"}]}
+{"id": "konflikt", "drop": [], "pick": [{"k": "c4", "zh": "他似乎没有意识到我和我父亲之间的矛盾。"}]}
+{"id": "ueberzeugt", "drop": [], "pick": [{"k": "c6", "zh": "您听起来不太确信。"}]}
+{"id": "laecherlich", "drop": [], "pick": [{"k": "c6", "zh": "这么可笑的念头，您最好打消。"}]}
+{"id": "furchtbar", "drop": [], "pick": []}
+{"id": "verstand", "drop": [], "pick": [{"k": "c1", "zh": "他终于恢复了理智。"}]}
+{"id": "reaktion", "drop": [], "pick": [{"k": "c1", "zh": "你的反应让我很吃惊。"}]}
+{"id": "generation", "drop": [], "pick": [{"k": "c0", "zh": "我父母那一代经历过战争。"}]}
+{"id": "absicht", "drop": [], "pick": [{"k": "c5", "zh": "我打算今天下午学英语。"}]}
+{"id": "wuetend", "drop": [], "pick": [{"k": "c1", "zh": "我什么都没说，这让她很生气。"}]}
+{"id": "zufall", "drop": [], "pick": [{"k": "c5", "zh": "这不可能是巧合！"}]}
+{"id": "dankbar", "drop": [], "pick": [{"k": "c6", "zh": "他们非常感激。"}]}
+{"id": "restaurant", "drop": [], "pick": []}
+{"id": "lecker", "drop": [], "pick": []}
+{"id": "reis", "drop": [], "pick": []}
+{"id": "wurst", "drop": [], "pick": []}
+{"id": "flasche", "drop": [], "pick": []}
+{"id": "koch", "drop": [], "pick": []}
+{"id": "pfeffer", "drop": [], "pick": []}
+{"id": "karotte", "drop": [], "pick": []}
+{"id": "kellner", "drop": [], "pick": []}
+{"id": "paprika", "drop": [], "pick": []}
+{"id": "cola", "drop": [{"k": "e2", "why": "unnatural"}], "pick": []}
+{"id": "leitungswasser", "drop": [], "pick": []}
+{"id": "rathaus", "drop": [], "pick": []}
+{"id": "gegend", "drop": [], "pick": []}
+{"id": "bruecke", "drop": [], "pick": []}
+{"id": "osten", "drop": [], "pick": [{"k": "c2", "zh": "风从东方吹来。"}]}
+{"id": "eintreten", "drop": [], "pick": []}
+{"id": "hingehen", "drop": [], "pick": [{"k": "c3", "zh": "你们去哪里？"}]}
+{"id": "westlich", "drop": [], "pick": []}
+{"id": "entfernung", "drop": [{"k": "e3", "why": "unnatural"}], "pick": []}
+{"id": "raufgehen", "drop": [], "pick": []}
+{"id": "platz", "drop": [{"k": "e4", "why": "duplicate"}], "pick": []}
+{"id": "park", "drop": [], "pick": []}
+{"id": "links", "drop": [], "pick": []}
+{"id": "vermutlich", "drop": [], "pick": []}
+{"id": "gewiss", "drop": [], "pick": []}
+{"id": "rund", "drop": [], "pick": []}
+{"id": "diesmal", "drop": [], "pick": []}
+{"id": "jemals", "drop": [], "pick": []}
+{"id": "gleichzeitig", "drop": [], "pick": []}
+{"id": "enden", "drop": [], "pick": []}
+{"id": "davor", "drop": [], "pick": []}
+{"id": "definitiv", "drop": [], "pick": []}
+{"id": "momentan", "drop": [], "pick": []}
+{"id": "vorhin", "drop": [], "pick": []}
+{"id": "rechtzeitig", "drop": [{"k": "e2", "why": "unnatural"}], "pick": [{"k": "c1", "zh": "我们能及时到吗？"}]}
+{"id": "gedaechtnis", "drop": [], "pick": [{"k": "c6", "zh": "我想找到一种提高记忆力的方法。"}]}
+{"id": "bauchschmerzen", "drop": [], "pick": [{"k": "c5", "zh": "我吃了冰淇淋之后肚子疼。"}]}
+{"id": "muskel", "drop": [], "pick": [{"k": "c3", "zh": "我全身肌肉都疼。"}]}
+{"id": "impfung", "drop": [], "pick": [{"k": "c2", "zh": "我又去打了一次加强针。"}]}
+{"id": "nuechtern", "drop": [], "pick": []}
+{"id": "stumm", "drop": [], "pick": []}
+{"id": "haupt", "drop": [], "pick": [{"k": "c3", "zh": "老将军昂首离开了地堡。"}]}
+{"id": "versichertenkarte", "drop": [], "pick": []}
+{"id": "haut", "drop": [], "pick": [{"k": "c5", "zh": "长颈鹿的皮肤很厚。"}]}
+{"id": "operation", "drop": [], "pick": [{"k": "c1", "zh": "自从手术后，我父亲一直很好。"}]}
+{"id": "behandlung", "drop": [], "pick": [{"k": "c1", "zh": "治疗要花多少钱？"}]}
+{"id": "heilen", "drop": [], "pick": [{"k": "c6", "zh": "他治好了我的病。"}]}
+{"id": "meile", "drop": [], "pick": [{"k": "c2", "zh": "火车站离这里两英里远。"}]}
+{"id": "tal", "drop": [], "pick": [{"k": "c5", "zh": "我们徒步穿过了一个美丽的绿色山谷。"}]}
+{"id": "atmosphaere", "drop": [], "pick": [{"k": "c6", "zh": "这家酒店的氛围很舒适。"}]}
+{"id": "tiger", "drop": [], "pick": [{"k": "c3", "zh": "一只老虎从动物园逃出来了。"}]}
+{"id": "paradies", "drop": [{"k": "e0", "why": "archaic"}], "pick": [{"k": "c0", "zh": "这个海滩是冲浪者的天堂。"}, {"k": "c6", "zh": "这个公园是小孩子的天堂。"}]}
+{"id": "futter", "drop": [], "pick": []}
+{"id": "umweltschutz", "drop": [], "pick": [{"k": "c4", "zh": "我采访了一位致力于环保的女士。"}]}
+{"id": "erdbeben", "drop": [], "pick": [{"k": "c6", "zh": "楼里的每个人都感觉到了地震。"}]}
+{"id": "belgien", "drop": [], "pick": [{"k": "c0", "zh": "比利时没有法国那么大。"}]}
+{"id": "horizont", "drop": [], "pick": [{"k": "c3", "zh": "我们看着太阳消失在地平线后面。"}]}
+{"id": "sumpf", "drop": [{"k": "e1", "why": "duplicate"}], "pick": [{"k": "c0", "zh": "他独自一人住在沼泽里的一间小屋里。"}, {"k": "c2", "zh": "许多苍鹭生活在沼泽里。"}]}
+{"id": "franzoesisch", "drop": [], "pick": [{"k": "c5", "zh": "我们一起唱几首法语歌吧！"}]}
+{"id": "erstatten", "drop": [], "pick": []}
+{"id": "behinderte", "drop": [], "pick": [{"k": "c2", "zh": "残疾人受不了别人可怜他们。"}]}
+{"id": "lizenz", "drop": [], "pick": [{"k": "c1", "zh": "您有这方面的执照吗？"}]}
+{"id": "einlegen", "drop": [], "pick": []}
+{"id": "gefaelligst", "drop": [], "pick": [{"k": "c4", "zh": "你哪儿也不许去！你给我待在这儿！"}]}
+{"id": "minderjaehrig", "drop": [], "pick": [{"k": "c3", "zh": "你不能进来，因为你还未成年。"}]}
+{"id": "siegel", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c5", "zh": "装考试题的信封上有一个封印。"}, {"k": "c2", "zh": "我在保密的前提下告诉你这件事。"}]}
+{"id": "gutachten", "drop": [], "pick": [{"k": "c0", "zh": "我们还应该再要一份鉴定报告。"}]}
+{"id": "begriff", "drop": [], "pick": [{"k": "c4", "zh": "“争论文化”这个概念可以有很不同的解释。"}]}
+{"id": "gucken", "drop": [], "pick": [{"k": "c1", "zh": "你在哪里看电视？"}]}
+{"id": "artikel", "drop": [], "pick": []}
+{"id": "betrachten", "drop": [], "pick": [{"k": "c5", "zh": "没有什么比在夜晚凝望天空更美好了。"}]}
+{"id": "kontinent", "drop": [], "pick": [{"k": "c0", "zh": "非洲是一块非常大的大陆。"}]}
+{"id": "stamm", "drop": [], "pick": [{"k": "c4", "zh": "曾经住着野蛮部落的地方，如今长着小麦。"}]}
+{"id": "vogel", "drop": [], "pick": [{"k": "c7", "zh": "不是所有的鸟都会飞。"}]}
+{"id": "spitze", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "planet", "drop": [], "pick": [{"k": "c1", "zh": "水星是我们太阳系中最小的行星。"}]}
+{"id": "pilot", "drop": [], "pick": [{"k": "c5", "zh": "我是机长。"}]}
+{"id": "wandern", "drop": [], "pick": [{"k": "c6", "zh": "我的朋友们喜欢徒步。"}]}
+{"id": "bayern", "drop": [], "pick": [{"k": "c6", "zh": "巴伐利亚有很多啤酒厂。"}]}
+{"id": "golf", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c3", "zh": "你什么时候开始打高尔夫球的？"}, {"k": "c5", "zh": "我不像以前那样经常打高尔夫球了。"}]}
+{"id": "feder", "drop": [], "pick": [{"k": "c1", "zh": "这只鸟身上覆盖着白色的羽毛。"}]}
+{"id": "brasilien", "drop": [], "pick": [{"k": "c2", "zh": "足球是巴西最受欢迎的运动。"}]}
+{"id": "waerme", "drop": [], "pick": []}
+{"id": "pruefung", "drop": [], "pick": []}
+{"id": "verdienen", "drop": [], "pick": []}
+{"id": "uebernehmen", "drop": [], "pick": []}
+{"id": "gruppe", "drop": [], "pick": []}
+{"id": "gehalt", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "hausaufgabe", "drop": [], "pick": []}
+{"id": "kurs", "drop": [], "pick": []}
+{"id": "beruf", "drop": [], "pick": []}
+{"id": "lebenslauf", "drop": [], "pick": []}
+{"id": "richtig", "drop": [], "pick": []}
+{"id": "wohl", "drop": [], "pick": [{"k": "c0", "zh": "这大概是个玩笑吧。"}]}
+{"id": "weiter", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "hausmeister", "drop": [], "pick": [{"k": "c6", "zh": "灶台坏了。我给管理员打电话。"}]}
+{"id": "lampe", "drop": [], "pick": []}
+{"id": "waesche", "drop": [], "pick": [{"k": "c5", "zh": "妈妈下午要洗衣服。"}]}
+{"id": "klingel", "drop": [], "pick": [{"k": "c6", "zh": "我只好敲门，因为门铃坏了。"}]}
+{"id": "spuelen", "drop": [], "pick": [{"k": "c1", "zh": "晚饭后我洗了盘子。"}]}
+{"id": "pfanne", "drop": [], "pick": []}
+{"id": "altpapier", "drop": [], "pick": []}
+{"id": "zaun", "drop": [], "pick": [{"k": "c3", "zh": "我们明天要粉刷栅栏。"}]}
+{"id": "aufhaengen", "drop": [], "pick": [{"k": "c6", "zh": "她把大衣挂在门后。"}, {"k": "c5", "zh": "我没有地方挂这幅画。"}]}
+{"id": "unordentlich", "drop": [], "pick": [{"k": "c7", "zh": "你的头发看起来真乱。"}]}
+{"id": "sicherung", "drop": [{"k": "e0", "why": "sense"}], "pick": [{"k": "c2", "zh": "一根保险丝因短路烧断了。"}]}
+{"id": "kaltmiete", "drop": [], "pick": []}
+{"id": "frueh", "drop": [{"k": "e5", "why": "blank"}], "pick": []}
+{"id": "anfangen", "drop": [], "pick": []}
+{"id": "feiertag", "drop": [], "pick": []}
+{"id": "samstag", "drop": [], "pick": []}
+{"id": "nachmittag", "drop": [], "pick": []}
+{"id": "juni", "drop": [], "pick": []}
+{"id": "dienstag", "drop": [], "pick": []}
+{"id": "jederzeit", "drop": [], "pick": []}
+{"id": "vergangen", "drop": [], "pick": []}
+{"id": "datum", "drop": [], "pick": []}
+{"id": "heute", "drop": [], "pick": []}
+{"id": "gleich", "drop": [], "pick": []}
+{"id": "kammer", "drop": [{"k": "e0", "why": "archaic"}], "pick": [{"k": "c2", "zh": "该法案已被两院通过。"}, {"k": "c3", "zh": "在金字塔里发现了一个神秘的房间。"}]}
+{"id": "ruiniert", "drop": [], "pick": []}
+{"id": "abreissen", "drop": [{"k": "e2", "why": "sense"}], "pick": [{"k": "c2", "zh": "他们把那栋老房子拆了。"}]}
+{"id": "schimmel", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c1", "zh": "为了防止发霉，人们使用防霉剂。"}]}
+{"id": "architektur", "drop": [], "pick": []}
+{"id": "eng", "drop": [], "pick": [{"k": "c2", "zh": "这房间可真窄。"}]}
+{"id": "kehren", "drop": [], "pick": [{"k": "c7", "zh": "我明天回日本。"}]}
+{"id": "waschmaschine", "drop": [], "pick": [{"k": "c0", "zh": "我的洗衣机发出奇怪的声音。"}]}
+{"id": "ofen", "drop": [], "pick": []}
+{"id": "handtuch", "drop": [], "pick": [{"k": "c0", "zh": "从浴室给我拿几条毛巾来。"}]}
+{"id": "mietvertrag", "drop": [], "pick": [{"k": "c0", "zh": "汤姆想续签他的租房合同。"}]}
+{"id": "spuelmaschine", "drop": [], "pick": [{"k": "c4", "zh": "你能把碗碟放进洗碗机吗？"}]}
+{"id": "kilo", "drop": [], "pick": []}
+{"id": "laenge", "drop": [{"k": "e1", "why": "hard"}], "pick": []}
+{"id": "zwanzig-num", "drop": [], "pick": []}
+{"id": "fuenfzig-num", "drop": [], "pick": []}
+{"id": "dritte-num", "drop": [], "pick": [{"k": "c2", "zh": "三月是一年中的第三个月。"}]}
+{"id": "einheit", "drop": [], "pick": []}
+{"id": "mass", "drop": [{"k": "e4", "why": "archaic"}], "pick": []}
+{"id": "milliarde", "drop": [], "pick": []}
+{"id": "elf-num", "drop": [], "pick": []}
+{"id": "dutzend", "drop": [], "pick": []}
+{"id": "ausrechnen", "drop": [], "pick": []}
+{"id": "maximal", "drop": [], "pick": []}
+{"id": "amerika", "drop": [], "pick": [{"k": "c5", "zh": "总有一天我想去美国。"}]}
+{"id": "grossbritannien", "drop": [], "pick": [{"k": "c1", "zh": "在英国，银行早上九点开门。"}]}
+{"id": "kapitaen", "drop": [], "pick": [{"k": "c5", "zh": "请您去问船长吧！"}]}
+{"id": "island", "drop": [], "pick": [{"k": "c1", "zh": "他们来自冰岛。"}]}
+{"id": "gelaende", "drop": [], "pick": [{"k": "c2", "zh": "人们在这块场地上建一所新学校。"}]}
+{"id": "schaf", "drop": [], "pick": [{"k": "c6", "zh": "羊吃草。"}]}
+{"id": "ernten", "drop": [], "pick": [{"k": "c0", "zh": "今天早上我们摘了熟透的无花果。"}, {"k": "c3", "zh": "胡萝卜可以收获了。"}]}
+{"id": "vorsehen", "drop": [], "pick": []}
+{"id": "mine", "drop": [], "pick": [{"k": "c1", "zh": "大多数男人在矿井里工作。"}]}
+{"id": "aufgehen", "drop": [], "pick": [{"k": "c2", "zh": "月亮已经升起来了。"}]}
+{"id": "kaefig", "drop": [], "pick": [{"k": "c7", "zh": "鹦鹉从笼子里逃出去了。"}]}
+{"id": "vieh", "drop": [], "pick": [{"k": "c6", "zh": "牲畜在田野上吃草。"}]}
+{"id": "blitz", "drop": [], "pick": [{"k": "c6", "zh": "上周我家被雷击了。"}]}
+{"id": "farm", "drop": [], "pick": [{"k": "c6", "zh": "他们卖掉了农场，搬到了城里。"}]}
+{"id": "schweben", "drop": [{"k": "e2", "why": "sense"}, {"k": "e3", "why": "sense"}], "pick": [{"k": "c0", "zh": "天空中飘着云。"}]}
+{"id": "bucht", "drop": [], "pick": [{"k": "c4", "zh": "从我们家可以俯瞰整个海湾。"}]}
+{"id": "nest", "drop": [], "pick": [{"k": "c1", "zh": "鸟用细树枝筑巢。"}]}
+{"id": "uebernachten", "drop": [], "pick": [{"k": "c7", "zh": "他在他叔叔家过夜。"}]}
+{"id": "besatzung", "drop": [], "pick": []}
+{"id": "frieren", "drop": [{"k": "e2", "why": "blank"}], "pick": [{"k": "c0", "zh": "你不冷吗？"}]}
+{"id": "usa", "drop": [], "pick": [{"k": "c3", "zh": "在美国，校车是黄色的。"}]}
+{"id": "graben", "drop": [], "pick": [{"k": "c7", "zh": "我们挖了一个洞。"}]}
+{"id": "sturm", "drop": [], "pick": [{"k": "c1", "zh": "看来暴风雨要来了。"}]}
+{"id": "umgebung", "drop": [], "pick": [{"k": "c1", "zh": "我适应新环境很慢。"}]}
+{"id": "unterschreiben", "drop": [], "pick": []}
+{"id": "person", "drop": [], "pick": []}
+{"id": "behoerde", "drop": [], "pick": []}
+{"id": "regeln", "drop": [], "pick": []}
+{"id": "waehlen", "drop": [], "pick": []}
+{"id": "melden", "drop": [], "pick": []}
+{"id": "amt", "drop": [], "pick": []}
+{"id": "unterschrift", "drop": [], "pick": []}
+{"id": "vereinbaren", "drop": [], "pick": []}
+{"id": "feuerwehr", "drop": [], "pick": []}
+{"id": "klar", "drop": [], "pick": []}
+{"id": "natuerlich", "drop": [], "pick": []}
+{"id": "ente", "drop": [], "pick": [{"k": "c5", "zh": "给鸭子一些面包吧。"}]}
+{"id": "schmelzen", "drop": [], "pick": []}
+{"id": "schottland", "drop": [], "pick": [{"k": "c3", "zh": "我想我女朋友明天去苏格兰。"}]}
+{"id": "frost", "drop": [], "pick": [{"k": "c2", "zh": "今天也有霜冻。"}]}
+{"id": "heide", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c2", "zh": "异教徒崇拜许多神。"}, {"k": "c4", "zh": "汤姆自称是异教徒。"}]}
+{"id": "entdecken", "drop": [], "pick": [{"k": "c3", "zh": "旅行的人想发现新事物。"}]}
+{"id": "meer", "drop": [], "pick": [{"k": "c7", "zh": "从这里到海边有多远？"}]}
+{"id": "brauch", "drop": [], "pick": [{"k": "c2", "zh": "古老的习俗正在逐渐消失。"}]}
+{"id": "blatt", "drop": [], "pick": [{"k": "c0", "zh": "秋天树叶会落下。"}]}
+{"id": "abenteuer", "drop": [], "pick": [{"k": "c2", "zh": "我渴望冒险。"}]}
+{"id": "hoehle", "drop": [], "pick": [{"k": "c4", "zh": "我们在洞穴里迷了路。"}]}
+{"id": "strahlen", "drop": [], "pick": []}
+{"id": "tonne", "drop": [], "pick": []}
+{"id": "dreimal", "drop": [], "pick": []}
+{"id": "exakt", "drop": [], "pick": []}
+{"id": "telefonnummer", "drop": [], "pick": []}
+{"id": "gramm", "drop": [], "pick": []}
+{"id": "zahl", "drop": [], "pick": []}
+{"id": "rechnen", "drop": [], "pick": []}
+{"id": "doppelt", "drop": [], "pick": []}
+{"id": "zweimal", "drop": [], "pick": []}
+{"id": "durchschnitt", "drop": [], "pick": []}
+{"id": "fuenfte-num", "drop": [], "pick": []}
+{"id": "betragen", "drop": [], "pick": []}
+{"id": "termin", "drop": [], "pick": []}
+{"id": "schmerz", "drop": [], "pick": []}
+{"id": "stark", "drop": [], "pick": []}
+{"id": "hilfe", "drop": [], "pick": []}
+{"id": "medikament", "drop": [], "pick": []}
+{"id": "gesicht", "drop": [], "pick": []}
+{"id": "kraft", "drop": [], "pick": []}
+{"id": "gesundheit", "drop": [], "pick": []}
+{"id": "apotheke", "drop": [{"k": "e0", "why": "wrong"}], "pick": []}
+{"id": "muede", "drop": [], "pick": []}
+{"id": "wehtun", "drop": [], "pick": []}
+{"id": "arzt", "drop": [], "pick": []}
+{"id": "unterkunft", "drop": [], "pick": [{"k": "c7", "zh": "我需要一个住几天的住处。"}]}
+{"id": "fuehrer", "drop": [], "pick": []}
+{"id": "herbst", "drop": [], "pick": [{"k": "c6", "zh": "我秋天要去巴黎。"}]}
+{"id": "arabisch", "drop": [], "pick": [{"k": "c7", "zh": "阿拉伯文字被拉丁文字取代了。"}]}
+{"id": "burg", "drop": [], "pick": [{"k": "c6", "zh": "这座城堡有多古老？"}]}
+{"id": "umwelt", "drop": [], "pick": [{"k": "c3", "zh": "吃肉对环境不利。"}]}
+{"id": "elefant", "drop": [], "pick": [{"k": "c4", "zh": "非洲象的耳朵比亚洲象的大。"}]}
+{"id": "sau", "drop": [{"k": "e1", "why": "sense"}], "pick": []}
+{"id": "abreisen", "drop": [], "pick": [{"k": "c2", "zh": "我们明天必须启程离开！"}]}
+{"id": "holland", "drop": [], "pick": [{"k": "c6", "zh": "您想要哪种奶酪，荷兰的还是法国的？"}]}
+{"id": "asiatisch", "drop": [], "pick": [{"k": "c2", "zh": "有些亚洲电影很难看懂。"}]}
+{"id": "einzelzimmer", "drop": [], "pick": [{"k": "c5", "zh": "我想预订一间单人间。"}]}
+{"id": "richten", "drop": [{"k": "e3", "why": "sense"}, {"k": "e4", "why": "duplicate"}], "pick": []}
+{"id": "maschine", "drop": [], "pick": []}
+{"id": "zeug", "drop": [{"k": "e1", "why": "unnatural"}, {"k": "e3", "why": "sense"}], "pick": [{"k": "c0", "zh": "别把东西随便乱扔！"}]}
+{"id": "ring", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "socke", "drop": [], "pick": []}
+{"id": "sack", "drop": [{"k": "e1", "why": "duplicate"}, {"k": "e3", "why": "duplicate"}], "pick": []}
+{"id": "briefmarke", "drop": [{"k": "e3", "why": "duplicate"}, {"k": "e1", "why": "duplicate"}], "pick": []}
+{"id": "schal", "drop": [], "pick": []}
+{"id": "sterben", "drop": [{"k": "e1", "why": "duplicate"}, {"k": "e3", "why": "duplicate"}], "pick": []}
+{"id": "bestens", "drop": [], "pick": []}
+{"id": "unheimlich", "drop": [], "pick": []}
+{"id": "allzu", "drop": [{"k": "e2", "why": "unnatural"}], "pick": [{"k": "c0", "zh": "这盒草莓已经不太新鲜了。"}]}
+{"id": "woche", "drop": [], "pick": []}
+{"id": "minute", "drop": [], "pick": []}
+{"id": "etwa", "drop": [], "pick": []}
+{"id": "bereits", "drop": [], "pick": []}
+{"id": "sonntag", "drop": [], "pick": []}
+{"id": "halb", "drop": [], "pick": []}
+{"id": "ewig", "drop": [], "pick": []}
+{"id": "april", "drop": [], "pick": []}
+{"id": "weile", "drop": [], "pick": []}
+{"id": "vergehen", "drop": [], "pick": []}
+{"id": "januar", "drop": [], "pick": []}
+{"id": "verschieben", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "dicht", "drop": [], "pick": []}
+{"id": "spanisch", "drop": [], "pick": [{"k": "c0", "zh": "我们想学几首西班牙歌曲。"}]}
+{"id": "riese", "drop": [], "pick": [{"k": "c1", "zh": "我觉得自己像巨人一样强壮。"}]}
+{"id": "bellen", "drop": [], "pick": [{"k": "c1", "zh": "我整夜都能听到狗叫。"}]}
+{"id": "kloster", "drop": [], "pick": [{"k": "c0", "zh": "以前这里有一座修道院。"}]}
+{"id": "rutschen", "drop": [], "pick": []}
+{"id": "ferien", "drop": [], "pick": [{"k": "c7", "zh": "我的假期一下子就过完了。"}]}
+{"id": "zoo", "drop": [], "pick": [{"k": "c2", "zh": "一只老虎从动物园逃了出来。"}]}
+{"id": "mars", "drop": [], "pick": [{"k": "c0", "zh": "火星有两颗卫星。"}]}
+{"id": "wehen", "drop": [], "pick": []}
+{"id": "statue", "drop": [], "pick": [{"k": "c4", "zh": "这座雕像保存得很好。"}]}
+{"id": "rhein", "drop": [{"k": "e0", "why": "archaic"}], "pick": [{"k": "c7", "zh": "莱茵河是法国和德国之间的边界。"}, {"k": "c6", "zh": "为什么莱茵河畔这么美？"}]}
+{"id": "durchgehen", "drop": [], "pick": []}
+{"id": "verdaechtig", "drop": [], "pick": [{"k": "c6", "zh": "这非常可疑。"}]}
+{"id": "protokoll", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c6", "zh": "书记员宣读了会议记录。"}, {"k": "c4", "zh": "玛丽的缺席被记入了会议记录。"}]}
+{"id": "erforderlich", "drop": [], "pick": [{"k": "c0", "zh": "不需要以前的经验。"}]}
+{"id": "hinzufuegen", "drop": [], "pick": [{"k": "c4", "zh": "请加一点牛奶。"}]}
+{"id": "ausliefern", "drop": [], "pick": []}
+{"id": "ausstellen", "drop": [], "pick": [{"k": "c7", "zh": "他希望能在日本展出他的画作。"}]}
+{"id": "vorlaeufig", "drop": [], "pick": [{"k": "c3", "zh": "他们住在一处临时住所里。"}]}
+{"id": "vorlegen", "drop": [], "pick": [{"k": "c3", "zh": "您需要证据？我给您出示。"}]}
+{"id": "beratung", "drop": [{"k": "e0", "why": "sense"}], "pick": [{"k": "c0", "zh": "咨询是免费的。"}, {"k": "c4", "zh": "律师提供了免费咨询。"}]}
+{"id": "vereinigung", "drop": [], "pick": [{"k": "c0", "zh": "不能强迫任何人加入某个协会。"}]}
+{"id": "kanzlei", "drop": [], "pick": []}
+{"id": "freizeit", "drop": [], "pick": []}
+{"id": "weil", "drop": [], "pick": []}
+{"id": "damit", "drop": [], "pick": []}
+{"id": "nie", "drop": [], "pick": []}
+{"id": "laufen", "drop": [], "pick": []}
+{"id": "vergessen", "drop": [], "pick": []}
+{"id": "mitglied", "drop": [], "pick": []}
+{"id": "erinnern", "drop": [], "pick": []}
+{"id": "fertig", "drop": [], "pick": []}
+{"id": "treten", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "ruhe", "drop": [], "pick": []}
+{"id": "unternehmen", "drop": [], "pick": []}
+{"id": "lassen", "drop": [], "pick": []}
+{"id": "neu", "drop": [], "pick": []}
+{"id": "klein", "drop": [], "pick": []}
+{"id": "weg", "drop": [], "pick": []}
+{"id": "verstehen", "drop": [], "pick": []}
+{"id": "bekommen", "drop": [], "pick": [{"k": "c3", "zh": "我们什么也没有得到。"}]}
+{"id": "schnell", "drop": [], "pick": []}
+{"id": "dazu", "drop": [], "pick": []}
+{"id": "rein", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "allein", "drop": [], "pick": []}
+{"id": "sofort", "drop": [], "pick": []}
+{"id": "je", "drop": [{"k": "e2", "why": "duplicate"}], "pick": [{"k": "c3", "zh": "他越说越激动。"}]}
+{"id": "vertrauen", "drop": [], "pick": []}
+{"id": "gedanke", "drop": [], "pick": []}
+{"id": "moegen", "drop": [], "pick": []}
+{"id": "glauben", "drop": [], "pick": []}
+{"id": "reden", "drop": [{"k": "e1", "why": "unnatural"}], "pick": []}
+{"id": "dafuer", "drop": [], "pick": []}
+{"id": "stimmen", "drop": [], "pick": []}
+{"id": "sorgen", "drop": [], "pick": []}
+{"id": "angst", "drop": [], "pick": []}
+{"id": "antworten", "drop": [], "pick": []}
+{"id": "gefuehl", "drop": [], "pick": []}
+{"id": "gluecklich", "drop": [], "pick": []}
+{"id": "messen", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c1", "zh": "让我给您量一下血压。"}, {"k": "c2", "zh": "我们测量了这条河的深度。"}]}
+{"id": "medizinisch", "drop": [], "pick": [{"k": "c3", "zh": "医护人员需要更多防护装备。"}]}
+{"id": "medizin", "drop": [], "pick": [{"k": "c2", "zh": "这药让我很困。"}]}
+{"id": "versorgen", "drop": [], "pick": []}
+{"id": "taub", "drop": [], "pick": [{"k": "c5", "zh": "这位女士几乎聋了。"}]}
+{"id": "tropfen", "drop": [], "pick": [{"k": "c1", "zh": "一滴水也没剩下。"}]}
+{"id": "frauenarzt", "drop": [], "pick": []}
+{"id": "organ", "drop": [{"k": "e0", "why": "unnatural"}], "pick": [{"k": "c5", "zh": "癌症已经扩散到了多个器官。"}, {"k": "c4", "zh": "大脑是人体最复杂的器官。"}]}
+{"id": "wunde", "drop": [], "pick": [{"k": "c3", "zh": "他先清洗了伤口，再缠上绷带。"}]}
+{"id": "narbe", "drop": [], "pick": [{"k": "c2", "zh": "这些伤疤几乎看不出来。"}]}
+{"id": "nacken", "drop": [], "pick": [{"k": "c0", "zh": "我今天起床时后颈很痛。"}]}
+{"id": "blutdruck", "drop": [], "pick": [{"k": "c7", "zh": "护士给我量了血压。"}]}
+{"id": "scheune", "drop": [], "pick": [{"k": "c5", "zh": "被通缉的人藏在一个谷仓里。"}]}
+{"id": "warmmiete", "drop": [], "pick": []}
+{"id": "streichen", "drop": [], "pick": [{"k": "c6", "zh": "他们把窗框刷成了黄色。"}]}
+{"id": "briefkasten", "drop": [], "pick": [{"k": "c7", "zh": "你能把这封信投进信箱吗？"}]}
+{"id": "umzug", "drop": [], "pick": []}
+{"id": "treppe", "drop": [], "pick": [{"k": "c7", "zh": "这段楼梯有多少级台阶？"}]}
+{"id": "gemuetlich", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c1", "zh": "这张床很舒适。"}, {"k": "c6", "zh": "我们去个更舒适的地方吧！"}]}
+{"id": "mieten", "drop": [], "pick": [{"k": "c5", "zh": "在哪里可以租车？"}]}
+{"id": "mikrowelle", "drop": [], "pick": []}
+{"id": "buegeln", "drop": [], "pick": [{"k": "c3", "zh": "我不喜欢熨衣服。"}]}
+{"id": "verschlossen", "drop": [{"k": "e2", "why": "sense"}], "pick": [{"k": "c1", "zh": "这扇门从里面锁上了。"}]}
+{"id": "pumpen", "drop": [], "pick": [{"k": "c6", "zh": "我们给充气床垫打了气。"}]}
+{"id": "jedenfalls", "drop": [], "pick": []}
+{"id": "bloed", "drop": [], "pick": []}
+{"id": "weder", "drop": [], "pick": []}
+{"id": "aufgeregt", "drop": [], "pick": []}
+{"id": "zug", "drop": [], "pick": []}
+{"id": "unfall", "drop": [], "pick": []}
+{"id": "fahrrad", "drop": [], "pick": []}
+{"id": "parkplatz", "drop": [], "pick": []}
+{"id": "verpassen", "drop": [], "pick": []}
+{"id": "gleis", "drop": [], "pick": []}
+{"id": "fahrer", "drop": [], "pick": []}
+{"id": "motor", "drop": [], "pick": []}
+{"id": "amerikanisch", "drop": [], "pick": [{"k": "c3", "zh": "他是美国大使馆的外交官。"}]}
+{"id": "wolf", "drop": [], "pick": [{"k": "c2", "zh": "狗和狼的共同点比猫多。"}]}
+{"id": "schweiz", "drop": [], "pick": []}
+{"id": "oesterreich", "drop": [], "pick": []}
+{"id": "aussicht", "drop": [], "pick": [{"k": "c3", "zh": "我们在这儿坐一会儿，欣赏一下景色吧。"}]}
+{"id": "indien", "drop": [], "pick": [{"k": "c7", "zh": "我想住在印度。"}]}
+{"id": "segeln", "drop": [], "pick": []}
+{"id": "bedecken", "drop": [], "pick": [{"k": "c5", "zh": "天空乌云密布。"}]}
+{"id": "hase", "drop": [], "pick": [{"k": "c2", "zh": "兔子的耳朵为什么这么长？"}]}
+{"id": "gipfel", "drop": [], "pick": []}
+{"id": "hai", "drop": [], "pick": [{"k": "c3", "zh": "鲨鱼有多少颗牙齿？"}]}
+{"id": "irland", "drop": [], "pick": [{"k": "c0", "zh": "爱尔兰位于西欧。"}]}
+{"id": "vorne", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c3", "zh": "我们从来不坐前面。"}]}
+{"id": "wien", "drop": [], "pick": []}
+{"id": "region", "drop": [], "pick": []}
+{"id": "rauskommen", "drop": [{"k": "e4", "why": "sense"}, {"k": "e0", "why": "sense"}, {"k": "e2", "why": "sense"}], "pick": [{"k": "c0", "zh": "我们怎么从这里出去？"}, {"k": "c2", "zh": "只有热风出来。"}]}
+{"id": "weitergehen", "drop": [], "pick": []}
+{"id": "kita", "drop": [], "pick": []}
+{"id": "spielplatz", "drop": [], "pick": []}
+{"id": "fundbuero", "drop": [], "pick": []}
+{"id": "richtung", "drop": [], "pick": []}
+{"id": "bibliothek", "drop": [], "pick": []}
+{"id": "naehe", "drop": [], "pick": []}
+{"id": "tor", "drop": [], "pick": [{"k": "c5", "zh": "大门太窄了，车开不过去。"}]}
+{"id": "reif", "drop": [], "pick": []}
+{"id": "mensa", "drop": [], "pick": []}
+{"id": "geschirr", "drop": [], "pick": []}
+{"id": "nur", "drop": [], "pick": []}
+{"id": "mehr", "drop": [], "pick": []}
+{"id": "nein", "drop": [], "pick": []}
+{"id": "rechnung", "drop": [], "pick": []}
+{"id": "kaufen", "drop": [], "pick": []}
+{"id": "menge", "drop": [], "pick": []}
+{"id": "wechseln", "drop": [], "pick": []}
+{"id": "kleid", "drop": [], "pick": []}
+{"id": "modell", "drop": [], "pick": []}
+{"id": "einheimisch", "drop": [], "pick": [{"k": "c5", "zh": "我喜欢本地手工艺品。"}]}
+{"id": "ruder", "drop": [{"k": "e3", "why": "archaic"}], "pick": []}
+{"id": "venedig", "drop": [], "pick": [{"k": "c4", "zh": "我们春天在威尼斯有一个会议。"}]}
+{"id": "eiskalt", "drop": [], "pick": [{"k": "c3", "zh": "玛丽的手总是冰凉的。"}]}
+{"id": "andenken", "drop": [], "pick": []}
+{"id": "gefahr", "drop": [], "pick": [{"k": "c0", "zh": "危险还没有过去。"}]}
+{"id": "natur", "drop": [], "pick": [{"k": "c0", "zh": "我喜欢大自然，但我讨厌虫子。"}]}
+{"id": "russland", "drop": [], "pick": [{"k": "c7", "zh": "俄罗斯的贝加尔湖是世界上最深的湖。"}]}
+{"id": "britisch", "drop": [], "pick": [{"k": "c3", "zh": "她是英国公民，但出生在法国。"}]}
+{"id": "schlange", "drop": [], "pick": [{"k": "c7", "zh": "外面的人在排队。"}]}
+{"id": "jagd", "drop": [], "pick": [{"k": "c6", "zh": "我们猎捕野猪和狍子。"}]}
+{"id": "tempel", "drop": [], "pick": [{"k": "c0", "zh": "这里以前有一座古老的寺庙。"}]}
+{"id": "abwarten", "drop": [], "pick": []}
+{"id": "vormittag", "drop": [], "pick": []}
+{"id": "dann", "drop": [], "pick": []}
+{"id": "jetzt", "drop": [], "pick": []}
+{"id": "erst", "drop": [], "pick": []}
+{"id": "zeit", "drop": [], "pick": []}
+{"id": "morgen-2", "drop": [], "pick": []}
+{"id": "abend", "drop": [], "pick": []}
+{"id": "beginnen", "drop": [], "pick": []}
+{"id": "anfang", "drop": [], "pick": [{"k": "c3", "zh": "我六月初到了多伦多。"}]}
+{"id": "weihnachten", "drop": [], "pick": []}
+{"id": "augenblick", "drop": [], "pick": []}
+{"id": "bekannte", "drop": [], "pick": [{"k": "c1", "zh": "好多朋友和熟人都来了。"}]}
+{"id": "kuessen", "drop": [], "pick": [{"k": "c5", "zh": "我在她脸颊上亲了一下。"}]}
+{"id": "zweifel", "drop": [], "pick": [{"k": "c6", "zh": "这条消息证实了我的怀疑。"}]}
+{"id": "streiten", "drop": [], "pick": []}
+{"id": "ablehnen", "drop": [], "pick": [{"k": "c3", "zh": "她拒绝了他的请求。"}]}
+{"id": "ignorieren", "drop": [], "pick": [{"k": "c2", "zh": "如果我是你，我就不理它。"}]}
+{"id": "zugeben", "drop": [], "pick": [{"k": "c6", "zh": "我承认，我大意了。"}]}
+{"id": "ausdruecken", "drop": [{"k": "e2", "why": "sense"}], "pick": [{"k": "c2", "zh": "我不知道这个用日语该怎么表达。"}, {"k": "c3", "zh": "我找不到合适的词来表达我的感受。"}]}
+{"id": "kritik", "drop": [], "pick": [{"k": "c7", "zh": "你对批评太敏感了。"}]}
+{"id": "einladung", "drop": [], "pick": [{"k": "c2", "zh": "我们昨天发出了邀请。"}]}
+{"id": "friedlich", "drop": [], "pick": [{"k": "c4", "zh": "孩子睡得很安详。"}]}
+{"id": "betruegen", "drop": [], "pick": []}
+{"id": "machen", "drop": [{"k": "e5", "why": "sense"}], "pick": []}
+{"id": "da", "drop": [], "pick": []}
+{"id": "viel", "drop": [], "pick": []}
+{"id": "leben", "drop": [], "pick": []}
+{"id": "fragen", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "schoen", "drop": [], "pick": []}
+{"id": "selbst", "drop": [], "pick": []}
+{"id": "versuchen", "drop": [], "pick": []}
+{"id": "wenig", "drop": [], "pick": []}
+{"id": "davon", "drop": [], "pick": []}
+{"id": "hin", "drop": [], "pick": []}
+{"id": "darueber", "drop": [], "pick": []}
+{"id": "notaufnahme", "drop": [], "pick": [{"k": "c4", "zh": "急诊室里人满为患。"}]}
+{"id": "matt", "drop": [], "pick": [{"k": "c0", "zh": "我拖着疲惫的身体回了家。"}]}
+{"id": "schwaeche", "drop": [], "pick": [{"k": "c2", "zh": "谁都有弱点。"}]}
+{"id": "stechen", "drop": [], "pick": []}
+{"id": "krankmeldung", "drop": [], "pick": [{"k": "c0", "zh": "请给我开一张病假条，交给医保公司和雇主。"}]}
+{"id": "pinkeln", "drop": [], "pick": [{"k": "c0", "zh": "你上次小便是什么时候？"}, {"k": "c1", "zh": "狗想什么时候撒尿就什么时候撒尿。"}]}
+{"id": "allergie", "drop": [], "pick": [{"k": "c4", "zh": "春天，桦树花粉常常引起很多人过敏。"}]}
+{"id": "diagnose", "drop": [], "pick": [{"k": "c5", "zh": "医生的诊断出错了。"}]}
+{"id": "tattoo", "drop": [], "pick": [{"k": "c0", "zh": "我左肩上有一个纹身。"}]}
+{"id": "gebrochen", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c2", "zh": "我觉得我的右臂断了。"}]}
+{"id": "diaet", "drop": [], "pick": [{"k": "c0", "zh": "我们要不要一起节食？"}]}
+{"id": "sprechstunde", "drop": [], "pick": []}
+{"id": "massiv", "drop": [], "pick": [{"k": "c5", "zh": "这座雕像是实心金子做的。"}]}
+{"id": "anbringen", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c1", "zh": "我们将在工地围栏上安装一块大广告牌。"}, {"k": "c7", "zh": "我们请人在浴室里安装了射灯。"}]}
+{"id": "nebenkosten", "drop": [], "pick": [{"k": "c0", "zh": "附加费用不包括在内。"}]}
+{"id": "staubsauger", "drop": [], "pick": [{"k": "c0", "zh": "这台吸尘器噪音很大。"}]}
+{"id": "gluehbirne", "drop": [], "pick": [{"k": "c2", "zh": "三个灯泡烧坏了。"}]}
+{"id": "riss", "drop": [], "pick": [{"k": "c4", "zh": "这堵墙需要修了，到处都是裂缝。"}]}
+{"id": "immobilie", "drop": [], "pick": [{"k": "c2", "zh": "扩建阁楼可以大大提高房产的价值。"}]}
+{"id": "umbauen", "drop": [], "pick": [{"k": "c0", "zh": "汤姆刚改建了他的厨房。"}]}
+{"id": "schrauben", "drop": [], "pick": [{"k": "c7", "zh": "盖子被拧到锅上。"}]}
+{"id": "altglas", "drop": [], "pick": []}
+{"id": "zuhause", "drop": [], "pick": [{"k": "c0", "zh": "如果明天下雨，我就干脆待在家。"}]}
+{"id": "heim", "drop": [], "pick": [{"k": "c0", "zh": "我们会有一个舒适的家。"}]}
+{"id": "puenktlich", "drop": [], "pick": []}
+{"id": "ostern", "drop": [], "pick": []}
+{"id": "moment", "drop": [], "pick": []}
+{"id": "kurz", "drop": [], "pick": []}
+{"id": "letzt", "drop": [], "pick": []}
+{"id": "bald", "drop": [], "pick": []}
+{"id": "endlich", "drop": [], "pick": []}
+{"id": "vorbei", "drop": [], "pick": []}
+{"id": "naechst", "drop": [], "pick": []}
+{"id": "geburtstag", "drop": [], "pick": []}
+{"id": "vergangenheit", "drop": [], "pick": []}
+{"id": "heutig", "drop": [], "pick": []}
+{"id": "gespraech", "drop": [], "pick": []}
+{"id": "fremd", "drop": [], "pick": []}
+{"id": "geschenk", "drop": [], "pick": []}
+{"id": "hoffnung", "drop": [], "pick": []}
+{"id": "genauso", "drop": [], "pick": []}
+{"id": "heiraten", "drop": [], "pick": []}
+{"id": "stolz", "drop": [], "pick": []}
+{"id": "beziehung", "drop": [], "pick": []}
+{"id": "ehre", "drop": [], "pick": []}
+{"id": "unglaublich", "drop": [], "pick": []}
+{"id": "stoeren", "drop": [], "pick": []}
+{"id": "kontakt", "drop": [], "pick": []}
+{"id": "offensichtlich", "drop": [], "pick": [{"k": "c3", "zh": "汤姆显然很担心。"}]}
+{"id": "quelle", "drop": [], "pick": [{"k": "c4", "zh": "水是生命之源。"}]}
+{"id": "star", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c3", "zh": "马来西亚的年轻人热衷于韩国和日本的明星。"}, {"k": "c7", "zh": "他是个没有明星架子的明星。"}]}
+{"id": "titel", "drop": [], "pick": [{"k": "c0", "zh": "这本书有一个不寻常的书名。"}]}
+{"id": "medium", "drop": [], "pick": []}
+{"id": "sendung", "drop": [{"k": "e3", "why": "duplicate"}], "pick": []}
+{"id": "darstellen", "drop": [], "pick": [{"k": "c6", "zh": "地图上的这些点代表什么？"}]}
+{"id": "version", "drop": [], "pick": [{"k": "c6", "zh": "我更喜欢这个版本。"}]}
+{"id": "netz", "drop": [], "pick": [{"k": "c2", "zh": "我的网络怎么这么慢？"}]}
+{"id": "code", "drop": [], "pick": [{"k": "c3", "zh": "在这个密码里，每个数字代表字母表中的一个字母。"}]}
+{"id": "akku", "drop": [], "pick": [{"k": "c6", "zh": "我得给遥控器买新电池。"}]}
+{"id": "video", "drop": [], "pick": [{"k": "c0", "zh": "我还没看那段视频。"}]}
+{"id": "versehen", "drop": [{"k": "e2", "why": "sense"}], "pick": [{"k": "c1", "zh": "我已经在鱼钩上装好了鱼饵。"}]}
+{"id": "anzug", "drop": [], "pick": [{"k": "c1", "zh": "我可以借你的灰色西装吗？"}]}
+{"id": "elektrisch", "drop": [], "pick": [{"k": "c5", "zh": "这辆车是电动的。"}]}
+{"id": "muetze", "drop": [], "pick": [{"k": "c4", "zh": "这顶帽子我戴着太小了。"}]}
+{"id": "knopf", "drop": [], "pick": [{"k": "c0", "zh": "你的第二颗扣子已经松了。"}]}
+{"id": "nagel", "drop": [], "pick": [{"k": "c2", "zh": "你的指甲是什么颜色的？"}]}
+{"id": "puppe", "drop": [], "pick": [{"k": "c5", "zh": "她业余时间做玩偶。"}]}
+{"id": "seife", "drop": [], "pick": [{"k": "c5", "zh": "肥皂在哪儿？"}]}
+{"id": "packung", "drop": [], "pick": []}
+{"id": "praktisch", "drop": [], "pick": [{"k": "c2", "zh": "没有眼镜我几乎什么都看不见。"}]}
+{"id": "schnitt", "drop": [], "pick": [{"k": "c6", "zh": "这个伤口过几天就会愈合。"}]}
+{"id": "beruehren", "drop": [{"k": "e1", "why": "unnatural"}], "pick": [{"k": "c0", "zh": "他的演讲深深地打动了听众。"}, {"k": "c3", "zh": "我可以轻而易举地碰到我的脚趾。"}]}
+{"id": "hunger", "drop": [], "pick": []}
+{"id": "kartoffel", "drop": [], "pick": []}
+{"id": "satt", "drop": [{"k": "e5", "why": "sense"}], "pick": []}
+{"id": "fein", "drop": [], "pick": [{"k": "c2", "zh": "狗的嗅觉很灵敏。"}]}
+{"id": "eis", "drop": [], "pick": []}
+{"id": "verzichten", "drop": [], "pick": []}
+{"id": "italienisch", "drop": [{"k": "e2", "why": "unnatural"}], "pick": []}
+{"id": "backen", "drop": [], "pick": []}
+{"id": "topf", "drop": [], "pick": []}
+{"id": "pur", "drop": [], "pick": []}
+{"id": "suppe", "drop": [], "pick": []}
+{"id": "vegetarisch", "drop": [], "pick": [{"k": "c5", "zh": "越来越多的人吃素。"}]}
+{"id": "hamburg", "drop": [], "pick": []}
+{"id": "halle", "drop": [], "pick": [{"k": "c0", "zh": "这个大厅可以容纳五千人。"}]}
+{"id": "standort", "drop": [], "pick": []}
+{"id": "reinkommen", "drop": [], "pick": []}
+{"id": "reinschauen", "drop": [], "pick": []}
+{"id": "dort", "drop": [], "pick": []}
+{"id": "museum", "drop": [{"k": "e2", "why": "duplicate"}], "pick": []}
+{"id": "berlin", "drop": [], "pick": []}
+{"id": "gebaeude", "drop": [], "pick": []}
+{"id": "innenstadt", "drop": [], "pick": []}
+{"id": "ausgang", "drop": [{"k": "e3", "why": "duplicate"}, {"k": "e5", "why": "sense"}], "pick": []}
+{"id": "verlaufen", "drop": [], "pick": []}
+{"id": "frisch", "drop": [{"k": "e3", "why": "sense"}, {"k": "e5", "why": "sense"}], "pick": []}
+{"id": "obst", "drop": [], "pick": []}
+{"id": "fett", "drop": [{"k": "e3", "why": "content"}], "pick": []}
+{"id": "verbrennen", "drop": [], "pick": []}
+{"id": "baeckerei", "drop": [], "pick": []}
+{"id": "kneipe", "drop": [], "pick": []}
+{"id": "geruch", "drop": [], "pick": []}
+{"id": "sprudel", "drop": [], "pick": []}
+{"id": "cafe", "drop": [], "pick": []}
+{"id": "imbiss", "drop": [], "pick": []}
+{"id": "braten-2", "drop": [], "pick": []}
+{"id": "fleisch", "drop": [], "pick": []}
+{"id": "schwach", "drop": [], "pick": [{"k": "c4", "zh": "叫声渐渐变弱了。"}]}
+{"id": "hals", "drop": [], "pick": [{"k": "c1", "zh": "女孩的脖子上围着一条长围巾。"}]}
+{"id": "grippe", "drop": [], "pick": [{"k": "c0", "zh": "我打了流感疫苗。"}]}
+{"id": "verletzung", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c1", "zh": "伤好得比预想的快。"}, {"k": "c5", "zh": "我的伤还在疼。"}]}
+{"id": "zunge", "drop": [], "pick": [{"k": "c0", "zh": "我咬到舌头了！"}]}
+{"id": "bart", "drop": [], "pick": [{"k": "c2", "zh": "你已经有胡子啦？"}]}
+{"id": "krankschreiben", "drop": [], "pick": [{"k": "c2", "zh": "我休了两个月病假。"}, {"k": "c4", "zh": "因为汤姆不想上班，他就让医生给他开了病假条。"}]}
+{"id": "ueberstehen", "drop": [], "pick": [{"k": "c6", "zh": "我的番茄苗没熬过霜冻。"}]}
+{"id": "anzeichen", "drop": [], "pick": [{"k": "c6", "zh": "这已经是变老的迹象了吗？"}]}
+{"id": "aufrecht", "drop": [{"k": "e2", "why": "blank"}, {"k": "e4", "why": "archaic"}], "pick": []}
+{"id": "frisur", "drop": [], "pick": [{"k": "c1", "zh": "你喜欢我的新发型吗？"}]}
+{"id": "huefte", "drop": [], "pick": [{"k": "c0", "zh": "水一直漫到我的胯部。"}]}
+{"id": "stammen", "drop": [], "pick": []}
+{"id": "schueler", "drop": [], "pick": []}
+{"id": "vollkommen", "drop": [], "pick": []}
+{"id": "selbstverstaendlich", "drop": [], "pick": []}
+{"id": "amerikaner", "drop": [], "pick": []}
+{"id": "ausgezeichnet", "drop": [], "pick": []}
+{"id": "abschluss", "drop": [], "pick": []}
+{"id": "geburt", "drop": [], "pick": []}
+{"id": "nachname", "drop": [], "pick": []}
+{"id": "bildung", "drop": [{"k": "e3", "why": "archaic"}], "pick": []}
+{"id": "blond", "drop": [], "pick": []}
+{"id": "chinese", "drop": [], "pick": []}
+{"id": "stern", "drop": [], "pick": [{"k": "c2", "zh": "门上有一颗金色的大星星。"}]}
+{"id": "golden", "drop": [], "pick": [{"k": "c5", "zh": "秋天树叶变成红色和金色。"}]}
+{"id": "blasen", "drop": [], "pick": []}
+{"id": "nass", "drop": [], "pick": [{"k": "c5", "zh": "毛巾是湿的。"}]}
+{"id": "nirgendwo", "drop": [], "pick": [{"k": "c5", "zh": "我们今天哪儿也不去。"}]}
+{"id": "glatt", "drop": [], "pick": [{"k": "c0", "zh": "我们为厨房选了光滑的瓷砖。"}]}
+{"id": "ratte", "drop": [], "pick": [{"k": "c3", "zh": "厨房里有老鼠。"}]}
+{"id": "beeindruckend", "drop": [], "pick": [{"k": "c0", "zh": "展览让人印象非常深刻。"}]}
+{"id": "unendlich", "drop": [], "pick": []}
+{"id": "palast", "drop": [], "pick": [{"k": "c2", "zh": "和我们的房子比起来，他们的房子简直是座宫殿。"}]}
+{"id": "tuerkei", "drop": [], "pick": []}
+{"id": "provinz", "drop": [], "pick": [{"k": "c6", "zh": "加拿大由十个省和三个地区组成。"}]}
+{"id": "bau", "drop": [], "pick": [{"k": "c6", "zh": "医院的建设很快就要完工了。"}]}
+{"id": "breit", "drop": [], "pick": [{"k": "c3", "zh": "这个书架大约两米宽。"}]}
+{"id": "vorteil", "drop": [], "pick": [{"k": "c1", "zh": "出国旅行有很多好处。"}]}
+{"id": "klingeln", "drop": [], "pick": [{"k": "c1", "zh": "电话响的时候，我正在看电视。"}]}
+{"id": "bewahren", "drop": [{"k": "e4", "why": "unnatural"}], "pick": []}
+{"id": "flur", "drop": [], "pick": [{"k": "c3", "zh": "我们能在走廊里谈吗？"}]}
+{"id": "chaos", "drop": [], "pick": [{"k": "c6", "zh": "家里的混乱让你生气吗？"}]}
+{"id": "vorhang", "drop": [], "pick": [{"k": "c2", "zh": "他躲在窗帘后面。"}]}
+{"id": "bewohner", "drop": [], "pick": [{"k": "c2", "zh": "很快第一批住户就要搬进来了。"}]}
+{"id": "villa", "drop": [], "pick": [{"k": "c5", "zh": "她在瑞士有一栋豪华别墅。"}]}
+{"id": "putzfrau", "drop": [], "pick": [{"k": "c2", "zh": "玛丽在餐厅当清洁女工。"}]}
+{"id": "steckdose", "drop": [], "pick": [{"k": "c0", "zh": "插头插进插座了吗？"}]}
+{"id": "fliegen", "drop": [{"k": "e5", "why": "sense"}], "pick": []}
+{"id": "fuehrerschein", "drop": [], "pick": []}
+{"id": "steuern", "drop": [], "pick": []}
+{"id": "achtung", "drop": [], "pick": []}
+{"id": "abfahren", "drop": [], "pick": []}
+{"id": "zurueckkommen", "drop": [], "pick": []}
+{"id": "umsteigen", "drop": [], "pick": []}
+{"id": "parken", "drop": [], "pick": []}
+{"id": "biegen", "drop": [], "pick": []}
+{"id": "s-bahn", "drop": [], "pick": []}
+{"id": "schwarzfahren", "drop": [], "pick": []}
+{"id": "abholen", "drop": [], "pick": []}
+{"id": "substanz", "drop": [{"k": "e2", "why": "sense"}], "pick": [{"k": "c2", "zh": "实验中产生了一种蓝色的物质。"}]}
+{"id": "schlag", "drop": [{"k": "e2", "why": "sense"}, {"k": "e3", "why": "sense"}], "pick": []}
+{"id": "beugen", "drop": [{"k": "e2", "why": "sense"}], "pick": [{"k": "c0", "zh": "汤姆弯下了身子。"}]}
+{"id": "vitamin", "drop": [], "pick": [{"k": "c2", "zh": "水果富含维生素和矿物质。"}]}
+{"id": "weh", "drop": [], "pick": [{"k": "c0", "zh": "我眼睛疼。"}]}
+{"id": "haar", "drop": [], "pick": [{"k": "c6", "zh": "你在哪里剪的头发？"}]}
+{"id": "blut", "drop": [], "pick": [{"k": "c7", "zh": "你献过血吗？"}]}
+{"id": "schulter", "drop": [], "pick": [{"k": "c1", "zh": "这只猫跳上了他的肩膀。"}]}
+{"id": "krebs", "drop": [], "pick": [{"k": "c1", "zh": "空气中的微粒可能会引发癌症。"}]}
+{"id": "stich", "drop": [], "pick": [{"k": "c5", "zh": "我最好的朋友之一在关键时刻抛弃了我。"}]}
+{"id": "erleiden", "drop": [], "pick": [{"k": "c6", "zh": "公司遭受了巨大的损失。"}]}
+{"id": "zahnpasta", "drop": [], "pick": [{"k": "c5", "zh": "牙膏在哪里？"}]}
+{"id": "erwarten", "drop": [], "pick": []}
+{"id": "bekannt", "drop": [{"k": "e4", "why": "duplicate"}], "pick": []}
+{"id": "schatz", "drop": [], "pick": []}
+{"id": "lieben", "drop": [], "pick": []}
+{"id": "stimme", "drop": [], "pick": []}
+{"id": "boese", "drop": [], "pick": []}
+{"id": "luegen", "drop": [], "pick": []}
+{"id": "zwei-num", "drop": [{"k": "e1", "why": "duplicate"}], "pick": []}
+{"id": "paar", "drop": [], "pick": []}
+{"id": "vier-num", "drop": [], "pick": []}
+{"id": "million", "drop": [{"k": "e0", "why": "duplicate"}], "pick": [{"k": "c1", "zh": "他每个月挣五十万日元。"}]}
+{"id": "zehn-num", "drop": [{"k": "e3", "why": "duplicate"}], "pick": []}
+{"id": "hand", "drop": [], "pick": []}
+{"id": "auge", "drop": [], "pick": []}
+{"id": "gesund", "drop": [], "pick": []}
+{"id": "verletzt", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c2", "zh": "有几个孩子受伤了？"}]}
+{"id": "retten", "drop": [], "pick": []}
+{"id": "koerper", "drop": [], "pick": []}
+{"id": "fieber", "drop": [], "pick": []}
+{"id": "zahnarzt", "drop": [], "pick": []}
+{"id": "krankenwagen", "drop": [], "pick": []}
+{"id": "krankenhaus", "drop": [], "pick": []}
+{"id": "krank", "drop": [], "pick": []}
+{"id": "kopf", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c1", "zh": "我头痛。"}]}
+{"id": "gewicht", "drop": [{"k": "e1", "why": "archaic"}], "pick": [{"k": "c3", "zh": "这个梯子够结实，能承受我的重量吗？"}, {"k": "c5", "zh": "冰太薄了，承受不住你的重量。"}]}
+{"id": "krankenschwester", "drop": [], "pick": [{"k": "c0", "zh": "您为什么想当护士？"}]}
+{"id": "symptom", "drop": [], "pick": [{"k": "c6", "zh": "如果症状持续，请咨询您的医生。"}]}
+{"id": "schnupfen", "drop": [], "pick": [{"k": "c1", "zh": "我咳嗽流鼻涕，但不发烧。"}]}
+{"id": "schaedel", "drop": [{"k": "e0", "why": "unnatural"}], "pick": [{"k": "c6", "zh": "人的头骨由二十三块骨头组成。"}, {"k": "c2", "zh": "她的书桌上放着一个人的头骨。"}]}
+{"id": "atem", "drop": [], "pick": [{"k": "c3", "zh": "他上气不接下气。"}]}
+{"id": "puls", "drop": [], "pick": [{"k": "c4", "zh": "请测一下您的脉搏！"}]}
+{"id": "schwitzen", "drop": [], "pick": [{"k": "c6", "zh": "我们在旅途中出了很多汗。"}]}
+{"id": "herzinfarkt", "drop": [], "pick": [{"k": "c5", "zh": "我差点心脏病发作。"}]}
+{"id": "aerztlich", "drop": [], "pick": [{"k": "c6", "zh": "我每年做一次体检。"}]}
+{"id": "lahm", "drop": [], "pick": [{"k": "c5", "zh": "我们前面那辆车怎么开得这么慢？"}]}
+{"id": "behandeln", "drop": [], "pick": [{"k": "c4", "zh": "好老师应该耐心对待学生。"}]}
+{"id": "hausarbeit", "drop": [], "pick": [{"k": "c0", "zh": "越来越多的夫妻分担家务。"}]}
+{"id": "wohnraum", "drop": [], "pick": [{"k": "c1", "zh": "居住空间不得用于商业用途。"}]}
+{"id": "reparatur", "drop": [], "pick": [{"k": "c4", "zh": "我的鞋需要修一修了。"}]}
+{"id": "vermieten", "drop": [], "pick": [{"k": "c0", "zh": "您想出租您的房子吗？"}]}
+{"id": "muelltrennung", "drop": [], "pick": []}
+{"id": "leer", "drop": [], "pick": [{"k": "c3", "zh": "隔壁的房子空了很多年。"}]}
+{"id": "dach", "drop": [], "pick": [{"k": "c2", "zh": "红色屋顶的那栋房子是我叔叔的。"}]}
+{"id": "ordentlich", "drop": [], "pick": []}
+{"id": "lehnen", "drop": [], "pick": []}
+{"id": "einrichten", "drop": [], "pick": []}
+{"id": "stabil", "drop": [], "pick": [{"k": "c1", "zh": "他的情况很稳定。"}]}
+{"id": "mangel", "drop": [], "pick": [{"k": "c6", "zh": "也许缺乏睡眠影响了你的判断力。"}]}
+{"id": "handel", "drop": [{"k": "e3", "why": "sense"}], "pick": []}
+{"id": "aktion", "drop": [], "pick": []}
+{"id": "niedrig", "drop": [], "pick": []}
+{"id": "auswaehlen", "drop": [], "pick": []}
+{"id": "pfund", "drop": [], "pick": []}
+{"id": "genuegend", "drop": [], "pick": []}
+{"id": "edel", "drop": [{"k": "e0", "why": "archaic"}, {"k": "e1", "why": "archaic"}], "pick": [{"k": "c2", "zh": "出于同情或共情去帮助别人是高尚的。"}]}
+{"id": "einzigartig", "drop": [], "pick": []}
+{"id": "ersparen", "drop": [], "pick": []}
+{"id": "einkaufswagen", "drop": [], "pick": []}
+{"id": "metzger", "drop": [], "pick": []}
+{"id": "oeffnungszeiten", "drop": [{"k": "e0", "why": "unnatural"}], "pick": [{"k": "c3", "zh": "您的办公室营业时间是什么时候？"}, {"k": "c0", "zh": "新的营业时间可以在网站上查到。"}]}
+{"id": "gewissen", "drop": [], "pick": [{"k": "c3", "zh": "你是不是心里有愧？"}]}
+{"id": "ueberlassen", "drop": [], "pick": [{"k": "c3", "zh": "他把座位让给了那位老人。"}]}
+{"id": "liebling", "drop": [], "pick": [{"k": "c2", "zh": "亲爱的，你为什么哭？"}]}
+{"id": "diskussion", "drop": [], "pick": [{"k": "c5", "zh": "我们参加了讨论。"}]}
+{"id": "abhauen", "drop": [], "pick": [{"k": "c3", "zh": "他看见了我，马上就溜了。"}]}
+{"id": "spinnen", "drop": [], "pick": []}
+{"id": "beliebt", "drop": [], "pick": [{"k": "c3", "zh": "这首歌在日本很受欢迎。"}]}
+{"id": "geruecht", "drop": [], "pick": [{"k": "c7", "zh": "谣言被证明是假的。"}]}
+{"id": "emotional", "drop": [], "pick": [{"k": "c7", "zh": "人们往往会对发生的事情做出情绪化的反应。"}]}
+{"id": "gnade", "drop": [], "pick": [{"k": "c6", "zh": "那个男人苦苦求饶。"}]}
+{"id": "ungluecklich", "drop": [], "pick": [{"k": "c3", "zh": "怎么了？你看上去不太开心。"}]}
+{"id": "verraten", "drop": [], "pick": []}
+{"id": "perfekt", "drop": [], "pick": []}
+{"id": "aber", "drop": [], "pick": []}
+{"id": "zusammen", "drop": [], "pick": []}
+{"id": "denken", "drop": [], "pick": []}
+{"id": "liebe", "drop": [], "pick": []}
+{"id": "erzaehlen", "drop": [], "pick": []}
+{"id": "rufen", "drop": [], "pick": []}
+{"id": "typ", "drop": [], "pick": []}
+{"id": "besuchen", "drop": [], "pick": []}
+{"id": "freundin", "drop": [], "pick": []}
+{"id": "persoenlich", "drop": [], "pick": []}
+{"id": "ehrlich", "drop": [], "pick": []}
+{"id": "koenig", "drop": [], "pick": []}
+{"id": "opfer", "drop": [], "pick": []}
+{"id": "tat", "drop": [], "pick": []}
+{"id": "bericht", "drop": [], "pick": []}
+{"id": "regierung", "drop": [], "pick": []}
+{"id": "staat", "drop": [], "pick": []}
+{"id": "gesellschaft", "drop": [], "pick": []}
+{"id": "gesetz", "drop": [], "pick": []}
+{"id": "diebstahl", "drop": [], "pick": []}
+{"id": "geboren", "drop": [], "pick": []}
+{"id": "erwachsen", "drop": [], "pick": []}
+{"id": "schade", "drop": [], "pick": []}
+{"id": "bringen", "drop": [{"k": "e3", "why": "unnatural"}, {"k": "e4", "why": "blank"}], "pick": []}
+{"id": "halten", "drop": [], "pick": []}
+{"id": "ob", "drop": [], "pick": []}
+{"id": "jung", "drop": [{"k": "e4", "why": "wrong"}], "pick": []}
+{"id": "zeigen", "drop": [], "pick": []}
+{"id": "lang", "drop": [], "pick": []}
+{"id": "setzen", "drop": [], "pick": []}
+{"id": "fast", "drop": [], "pick": []}
+{"id": "sondern", "drop": [], "pick": []}
+{"id": "darauf", "drop": [], "pick": []}
+{"id": "wann", "drop": [], "pick": []}
+{"id": "haben", "drop": [], "pick": []}
+{"id": "nachts", "drop": [], "pick": []}
+{"id": "oktober", "drop": [], "pick": []}
+{"id": "donnerstag", "drop": [], "pick": []}
+{"id": "absagen", "drop": [], "pick": []}
+{"id": "ewigkeit", "drop": [], "pick": []}
+{"id": "silvester", "drop": [], "pick": []}
+{"id": "spaet", "drop": [], "pick": []}
+{"id": "uhr", "drop": [], "pick": []}
+{"id": "monat", "drop": [], "pick": []}
+{"id": "gestern", "drop": [], "pick": []}
+{"id": "frueher", "drop": [], "pick": []}
+{"id": "eher", "drop": [], "pick": []}
+{"id": "haltestelle", "drop": [], "pick": []}
+{"id": "abfahrt", "drop": [{"k": "e5", "why": "sense"}], "pick": []}
+{"id": "bremsen", "drop": [{"k": "e3", "why": "sense"}], "pick": [{"k": "c2", "zh": "别刹车刹得这么突然。"}]}
+{"id": "behindern", "drop": [], "pick": [{"k": "c5", "zh": "这些树挡住了看风景的视线。"}]}
+{"id": "warnung", "drop": [], "pick": []}
+{"id": "absetzen", "drop": [], "pick": []}
+{"id": "fahrplan", "drop": [], "pick": []}
+{"id": "fahren", "drop": [], "pick": []}
+{"id": "ankommen", "drop": [{"k": "e6", "why": "sense"}, {"k": "e3", "why": "unnatural"}], "pick": []}
+{"id": "langsam", "drop": [], "pick": []}
+{"id": "bahn", "drop": [{"k": "e5", "why": "sense"}], "pick": []}
+{"id": "stoppen", "drop": [], "pick": []}
+{"id": "zittern", "drop": [], "pick": [{"k": "c2", "zh": "他的儿子吓得发抖。"}]}
+{"id": "kratzen", "drop": [{"k": "e2", "why": "sense"}], "pick": [{"k": "c3", "zh": "我听见猫在挠窗户。"}, {"k": "c2", "zh": "汤姆在挠腿。"}]}
+{"id": "beissen", "drop": [{"k": "e0", "why": "archaic"}], "pick": [{"k": "c4", "zh": "我咬到自己的舌头了！"}, {"k": "c3", "zh": "嘿，你的狗刚才咬了我！"}]}
+{"id": "schwangerschaft", "drop": [], "pick": [{"k": "c2", "zh": "怀孕期间饮酒可能导致出生缺陷。"}]}
+{"id": "koma", "drop": [], "pick": [{"k": "c5", "zh": "我昏迷了三个月。"}]}
+{"id": "anfall", "drop": [], "pick": [{"k": "c2", "zh": "他癫痫发作了。"}]}
+{"id": "spueren", "drop": [], "pick": []}
+{"id": "krankheit", "drop": [], "pick": [{"k": "c2", "zh": "这种疾病没有药可治。"}]}
+{"id": "schwanger", "drop": [], "pick": [{"k": "c4", "zh": "她没怀孕。"}]}
+{"id": "erkaeltung", "drop": [], "pick": [{"k": "c4", "zh": "感冒通常持续多久？"}]}
+{"id": "koerperlich", "drop": [], "pick": [{"k": "c0", "zh": "您其他地方还有身体上的疼痛吗？"}]}
+{"id": "spritzen", "drop": [], "pick": [{"k": "c3", "zh": "我每天必须注射好几次胰岛素。"}]}
+{"id": "reisende", "drop": [], "pick": [{"k": "c1", "zh": "这位旅客不用换乘。"}]}
+{"id": "afrikanisch", "drop": [], "pick": [{"k": "c1", "zh": "非洲象的耳朵比亚洲象大。"}]}
+{"id": "kaninchen", "drop": [{"k": "e0", "why": "unnatural"}], "pick": [{"k": "c7", "zh": "兔子喜欢吃胡萝卜。"}, {"k": "c1", "zh": "您用什么喂您的兔子？"}]}
+{"id": "ast", "drop": [], "pick": [{"k": "c1", "zh": "果子把树枝压弯了。"}]}
+{"id": "vulkan", "drop": [], "pick": [{"k": "c5", "zh": "这个岛上有多少座火山？"}]}
+{"id": "beobachten", "drop": [], "pick": [{"k": "c1", "zh": "男孩一整天都在观察鸟。"}]}
+{"id": "england", "drop": [], "pick": [{"k": "c6", "zh": "我刚从英格兰回来。"}]}
+{"id": "tour", "drop": [], "pick": [{"k": "c4", "zh": "这次游览每人多少钱？"}]}
+{"id": "spanien", "drop": [], "pick": []}
+{"id": "huette", "drop": [], "pick": [{"k": "c2", "zh": "小屋干净又整洁。"}]}
+{"id": "tuerkisch", "drop": [], "pick": [{"k": "c2", "zh": "这是一个土耳其传统。"}]}
+{"id": "ross", "drop": [{"k": "e1", "why": "unnatural"}], "pick": [{"k": "c0", "zh": "一位王子骑着白马来了。"}]}
+{"id": "genehmigung", "drop": [], "pick": [{"k": "c3", "zh": "你需要一份书面许可。"}]}
+{"id": "abstimmen", "drop": [], "pick": []}
+{"id": "zoll", "drop": [], "pick": [{"k": "c0", "zh": "包裹被海关没收了。"}]}
+{"id": "beitreten", "drop": [], "pick": [{"k": "c1", "zh": "我加入了一个游泳俱乐部。"}]}
+{"id": "juristisch", "drop": [{"k": "e1", "why": "duplicate"}], "pick": [{"k": "c2", "zh": "我们达成了一项法律协议。"}, {"k": "c7", "zh": "我去找律师，寻求法律援助。"}]}
+{"id": "mandant", "drop": [], "pick": [{"k": "c1", "zh": "律师相信他的委托人是无辜的。"}]}
+{"id": "anordnung", "drop": [], "pick": [{"k": "c3", "zh": "你必须学会服从命令。"}]}
+{"id": "anliegen", "drop": [], "pick": []}
+{"id": "reihenfolge", "drop": [], "pick": [{"k": "c2", "zh": "您可以按任意顺序完成这些任务。"}]}
+{"id": "anhoerung", "drop": [], "pick": []}
+{"id": "vorschrift", "drop": [], "pick": [{"k": "c5", "zh": "这项规定从明年起生效。"}]}
+{"id": "abbrechen", "drop": [], "pick": []}
+{"id": "therapeut", "drop": [], "pick": [{"k": "c4", "zh": "你有没有考虑过去看心理治疗师？"}]}
+{"id": "wade", "drop": [], "pick": [{"k": "c1", "zh": "狗咬了玛丽的小腿。"}]}
+{"id": "finger", "drop": [], "pick": [{"k": "c2", "zh": "不要用手指指着别人！"}]}
+{"id": "schutz", "drop": [], "pick": [{"k": "c0", "zh": "下雨了！我们找地方躲一躲吧。"}]}
+{"id": "blind", "drop": [], "pick": [{"k": "c1", "zh": "这位老人一只眼睛失明了。"}]}
+{"id": "zahn", "drop": [], "pick": [{"k": "c2", "zh": "哪颗牙疼？"}]}
+{"id": "knochen", "drop": [], "pick": [{"k": "c4", "zh": "我浑身骨头都疼。"}]}
+{"id": "heil", "drop": [], "pick": []}
+{"id": "faust", "drop": [], "pick": [{"k": "c0", "zh": "他一拳打在墙上。"}]}
+{"id": "shampoo", "drop": [], "pick": [{"k": "c3", "zh": "洗发水进到我眼睛里了。"}]}
+{"id": "infizieren", "drop": [], "pick": []}
+{"id": "ersticken", "drop": [{"k": "e2", "why": "content"}, {"k": "e3", "why": "sense"}], "pick": [{"k": "c1", "zh": "他们试图用沙子把火扑灭。"}]}
+{"id": "kostenlos", "drop": [], "pick": []}
+{"id": "cent", "drop": [], "pick": []}
+{"id": "rabatt", "drop": [], "pick": []}
+{"id": "abziehen", "drop": [{"k": "e3", "why": "sense"}, {"k": "e5", "why": "sense"}], "pick": [{"k": "c3", "zh": "美军必须从伊拉克撤走。"}]}
+{"id": "metzgerei", "drop": [], "pick": []}
+{"id": "oeffnungszeit", "drop": [], "pick": []}
+{"id": "ladenschluss", "drop": [], "pick": []}
+{"id": "angebot", "drop": [], "pick": []}
+{"id": "passen", "drop": [], "pick": []}
+{"id": "dollar", "drop": [], "pick": []}
+{"id": "vergleichen", "drop": [], "pick": []}
+{"id": "bargeld", "drop": [], "pick": []}
+{"id": "stinken", "drop": [], "pick": []}
+{"id": "flach", "drop": [], "pick": []}
+{"id": "stossen", "drop": [], "pick": []}
+{"id": "regenschirm", "drop": [], "pick": []}
+{"id": "brett", "drop": [{"k": "e2", "why": "sense"}], "pick": [{"k": "c3", "zh": "这块木板有多厚？"}]}
+{"id": "durchsuchen", "drop": [], "pick": [{"k": "c3", "zh": "警察搜查了我的车。"}]}
+{"id": "erleichtern", "drop": [], "pick": [{"k": "c1", "zh": "飞机让出国旅行变得容易了。"}]}
+{"id": "uebersehen", "drop": [], "pick": []}
+{"id": "aufloesen", "drop": [], "pick": []}
+{"id": "bedrohung", "drop": [], "pick": [{"k": "c5", "zh": "核武器是对人类的威胁。"}]}
+{"id": "rechtlich", "drop": [], "pick": [{"k": "c4", "zh": "租房合同是房东和租客之间具有法律约束力的文件。"}]}
+{"id": "schriftlich", "drop": [], "pick": [{"k": "c5", "zh": "您能以书面形式提出您的问题吗？"}]}
+{"id": "identifizieren", "drop": [{"k": "e1", "why": "sense"}], "pick": [{"k": "c2", "zh": "那个失踪的孩子通过他的衣服被认了出来。"}, {"k": "c0", "zh": "你能找出这个问题的原因吗？"}]}
+{"id": "aufladen", "drop": [], "pick": [{"k": "c7", "zh": "给电动汽车充电要花很长时间。"}]}
+{"id": "verfolgen", "drop": [], "pick": []}
+{"id": "show", "drop": [], "pick": [{"k": "c0", "zh": "演出棒极了，但是门票太贵了。"}]}
+{"id": "online", "drop": [], "pick": [{"k": "c7", "zh": "他总是在线。"}]}
+{"id": "aktuell", "drop": [], "pick": []}
+{"id": "serie", "drop": [], "pick": []}
+{"id": "radio", "drop": [], "pick": [{"k": "c4", "zh": "很多年轻人已经不听广播了。"}]}
+{"id": "auftauchen", "drop": [], "pick": []}
+{"id": "angeblich", "drop": [], "pick": [{"k": "c5", "zh": "据说它现在又流行起来了。"}]}
+{"id": "hintergrund", "drop": [], "pick": [{"k": "c4", "zh": "她很害羞，总是待在幕后。"}]}
+{"id": "passwort", "drop": [], "pick": [{"k": "c0", "zh": "请输入您的密码。"}]}
+{"id": "klopfen", "drop": [], "pick": [{"k": "c1", "zh": "进房间之前先敲门！"}]}
+{"id": "grundstueck", "drop": [], "pick": [{"k": "c4", "zh": "这两块地被一堵墙隔开。"}]}
+{"id": "saugen", "drop": [], "pick": [{"k": "c7", "zh": "他在自己房间里吸了尘。"}]}
+{"id": "mitbewohner", "drop": [], "pick": [{"k": "c3", "zh": "我的室友在学中文。"}]}
+{"id": "trockner", "drop": [], "pick": [{"k": "c5", "zh": "我用烘干机或者在阳台上把衣服弄干。"}]}
+{"id": "raeumen", "drop": [{"k": "e2", "why": "blank"}], "pick": []}
+{"id": "nachbarschaft", "drop": [], "pick": [{"k": "c6", "zh": "我们这一带几乎每栋房子都一样。"}]}
+{"id": "eigentuemer", "drop": [], "pick": [{"k": "c7", "zh": "您不是这栋房子的所有者吗？"}]}
+{"id": "trocknen", "drop": [], "pick": []}
+{"id": "besichtigung", "drop": [], "pick": [{"k": "c0", "zh": "这座城市值得参观。"}]}
+{"id": "nachbarin", "drop": [{"k": "e2", "why": "content"}], "pick": []}
+{"id": "abschliessen", "drop": [], "pick": [{"k": "c1", "zh": "你走的时候请把门锁上。"}]}
+{"id": "jahr", "drop": [], "pick": []}
+{"id": "morgen", "drop": [{"k": "e0", "why": "sense"}, {"k": "e1", "why": "sense"}], "pick": [{"k": "c3", "zh": "夏天我每天早上都洗个澡。"}]}
+{"id": "nacht", "drop": [], "pick": []}
+{"id": "frei", "drop": [], "pick": [{"k": "c2", "zh": "这里还有空位吗？"}]}
+{"id": "wochenende", "drop": [], "pick": []}
+{"id": "sekunde", "drop": [{"k": "e5", "why": "content"}], "pick": []}
+{"id": "freitag", "drop": [], "pick": []}
+{"id": "montag", "drop": [], "pick": []}
+{"id": "september", "drop": [], "pick": []}
+{"id": "maerz", "drop": [], "pick": []}
+{"id": "mittag", "drop": [], "pick": []}
+{"id": "jahrzehnt", "drop": [], "pick": []}
+{"id": "genug", "drop": [], "pick": []}
+{"id": "halt", "drop": [], "pick": []}
+{"id": "bestimmt", "drop": [], "pick": []}
+{"id": "ausserdem", "drop": [], "pick": []}
+{"id": "nicht", "drop": [], "pick": []}
+{"id": "wollen", "drop": [], "pick": []}
+{"id": "sagen", "drop": [], "pick": []}
+{"id": "tun", "drop": [], "pick": []}
+{"id": "einfach", "drop": [], "pick": []}
+{"id": "stehen", "drop": [], "pick": []}
+{"id": "brauchen", "drop": [], "pick": []}
+{"id": "stellen", "drop": [], "pick": []}
+{"id": "fluegel", "drop": [], "pick": []}
+{"id": "rasen", "drop": [], "pick": [{"k": "c6", "zh": "别踩我的草坪！"}]}
+{"id": "dunkelheit", "drop": [], "pick": [{"k": "c1", "zh": "夜幕降临时，孩子们回家了。"}]}
+{"id": "pool", "drop": [], "pick": [{"k": "c5", "zh": "泳池在哪里？"}]}
+{"id": "tourist", "drop": [{"k": "e3", "why": "duplicate"}], "pick": []}
+{"id": "irak", "drop": [{"k": "e1", "why": "duplicate"}], "pick": [{"k": "c2", "zh": "汤姆分不清伊拉克和伊朗。"}, {"k": "c1", "zh": "先是法国，然后是伊拉克。"}]}
+{"id": "frosch", "drop": [], "pick": [{"k": "c0", "zh": "我分不清青蛙和蟾蜍。"}]}
+{"id": "vietnam", "drop": [], "pick": [{"k": "c0", "zh": "河内是越南的首都。"}]}
+{"id": "spezies", "drop": [], "pick": [{"k": "c5", "zh": "一个物种一旦灭绝，就永远消失了。"}]}
+{"id": "ukraine", "drop": [], "pick": [{"k": "c3", "zh": "基辅是乌克兰的首都。"}]}
+{"id": "donnern", "drop": [], "pick": [{"k": "c4", "zh": "爸爸，为什么冬天不打雷？"}]}
+{"id": "wald", "drop": [], "pick": [{"k": "c0", "zh": "森林里生活着野生动物。"}]}
+{"id": "gar", "drop": [], "pick": []}
+{"id": "na", "drop": [], "pick": []}
+{"id": "okay", "drop": [], "pick": []}
+{"id": "leid", "drop": [], "pick": []}
+{"id": "toll", "drop": [], "pick": []}
+{"id": "wuenschen", "drop": [], "pick": []}
+{"id": "ziemlich", "drop": [], "pick": []}
+{"id": "nett", "drop": [], "pick": []}
+{"id": "besonders", "drop": [], "pick": []}
+{"id": "leider", "drop": [], "pick": []}
+{"id": "voellig", "drop": [], "pick": []}
+{"id": "super", "drop": [], "pick": []}
