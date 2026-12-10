@@ -1,5 +1,6 @@
 import { aiEssay, AI_TUTOR, knownWords, type AiGrade } from '../net/aiTutor';
-import { rulesBoard, type RulesKind } from './rulesBoard';
+import { entryBrief, rulesBoard, type RulesKind } from './rulesBoard';
+import { ENTRY_DEFS as BOOK_DEFS } from '../data/rulesBookDefs';
 import { loadPron, MODEL_MB, pronForget, pronStatus } from './phoneme';
 import { heroIcon, icon, SLOT_TILE, portrait } from './icons';
 import { DEFAULT_LOOK } from '../core/look';
@@ -1609,12 +1610,22 @@ export class Panels {
     const run = this.camp!;
     const wrap = h('div');
     const total = run.ids.length;
-    wrap.append(h('p.small.muted', `第 ${Math.min(run.at + 1, total)} / ${total} 题 · 对 ${run.right} · 错 ${run.wrong}${run.xp ? ` · +${run.xp} 经验` : ''}。不扣血、不限时，随时离开，答过的都算数。`));
+    wrap.append(h('p.small.muted', `第 ${Math.min(run.at + 1, total)} / ${total} 题 · 对 ${run.right}${run.shaky ? ` · 差一点 ${run.shaky}` : ''} · 错 ${run.wrong}${run.xp ? ` · +${run.xp} 经验` : ''}。不扣血、不限时，随时离开，答过的都算数。`));
     const l = run.last;
+    // 大小写和 ae / oe / ue / ss 不扣分，但提醒 (手机复习页教学评估 5): a right answer goes straight on, the reminder stays above.
+    const tips = l && l.ok && !l.slip ? l.notes.filter((n) => n !== l.full && !n.startsWith('正确答案')) : [];
+    if (l && tips.length && !this.campHold && run.q) wrap.append(h('div.small.camp-tip', `上一题 ✓ ${fullForm(l.review.word)} · 提醒：${tips.join('；')}`));
     if (l && (this.campHold || !run.q)) {
       const w = l.review.word;
-      const fb = h(`div.feedback.${l.ok ? 'ok' : 'no'}`);
-      if (l.ok) fb.append(h('b', l.review.placed ? `✓ 抽查 · ${fullForm(w)}：入学测试推定你会，这下确认了，永久斩杀` : `✓ 复习 · ${fullForm(w)}，${l.review.next ? `下次 ${gapZh(l.review.next)}` : '以后不用再复习了'}`));
+      const fb = h(`div.feedback.${l.slip ? 'shaky' : l.ok ? 'ok' : 'no'}`);
+      // 三档判分 (手机复习页教学评估 1): 差一点 = the right word with its form off, counted as 勉强通过.
+      if (l.slip)
+        fb.append(
+          h('b', `差一点 · 词对了，${l.slip.what}。${l.review.placed ? '抽查算确认会了，永久斩杀' : `复习得勤一点，不算复发${l.review.next ? `，下次 ${gapZh(l.review.next)}` : ''}`}`),
+          h('span.note', `你写的：${l.input}`),
+          h('span.note', h('b', `正确答案：${l.answer}`)),
+        );
+      else if (l.ok) fb.append(h('b', l.review.placed ? `✓ 抽查 · ${fullForm(w)}：入学测试推定你会，这下确认了，永久斩杀` : `✓ 复习 · ${fullForm(w)}，${l.review.next ? `下次 ${gapZh(l.review.next)}` : '以后不用再复习了'}`));
       else
         fb.append(
           h('b', l.review.placed ? `没答上：${fullForm(w)}。它会作为复习怪（半名）回到野外，多练几遍就好，等级和经验不受影响。` : `没答上：${fullForm(w)} 复发了，会作为复习怪（半名）回到野外。`),
@@ -1622,6 +1633,17 @@ export class Panels {
           h('span.note', h('b', `正确答案：${l.answer}`)),
         );
       if (l.full) fb.append(h('span.note', l.full));
+      if (l.slip) {
+        for (const line of l.slip.lines) fb.append(h('span.note', line));
+        const def = l.slip.book ? BOOK_DEFS.find((d) => d.id === l.slip!.book) : undefined;
+        if (def) {
+          const box = h('div');
+          let open = false;
+          // Enter still goes on after opening it: the focus goes back to 「下一题」.
+          const toggle = () => ((open = !open), clear(box).append(open ? entryBrief(def.id) ?? '' : ''), (wrap.querySelector('button.duel-next') as HTMLButtonElement | null)?.focus());
+          fb.append(h('div.row', h('button.btn.small.ghost', { onclick: toggle }, `📖 语法书：${def.tab}`)), box);
+        }
+      } else if (tips.length) fb.append(...tips.map((t) => h('span.note', `提醒：${t}`)));
       if (l.review.confirmed) fb.append(h('span.note', `这一段抽查得够多、几乎全对：同段另外 ${l.review.confirmed} 个推定会的词一起确认了。`));
       wrap.append(fb);
     }
@@ -1629,7 +1651,7 @@ export class Panels {
       const left = this.ctrl.campLeft();
       const more = this.ctrl.campBadge();
       wrap.append(
-        h('h3', `这一组做完了：对 ${run.right}，错 ${run.wrong}${run.xp ? `，+${run.xp} 经验` : ''}。`),
+        h('h3', `这一组做完了：对 ${run.right}${run.shaky ? `，差一点 ${run.shaky}` : ''}，错 ${run.wrong}${run.xp ? `，+${run.xp} 经验` : ''}。`),
         h('p', left.due || left.placed ? `还剩：到期复习 ${left.due} 个${left.placed ? `，推定会待抽查 ${left.placed} 个（同一段抽查够 8 个、最多错 1 个，整段一起确认）` : ''}。` : '都问完了。'),
         h('div.row', ...(more ? [h('button.btn.primary.duel-next', { onclick: () => { this.close(); this.ctrl.openCamp(); } }, '再来一组 ↵')] : []), h('button.btn', { onclick: () => this.close() }, '离开')),
       );
@@ -1652,7 +1674,7 @@ export class Panels {
     const go = () => {
       if (!input.value.trim()) return;
       this.ctrl.campAnswer(run, input.value);
-      this.campHold = !run.last?.ok;
+      this.campHold = !run.last?.ok || !!run.last?.slip;
       this.render();
     };
     const skip = () => {

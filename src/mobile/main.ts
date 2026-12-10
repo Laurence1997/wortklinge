@@ -23,6 +23,7 @@ import { addReview, reviewsSince } from '../net/reviewLog';
 import { loginView } from '../ui/account';
 import { clear, h, umlautButtons } from '../ui/dom';
 import { fullForm, hasArticleQuestion, WORD_BY_ID, zhWithPos } from '../data/words';
+import { ENTRY_DEFS as BOOK_DEFS } from '../data/rulesBookDefs';
 import { DRILL, exampleOf, gradeDictation, gradeVowels, pickDrill, pickPreview, vowelMask } from '../core/wordDrill';
 import { speechAvailable } from '../game/audio';
 import { VERSION } from '../version';
@@ -281,7 +282,7 @@ function voiceLine(): HTMLElement {
 /** ä ö ü ß only (case never counts), with the note that ae / oe / ue / ss count too (1.0.19). */
 const UMLAUTS = ['ä', 'ö', 'ü', 'ß'];
 function keys(input: HTMLInputElement | HTMLTextAreaElement): HTMLElement {
-  return h('div.m-keys', umlautButtons(input, UMLAUTS), h('small.m-muted', 'ae / oe / ue / ss 也算对，大小写不算错'));
+  return h('div.m-keys', umlautButtons(input, UMLAUTS), h('small.m-muted', '大小写和 ae / oe / ue / ss 不扣分，但会提醒'));
 }
 
 // ---- 时长 (1.0.48, Lucas 2026-12-04 选 7): same rule as the computer. A minute counts while the page is in front and
@@ -589,6 +590,23 @@ function book(): void {
   void import('./book').then(({ openBook }) => openBook({ app, header, say: (t) => say(t, true), back: () => home(), level: st.level, seen: st.gram?.boards ?? [], state: st })).catch(() => home('语法书没打开：没有网络，而且这台手机还没下载过语法书。联网打开一次以后就能离线看。'));
 }
 
+/** 「📖 语法书：条目」 under a slip (三档判分): the entry laid over the question, 「回到题目」 closes it. */
+function bookSheet(id: string, back: () => void): void {
+  if (!s) return;
+  const st = s;
+  const y = window.scrollY;
+  void import('./book')
+    .then(({ entrySheet }) => {
+      const el = entrySheet({ app, header, say: (t) => say(t, true), back: () => home(), level: st.level, seen: st.gram?.boards ?? [], state: st }, id, () => {
+        el?.remove();
+        window.scrollTo(0, y);
+        back();
+      });
+      if (el) document.body.append(el);
+    })
+    .catch(() => setVoiceNote('语法书没打开：没有网络，而且这台手机还没下载过语法书。'));
+}
+
 // ---- 查词 (1.0.49, Lucas 2026-12-04 选 10): your own words (met in the game), read-only, same words as the 图鉴 --------
 function fold(x: string): string {
   return x.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
@@ -753,6 +771,8 @@ interface Round {
   at: number;
   right: number;
   wrong: number;
+  /** 勉强通过 (三档判分, 手机复习页教学评估 1): the right word with its form off, or 造句 still wrong after one fix. */
+  shaky: number;
   /** 造句 (Lucas 2026-11-29 按推荐): at most MAX_COMPOSE words a round get an own sentence. */
   compose: Set<string>;
   /** Words answered wrong: asked once more at the end of the round, practice only (the schedule is not touched). */
@@ -790,7 +810,7 @@ function startRound(set: boolean): void {
   atHome = false;
   const plan = set ? planSet(s) : { ids: pickPhoneRound(s, rng, now(s)), recall: [], preview: [] };
   if (!plan.ids.length && !plan.recall.length && !plan.preview.length) return home();
-  next({ set, ids: plan.ids, at: 0, right: 0, wrong: 0, compose: pickCompose(s, plan.ids), retry: [], rt: 0, recall: plan.recall, rc: 0, recallOk: 0, preview: plan.preview, previewDone: 0, embers0: emberProgress(s).gotToday });
+  next({ set, ids: plan.ids, at: 0, right: 0, wrong: 0, shaky: 0, compose: pickCompose(s, plan.ids), retry: [], rt: 0, recall: plan.recall, rc: 0, recallOk: 0, preview: plan.preview, previewDone: 0, embers0: emberProgress(s).gotToday });
 }
 
 type Mode = 'count' | 'retry' | 'recall';
@@ -845,7 +865,7 @@ function next(r: Round): void {
 function progress(r: Round, mode: Mode): HTMLElement {
   if (mode === 'retry') return h('p.m-muted', `再练一遍答错的词 ${Math.min(r.rt + 1, r.retry.length)} / ${r.retry.length} · 只练习，不改复习时间`);
   if (mode === 'recall') return h('p.m-muted', `回想今天和昨天新遇到的词 ${Math.min(r.rc + 1, r.recall.length)} / ${r.recall.length} · 只练习`);
-  return h('p.m-muted', `${r.set ? '今天这一组 · ' : ''}复习 ${Math.min(r.at + 1, r.ids.length)} / ${r.ids.length} · 对 ${r.right} · 错 ${r.wrong}`);
+  return h('p.m-muted', `${r.set ? '今天这一组 · ' : ''}复习 ${Math.min(r.at + 1, r.ids.length)} / ${r.ids.length} · 对 ${r.right}${r.shaky ? ` · 差一点 ${r.shaky}` : ''} · 错 ${r.wrong}`);
 }
 
 /** Keeps the keyboard up (1.0.67, 按推荐 4): a button that never takes the focus from the input. */
@@ -879,9 +899,13 @@ function ask(r: Round, q: Question, mode: Mode): void {
       next(r);
     };
     actions.replaceWith(h('div.m-row', h('button.m-btn.m-primary', { ...keepFocus(), onclick: () => goOn?.() }, '下一题 ⏎'), h('button.m-btn.m-ghost', { onclick: () => home() }, '退出')));
-    clear(fb).append(h(`div.m-card.${out.ok ? 'm-ok' : 'm-no'}`, ...out.lines), voiceLine());
+    const card = h(`div.m-card.${out.slip ? 'm-shaky' : out.ok ? 'm-ok' : 'm-no'}`, ...out.lines);
+    // 「📖 语法书：条目」 (三档判分): the entry laid over the question; 「回到题目」 comes back here with the keyboard.
+    const def = out.book ? BOOK_DEFS.find((d) => d.id === out.book) : undefined;
+    if (def) card.append(h('button.m-link.m-book-link', { onclick: () => bookSheet(def.id, () => input.focus()) }, `📖 语法书：${def.tab}`));
+    clear(fb).append(card, voiceLine());
     kb.remove();
-    if (out.ok && flag(AKEY, false)) window.setTimeout(() => goOn?.(), AUTO_MS);
+    if (out.ok && !out.slip && flag(AKEY, false)) window.setTimeout(() => goOn?.(), AUTO_MS);
     input.scrollIntoView?.({ block: 'nearest' });
   };
   input.addEventListener('keydown', (e) => {
@@ -914,34 +938,51 @@ function ask(r: Round, q: Question, mode: Mode): void {
 interface Shown {
   ok: boolean;
   lines: Array<HTMLElement | string>;
+  /** 差一点 (三档判分): counted as 勉强通过, shown in amber. */
+  slip?: boolean;
+  /** The 语法书 entry that explains the slip. */
+  book?: string;
 }
 
-/** A counted answer: graded, recorded, shown. 'compose' = a right fill-in that goes on to 造句. */
+/** Notes worth showing under an answer: the correct answer and the sentence already have their own lines. */
+function noteLines(q: Question, notes: string[]): HTMLElement[] {
+  return notes.filter((n) => !n.startsWith('正确答案') && n !== q.full).map((n) => h('p.m-hint', n));
+}
+
+/** A counted answer: graded, recorded, shown. 'compose' = a right fill-in that goes on to 造句. A slip (三档判分,
+ *  手机复习页教学评估 1) — the right word, its form off — is recorded as 勉强通过 (shaky): sooner again, never a
+ *  relapse; a spot check counts as confirmed, a 复发 word goes back to the reviews. It is practised again at the end. */
 function answer(r: Round, q: Question, text: string): Shown | 'compose' {
   const id = q.review!;
   const w = WORD_BY_ID[id];
   const kind = phoneKind(s!, id, now(s!));
   const v = gradeQuestion(s!, null as unknown as Battle, q, text);
   const typo = !v.ok && (kind === 'pend' || kind === 'recheck') && typoOk(text, w, !!q.withArticle);
-  const ok = v.ok || typo;
+  const slip = !v.ok && !typo ? v.slip : undefined;
+  const ok = v.ok || typo || !!slip;
   say(q.full ?? fullForm(w));
-  if (ok && kind === 'due' && r.compose.has(id)) {
+  if (ok && !slip && kind === 'due' && r.compose.has(id)) {
     compose(r, q, 0);
     return 'compose';
   }
-  if (!ok) r.retry.push(id);
-  const res = record(r, id, ok ? 'clean' : 'wrong');
+  if (!ok || slip) r.retry.push(id);
+  const res = record(r, id, slip ? 'shaky' : ok ? 'clean' : 'wrong');
   const full = q.full ? sayLine(q.full) : sayLine(fullForm(w));
-  const notes = v.notes.filter((n) => !(q.answer && n.includes(q.answer)) && !(q.full && n.includes(q.full))).map((n) => h('p.m-muted', n));
+  const notes = noteLines(q, v.notes);
   const wrongLines = [h('p', `你写的：${text || '（空）'}`), h('p', h('b', `正确答案：${q.answer ?? ''}`)), full, ...notes];
   const nextLine = res && res.next ? h('p.m-muted', `下次复习：${gapZh(res.next)}`) : '';
+  if (slip) {
+    const head = kind === 'placed' ? '抽查算确认会了，已斩杀' : kind === 'relearn' ? '回到复习' : '这个词会复习得勤一点，不算忘了';
+    const lines = [h('b', `差一点 · 词对了，${slip.what}`), h('p', `你写的：${text}`), h('p', h('b', `正确答案：${q.answer ?? ''}`)), full, ...slip.lines.map((l) => h('p.m-hint', l)), h('p.m-muted', `${fullForm(w)}：${head}${kind === 'placed' ? '' : '，这一组最后再练一遍'}。`), kind === 'placed' ? '' : nextLine];
+    return { ok: true, slip: true, book: slip.book, lines };
+  }
   switch (kind) {
     case 'placed':
       return ok ? { ok, lines: [h('b', `✓ 抽查 · ${fullForm(w)}：确认会了，已斩杀`), full, ...notes] } : { ok, lines: [h('b', `没答上：${fullForm(w)}，明天在这里重新写（电脑上也会作为复习怪出现）`), ...wrongLines] };
     case 'pend':
     case 'recheck': {
       const pass = kind === 'recheck' ? '还记得，永久斩杀' : '斩杀了';
-      return ok ? { ok, lines: [h('b', typo ? `差一个字母：${fullForm(w)}。算你会，${pass}` : `✓ ${fullForm(w)}：${pass}`), full] } : { ok, lines: [h('b', kind === 'recheck' ? `有点忘了：${fullForm(w)}，明天在这里重新写` : `还没牢：${fullForm(w)}，回到正常复习`), ...wrongLines] };
+      return ok ? { ok, lines: [h('b', typo ? `差一个字母：${fullForm(w)}。算你会，${pass}` : `✓ ${fullForm(w)}：${pass}`), full, ...notes] } : { ok, lines: [h('b', kind === 'recheck' ? `有点忘了：${fullForm(w)}，明天在这里重新写` : `还没牢：${fullForm(w)}，回到正常复习`), ...wrongLines] };
     }
     case 'relearn':
       return ok ? { ok, lines: [h('b', `✓ 重新写对了 · ${fullForm(w)}：回到复习`), full, ...notes, nextLine] } : { ok, lines: [h('b', `还没写对：${fullForm(w)}，明天在这里再来（电脑上也会作为复习怪出现）`), ...wrongLines] };
@@ -961,7 +1002,9 @@ function practice(r: Round, q: Question, text: string, mode: Mode): Shown {
     if (v.ok) r.recallOk++;
   }
   const full = sayLine(q.full ?? fullForm(w));
-  return v.ok ? { ok: true, lines: [h('b', `✓ ${mode === 'retry' ? '这次写对了' : '记得'}：${fullForm(w)}`), full] } : { ok: false, lines: [h('b', `${mode === 'retry' ? '还是没写对' : '没想起来'}：${fullForm(w)} · ${w.zh}`), h('p', h('b', `正确答案：${q.answer ?? ''}`)), full] };
+  if (v.ok) return { ok: true, lines: [h('b', `✓ ${mode === 'retry' ? '这次写对了' : '记得'}：${fullForm(w)}`), full, ...noteLines(q, v.notes)] };
+  if (v.slip) return { ok: true, slip: true, book: v.slip.book, lines: [h('b', `差一点 · 词对了，${v.slip.what}`), h('p', h('b', `正确答案：${q.answer ?? ''}`)), full, ...v.slip.lines.map((l) => h('p.m-hint', l))] };
+  return { ok: false, lines: [h('b', `${mode === 'retry' ? '还是没写对' : '没想起来'}：${fullForm(w)} · ${w.zh}`), h('p', h('b', `正确答案：${q.answer ?? ''}`)), full] };
 }
 
 /** Fill-in right on a due 语境复习 word: now an own sentence. Right = clean; wrong after one fix = shaky. */
@@ -1035,6 +1078,7 @@ function saveAnswer(id: string, result: ReviewResult) {
 function record(r: Round, id: string, result: ReviewResult) {
   const res = saveAnswer(id, result);
   if (result === 'wrong') r.wrong++;
+  else if (result === 'shaky') r.shaky++;
   else r.right++;
   r.at++;
   return res;
@@ -1054,9 +1098,9 @@ function finishRound(r: Round): void {
   const totals = studyTotals(st);
   const today = todayLog(st);
   const kept = today.correct + today.wrong > 0 || today.minutes > 0;
-  const counted = r.right + r.wrong;
+  const counted = r.right + r.shaky + r.wrong;
   const lines = [
-    counted ? `复习 ${counted} 题：对 ${r.right}，错 ${r.wrong}` : '',
+    counted ? `复习 ${counted} 题：对 ${r.right}${r.shaky ? `，差一点 ${r.shaky}` : ''}，错 ${r.wrong}` : '',
     r.recall.length ? `回想新词 ${r.recallOk} / ${r.recall.length}` : '',
     r.previewDone > 0 ? `预习了 ${r.previewDone} 个新词（游戏里遇到时直接写）` : '',
   ].filter(Boolean);
@@ -1072,7 +1116,7 @@ function finishRound(r: Round): void {
         h('p', kept ? `连续 ${totals.streak} 天，今天已经续上了` : `连续 ${totals.streak} 天`),
       ),
       h('div.m-row', r.set ? h('button.m-btn.m-primary', { onclick: () => startRound(true) }, '再来一组') : '', h('button.m-btn', { onclick: () => home() }, '回首页')),
-      wrongIds.length ? h('div.m-card.m-list', h('p.m-label', '答错的词（会在这里再出，点 🔊 听）'), ...wrongIds.map((id) => sayLine(`${fullForm(WORD_BY_ID[id])} · ${WORD_BY_ID[id].zh}`, 'p'))) : '',
+      wrongIds.length ? h('div.m-card.m-list', h('p.m-label', '这一组要再看看的词（会在这里再出，点 🔊 听）'), ...wrongIds.map((id) => sayLine(`${fullForm(WORD_BY_ID[id])} · ${WORD_BY_ID[id].zh}`, 'p'))) : '',
       syncLine,
     ),
   );

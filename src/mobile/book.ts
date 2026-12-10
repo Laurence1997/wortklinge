@@ -98,17 +98,12 @@ function toc(ctx: BookCtx): void {
   );
 }
 
-function entry(ctx: BookCtx, id: string): void {
-  const e = entryById(id);
-  if (!e) return toc(ctx);
-  at.view = 'entry';
-  at.id = id;
-  at.open = e.ch;
+/** An entry's text: title, level, the one-liner, why, the items, the pitfalls and the 规则怪谈 boards. */
+function entryBody(ctx: BookCtx, e: Entry): Array<HTMLElement | string> {
   const all = allEntries();
   const ch = CHAPTERS.find((c) => c.n === e.ch)!;
   const idx = all.filter((x) => x.ch === e.ch).indexOf(e) + 1;
   const kids: Array<HTMLElement | string> = [
-    h('div.m-row', h('button.m-btn.m-ghost', { onclick: () => toc(ctx) }, '← 目录'), h('button.m-btn.m-ghost', { onclick: () => ctx.back() }, '回首页')),
     h('p.m-muted', `${ch.part} › ${CH_NUM[ch.n]} ${ch.title} › ${idx}`),
     h('div.m-big', e.title),
     h('p.m-muted', `${e.cefr} · ${lvLabel(e)} · ${STATE_MARK[bookState(e, ctx.state)]} ${STATE_ZH[bookState(e, ctx.state)]}${bookState(e, ctx.state) === 'todo' ? '（还没学到，也能看）' : ''}`),
@@ -122,6 +117,17 @@ function entry(ctx: BookCtx, id: string): void {
   if (later.length) kids.push(h('details.m-card', h('summary', `以后再看（${later.length} 条，少见一些或 B1 以后常见）`), ...later.map((it) => itemEl(ctx, it))));
   if (e.pit?.length) kids.push(h('div.m-card.m-no', h('b', '常见坑'), ...e.pit.map((p) => h('p', p))));
   for (const b of boardsOf(e)) kids.push(h('details.m-card', h('summary', `📜 规则怪谈：${b.title}${b.lv !== undefined && b.lv !== e.lv ? ` · ${b.lv} 级起考` : ''}${ctx.seen.includes(b.sys) ? '（战斗里见过）' : ''}`), ...b.lines.map((l) => h('p', l))));
+  return kids;
+}
+
+function entry(ctx: BookCtx, id: string): void {
+  const e = entryById(id);
+  if (!e) return toc(ctx);
+  at.view = 'entry';
+  at.id = id;
+  at.open = e.ch;
+  const all = allEntries();
+  const kids: Array<HTMLElement | string> = [h('div.m-row', h('button.m-btn.m-ghost', { onclick: () => toc(ctx) }, '← 目录'), h('button.m-btn.m-ghost', { onclick: () => ctx.back() }, '回首页')), ...entryBody(ctx, e)];
   if (canPractice(e) && bookTasks(ctx.state, e, 1).length) kids.push(h('button.m-btn.m-primary', { onclick: () => practice(ctx, e) }, '✎ 做几道这条的练习（只练习，不计分）'));
   const see = (e.see ?? []).map((x) => entryById(x)).filter((x): x is Entry => !!x);
   if (see.length) kids.push(h('p.m-label', '相关'), h('div', ...see.map((x) => h('button.m-book-it', { onclick: () => entry(ctx, x.id) }, h('span', `→ ${x.tab}`), h('small', `${CH_NUM[x.ch]}·${all.filter((y) => y.ch === x.ch).indexOf(x) + 1}`)))));
@@ -134,6 +140,15 @@ function entry(ctx: BookCtx, id: string): void {
     ),
   );
   shell(ctx, ...kids);
+}
+
+/** One entry laid over a review question (三档判分, 手机复习页教学评估 1): its text with 「回到题目」 at the top and
+ *  the bottom; the question underneath stays as it was. Null when the entry does not exist. */
+export function entrySheet(ctx: BookCtx, id: string, close: () => void): HTMLElement | null {
+  const e = entryById(id);
+  if (!e) return null;
+  const back = () => h('button.m-btn.m-primary', { onclick: close }, '← 回到题目');
+  return h('div.m-sheet', { role: 'dialog' }, h('div.m-sheet-in.m-book', back(), ...entryBody(ctx, e), back()));
 }
 
 function sound(ctx: BookCtx, id?: string): void {

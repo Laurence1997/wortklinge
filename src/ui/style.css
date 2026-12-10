@@ -1601,3 +1601,10 @@ canvas.pd-ic { width: 48px; height: 48px; image-rendering: pixelated; }
 #pd-tip .item-name canvas.slot-icon { display: none; }
 #pd-tip .item-name .small.muted { display: block; }
 .pd-wrap.calm .pd-slot, .pd-wrap.calm .pd-cell { animation: none !important; transform: none !important; }
+/* 三档判分 (手机复习页教学评估 1): 差一点 at the 守火人, and the grammar entry folded under it. */
+.feedback.shaky { color: var(--gold); }
+body.bright .feedback.shaky { color: #9a6312; }
+.camp-tip { color: var(--gold); margin: 0 0 6px; }
+body.bright .camp-tip { color: #9a6312; }
+.rules-board.rb-brief { margin-top: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); max-height: 46vh; overflow-y: auto; font-size: 14px; }
+.rules-board.rb-brief h3 { margin: 0 0 4px; font-size: 15px; }

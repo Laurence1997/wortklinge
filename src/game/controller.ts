@@ -2627,10 +2627,11 @@ export class Controller {
     if (l) {
       const w = l.review.word;
       if (l.review.placed) {
-        logLine(l.ok ? `✓ 抽查 · ${fullForm(w)}：确认会了，斩杀` : `抽查没答上：${fullForm(w)} 会作为复习怪跟着你。`, l.ok ? 'good' : 'bad');
+        logLine(l.ok ? `✓ 抽查 · ${fullForm(w)}：${l.slip ? `差一点（${l.slip.what}），也算` : ''}确认会了，斩杀` : `抽查没答上：${fullForm(w)} 会作为复习怪跟着你。`, l.ok ? 'good' : 'bad');
         if (l.review.reverted) toast(`这一段的词抽查错得多，剩下 ${l.review.reverted} 个推定会的词改成复习怪，跟着你练`, 'gold');
         if (l.review.confirmed) toast(`这一段抽查得够多、几乎全对：同段另外 ${l.review.confirmed} 个推定会的词一起确认，永久斩杀`, 'gold');
-      } else logLine(l.ok ? `✓ 复习 · ${fullForm(w)}，${l.review.next ? `下次 ${gapZh(l.review.next)}` : '不用再复习了'}` : `复习没答上：${fullForm(w)} 复发了，会作为复习怪回到野外。`, l.ok ? 'good' : 'bad');
+      } else if (l.slip) logLine(`复习差一点 · ${fullForm(w)}：词对了，${l.slip.what}。复习得勤一点，不算复发${l.review.next ? `，下次 ${gapZh(l.review.next)}` : ''}`, 'good');
+      else logLine(l.ok ? `✓ 复习 · ${fullForm(w)}，${l.review.next ? `下次 ${gapZh(l.review.next)}` : '不用再复习了'}` : `复习没答上：${fullForm(w)} 复发了，会作为复习怪回到野外。`, l.ok ? 'good' : 'bad');
       if (l.ok) this.dailyTick(undefined, true);
       for (const lv of l.levels) this.onLevelUp(lv);
     }
