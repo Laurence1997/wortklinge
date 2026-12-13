@@ -143,5 +143,20 @@ body.calm #modal .panel, body.calm #battle, body.calm .ui7-roll, body.calm .empt
 
 /* 电脑版离线 (1.0.100): the 离线中 note and the install row on the login / title page */
 .offline-chip { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 8999; max-width: calc(100vw - 32px); padding: 3px 12px; font-size: 12px; background: #2a2210; color: #f3e3b0; border: 1px solid #8a7330; border-radius: 3px; pointer-events: none; opacity: .92; }
-.install-row { margin-top: 10px; line-height: 1.6; color: var(--muted, #8a8090); }
-.install-row .btn { margin-right: 6px; }
+/* Install card (Lucas 12-13 「能优化下这个UI吗」): one tidy card in the title art's style (like .lore), never loose
+   text over the scene. On the title page it shares a card with the 已登录 line; on the login page it stands alone. */
+#title .title-account, #title .box > .install-row { display: flex; flex-direction: column; align-items: center; gap: 6px;
+  width: min(380px, 100%); margin: 16px auto 0; padding: 10px 18px; box-sizing: border-box; /* = the login box's width */
+  background: rgba(255, 250, 238, .97); border: 2px solid #4a3828; box-shadow: 3px 3px 0 rgba(70, 45, 10, .2); color: #4a3828; }
+#title .title-account > p { margin: 0; color: #6b5640; }
+#title .title-account .install-row { display: flex; flex-direction: column; align-items: center; gap: 6px;
+  width: 100%; padding-top: 8px; border-top: 1px dashed rgba(74, 56, 40, .35); }
+.install-row[hidden] { display: none !important; }
+.install-row .ir-top { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.install-row .ir-install { padding: 4px 14px; }
+.install-row .ir-link { background: none; border: 0; padding: 2px 0; font: inherit; font-size: 12px; color: #6b5640; cursor: pointer;
+  text-decoration: underline dotted; text-underline-offset: 3px; }
+.install-row .ir-link:hover { color: #2a1d12; }
+.install-row .ir-note { margin: 0; font-size: 12px; line-height: 1.5; color: #6b5640; text-wrap: balance; }
+.install-row .ir-status { color: #4a3828; }
+.install-row .ir-ok { color: #2f7a3a; font-weight: 600; }
