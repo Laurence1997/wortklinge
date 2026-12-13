@@ -35,7 +35,10 @@ self.addEventListener('fetch', (e) => {
   if (req.mode === 'navigate' || FRESH.test(url.pathname)) {
     // The cached page is written by the page itself, only once every file of its version is in the cache, so an
     // offline start never gets a page whose code is missing.
-    e.respondWith(timeout(fetch(req), 6000).catch(() => caches.open(CACHE).then((c) => c.match(key)).then((hit) => hit || Response.error())));
+    // On a slow network with nothing cached, keep waiting for the network (a player who never prepared the offline
+    // pack must see no change); offline, the browser's own error.
+    const net = fetch(req);
+    e.respondWith(timeout(net, 6000).catch(() => caches.open(CACHE).then((c) => c.match(key)).then((hit) => hit || net)));
     return;
   }
   e.respondWith(

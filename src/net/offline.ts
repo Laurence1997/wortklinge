@@ -45,7 +45,29 @@ export function offlineReady(): boolean {
   }
 }
 
-/** Start the worker and fill the cache in the background. Safe to call more than once. */
+/** The offline pack is about 100 MB (mostly music): only computers that asked for it get it, by installing the game
+ *  (or opening the installed app) or with the 「只准备离线包」 button. Everyone else plays exactly as before. */
+const WANT = 'wk-offline-want';
+function wanted(): boolean {
+  try {
+    return installedApp() || !!localStorage.getItem(WANT) || offlineReady();
+  } catch {
+    return installedApp();
+  }
+}
+export function wantOffline(): void {
+  try {
+    localStorage.setItem(WANT, '1');
+  } catch {
+    /* the pack still fills this time */
+  }
+  if (!supported()) return;
+  // Ask Chrome not to clear the cache when the disk runs low (installed apps get this anyway).
+  void navigator.storage?.persist?.().catch(() => undefined);
+  void fill();
+}
+
+/** Start the worker, and fill the cache in the background where the pack is wanted. Safe to call more than once. */
 let started = false;
 export function startOffline(): void {
   if (started) return;
@@ -55,11 +77,9 @@ export function startOffline(): void {
     return;
   }
   navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined);
-  // Ask Chrome not to clear the cache when the disk runs low (installed apps get this anyway).
-  void navigator.storage?.persist?.().catch(() => undefined);
   if (offlineReady()) offline.state = 'ready';
-  window.setTimeout(() => void fill(), 4000);
-  window.addEventListener('online', () => offline.state !== 'loading' && offline.state !== 'ready' && void fill());
+  if (wanted()) window.setTimeout(() => wantOffline(), 4000);
+  window.addEventListener('online', () => wanted() && offline.state !== 'loading' && void fill());
 }
 
 let filling = false;
@@ -154,7 +174,7 @@ export function offlineLine(): string {
     case 'off':
       return '';
     default:
-      return offlineReady() ? '✓ 可以离线玩了' : '离线包准备中…';
+      return offlineReady() ? '✓ 可以离线玩了' : wanted() ? '离线包准备中…' : '';
   }
 }
 
@@ -170,6 +190,7 @@ if (typeof window !== 'undefined') {
   });
   window.addEventListener('appinstalled', () => {
     installEv = null;
+    wantOffline(); // installed from Chrome's own address-bar button too
     changed();
   });
 }
@@ -200,17 +221,25 @@ export function installRow(): HTMLElement {
         const ev = installEv;
         if (!ev) return;
         await ev.prompt();
-        await ev.userChoice.catch(() => undefined);
+        const r = await ev.userChoice.catch(() => ({ outcome: 'dismissed' }));
+        if (r.outcome === 'accepted') wantOffline();
         installEv = null;
         changed();
       };
       el.append(b, document.createTextNode(' 装好后在程序坞 / 开始菜单里有「失语纪元」，没网也能打开。'));
-    } else {
-      el.append(
-        document.createTextNode(
-          supported() ? '想装成电脑软件：点 Chrome 地址栏右边的「安装」图标（⊕ 或带箭头的小电脑），装好后没网也能打开。已经装过就从程序坞 / 开始菜单打开。' : '',
-        ),
-      );
+    } else if (supported()) {
+      el.append(document.createTextNode('想装成电脑软件：点 Chrome 地址栏右边的「安装」图标（⊕ 或带箭头的小电脑），装好后没网也能打开。已经装过就从程序坞 / 开始菜单打开。'));
+    }
+    if (supported() && !wanted()) {
+      const only = document.createElement('button');
+      only.type = 'button';
+      only.className = 'btn small ghost';
+      only.textContent = '不安装，只准备离线（约 100 MB）';
+      only.onclick = () => {
+        wantOffline();
+        changed();
+      };
+      el.append(document.createElement('br'), only);
     }
     const line = offlineLine();
     if (line) el.append(document.createElement('br'), document.createTextNode(line));
