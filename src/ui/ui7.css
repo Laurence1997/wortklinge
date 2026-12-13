@@ -140,3 +140,8 @@ body.calm #modal .panel, body.calm #battle, body.calm .ui7-roll, body.calm .empt
 .sl-chart, .sl-charts > * { border-radius: 0; }
 .sl-chart { border-width: 2px; }
 .sl-bar { border-radius: 0; box-shadow: inset 2px 0 0 rgba(255, 255, 255, .35), inset -2px 0 0 rgba(0, 0, 0, .15); background-image: repeating-linear-gradient(0deg, rgba(0, 0, 0, .06) 0 2px, transparent 2px 6px); }
+
+/* 电脑版离线 (1.0.100): the 离线中 note and the install row on the login / title page */
+.offline-chip { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 8999; max-width: calc(100vw - 32px); padding: 3px 12px; font-size: 12px; background: #2a2210; color: #f3e3b0; border: 1px solid #8a7330; border-radius: 3px; pointer-events: none; opacity: .92; }
+.install-row { margin-top: 10px; line-height: 1.6; color: var(--muted, #8a8090); }
+.install-row .btn { margin-right: 6px; }

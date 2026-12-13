@@ -11,7 +11,8 @@ import './ui/ui7.css'; // UI 到 7 分 (1.0.90): battle strip, title, panels, fe
 import { checkImport, importPrompt, load, markSaved, newGame, save, saveRaw, savesBlocked, setSaveHook } from './core/state';
 import { mobileSeq } from './core/mobileReview';
 import { reviewsSince } from './net/reviewLog';
-import { cloud, initCloud, mustChangePassword, needsNickname, push, schedulePush, setNickname, syncOnBoot } from './net/cloud';
+import { bootConflict, cloud, cloudDown, initCloud, mustChangePassword, needsNickname, playUid, push, resolveConflict, schedulePush, serverReachable, setNickname, startOfflinePlay, storedUid, syncOnBoot, type SaveConflict } from './net/cloud';
+import { installRow, startOffline, watchOfflineChip } from './net/offline';
 import { loginView } from './ui/account';
 import { $ } from './ui/dom';
 import { mountLogBox } from './ui/logbox';
@@ -30,7 +31,7 @@ import { loadPassages } from './data/passages';
 import { loadArticlesB1, loadArticlesB2, loadArticlesC1 } from './data/articlesB2';
 
 import { VERSION } from './version';
-import { watchVersion } from './net/updateCheck';
+import { reloadWhenCalm, watchVersion } from './net/updateCheck';
 setReportVersion(VERSION);
 // 审查 B3: the dev menu (+1 级 …) only on localhost or a dev build, never on the live site.
 const dev = new URLSearchParams(location.search).has('dev') && (import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(location.hostname));
@@ -106,18 +107,19 @@ function watchUpdates() {
 }
 
 async function start() {
-  // 一个浏览器只开一个标签页: older tabs save once more and stop before this one reads the save. A page that will only
-  // show the login box does not claim (审核 1.0.9 M3); with a stored login the claim runs while the cloud connects.
+  startOffline(); // 电脑版离线 (1.0.100): the worker and the offline pack
   const claimed = hasStoredLogin() ? claimTab() : null;
   if (!dev) watchUpdates();
   setTip('正在连接云存档…');
   await initCloud();
-  // Login required: without a (cached) session the title screen only offers the login box.
+  // 电脑版离线 (1.0.100): no network and the login can't be renewed → play the local save of the account last logged in.
+  if (!cloud.session && hasStoredLogin() && (await offlineStart(claimed))) return;
   if (!cloud.session || mustChangePassword() || needsNickname()) return loginOnly();
   await (claimed ?? claimTab());
   setTip('正在读取存档…');
   const local = load();
-  const existing = await syncOnBoot(local);
+  let existing = await syncOnBoot(local);
+  if (bootConflict) existing = await chooseSave(bootConflict);
   if (existing && existing !== local) saveRaw(existing); // adopt the newer cloud save as-is
   if (existing) markSaved(existing); // unchanged since loading: no restamp (审查 A1)
   setSaveHook(schedulePush);
@@ -126,7 +128,75 @@ async function start() {
     const wk = (window as unknown as { wk?: Controller }).wk;
     if (document.visibilityState === 'hidden' && wk) void push(wk.state);
   });
+  afterOfflineStart();
   title(existing);
+}
+
+/** 电脑版离线: start from the local save when the login server can't be reached. False = go on as usual. */
+async function offlineStart(claimed: Promise<void> | null): Promise<boolean> {
+  const id = storedUid();
+  if (!id) return false;
+  if (navigator.onLine && (await serverReachable())) return false; // online: a dead login goes to the login page
+  const local = load();
+  if (!local || (local.owner && local.owner !== id)) return false;
+  startOfflinePlay(id);
+  await (claimed ?? claimTab());
+  local.owner = id;
+  markSaved(local);
+  afterOfflineStart();
+  title(local);
+  return true;
+}
+
+/** While the cloud is out of reach: the 离线中 note, and a safe reload once the network is back. */
+function afterOfflineStart(): void {
+  watchOfflineChip(cloudDown);
+  if (!cloudDown()) return;
+  let asked = false;
+  const check = async () => {
+    if (asked || !navigator.onLine || !(await serverReachable())) return;
+    asked = true;
+    const wk = () => (window as unknown as { wk?: Controller }).wk;
+    reloadWhenCalm({
+      when: '打完这场战斗后',
+      safe: () => {
+        const c = wk();
+        return !c || (!c.uiBlocking() && !c.gramRun);
+      },
+      save: () => wk()?.persist(),
+    });
+  };
+  window.addEventListener('online', () => void check());
+  window.setInterval(() => void check(), 30_000);
+}
+
+/** 联网后安全合并: both sides moved on since they last agreed. Nothing goes up until the player picks one. */
+function chooseSave(c: SaveConflict): Promise<ReturnType<typeof load>> {
+  hideLoading();
+  const el = $('title');
+  el.hidden = false;
+  applyTheme(true, 1);
+  const when = (t?: number) => (t ? new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '?');
+  const side = (label: string, s: SaveConflict['local']) => h('li', `${label}：${s.name} · ${s.level} 级 · 最后存档 ${when(s.savedAt)}`);
+  return new Promise((done) => {
+    const pick = (keep: 'local' | 'remote') => async () => {
+      el.replaceChildren(h('div.box', h('p', '正在保存选择…')));
+      done(await resolveConflict(keep));
+    };
+    el.replaceChildren(
+      h(
+        'div.box',
+        h(
+          'div.panel.login',
+          h('h2', '两边都有新进度'),
+          h('p', '这台电脑上有还没上传的进度（比如离线时玩的），云端也有这台电脑没见过的进度（比如在别的电脑上玩的）。存档只能留一份，请选：'),
+          h('ul', side('这台电脑', c.local), side('云端', c.remote)),
+          h('p.small.muted', '没选中的那份会另存一个备份在这个浏览器里，不会直接删掉。'),
+          h('div.row', h('button.btn.primary', { onclick: pick('local') }, '用这台电脑的'), h('button.btn', { onclick: pick('remote') }, '用云端的')),
+        ),
+      ),
+    );
+  });
 }
 
 function loginOnly() {
@@ -142,6 +212,7 @@ function loginOnly() {
       h('h1', 'Wortklinge', h('small', '失 语 纪 元')),
       h('div.lore', '一夜之间，无名之物吃掉了世界的名字。', h('br'), '面包长出牙齿，街牌在低语，幸存者只能发出含混的声音。', h('br'), '你在篝火旁醒来。叫对一个名字，它就会变回原样。'),
       inner,
+      installRow(),
       h('div.ver', `v${VERSION} · 请用电脑上的 Chrome 打开，开声音`),
     ),
   );
@@ -150,7 +221,8 @@ function loginOnly() {
 
 function title(existing: ReturnType<typeof load>) {
 // Lucas 11-26: the title greets you by your character's name; the account nickname (排行榜) only when there is no save.
-const account = h('p.small.muted', `已登录 ${existing?.name ?? cloud.profile?.nickname ?? cloud.session?.user.email ?? ''} · 云存档${cloud.status === 'offline' ? '暂时连不上，先存本地，联网后自动同步' : '已同步'}`);
+const sync = !cloud.session ? '离线模式：进度存在这台电脑，联网后自动同步' : `云存档${cloud.status === 'offline' ? '暂时连不上，先存本地，联网后自动同步' : '已同步'}`;
+const account = h('div', h('p.small.muted', `已登录 ${existing?.name ?? cloud.profile?.nickname ?? cloud.session?.user.email ?? ''} · ${sync}`), installRow());
 hideLoading();
 // 1.0.70 标题曲: starts with the first click or key on the title page.
 titleMusic(existing?.settings.music ?? 0.5, existing?.settings.sfx ?? 0.7);
@@ -158,13 +230,13 @@ showTitle({
   account,
   existing,
   version: VERSION,
-  cloudFailed: !existing && !!cloud.session && cloud.status === 'offline',
+  cloudFailed: !existing && cloud.status === 'offline',
   onRetry: () => location.reload(),
   onContinue: () => boot(existing!),
   onNew: (name, origin, look) => {
     const s = newGame(name, origin);
     s.look = look;
-    s.owner = cloud.session?.user.id;
+    s.owner = playUid() ?? undefined;
     save(s, true);
     // A new character's name becomes the leaderboard / chat nickname too, so the game uses one name (Lucas 11-26).
     // If someone else already has it the old nickname stays and the account panel can change it.

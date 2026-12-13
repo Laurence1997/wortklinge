@@ -1,0 +1,15 @@
+{
+  "name": "失语纪元 · Wortklinge",
+  "short_name": "失语纪元",
+  "description": "暗黑像素 RPG：每只怪物都是一个德语词。装好后没网也能玩。",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#07040a",
+  "theme_color": "#07040a",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

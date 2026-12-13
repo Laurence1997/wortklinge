@@ -125,3 +125,42 @@ export function watchVersion(o: WatchOpts): void {
     if (Date.now() - calmSince >= UPDATE.calm) void reload(found);
   }, UPDATE.tick);
 }
+
+/** 电脑版离线 (1.0.100): the network is back after an offline start. Reload at a safe moment (same rule as an update),
+ *  so the fresh start compares this computer's progress with the cloud before anything goes up. At most once every
+ *  5 minutes by itself; after that the banner's button does it. */
+const RECONNECT = 'wk-reconnect-at';
+export function reloadWhenCalm(o: Omit<WatchOpts, 'current'>): void {
+  let recent = false;
+  try {
+    recent = Date.now() - Number(sessionStorage.getItem(RECONNECT) ?? 0) < 5 * 60_000;
+  } catch {
+    /* no loop guard */
+  }
+  let going = false;
+  const go = async () => {
+    if (going) return;
+    going = true;
+    showBanner('已联网：正在存档并同步…', null);
+    try {
+      await o.save();
+    } catch {
+      /* the local save is already written */
+    }
+    try {
+      sessionStorage.setItem(RECONNECT, String(Date.now()));
+    } catch {
+      /* ignore */
+    }
+    location.reload();
+  };
+  if (recent) return showBanner('已联网，但还没同步上。点「现在刷新」再试一次。', () => void go());
+  showBanner(`已联网：${o.when}自动存档并同步。`, () => void go());
+  let calmSince = 0;
+  const t = window.setInterval(() => {
+    if (going || savesBlocked()) return window.clearInterval(t);
+    if (!o.safe() || typing()) return void (calmSince = 0);
+    calmSince ||= Date.now();
+    if (Date.now() - calmSince >= UPDATE.calm) void go();
+  }, UPDATE.tick);
+}
