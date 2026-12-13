@@ -2531,7 +2531,7 @@ export class Panels {
           mine.append(card({ pos, nickname: nick, level: s.level, score: loc[k].score, extra: loc[k].extra }, pair ? loc[pair].score : undefined, { me: true, pinned: true }));
         }
       })
-      .catch(() => clear(list).append(h('p.small.muted', '排行榜加载失败，可能是断网了。')));
+      .catch(() => clear(list).append(h('p.small.muted', navigator.onLine ? '排行榜加载失败，可能是网络不好，稍后再试。' : '现在没联网，排行榜联网后才能看。')));
 
     const hide = h('input', { type: 'checkbox' }) as HTMLInputElement;
     hide.checked = !!s.settings.hideBoard;

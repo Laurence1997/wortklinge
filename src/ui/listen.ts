@@ -40,7 +40,8 @@ if (Ctor) {
 }
 
 export function canListen(): boolean {
-  return !blocked;
+  // Chrome's speech recognition runs on Google's servers: no network, no 跟读 (电脑版离线, 1.0.100).
+  return !blocked && (typeof navigator === 'undefined' || navigator.onLine);
 }
 
 export function listening(): boolean {
@@ -51,7 +52,7 @@ export function listening(): boolean {
  *  null when the mic turned out to be unavailable (the button then disappears for this session). */
 /** hold: push-to-talk. Recording runs until stopHold() (release of the key or button), at most 10 s. */
 export function listenOnce(opts: { hold?: boolean } = {}): Promise<string[] | null> {
-  if (!Ctor || blocked) return Promise.resolve(null);
+  if (!Ctor || blocked || !navigator.onLine) return Promise.resolve(null);
   active?.abort();
   // Don't let the game's own voice be heard as the player's.
   try { speechSynthesis.cancel(); } catch { /* no TTS */ }

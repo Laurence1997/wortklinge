@@ -253,6 +253,7 @@ export async function sendChat(raw: string): Promise<string | null> {
   const text = raw.trim().slice(0, CHAT.maxLen);
   if (!text) return '';
   const nick = cloud.profile?.nickname;
+  if (!navigator.onLine || (!cloud.session && cloud.status === 'offline')) return '现在没联网，联网后才能聊天。';
   if (!cloud.session || !nick) return '登录并起好昵称后才能聊天。';
   if (!ch || !social.ready) return '聊天还没连上，稍等一下。';
   if (Date.now() - lastSent < CHAT.gapMs) return '说慢一点。';

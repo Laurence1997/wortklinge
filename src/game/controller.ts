@@ -93,7 +93,7 @@ import { DUNGEON, RULES, type Rule } from '../data/dungeon';
 import { OPINION, opinionRule, pickClaim } from '../core/opinion';
 import { addGearKill, shardRegion, stampTiers } from '../core/state';
 import { bossRed, rollSetDrop, salvage, shardBalance, tierIlvl, tradeInfo, tradeShards, tradesOpen } from '../core/forge';
-import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, aiGradeText, duelTurn, knownWords, persuadeTurn, type AiGrade } from '../net/aiTutor';
+import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, aiGradeText, duelTurn, knownWords, persuadeTurn, OFFLINE_AI, type AiGrade } from '../net/aiTutor';
 import { duelGoal, essayTargets, goalHits, noteWriting, targetsUsed, type DuelGoal } from '../core/gram/writeTag';
 import { ENTRY_DEFS as BOOK_DEFS } from '../data/rulesBookDefs';
 import { DUEL, duelTurns, type DuelScene } from '../data/grammar/duels';
@@ -1458,13 +1458,13 @@ export class Controller {
       // 精英 2.0 三词合击: the AI only adds its note; the rule check already decided the blow.
       const ws = q.combo.map((id) => WORD_BY_ID[id]).filter((x): x is Word => !!x);
       void aiGradeText(input.trim(), ws, `场景精英三词合击：用 ${ws.map((x) => `${x.de}（${x.zh}）`).join('、')} 里至少两个写一句话`, s.level, knownWords(s)).then((g) => {
-        if ('error' in g) return g.error === 'quota' ? toast('今天的 AI 批改次数用完了') : g.error === 'model' ? toast('AI 暂时不可用，这次先按规则判') : undefined;
+        if ('error' in g) return g.error === 'quota' ? toast('今天的 AI 批改次数用完了') : g.error === 'offline' ? toast('现在没联网，这次先按规则判') : g.error === 'model' ? toast('AI 暂时不可用，这次先按规则判') : undefined;
         for (const l of gradeLines(g)) logLine(`${l.who}：${l.text}`, g.ok ? 'good' : 'bad');
       });
     } else if (q.write === 'compose' && input.trim() && s.level >= AI_TUTOR.elite && s.owner) {
       const w = b.word;
       void aiGrade(input.trim(), w, `场景精英：用 ${w.de}（${w.zh}）写一句短句`, s.level, knownWords(s)).then((g) => {
-        if ('error' in g) return g.error === 'quota' ? toast('今天的 AI 批改次数用完了') : g.error === 'model' ? toast('AI 暂时不可用，这次先按规则判') : undefined;
+        if ('error' in g) return g.error === 'quota' ? toast('今天的 AI 批改次数用完了') : g.error === 'offline' ? toast('现在没联网，这次先按规则判') : g.error === 'model' ? toast('AI 暂时不可用，这次先按规则判') : undefined;
         if (!g.ok && r.correct) {
           const p = s.words[w.id];
           if (p) p.flawN = (p.flawN ?? 0) + 1;
@@ -3022,7 +3022,7 @@ export class Controller {
         }
         // 冒险者: when the AI is out it stands 「在发呆」 and only PK is left.
         if (r.error === 'model' && run.onIdle) return run.onIdle();
-        return say([{ who: SYS, text: r.error === 'quota' ? '今天的 AI 对话次数用完了，明天再来。' : r.error === 'login' ? '登录过期了，重新登录后再来。' : r.error === 'model' ? 'AI 暂时不可用，AI 对话先关着，其他玩法不受影响。稍后再来。' : '连不上 AI 对话（网络或服务出错），稍后再试。' }]);
+        return say([{ who: SYS, text: r.error === 'offline' ? OFFLINE_AI : r.error === 'quota' ? '今天的 AI 对话次数用完了，明天再来。' : r.error === 'login' ? '登录过期了，重新登录后再来。' : r.error === 'model' ? 'AI 暂时不可用，AI 对话先关着，其他玩法不受影响。稍后再来。' : '连不上 AI 对话（网络或服务出错），稍后再试。' }]);
       }
       const lines: Line[] = [];
       // 防泄露 ②: a target the reply could not keep quiet about. 1.0.95 (Lucas 12-10 按推荐): it stays in the talk
@@ -4551,7 +4551,7 @@ function bossLines(texts: string[], who: string): Line[] {
 const againLine = (name: string): Line => ({ who: SYS, text: `${name}又倒下了。它换了问法，你还是答上来了。` });
 
 function aiErrorZh(e: string): string {
-  return e === 'quota' ? '今天的 AI 批改次数用完了，明天再来。' : e === 'login' ? '登录过期了，重新登录后再来。' : e === 'model' ? 'AI 暂时不可用，其他玩法不受影响，稍后再试。' : '连不上 AI 批改（网络或服务出错），稍后再试。';
+  return e === 'offline' ? OFFLINE_AI : e === 'quota' ? '今天的 AI 批改次数用完了，明天再来。' : e === 'login' ? '登录过期了，重新登录后再来。' : e === 'model' ? 'AI 暂时不可用，其他玩法不受影响，稍后再试。' : '连不上 AI 批改（网络或服务出错），稍后再试。';
 }
 
 /** 1.0.28: the level-up lines folded into one dialog page (a single line stays as it is). */

@@ -37,6 +37,104 @@ export const cloud = {
 };
 
 const uid = () => cloud.session?.user.id ?? null;
+
+// ---- 电脑版离线 (1.0.100) ----------------------------------------------------------------------------------------
+/** The account last logged in on this browser, read from the stored login (it stays when the token can't be renewed
+ *  offline: supabase keeps it for a retry). Null when nobody is logged in. */
+export function storedUid(): string | null {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) ?? '';
+      if (!/^sb-.*-auth-token$/.test(k)) continue;
+      const v = JSON.parse(localStorage.getItem(k) ?? 'null') as { user?: { id?: unknown } } | null;
+      if (typeof v?.user?.id === 'string') return v.user.id;
+    }
+  } catch {
+    /* storage blocked */
+  }
+  return null;
+}
+
+/** Playing without a login session (no network at start): the account the local save belongs to. */
+let offlineUid: string | null = null;
+export function startOfflinePlay(id: string): void {
+  offlineUid = id;
+  cloud.status = 'offline';
+}
+/** Started without network (no session, or the cloud save could not be read): uploads wait for a fresh start online. */
+export function cloudDown(): boolean {
+  return !!offlineUid || (!!cloud.session && !bootSynced && !cloudLocked);
+}
+/** The account this page plays for, online or offline. */
+export function playUid(): string | null {
+  return uid() ?? offlineUid;
+}
+
+/** 联网后安全合并: what this browser last agreed with the cloud on. `saved` = savedAt of the save both sides had;
+ *  `pushing` = savedAt of recent uploads whose answer never came (they may have arrived). */
+interface Seen {
+  uid: string;
+  saved: number;
+  pushing: number[];
+}
+const SEEN = 'wortklinge.cloudSeen';
+function readSeen(id: string): Seen | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(SEEN) ?? 'null') as Seen | null;
+    return v && v.uid === id && typeof v.saved === 'number' ? { ...v, pushing: Array.isArray(v.pushing) ? v.pushing : [] } : null;
+  } catch {
+    return null;
+  }
+}
+function writeSeen(v: Seen): void {
+  try {
+    localStorage.setItem(SEEN, JSON.stringify(v));
+  } catch {
+    /* without the note the old rule (newer save wins) applies */
+  }
+}
+function notePushing(id: string, at: number): void {
+  const v = readSeen(id) ?? { uid: id, saved: 0, pushing: [] };
+  writeSeen({ ...v, pushing: [...v.pushing.filter((x) => x !== at), at].slice(-5) });
+}
+
+/** Both this computer and the cloud moved on since they last agreed (offline play here, play somewhere else there). */
+export interface SaveConflict {
+  local: GameState;
+  remote: GameState;
+}
+export let bootConflict: SaveConflict | null = null;
+/** Did the cloud row change since this browser last synced, while this browser also has progress the cloud lacks? */
+export function isConflict(seen: Seen | null, localAt: number, remoteAt: number): boolean {
+  if (!seen || localAt === remoteAt) return false;
+  const cloudMoved = remoteAt !== seen.saved && !seen.pushing.includes(remoteAt);
+  const localMoved = localAt > seen.saved;
+  return cloudMoved && localMoved;
+}
+/** The player picked which progress to keep. The other one is kept in this browser's cache (never shown by the game,
+ *  only for support), so nothing is thrown away. Returns the save to play. */
+export async function resolveConflict(keep: 'local' | 'remote'): Promise<GameState | null> {
+  const c = bootConflict;
+  const id = uid();
+  if (!c || !id) return c?.local ?? null;
+  bootConflict = null;
+  const other = keep === 'local' ? c.remote : c.local;
+  try {
+    const store = await caches.open('wk-backup');
+    await store.put(`/__wk-backup/${keep === 'local' ? 'cloud' : 'local'}-${Date.now()}`, new Response(JSON.stringify(other)));
+  } catch {
+    /* no cache: the choice still stands */
+  }
+  cloudLocked = false;
+  bootSynced = true;
+  if (keep === 'remote') {
+    writeSeen({ uid: id, saved: c.remote.savedAt ?? 0, pushing: [] });
+    return c.remote;
+  }
+  // lastRemoteAt is the row as read at boot, so the upload's own check lets this one through.
+  void push(c.local);
+  return c.local;
+}
 const changed = () => cloud.onChange();
 
 function withTimeout<T>(p: PromiseLike<T>, ms = 5000): Promise<T> {
@@ -204,6 +302,7 @@ export async function syncOnBoot(local: GameState | null): Promise<GameState | n
     const { data, error } = await withTimeout(sb.from('saves').select('data, updated_at').eq('user_id', id).maybeSingle());
     if (error) throw error;
     lastRemoteAt = (data as { updated_at?: string } | null)?.updated_at ?? null;
+    bootSynced = true;
     const raw = (data as { data?: { lexicon?: number; level?: unknown } } | null)?.data;
     // 审查 A2: an old-format cloud save (a stale 0.6 page uploaded it) never replaces a new-format local save.
     const oldFormat = !!raw && typeof raw.level === 'number' && (raw.lexicon ?? 0) < LEXICON;
@@ -232,10 +331,20 @@ export async function syncOnBoot(local: GameState | null): Promise<GameState | n
     cloud.lastSync = Date.now();
     // A local save from another account on this browser is not yours: ignore it.
     const mine = local && (!local.owner || local.owner === id) ? local : null;
+    // 电脑版离线 (1.0.100): progress here the cloud lacks, and progress there this browser never saw → the player picks.
+    if (remote && mine && isConflict(readSeen(id), mine.savedAt ?? 0, remote.savedAt ?? 0)) {
+      cloudLocked = true;
+      bootSynced = false;
+      mine.owner = id;
+      bootConflict = { local: mine, remote: { ...remote, owner: id } };
+      return mine;
+    }
     if (remote && (!mine || (remote.savedAt ?? 0) > (mine.savedAt ?? 0))) {
       bootAt = remote.savedAt ?? 0;
+      writeSeen({ uid: id, saved: remote.savedAt ?? 0, pushing: [] });
       return { ...remote, owner: id };
     }
+    if (remote && mine && (remote.savedAt ?? 0) === (mine.savedAt ?? 0)) writeSeen({ uid: id, saved: remote.savedAt ?? 0, pushing: [] });
     if (mine) {
       mine.owner = id;
       bootAt = mine.savedAt ?? 0;
@@ -252,6 +361,9 @@ export async function syncOnBoot(local: GameState | null): Promise<GameState | n
 
 /** Uploads the save and refreshes the leaderboard row. Failures are silent; the next push retries. */
 let cloudLocked = false;
+/** The cloud row was read at this start (or there is none). Until then nothing goes up: an offline start uploads only
+ *  after a fresh start online has compared the two (电脑版离线, 1.0.100). */
+let bootSynced = false;
 /** updated_at of the cloud row as this page last read or wrote it (审查 A1 ②). */
 let lastRemoteAt: string | null = null;
 /** savedAt of the save this page started from: a cloud row written later but holding no newer save (the older tab of
@@ -272,7 +384,7 @@ async function notNewerThanBoot(id: string): Promise<boolean> {
 
 export async function push(s: GameState): Promise<boolean> {
   const id = uid();
-  if (!id || cloudLocked || savesBlocked()) return false;
+  if (!id || cloudLocked || !bootSynced || savesBlocked()) return false;
   try {
     // 审查 A1 ②: someone else (another tab or computer) wrote a newer save since we last synced: stop and say so.
     const head = await withTimeout(sb.from('saves').select('updated_at').eq('user_id', id).maybeSingle());
@@ -286,9 +398,12 @@ export async function push(s: GameState): Promise<boolean> {
       return false;
     }
     const at = new Date(s.savedAt ?? Date.now()).toISOString();
+    const savedAt = s.savedAt ?? 0;
+    notePushing(id, savedAt);
     const { error } = await withTimeout(sb.from('saves').upsert({ user_id: id, data: s, version: s.version, updated_at: at }), 10000);
     if (error) throw error;
     lastRemoteAt = at;
+    writeSeen({ uid: id, saved: savedAt, pushing: [] });
     if (cloud.profile) {
       const stats = { level: s.level, cls: s.cls, named: namedCount(s), updated_at: at };
       await sb.from('profiles').update(stats).eq('id', id);
