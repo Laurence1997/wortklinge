@@ -222,7 +222,7 @@ function loginOnly() {
 function title(existing: ReturnType<typeof load>) {
 // Lucas 11-26: the title greets you by your character's name; the account nickname (排行榜) only when there is no save.
 const sync = !cloud.session ? '离线模式：进度存在这台电脑，联网后自动同步' : `云存档${cloud.status === 'offline' ? '暂时连不上，先存本地，联网后自动同步' : '已同步'}`;
-const account = h('div', h('p.small.muted', `已登录 ${existing?.name ?? cloud.profile?.nickname ?? cloud.session?.user.email ?? ''} · ${sync}`), installRow());
+const account = h('div.title-account', h('p.small', `已登录 ${existing?.name ?? cloud.profile?.nickname ?? cloud.session?.user.email ?? ''} · ${sync}`), installRow());
 hideLoading();
 // 1.0.70 标题曲: starts with the first click or key on the title page.
 titleMusic(existing?.settings.music ?? 0.5, existing?.settings.sfx ?? 0.7);

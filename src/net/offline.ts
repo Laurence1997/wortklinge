@@ -6,6 +6,8 @@
 // Saves stay in localStorage as before; src/net/cloud.ts decides when an offline save may go up (never over newer
 // progress from somewhere else).
 
+import { h } from '../ui/dom';
+
 export const OFFLINE_CACHE = 'wk-pc-v1';
 const META = '/__wk-offline-meta';
 const READY = 'wk-offline-ready';
@@ -178,9 +180,9 @@ export function offlineLine(): string {
   const mb = (b: number) => `${Math.round(b / 1e6)} MB`;
   switch (offline.state) {
     case 'ready':
-      return '✓ 可以离线玩了：没网时直接打开就能玩，进度存在这台电脑，联网后自动同步。';
+      return '✓ 可以离线玩了：没网也能打开，进度联网后自动同步。';
     case 'loading':
-      return `正在下载离线包… ${offline.done}/${offline.total}（${mb(offline.bytes)} / ${mb(offline.totalBytes)}）。下载完之前别断网。`;
+      return `正在下载离线包 ${offline.done}/${offline.total}（${mb(offline.bytes)} / ${mb(offline.totalBytes)}），下完前别断网…`;
     case 'error':
       if (!navigator.onLine) return '离线包没下载完（网络断了），联网后会接着下载。';
       return retries < MAX_RETRIES ? '离线包还差几个文件，马上自动重试（已下好的不用重下）。' : '离线包没下载完，请检查网络后刷新页面再试。';
@@ -195,6 +197,23 @@ export function offlineLine(): string {
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 let installEv: InstallEvent | null = null;
+/** Installed on this computer once (seen as the app, or Chrome said so): the browser tab then says where to open it
+ *  instead of how to install. Chrome offering to install again (uninstalled since) wins over this note. */
+const INSTALLED = 'wk-installed';
+function markInstalled(): void {
+  try {
+    localStorage.setItem(INSTALLED, '1');
+  } catch {
+    /* only the hint text depends on it */
+  }
+}
+function wasInstalled(): boolean {
+  try {
+    return !!localStorage.getItem(INSTALLED);
+  } catch {
+    return false;
+  }
+}
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
@@ -203,6 +222,7 @@ if (typeof window !== 'undefined') {
   });
   window.addEventListener('appinstalled', () => {
     installEv = null;
+    markInstalled();
     wantOffline(); // installed from Chrome's own address-bar button too
     changed();
   });
@@ -213,49 +233,63 @@ export function installedApp(): boolean {
   return typeof matchMedia !== 'undefined' && matchMedia('(display-mode: standalone), (display-mode: window-controls-overlay)').matches;
 }
 
-/** The install row for the login / title page: a button when Chrome offers it, a hint otherwise, nothing in the app. */
+/** The install card for the login / title page (Lucas 12-13 「能优化下这个UI吗」: one tidy card, not loose text over
+ *  the title art). The install button when Chrome offers it, one line on where the app opens and what it downloads,
+ *  then one short status line. In the installed app: the status only. */
 export function installRow(): HTMLElement {
-  const el = document.createElement('div');
-  el.className = 'install-row small';
+  const el = h('div.install-row');
   const draw = () => {
-    el.replaceChildren();
+    const line = offlineLine();
     if (installedApp()) {
-      el.hidden = !offlineLine();
-      el.append(document.createTextNode(offlineLine()));
+      markInstalled();
+      el.hidden = !line;
+      el.replaceChildren(line ? h('p.ir-note' + (offline.state === 'ready' ? '.ir-ok' : ''), line) : '');
       return;
     }
-    el.hidden = false;
+    el.hidden = !supported();
+    const top = h('div.ir-top');
     if (installEv) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'btn small';
-      b.textContent = '⬇ 安装到电脑（可离线玩）';
-      b.onclick = async () => {
-        const ev = installEv;
-        if (!ev) return;
-        await ev.prompt();
-        const r = await ev.userChoice.catch(() => ({ outcome: 'dismissed' }));
-        if (r.outcome === 'accepted') wantOffline();
-        installEv = null;
-        changed();
-      };
-      el.append(b, document.createTextNode(' 装好后在程序坞 / 开始菜单里有「失语纪元」，没网也能打开。'));
-    } else if (supported()) {
-      el.append(document.createTextNode('想装成电脑软件：点 Chrome 地址栏右边的「安装」图标（⊕ 或带箭头的小电脑），装好后没网也能打开。已经装过就从程序坞 / 开始菜单打开。'));
+      top.append(
+        h(
+          'button.btn.small.ir-install',
+          {
+            type: 'button',
+            onclick: async () => {
+              const ev = installEv;
+              if (!ev) return;
+              await ev.prompt();
+              const r = await ev.userChoice.catch(() => ({ outcome: 'dismissed' }));
+              if (r.outcome === 'accepted') {
+                markInstalled();
+                wantOffline();
+              }
+              installEv = null;
+              changed();
+            },
+          },
+          '⬇ 安装到电脑',
+        ),
+      );
     }
-    if (supported() && !wanted()) {
-      const only = document.createElement('button');
-      only.type = 'button';
-      only.className = 'btn small ghost';
-      only.textContent = '不安装，只准备离线（约 100 MB）';
-      only.onclick = () => {
-        wantOffline();
-        changed();
-      };
-      el.append(document.createElement('br'), only);
-    }
-    const line = offlineLine();
-    if (line) el.append(document.createElement('br'), document.createTextNode(line));
+    // Lucas 12-13 「这两者有什么区别吗？说的很笼统」: one clear action. The pack-only link shows only when Chrome offers
+    // no install and the game was never installed here (another browser, a policy that blocks installing).
+    // Where the app is found later. Mac: Spotlight works on every macOS (Launchpad is gone since macOS 26).
+    // Two short lines, each a whole phrase, so no line ever breaks inside 「失语纪元」.
+    const mac = /Mac/i.test(`${navigator.userAgent} ${navigator.platform}`);
+    const open = mac ? '按 ⌘ 空格搜「失语纪元」打开' : '从开始菜单打开「失语纪元」';
+    const hint = installEv
+      ? [`装好后${open}`, '没网也能玩 · 要下载约 100 MB']
+      : wasInstalled()
+        ? [`已装好：以后${open}`] // 能不能断网由下面的状态行说（离线包可能还没下完）
+        : ['想装成电脑软件：点 Chrome 地址栏右边的安装图标'];
+    if (!installEv && !wasInstalled() && !wanted())
+      top.append(h('button.ir-link', { type: 'button', onclick: () => (wantOffline(), changed()) }, '装不了？只让 Chrome 没网也能打开（约 100 MB）'));
+    el.replaceChildren(
+      installEv ? top : '',
+      h('p.ir-note', ...hint.flatMap((t, i) => (i ? [h('br'), t] : [t]))),
+      !installEv && top.childElementCount ? top : '',
+      line ? h('p.ir-note.ir-status' + (offline.state === 'ready' ? '.ir-ok' : ''), line) : '',
+    );
   };
   draw();
   const off = onOffline(() => (el.isConnected ? draw() : off()));
