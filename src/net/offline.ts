@@ -83,6 +83,9 @@ export function startOffline(): void {
 }
 
 let filling = false;
+/** Automatic retries after a failed fill while online (a file that didn't come, a CDN still switching to a release). */
+let retries = 0;
+const MAX_RETRIES = 5;
 async function fill(): Promise<void> {
   if (filling || !navigator.onLine) return;
   filling = true;
@@ -111,6 +114,7 @@ async function fill(): Promise<void> {
       changed();
     }
     let failed = 0;
+    const bad: string[] = [];
     const next = async (): Promise<void> => {
       for (let f = todo.shift(); f; f = todo.shift()) {
         const key = base + f.u;
@@ -120,8 +124,9 @@ async function fill(): Promise<void> {
           await c.put(key, res);
           meta[key] = f.h;
           offline.bytes += f.n;
-        } catch {
+        } catch (e) {
           failed++;
+          bad.push(`${f.u || '/'} (${(e as Error).message})`);
         }
         offline.done++;
         changed();
@@ -137,7 +142,7 @@ async function fill(): Promise<void> {
     if (failed) {
       // Keep what did arrive; the older version's files stay until this one is complete.
       await writeMeta();
-      throw new Error(`${failed} files`);
+      throw new Error(`${failed} files: ${bad.slice(0, 5).join(', ')}`);
     }
     // Files of older releases (hashed names this version no longer has, removed tracks) leave the cache.
     const keep = new Set(want.map((f) => base + f.u));
@@ -148,13 +153,20 @@ async function fill(): Promise<void> {
     for (const k of Object.keys(meta)) if (!keep.has(k)) delete meta[k];
     await writeMeta();
     offline.state = 'ready';
+    retries = 0;
     try {
       localStorage.setItem(READY, list.v);
     } catch {
       /* the flag only feeds the note */
     }
-  } catch {
+  } catch (e) {
+    console.warn('[离线包] 没下载完', e);
     offline.state = navigator.onLine ? 'error' : offline.state === 'ready' || offlineReady() ? 'ready' : 'error';
+    // Online: try again by itself (what arrived stays, only the rest is fetched). Offline: the 'online' event does it.
+    if (navigator.onLine && retries < MAX_RETRIES) {
+      retries++;
+      window.setTimeout(() => void fill(), 15_000 * retries);
+    }
   } finally {
     filling = false;
     changed();
@@ -170,7 +182,8 @@ export function offlineLine(): string {
     case 'loading':
       return `正在下载离线包… ${offline.done}/${offline.total}（${mb(offline.bytes)} / ${mb(offline.totalBytes)}）。下载完之前别断网。`;
     case 'error':
-      return '离线包没下载完（网络断了？），联网时会接着下载。';
+      if (!navigator.onLine) return '离线包没下载完（网络断了），联网后会接着下载。';
+      return retries < MAX_RETRIES ? '离线包还差几个文件，马上自动重试（已下好的不用重下）。' : '离线包没下载完，请检查网络后刷新页面再试。';
     case 'off':
       return '';
     default:
