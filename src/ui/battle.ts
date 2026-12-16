@@ -20,7 +20,7 @@ import { articleSlip, clarity, shadowOk } from '../core/shadow';
 import { has } from '../core/unlocks';
 import { CONFIG } from '../core/config';
 import type { Stance } from '../core/cloze';
-import { STAGE_ZH } from '../core/srs';
+import { isRetired, STAGE_ZH } from '../core/srs';
 import { maxHp } from '../core/state';
 import type { Move } from '../core/types';
 import { FAMILIES } from '../data/families';
@@ -1002,7 +1002,7 @@ export class BattleUI {
         b.rusty ? h('span.tag.due', '锈名 · 久拖的遗忘之物') : b.kind === 'due' ? h('span.tag.due', '遗忘之物') : b.presumed ? h('span.tag', { title: '入学测试推定你会这个词：叫出它的名字就算确认' }, '推定会') : b.kind === 'new' ? h('span.tag', '新怪') : h('span.tag', '影子'),
         b.isEcho ? h('span.tag.echo', '带着你的回响') : '',
         b.saying && !b.sayingDone ? h('span.tag.echo', '接句怪') : '',
-        b.pluralMon ? h('span.tag.echo', '复数怪 · 一群') : '',
+        b.pluralMon ? h('span.tag.echo', isRetired(s.words[b.word.id]) ? '复数怪 · 单数已斩杀，这只只考复数' : '复数怪 · 一群') : '',
         b.curse ? h('span.tag.due', b.curse === 'forget' ? '诅咒 · 遗忘' : '诅咒 · 沉默') : b.cursed ? h('span.tag', '咒已破') : '',
         b.phrase ? h('span.tag.echo', `残句 · ${b.phraseStep ?? 0}/3`) : '',
         b.elite
@@ -1015,7 +1015,7 @@ export class BattleUI {
         shieldUp(b) ? h('span.tag.due', { title: ELITE_RULES.shield.tip }, '护盾 · 选对相才破') : '',
         b.stage === 2 && b.kind === 'due' && !b.verify ? h('span.tag', '可归名') : '',
         b.verify && !b.verifyDone ? h('span.tag.echo', b.verify === 'recheck' ? '回响抽查 · 写对永久斩杀' : '待验证 · 写对就能斩杀') : '',
-        b.cutReady && !b.outcome ? h('span.tag.echo', '可斩杀') : '',
+        b.cutReady && !b.outcome ? h('span.tag.echo', b.cutPend ? '写对了 · 一下打死' : '可斩杀') : '',
       ),
       bar('hp', m.hp, m.maxHp, `${m.hp} / ${m.maxHp}`),
       h('div.status', { title: armorTip }, st.join(' · ')),
@@ -1096,12 +1096,13 @@ export class BattleUI {
     const movesEl = h('div.moves');
     // 斩杀: a verified word dies in one click (XP and drops as usual).
     if (b.cutReady && !b.outcome)
-      movesEl.append(h('button.btn.primary.mv', { disabled: this.phase !== 'choose', onclick: () => this.cut(), title: '斩杀（Enter）：你会写它了，一键秒杀，经验和掉落照拿' }, h('kbd', 'Enter'), moveIcon('cut'), '斩杀', h('small', '一键秒杀 · 以后不用再背')));
+      movesEl.append(h('button.btn.primary.mv', { disabled: this.phase !== 'choose', onclick: () => this.cut(), title: '斩杀（Enter）：你会写它了，一键秒杀，经验和掉落照拿' }, h('kbd', 'Enter'), moveIcon('cut'), b.cutPend ? '打死它' : '斩杀', h('small', b.cutPend ? '一键打死 · 明天再写对就斩杀' : '一键秒杀 · 以后不用再背')));
     // 直接叫名 (Lucas 2026-11-25): first meeting only, before its first question.
     // 1.0.12 (#47): players who said 「没学过」 get this small button instead of a pop-up before every new word.
-    if (this.offerDirect() && this.phase === 'choose' && moves.length > 1)
-      movesEl.append(h('button.btn.ghost.mv', { onclick: () => this.directName(), title: '直接叫名（K）：不看提示写出它，写对直接斩杀，写错照常学、不罚' }, h('kbd', 'K'), moveIcon('direct'), '我认识它', h('small', this.b.presumed ? '推定会 · 写对就斩杀' : '直接叫名')));
-    if (moves.length > 1 || b.cutReady) {
+    // 1.0.103: also when 攻击 is the only move (low levels), so the offer can be clicked, not only typed with K.
+    if (this.offerDirect() && this.phase === 'choose')
+      movesEl.append(h('button.btn.ghost.mv', { onclick: () => this.directName(), title: '直接叫名（K）：不看提示写出它，写对直接斩杀，写错照常学、不罚' }, h('kbd', 'K'), moveIcon('direct'), '我认识它', h('small', this.b.presumed ? '推定会 · 写对就斩杀' : this.b.challengeDirect ? '挑战怪 · 写对一下打死' : '直接叫名')));
+    if (moves.length > 1 || b.cutReady || this.offerDirect()) {
       for (const mv of moves) {
         // 2026-11-22 精简出手按钮: the finisher shows only when the resource bar is full.
         if (mv === 'sentence' && !moveReady(s, b, mv)) continue;
@@ -1175,7 +1176,7 @@ export class BattleUI {
     const q = h('div.q');
     if (this.phase === 'choose') {
       q.append(
-        h('div.prompt', h('span', needsPhase(b) && !b.phase && shieldUp(b) ? '护盾：自己选相（按数字键选它这句话需要的冠词），选对这一下破盾，选错打不进去' : needsPhase(b) && !b.phase ? b.perfekt ? '先选相：它这句完成时缺的是 haben 还是 sein？按 1 haben、2 sein，再出手' : (s.level >= 7 ? '先选相：按数字键选它这句话需要的冠词，再出手' : '先选相：按 1 der、2 die、3 das，再出手') : this.offerDirect() ? this.b.presumed ? '入学测试推定你会它：按 K「我认识它」写出来就斩杀；不认识按 A 攻击' : '认识它就按 K「我认识它」直接叫名；不认识按 A 攻击' : '按 A 攻击，或按招式键换招')),
+        h('div.prompt', h('span', needsPhase(b) && !b.phase && shieldUp(b) ? '护盾：自己选相（按数字键选它这句话需要的冠词），选对这一下破盾，选错打不进去' : needsPhase(b) && !b.phase ? b.perfekt ? '先选相：它这句完成时缺的是 haben 还是 sein？按 1 haben、2 sein，再出手' : (s.level >= 7 ? '先选相：按数字键选它这句话需要的冠词，再出手' : '先选相：按 1 der、2 die、3 das，再出手') : this.offerDirect() ? this.b.presumed ? '入学测试推定你会它：按 K「我认识它」写出来就斩杀；不认识按 A 攻击' : this.b.challengeDirect ? '挑战怪：认识就按 K 直接写，写对一下打死；不认识按 A 先学它（不扣血）' : '认识它就按 K「我认识它」直接叫名；不认识按 A 攻击' : '按 A 攻击，或按招式键换招')),
       );
       const rt = canListen() ? readTarget(s, b) : null;
       const rs = rt ? readShown(b, rt) : '';
@@ -1202,6 +1203,10 @@ export class BattleUI {
     if (needsPhase(b) && !directQ && b.phaseAuto && b.phase === phaseShown(b) && !b.pluralMon && this.phase === 'answer') {
       // 1.0.26: while answering, an auto-filled stance is not shown (it would give the article of a typed answer away).
       stance = h('div.stance', h('span.muted', '相：认过的词，已自动选好'));
+    } else if (needsPhase(b) && !directQ && this.phase === 'choose' && this.offerDirect()) {
+      // 1.0.103: while 「我认识它」 is on offer the stance bar shows nothing — the taught stance and 「新词：das Zimmer」
+      // gave the whole answer away before K.
+      stance = h('div.stance', h('span.muted', '相：先决定认不认识它（认识按 K，不认识按 A）'));
     } else if (needsPhase(b) && !directQ) {
       stance = h(
         'div.stance',

@@ -1135,6 +1135,8 @@ button.wb-tile.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--
 .scr-title { display: inline-flex; align-items: center; gap: 10px; }
 .scr-title .scr-q { margin-left: 0 !important; font-size: 14px; }
 .scr-stat { margin: 0 0 4px; }
+.scr-bar { height: 6px; background: rgba(255,255,255,0.12); border-radius: 3px; overflow: hidden; margin: 0 0 8px; }
+.scr-bar > div { height: 100%; background: var(--gold, #ffcf4a); }
 .screen-panel .lb-help { margin: 6px 0 4px; }
 .scr-clue .place-word { font-size: 40px; margin: 22px 0 18px; }
 .scr-main { display: flex; justify-content: center; }
@@ -1641,3 +1643,7 @@ body.bright .camp-tip { color: #9a6312; }
 .rb-band-sw.A2 { background: #3f7fe0; }
 .rb-band-sw.B1 { background: #9b5cf0; }
 .rb-band-sw.B2 { background: #e0a800; }
+
+/* 1.0.103 纯键盘: a visible ring on the panel button Tab has reached, and the small key labels. */
+#scene-panel button:focus-visible, #scene-panel summary:focus-visible { outline: 2px solid var(--gold, #ffcf4a); outline-offset: 1px; }
+#scene-panel .sp-grid kbd, #scene-panel .sp-go kbd, #scene-panel .sp-exit kbd { font-size: 10px; opacity: 0.75; margin: 0 4px; padding: 0 3px; border: 1px solid currentColor; border-radius: 3px; }

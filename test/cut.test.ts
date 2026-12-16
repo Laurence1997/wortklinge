@@ -7,7 +7,7 @@ import { typoOk } from '../src/core/cut';
 import { cutStatus, kindOf, needsVerify, stageOf, verifyOf } from '../src/core/srs';
 import { fieldCleared, pickSpawns, zoneWords } from '../src/core/spawn';
 import { dueCount } from '../src/core/dailies';
-import { answerScreen, claimScene, homeScene, pendingXp, sameMeaning, SCREEN_PARTICLES, startScreen } from '../src/core/screen';
+import { answerScreen, claimScene, homeScene, pendingXp, sameMeaning, SCREEN_PARTICLES, startScreen, isFunctionWord } from '../src/core/screen';
 import { SCREEN_ORDER } from '../src/core/state';
 import { CONFIG, DAY, xpToNext } from '../src/core/config';
 import { dropPages } from '../src/core/diary';
@@ -252,7 +252,7 @@ describe('主城全量筛选', () => {
     expect(startScreen(s, '1').current!.id).not.toBe(w.id);
   });
 
-  it('1.0.46: 语气词 first, then Goethe A1 → A2 → B1 → none, by frequency rank inside each', () => {
+  it('1.0.103: the six A1 语气词 first, then Goethe A1 by game level, content words before function words', () => {
     const s = game(3);
     const run = startScreen(s, 'all');
     const asked: string[] = [];
@@ -264,7 +264,12 @@ describe('主城全量筛选', () => {
     expect(asked.slice(0, ps.length).sort()).toEqual([...ps].sort());
     const rest = asked.slice(ps.length).map((id) => WORD_BY_ID[id]);
     expect(rest.every((w) => w.goethe === 'A1')).toBe(true);
-    for (let i = 1; i < rest.length; i++) expect(rest[i].rank ?? 1e6).toBeGreaterThanOrEqual(rest[i - 1].rank ?? 1e6);
+    for (let i = 1; i < rest.length; i++) {
+      const [a, c] = [rest[i - 1], rest[i]];
+      expect(c.lvl).toBeGreaterThanOrEqual(a.lvl);
+      if (c.lvl === a.lvl) expect(Number(isFunctionWord(c))).toBeGreaterThanOrEqual(Number(isFunctionWord(a)));
+    }
+    expect(ps).not.toContain('halt');
   });
 
   it('1.0.46: a cursor saved in the old order is reset on load; shown survives', () => {

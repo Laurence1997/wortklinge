@@ -192,7 +192,7 @@
 191	los	los						副词	出发！走吧；发生（was ist los）			Was ist los?	怎么了？	自写	词频				中性	先	通用	情绪反应	作息爱好		抽象			
 192	zeigen (zeigt, zeigte, hat gezeigt)	zeigen				zeigt · zeigte · hat gezeigt		动词	给…看，展示		是	Kannst du mir den Weg zeigen?	你能给我指路吗？	自写	词频	变位自动生成，待校	zeigen		中性	先	通用				抽象			
 193	wenig (weniger, am wenigsten)	wenig					weniger, am wenigsten	形容词	少的	比较级不规则	是	Ich habe heute wenig Zeit.	我今天没什么时间。	自写	词频			少的：wenig/gering	中性	先	通用				抽象			
-194	suchen (sucht, suchte, hat gesucht)	suchen				sucht · suchte · hat gesucht		动词	找		是	Ich suche eine Wohnung in Berlin.	我在柏林找房子。	自写	词频	变位自动生成，待校	suchen		中性	先	通用				抽象			
+194	suchen (sucht, suchte, hat gesucht)	suchen				sucht · suchte · hat gesucht		动词	寻找（正在找，还没找到）		是	Ich suche eine Wohnung in Berlin.	我在柏林找房子。	自写	词频	变位自动生成，待校	suchen		中性	先	通用				抽象			
 195	der Chef, die Chefs	Chef	der	Chefs				名词	老板	生活		Mein Chef ist heute nicht im Büro.	我老板今天不在办公室。	自写	词频			老板：Chef/Boss	中性	先	求职职场				人物			
 196	verloren	verloren						形容词	丢失的；迷路的	生活		Ich habe mein verlorenes Handy wiedergefunden.	我找回了丢失的手机。	自写	词频				中性	先	方向和城里的地方				抽象		verloben	
 197	der Freund, die Freunde	Freund	der	Freunde				名词	朋友；男朋友		是	Ich treffe heute einen Freund.	我今天和一个朋友见面。	自写	词频				中性	先	人际情感				人物			
@@ -251,7 +251,7 @@
 250	das Ende, die Enden	Ende	das	Enden				名词	结束；末尾			Am Ende des Monats habe ich kein Geld mehr.	到月底我就没钱了。	自写	词频			结束：Ende/Schluss	中性	先	时间日期				抽象			
 251	die Sache, die Sachen	Sache	die	Sachen				名词	事情		是	Pack deine Sachen!	收拾好你的东西！	自写	词频				中性	先	通用				抽象		Suche/sacht	
 252	das Land, die Länder	Land	das	Länder				名词	国家；乡下		是	Meine Großeltern wohnen auf dem Land.	我祖父母住在乡下。	自写	词频			国家：Land/Staat/Nation	中性	先	旅行天气自然				地点			
-253	setzen (setzt, setzte, hat gesetzt)	setzen				setzt · setzte · hat gesetzt		动词	放，安放；使坐下；(sich) 坐下			Setz dich doch!	请坐！	自写	词频	变位自动生成，待校	setzen	易混：放：stellen/setzen/legen	中性	先	通用				抽象		sitzen	
+253	setzen (setzt, setzte, hat gesetzt)	setzen				setzt · setzte · hat gesetzt		动词	放，安放；使坐下；(sich) 坐下（动作）			Setz dich doch!	请坐！	自写	词频	变位自动生成，待校	setzen	易混：放：stellen/setzen/legen	中性	先	通用				抽象		sitzen	
 254	nah (näher, am nächsten)	nah					näher, am nächsten	形容词	近的；亲近的	比较级不规则	是	Stehst du deinem Vater näher oder deiner Mutter?	你和爸爸更亲还是和妈妈更亲？	Tatoeba #8728389 · Yorwba	词频				中性	先	方向和城里的地方				抽象			
 255	schaffen (schafft, schaffte, hat geschafft)	schaffen				schafft · schaffte · hat geschafft		动词	做成，搞定			Ich habe die Prüfung geschafft!	我通过考试了！	自写	词频	变位自动生成，待校	schaffen		中性	先	求职职场				抽象			
 256	schreiben (schreibt, schrieb, hat geschrieben)	schreiben				schreibt · schrieb · hat geschrieben		动词	写	不规则	是	Ich schreibe eine E-Mail an meinen Chef.	我在给老板写邮件。	自写	词频		schreiben		中性	先	办手续				抽象		schreien	
@@ -330,7 +330,7 @@
 329	kaufen (kauft, kaufte, hat gekauft)	kaufen				kauft · kaufte · hat gekauft		动词	买		是	Auf dem Heimweg muss ich noch Brot und Milch kaufen.	回家路上我还得买面包和牛奶。	自写	词频	变位自动生成，待校	kaufen		中性	先	购物付钱				抽象		kauen	
 330	der Monat, die Monate	Monat	der	Monate				名词	月		是	Die Miete muss man am Anfang des Monats bezahlen.	房租要在月初交。	自写	词频				中性	先	时间日期				抽象			
 331	die Geschichte, die Geschichten	Geschichte	die	Geschichten				名词	历史；故事			Bevor die Kinder schlafen, erzähle ich ihnen eine Geschichte.	孩子们睡觉前，我给他们讲个故事。	自写	词频				中性	先	新闻社会		作息爱好		抽象			
-332	sitzen (sitzt, saß, hat gesessen)	sitzen				sitzt · saß · hat gesessen		动词	坐	不规则	是	Wir haben den ganzen Abend im Garten gesessen und geredet.	我们整晚都坐在花园里聊天。	自写	词频		sitzen		中性	先	住房家具				抽象		setzen	
+332	sitzen (sitzt, saß, hat gesessen)	sitzen				sitzt · saß · hat gesessen		动词	坐着（状态）	不规则	是	Wir haben den ganzen Abend im Garten gesessen und geredet.	我们整晚都坐在花园里聊天。	自写	词频		sitzen		中性	先	住房家具				抽象		setzen	
 333	das Auto, die Autos	Auto	das	Autos				名词	汽车		是	Wir fahren im Sommer mit dem Auto nach Italien.	夏天我们开车去意大利。	自写	词频				中性	先	交通				地点			
 334	der Flughafen, die Flughäfen	Flughafen	der	Flughäfen				名词	机场	生活	是	Wie komme ich am schnellsten zum Flughafen? Mit der S-Bahn?	去机场怎么最快？坐城铁吗？	自写	词频				中性	先	交通				地点			
 335	halt	halt						小品词	就是（语气）；停！	语气词		Das ist halt so, da kann man nichts machen.	事情就是这样，没办法。	自写	词频				中性	先	通用	观点与评价			抽象			

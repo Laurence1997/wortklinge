@@ -1741,22 +1741,43 @@ export class Panels {
     const s = this.ctrl.state;
     const scopeZh = run.scope === 'all' ? '全部' : run.scope === 'placed' ? '推定会的词' : `第 ${run.scope} 区`;
     const wrap = h('div');
-    wrap.append(h('p.small.muted.scr-stat', `${scopeZh} · 这次斩杀 ${run.cut.length} 个 · 跳过 ${run.skipped} · 写错 ${run.wrong}`));
+    // 1.0.103 (Lucas 2026-12-16): where you are in the round — question k of the words left when it began, and a bar.
+    const done = Math.min(run.asked.size, run.total);
+    const left = screenPool(s, run.scope).filter((x) => !run.asked.has(x.id)).length;
+    wrap.append(
+      h('p.small.muted.scr-stat', `${scopeZh} · 这一轮第 ${Math.min(done + 1, Math.max(1, run.total))} / ${run.total} 个 · 还剩 ${left} 个 · 这次斩杀 ${run.cut.length} · 跳过 ${run.skipped} · 写错 ${run.wrong}`),
+      h('div.scr-bar', { title: `已问 ${done} / ${run.total}` }, h('div', { style: `width:${run.total ? Math.round((done / run.total) * 100) : 0}%` })),
+    );
     if (this.screenHelp)
       wrap.append(
         h('div.lb-help',
           h('p', '只给中文（释义语言让它显示德语释义的词，给释义和首字母），名词连冠词写，必须完全写对。写对直接斩杀，经验存在它住的场景，走到那里就领。'),
-          h('p', '出题顺序：先问语气词（ja、doch、mal、denn…），再从易到难：A1 → A2 → B1 → 更难的，同一档里先问常用的。'),
+          h('p', '出题顺序：先问 6 个最常用的语气词（ja、doch、mal、aber、auch、denn），再从易到难：A1 → A2 → B1 → 更难的；同一档里按野外遇到的先后，先实词（名词、动词、形容词）后虚词。'),
+          h('p', '写成意思相近的另一个词（比如「寻找」写成 finden）不算错：会告诉你写的是什么意思，给一句只有它填得进去的例句，再写一次。'),
           h('p.small.muted', '不扣血、不限时，随时离开，下次从上次停下的地方接着问。'),
         ),
       );
-    const l = run.last;
+    // 近义容错 (1.0.103): the word stays; the feedback is about this answer, not the last word.
+    const l = run.near ? undefined : run.last;
+    if (run.near) {
+      const x = run.near.wrote;
+      wrap.append(
+        h(
+          'div.feedback.no',
+          h('b', `你写的 ${fullForm(x)} 是「${x.zh}」：意思接近，但这里要的是另一个词。再想想`),
+          ...(run.near.hints.length ? [h('span.note', '它的例句（空里是题目要的那个词）：')] : []),
+          ...run.near.hints.map((x) => h('span.note', `${x.line}　${x.zh}`)),
+        ),
+      );
+    }
     if (l) {
       const fb = h(`div.feedback.${l.ok ? 'ok' : 'no'}`);
       if (l.ok) {
         const w = l.wrote ?? l.word;
         if (l.pend) fb.append(h('b', `✓ 写对了 · ${fullForm(w)}`), h('span.note', '之前在这里看过它的答案，所以先记「待验证」：明天在野外再写对一次就斩杀'));
         else fb.append(h('b', `✓ 斩杀 · ${fullForm(w)}`), h('span.note', l.scene ? `经验存在「${l.scene.zh}」，到那里领` : l.placed ? '入学测试推定你会，这下确认了（等级已经按它给过，不另存经验）' : '它已经斩杀过了'));
+        // 1.0.103 (Lucas 2026-12-16): a same-Chinese word retires the one you wrote; the one asked stays to learn.
+        if (l.wrote && l.wrote.id !== l.word.id) fb.append(h('span.note', `同一个中文还有别的词：这次斩杀的是你写的 ${fullForm(w)}，题目想问的那个没斩杀，之后在野外还会遇到`));
         for (const n of l.verdict?.notes ?? []) fb.append(h('span.note', n));
       } else if (l.skipped) fb.append(h('b', '这个留到野外学。'));
       else
@@ -1801,7 +1822,7 @@ export class Panels {
     const go = () => {
       if (!input.value.trim()) return;
       this.ctrl.screenAnswer(run, input.value);
-      this.screenHold = !run.last?.ok;
+      this.screenHold = !run.near && !run.last?.ok;
       this.render();
     };
     const skip = () => {
@@ -2903,6 +2924,10 @@ export class Panels {
       [['M'], '大地图'],
       [['P'], '收起 / 展开场景面板'],
       [['1–9'], '打场景里第几只怪'],
+      [['空格', 'Enter'], '「去哪」：去主线或下一个没学完的格子'],
+      [['↑↓←→', 'WASD'], '往那个方向的出口走'],
+      [['F', 'R', 'Q', 'E…'], '按场景面板按钮上标的字母（篝火、NPC、信……）'],
+      [['Tab'], '在面板按钮之间切换，Enter 按下'],
       [['C'], '角色与装备'],
       ...(talents ? [[['T'], '技能与天赋'] as [string[], string]] : []),
       [['J'], '任务（学习主线）'],
