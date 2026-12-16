@@ -8,7 +8,9 @@
 
 import { isPattern } from './satzmuster';
 import { CONFIG, levelGapMult, xpToNext } from './config';
-import { gradeTyped, type Verdict } from './grading';
+import { gradeTyped, normalize, type Verdict } from './grading';
+import { EXAMPLES, parse } from './cloze';
+import { synonymsOf } from './dedef';
 import { isRetired, retire, stageOf } from './srs';
 import { addXp, now, SCREEN_ORDER, type GameState, type LevelUpResult } from './state';
 import type { Word } from './types';
@@ -72,22 +74,36 @@ export interface ScreenRun {
   wrong: number;
   /** Asked this session (a round ends after one pass through the pool). */
   asked: Set<string>;
-  last?: { ok: boolean; skipped: boolean; word: Word; wrote?: Word; verdict?: Verdict; input: string; scene?: SceneDef; placed?: boolean; pend?: boolean };
+  /** 1.0.103 进度: words this scope could still ask when the round began (the bar counts toward it). */
+  total: number;
+  /** 1.0.103 近义容错: the current word got a real word close in meaning once (no verdict yet; the next answer counts). */
+  near?: { wrote: Word; hints: Array<{ line: string; zh: string }> };
+  last?: { ok: boolean; skipped: boolean; word: Word; wrote?: Word; verdict?: Verdict; input: string; scene?: SceneDef; placed?: boolean; pend?: boolean; near?: Word };
   over: boolean;
 }
 
-/** 语气词 (Modalpartikeln) asked first (Lucas 2026-12-04「先刷掉语气词」): short, everywhere in spoken German. */
-export const SCREEN_PARTICLES = ['ja', 'doch', 'mal', 'denn', 'auch', 'nur', 'schon', 'eben', 'halt', 'wohl', 'eigentlich', 'einfach', 'etwa', 'bloss', 'ruhig', 'vielleicht', 'ueberhaupt', 'aber', 'gar'];
+/** 语气词 (Modalpartikeln) asked first (Lucas 2026-12-04「先刷掉语气词」): short, everywhere in spoken German.
+ *  1.0.103 (Lucas 2026-12-16「按推荐」): only the six A1 ones open; eben / halt / wohl / überhaupt … (vague in Chinese,
+ *  the hardest to write from it) go back to their own Goethe level. */
+export const SCREEN_PARTICLES = ['ja', 'doch', 'mal', 'aber', 'auch', 'denn'];
 const PARTICLE_SET = new Set(SCREEN_PARTICLES);
 const GOETHE_TIER: Record<string, number> = { A1: 0, A2: 1, B1: 2 };
+/** Function words (虚词): asked after the content words of the same level — sein / haben / werden and the modal verbs
+ *  are verbs in the list but as hard to pin to one Chinese word as so / da / also. */
+const FUNCTION_VERBS = new Set(['sein', 'haben', 'werden', 'koennen', 'muessen', 'sollen', 'wollen', 'duerfen', 'moegen', 'lassen', 'tun']);
+export const isFunctionWord = (w: Word): boolean => w.pos === 'phr' || w.pos === 'q' || FUNCTION_VERBS.has(w.id);
 
-/** 1.0.46 (游戏设计 七「主城全量筛选」): 语气词 first, then easy to hard: Goethe A1 → A2 → B1 → none, inside each by
- *  frequency rank (unranked last). Word id → position. */
+/** 1.0.46 → 1.0.103 (游戏设计 七「主城全量筛选」, Lucas 2026-12-16「循序渐进」): the six A1 语气词 first, then easy to
+ *  hard: Goethe A1 → A2 → B1 → none; inside each by the word's game level (the order you would meet it), content words
+ *  before function words of the same level, then frequency rank (unranked last). Word id → position. */
 let ORDER: Map<string, number> | null = null;
 export function screenOrder(): Map<string, number> {
   if (ORDER) return ORDER;
-  const key = (w: Word): [number, number, number] => [PARTICLE_SET.has(w.id) ? 0 : 1, PARTICLE_SET.has(w.id) ? 0 : GOETHE_TIER[w.goethe ?? ''] ?? 3, w.rank ?? 1e6];
-  const sorted = WORDS.map((w, i) => ({ w, i, k: key(w) })).sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || a.i - b.i);
+  const key = (w: Word): number[] => {
+    const p = PARTICLE_SET.has(w.id);
+    return [p ? 0 : 1, p ? 0 : GOETHE_TIER[w.goethe ?? ''] ?? 3, p ? 0 : w.lvl, p ? 0 : isFunctionWord(w) ? 1 : 0, w.rank ?? 1e6];
+  };
+  const sorted = WORDS.map((w, i) => ({ w, i, k: key(w) })).sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || a.k[3] - b.k[3] || a.k[4] - b.k[4] || a.i - b.i);
   ORDER = new Map(sorted.map((x, i) => [x.w.id, i]));
   return ORDER;
 }
@@ -104,7 +120,7 @@ function nextWord(s: GameState, run: ScreenRun): Word | null {
 }
 
 export function startScreen(s: GameState, scope: ScreenScope): ScreenRun {
-  const run: ScreenRun = { scope, current: null, cut: [], skipped: 0, wrong: 0, asked: new Set(), over: false };
+  const run: ScreenRun = { scope, current: null, cut: [], skipped: 0, wrong: 0, asked: new Set(), over: false, total: screenPool(s, scope).length };
   run.current = nextWord(s, run);
   run.over = !run.current;
   return run;
@@ -144,6 +160,17 @@ export function sameMeaning(a: Word, b: Word): boolean {
 export function answerScreen(s: GameState, run: ScreenRun, input: string, skip = false): void {
   const w = run.current;
   if (!w || run.over) return;
+  // 近义容错 (Lucas 2026-12-16「按推荐」, finden for 「找」 = suchen): a real word close in meaning is not wrong the
+  // first time — the word stays, with its example sentences (blanked, with Chinese) as the hint. The next answer counts.
+  if (!skip && !run.near && !gradeTyped(input, w, hasArticleQuestion(w)).ok && !WORDS.some((c) => c.id !== w.id && sameMeaning(c, w) && gradeTyped(input, c, hasArticleQuestion(c)).ok)) {
+    const x = nearWord(input, w);
+    if (x) {
+      run.near = { wrote: x, hints: hintLines(w) };
+      return;
+    }
+  }
+  const near = run.near?.wrote;
+  run.near = undefined;
   run.asked.add(w.id);
   screenSave(s).cursor[run.scope] = w.id;
   const shown = (screenSave(s).shown ??= {});
@@ -177,11 +204,11 @@ export function answerScreen(s: GameState, run: ScreenRun, input: string, skip =
       const placed = !!s.words[hit.id]?.placed && !isRetired(s.words[hit.id]);
       const scene = isRetired(s.words[hit.id]) ? undefined : screenRetire(s, hit);
       run.cut.push(hit);
-      run.last = { ok: true, skipped: false, word: w, wrote: hit, verdict, input: input.trim(), scene, placed };
+      run.last = { ok: true, skipped: false, word: w, wrote: hit, verdict, input: input.trim(), scene, placed, near };
     } else {
       run.wrong += 1;
       shown[w.id] = now(s);
-      run.last = { ok: false, skipped: false, word: w, verdict, input: input.trim() };
+      run.last = { ok: false, skipped: false, word: w, verdict, input: input.trim(), near };
     }
   }
   run.current = nextWord(s, run);
@@ -218,4 +245,25 @@ export function pendingScenes(s: GameState): SceneDef[] {
     .filter(([, ids]) => ids.length)
     .map(([id]) => SCENE_BY_ID[id])
     .filter(Boolean);
+}
+
+/** 近义容错 (1.0.103): the input spells another real word that is a 近义词 of the target (synonymsOf: relations.tsv,
+ *  易混词 pairs, a shared sense of the Chinese). That word, or null. */
+export function nearWord(input: string, w: Word): Word | null {
+  const n = normalize(input).replace(/^(der|die|das) /, '');
+  if (!n || n === normalize(w.de)) return null;
+  return synonymsOf(w).find((x) => normalize(x.de) === n) ?? null;
+}
+
+/** Up to three example sentences of the target with it blanked out, each with its Chinese, as the 近义容错 hint.
+ *  One sentence alone may fit the near word too (Ich muss meinen Schlüssel ___ takes finden as well), so all of them. */
+export function hintLines(w: Word): Array<{ line: string; zh: string }> {
+  const out: Array<{ line: string; zh: string }> = [];
+  for (const raw of EXAMPLES[w.id] ?? []) {
+    const p = parse(raw);
+    if (!p || !p.zh) continue;
+    out.push({ line: `${p.before}___${p.after}`.replace(/\s+/g, ' ').trim(), zh: p.zh });
+    if (out.length >= 3) break;
+  }
+  return out;
 }

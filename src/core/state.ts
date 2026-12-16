@@ -9,7 +9,7 @@ import { levelCapFor } from './stages';
 import { masteryAffix } from './mastery';
 
 /** 全量筛选 question order (1.0.46: 语气词 first, then easy to hard); a saved cursor of another order is reset. */
-export const SCREEN_ORDER = 2;
+export const SCREEN_ORDER = 3; // 1.0.103: A1 语气词 only, then by level, content words first
 
 export interface DayLog {
   minutes: number;

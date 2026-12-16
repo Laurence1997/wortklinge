@@ -71,7 +71,7 @@ export const ELITE_RULES: Record<EliteRule, EliteRuleDef> = {
     from: 9,
     tip: '用那段，它装成近义词：看近义词和中文，写出它本人',
     short: '装成近义词',
-    fits: (ws) => synonymsOf(ws[1]).length > 0,
+    fits: (ws) => synonymsOf(ws[1], true).length > 0,
   },
 };
 

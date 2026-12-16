@@ -69,17 +69,22 @@ describe('挑战池', () => {
 });
 
 describe('挑战怪 fight', () => {
-  it('stands at your level + 2, opens with a dictation, and a right answer goes 待验证 on the kill with ×1.75 XP', () => {
+  it('1.0.103: a never-met one stands at your level + 2 and opens like 直接叫名: right → one blow, 待验证 on the kill, ×1.75 XP', () => {
     const s = game(6);
     const w = challengePool(s, zone1, new Set()).find((x) => !!x.art)!;
     const b = startBattle(s, w, makeRng(2), { challenge: true });
     expect(b.challenge).toBe(true);
     expect(b.monster.lvl).toBe(s.level + CHALLENGE_CFG.levelAbove);
+    expect(b.directOffer).toBe(true);
+    expect(b.challengeDirect).toBe(true);
+    b.direct = true; // K 我认识它
     const q = makeQuestion(s, b, 'attack', makeRng(2));
-    expect(q.type === 'typed' || q.dict).toBe(true);
-    expect(q.prompt).toContain('挑战怪');
+    expect(q.directName).toBe(true);
     const r = resolveTurn(s, b, 'attack', q, q.answer!, makeRng(2));
     expect(r.cut).toBe('pend');
+    expect(r.monsterDamage).toBe(0);
+    expect(b.cutReady && b.cutPend).toBe(true);
+    expect(s.words[w.id]?.retired).toBeFalsy(); // not retired: verified tomorrow
     expect(b.firstTry).toBe('dict');
     b.monster.hp = 0;
     b.outcome = 'win';
@@ -89,15 +94,46 @@ describe('挑战怪 fight', () => {
     const win = applyWin(s, b, makeRng(5));
     expect(win.xp).toBeGreaterThan(xpPlain);
     expect(s.words[w.id]?.pend).toBeTruthy();
+    expect(s.words[w.id]?.retired).toBeFalsy();
     expect(s.challenge?.recent.slice(-1)[0]).toBe(2);
   });
-  it('a wrong opener shows the spelling and gives no quick cut', () => {
+  it('1.0.103: named wrong costs nothing and it becomes a normal new word (no ×1.75)', () => {
+    const s = game(6);
+    const w = challengePool(s, zone1, new Set()).find((x) => !!x.art)!;
+    const b = startBattle(s, w, makeRng(2), { challenge: true });
+    b.direct = true;
+    const q = makeQuestion(s, b, 'attack', makeRng(2));
+    const hp = s.hp;
+    const r = resolveTurn(s, b, 'attack', q, 'der Quatsch', makeRng(2));
+    expect(r.monsterDamage).toBe(0);
+    expect(s.hp).toBe(hp);
+    expect(b.firstTry).toBe('bad');
+    expect(b.pendOnWin).toBeFalsy();
+    expect(b.cutReady).toBeFalsy();
+    // The next question is the normal new-word lesson, not a forced dictation.
+    const q2 = makeQuestion(s, b, 'attack', makeRng(3));
+    expect(q2.prompt).not.toContain('挑战怪：');
+    b.monster.hp = 0;
+    b.outcome = 'win';
+    const plain = startBattle(game(6), w, makeRng(2));
+    plain.monster.lvl = b.monster.lvl;
+    expect(applyWin(s, b, makeRng(5)).xp).toBe(applyWin(game(6), plain, makeRng(5)).xp);
+  });
+  it('1.0.103: 不认识 → A: no forced dictation, the first question is the teaching choice', () => {
     const s = game(6);
     const w = challengePool(s, zone1, new Set()).find((x) => !!x.art)!;
     const b = startBattle(s, w, makeRng(2), { challenge: true });
     const q = makeQuestion(s, b, 'attack', makeRng(2));
-    resolveTurn(s, b, 'attack', q, 'der Quatsch', makeRng(2));
-    expect(b.firstTry).toBe('bad');
-    expect(b.pendOnWin).toBeFalsy();
+    expect(q.directName).toBeFalsy();
+    expect(q.options?.length).toBeGreaterThan(0);
+  });
+  it('a met-but-unwritten one still opens with the dictation', () => {
+    const s = game(6);
+    const w = challengePool(s, zone1, new Set()).find((x) => !!x.art)!;
+    s.words[w.id] = { stage: 1, due: 0, firstSeen: 0, lastSeen: 0, relapse: 0, correct: 1, wrong: 0, read: 0 };
+    const b = startBattle(s, w, makeRng(2), { challenge: true });
+    expect(b.directOffer).toBeFalsy();
+    const q = makeQuestion(s, b, 'attack', makeRng(2));
+    expect(q.prompt).toContain('挑战怪');
   });
 });

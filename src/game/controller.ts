@@ -25,7 +25,7 @@ import { icon, setRestored, SLOT_TILE } from '../ui/icons';
 import { answerPlacement, applyPlacement, backfillPlacementKit, PLACE, PLACE_KIT_TIER, canPlaceAgain, estimatePicks, loadPlaceRun, pickBoard, placeAgainIn, regionFor, savePlaceRun, startFromPicks, startPlacement, stopPlacement, type PickBoard, type PlaceRun } from '../core/placement';
 import { answerCamp, campBadge, campPending, CAMP, startCamp, type CampRun } from '../core/campCheck';
 import { foldReviews, phoneOpenWords, type ReviewEvent } from '../core/mobileReview';
-import { answerScreen, claimScene, SCREEN, screenPool, startScreen, type ScreenRun, type ScreenScope } from '../core/screen';
+import { answerScreen, claimScene, regionLeft, SCREEN, screenPool, startScreen, type ScreenRun, type ScreenScope } from '../core/screen';
 import type { Look } from '../core/look';
 // The game controller: owns the save, runs battles and tutorials, and glues the
 // Phaser world to the DOM interface. Game rules live in src/core and stay pure.
@@ -1582,7 +1582,12 @@ export class Controller {
         });
       } else {
         if (!keepEntity) this.scene.removeMonster(m, res.kill.guiming || b.cutReady ? 'guiming' : 'scatter');
-        if (b.cutReady) {
+        if (b.cutPend) {
+          // 挑战怪开场 (1.0.103): named right at once — dead, and 会写 1/2 (verified tomorrow), not retired yet.
+          sfx.guiming();
+          toast(`挑战怪 · ${fullForm(b.word)}（${b.word.zh}）一下打死 · 会写 1/2，明天再写对就斩杀`, 'gold');
+          this.speak(fullForm(b.word));
+        } else if (b.cutReady) {
           sfx.guiming();
           if (!!!this.state.settings.lessMotion) nameBanner('斩杀', fullForm(b.word), b.word.zh, false);
           toast(b.verify === 'recheck' || s.words[b.word.id]?.sure ? `斩杀 · ${fullForm(b.word)}（${b.word.zh}）永久退役` : `斩杀 · ${fullForm(b.word)}（${b.word.zh}）已退役，30 天后回响抽查一次`, 'gold');
@@ -2418,9 +2423,11 @@ export class Controller {
     // 推定会 only when the placement test left some.
     const hi = Math.max(3, region);
     const scopes: Array<{ label: string; scope: ScreenScope }> = [];
-    for (let r = hi - 2; r <= hi; r++) scopes.push({ label: r === region && region > 3 ? `筛第 ${r} 区（这里）` : `筛第 ${r} 区`, scope: `${r}` });
-    if (screenPool(s, 'placed').length) scopes.push({ label: '只筛推定会的词', scope: 'placed' });
-    scopes.push({ label: '全部筛一遍', scope: 'all' });
+    // 1.0.103 (Lucas 2026-12-16): each region button says how many of its words are left to screen, out of all.
+    const count = (sc: ScreenScope) => `（剩 ${screenPool(s, sc).length}${sc === 'all' || sc === 'placed' ? '' : ` / 共 ${regionLeft(s, Number(sc)).total}`}）`;
+    for (let r = hi - 2; r <= hi; r++) scopes.push({ label: `${r === region && region > 3 ? `筛第 ${r} 区（这里）` : `筛第 ${r} 区`}${count(`${r}`)}`, scope: `${r}` });
+    if (screenPool(s, 'placed').length) scopes.push({ label: `只筛推定会的词${count('placed')}`, scope: 'placed' });
+    scopes.push({ label: `全部筛一遍${count('all')}`, scope: 'all' });
     say([
       intro
         ? { who: '考官', text: '「Was kannst du schon?」你会的词先写给我，就不用在野外再打一遍。' }
@@ -2722,6 +2729,7 @@ export class Controller {
 
   screenAnswer(run: ScreenRun, input: string, skip = false): void {
     answerScreen(this.state, run, input, skip);
+    if (run.near) return this.refresh(); // 近义容错 (1.0.103): the same word stays; nothing decided yet
     this.scene.nodes?.draw(); // gold dots for scenes with XP waiting
     const l = run.last;
     if (l && !l.skipped) {

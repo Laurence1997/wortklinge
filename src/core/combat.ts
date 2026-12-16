@@ -145,6 +145,8 @@ export interface Question {
   dict?: boolean;
   /** 直接叫名: right → retired on the spot (全量筛选 rule, 30-day 回响); wrong → learn it as usual, no penalty. */
   directName?: boolean;
+  /** 包含关系 (Lucas 2026-12-16, 1.0.103): a 「深一层」 question asked after its own word was written right this fight. */
+  deep?: 'plural' | 'pp' | 'conj' | 'form';
   /** 复习伙伴 (43): this cloze is on the partner word (id); right → it strikes with you. */
   partner?: string;
   /** 精英 2.0 碎名: the letters were on screen (shuffled) — 认得, never 会写 or the 归名 blow. */
@@ -451,6 +453,13 @@ export interface Battle {
   firstTry?: import('./challenge').FirstTry;
   /** 挑战怪 written right unseen in its first fight: the word goes 待验证 once the kill creates its entry. */
   pendOnWin?: boolean;
+  /** 挑战怪开场 (Lucas 2026-12-16, 1.0.103): a never-met 挑战怪 opens like 直接叫名 (K 认识就写，写对打死；不认识按 A 先学，
+   *  不罚), not with a forced dictation. Its ×1.75 XP is paid only when it was written right that way. */
+  challengeDirect?: boolean;
+  /** 挑战怪 named right at once: the 「可斩杀」 kill leaves the word 待验证 (会写 1/2), not retired. */
+  cutPend?: boolean;
+  /** 包含关系 (1.0.103): the 「深一层」 kinds already asked this fight (each once, conj twice). */
+  deepAsked?: string[];
   /** 斩杀 (0.6.x): this fight verifies a 待验证 word ('pend') or a retired word's 30-day 回响 check ('recheck'):
    *  glitched name, first question fixed (typing, no hint). */
   verify?: 'pend' | 'recheck';
@@ -689,7 +698,11 @@ export function startBattle(
   b.intent = nextIntent(s, b, rng);
   perfektGuard(s, b);
   // 直接叫名: only on the very first meeting, once typing is open, never in teaching, trial, elite or phrase fights.
-  if (kind === 'new' && !s.words[word.id] && has(s.level, 'typing') && !tutorial && !opts.trial && !opts.elite && !opts.isEcho && !challenge && !b.pluralMon && word.family !== 'truhe' && word.pos !== 'phr') b.directOffer = true;
+  // 挑战怪开场 (Lucas 2026-12-16): a never-met 挑战怪 gets the same offer instead of a forced dictation.
+  if (kind === 'new' && !s.words[word.id] && has(s.level, 'typing') && !tutorial && !opts.trial && !opts.elite && !opts.isEcho && !b.pluralMon && word.family !== 'truhe' && word.pos !== 'phr') {
+    b.directOffer = true;
+    if (challenge) b.challengeDirect = true;
+  }
   return b;
 }
 
@@ -1684,7 +1697,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     b.chainOffer = false;
   }
   // 直接叫名 (Lucas 2026-11-25): plain dictation, no hint, nouns with the article.
-  if (b.direct && move === 'attack') return { ...bareTyped(), directName: true, prompt: `直接叫名：不看提示写出它${isNoun ? '（带冠词）' : ''}。写对就能斩杀，写错照常学、不罚` };
+  if (b.direct && move === 'attack') return { ...bareTyped(), directName: true, prompt: b.challengeDirect ? `挑战怪 · 直接写：不看提示写出它${isNoun ? '（带冠词）' : ''}。写对一下打死（明天再写对就斩杀），写错不扣血、照常学` : `直接叫名：不看提示写出它${isNoun ? '（带冠词）' : ''}。写对就能斩杀，写错照常学、不罚` };
   // 斩杀 (0.6.x): a verification fight opens with typing, no hint (nouns with the article).
   if (b.verify && !b.verifyDone && move === 'attack') {
     // 回响抽查 (手机复习页教学评估 4): typed from the Chinese, no sentence, the same as on the phone.
@@ -1698,7 +1711,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     if (v) return { ...v, prompt: v.prompt.replace('句中默写', '复习怪 · 句中默写（写对直接回到归名）') };
   }
   // 挑战怪 (rev 342): it opens with a dictation, no hint — know it and you can cut it today.
-  if (b.challenge && b.qIndex === 0 && move === 'attack' && canType) {
+  if (b.challenge && !b.challengeDirect && b.qIndex === 0 && move === 'attack' && canType) {
     const v = typed();
     return { ...v, prompt: `挑战怪：比你高两级的词——看中文，不看提示直接写${isNoun ? '（带冠词）' : ''}${v.clozeZh ? ` · ${v.clozeZh}` : ''}` };
   }
@@ -1812,10 +1825,12 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     return dedefWhole(s, w, { type: 'sentence', prompt: '终结技：看中文，写整句', focus: ws.zh, answer: ws.answer });
   }
   let q = ladderQ();
-  // 1.0.28 (重复操作试玩 #5): once its own word was written right this fight, the remaining blows are not easier
-  // choice questions: another 句中默写 (a sentence not shown yet), else plain dictation.
-  if (am === 'attack' && b.wrote && canType && q.options && !q.gram && !q.echo && !q.review && q.type !== 'saying' && !ownRules(b) && !b.artCtx) {
-    const alt = dictQ(w, rng, s.level) ?? bareTyped();
+  // 1.0.28 (重复操作试玩 #5) + 包含关系 (Lucas 2026-12-16, 1.0.103): once its own word was written right this fight,
+  // the questions that writing already covers (选冠词 / 选意思 / 选德语, and spelling the same word again) give way to
+  // one layer deeper: plural, Partizip II, conjugation, the form the sentence needs. Nothing deeper → another 句中默写.
+  const respell = (x: Question) => !x.options && !x.write && ((x.type === 'typed' && x.answer === fullForm(w)) || (!!x.dict && x.clozeMode !== 'form') || (x.type === 'cloze' && x.clozeMode === 'base' && !x.gram));
+  if (am === 'attack' && b.wrote && canType && (q.options || respell(q)) && !q.gram && !q.echo && !q.review && !q.firstWrite && q.type !== 'saying' && !ownRules(b) && !b.artCtx && !b.pluralMon && !b.verify) {
+    const alt = deeperQ() ?? (q.options ? dictQ(w, rng, s.level) ?? bareTyped() : null);
     if (alt && !alt.options) q = alt;
   }
   // 初见教学 (Lucas 2026-11-27): the one choice question of a never-met word shows its spelling, meaning and sound.
@@ -1849,6 +1864,27 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     q = { ...q, chorus: true, mates: mates.length ? chorusMates(b, mates).map((o) => o.word.id) : undefined };
   }
   return q;
+
+  /** 包含关系 (1.0.103): one layer deeper than writing the word, each kind once a fight (conjugation twice), only what
+   *  the player's level has opened. Null when nothing fits. */
+  function deeperQ(): Question | null {
+    const asked = b.deepAsked ?? [];
+    const n = (k: string) => asked.filter((x) => x === k).length;
+    if (isNoun && w.pl && w.pl !== '-' && !w.plOnly && has(s.level, 'plural') && !n('plural')) return { ...plural(), deep: 'plural', prompt: '写对了它，再深一层：写出复数（带 die）' };
+    if (w.pos === 'v' && PERFEKT[w.de] && ppOpen(s.level, w) && !n('pp')) {
+      const pp = ppQ(w);
+      if (pp) return { ...pp, deep: 'pp', prompt: `写对了它，再深一层：${pp.prompt}` };
+    }
+    if (canConj && n('conj') < 2) {
+      const c = conj();
+      return { ...c, deep: 'conj', prompt: `写对了它，再深一层：${c.prompt}` };
+    }
+    if (s.level >= 11 && hasExamples(w) && !n('form')) {
+      const f = clozeQ(s, w, rng, 'form');
+      if (f && f.clozeMode === 'form' && normalize(f.answer ?? '') !== normalize(w.de) && normalize(f.answer ?? '') !== normalize(fullForm(w))) return { ...f, deep: 'form', prompt: `写对了它，再深一层：${f.prompt}` };
+    }
+    return null;
+  }
 
   function firstWriteQ(nextFight: boolean, previewed = false): Question {
     const v = typed();
@@ -1928,7 +1964,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     };
     // 近义影: it shows up as a near-synonym; write the word itself.
     const synned = (): Question | null => {
-      const ss = synonymsOf(w);
+      const ss = synonymsOf(w, true);
       if (!ss.length) return null;
       return { type: 'typed', prompt: `近义影：它装成近义词的样子。写出它本人${isNoun ? '（带冠词）' : ''}，别写成近义词`, focus: `${ss.slice(0, 2).map((x) => fullForm(x)).join(' / ')}  ≈  ？  ·  ${w.zh}`, withArticle: isNoun, answer: fullForm(w) };
     };
@@ -2680,9 +2716,15 @@ export function resolveTurn(
   if (typedQ && b.word.art && !b.pluralMon && !q.whispered && !q.review && !q.partner && (q.type !== 'sentence' || !verdict.word || verdict.word.id === b.word.id)) {
     const art = typedArticle(input, b.word);
     if (art && genderSlip(b.word, art)) setArtKnown(s, b.word, false);
-    else if (ok && art) setArtKnown(s, b.word, true);
+    else if (ok && art) {
+      setArtKnown(s, b.word, true);
+      // 包含关系 (Lucas 2026-12-16): written with its article this fight = its gender is proven for the rest of it,
+      // even on a first meeting (no word-book entry yet), so the stance is filled in from the next turn.
+      b.phaseOwn = true;
+    }
   }
   if (!ok && q.firstWrite) b.firstWriteMiss = (b.firstWriteMiss ?? 0) + 1;
+  if (q.deep) (b.deepAsked ??= []).push(q.deep);
   const kills: Battle[] = [];
   let lastHitter: Battle | null = null;
   let playerDamage = 0;
@@ -3497,13 +3539,23 @@ function directTurn(s: GameState, b: Battle, q: Question, input: string): TurnRe
     p.correct += 1;
     p.write = (p.write ?? 0) + 1;
     p.lastSeen = t;
-    retire(s, w, t, true);
     b.cutReady = true;
-    cut = 'ready';
-    log.push({ text: `✓ 直接叫名：${fullForm(w)}，你本来就会。可以斩杀了，永久退役${b.presumed ? '。推定会的词：给 3 碎片，不给经验' : ''}`, tone: 'good' });
+    if (b.challenge) {
+      // 挑战怪开场 (1.0.103): one blow kills it; the word is 会写 1/2 and is verified tomorrow, like a field word.
+      b.cutPend = true;
+      b.pendOnWin = true;
+      b.firstTry = 'dict';
+      cut = 'pend';
+      log.push({ text: `✓ 挑战怪认出来了：${fullForm(w)}。按 Enter 一下打死它 · 会写 1/2，明天再写对就斩杀`, tone: 'good' });
+    } else {
+      retire(s, w, t, true);
+      cut = 'ready';
+      log.push({ text: `✓ 直接叫名：${fullForm(w)}，你本来就会。可以斩杀了，永久退役${b.presumed ? '。推定会的词：给 3 碎片，不给经验' : ''}`, tone: 'good' });
+    }
   } else {
     b.spellSeen = true;
-    log.push({ text: `没叫出来：${fullForm(w)}。没关系，照常学它。`, tone: 'info' });
+    if (b.challenge) b.firstTry = 'bad';
+    log.push({ text: b.challenge ? `没写出来：${fullForm(w)}。不扣血，照常学它（这只按普通新词给经验）。` : `没叫出来：${fullForm(w)}。没关系，照常学它。`, tone: 'info' });
   }
   return finish(s, b, { correct: verdict.ok, verdict, playerDamage: 0, crit: false, newSpell: false, monsterDamage: 0, parried: false, element: null, log, outcome: b.outcome, readRight: false, kills: [], killer: null, cut });
 }

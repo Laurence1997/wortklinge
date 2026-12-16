@@ -107,7 +107,8 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
   // 精英 2.0 三词合击 written right: this (last) part pays +50%.
   const comboMult = b.eliteCombo === 'ok' ? 1 + CONFIG.elite.comboBonus : 1;
   xp *= comboMult;
-  if (b.challenge || c1Art) xp *= CHALLENGE_CFG.xpMult;
+  // 挑战怪开场 (1.0.103): a never-met 挑战怪 pays ×1.75 only when it was named right at once (不认识 → a normal new word).
+  if ((b.challenge && (!b.challengeDirect || b.cutPend)) || c1Art) xp *= CHALLENGE_CFG.xpMult;
   // C1 野怪出难题 (Lucas 2026-12-09「按推荐」): a known word in a C1 field asks one step harder (src/core/c1.ts).
   if (c1Hard(b) && b.c1Up && !b.whispered) xp *= C1_CFG.hardXpMult; // not when a 低语 turned it back into an easy one
   // 审查修订 C7: a pack member pays ×0.7 of a lone monster (less HP each, and 齐鸣 hits two).

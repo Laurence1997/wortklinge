@@ -20,7 +20,7 @@ import Phaser from 'phaser';
 import { CONFIG } from '../core/config';
 import { has } from '../core/unlocks';
 import { dialogOpen, toast } from '../ui/feedback';
-import { needsVerify, stageOf } from '../core/srs';
+import { isRetired, needsVerify, stageOf } from '../core/srs';
 import { eligible, fieldCleared } from '../core/spawn';
 import { lockedReason, sceneProgress, sceneState } from '../core/sceneProgress';
 import { erodeOpen, purified } from '../core/erosion';
@@ -49,12 +49,26 @@ function tagLevel(s: GameState, m: MonsterEntity): number {
 
 /** The side panel's tag after a monster's name (1.0.11 试玩: a 挑战怪 says so, with its level, as on the map). */
 export function monsterTag(s: GameState, m: MonsterEntity): string {
-  return m.isEcho ? '回响' : m.elite ? eliteLabel(m.elite.rule) : m.phrase ? '残句' : m.rare ? '◆ 稀有' : m.challenge ? `▲ 挑战 Lv ${tagLevel(s, m)}` : !m.phrase && !m.isEcho && needsVerify(s, m.word) ? '待验证' : m.kind === 'due' ? '! 复习' : m.kind === 'shadow' ? '旧识' : '新';
+  return m.isEcho ? '回响' : m.elite ? eliteLabel(m.elite.rule) : m.phrase ? '残句' : m.rare ? '◆ 稀有' : m.challenge ? `▲ 挑战 Lv ${tagLevel(s, m)}` : !m.phrase && !m.isEcho && needsVerify(s, m.word) ? '待验证' : isRetired(s.words[m.word.id]) && !!m.word.art ? '复数 · 单数已斩杀' : m.kind === 'due' ? '! 复习' : m.kind === 'shadow' ? '旧识' : '新';
 }
 
 const NPC_ZH: Record<NpcId, string> = { hilde: '守火人 Hilde', greta: '导师 Greta', mira: '商人 Mira', konrad: '面包师傅 Konrad', examiner: '考官', brandt: '站长 Herr Brandt', lina: 'Lina', weber: '秩序会 Frau Weber' };
 const GATE_ZH: Record<number, string> = { 1: '穿过门回余烬营地', 2: '过桥回面包集市', 3: '过铁路桥去铁轨镇', ...Object.fromEntries(REGION_DEFS.map((d) => [d.region, `去${d.zh}`])) };
 const OFFSETS = [[-28, -6], [28, -6], [0, -24], [-28, 16], [28, 16], [0, -38]];
+/** 纯键盘 (Lucas 2026-12-16, 1.0.103): arrow keys and WASD walk to the exit that way. */
+const DIRS: Record<string, { x: number; y: number }> = {
+  ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 }, ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 },
+  w: { x: 0, y: -1 }, s: { x: 0, y: 1 }, a: { x: -1, y: 0 }, d: { x: 1, y: 0 },
+};
+/** Letters for the scene panel's buttons, in order (the map's own keys — 1–9, M, P, WASD, C I B N T J G H — left out). */
+const THING_KEYS = ['F', 'R', 'Q', 'E', 'Z', 'X', 'V', 'Y', 'U', 'O', 'L', 'K'];
+/** The 「去哪」 button answers 空格 / Enter. */
+function goKey(b: HTMLElement | string): HTMLElement | string {
+  if (typeof b === 'string') return b;
+  b.classList.add('sp-go');
+  b.append(h('kbd', '空格'));
+  return b;
+}
 
 /** 0.6: each word's home scene (from the scene word groups). */
 const HOME = HOME_SCENE; // own groups + 蚀变 groups (src/data/world.ts)
@@ -491,8 +505,57 @@ export class NodeNav {
       this.toggleMin();
       return true;
     }
+    // 纯键盘 (Lucas 2026-12-16「按推荐」, 1.0.103): 空格 / Enter = 「去哪」; 方向键 / WASD = the exit that way;
+    // the letter on a panel button presses it. Tab still walks the panel's buttons (Enter presses the focused one).
+    if (isTyping() || e.ctrlKey || e.metaKey || e.altKey || dialogOpen()) return false;
+    const focus = document.activeElement as HTMLElement | null;
+    const onControl = !!focus && /^(BUTTON|INPUT|TEXTAREA|SELECT|SUMMARY|A)$/.test(focus.tagName);
+    if ((e.key === ' ' || e.key === 'Enter') && !onControl) {
+      const go = this.panel.querySelector<HTMLButtonElement>('.sp-go:not([disabled])');
+      if (go) go.click();
+      return !!go;
+    }
+    const dir = DIRS[e.key] ?? DIRS[e.key.toLowerCase()];
+    if (dir) {
+      const to = this.exitToward(dir);
+      if (to) this.travel(to.id);
+      else toast('那个方向没有路');
+      return true;
+    }
+    const k = e.key.toUpperCase();
+    const btn = this.thingKeys.get(k);
+    if (btn && !btn.disabled && btn.isConnected) {
+      btn.click();
+      return true;
+    }
     return false;
   }
+
+  /** 纯键盘: the revealed neighbour lying most nearly in direction `d` (within about 60°), or null. */
+  exitToward(d: { x: number; y: number }): SceneDef | null {
+    const at = this.here.at;
+    let best: SceneDef | null = null;
+    let bestScore = 0.5;
+    for (const id of neighbours(this.here.id)) {
+      const x = SCENE_BY_ID[id];
+      if (!x || !this.revealed(x)) continue;
+      const vx = x.at.x - at.x;
+      const vy = x.at.y - at.y;
+      const len = Math.hypot(vx, vy) || 1;
+      const score = (vx * d.x + vy * d.y) / len;
+      if (score > bestScore) (best = x), (bestScore = score);
+    }
+    return best;
+  }
+
+  /** 纯键盘: the arrow that points from here to a neighbour (for the exit buttons). */
+  private arrowTo(x: SceneDef): string {
+    const a = Math.atan2(x.at.y - this.here.at.y, x.at.x - this.here.at.x);
+    return ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8];
+  }
+
+  /** 纯键盘: letter → panel button, rebuilt on every render. */
+  private thingKeys = new Map<string, HTMLButtonElement>();
 
   private fight(m: MonsterEntity): void {
     if (this.hopping || this.w.ctrl.uiBlocking() || this.w.frozen) return;
@@ -567,11 +630,19 @@ export class NodeNav {
     if (sc.door) things.push(h('button.btn', { onclick: ia('door', sc.id) }, ico('door'), eb ? eb.doorAct : REGION_DEF[this.w.map.region] ? REGION_DEF[this.w.map.region]!.doorAct : this.w.map.region === 3 ? '走上末班站台' : this.w.map.region === 2 ? '推开秤房的门' : '敲门'));
     if (sc.gate) things.push(h('button.btn', { onclick: ia('gate', String(sc.gate)) }, ico('exit'), GATE_ZH[sc.gate]));
     for (const sg of sc.signs ?? []) things.push(h('button.btn', { onclick: ia('sign', sg) }, ico('sign'), stageOf(this.s, WORD_BY_ID[sg]) >= 3 ? `路牌：${fullForm(WORD_BY_ID[sg])}` : '路牌：▒▒▒'));
+    // 纯键盘 (1.0.103): each button of this panel gets a letter that presses it.
+    const keyed = new Map<string, HTMLButtonElement>();
+    things.forEach((b, i) => {
+      const k = THING_KEYS[i];
+      if (!k || !(b instanceof HTMLButtonElement)) return;
+      keyed.set(k, b);
+      b.prepend(h('kbd', k));
+    });
     const exits = neighbours(sc.id)
       .map((id) => SCENE_BY_ID[id])
       .filter(this.revealed)
       .sort((a, b) => a.no - b.no)
-      .map((x) => h('button.btn.sp-exit', { disabled: busy, onclick: () => this.travel(x.id) }, h('b.px', String(x.no)), ` ${x.zh}`));
+      .map((x) => h('button.btn.sp-exit', { disabled: busy, onclick: () => this.travel(x.id), title: '方向键或 WASD 也能走' }, h('kbd', this.arrowTo(x)), h('b.px', String(x.no)), ` ${x.zh}`));
     const locked = sc.type === 'field' ? this.lockedLine(sc, busy) : '';
     const kids: Array<HTMLElement | string> = [
       h(
@@ -604,7 +675,7 @@ export class NodeNav {
           ? h('div.sp-sec', ...mons.map((m, i) => h('button.btn.sp-mon', { disabled: busy, onclick: () => this.fight(m), 'data-uid': m.uid }, h('kbd', String(i + 1)), star.has(m.word.id) ? h('span.gold', ' ★') : '', ` ${m.label.text} `, h('span.muted', tag(m)))))
           : '',
       // UI 2.0 (1.0.81): short entries (篝火, AI 对话, 信, a person …) pair up two to a row; long ones keep a full row.
-      things.length ? h('div.sp-sec.sp-grid', ...things.map((b) => ((b.textContent ?? '').length <= 7 && b.classList.add('half'), b))) : '',
+      things.length ? h('div.sp-sec.sp-grid', ...things.map((b) => ((b.textContent ?? '').length <= 8 && b.classList.add('half'), b))) : '',
       // UI 2.0 场景面板收紧 (1.0.81): the 「去哪」 button stays in sight; the exits fold into one line (the circles on
       // the map do the same job), and the big map sits beside it.
       h('div.sp-sec', this.hopping ? h('div.muted', '赶路中……') : '', this.goButton(busy, locked)),
@@ -625,6 +696,7 @@ export class NodeNav {
     if (onlyIfChanged && sig === this.lastSig) return;
     this.lastSig = sig;
     this.panel.replaceChildren(...kids);
+    this.thingKeys = keyed;
   }
 
   /** 区内路网 进度: 「这格的词 met / total」 under the scene's monsters. */
@@ -646,7 +718,7 @@ export class NodeNav {
     if (pr.open || sceneState(pr) === 'done') return '';
     const why = lockedReason(this.s, sc);
     if (!why) return '';
-    return h('div', h('div.small', { style: 'color:var(--gold, #b8963a)' }, why), this.bossButton(busy) || this.mainButton(busy) || this.nextButton(busy));
+    return h('div', h('div.small', { style: 'color:var(--gold, #b8963a)' }, why), goKey(this.bossButton(busy) || this.mainButton(busy) || this.nextButton(busy)));
   }
 
   /** 区内路网 (方案 3): the first scene along this region's route that still has a word you can meet now. */
@@ -673,7 +745,8 @@ export class NodeNav {
    *  there is no main-line scene to walk to (none, another region, or you are standing in it). Shown once: in the
    *  locked-scene line when there is one, else under the exits. */
   private goButton(busy: boolean, locked: HTMLElement | string): HTMLElement | string {
-    return locked ? '' : this.bossButton(busy) || this.mainButton(busy) || this.nextButton(busy); // a locked scene shows it in its own line
+    if (locked) return ''; // a locked scene shows it in its own line
+    return goKey(this.bossButton(busy) || this.mainButton(busy) || this.nextButton(busy));
   }
 
   /** 试玩 12-09 #3 (Lucas 按推荐): once this region's boss door opens (level and 40% 半名) and the boss was never

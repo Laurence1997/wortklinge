@@ -72,9 +72,46 @@ export function defHintLine(w: Word): string {
   return `${letterHint(w.de)}（${letterCount(w.de)} 个字母）`;
 }
 
-/** 近义 words of the target (relations.tsv), as words the game knows. */
-export function synonymsOf(w: Pick<Word, 'id'>): Word[] {
-  return (LEX_REL[w.id]?.[1] ?? []).map((id) => WORD_BY_ID[id]).filter((x): x is Word => !!x && x.id !== w.id);
+/** The senses of a Chinese gloss: brackets dropped, split at ；，、 (「找到；觉得」 → 找到, 觉得). */
+export function zhSenses(zh: string): string[] {
+  return zh.replace(/（[^）]*）|\([^)]*\)/g, '').split(/[；;，,、]/).map((x) => x.trim()).filter(Boolean);
+}
+
+/** 易混词 (Lucas 2026-12-16, finden written for 「找」 = suchen): pairs whose Chinese overlaps in everyday use though
+ *  their glosses differ. Word ids. */
+export const CONFUSABLE: Array<[string, string]> = [
+  ['suchen', 'finden'], ['sitzen', 'setzen'], ['liegen', 'legen'], ['stehen', 'stellen'], ['kennen', 'wissen'],
+  ['lernen', 'studieren'], ['sagen', 'sprechen'], ['sagen', 'reden'], ['sprechen', 'reden'], ['moegen', 'wollen'],
+  ['hoeren', 'zuhoeren'], ['sehen', 'schauen'], ['fahren', 'gehen'], ['bringen', 'holen'], ['leihen', 'borgen'],
+];
+const CONF = new Map<string, Set<string>>();
+for (const [a, b] of CONFUSABLE) for (const [x, y] of [[a, b], [b, a]]) (CONF.get(x) ?? CONF.set(x, new Set()).get(x)!).add(y);
+
+const posKey = (w: Word) => (w.pos === 'n' ? 'n' : w.pos === 'v' ? 'v' : w.pos === 'adj' ? 'adj' : 'x');
+let BY_SENSE: Map<string, Word[]> | null = null;
+function bySense(): Map<string, Word[]> {
+  if (BY_SENSE) return BY_SENSE;
+  BY_SENSE = new Map();
+  for (const x of Object.values(WORD_BY_ID)) {
+    if (x.tutorial || x.family === 'truhe' || x.pos === 'name') continue;
+    for (const z of zhSenses(x.zh)) {
+      const k = `${posKey(x)}|${z}`;
+      (BY_SENSE.get(k) ?? BY_SENSE.set(k, []).get(k)!).push(x);
+    }
+  }
+  return BY_SENSE;
+}
+
+/** 近义 words of the target, as words the game knows: relations.tsv, plus (1.0.103 近义容错) the 易混词 pairs and
+ *  words of the same part of speech that share one whole sense of the Chinese (「认为」: denken / glauben / meinen). */
+export function synonymsOf(w: Pick<Word, 'id'>, strict = false): Word[] {
+  if (strict) return (LEX_REL[w.id]?.[1] ?? []).map((id) => WORD_BY_ID[id]).filter((x): x is Word => !!x && x.id !== w.id);
+  const out = new Map<string, Word>();
+  for (const id of [...(LEX_REL[w.id]?.[1] ?? []), ...(CONF.get(w.id) ?? [])]) if (WORD_BY_ID[id]) out.set(id, WORD_BY_ID[id]);
+  const full = WORD_BY_ID[w.id];
+  if (full) for (const z of zhSenses(full.zh)) for (const x of bySense().get(`${posKey(full)}|${z}`) ?? []) out.set(x.id, x);
+  out.delete(w.id);
+  return [...out.values()];
 }
 
 /** Questions that ask the target word written out (not a choice, not a sentence, not several boxes). */
