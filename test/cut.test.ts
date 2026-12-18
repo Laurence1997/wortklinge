@@ -282,12 +282,14 @@ describe('主城全量筛选', () => {
     expect(migrate(JSON.parse(JSON.stringify(m)))!.screen!.cursor['1']).toBe('tisch');
   });
 
-  it('a typo does not count in town', () => {
+  it('a typo does not retire in town: since 1.0.104 it is only 待验证', () => {
     const s = game(3);
     const run = startScreen(s, '1');
     run.current = WORD_BY_ID['hallo'];
     answerScreen(s, run, 'Hello');
-    expect(s.words.hallo).toBeUndefined();
+    expect(s.words.hallo?.retired).toBeFalsy();
+    expect(s.words.hallo?.pend).toBeTruthy();
+    expect(run.last?.typo).toBe(true);
   });
 
   it('the same Chinese (brackets aside) counts and retires the word written', () => {

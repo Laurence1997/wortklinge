@@ -33,7 +33,7 @@ import { fullForm, fullFormLong, genderOf, reflNote, hasArticleQuestion, WORD_BY
 import type { Controller } from '../game/controller';
 import { $, autoGrow, clear, h, umlautButtons } from './dom';
 import { BREAK, examParts, examPassed, PART_ZH, type Exam } from '../core/breakthrough';
-import { pendingScenes, regionLeft, screenPool, type ScreenRun } from '../core/screen';
+import { pendingScenes, regionLeft, screenPool, typoMark, type ScreenRun } from '../core/screen';
 import type { CampRun } from '../core/campCheck';
 import { bandRange, levelFor, PLACE, PLACE_CAP, regionFor, topPassed, type PickBoard, type PlaceRun } from '../core/placement';
 import { CHEST_ZH, type ChestKind } from '../core/chest';
@@ -1753,7 +1753,8 @@ export class Panels {
         h('div.lb-help',
           h('p', '只给中文（释义语言让它显示德语释义的词，给释义和首字母），名词连冠词写，必须完全写对。写对直接斩杀，经验存在它住的场景，走到那里就领。'),
           h('p', '出题顺序：先问 6 个最常用的语气词（ja、doch、mal、aber、auch、denn），再从易到难：A1 → A2 → B1 → 更难的；同一档里按野外遇到的先后，先实词（名词、动词、形容词）后虚词。'),
-          h('p', '写成意思相近的另一个词（比如「寻找」写成 finden）不算错：会告诉你写的是什么意思，给一句只有它填得进去的例句，再写一次。'),
+          h('p', '写成意思相近的另一个词（比如「寻找」写成 finden）不算错：会告诉你写的是什么意思，给题目词的几句例句，再写一次。'),
+          h('p', '只差一个字母（冠词对、错在词中间，比如 die dochter）也不算不会：标出错的字母，记「待验证」，明天在野外再写对一次就斩杀。'),
           h('p.small.muted', '不扣血、不限时，随时离开，下次从上次停下的地方接着问。'),
         ),
       );
@@ -1774,11 +1775,20 @@ export class Panels {
       const fb = h(`div.feedback.${l.ok ? 'ok' : 'no'}`);
       if (l.ok) {
         const w = l.wrote ?? l.word;
-        if (l.pend) fb.append(h('b', `✓ 写对了 · ${fullForm(w)}`), h('span.note', '之前在这里看过它的答案，所以先记「待验证」：明天在野外再写对一次就斩杀'));
+        if (l.typo) {
+          // 1.0.104: one letter off → 待验证, with the letter marked.
+          const m = typoMark(l.input, fullForm(w));
+          fb.append(
+            h('b', `差一个字母 · 算你基本会`),
+            h('span.note', `你写的：${l.input}`),
+            h('span.note', h('b', '正确写法：', m.pre, m.bad ? h('u.typo-bad', m.bad) : '', m.post), m.extra ? `（多了一个 ${m.extra}）` : ''),
+            h('span.note', '先记「待验证」：明天在野外再写对一次就斩杀，不用从头学'),
+          );
+        } else if (l.pend) fb.append(h('b', `✓ 写对了 · ${fullForm(w)}`), h('span.note', '之前在这里看过它的答案，所以先记「待验证」：明天在野外再写对一次就斩杀'));
         else fb.append(h('b', `✓ 斩杀 · ${fullForm(w)}`), h('span.note', l.scene ? `经验存在「${l.scene.zh}」，到那里领` : l.placed ? '入学测试推定你会，这下确认了（等级已经按它给过，不另存经验）' : '它已经斩杀过了'));
         // 1.0.103 (Lucas 2026-12-16): a same-Chinese word retires the one you wrote; the one asked stays to learn.
         if (l.wrote && l.wrote.id !== l.word.id) fb.append(h('span.note', `同一个中文还有别的词：这次斩杀的是你写的 ${fullForm(w)}，题目想问的那个没斩杀，之后在野外还会遇到`));
-        for (const n of l.verdict?.notes ?? []) fb.append(h('span.note', n));
+        if (!l.typo) for (const n of l.verdict?.notes ?? []) fb.append(h('span.note', n));
       } else if (l.skipped) fb.append(h('b', '这个留到野外学。'));
       else
         fb.append(
@@ -1805,7 +1815,7 @@ export class Panels {
       wrap.append(h('h3', `这次斩杀 ${run.cut.length} 个词。${run.current ? '' : `${scopeZh}这一轮问完了。`}`), ...summary(), h('div.row', h('button.btn', { onclick: () => this.close() }, '离开')));
       return wrap;
     }
-    if (this.screenHold && l && !l.ok) {
+    if (this.screenHold && l && (!l.ok || l.typo)) {
       const next = h('button.btn.primary.duel-next', { onclick: () => { this.screenHold = false; this.render(); } }, '下一个 ↵') as HTMLButtonElement;
       next.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
@@ -1822,7 +1832,7 @@ export class Panels {
     const go = () => {
       if (!input.value.trim()) return;
       this.ctrl.screenAnswer(run, input.value);
-      this.screenHold = !run.near && !run.last?.ok;
+      this.screenHold = !run.near && (!run.last?.ok || !!run.last?.typo);
       this.render();
     };
     const skip = () => {

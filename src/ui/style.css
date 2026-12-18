@@ -197,6 +197,7 @@ label.toggle { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
 .feedback { margin-top: 8px; font-size: 14px; min-height: 20px; }
 .feedback.ok { color: var(--good); }
 .feedback.no { color: var(--bad); }
+.typo-bad { color: var(--bad); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .feedback .note { display: block; color: var(--ink); font-size: 13px; margin-top: 2px; }
 .blog { margin-top: 8px; font-size: 12px; color: var(--muted); max-height: 54px; overflow: hidden; }
 .blog div.good { color: var(--good); } .blog div.bad { color: var(--bad); } .blog div.crit { color: var(--crit); } .blog div.sys { color: var(--ink); }

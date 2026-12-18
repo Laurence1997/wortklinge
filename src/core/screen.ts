@@ -1,6 +1,7 @@
 // 主城全量筛选 (0.6.x, replaces 默写对决; 游戏设计「主城全量筛选」). At the examiner, from Lv2: pick region 1 / 2 /
 // 3 / all, never-met and not-yet-open words included. One word at a time, Chinese and its part-of-speech tag only
-// (numbers as digits), no letters, no sound. Nouns with the article; must be exactly right (no 笔误); words with the
+// (numbers as digits), no letters, no sound. Nouns with the article; must be exactly right to retire; a 笔误 (one
+// letter off, same rule as in battle, 1.0.104) only makes it 待验证; words with the
 // same Chinese all count and the one written retires. Right → retired (斩杀). Wrong or skipped → nothing changes.
 // No damage, no timer, progress saved (a cursor per scope).
 // XP is stored, not paid: each retired word goes into its home scene's 待领 and is paid the first time you walk
@@ -11,6 +12,7 @@ import { CONFIG, levelGapMult, xpToNext } from './config';
 import { gradeTyped, normalize, type Verdict } from './grading';
 import { EXAMPLES, parse } from './cloze';
 import { synonymsOf } from './dedef';
+import { typoOk } from './cut';
 import { isRetired, retire, stageOf } from './srs';
 import { addXp, now, SCREEN_ORDER, type GameState, type LevelUpResult } from './state';
 import type { Word } from './types';
@@ -78,7 +80,7 @@ export interface ScreenRun {
   total: number;
   /** 1.0.103 近义容错: the current word got a real word close in meaning once (no verdict yet; the next answer counts). */
   near?: { wrote: Word; hints: Array<{ line: string; zh: string }> };
-  last?: { ok: boolean; skipped: boolean; word: Word; wrote?: Word; verdict?: Verdict; input: string; scene?: SceneDef; placed?: boolean; pend?: boolean; near?: Word };
+  last?: { ok: boolean; skipped: boolean; word: Word; wrote?: Word; verdict?: Verdict; input: string; scene?: SceneDef; placed?: boolean; pend?: boolean; near?: Word; typo?: boolean };
   over: boolean;
 }
 
@@ -205,6 +207,15 @@ export function answerScreen(s: GameState, run: ScreenRun, input: string, skip =
       const scene = isRetired(s.words[hit.id]) ? undefined : screenRetire(s, hit);
       run.cut.push(hit);
       run.last = { ok: true, skipped: false, word: w, wrote: hit, verdict, input: input.trim(), scene, placed, near };
+    } else if (typoOk(input, w, hasArticleQuestion(w)) && !isRetired(s.words[w.id])) {
+      // 差一个字母 (1.0.104, Lucas 2026-12-18 选 A; die dochter for die Tochter): not 不会 — 待验证, like a word whose
+      // answer was shown here: one right writing in the field tomorrow retires it. No XP stored, not asked again.
+      const t0 = now(s);
+      const p = (s.words[w.id] ??= { stage: 2, due: t0, firstSeen: t0, lastSeen: t0, relapse: 0, correct: 0, wrong: 0, read: 0, write: 0 });
+      p.lastSeen = t0;
+      p.pend = t0;
+      shown[w.id] = t0;
+      run.last = { ok: true, skipped: false, word: w, wrote: w, verdict, input: input.trim(), pend: true, typo: true, near };
     } else {
       run.wrong += 1;
       shown[w.id] = now(s);
@@ -266,4 +277,15 @@ export function hintLines(w: Word): Array<{ line: string; zh: string }> {
     if (out.length >= 3) break;
   }
   return out;
+}
+
+/** Where a one-letter slip is: the right form split around the letter that differs (`bad` = '' when a letter is
+ *  extra, `extra` = that letter). Compared without case, so 「dochter」 marks the T of 「Tochter」. */
+export function typoMark(typed: string, right: string): { pre: string; bad: string; post: string; extra?: string } {
+  const a = typed.trim().toLowerCase();
+  const b = right.toLowerCase();
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  if (a.length > b.length) return { pre: right.slice(0, i), bad: '', post: right.slice(i), extra: typed.trim()[i] };
+  return { pre: right.slice(0, i), bad: right.slice(i, i + 1), post: right.slice(i + 1) };
 }
