@@ -13,7 +13,7 @@ import { gradeTyped, normalize, type Verdict } from './grading';
 import { EXAMPLES, parse } from './cloze';
 import { synonymsOf } from './dedef';
 import { typoOk } from './cut';
-import { isRetired, retire, stageOf } from './srs';
+import { failVerify, isRetired, pendingToday, retire, stageOf } from './srs';
 import { addXp, now, SCREEN_ORDER, type GameState, type LevelUpResult } from './state';
 import type { Word } from './types';
 import { hasArticleQuestion, posTag, WORDS } from '../data/words';
@@ -60,6 +60,29 @@ export function screenPool(s: GameState, scope: ScreenScope): Word[] {
   return WORDS.filter((w) => inScope(s, w, scope) && !w.tutorial && w.family !== 'truhe' && !isPattern(w) && !learned(s, w) && !s.words[w.id]?.pend);
 }
 
+/** 1.0.105 分三批 (Lucas 2026-12-22「先把余下的词过完，再考写错的和等待斩杀的」): never asked here → written wrong or
+ *  skipped here (their answer was shown) → 待验证 from an earlier day. Worked out fresh every time from the save
+ *  (`shown`, `pend`), so switching scope or coming back days later never re-asks or recounts. */
+export type ScreenBatch = 'fresh' | 'redo' | 'verify';
+export const BATCH_ZH: Record<ScreenBatch, string> = { fresh: '没考过的', redo: '写错和跳过的', verify: '待验证的' };
+const eligible = (s: GameState, w: Word, scope: ScreenScope) => inScope(s, w, scope) && !w.tutorial && w.family !== 'truhe' && !isPattern(w);
+export function screenBatches(s: GameState, scope: ScreenScope, t = now(s)): Record<ScreenBatch, Word[]> & { today: number; cut: number } {
+  const shown = screenSave(s).shown ?? {};
+  const out = { fresh: [] as Word[], redo: [] as Word[], verify: [] as Word[], today: 0, cut: 0 };
+  for (const w of WORDS) {
+    if (!eligible(s, w, scope)) continue;
+    const p = s.words[w.id];
+    if (isRetired(p)) out.cut += 1;
+    else if (p?.pend) {
+      if (pendingToday(p, t)) out.today += 1;
+      else out.verify.push(w);
+    } else if (learned(s, w)) continue;
+    else if (shown[w.id]) out.redo.push(w);
+    else out.fresh.push(w);
+  }
+  return out;
+}
+
 /** Words of a region still to learn (not 归名), for the summary line. */
 export function regionLeft(s: GameState, region: number): { left: number; total: number; learned: number } {
   const ws = WORDS.filter((w) => (w.region ?? 1) === region && !w.tutorial && w.family !== 'truhe');
@@ -76,11 +99,15 @@ export interface ScreenRun {
   wrong: number;
   /** Asked this session (a round ends after one pass through the pool). */
   asked: Set<string>;
-  /** 1.0.103 进度: words this scope could still ask when the round began (the bar counts toward it). */
+  /** 1.0.103 进度: words this scope could still ask when the round began (the bar counts toward it).
+   *  1.0.105: the size of the current batch when it began (a new batch counts from 1 again). */
   total: number;
+  /** 1.0.105: which batch is being asked, and how many of it were asked this session. */
+  batch?: ScreenBatch;
+  batchDone: number;
   /** 1.0.103 近义容错: the current word got a real word close in meaning once (no verdict yet; the next answer counts). */
   near?: { wrote: Word; hints: Array<{ line: string; zh: string }> };
-  last?: { ok: boolean; skipped: boolean; word: Word; wrote?: Word; verdict?: Verdict; input: string; scene?: SceneDef; placed?: boolean; pend?: boolean; near?: Word; typo?: boolean };
+  last?: { ok: boolean; skipped: boolean; word: Word; wrote?: Word; verdict?: Verdict; input: string; scene?: SceneDef; placed?: boolean; pend?: boolean; near?: Word; typo?: boolean; verified?: boolean; failed?: boolean };
   over: boolean;
 }
 
@@ -112,24 +139,29 @@ export function screenOrder(): Map<string, number> {
 
 function nextWord(s: GameState, run: ScreenRun): Word | null {
   const ord = screenOrder();
-  const pool = screenPool(s, run.scope)
-    .filter((w) => !run.asked.has(w.id))
-    .sort((a, b) => ord.get(a.id)! - ord.get(b.id)!);
-  if (!pool.length) return null;
-  const cur = screenSave(s).cursor[run.scope];
-  const at = cur ? ord.get(cur) ?? -1 : -1;
-  return pool.find((w) => ord.get(w.id)! > at) ?? pool[0];
+  const b = screenBatches(s, run.scope);
+  for (const k of ['fresh', 'redo', 'verify'] as const) {
+    const left = b[k].filter((w) => !run.asked.has(w.id)).sort((x, y) => ord.get(x.id)! - ord.get(y.id)!);
+    if (!left.length) continue;
+    if (run.batch !== k) {
+      run.batch = k;
+      run.total = left.length;
+      run.batchDone = 0;
+    }
+    return left[0];
+  }
+  return null;
 }
 
 export function startScreen(s: GameState, scope: ScreenScope): ScreenRun {
-  const run: ScreenRun = { scope, current: null, cut: [], skipped: 0, wrong: 0, asked: new Set(), over: false, total: screenPool(s, scope).length };
+  const run: ScreenRun = { scope, current: null, cut: [], skipped: 0, wrong: 0, asked: new Set(), over: false, total: 0, batchDone: 0 };
   run.current = nextWord(s, run);
   run.over = !run.current;
   return run;
 }
 
 /** Retire a word found in town (never met → it joins the wordbook as named and retired). */
-export function screenRetire(s: GameState, w: Word, t = now(s)): SceneDef | undefined {
+export function screenRetire(s: GameState, w: Word, t = now(s), known = true): SceneDef | undefined {
   const p = s.words[w.id];
   // 入学测试: a 推定会 word already paid its XP through the entry level; retire it without storing more.
   const wasPlaced = !!p?.placed && !p.retired;
@@ -141,7 +173,7 @@ export function screenRetire(s: GameState, w: Word, t = now(s)): SceneDef | unde
   else {
     p.correct += 1;
     p.write = (p.write ?? 0) + 1;
-    retire(s, w, t, true);
+    retire(s, w, t, known);
   }
   const sc = homeScene(w.id);
   if (wasPlaced) return undefined;
@@ -174,12 +206,18 @@ export function answerScreen(s: GameState, run: ScreenRun, input: string, skip =
   const near = run.near?.wrote;
   run.near = undefined;
   run.asked.add(w.id);
+  run.batchDone += 1;
   screenSave(s).cursor[run.scope] = w.id;
   const shown = (screenSave(s).shown ??= {});
+  // 1.0.105 第三批: 待验证 from an earlier day is checked here like in the field — right retires, wrong or skipped
+  // goes back to the normal reviews (failVerify).
+  const wp = s.words[w.id];
+  const verify = !!wp?.pend && !pendingToday(wp, now(s)) && !isRetired(wp);
   if (skip) {
     run.skipped += 1;
     shown[w.id] = now(s);
-    run.last = { ok: false, skipped: true, word: w, input: '' };
+    if (verify) failVerify(s, w);
+    run.last = { ok: false, skipped: true, word: w, input: '', failed: verify || undefined };
   } else {
     // Words with the same Chinese (brackets aside, same part-of-speech tag) all count; the one written retires.
     const cands = [w, ...WORDS.filter((x) => x.id !== w.id && sameMeaning(x, w) && !x.tutorial && x.family !== 'truhe' && !isPattern(x))];
@@ -193,7 +231,11 @@ export function answerScreen(s: GameState, run: ScreenRun, input: string, skip =
         break;
       }
     }
-    if (hit && shown[hit.id] && !isRetired(s.words[hit.id])) {
+    if (verify && hit?.id === w.id) {
+      const scene = screenRetire(s, w, now(s), false);
+      run.cut.push(w);
+      run.last = { ok: true, skipped: false, word: w, wrote: w, verdict, input: input.trim(), scene, verified: true, near };
+    } else if (hit && shown[hit.id] && !isRetired(s.words[hit.id])) {
       // The screen showed this answer before: written right now it is only 待验证 (checked in the field tomorrow).
       const t0 = now(s);
       const p = (s.words[hit.id] ??= { stage: 2, due: t0, firstSeen: t0, lastSeen: t0, relapse: 0, correct: 0, wrong: 0, read: 0, write: 0 });
@@ -219,7 +261,8 @@ export function answerScreen(s: GameState, run: ScreenRun, input: string, skip =
     } else {
       run.wrong += 1;
       shown[w.id] = now(s);
-      run.last = { ok: false, skipped: false, word: w, verdict, input: input.trim(), near };
+      if (verify) failVerify(s, w);
+      run.last = { ok: false, skipped: false, word: w, verdict, input: input.trim(), near, failed: verify || undefined };
     }
   }
   run.current = nextWord(s, run);

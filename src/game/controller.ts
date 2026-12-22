@@ -25,7 +25,7 @@ import { icon, setRestored, SLOT_TILE } from '../ui/icons';
 import { answerPlacement, applyPlacement, backfillPlacementKit, PLACE, PLACE_KIT_TIER, canPlaceAgain, estimatePicks, loadPlaceRun, pickBoard, placeAgainIn, regionFor, savePlaceRun, startFromPicks, startPlacement, stopPlacement, type PickBoard, type PlaceRun } from '../core/placement';
 import { answerCamp, campBadge, campPending, CAMP, startCamp, type CampRun } from '../core/campCheck';
 import { foldReviews, phoneOpenWords, type ReviewEvent } from '../core/mobileReview';
-import { answerScreen, claimScene, regionLeft, SCREEN, screenPool, startScreen, type ScreenRun, type ScreenScope } from '../core/screen';
+import { answerScreen, claimScene, SCREEN, screenBatches, startScreen, type ScreenRun, type ScreenScope } from '../core/screen';
 import type { Look } from '../core/look';
 // The game controller: owns the save, runs battles and tutorials, and glues the
 // Phaser world to the DOM interface. Game rules live in src/core and stay pure.
@@ -2423,10 +2423,18 @@ export class Controller {
     // 推定会 only when the placement test left some.
     const hi = Math.max(3, region);
     const scopes: Array<{ label: string; scope: ScreenScope }> = [];
-    // 1.0.103 (Lucas 2026-12-16): each region button says how many of its words are left to screen, out of all.
-    const count = (sc: ScreenScope) => `（剩 ${screenPool(s, sc).length}${sc === 'all' || sc === 'placed' ? '' : ` / 共 ${regionLeft(s, Number(sc)).total}`}）`;
+    // 1.0.103 (Lucas 2026-12-16): each region button says how many of its words are left to screen.
+    // 1.0.105 (Lucas 2026-12-22): by batch — never asked · wrong or skipped · 待验证 · retired.
+    const count = (sc: ScreenScope) => {
+      const b = screenBatches(s, sc);
+      return `（没考过 ${b.fresh.length} · 写错 ${b.redo.length} · 待验证 ${b.verify.length + b.today} · 已斩杀 ${b.cut}）`;
+    };
+    const anyLeft = (sc: ScreenScope) => {
+      const b = screenBatches(s, sc);
+      return b.fresh.length + b.redo.length + b.verify.length > 0;
+    };
     for (let r = hi - 2; r <= hi; r++) scopes.push({ label: `${r === region && region > 3 ? `筛第 ${r} 区（这里）` : `筛第 ${r} 区`}${count(`${r}`)}`, scope: `${r}` });
-    if (screenPool(s, 'placed').length) scopes.push({ label: `只筛推定会的词${count('placed')}`, scope: 'placed' });
+    if (anyLeft('placed')) scopes.push({ label: `只筛推定会的词${count('placed')}`, scope: 'placed' });
     scopes.push({ label: `全部筛一遍${count('all')}`, scope: 'all' });
     say([
       intro
