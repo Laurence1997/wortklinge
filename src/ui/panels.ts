@@ -1776,6 +1776,10 @@ export class Panels {
     }
     if (l) {
       const fb = h(`div.feedback.${l.ok ? 'ok' : 'no'}`);
+      if (!l.skipped || l.failed) {
+        const sw = l.wrote ?? l.word;
+        fb.append(h('button.btn.ghost.tiny', { title: '再听一遍', style: 'float:right', onclick: () => this.ctrl.speak(fullForm(sw)) }, '🔊'));
+      }
       if (l.ok) {
         const w = l.wrote ?? l.word;
         if (l.typo) {
@@ -1837,6 +1841,10 @@ export class Panels {
       if (!input.value.trim()) return;
       this.ctrl.screenAnswer(run, input.value);
       this.screenHold = !run.near && (!run.last?.ok || !!run.last?.typo);
+      // 1.0.106 (Lucas 2026-12-22「写对后能不能做个读音」): read the right form once the answer is judged — right or
+      // wrong (the right form is what to remember). Not before: the question itself stays silent.
+      const said = !run.near && run.last && !run.last.skipped ? run.last.wrote ?? run.last.word : null;
+      if (said) this.ctrl.speak(fullForm(said));
       this.render();
     };
     const skip = () => {
