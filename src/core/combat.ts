@@ -20,7 +20,7 @@ import type { Element, Intent, Move, Word, WordProgress } from './types';
 import { gradeCombo, gradeCompose } from './aiPractice';
 import { ELITE_SHIELD_MULT, type EliteRule } from './eliteRules';
 import { clozeModeAt, noteCloze } from './adaptive';
-import { gradeLink, gradeOrder, gradeSlot, linkTask, orderTask, SLOT_RECENT, slotNouns, slotTask, WRITE_CHANCE, type SlotTask } from './writing';
+import { gradeLink, gradeOrder, gradeSlot, ownOrder, linkTask, orderTask, SLOT_RECENT, slotNouns, slotTask, WRITE_CHANCE, type SlotTask } from './writing';
 import type { LinkRow } from '../data/links';
 import { has } from './unlocks';
 import { B2_CFG, B2_MON, b2Task, rollB2Mon, type B2Mon } from './b2mons';
@@ -1665,7 +1665,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     }
     if (has(s.level, 'wordOrder') && rng() < WRITE_CHANCE.order) {
       const t = orderTask(w, rng);
-      if (t) return { type: 'cloze', write: 'order', prompt: `排句：把词块排成一句，打出整句（大写的那块在句首）· ${t.zh}`, focus: t.shown.join('  /  '), answer: t.answer, full: t.answer };
+      if (t) return { type: 'cloze', write: 'order', prompt: `排句：用「${t.first}」开头，把词块排成一句，打出整句 · ${t.zh}`, focus: t.shown.join('  /  '), answer: t.answer, full: t.answer };
     }
     return null;
   };
@@ -2381,7 +2381,7 @@ export function gradeQuestion(s: GameState, b: Battle, q: Question, input: strin
     case 'cloze': {
       if (q.write === 'order') {
         const ok = gradeOrder(input, q.answer!);
-        return { ok, notes: ok ? [] : [`正确语序：${q.answer}`], correct: q.answer! };
+        return { ok, notes: !ok ? [`正确语序：${q.answer}`] : ownOrder(input, q.answer!) ? [] : [`你的语序也对。原句：${q.answer}`], correct: q.answer! };
       }
       if (q.combo) {
         const v = gradeCombo(input, q.combo.map((id) => WORD_BY_ID[id]).filter((x): x is Word => !!x));

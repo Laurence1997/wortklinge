@@ -368,7 +368,7 @@ function chunkQ(s: GameState, w: Word, rng: Rng): Question | null {
 function orderQ(w: Word, rng: Rng): Question | null {
   const t = orderTask(w, rng);
   if (!t) return null;
-  return { type: 'cloze', write: 'order', prompt: `说整句：把词块排成一句，打出整句 · ${t.zh}`, focus: t.shown.join('  /  '), answer: t.answer, full: t.answer };
+  return { type: 'cloze', write: 'order', prompt: `说整句：用「${t.first}」开头，把词块排成一句，打出整句 · ${t.zh}`, focus: t.shown.join('  /  '), answer: t.answer, full: t.answer };
 }
 
 function build(s: GameState, kind: MainItem['kind'], ws: Word[], pool: Word[], rng: Rng): Question | null {

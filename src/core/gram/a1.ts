@@ -4,12 +4,13 @@
 // verbs get the modal sentence end and the separable split. Every task is built from the word's own sentences.
 
 import { EXAMPLES, caseOf, parse } from '../cloze';
-import { chunks } from '../writing';
+import { chunks, goodOrders } from '../order';
+import { firstBlock, mixUp } from '../writing';
 import { expectedSentence, PATTERNS, sentenceTags } from '../sentence';
-import { pick, shuffle, type Rng } from '../rng';
+import { pick, type Rng } from '../rng';
 import { genderOf } from '../../data/words';
 import { CONJ, PERSONS, type Person } from '../../data/verbs';
-import { MODAL_BUILD, MODAL_INF, SEP_EX } from '../../data/grammar/a1';
+import { MODAL_EX, MODAL_INF, SEP_EX } from '../../data/grammar/a1';
 import type { Word } from '../types';
 import type { GramTask } from './task';
 
@@ -154,8 +155,9 @@ export function meinTask(w: Word, rng: Rng, datOpen = false): GramTask | null {
 
 const MODAL_TOKENS = new Set(Object.keys(MODAL_INF));
 
-/** Modal sentences for this verb: its examples that already have a modal and the infinitive at the end, and its
- *  ich-sentences rebuilt with muss / möchte / kann / will (Ich trinke Kaffee. → Ich möchte Kaffee trinken.). */
+/** Modal sentences for this verb: its examples that already have a modal and the infinitive at the end, and the
+ *  hand-written ones (MODAL_EX). Until 1.0.109 muss / möchte / kann / will were slipped into every ich-sentence, which
+ *  made «Ich muss seine Adresse nicht kennen.» and «Ich muss mich, nicht daran zu denken bemühen.» */
 export function modalSentences(w: Word): Array<{ de: string; zh: string }> {
   if (w.pos !== 'v' || !CONJ[w.de]) return [];
   const out: Array<{ de: string; zh: string }> = [];
@@ -163,18 +165,11 @@ export function modalSentences(w: Word): Array<{ de: string; zh: string }> {
     const p = parse(line);
     if (!p || /["„“]/.test(line)) continue;
     const toks = p.before.toLowerCase().replace(/[,?!.]/g, ' ').split(/\s+/);
-    const tail = p.after.trim();
-    if (p.blank === w.de && /^[.!?]?$/.test(tail) && toks.some((t) => MODAL_TOKENS.has(t))) {
-      out.push({ de: tidy(`${p.before}${p.blank}${p.after}`), zh: p.zh });
-      continue;
-    }
-    // Rebuild: "Ich {trinke} …" with a one-word present form.
-    const ich = CONJ[w.de].forms.ich;
-    if (p.before.trim() === 'Ich' && p.blank === ich && !ich.includes(' ') && p.zh.startsWith('我')) {
-      const end = /[.!?]$/.test(tail) ? tail.slice(-1) : '.';
-      const mid = tail.replace(/[.!?]$/, '').trim();
-      for (const m of MODAL_BUILD) out.push({ de: tidy(`Ich ${m.de} ${mid} ${w.de}${end}`), zh: `我${m.zh}${p.zh.slice(1)}` });
-    }
+    if (p.blank === w.de && /^[.!?]?$/.test(p.after.trim()) && toks.some((t) => MODAL_TOKENS.has(t))) out.push({ de: tidy(`${p.before}${p.blank}${p.after}`), zh: p.zh });
+  }
+  for (const line of MODAL_EX[w.de] ?? []) {
+    const [de, zh] = line.split('|');
+    if (!out.some((x) => x.de === de)) out.push({ de, zh });
   }
   return out;
 }
@@ -183,17 +178,16 @@ export function modalSentences(w: Word): Array<{ de: string; zh: string }> {
 export function modalTask(w: Word, rng: Rng): GramTask | null {
   const cands = modalSentences(w)
     .map((x) => ({ ...x, cs: chunks(x.de) }))
-    .filter((x) => x.cs.length >= 3 && x.cs.length <= 6);
+    .filter((x) => x.cs.length >= 3 && x.cs.length <= 6 && !!goodOrders(x.de));
   if (!cands.length) return null;
   const c = pick(rng, cands);
-  let shown = shuffle(rng, c.cs);
-  for (let i = 0; i < 5 && shown.join(' ') === c.cs.join(' '); i++) shown = shuffle(rng, c.cs);
-  if (shown.join(' ') === c.cs.join(' ')) shown = [...shown.slice(1), shown[0]];
+  const others = goodOrders(c.de)!.slice(1);
   return {
     sys: 'modal',
-    prompt: `排句 · 情态动词：排成一句，打出整句（情态动词放第二位，${w.de} 放句尾）· ${c.zh}`,
-    focus: shown.join('  /  '),
+    prompt: `排句 · 情态动词：用「${firstBlock(c.cs)}」开头，把词块排成一句，打出整句（${w.de} 放句尾）· ${c.zh}`,
+    focus: mixUp(c.cs, c.de, rng).join('  /  '),
     answer: c.de,
+    ...(others.length ? { alts: others, altNote: `你的语序也对。原句：${c.de}` } : {}),
     tier: 1,
     rule: '情态动词（muss、kann、möchte…）变位放第二位，另一个动词用原形放到句尾',
     full: c.de,
