@@ -176,21 +176,22 @@ async function fill(): Promise<void> {
   }
 }
 
-/** One line for the title / settings: how far the offline pack is. */
-export function offlineLine(): string {
+/** How far the offline pack is, for the title page's bottom line: [a few words, the whole sentence for the tooltip]. */
+export function offlineLine(): [string, string] | null {
   const mb = (b: number) => `${Math.round(b / 1e6)} MB`;
+  const ok: [string, string] = ['✓ 没网也能玩', '没网也能打开，进度联网后自动同步'];
   switch (offline.state) {
     case 'ready':
-      return '✓ 可以离线玩了：没网也能打开，进度联网后自动同步。';
+      return ok;
     case 'loading':
-      return `正在下载离线包 ${offline.done}/${offline.total}（${mb(offline.bytes)} / ${mb(offline.totalBytes)}），下完前别断网…`;
+      return [`正在下载离线包 ${Math.floor((offline.bytes / Math.max(1, offline.totalBytes)) * 100)}%，先别断网`, `${offline.done}/${offline.total} 个文件，${mb(offline.bytes)} / ${mb(offline.totalBytes)}`];
     case 'error':
-      if (!navigator.onLine) return '离线包没下载完（网络断了），联网后会接着下载。';
-      return retries < MAX_RETRIES ? '离线包还差几个文件，马上自动重试（已下好的不用重下）。' : '离线包没下载完，请检查网络后刷新页面再试。';
+      if (!navigator.onLine) return ['离线包没下完', '网络断了，联网后会接着下载'];
+      return retries < MAX_RETRIES ? ['离线包没下完，正在重试', '已下好的不用重下'] : ['离线包没下完，刷新页面再试', '也请检查一下网络'];
     case 'off':
-      return '';
+      return null;
     default:
-      return offlineReady() ? '✓ 可以离线玩了' : wanted() ? '离线包准备中…' : '';
+      return offlineReady() ? ok : wanted() ? ['离线包准备中…', ''] : null;
   }
 }
 
@@ -234,64 +235,39 @@ export function installedApp(): boolean {
   return typeof matchMedia !== 'undefined' && matchMedia('(display-mode: standalone), (display-mode: window-controls-overlay)').matches;
 }
 
-/** The install card for the login / title page (Lucas 12-13 「能优化下这个UI吗」: one tidy card, not loose text over
- *  the title art). The install button when Chrome offers it, one line on where the app opens and what it downloads,
- *  then one short status line. In the installed app: the status only. */
+/** The install entry in the title page's bottom line (1.0.108: one short link instead of a card; Chrome's own box
+ *  explains the rest). The 100 MB pack without installing shows only when Chrome offers no install and the game was
+ *  never installed here (another browser, a policy that blocks it). Then the pack's state. */
 export function installRow(): HTMLElement {
-  const el = h('div.install-row');
-  const draw = () => {
-    const line = offlineLine();
-    if (installedApp()) {
+  const el = h('span.install-row');
+  const install = async () => {
+    const ev = installEv;
+    if (!ev) return;
+    await ev.prompt();
+    const r = await ev.userChoice.catch(() => ({ outcome: 'dismissed' }));
+    if (r.outcome === 'accepted') {
       markInstalled();
-      el.hidden = !line;
-      el.replaceChildren(line ? h('p.ir-note' + (offline.state === 'ready' ? '.ir-ok' : ''), line) : '');
-      return;
+      wantOffline();
     }
-    el.hidden = !supported();
-    const top = h('div.ir-top');
-    if (installEv) {
-      top.append(
-        h(
-          'button.btn.small.ir-install',
-          {
-            type: 'button',
-            onclick: async () => {
-              const ev = installEv;
-              if (!ev) return;
-              await ev.prompt();
-              const r = await ev.userChoice.catch(() => ({ outcome: 'dismissed' }));
-              if (r.outcome === 'accepted') {
-                markInstalled();
-                wantOffline();
-              }
-              installEv = null;
-              changed();
-            },
-          },
-          pxIcon('install'),
-          '安装到电脑',
-        ),
-      );
+    installEv = null;
+    changed();
+  };
+  const draw = () => {
+    const kids: HTMLElement[] = [];
+    if (installedApp()) markInstalled();
+    else if (supported()) {
+      // Where the app is found later. Mac: Spotlight works on every macOS (Launchpad is gone since macOS 26).
+      const mac = /Mac/i.test(`${navigator.userAgent} ${navigator.platform}`);
+      const open = mac ? '按 ⌘ 空格搜「失语纪元」打开' : '从开始菜单打开「失语纪元」';
+      if (installEv) kids.push(h('button.tt-link', { type: 'button', title: `装好后${open}。没网也能玩，要下载约 100 MB`, onclick: () => void install() }, pxIcon('install', 18), '安装到电脑'));
+      else if (wasInstalled()) kids.push(h('span', `已装到电脑：${open}`)); // 能不能断网由后面的状态说（离线包可能还没下完）
+      else if (!wanted())
+        kids.push(h('button.tt-link', { type: 'button', title: '下完后没网也能在 Chrome 里打开。想装成电脑软件：点 Chrome 地址栏右边的安装图标', onclick: () => (wantOffline(), changed()) }, '下载离线包（约 100 MB）'));
     }
-    // Lucas 12-13 「这两者有什么区别吗？说的很笼统」: one clear action. The pack-only link shows only when Chrome offers
-    // no install and the game was never installed here (another browser, a policy that blocks installing).
-    // Where the app is found later. Mac: Spotlight works on every macOS (Launchpad is gone since macOS 26).
-    // Two short lines, each a whole phrase, so no line ever breaks inside 「失语纪元」.
-    const mac = /Mac/i.test(`${navigator.userAgent} ${navigator.platform}`);
-    const open = mac ? '按 ⌘ 空格搜「失语纪元」打开' : '从开始菜单打开「失语纪元」';
-    const hint = installEv
-      ? [`装好后${open}`, '没网也能玩 · 要下载约 100 MB']
-      : wasInstalled()
-        ? [`已装好：以后${open}`] // 能不能断网由下面的状态行说（离线包可能还没下完）
-        : ['想装成电脑软件：点 Chrome 地址栏右边的安装图标'];
-    if (!installEv && !wasInstalled() && !wanted())
-      top.append(h('button.ir-link', { type: 'button', onclick: () => (wantOffline(), changed()) }, '装不了？只让 Chrome 没网也能打开（约 100 MB）'));
-    el.replaceChildren(
-      installEv ? top : '',
-      h('p.ir-note', ...hint.flatMap((t, i) => (i ? [h('br'), t] : [t]))),
-      !installEv && top.childElementCount ? top : '',
-      line ? h('p.ir-note.ir-status' + (offline.state === 'ready' ? '.ir-ok' : ''), line) : '',
-    );
+    const line = offlineLine();
+    if (line) kids.push(h('span' + (line[0].startsWith('✓') ? '.ok' : ''), { title: line[1] || null }, line[0]));
+    el.hidden = !kids.length;
+    el.replaceChildren(...kids);
   };
   draw();
   const off = onOffline(() => (el.isConnected ? draw() : off()));

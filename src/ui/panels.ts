@@ -66,6 +66,7 @@ import { AREAS, SCENE_BY_ID } from '../data/world';
 import { archive, isRead, LETTER_BY_ID } from '../core/letters';
 import { inbox } from '../core/post';
 import { blanksOf, checkBlank, DIARY_MISSES, DIARY_XP, lineText, pageLines, pageNo, pageRegion, pageState } from '../core/diary';
+import { MENU, MENU_BY_ID, menuFor, type MenuId } from './menu';
 import { lookPicker, ORIGINS, originPicker } from './title';
 import { CONSUMABLE, cap as itemCap, count as itemCount, itemPrice, type Consumable } from '../core/items';
 import { matchRows, mergeImport, readTable } from '../core/wordImport';
@@ -78,7 +79,6 @@ import { regionSolveList, shopFactor } from '../core/solve';
 export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today';
 
 /** UI 到 7 分 (1.0.90): the pixel icon of each tab (the same icons as the top menu). */
-const TAB_ICON: Record<string, PxIcon> = { hero: 'hero', talents: 'skill', quests: 'quest', words: 'codex', rules: 'gram', data: 'log', account: 'rank', settings: 'gear', help: 'help' };
 
 export class Panels {
   open: PanelName | null = null;
@@ -406,12 +406,11 @@ export class Panels {
       if (this.saying !== null) window.setTimeout(() => (el.querySelector('input.buy-line') as HTMLInputElement | null)?.focus(), 0);
       return;
     }
-    const titles: Record<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today' | 'codex'>, string> = { hero: '角色', talents: '技能', quests: '任务', words: '图鉴', rules: '语法', data: '记录', account: '排行', settings: '设置', help: '帮助' };
-    const tabs = h('div.tabs');
-    (Object.keys(titles) as Array<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today' | 'codex'>>).forEach((k) =>
-      tabs.append(h(`button.btn${this.open === k ? '.on' : ''}`, { onclick: () => this.show(k) }, pxIcon(TAB_ICON[k], 18), titles[k])),
-    );
-    panel.append(h('h2', h('span', pxIcon(TAB_ICON[(this.open === 'codex' ? 'words' : this.open) as keyof typeof TAB_ICON] ?? 'codex', 28), titles[(this.open === 'codex' ? 'words' : this.open) as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today' | 'codex'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
+    // The tabs are the menu (menu.ts): what the menu does not show yet has no tab either, except the page you are on.
+    const here = MENU_BY_ID[(this.open === 'codex' ? 'words' : this.open) as MenuId] ?? MENU_BY_ID.words;
+    const shown = menuFor(this.ctrl.state.level, document.body.classList.contains('opening'));
+    const tabs = h('div.tabs', ...MENU.filter((m) => m === here || shown.includes(m)).map((m) => h(`button.btn${m === here ? '.on' : ''}`, { onclick: () => this.show(m.id) }, pxIcon(m.icon, 18), m.zh)));
+    panel.append(h('h2', h('span', pxIcon(here.icon, 28), here.zh), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
     const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), today: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, { state: this.ctrl.state, persist: () => this.ctrl.persist() }), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
     panel.append(body);
     clear(el).append(panel);
@@ -440,13 +439,17 @@ export class Panels {
     left.append(h('div.hero-stats', ...stats.map(([icon, k, v]) => h('div.hero-stat', pxIcon(icon), h('span', k), h('b', v)))));
     if (this.ctrl.nearBonfire()) {
       const originZh = ORIGINS.find(([id]) => id === s.origin)?.[1] ?? '未选';
+      const origin = originPicker(s.origin, () => s.look?.gender ?? 0, (v) => this.ctrl.setOrigin(v));
       left.append(
         h(
           'details.sl-details',
           h('summary', `改外观和出身（现在：${originZh}）`),
-          lookPicker(s.look, (l) => this.ctrl.setLook(l)).el,
-          h('p.small.muted', { style: 'margin:10px 0 6px' }, '出身不加数值，只决定常遇到的话题。'),
-          h('div.origin-wrap', originPicker(s.origin, () => s.look?.gender ?? 0, (v) => this.ctrl.setOrigin(v)).el),
+          lookPicker(s.look, (l) => {
+            this.ctrl.setLook(l);
+            origin.refresh();
+          }).el,
+          h('p.small.muted', { style: 'margin:14px 0 6px' }, '出身不加数值，只决定常遇到的话题。'),
+          origin.el,
         ),
       );
     }

@@ -77,6 +77,13 @@ body.bright #hud .hud-chip b.combo { color: #b8662a; }
   #hud { max-width: 380px; }
 }
 
+/* ---- 开场 (1.0.108, controller.firstMinute): until the first monster is beaten, only the map, the talk, the two bars and
+   the 操作条. The rest of the screen then arrives once, together. ---- */
+body.opening :is(#scene-panel, #chat), body.opening #hud :is(.hud-stats, .hud-sub, .hud-min) { display: none; }
+body.opened:not(.calm) :is(#scene-panel, #chat, #menu > .btn) { animation: ui2-in .45s steps(6) both; }
+@keyframes ui2-in { from { opacity: 0; transform: translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) { body.opened :is(#scene-panel, #chat, #menu > .btn) { animation: none !important; } }
+
 /* ---- 像素图标栏 (controller.renderMenu) ---- */
 #menu { gap: 4px; max-width: none; }
 #menu .btn.mi { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 44px; height: 46px; padding: 3px 0 2px; font-size: 12px; line-height: 1.1; }

@@ -924,7 +924,8 @@ export class NodeNav {
   /** 1.0.52 (试玩 12-04, Lucas 选 1): one 「去哪」 button. The main-line scene wins; 「下一个没学完的格子」 only when
    *  there is no main-line scene to walk to (none, another region, or you are standing in it). 1.0.108: in the 操作条. */
   private goButton(busy: boolean): HTMLElement | null {
-    if (!this.s.flags.brotDone && this.foes().some((m) => m.word.id === 'brot')) return null; // the very first monster: nothing to do but call it
+    // the very first monster (and the talk that leads to it): nothing to do but call it
+    if (!this.s.flags.brotDone && (!this.s.flags.intro || this.foes().some((m) => m.word.id === 'brot'))) return null;
     return this.bossButton(busy) ?? this.mainButton(busy) ?? this.nextButton(busy);
   }
 

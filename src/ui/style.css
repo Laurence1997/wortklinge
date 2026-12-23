@@ -208,18 +208,6 @@ label.toggle { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
 .timer > i { display: block; height: 100%; background: var(--gold); transition: width .25s linear; }
 .timer.low > i { background: var(--red); }
 
-/* Title */
-#title { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 60%, #1c0509 0%, #07040a 70%); display: flex; align-items: safe center; justify-content: center; padding: 16px; overflow-y: auto; } /* 1.0.39: taller than the screen → scroll, never cut off */
-#title .box { width: min(560px, 100%); text-align: center; }
-#title h1 { font-family: var(--mono); font-size: 46px; margin: 0; color: var(--red); text-shadow: 0 0 24px rgba(255,30,50,.55); letter-spacing: 4px; }
-#title h1 small { display: block; font-size: 18px; color: var(--ink); letter-spacing: 8px; margin-top: 6px; text-shadow: none; }
-#title .lore { color: var(--muted); line-height: 1.8; margin: 18px 0 22px; font-size: 14px; }
-#title .form { text-align: left; padding: 16px 18px; display: grid; gap: 10px; }
-#title .form input, #title .form select { width: 100%; background: #000; color: var(--ink); border: 1px solid var(--line-hi); padding: 8px 10px; }
-#title .form label span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-#title .actions { display: flex; gap: 8px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
-#title .ver { margin-top: 18px; font-size: 12px; color: #5a4a4a; font-family: var(--mono); }
-
 /* Shop (Mira) and talents */
 .buybox { grid-column: 1 / -1; border: 1px solid var(--line, #3a2026); padding: 10px; margin: 4px 0 10px; display: grid; gap: 8px; }
 .buybox input { flex: 1; }
@@ -239,16 +227,6 @@ label.toggle { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
 #chat .chat-log b { color: #c8a890; font-weight: 600; }
 #chat input { width: 100%; box-sizing: border-box; margin-top: 4px; background: rgba(0, 0, 0, 0.6); color: #eee; border: 1px solid #5a2a2e; padding: 4px 6px; }
 
-/* 登录卡片：居中、窄一点、上下叠放 */
-#title .login { width: min(380px, 100%); margin: 0 auto; padding: 22px 24px; text-align: center; display: flex; flex-direction: column; gap: 12px; }
-#title .login p { margin: 0; line-height: 1.6; }
-#title .login .row { flex-direction: column; align-items: stretch; gap: 10px; }
-#title .login input { width: 100%; box-sizing: border-box; background: #000; color: var(--ink); border: 1px solid var(--line-hi); padding: 10px 12px; font-size: 15px; text-align: left; }
-#title .login input:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 1px rgba(255,40,60,.35); }
-#title .login .btn.primary { width: 100%; padding: 10px; font-size: 16px; letter-spacing: 4px; }
-#title .login .btn.ghost { align-self: center; border: none; background: none; color: var(--muted); font-size: 12px; text-decoration: underline; padding: 2px 6px; }
-#title .login .btn.ghost:hover { color: var(--ink); }
-#title .login p.small:empty { display: none; }
 #chat .chat-status { font-size: 12px; color: #8a7a70; margin-bottom: 2px; }
 
 /* 记录 / 聊天 box (2026-11-21) */
@@ -369,33 +347,6 @@ canvas.slot-icon.q-red { border-color: var(--q-red, #ff3a3a); }
 #pk .row { flex-wrap: wrap; gap: 6px; }
 .ai-tag { display: inline-block; font-size: 12px; line-height: 1; padding: 2px 4px; border-radius: 3px; background: #2b6cb0; color: #fff; font-family: var(--mono); vertical-align: 1px; }
 
-/* 创建角色 (0.8 UI pass): preview card on the left, three steps on the right. */
-#title .box.wide { width: min(820px, 100%); }
-#title .create { display: grid; grid-template-columns: 220px 1fr; gap: 20px; text-align: left; padding: 18px 20px; }
-#title .hero-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 18px 10px; border: 1px solid var(--line-hi); background: radial-gradient(circle at 50% 70%, rgba(255,120,40,.22), rgba(20,6,8,.9) 65%); }
-#title .hero-preview canvas { max-width: 100%; image-rendering: pixelated; filter: drop-shadow(0 0 10px rgba(255,140,60,.35)); }
-#title .hero-name { font-family: var(--mono); font-size: 18px; color: var(--ink); }
-#title .hero-origin { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5; }
-#title .create-steps { display: grid; gap: 14px; }
-#title .create-steps input { width: 100%; background: #000; color: var(--ink); border: 1px solid var(--line-hi); padding: 9px 10px; font-size: 15px; }
-#title .step { display: flex; align-items: baseline; gap: 8px; font-size: 13px; color: var(--ink); margin-bottom: 6px; }
-#title .step i { font-style: normal; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--red); color: #fff; font-size: 12px; }
-#title .step small { color: var(--muted); font-size: 12px; }
-#title .look-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-#title .segs { display: flex; }
-#title .seg { border-radius: 0; min-width: 52px; }
-#title .seg.on { background: var(--red); color: #fff; border-color: var(--red); }
-#title .swatches { display: flex; gap: 8px; }
-#title .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #3a2a2c; cursor: pointer; padding: 0; }
-#title .swatch.on { border-color: #fff; box-shadow: 0 0 0 2px var(--red); }
-#title .origin-cards, .origin-wrap .origin-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-#title .origin-card, .origin-wrap .origin-card { text-align: left; background: #0d0607; border: 1px solid var(--line); color: var(--ink); padding: 8px 10px; cursor: pointer; display: grid; gap: 3px; font: inherit; }
-#title .origin-card:hover, .origin-wrap .origin-card:hover { border-color: var(--line-hi); }
-#title .origin-card.on, .origin-wrap .origin-card.on { border-color: var(--red); background: #2a0b10; box-shadow: inset 0 0 0 1px var(--red); }
-#title .origin-card b, .origin-wrap .origin-card b { font-size: 14px; }
-#title .origin-card .topics, .origin-wrap .origin-card .topics { font-size: 12px; color: var(--muted); }
-#title .origin-card .de, .origin-wrap .origin-card .de { font-size: 12px; color: #e9b98a; font-style: italic; }
-
 /* 0.8 UI pass: the log/chat box gets out of the way of the dialog (it shrinks to its tabs while a dialog is open). */
 body:has(#dialog:not([hidden])) #chat .game-log,
 body:has(#dialog:not([hidden])) #chat .chat-lines,
@@ -496,8 +447,6 @@ body.bright .place-word-tile:hover { background: #fbf0dc; border-color: var(--ac
 body.bright .place-word-tile.on { background: #3fae5a; border-color: #3fae5a; color: #fff; }
 body.bright .place-band:hover { background: #fbf0dc; border-color: var(--accent); }
 body.bright .place-say { color: #8a5a00; }
-body.bright .origin-wrap .origin-card { background: #fff; }
-body.bright .origin-wrap .origin-card.on { background: #fbf0dc; border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 body.bright #vignette { opacity: .35; }
 body.bright .slot, body.bright .item, body.bright .card,
 body.bright .q, body.bright canvas.slot-icon, body.bright #dialog .speaker-row canvas.portrait { background: #fffdf8; border-color: var(--line); }
@@ -583,27 +532,6 @@ body.bright .solve-doc { background: #fffdf6; }
 .solve-field { font-size: 16px; padding: 4px 6px; }
 .solve-row.bad .solve-field { border-color: var(--bad); }
 .solve-err { grid-column: 2; font-size: 12px; color: var(--bad); }
-/* 标题页明亮版 (Lucas 2026-11-26: 登录界面也换风格). Same cream panels and ember accent as the camp; the title keeps a
-   faint red offset as the only trace of the horror. */
-body.bright #title { background: radial-gradient(ellipse at 50% 38%, #fffaf0 0%, #f6ead2 55%, #e4cfa8 100%); }
-body.bright #title h1 { color: var(--accent); text-shadow: -2px 0 rgba(200, 30, 50, .28), 2px 2px 0 rgba(90, 40, 10, .25); }
-body.bright #title h1 small { color: #2d2118; }
-body.bright #title .lore { color: #6b5a48; }
-body.bright #title .ver { color: #a08a70; }
-body.bright #title .form input, body.bright #title .form select, body.bright #title .login input, body.bright #title .create-steps input { background: #fff; color: var(--ink); border-color: var(--line-hi); }
-body.bright #title .login input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-body.bright #title .hero-card { background: radial-gradient(circle at 50% 70%, rgba(255, 150, 60, .25), #fffaf0 70%); border-color: var(--line-hi); }
-body.bright #title .hero-preview canvas { filter: drop-shadow(0 2px 0 rgba(90, 50, 10, .25)); }
-body.bright #title .step i, body.bright #title .seg.on { background: var(--accent); border-color: var(--accent); }
-body.bright #title .swatch { border-color: #fff; box-shadow: 0 0 0 1px #c9b28c; }
-body.bright #title .swatch.on { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
-body.bright #title .origin-card { background: #fff; border-color: var(--line); }
-body.bright #title .origin-card.on { background: #fbf0dc; border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-body.bright #title .origin-card .de { color: #8a5a00; }
-#title .confirm-new { width: min(420px, 100%); margin: 18px auto 0; padding: 16px 18px; display: grid; gap: 10px; text-align: center; }
-#title .confirm-new p { margin: 0; line-height: 1.6; }
-#title .confirm-new input { width: 100%; padding: 9px 10px; font-size: 15px; background: #000; color: var(--ink); border: 1px solid var(--line-hi); }
-body.bright #title .confirm-new input { background: #fff; }
 
 /* 加载画面 (Lucas 2026-11-27: 让载入过程更流畅): from page open to the title, and from 继续 to the map. */
 #loading { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: #f4ead8; color: #5a4632; transition: opacity .35s ease; }
@@ -856,13 +784,6 @@ body.bright .st-foe.sel::after { background: var(--accent); box-shadow: 0 0 8px 
 .st-num.hurt { color: #ff5a5a; }
 @keyframes st-num { 0% { transform: translate(-50%, 10px) scale(.6); opacity: 0; } 15% { transform: translate(-50%, -8px) scale(1.15); opacity: 1; } 30% { transform: translate(-50%, -12px) scale(1); } 100% { transform: translate(-50%, -46px); opacity: 0; } }
 
-/* 标题画面 (美术打磨 2026-12-03 草案) */
-#title .title-scene { display: block; width: min(720px, 92vw); height: auto; margin: 0 auto 14px; image-rendering: pixelated; border-radius: 6px; box-shadow: 0 0 0 3px #fffaf0, 0 0 0 4px #c9b28c, 0 10px 30px rgba(90, 50, 10, .25); }
-#title .box:has(.title-scene) { width: min(740px, 100%); }
-#title .box.wide:has(.title-scene) { width: min(820px, 100%); } /* 1.0.39: the open creation form keeps its width */
-#title .box { flex: none; }
-#title .hero-card { align-self: start; position: sticky; top: 0; min-height: 280px; } /* 1.0.39: no empty upper half */
-#title .box:has(.title-scene) .lore { margin: 10px 0 16px; }
 /* 装备栏 (美术打磨 2026-12-03 草案) */
 .eq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .slot.eq { position: relative; margin: 0; min-height: 84px; gap: 10px; border-radius: 6px; padding: 10px; }
@@ -1141,10 +1062,6 @@ button.wb-tile.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--
 .td-reward { padding: 8px 12px; border-radius: 8px; border: 1px dashed var(--line-hi); font-size: 13px; }
 .td-foot { margin: 0; font-size: 12px; color: var(--muted); }
 .td-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-/* 试玩 12-09 #8 (Lucas 按推荐): on a laptop-sized window (1440×790, 1280×720) the new-character form is taller than the
-   screen; its buttons stick to the bottom edge instead of sitting below the fold. */
-#title .box.wide .actions { position: sticky; bottom: -16px; z-index: 3; margin-top: 10px; padding: 12px 0 16px; background: linear-gradient(to top, #07040a 72%, rgba(7, 4, 10, 0)); }
-body.bright #title .box.wide .actions { background: linear-gradient(to top, #f1e2c4 72%, rgba(241, 226, 196, 0)); }
 /* 一趟出门 = 一局 (游戏性评估 2026-12-09): the trip row under the counters. */
 .hud-trip { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; padding: 3px 6px; border-radius: 4px; background: rgba(214, 120, 40, .12); font-size: 12px; color: var(--ink); }
 .hud-trip .gold { font-family: var(--mono); }

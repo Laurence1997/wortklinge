@@ -127,6 +127,7 @@ import { answerMain, canDoLine, doneSentence, finishTask, MAIN_BY_ID, mainTick, 
 import { MAIN_CHAPTERS } from '../data/mainline';
 import { placeLabel } from './nodes';
 import { hideLoading } from '../ui/loading';
+import { menuFor } from '../ui/menu';
 import { Panels } from '../ui/panels';
 import { $, h, isTyping } from '../ui/dom';
 import { pxIcon, type PxIcon } from '../ui/pixelIcons';
@@ -562,6 +563,8 @@ export class Controller {
       this.gramBandTick();
     }
     renderHud(this.state, here ? placeLabel(here) : undefined);
+    this.showOpening();
+    if (this.menuNow() !== this.menuSig) this.renderMenu(); // a new level brings its button
     this.talentDot();
   }
 
@@ -1593,8 +1596,7 @@ export class Controller {
           { who: SYS, text: '牙一颗颗掉下来。它又是一块面包了。' },
           cut
             ? { who: SYS, text: '【斩杀】没看提示就写对了全名：das Brot 不用再练了' }
-            : { who: SYS, text: '【归名】这次是借你的。以后一个词要打赢 3 次，最后一次写出全名' },
-          ...(s.level < 2 ? [{ who: SYS, text: '【1 级】先用选择题认词，2 级开始自己打字' }] : []), // 1.0.12 (#103)
+            : { who: SYS, text: `【归名】这次是借你的。以后一个词要打赢 3 次，最后一次写出全名${s.level < 2 ? '。现在先做选择题，2 级开始自己打字' : ''}` }, // 1.0.12 (#103)
           { who: HILDE, text: cut ? '……一口就叫回来了。东边回声巷，这种东西到处都是。去吧。火我守着。' : '……真叫回来了。东边回声巷，这种东西到处都是。去吧。火我守着。' },
         ], () => {
           const target = regionFor(s.level);
@@ -4497,41 +4499,59 @@ export class Controller {
 
   // ---- Menu & keys -----------------------------------------------------------------------------
 
+  private menuSig = '';
+
+  /** What the menu shows: by level (menu.ts), and in the first minute only 设置 and 帮助. */
+  private menuNow(): string {
+    return `${menuFor(this.state.level, this.firstMinute()).map((m) => m.id)}`;
+  }
+
+  /** 开场 (1.0.108, 界面减法版 8): until the first monster is beaten there is the map, the talk, your bars and the next step;
+   *  the scene panel, the counters, the log and the rest of the menu come after it. Walking off from the fire ends it too:
+   *  nobody is held there. */
+  private firstMinute(): boolean {
+    const s = this.state;
+    return !s.flags.brotDone && s.level <= 1 && !s.stats.kills && (s.region ?? 1) === 1 && !!this.scene?.nodes?.here?.bonfire;
+  }
+
+  private showOpening(): void {
+    const on = this.firstMinute();
+    const c = document.body.classList;
+    if (on === c.contains('opening')) return;
+    c.toggle('opening', on);
+    if (on || !this.scene) return;
+    // The rest of the screen arrives together, once.
+    c.add('opened');
+    window.setTimeout(() => c.remove('opened'), 700);
+    this.scene.nodes?.draw();
+  }
+
   renderMenu(): void {
     const menu = $('menu');
     menu.replaceChildren();
+    this.menuSig = this.menuNow();
     // UI 2.0 像素图标栏 (1.0.81): each entry is a pixel icon over a two-character name, its key on a small corner
     // badge; the full name and key are in the tooltip. data-k stays (技能's 「新」 dot finds its button by it).
-    const btn = (label: string, key: string, act: () => void, k = '', icon?: PxIcon) => {
-      const b = document.createElement('button');
-      b.className = icon ? 'btn panel mi' : 'btn panel';
-      if (k) b.dataset.k = k;
-      b.title = key ? `${label}（${key}）` : label;
-      if (icon) {
-        b.append(pxIcon(icon, 24), h('span.mi-t', label));
-        if (key) b.append(h('kbd.mi-k', key));
-      } else b.innerHTML = key ? `<kbd>${key}</kbd>${label}` : label;
-      b.onclick = act;
-      menu.append(b);
-    };
-    btn('角色', 'C', () => this.panels.toggle('hero'), '', 'hero');
-    if (this.state.level >= CONFIG.region2Level) btn('技能', 'T', () => this.panels.toggle('talents'), 'talents', 'skill');
-    btn('任务', 'J', () => this.panels.toggle('quests'), '', 'quest');
-    btn('图鉴', 'B', () => this.panels.toggle('words'), '', 'codex');
-    // 考纲对照 (Lucas 2026-12-10「随时可以查询不熟悉的语法」): the grammar book on the menu, key G.
-    btn('语法', 'G', () => this.panels.toggle('rules'), '', 'gram');
-    btn('记录', '', () => this.panels.toggle('data'), '', 'log');
-    btn('排行', '', () => this.panels.toggle('account'), '', 'rank');
-    btn('设置', '', () => this.panels.toggle('settings'), '', 'gear');
-    btn('帮助', 'H', () => this.panels.toggle('help'), '', 'help');
+    for (const m of menuFor(this.state.level, this.firstMinute())) {
+      menu.append(
+        h(
+          'button.btn.panel.mi',
+          { 'data-k': m.id, title: m.key ? `${m.zh}（${m.key}）` : m.zh, onclick: () => this.panels.toggle(m.id) },
+          pxIcon(m.icon, 24),
+          h('span.mi-t', m.zh),
+          m.key ? h('kbd.mi-k', m.key) : '',
+        ),
+      );
+    }
+    const btn = (label: string, act: () => void) => menu.append(h('button.btn.panel', { title: label, onclick: act }, label));
     if (this.dev) {
-      btn('+1 天', '', () => this.devSkip(24));
-      btn('+1 级', '', () => {
+      btn('+1 天', () => this.devSkip(24));
+      btn('+1 级', () => {
         const lv = addXp(this.state, xpToNext(this.state.level) - this.state.xp);
         for (const l of lv.levels) this.onLevelUp(l);
         this.refresh();
       });
-      btn('刷新怪', '', () => this.scene.spawnAll());
+      btn('刷新怪', () => this.scene.spawnAll());
     }
   }
 
