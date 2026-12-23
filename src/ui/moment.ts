@@ -3,7 +3,8 @@
  *  aloud once. At most a second each; any key or click goes on. Everything else a kill brings (XP, gold, drops, notes,
  *  dialogs) waits until it is over. The numbers themselves are settled and saved before it starts, so closing the page
  *  in the middle loses nothing. */
-import { ems, type Gender } from './battleLine';
+import type { Gender } from '../core/nounPhrase';
+import { ems } from './battleLine';
 
 /** The figure in the middle: a fresh drawing of it, and where it stands on the stage right now (it comes from there). */
 export type MomentFigure = { canvas: HTMLCanvasElement; from?: DOMRect } | null;

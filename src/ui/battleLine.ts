@@ -5,8 +5,6 @@
 import { splitSentenceZh, type Question } from '../core/combat';
 import { levenshtein, normalize } from '../core/grading';
 import { typoMark } from '../core/screen';
-import type { Word } from '../core/types';
-import { genderOf } from '../data/words';
 
 /** text · gap (a blank to fill) · hint (the word to use, small, beside its blank) · mark (the word being asked) ·
  *  sound (heard, not shown) · chip (one block of a sentence to put in order). */
@@ -311,7 +309,7 @@ export function whyNotes(q: Question, notes: string[], shown: string): string[] 
   return out.filter((x, i) => !out.some((y, j) => j !== i && y.includes(x) && (y.length > x.length || j < i)));
 }
 
-// ---- size and colour ---------------------------------------------------------------------------------
+// ---- size --------------------------------------------------------------------------------------------
 
 /** Width in em at the paper's face: JetBrains Mono 0.6 a letter, Chinese 1. */
 export function ems(s: string): number {
@@ -339,57 +337,4 @@ export function fitLine(em: number, gapPx: number, width: number, room: number):
  *  from the answer's length, which would give it away. */
 export function gapWidth(typed: string, size: number, gaps: number): number {
   return Math.round(Math.max(gaps > 1 ? 170 : 240, 8 * 0.6 * size, (ems(typed) + 1.2) * size));
-}
-
-export type Gender = 'm' | 'f' | 'n' | 'pl';
-const DET = /^(der|die|das|den|dem|des|(ein|kein|mein|dein|sein|ihr|unser|euer|eur)(e|en|em|er|es)?|dies(e|en|em|er|es)|jed(e|en|em|er|es)|welch(e|en|em|er|es))$/;
-
-const MANY = /^(\d+|zwei|drei|vier|fuenf|sechs|sieben|acht|neun|zehn|elf|zwoelf|beide|alle|viele|wenige|einige|mehrere|paar)$/;
-
-/** 冠词颜色 (1.0.108): the colour of an answered word — its noun's gender when the words hold the noun or are the article
- *  in front of it; null for everything else. `plural`: the question asked for the plural (das Zimmer, die Zimmer). */
-export function genderOfText(answer: string, w: Word | undefined, inSentence = '', plural = false): Gender | null {
-  if (!w?.art) return null;
-  const toks = tokens(answer).map(tokKey);
-  if (!toks.length) return null;
-  const g = genderOf(w) as Gender;
-  const de = tokKey(w.de), pl = w.pl ? tokKey(w.pl) : '';
-  const det = toks.find((t) => DET.test(t)) ?? '';
-  const last = toks[toks.length - 1];
-  const holds = (t: string, form: string) => !!form && (t === form || t === `${form}n` || t === `${form}s` || t === `${form}es` || t === `${form}en`);
-  if (plural) return holds(last, pl) ? 'pl' : null;
-  if (pl && pl !== de && holds(last, pl) && !(/^(des|eines|keines|meines)$/.test(det) && holds(last, de))) return 'pl';
-  if (holds(last, de)) return pl === de && g !== 'f' && (/^(die|keine|meine)$/.test(det) || toks.some((t) => MANY.test(t))) ? 'pl' : g;
-  if (toks.length === 1 && DET.test(toks[0]) && inSentence) {
-    const s = tokens(inSentence).map(tokKey);
-    if (pl && pl !== de && s.some((t) => holds(t, pl))) return 'pl';
-    if (s.some((t) => holds(t, de))) return g;
-  }
-  return null;
-}
-
-/** im, zum, vom … hold an article too. */
-const WITH_ART = /^(im|ins|am|ans|zum|zur|vom|beim|aufs|fuers|durchs|ums|uebers)$/;
-
-/** An answered text cut into what carries the colour and what doesn't: a word or a short phrase is one piece; of a whole
- *  sentence only the noun and the article in front of it (「Die Zeit reicht für」 · 「einen schnellen Imbiss」 · 「.」). */
-export function nounParts(text: string, w: Word | undefined, inSentence = '', plural = false): Array<{ s: string; g: Gender | null }> {
-  const plain = [{ s: text, g: null }];
-  if (!w?.art || !text.trim()) return plain;
-  const toks = [...text.matchAll(/\S+/g)].map((m) => ({ s: m[0], at: m.index!, key: tokKey(m[0]) }));
-  const starts = (k: string) => DET.test(k) || WITH_ART.test(k) || MANY.test(k);
-  let end = -1;
-  for (let i = toks.length - 1; i >= 0 && end < 0; i--) if (genderOfText(toks[i].s, w, '', plural)) end = i;
-  if (end < 0) return [{ s: text, g: genderOfText(text, w, inSentence, plural) }]; // an article alone, or no noun at all
-  let from = end;
-  for (let i = end - 1; i >= Math.max(0, end - 3); i--) {
-    if (/[.,!?;:]$/.test(toks[i].s)) break;
-    if (starts(toks[i].key)) {
-      from = i;
-      break;
-    }
-  }
-  const a = toks[from].at, z = toks[end].at + toks[end].s.replace(/[.,!?;:…“”"»«)]+$/, '').length;
-  const g = genderOfText(text.slice(a, z), w, '', plural);
-  return [{ s: text.slice(0, a), g: null }, { s: text.slice(a, z), g }, { s: text.slice(z), g: null }].filter((x) => x.s);
 }

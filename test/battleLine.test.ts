@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { newGame, maxHp } from '../src/core/state';
 import { makeRng } from '../src/core/rng';
 import { makeQuestion, startBattle, type Question } from '../src/core/combat';
-import { WORD_BY_ID, WORDS } from '../src/data/words';
-import { askLine, blankAnswers, doneLine, ems, fitLine, gapParts, gapWidth, genderOfText, LINE_STEPS, markDiff, markWord, nounParts, tailNote, whyNotes, type DonePart, type LinePart } from '../src/ui/battleLine';
+import { WORDS } from '../src/data/words';
+import { askLine, blankAnswers, doneLine, ems, fitLine, gapParts, gapWidth, LINE_STEPS, markDiff, markWord, tailNote, whyNotes, type DonePart, type LinePart } from '../src/ui/battleLine';
 
 const q = (x: Partial<Question>): Question => ({ type: 'cloze', prompt: '', focus: '', ...x }) as Question;
 const str = (parts: Array<LinePart | DonePart>) => parts.map((p) => (p.k === 'gap' ? '[ ]' : p.k === 'text' ? p.s : `<${p.k}:${p.s}>`)).join('');
@@ -99,43 +99,6 @@ describe('the line once it is answered', () => {
   it('the notes under it do not repeat what the big line already says', () => {
     const shown = 'Wie hoch ist die Miete für die Wohnung?';
     expect(whyNotes(blank, ['没有作答', '正确答案：die Miete', '原句：Wie hoch ist die Miete für die Wohnung?', '冠词应该是 die（阴性）'], shown)).toEqual(['冠词应该是 die（阴性）']);
-  });
-});
-
-describe('冠词颜色', () => {
-  const zimmer = WORD_BY_ID['zimmer'], miete = WORD_BY_ID['miete'], tisch = WORD_BY_ID['tisch'];
-
-  it('follows the noun: der, die, das, and the plural on its own', () => {
-    expect(genderOfText('der Tisch', tisch)).toBe('m');
-    expect(genderOfText('den Tisch', tisch)).toBe('m');
-    expect(genderOfText('einer Miete', miete)).toBe('f');
-    expect(genderOfText('das Zimmer', zimmer)).toBe('n');
-    expect(genderOfText('die Tische', tisch)).toBe('pl');
-  });
-
-  it('a plural that looks like the singular is still the plural', () => {
-    expect(zimmer.pl).toBe('Zimmer');
-    expect(genderOfText('die Zimmer', zimmer)).toBe('pl');
-    expect(genderOfText('zwei Zimmer', zimmer)).toBe('pl');
-    expect(genderOfText('Zimmer', zimmer, '', true)).toBe('pl');
-  });
-
-  it('an article alone takes the colour of the noun behind it; other words have none', () => {
-    expect(genderOfText('der', tisch, 'Der Tisch ist neu.')).toBe('m');
-    expect(genderOfText('ist', tisch, 'Der Tisch ist neu.')).toBeNull();
-    expect(genderOfText('trinke', WORDS.find((w) => w.pos === 'v')!)).toBeNull();
-  });
-
-  it('of a whole sentence only the noun and its article are coloured', () => {
-    const cut = (x: string, w = tisch, inS = '', pl = false) => nounParts(x, w, inS, pl).map((p) => (p.g ? `<${p.g}:${p.s}>` : p.s)).join('');
-    expect(cut('Die Zeit reicht für einen neuen Tisch.')).toBe('Die Zeit reicht für <m:einen neuen Tisch>.');
-    expect(cut('Am Tisch sitzt die Frau.')).toBe('<m:Am Tisch> sitzt die Frau.');
-    expect(cut('Das sind zwei Zimmer!', zimmer)).toBe('Das sind <pl:zwei Zimmer>!');
-    expect(cut('Ja, Tisch!')).toBe('Ja, <m:Tisch>!');
-    expect(cut('den Tisch')).toBe('<m:den Tisch>');
-    expect(cut('der', tisch, 'Der Tisch ist neu.')).toBe('<m:der>');
-    expect(cut('Zimmer', zimmer, '', true)).toBe('<pl:Zimmer>');
-    expect(cut('Das ist neu.')).toBe('Das ist neu.');
   });
 });
 

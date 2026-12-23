@@ -2,11 +2,12 @@ import { entryForGenderRule, entryForSys } from './rulesBook';
 import { battleBackdropURL, SH, SW } from './battleStage';
 import { normalize } from '../core/grading';
 import { castFx, comboFx, critFx, dodgeFx, elementColor, eliteBanner, eliteCoreBreak, eliteFinaleFx, foeAttackFx, foeAttackOf, hpGhost, kick as fxKick, shatterFx, type FxKind } from './battleFx';
-import { askLine, doneLine, ems, fitLine, gapParts, gapWidth, genderOfText, LINE_STEPS, nounParts, whyNotes, type DonePart, type LinePart } from './battleLine';
+import { askLine, doneLine, ems, fitLine, gapParts, gapWidth, LINE_STEPS, whyNotes, type DonePart, type LinePart } from './battleLine';
 import { SCENE_BY_ID } from '../data/world';
 import { noteFoePoint } from './rewardFx';
 import { monsterArt, monsterIcon, heroIcon } from './icons';
 import { genderHint } from '../core/genderRules';
+import { colourLine, genderOfText, nounParts, type Piece } from '../core/nounPhrase';
 import type { Word } from '../core/types';
 import { DEFAULT_LOOK } from '../core/look';
 import { ELITE_RULES } from '../core/eliteRules';
@@ -76,8 +77,17 @@ const mmhGap = (line: string) => line.replace(/\s*…\s*mmh\s*…\s*/g, ' ___ ')
 /** Two German sentences are the same one (blanks, case and punctuation aside). */
 const bareDe = (x: string) => x.toLowerCase().replace(/mmh/g, ' ').replace(/[^a-zäöüß]+/g, ' ').trim();
 
-/** Text cut by nounParts, the coloured pieces in their own element. */
-const coloured = (cut: ReturnType<typeof nounParts>): Array<HTMLElement | string> => cut.map((x) => (x.g ? h(`span.g-${x.g}`, x.s) : x.s));
+/** Text cut by nounParts, the coloured pieces in their own element; `at` underlines the one letter that was off. */
+const coloured = (cut: Piece[], at?: [number, number]): Array<HTMLElement | string> => {
+  let n = 0;
+  return cut.map((x) => {
+    const a = n;
+    n += x.s.length;
+    const from = at ? Math.max(0, at[0] - a) : 0, to = at ? at[1] - a : 0;
+    const inner = at && at[0] < n && to > from ? [x.s.slice(0, from), h('u', x.s.slice(from, to)), x.s.slice(to)] : [x.s];
+    return x.g ? h(`span.g-${x.g}`, ...inner) : inner.length > 1 ? h('span', ...inner) : x.s;
+  });
+};
 
 /** A right answer goes on by itself: the Enter meant to skip it may land in the next question's blank. For this long an
  *  empty blank is not sent (1.0.108); after that an empty Enter still means 「不会」. */
@@ -1409,22 +1419,23 @@ export class BattleUI {
   }
 
   /** The big line. `gap` builds a blank. */
-  private line(parts: Array<LinePart | DonePart>, fs: number, o: { gap?: (i: number) => HTMLElement; word?: Word; tail?: HTMLElement | string; sentence?: string; plural?: boolean } = {}): HTMLElement {
+  private line(parts: Array<LinePart | DonePart>, fs: number, o: { gap?: (i: number) => HTMLElement; word?: Word; tail?: HTMLElement | string; plural?: boolean; whole?: boolean } = {}): HTMLElement {
     let i = 0;
     const el = h('div.bt-line');
     el.style.fontSize = `${fs}px`;
-    for (const p of parts) {
-      if (p.k === 'text') el.append(p.s);
+    // 冠词颜色 (1.0.108): once answered, the noun and its own article carry its gender's colour.
+    const cuts = colourLine(
+      parts.map((p) => ({ s: p.s, done: p.k === 'ok' || p.k === 'fix' || (p.k === 'mark' && this.phase === 'result'), stop: p.k === 'hint' || p.k === 'sound' || p.k === 'chip' })),
+      o.word,
+      o.plural,
+      o.whole,
+    );
+    parts.forEach((p, n) => {
+      if (p.k === 'text') el.append(...coloured(cuts[n]));
       else if (p.k === 'gap') el.append(o.gap ? o.gap(i++) : h('span.bt-slot'));
       else if (p.k === 'sound') el.append(this.sound());
-      else {
-        // 冠词颜色 (1.0.108): only words that were answered carry their gender's colour.
-        const cut = p.k === 'ok' || p.k === 'fix' || (p.k === 'mark' && this.phase === 'result') ? nounParts(p.s, o.word, o.sentence, o.plural) : [{ s: p.s, g: null }];
-        const at = 'at' in p ? p.at : undefined;
-        const g = cut.length === 1 ? cut[0].g : null;
-        el.append(h(`span.p-${p.k}${g ? `.g-${g}` : ''}`, ...(at ? [p.s.slice(0, at[0]), h('u', p.s.slice(at[0], at[1])), p.s.slice(at[1])] : g ? [p.s] : coloured(cut))));
-      }
-    }
+      else el.append(h(`span.p-${p.k}`, ...coloured(cuts[n], 'at' in p ? p.at : undefined)));
+    });
     if (o.tail) el.append(o.tail);
     return el;
   }
@@ -1671,7 +1682,7 @@ export class BattleUI {
     const again = say ? speaker(() => this.ctrl.speak(say)) : '';
     if (mates) body.push(mates);
     if (asWord) body.push(this.wordLine(asWord, word, 44, again));
-    else if (d.parts.length) body.push(this.line(d.parts, fs, { word, sentence: shown, tail: again, plural: q.type === 'plural' }));
+    else if (d.parts.length) body.push(this.line(d.parts, fs, { word, tail: again, plural: q.type === 'plural', whole: ask.mode === 'line' }));
     under.forEach((x, i) => body.push(h(i ? 'div.bt-note2' : 'div.bt-zh', x)));
     if (ask.mode === 'options') body.push(this.optionRow(q));
     else if (ask.mode === 'boxes') body.push(this.stormRow(q));
