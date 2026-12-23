@@ -1,0 +1,137 @@
+// 答题页 (1.0.108, 游戏设计「界面减法版 · 战斗画面」): one question outside a fight — 篝火复习, 考官筛选, 入学测试 — on the same
+// paper as in a fight. The question keeps its line before and after the answer, the right answer is the biggest thing on
+// the page, what you wrote stands small under it, and the key that goes on sits where 「写」 was. Nothing jumps.
+import type { Question } from '../core/combat';
+import type { Word } from '../core/types';
+import { fullForm, fullFormLong, hasArticleQuestion } from '../data/words';
+import { askLine, doneLine, ems, fitLine, gapWidth, markDiff, type DonePart } from './battleLine';
+import { h, umlautButtons } from './dom';
+import { lineEl, mineEl } from './lineEl';
+
+type Row = HTMLElement | string;
+
+/** Width of the text column (px, .qs in stage.css) and the height its line may take. */
+const TEXT = 780, ROOM = 110;
+
+export interface SheetRows {
+  /** Where you are, and what it came to so far (right). */
+  at: Row;
+  sum?: Row;
+  /** 0–1: how much of the round is done. */
+  bar?: number;
+  /** The answer before, when the page went straight on. */
+  last?: Row;
+  task?: string;
+  line: Row;
+  /** Its Chinese first, then notes. */
+  under?: Row[];
+  /** The box under the line, or the right answer standing in its place. */
+  entry?: Row;
+  /** Reasons, under the answer. */
+  notes?: Row[];
+  uml?: HTMLElement;
+  keys: Row[];
+}
+
+export function answerSheet(r: SheetRows): HTMLElement {
+  return h(
+    'div.qs',
+    h('div.qs-at', h('span', r.at), h('span', r.sum ?? '')),
+    r.bar === undefined ? '' : h('div.qs-bar', h('div', { style: `width:${Math.round(Math.max(0, Math.min(1, r.bar)) * 100)}%` })),
+    h('div.qs-last', r.last ?? ''),
+    r.task ? h('div.qs-task', r.task) : '',
+    r.line,
+    ...(r.under ?? []).filter(Boolean).map((x, i) => (typeof x === 'string' ? h(i ? 'div.bt-note2' : 'div.bt-zh', x) : x)),
+    r.entry ? h('div.qs-entry', r.entry) : '',
+    ...(r.notes ?? []).filter(Boolean).map((x) => (typeof x === 'string' ? h('div.bt-why', x) : x)),
+    h('div.qs-keys', r.uml ?? h('span'), h('span.qs-go', ...r.keys)),
+  );
+}
+
+/** A text box on the paper: an underline, no frame. Enter sends what is in it; an empty one is not sent. */
+export function answerBox(o: { hint?: string; send: (v: string) => void }): HTMLInputElement {
+  const el = h('input.duel.bt-in', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: o.hint ?? '' }) as HTMLInputElement;
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat && el.value.trim()) o.send(el.value);
+  });
+  return el;
+}
+
+/** 「下一个 ↵」: takes the focus, so Enter goes on. */
+export function nextKey(label: string, go: () => void): HTMLButtonElement {
+  const b = h('button.btn.primary.duel-next', { onclick: go }, label) as HTMLButtonElement;
+  b.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat) b.click();
+  });
+  return b;
+}
+
+/** The question of a review: its sentence with the blank typed in place (or a line of its own under it), and the box. */
+export function askRows(q: Question, send: (v: string) => void, zh?: Row): Pick<SheetRows, 'task' | 'line' | 'under' | 'entry' | 'uml'> & { box: HTMLInputElement } {
+  const ask = askLine(q);
+  const fs = sizeOf(q);
+  const box = answerBox({ hint: q.withArticle ? 'der / die / das + 名词' : '', send });
+  const inLine = ask.mode === 'gap' && ask.gaps === 1;
+  if (inLine) {
+    box.classList.add('gap');
+    const grow = () => (box.style.width = `${Math.min(TEXT, gapWidth(box.value, fs, 1))}px`);
+    box.addEventListener('input', grow);
+    grow();
+  }
+  const letters = q.defHint ? h('div.bt-letters', q.defHint) : '';
+  return {
+    box,
+    task: bare(ask.task),
+    line: lineEl(ask.parts, fs, inLine ? { gap: () => box } : {}),
+    under: [...ask.under, q.formHint ? h('div.bt-note2', q.formHint) : '', letters, zh ?? ''],
+    entry: inLine ? undefined : box,
+    uml: umlautButtons(box),
+  };
+}
+
+/** The same question once it is answered: the right words in their place. */
+export function doneRows(q: Question, ok: boolean, typed: string, right: string, word: Word | undefined, tail?: HTMLElement): Pick<SheetRows, 'task' | 'line' | 'under' | 'notes'> {
+  const ask = askLine(q);
+  const d = doneLine(q, ask, ok, [typed], right);
+  const under: Row[] = [...ask.under];
+  // A Chinese question turned into its German answer keeps its text under it.
+  const asked = ask.parts.map((p) => p.s).join('').trim();
+  if (ask.mode === 'line' && !ok && asked) under.unshift(asked);
+  if (q.zhHidden && !under.includes(q.zhHidden)) under.push(q.zhHidden);
+  return { task: bare(ask.task), line: lineEl(d.parts, sizeOf(q), { word, done: true, whole: ask.mode === 'line', tail }), under, notes: [wrote(d.mine, typed)] };
+}
+
+/** 「复习：打出空里的词」: the page's title says 复习 already. */
+const bare = (task: string) => task.replace(/^复习(：| · )/, '');
+
+/** One size for a question and for its answer. */
+function sizeOf(q: Question): number {
+  const ask = askLine(q);
+  const em = ems(ask.parts.map((p) => p.s).join('')) + 1.2;
+  return Math.min(36, fitLine(em, ask.gaps * gapWidth('', 36, ask.gaps || 1), TEXT, ROOM));
+}
+
+/** The right form of a word where the box was, big and in its colour; what differs from `typed` is marked. */
+export function wordAnswer(w: Word, typed: string, tail?: HTMLElement): { entry: HTMLElement; mine: Row } {
+  const full = fullForm(w), more = fullFormLong(w).slice(full.length);
+  const d = markDiff(full, typed);
+  const parts: DonePart[] = typed.trim() ? d.right : [{ k: 'fix', s: full }];
+  const el = lineEl(parts, Math.min(40, fitLine(ems(full) + 2, 0, TEXT, 60)), { word: w, done: true, whole: true });
+  if (more) el.append(h('small', more));
+  if (tail) el.append(tail);
+  return { entry: el, mine: wrote(d.mine, typed) };
+}
+
+/** 「你写的：…」, or 「你没写」. */
+function wrote(mine: DonePart[], typed: string): Row {
+  return mine.length ? mineEl(mine) : typed.trim() ? '' : h('div.bt-mine', '你没写');
+}
+
+/** The hint in an empty box for a word asked by its Chinese. */
+export const wordHint = (w: Word): string => (hasArticleQuestion(w) ? 'der / die / das + 名词' : '写出德语');
