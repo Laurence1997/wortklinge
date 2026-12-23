@@ -1,5 +1,5 @@
 import { monsterCanvas, wordArt } from '../game/monsterArt';
-import { pxIcon, type PxIcon } from './pixelIcons';
+import { pxIcon, sayButton, type PxIcon } from './pixelIcons';
 import { aiEssay, AI_TUTOR, knownWords, type AiGrade } from '../net/aiTutor';
 import { entryBrief, rulesBoard, type RulesKind } from './rulesBoard';
 import { ENTRY_DEFS as BOOK_DEFS } from '../data/rulesBookDefs';
@@ -313,9 +313,9 @@ export class Panels {
                 s.flags.voiceChatNote = true;
                 toast('提示：Chrome 的语音识别会把录音发给 Google 处理。不想用就继续打字。');
               }
-              mic!.textContent = '🎤 在听……';
+              mic!.replaceChildren(pxIcon('mic'), '在听……');
               const r = await listenOnce({ hold: true });
-              mic!.textContent = '🎤 按住说';
+              mic!.replaceChildren(pxIcon('mic'), '按住说');
               if (r?.[0]) {
                 heard = r[0].trim();
                 input.value = heard;
@@ -324,7 +324,7 @@ export class Panels {
             },
             onmouseup: () => stopHold(),
             onmouseleave: () => stopHold(),
-          }, '🎤 按住说')
+          }, pxIcon('mic'), '按住说')
         : null;
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229) {
@@ -354,13 +354,13 @@ export class Panels {
       return;
     }
     if (this.open === 'today' && this.todayView) {
-      panel.append(h('h2', h('span', '📋 今天'), h('button.btn.ghost', { onclick: () => this.close() }, '出发 Esc')), this.todayView());
+      panel.append(h('h2', h('span', pxIcon('today'), '今天'), h('button.btn.ghost', { onclick: () => this.close() }, '出发 Esc')), this.todayView());
       clear(el).append(panel);
       el.onclick = null;
       return;
     }
     if (this.open === 'rest' && this.restCard) {
-      panel.append(h('h2', h('span', '🔥 篝火 · 这一段'), h('button.btn.ghost', { onclick: () => this.close() }, '继续 Esc')), this.restBody());
+      panel.append(h('h2', h('span', pxIcon('fire'), '篝火 · 这一段'), h('button.btn.ghost', { onclick: () => this.close() }, '继续 Esc')), this.restBody());
       clear(el).append(panel);
       el.onclick = null;
       return;
@@ -374,7 +374,7 @@ export class Panels {
     }
     if (this.open === 'letter' && this.letter) {
       const l = LETTER_BY_ID[this.letter.id];
-      panel.append(h('h2', h('span', `✉ ${l.title}`), h('button.btn.ghost', { onclick: () => this.close() }, '合上 Esc')), this.letterBody());
+      panel.append(h('h2', h('span', pxIcon('mail'), l.title), h('button.btn.ghost', { onclick: () => this.close() }, '合上 Esc')), this.letterBody());
       clear(el).append(panel);
       el.onclick = (e) => {
         if (e.target === el) this.close();
@@ -426,19 +426,17 @@ export class Panels {
     const s = this.ctrl.state;
     const left = h('div');
     // 1.0.43: the numbers first, as small tiles; look and origin folded (they used to push the stats off screen).
-    const stats: Array<[string, string]> = [
-      ['等级', `${s.level}`],
-      ['经验', `${s.xp} / ${xpToNext(s.level)}`],
-      ['生命', `${s.hp} / ${maxHp(s)}`],
-      ['攻击', String(Math.round(attack(s)))],
-      ['暴击率', `${(critChance(s) * 100).toFixed(1)}%`],
-      ['金币', String(s.gold)],
-      ['低语纸条上限', '5'],
-      ['最高连击', String(s.bestCombo)],
-      ['击杀 / 倒下', `${s.stats.kills} / ${s.stats.deaths}`],
+    const stats: Array<[PxIcon, string, string]> = [
+      ['level', '等级', `${s.level}`],
+      ['xp', '经验', `${s.xp} / ${xpToNext(s.level)}`],
+      ['sword', '攻击', String(Math.round(attack(s)))],
+      ['heart', '生命', `${s.hp} / ${maxHp(s)}`],
+      ['crit', '暴击率', `${(critChance(s) * 100).toFixed(1)}%`],
+      ['coin', '金币', String(s.gold)],
+      ['combo', '最高连击', String(s.bestCombo)],
+      ['skull', '击杀 / 倒下', `${s.stats.kills} / ${s.stats.deaths}`],
     ];
-    const HS_ICON: Record<string, PxIcon> = { 等级: 'star', 经验: 'sparkle', 生命: 'heart', 攻击: 'skill', 暴击率: 'combo', 金币: 'coin', 低语纸条上限: 'mail', 最高连击: 'combo', '击杀 / 倒下': 'monster' };
-    left.append(h('div.hero-stats', ...stats.map(([k, v]) => h('div.hero-stat', HS_ICON[k] ? pxIcon(HS_ICON[k], 20) : '', h('span', k), h('b', v)))));
+    left.append(h('div.hero-stats', ...stats.map(([icon, k, v]) => h('div.hero-stat', pxIcon(icon), h('span', k), h('b', v)))));
     if (this.ctrl.nearBonfire()) {
       const originZh = ORIGINS.find(([id]) => id === s.origin)?.[1] ?? '未选';
       left.append(
@@ -641,12 +639,12 @@ export class Panels {
     const s = this.ctrl.state;
     const done = isDone(s, t);
     const pr = taskProgress(s, t);
-    const mark = done ? '✓' : t === cur ? '★' : t.kind === 'boss' ? '⚔' : t.kind === 'trial' ? '🎓' : t.kind === 'gram' ? '📜' : '·';
+    const mark = done ? '✓' : t === cur ? '★' : t.kind === 'boss' ? pxIcon('boss') : t.kind === 'gram' ? pxIcon('gram') : '·';
     const btns: Array<HTMLElement | string> = [];
     if (!done && t.kind === 'scene' && pr.ready) btns.push(h('button.btn.primary.small', { onclick: () => this.ctrl.mainFinale(t.id) }, t.talk ? '章末对话 ▶' : '收尾 ▶'));
     if (!done && canCheck(t) && !(t.kind === 'scene' && pr.ready)) btns.push(h('button.btn.ghost.small', { onclick: () => this.ctrl.mainCheck(t.id), title: `会了就直接考：${MAIN.checkN} 题对 ${MAIN.checkNeed} 题算完成，不挨打，没过不罚` }, '直接验收'));
     const page = t.kind === 'gram' ? gramPageFor((t.gram ?? []).find((k) => !k.includes(':')) as GramSys | undefined) : null;
-    if (page) btns.push(h('button.btn.ghost.small', { onclick: () => this.showRules('book', page) }, '📜 看规律'));
+    if (page) btns.push(h('button.btn.ghost.small', { onclick: () => this.showRules('book', page) }, pxIcon('gram'), '看语法'));
     if (!done && t.kind === 'scene' && t === cur) btns.push(h('button.btn.ghost.small', { onclick: () => this.ctrl.mainGo() }, '去那里'));
     const min = done ? taskMinutes(s, t) : null;
     const what = t.kind === 'scene' ? (t.scenes ?? []).map((id) => SCENE_BY_ID[id]?.zh.split(' · ').pop()).join('、') : '';
@@ -769,7 +767,7 @@ export class Panels {
       window.setTimeout(() => this.ctrl.speak(lt.de), 50);
       wrap.append(
         h('div.prompt', h('span', `${say}：`)),
-        h('div.ml-talk-npc', lt.de, ' ', h('button.btn.ghost.tiny', { onclick: () => this.ctrl.speak(lt.de) }, '🔊')),
+        h('div.ml-talk-npc', lt.de, ' ', sayButton(() => this.ctrl.speak(lt.de))),
         h('div.small.muted', lt.zh),
         h('div.prompt', h('span', lt.ask)),
       );
@@ -778,7 +776,7 @@ export class Panels {
       if (q.listen) window.setTimeout(() => this.ctrl.speak(q.listen!), 50);
       wrap.append(
         h('div.prompt', h('span', `${it.back ? '回顾前面学过的 · ' : ''}${splitSentenceZh(q).prompt}`)),
-        q.listen ? h('div.row', h('button.btn', { onclick: () => this.ctrl.speak(q.listen!) }, '🔊 再听一遍')) : h('div.focus', { style: q.type === 'cloze' ? 'font-size:22px;line-height:1.4;' : '' }, q.focus),
+        q.listen ? h('div.row', h('button.btn', { onclick: () => this.ctrl.speak(q.listen!) }, pxIcon('sound'), '再听一遍')) : h('div.focus', { style: q.type === 'cloze' ? 'font-size:22px;line-height:1.4;' : '' }, q.focus),
         splitSentenceZh(q).zh ? h('div.q-zh', { style: 'font-size:16px;line-height:1.4;margin:-4px 0 8px;opacity:0.85' }, splitSentenceZh(q).zh!) : '',
         q.formHint ? h('div.def-hint', { style: 'margin:2px 0 4px' }, `提示：${q.formHint}`) : '',
       );
@@ -1053,7 +1051,7 @@ export class Panels {
     };
     wrap.append(h('h3', `${PART_ZH[q.part]} · 第 ${e.at + 1} / ${e.qs.length} 题`));
     if (q.part === 'listen') {
-      wrap.append(h('p', '听，选出意思。'), h('div.row', h('button.btn', { onclick: () => this.ctrl.speak(q.say!) }, '🔊 再听一遍')));
+      wrap.append(h('p', '听，选出意思。'), h('div.row', h('button.btn', { onclick: () => this.ctrl.speak(q.say!) }, pxIcon('sound'), '再听一遍')));
     } else if (q.part === 'read') wrap.append(h('p', '选出空里的词。'), h('div.focus', { style: 'font-size:22px;margin:10px 0' }, q.prompt));
     if (q.part === 'grammar' && q.options) {
       // A2 / B1 语法段: some items are a contrast to choose (stellen / stehen, wegen / trotz …).
@@ -1667,7 +1665,7 @@ export class Panels {
           let open = false;
           // Enter still goes on after opening it: the focus goes back to 「下一题」.
           const toggle = () => ((open = !open), clear(box).append(open ? entryBrief(def.id) ?? '' : ''), (wrap.querySelector('button.duel-next') as HTMLButtonElement | null)?.focus());
-          fb.append(h('div.row', h('button.btn.small.ghost', { onclick: toggle }, `📖 语法书：${def.tab}`)), box);
+          fb.append(h('div.row', h('button.btn.small.ghost', { onclick: toggle }, pxIcon('gram'), `语法：${def.tab}`)), box);
         }
       } else if (tips.length) fb.append(...tips.map((t) => h('span.note', `提醒：${t}`)));
       if (l.review.confirmed) fb.append(h('span.note', `这一段抽查得够多、几乎全对：同段另外 ${l.review.confirmed} 个推定会的词一起确认了。`));
@@ -1779,7 +1777,7 @@ export class Panels {
       const fb = h(`div.feedback.${l.ok ? 'ok' : 'no'}`);
       if (!l.skipped || l.failed) {
         const sw = l.wrote ?? l.word;
-        fb.append(h('button.btn.ghost.tiny', { title: '再听一遍', style: 'float:right', onclick: () => this.ctrl.speak(fullForm(sw)) }, '🔊'));
+        fb.append(h('span', { style: 'float:right' }, sayButton(() => this.ctrl.speak(fullForm(sw)))));
       }
       if (l.ok) {
         const w = l.wrote ?? l.word;
@@ -2307,7 +2305,7 @@ export class Panels {
     const claims = pendingScenes(s);
     // Number tiles; a tile is also the 状态 filter.
     const statTile = (n: number, label: string, st: typeof this.codexState, cls = '') =>
-      h(`button.wb-tile${this.codexState === st ? '.on' : ''}${cls}`, { onclick: () => { this.codexState = this.codexState === st && st !== 'all' ? 'all' : st; this.render(); } }, pxIcon(({ all: 'monster', done: 'check', learning: 'word', shaky: 'alert', due: 'due' } as Record<string, PxIcon>)[st] ?? 'word', 24), h('b', String(n)), h('span', label));
+      h(`button.wb-tile${this.codexState === st ? '.on' : ''}${cls}`, { onclick: () => { this.codexState = this.codexState === st && st !== 'all' ? 'all' : st; this.render(); } }, pxIcon(({ all: 'eye', done: 'check', learning: 'word', shaky: 'alert', due: 'due' } as Record<string, PxIcon>)[st] ?? 'word', 24), h('b', String(n)), h('span', label));
     wrap.append(
       h('div.small.muted', { style: 'margin-bottom:6px' }, scopeZh),
       h(
@@ -2388,7 +2386,7 @@ export class Panels {
         if (ex) {
           const de = `${ex.before}${ex.blank}${ex.after}`.replace(/\s+/g, ' ').trim();
           card.append(
-            h('div.codex-ex', h('span', de), h('button.btn.ghost.tiny', { onclick: (e: Event) => { e.stopPropagation(); this.ctrl.speak(de); } }, '🔊')),
+            h('div.codex-ex', h('span', de), sayButton((e) => { e.stopPropagation(); this.ctrl.speak(de); }, '念这一句')),
             ex.zh ? h('div.small.muted', ex.zh) : '',
           );
         }
@@ -2530,7 +2528,7 @@ export class Panels {
       const cs = cefrStat(s);
       help.append(
         h('p', NOTE[k]),
-        h('p.small.muted', (k === 'dmin' || k === 'tmin' ? '服务器每 5 分钟更新一次。' : '数据在你同步存档时更新，最多晚半分钟。') + ' 昵称后的绿点是在线的人；🔥 是连续玩了几天（3 天起显示）。'),
+        h('p.small.muted', (k === 'dmin' || k === 'tmin' ? '服务器每 5 分钟更新一次。' : '数据在你同步存档时更新，最多晚半分钟。') + ' 昵称后的绿点是在线的人，', pxIcon('streak', 12), ' 是连续玩了几天（3 天起显示）。'),
         h('p.small.muted', `你的各档已确认：${cs.bands.map((b) => `${b.name} ${b.ok}/${b.all}`).join(' · ')}。只算你在游戏里证明过会的词。`),
       );
       box.append(help);
@@ -2547,7 +2545,7 @@ export class Panels {
         h(`span.lb-pos${medal}${typeof r.pos === 'string' ? '.lb-pos-txt' : ''}`, String(r.pos)),
         h(
           'div.lb-who',
-          h('div.lb-name', h('b', r.nickname), opts.online ? h('i.lb-on', { title: '在线' }) : '', opts.me ? h('span.lb-tag', '你') : '', (r.streak ?? 0) >= 3 ? h('span.lb-fire', { title: `连续 ${r.streak} 天` }, `🔥${r.streak}`) : ''),
+          h('div.lb-name', h('b', r.nickname), opts.online ? h('i.lb-on', { title: '在线' }) : '', opts.me ? h('span.lb-tag', '你') : '', (r.streak ?? 0) >= 3 ? h('span.lb-fire', { title: `连续 ${r.streak} 天` }, pxIcon('streak', 12), String(r.streak)) : ''),
           h('div.lb-lv', `Lv ${r.level}`),
         ),
         h('div.lb-score', big(k, r.score), h('div.lb-sub2', sub(k, r, other))),
@@ -2608,7 +2606,7 @@ export class Panels {
     const wrap = h('div.studylog');
     const t = studyTotals(s);
     // UI 到 7 分 (1.0.90): each tile is a badge with its pixel icon.
-    const SL_ICON: Record<string, PxIcon> = { 总游玩时长: 'today', 会的词: 'check', 学过的新词: 'word', 累计归名: 'sparkle', 连续学习: 'fire', 正确率: 'star' };
+    const SL_ICON: Record<string, PxIcon> = { 总游玩时长: 'clock', 会的词: 'check', 学过的新词: 'sparkle', 累计归名: 'tag', 连续学习: 'streak', 正确率: 'target' };
     const tile = (num: string, label: string, sub = '', unit = '') => h('div.sl-tile', SL_ICON[label] ? pxIcon(SL_ICON[label], 28) : '', h('div.sl-num', num, unit ? h('small', unit) : ''), h('div.sl-label', label), sub ? h('div.sl-sub', sub) : '');
     const hours = t.minutes >= 60;
     wrap.append(
@@ -2669,7 +2667,7 @@ export class Panels {
             { style: 'gap:8px;align-items:center;margin:2px 0' },
             h('b', e?.tab ?? g.id),
             h('span.small.muted', `对 ${g.right} / ${g.asked}（${Math.round((100 * g.right) / g.asked)}%）`),
-            h('button.btn.ghost.small', { onclick: () => this.showRules('book', g.id) }, '📜 看规律'),
+            h('button.btn.ghost.small', { onclick: () => this.showRules('book', g.id) }, pxIcon('gram'), '看语法'),
           );
         }),
       );
@@ -2950,7 +2948,7 @@ export class Panels {
           ['复习', '到期的词攒到篝火守火人的「抽查和复习（N）」里，用例句挖空打字填回（每次换一句），战斗里不插题。一次写对的词 2 天、7 天、30 天各复习一次，30 天那次不给句子、看中文写，三次都对就毕业；答错过的词间隔更密。'],
           ['遗忘之物', '名牌上有「!」的怪是复习答错或太久没复习的词，会刷到你附近，经验和掉落同普通怪。'],
           ['影子', '半透明的怪是还没到期的词：给金币和经验，但不推进归名。'],
-          ['规律书', '面板顶上的「规律」页（余烬营地的告示牌也能打开）：一本按语法体系排的书，上篇词法、下篇句法，每条有一句话规律、为什么、形象地记和常见坑；打开先看到「我的语法」：最近答错、弱项和新点亮的条目。每条标 ○ 还没考 / ◐ 在练 / ● 掌握，能搜索，能「练 5 道」（算进对错，不给奖励）。另有发音一栏。例词点一下能听；战斗里语法题、复数、变位答错或选错相，点「📜 看规律」直接跳到那一条。'],
+          ['规律书', '面板顶上的「规律」页（余烬营地的告示牌也能打开）：一本按语法体系排的书，上篇词法、下篇句法，每条有一句话规律、为什么、形象地记和常见坑；打开先看到「我的语法」：最近答错、弱项和新点亮的条目。每条标 ○ 还没考 / ◐ 在练 / ● 掌握，能搜索，能「练 5 道」（算进对错，不给奖励）。另有发音一栏。例词点一下能听；战斗里语法题、复数、变位答错或选错相，点「看语法」直接跳到那一条。'],
           ['变音字母', '点 ä ö ü ß 按钮，或写 ae oe ue ss，大小写也不算错。'],
         ],
       },

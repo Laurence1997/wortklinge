@@ -644,7 +644,8 @@ export class BattleUI {
   /** 记录: one line per answer (question, your answer, the right one, damage), then the fight's own log lines. */
   private logTurn(b: Battle, q: Question, value: string, r: TurnReport, from: number): void {
     const name = b.spellSeen || b.verifyDone || b.outcome ? fullForm(b.word) : nameGlyph(b);
-    const ask = q.focus ? `「${q.focus}」` : '';
+    const said = q.focus?.replace(/^[🔊🎧]\s*(……|…|？)?/u, '') ?? '';
+    const ask = said ? `「${said}」` : q.focus ? '听题' : '';
     // 1.0.10 (Lucas: 「你答 das Bar ✗，正确：das Bar」): 造句 / 句式题 have no single right answer — q.answer is only
     // the word to use, so the log says what was asked instead of a 「正确」 that equals the input.
     const free = q.write === 'compose' || q.write === 'slot';

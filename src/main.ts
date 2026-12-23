@@ -24,6 +24,7 @@ import { h } from './ui/dom';
 import { Controller } from './game/controller';
 import { WorldScene } from './game/WorldScene';
 import { showTitle } from './ui/title';
+import { iconVars } from './ui/pixelIcons';
 import { titleMusic } from './game/audio';
 import { hideLoading, setTip, showLoading } from './ui/loading';
 import { toast } from './ui/feedback';
@@ -35,6 +36,7 @@ import { loadArticlesB1, loadArticlesB2, loadArticlesC1 } from './data/articlesB
 import { VERSION } from './version';
 import { reloadWhenCalm, watchVersion } from './net/updateCheck';
 setReportVersion(VERSION);
+iconVars('sound', 'lock');
 // 审查 B3: the dev menu (+1 级 …) only on localhost or a dev build, never on the live site.
 const dev = new URLSearchParams(location.search).has('dev') && (import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(location.hostname));
 

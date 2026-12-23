@@ -3,6 +3,7 @@
 // clicked to hear it (browser TTS, like the monsters' lines). The gender pages show, for the rules the game can
 // check, how many nouns of the game's own word list follow them (src/core/genderRules.ts).
 import { h, umlautButtons } from './dom';
+import { pxIcon } from './pixelIcons';
 import { speak } from '../game/audio';
 import { ruleById, ruleStats } from '../core/genderRules';
 import { CHAPTERS, allEntries, boardsOf, entryById, lvLabel, searchEntries, type Entry } from './rulesBook';
@@ -428,7 +429,7 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
     const tree = pageId === TREE;
     const toc = h(
       'nav.rb-toc',
-      h('div.row.rb-toc-top', h(`button.btn.small${home && !tree ? '.primary' : '.ghost'}.rb-home`, { onclick: () => go(HOME) }, '★ 我的语法'), h(`button.btn.small${tree ? '.primary' : '.ghost'}.rb-home`, { onclick: () => go(TREE), title: '全部语法按章节和级别排成一张表' }, '🌳 语法树')),
+      h('div.row.rb-toc-top', h(`button.btn.small${home && !tree ? '.primary' : '.ghost'}.rb-home`, { onclick: () => go(HOME) }, '★ 我的语法'), h(`button.btn.small${tree ? '.primary' : '.ghost'}.rb-home`, { onclick: () => go(TREE), title: '全部语法按章节和级别排成一张表' }, pxIcon('tree'), '语法树')),
       search,
       tocList,
     );
@@ -564,9 +565,9 @@ function entryEls(e: Entry, s: GameState, go: (id: string) => void, posOf: (x: E
   const seen = s.gram?.boards ?? [];
   for (const b of boardsOf(e)) {
     const lv = b.lv !== undefined && b.lv !== e.lv ? ` · ${b.lv} 级起考` : '';
-    out.push(h('details.rb-board', h('summary', `📜 规则怪谈：${b.title}${lv}${seen.includes(b.sys) ? '（战斗里见过）' : ''}`), ...b.lines.map((l) => h('div', l))));
+    out.push(h('details.rb-board', h('summary', pxIcon('sign'), `规则怪谈：${b.title}${lv}${seen.includes(b.sys) ? '（战斗里见过）' : ''}`), ...b.lines.map((l) => h('div', l))));
   }
-  if (canPractice(e)) out.push(h('div.row.rb-practice', h('button.btn.primary', { onclick: practise }, `✎ 练 ${PRACTICE_N} 道`), h('span.small.muted', '题从你见过的词里出。算进这条的对错和语法弱项，不给经验和金币。')));
+  if (canPractice(e)) out.push(h('div.row.rb-practice', h('button.btn.primary', { onclick: practise }, pxIcon('word'), `练 ${PRACTICE_N} 道`), h('span.small.muted', '题从你见过的词里出。算进这条的对错和语法弱项，不给经验和金币。')));
   const see = (e.see ?? []).map((id) => entryById(id)).filter((x): x is Entry => !!x);
   if (see.length) out.push(h('div.rb-see', h('span.small.muted', '相关：'), ...see.map((x) => h('button.btn.small.ghost', { onclick: () => go(x.id) }, `→ ${x.tab}（${posOf(x)}）`))));
   const all = allEntries();

@@ -250,6 +250,29 @@ export function npcFigure(key: string, scale = 2, cls = 'icon'): HTMLCanvasEleme
   return cv;
 }
 
+/** 头像 (界面减法版 1.0.108): the head of a person's map figure on the pixel icons' own 12×12 grid, so a face sits beside
+ *  them at the same grain. `who` = an NPC id ('hilde') or a drawn figure's name; null when the person has no figure. */
+export function faceIcon(who: string, size = 24): HTMLCanvasElement | null {
+  const own = NPC_TILE[who] === undefined ? npcArtKey(who) : undefined;
+  if (NPC_TILE[who] === undefined && !own) return null;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 12;
+  cv.className = 'face';
+  if (size !== 24) cv.style.width = cv.style.height = `${size}px`;
+  const draw = () => {
+    const fig = own ? npcFigure(own, 1) : tileCanvas(NPC_TILE[who], false, document.body.classList.contains('bright'));
+    // From the first row with something in it, so a bare head and a tall hat both fill the square.
+    const px = fig.getContext('2d')!.getImageData(0, 0, T, T).data;
+    let top = 0;
+    while (top < 4 && !Array.from({ length: T }, (_, x) => px[(top * T + x) * 4 + 3]).some((a) => a > 0)) top++;
+    cv.getContext('2d')!.drawImage(fig, 2, top, 12, 12, 0, 0, 12, 12);
+  };
+  const img = loadSheet();
+  if (own || (img.complete && img.naturalWidth)) draw();
+  else waiting.push(draw);
+  return cv;
+}
+
 export function portrait(who: string, scale = 3): HTMLCanvasElement | null {
   // Drawn figures first, so the 室友 Jonas does not borrow the shadow of Jonas Keller.
   const own = npcArtKey(who);

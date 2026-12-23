@@ -4022,7 +4022,7 @@ export function lineLeaks(line: string | undefined, q: Question | null | undefin
   });
 }
 
-/** 规律书 2.0 (1.0.78): the book entry a question belongs to (counted, and 「📜 看规律」 after a wrong answer), or null. */
+/** 规律书 2.0 (1.0.78): the book entry a question belongs to (counted, and 「看语法」 after a wrong answer), or null. */
 export function bookEntryOfQuestion(q: Question, w: Word | undefined): string | null {
   if (q.gram) return q.gram.entry ?? entryForSys(q.gram.sys);
   if (q.type === 'plural') return entryForKind('plural');

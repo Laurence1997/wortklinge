@@ -3454,53 +3454,53 @@ export const PERSUADE_SPOTS_MORE: PersuadeSpot[] = [
   // 4
   { id: "r4-besichtigung", scene: "r4-a3", effect: { kind: "discount", region: 4 }, payZh: "多付一个月押金，以后本区商店 95 折" },
   { id: "r4-kaution", scene: "r4-a4", effect: { kind: "short", a: "r4-hub", b: "r4-c1" }, payZh: "认了扣押金，只拿到单程近路" },
-  { id: "r4-wg", scene: "r4-b5", effect: { kind: "service", label: "🍝 合租厨房：一起吃顿饭", line: ["Komm, iss mit uns!", "来，跟我们一起吃！"] }, payZh: "付一份伙食费，每小时能蹭半顿饭" },
+  { id: "r4-wg", scene: "r4-b5", effect: { kind: "service", label: "合租厨房：一起吃顿饭", line: ["Komm, iss mit uns!", "来，跟我们一起吃！"] }, payZh: "付一份伙食费，每小时能蹭半顿饭" },
   // 5
-  { id: "r5-termin", scene: "r5-b1", effect: { kind: "service", label: "🩺 诊所：让护士看一眼", line: ["Setzen Sie sich, ich schaue mal.", "您坐，我看看。"] }, payZh: "付一笔加急费，每小时让护士看一眼（效果减半）" },
+  { id: "r5-termin", scene: "r5-b1", effect: { kind: "service", label: "诊所：让护士看一眼", line: ["Setzen Sie sich, ich schaue mal.", "您坐，我看看。"] }, payZh: "付一笔加急费，每小时让护士看一眼（效果减半）" },
   { id: "r5-arzt", scene: "r5-c3", effect: { kind: "short", a: "r5-hub", b: "r5-c1" }, payZh: "请 Tim 吃饭让他带路，只开单程近路" },
   { id: "r5-apotheke", scene: "r5-stand", effect: { kind: "discount", region: 5 }, payZh: "自己去别的城市买药，以后本区商店 95 折" },
   // 6
-  { id: "r6-hotel", scene: "r6-hub", effect: { kind: "service", label: "🛏 酒店：午睡一会儿", line: ["Ihr neues Zimmer ist ruhig. Schlafen Sie gut!", "您的新房间很安静。睡个好觉！"] }, payZh: "加钱升级房间，每小时能歇一会儿（效果减半）" },
+  { id: "r6-hotel", scene: "r6-hub", effect: { kind: "service", label: "酒店：午睡一会儿", line: ["Ihr neues Zimmer ist ruhig. Schlafen Sie gut!", "您的新房间很安静。睡个好觉！"] }, payZh: "加钱升级房间，每小时能歇一会儿（效果减半）" },
   { id: "r6-koffer", scene: "r6-a1", effect: { kind: "short", a: "r6-hub", b: "r6-c1" }, payZh: "交超重费，只开单程近路" },
   { id: "r6-urlaub", scene: "r6-b4", effect: { kind: "discount", region: 6 }, payZh: "答应 Sophie 一半天数躺海边，以后本区商店 95 折" },
   // 7
   { id: "r7-gebuehr", scene: "r7-a2", effect: { kind: "discount", region: 7 }, payZh: "认了手续费，以后本区商店 95 折" },
   { id: "r7-versicherung", scene: "r7-b6", effect: { kind: "short", a: "r7-hub", b: "r7-b1" }, payZh: "自己赔朋友的手机，只开单程近路" },
-  { id: "r7-vertrag", scene: "r7-c1", effect: { kind: "service", label: "🏋 健身房：冲个热水澡", line: ["Die Dusche ist frei. Bis bald!", "淋浴间空着。回头见！"] }, payZh: "付违约金，每小时能冲个澡（效果减半）" },
+  { id: "r7-vertrag", scene: "r7-c1", effect: { kind: "service", label: "健身房：冲个热水澡", line: ["Die Dusche ist frei. Bis bald!", "淋浴间空着。回头见！"] }, payZh: "付违约金，每小时能冲个澡（效果减半）" },
   // 9
   { id: "r9-praktikum", scene: "r9-c3", effect: { kind: "discount", region: 9 }, payZh: "先做一周免费试工，以后本区商店 95 折" },
   { id: "r9-homeoffice", scene: "r9-b1", effect: { kind: "short", a: "r9-hub", b: "r9-c1" }, payZh: "答应周末加班，只开单程近路" },
-  { id: "r9-projekt", scene: "r9-stand", effect: { kind: "service", label: "🍲 食堂：和 Tobias 吃午饭", line: ["Mahlzeit! Setz dich zu mir.", "吃饭啦！坐我这儿。"] }, payZh: "请 Tobias 吃饭，每小时能一起吃半顿" },
+  { id: "r9-projekt", scene: "r9-stand", effect: { kind: "service", label: "食堂：和 Tobias 吃午饭", line: ["Mahlzeit! Setz dich zu mir.", "吃饭啦！坐我这儿。"] }, payZh: "请 Tobias 吃饭，每小时能一起吃半顿" },
   // 10
-  { id: "r10-oma", scene: "r10-hub", effect: { kind: "service", label: "📞 和 Oma Gerda 视频聊几句", line: ["Hallo, mein Schatz! Ich sehe dich!", "你好呀，宝贝！我看见你了！"] }, payZh: "给奶奶买个更简单的手机，每小时能打一次语音（效果减半）" },
+  { id: "r10-oma", scene: "r10-hub", effect: { kind: "service", label: "和 Oma Gerda 视频聊几句", line: ["Hallo, mein Schatz! Ich sehe dich!", "你好呀，宝贝！我看见你了！"] }, payZh: "给奶奶买个更简单的手机，每小时能打一次语音（效果减半）" },
   { id: "r10-zeitung", scene: "r10-a2", effect: { kind: "discount", region: 10 }, payZh: "买一个广告位，以后本区商店 95 折" },
   { id: "r10-router", scene: "r10-a7", effect: { kind: "short", a: "r10-hub", b: "r10-c1" }, payZh: "自己买新路由器，只开单程近路" },
   // 12
   { id: "r12-geburtstag", scene: "r12-a2", effect: { kind: "short", a: "r12-hub", b: "r12-b1" }, payZh: "送 Lea 一份贵礼物，只开单程近路" },
   { id: "r12-weihnachten", scene: "r12-stand", effect: { kind: "discount", region: 12 }, payZh: "两边各住几天，以后本区商店 95 折" },
-  { id: "r12-nachbarin", scene: "r12-a5", effect: { kind: "service", label: "☕ Frau Haas：喝杯咖啡吃块蛋糕", line: ["Kommen Sie rein, der Kuchen ist noch warm.", "快进来，蛋糕还热着。"] }, payZh: "帮 Frau Haas 跑腿买东西，每小时能喝半杯咖啡" },
+  { id: "r12-nachbarin", scene: "r12-a5", effect: { kind: "service", label: "Frau Haas：喝杯咖啡吃块蛋糕", line: ["Kommen Sie rein, der Kuchen ist noch warm.", "快进来，蛋糕还热着。"] }, payZh: "帮 Frau Haas 跑腿买东西，每小时能喝半杯咖啡" },
   // 13
   { id: "r13-zebra", scene: "r13-a1", effect: { kind: "short", a: "r13-hub", b: "r13-c1" }, payZh: "自己去收签名请愿，只开单程近路" },
   { id: "r13-wahl", scene: "r13-b5", effect: { kind: "discount", region: 13 }, payZh: "陪 Jan 去投票站，以后本区商店 95 折" },
-  { id: "r13-verein", scene: "r13-c6", effect: { kind: "service", label: "⚽ 俱乐部：冲个澡歇一会儿", line: ["Die Kabine ist offen. Gutes Training!", "更衣室开着。练得好！"] }, payZh: "交会费，每小时能歇一会儿（效果减半）" },
+  { id: "r13-verein", scene: "r13-c6", effect: { kind: "service", label: "俱乐部：冲个澡歇一会儿", line: ["Die Kabine ist offen. Gutes Training!", "更衣室开着。练得好！"] }, payZh: "交会费，每小时能歇一会儿（效果减半）" },
   // 14
   { id: "r14-balkon", scene: "r14-c8", effect: { kind: "short", a: "r14-hub", b: "r14-c1" }, payZh: "自己出安装费，只开单程近路" },
   { id: "r14-kaffee", scene: "r14-b6", effect: { kind: "discount", region: 14 }, payZh: "自己付修理费，以后本区商店 95 折" },
-  { id: "r14-kantine", scene: "r14-c6", effect: { kind: "service", label: "🥗 食堂：吃一份素餐", line: ["Heute gibt es Linsencurry. Guten Appetit!", "今天是扁豆咖喱。祝胃口好！"] }, payZh: "包一个月素餐，每小时能吃半份" },
+  { id: "r14-kantine", scene: "r14-c6", effect: { kind: "service", label: "食堂：吃一份素餐", line: ["Heute gibt es Linsencurry. Guten Appetit!", "今天是扁豆咖喱。祝胃口好！"] }, payZh: "包一个月素餐，每小时能吃半份" },
   // 16
   { id: "r16-theater", scene: "r16-a2", effect: { kind: "discount", region: 16 }, payZh: "买一张年票，以后本区商店 95 折" },
   { id: "r16-frist", scene: "r16-c2", effect: { kind: "short", a: "r16-hub", b: "r16-c1" }, payZh: "按时交一份半成品，只开单程近路" },
-  { id: "r16-camp", scene: "r16-b2", effect: { kind: "service", label: "🍪 Brück 一家送来的点心", line: ["Von uns, als Dank für Ihr Engagement.", "我们一点心意，谢谢您的付出。"] }, payZh: "替孩子付一半营费，每小时能拿半份点心" },
+  { id: "r16-camp", scene: "r16-b2", effect: { kind: "service", label: "Brück 一家送来的点心", line: ["Von uns, als Dank für Ihr Engagement.", "我们一点心意，谢谢您的付出。"] }, payZh: "替孩子付一半营费，每小时能拿半份点心" },
   // 17
   { id: "r17-akte", scene: "r17-a2", effect: { kind: "short", a: "r17-hub", b: "r17-c1" }, payZh: "交一笔加急费，只开单程近路" },
-  { id: "r17-zeitzeuge", scene: "r17-c5", effect: { kind: "service", label: "🫖 Herr Wendt：喝茶听他讲过去", line: ["Setzen Sie sich. Ich erzähle Ihnen noch etwas.", "坐吧。我再给您讲点事。"] }, payZh: "给老人买书，每小时能听半段故事" },
+  { id: "r17-zeitzeuge", scene: "r17-c5", effect: { kind: "service", label: "Herr Wendt：喝茶听他讲过去", line: ["Setzen Sie sich. Ich erzähle Ihnen noch etwas.", "坐吧。我再给您讲点事。"] }, payZh: "给老人买书，每小时能听半段故事" },
   { id: "r17-bahnhof", scene: "r17-b2", effect: { kind: "discount", region: 17 }, payZh: "捐一笔保护基金，以后本区商店 95 折" },
   // 18
   { id: "r18-strafzettel", scene: "r18-a2", effect: { kind: "short", a: "r18-hub", b: "r18-c1" }, payZh: "交了罚款，只开单程近路" },
   { id: "r18-anwalt", scene: "r18-a7", effect: { kind: "discount", region: 18 }, payZh: "付全额律师费，以后本区商店 95 折" },
-  { id: "r18-kommentar", scene: "r18-b5", effect: { kind: "service", label: "🧃 Finn 请你喝一杯", line: ["Danke, dass du mich gebremst hast. Prost!", "谢谢你拦住了我。干杯！"] }, payZh: "陪 Finn 打一晚游戏，每小时能喝半杯" },
+  { id: "r18-kommentar", scene: "r18-b5", effect: { kind: "service", label: "Finn 请你喝一杯", line: ["Danke, dass du mich gebremst hast. Prost!", "谢谢你拦住了我。干杯！"] }, payZh: "陪 Finn 打一晚游戏，每小时能喝半杯" },
   // 20
   { id: "r20-rede", scene: "r20-b2", effect: { kind: "short", a: "r20-hub", b: "r20-c1" }, payZh: "买一个发言名额，只开单程近路" },
   { id: "r20-lehrerin", scene: "r20-a3", effect: { kind: "discount", region: 20 }, payZh: "替语言学校捐一批书，以后本区商店 95 折" },
-  { id: "r20-yuki", scene: "r20-c2", effect: { kind: "service", label: "🍵 Yuki：一起喝杯茶", line: ["Danke, dass du mir Mut machst.", "谢谢你给我打气。"] }, payZh: "替 Yuki 付一个月课费，每小时能一起喝半杯茶" },
+  { id: "r20-yuki", scene: "r20-c2", effect: { kind: "service", label: "Yuki：一起喝杯茶", line: ["Danke, dass du mir Mut machst.", "谢谢你给我打气。"] }, payZh: "替 Yuki 付一个月课费，每小时能一起喝半杯茶" },
 ];

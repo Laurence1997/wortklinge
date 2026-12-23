@@ -108,7 +108,7 @@ export function renderHud(s: GameState, place?: string): void {
             'div.hud-stats',
             chip('coin', s.gold > 99999 ? `${Math.floor(s.gold / 1000)}k` : String(s.gold), `金币 ${s.gold}`, 'gold'),
             chip('combo', h('b.px.combo', String(s.combo)), `连击 ${s.combo}${tier ? ` · ${tier}` : ''}`, 'combo'),
-            chip('word', String(p.guiming), `归名 ${p.guiming}：彻底会了、不再出现的词`),
+            chip('check', String(p.guiming), `会的词 ${p.guiming}`),
             chip('sparkle', String(s.daily.newCount), `今日新词 ${s.daily.newCount}`),
             chip('due', String(p.due), `待复习 ${p.due}`),
           ),

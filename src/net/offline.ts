@@ -7,6 +7,7 @@
 // progress from somewhere else).
 
 import { h } from '../ui/dom';
+import { pxIcon } from '../ui/pixelIcons';
 
 export const OFFLINE_CACHE = 'wk-pc-v1';
 const META = '/__wk-offline-meta';
@@ -267,7 +268,8 @@ export function installRow(): HTMLElement {
               changed();
             },
           },
-          '⬇ 安装到电脑',
+          pxIcon('install'),
+          '安装到电脑',
         ),
       );
     }

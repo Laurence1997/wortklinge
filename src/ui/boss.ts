@@ -18,6 +18,7 @@ import { bossBackdrop } from './bossStage';
 import { ambient, bossAttack, lettersFly, phaseTwo, titleCard, winScene } from './bossFx';
 import { hpGhost } from './battleFx';
 import { heroIcon } from './icons';
+import { pxIcon } from './pixelIcons';
 import { DEFAULT_LOOK } from '../core/look';
 
 const MIRA_ID = { name: '商人 Mira · 鉴定', de: 'Mira', healLine: '', healZh: '' };
@@ -301,14 +302,14 @@ export class BossUI {
       // 开口作答: 34 级起可选；83 级起「说出来」是主按钮，打字照常能交（12-09 定：开口不做必修）.
       const st = this.ctrl.state;
       const canVoice = st.level >= VOICE.from && !st.settings.quiet && canListen();
-      const mic = canVoice ? h(st.level >= VOICE.required ? 'button.btn.primary' : 'button.btn', { title: '按住说，松开就交' }, '🎤 说出来') : '';
+      const mic = canVoice ? h(st.level >= VOICE.required ? 'button.btn.primary' : 'button.btn', { title: '按住说，松开就交' }, pxIcon('mic'), '说出来') : '';
       if (mic) {
         mic.addEventListener('pointerdown', (e) => {
           e.preventDefault();
           if (listening()) return;
-          mic.textContent = '在听……松开就交';
+          mic.replaceChildren(pxIcon('mic'), '在听……松开就交');
           void listenOnce({ hold: true }).then((heard) => {
-            mic.textContent = '🎤 说出来';
+            mic.replaceChildren(pxIcon('mic'), '说出来');
             if (heard?.length) this.submit(heard[0]);
           });
         });
@@ -347,7 +348,7 @@ export class BossUI {
         : shown.board
           ? h('div.tagplate', { style: 'font-size:16px;margin:6px auto;display:inline-block;white-space:pre;text-align:left;opacity:.7' }, `Abfahrt\n${boardText(shown.board)}`)
           : '',
-      h('div.row', { style: 'justify-content:center' }, h('button.btn.ghost.small', { onclick: () => this.ctrl.speak(shown.asked) }, '🔊 再听'), h('span.askzh', killed ? '' : `（${shown.current.zh}）`)),
+      h('div.row', { style: 'justify-content:center' }, h('button.btn.ghost.small', { onclick: () => this.ctrl.speak(shown.asked) }, pxIcon('sound'), '再听'), h('span.askzh', killed ? '' : `（${shown.current.zh}）`)),
       this.topicEl(f, shown.current.id),
       panel,
     );

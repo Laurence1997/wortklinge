@@ -6,6 +6,7 @@ import { loadout, owned, POOL, POOL_FROM, POOL_ORDER, SHOUT_IDS, slotCount, SLOT
 import { BRANCHES, canLearn, learn, learned, ROW_GATE, spent, spentIn, talentPoints, TALENT_FROM_LEVEL, TALENT_TREE, type Branch, type TalentDef } from '../core/classes';
 import type { GameState } from '../core/state';
 import { h } from './dom';
+import { pxIcon } from './pixelIcons';
 
 const SVG = 'http://www.w3.org/2000/svg';
 function s<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}, ...kids: Array<Node | string>): SVGElementTagNameMap[K] {
@@ -59,7 +60,7 @@ export function skillCards(st: GameState, save: () => void): HTMLElement {
     } else if (i < n) bar.append(h('div.sk-slot.empty', h('span', '空格'), h('small', '点下面的技能带上')));
     else {
       const lv = [...SLOTS].reverse().find(([, c]) => c > i)?.[0] ?? 0;
-      bar.append(h('div.sk-slot.locked', h('span', '🔒'), h('small', `${lv} 级开`)));
+      bar.append(h('div.sk-slot.locked', pxIcon('lock'), h('small', `${lv} 级开`)));
     }
   }
   wrap.append(
@@ -80,7 +81,7 @@ export function skillCards(st: GameState, save: () => void): HTMLElement {
     if (on) { foot = '出战中 · 点一下拿出'; cls = '.on'; }
     else if (have) { foot = full ? '出战栏满了，先拿出一个' : '点一下带上'; cls = full ? '.full' : '.can'; }
     else if (st.level >= sk.lv && st.level >= POOL_FROM && (id === 'saying' || id === 'slang')) { foot = id === 'saying' ? '先收一张短句卡（打残句怪或接句怪）' : '先去图鉴选一条俚语'; cls = '.locked'; }
-    else { foot = `🔒 ${Math.max(sk.lv, POOL_FROM)} 级开放`; cls = '.locked'; }
+    else { foot = `${Math.max(sk.lv, POOL_FROM)} 级开放`; cls = '.locked'; }
     const click = have && (on || !full) ? () => { toggleLoadout(st, id); save(); } : undefined;
     grid.append(
       h(`div.sk-card${cls}`, { onclick: click, title: `${sk.zh}：${sk.asks}。${sk.effect}` },

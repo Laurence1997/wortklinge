@@ -1,4 +1,5 @@
-import { nearGoals } from '../core/goals';
+import { garbled } from './sprites';
+import { nearGoals, type GoalKind } from '../core/goals';
 import { freshNote } from '../core/npcNotes';
 import { articleB2ById, ARTICLE_B2_CFG, isArticleWord } from '../core/gram/articleB2';
 import { loadArticlesB1, loadArticlesB2, loadArticlesC1 } from '../data/articlesB2';
@@ -115,7 +116,7 @@ import type { RegionId } from './map';
 import { BattleUI } from '../ui/battle';
 import { BossUI } from '../ui/boss';
 import { dropCard, rewardFly } from '../ui/rewardFx';
-import { advance, banner, dialogHasChoices, dialogOpen, say, setPrompt, toast, waitToast, type Line } from '../ui/feedback';
+import { advance, banner, dialogHasChoices, dialogOpen, say, setPrompt, toast, waitToast, type Choice, type Line } from '../ui/feedback';
 import { addMoment, afterMoment, holdMoments, momentOpen, momentsPending, playMoments, releaseMoments } from '../ui/moment';
 import { logLine } from '../ui/gamelog';
 import { ACHIEVEMENTS, NOTES } from '../data/achievements';
@@ -137,6 +138,8 @@ const SYS = '系统';
 const HILDE = '守火人 Hilde';
 const GRETA = '导师 Greta';
 const MIRA = '商人 Mira';
+/** 「今天」 card › 差一点. */
+const GOAL_ICON: Record<GoalKind, PxIcon> = { boss: 'boss', tier: 'gear', level: 'level', unlock: 'lock', gem: 'gem', set: 'shield' };
 
 type DuelRun = { d: DuelScene; turns: number; targets: Word[]; used: Set<string>; leaked: Set<string>; known: string[]; clean: number; gramShown: Set<string>; grammar?: string[]; prefer?: string[]; voice?: boolean; onIdle?: () => void; cues?: string[]; goal?: DuelGoal | null; goalN?: number };
 
@@ -1116,7 +1119,7 @@ export class Controller {
     const b = dailyBonus(s);
     toast(`今天的三件事都做完了：铁箱一个${b.letter ? '，信使多送来一封信' : b.ember ? '，火种一颗' : ''}`, 'gold');
     this.gotChest('iron', s.level);
-    if (b.letter) logLine(`信使送来遗书「${b.letter.title}」：篝火旁点「✉ 信」读`, 'good');
+    if (b.letter) logLine(`信使送来遗书「${b.letter.title}」，回篝火按 L 读`, 'good');
     this.scene?.nodes?.draw();
   }
 
@@ -1152,12 +1155,12 @@ export class Controller {
       wrap.append(h('div.td-date', `${d.getMonth() + 1} 月 ${d.getDate()} 日 · 周${'日一二三四五六'[d.getDay()]}`));
       // 消息: phone, courier, embers.
       const tiles: HTMLElement[] = [];
-      if (phone.answers || phone.embers) tiles.push(h('div.td-tile', h('div.td-ico', '📱'), h('div', h('b', '手机复习'), h('span', `${phone.answers} 题已并入${phone.embers ? ` · +${phone.embers} 火种` : ''}`))));
+      if (phone.answers || phone.embers) tiles.push(h('div.td-tile', h('div.td-ico', pxIcon('phone')), h('div', h('b', '手机复习'), h('span', `${phone.answers} 题已并入${phone.embers ? ` · +${phone.embers} 火种` : ''}`))));
       if (arrived.length || bag.length) {
-        const t = h('div.td-tile.td-click', { onclick: () => bag.length && this.panels.showLetter(bag[0]), title: '读信' }, h('div.td-ico', '✉'), h('div', h('b', arrived.length ? '信使来过' : '信袋'), h('span', arrived.length ? arrived.map((l) => `「${l.title}」`).join('') : `${bag.length} 封没读`)));
+        const t = h('div.td-tile.td-click', { onclick: () => bag.length && this.panels.showLetter(bag[0]), title: '读信' }, h('div.td-ico', pxIcon('mail')), h('div', h('b', arrived.length ? '信使来过' : '信袋'), h('span', arrived.length ? arrived.map((l) => `「${l.title}」`).join('') : `${bag.length} 封没读`)));
         tiles.push(t);
       }
-      if (embers) tiles.push(h('div.td-tile', h('div.td-ico', '🔥'), h('div', h('b', `火种 ${embers} 颗`), h('span', '篝火旁换铁箱或提前送信'))));
+      if (embers) tiles.push(h('div.td-tile', h('div.td-ico', pxIcon('ember')), h('div', h('b', `火种 ${embers} 颗`), h('span', '篝火旁换铁箱或提前送信'))));
       if (tiles.length) wrap.append(h('div.td-tiles', ...tiles));
       // 差一点.
       const goals = nearGoals(s);
@@ -1165,7 +1168,7 @@ export class Controller {
         wrap.append(h('div.td-h', '差一点'));
         for (const g of goals) {
           wrap.append(h(`div.td-goal${g.kind === 'boss' ? '.boss' : ''}`,
-            h('div.td-ico', g.icon),
+            h('div.td-ico', pxIcon(GOAL_ICON[g.kind])),
             h('div.td-main', h('div.td-title', g.title, g.kind === 'boss' ? h('span.td-badge', '首杀金箱') : ''), h('div.td-text', g.text), g.kind === 'boss' ? '' : bar(1 - g.left)),
             g.scene ? walk(g.scene, '去 ' + (SCENE_BY_ID[g.scene]?.zh ?? '')) : ''));
         }
@@ -1181,11 +1184,11 @@ export class Controller {
           h('div.td-main', h('div.td-title', h('span.td-tag', TAG[x.kind] ?? ''), h('span.td-n', `${x.have} / ${x.need}`)), h('div.td-text', dailyText(x)), bar(x.have / Math.max(1, x.need))),
           !x.done && sc ? walk(sc, '去这里') : ''));
       });
-      wrap.append(h('div.td-reward', b.bonus ? '🎁 今天的铁箱已经领了。' : `🎁 三件都做完：铁箱一个${nextLetter(s) ? ' + 信使多送一封信' : ' + 火种一颗'}。每件另给经验、金币和碎片。`));
+      wrap.append(h('div.td-reward', pxIcon('chest'), b.bonus ? '今天的铁箱已经领了。' : `三件都做完：铁箱一个${nextLetter(s) ? ' + 信使多送一封信' : ' + 火种一颗'}。每件另给经验、金币和碎片。`));
       const camp = this.campBadge();
       wrap.append(h('p.td-foot', `${camp ? `守火人那里有 ${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp} 道复习题 · ` : ''}一轮大约 15 分钟 · 没做完也不扣任何东西，明早 4 点换新的`));
       const btns: HTMLElement[] = [];
-      if (bag.length) btns.push(h('button.btn.primary', { onclick: () => this.panels.showLetter(bag[0]) }, `✉ 读信（${bag.length}）`));
+      if (bag.length) btns.push(h('button.btn.primary', { onclick: () => this.panels.showLetter(bag[0]) }, pxIcon('mail'), `读信（${bag.length}）`));
       btns.push(h('button.btn', { onclick: () => this.panels.close() }, '出发'));
       wrap.append(h('div.td-btns', ...btns));
       return wrap;
@@ -1784,7 +1787,7 @@ export class Controller {
       } else this.settleKill(b, m);
       // 用德语解决问题: wins count for a 麻烦事 being fought through; a beaten 线索 letter starts its search.
       if (!this.dungeon && !this.gramRun && !this.inRift) {
-        if (b.letterMon && b.notice && activateClue(s, b.notice.id)) toast('信里写着一个地方。去地图上找找，在那一格按「📍 在这儿找」', 'gold');
+        if (b.letterMon && b.notice && activateClue(s, b.notice.id)) toast('信里写着一个地方。去地图上找找，到了那一格点「在这儿找」', 'gold');
         this.solveWins(m.node ?? this.scene?.nodes?.here?.id, pack.length);
       }
       if (b.elite && m.elite) {
@@ -2330,6 +2333,16 @@ export class Controller {
     }
   }
 
+  /** The signs of a scene, all on one page (场景面板「看路牌」, 1.0.108): the ones you can read are read out. */
+  readSigns(ids: string[]): void {
+    if (ids.length === 1) return this.interact({ kind: 'sign', data: ids[0] });
+    const words = ids.map((id) => WORD_BY_ID[id]);
+    const known = words.filter((w) => stageOf(this.state, w) >= 3);
+    const lines = words.map((w) => (known.includes(w) ? `「${fullForm(w)}」 ${meaningLine(w, this.state.settings).main}` : `${garbled(w.id)} 还读不出来`));
+    say([{ who: '路牌', text: `${lines.join('\n')}${known.length < words.length ? '\n（把这个词打到归名，牌子上的字就停下来）' : ''}` }]);
+    if (known.length) this.speak(known.map(fullForm).join('. '));
+  }
+
   /** 越区引导: a field above your level asks once; after a yes its monsters keep their full level. */
   mayEnterZone(zone: ZoneId, then?: () => void): boolean {
     const s = this.state;
@@ -2396,18 +2409,18 @@ export class Controller {
     if (arrived.length) lines.push({ who: SYS, text: `信使来过：带来了 ${arrived.map((l) => `「${l.title}」`).join('')}。` });
     const embers = s.post?.embers ?? 0;
     const tradeOpt = [
-      ...(bag.length ? [{ label: `✉ 读信（${bag.length}）`, act: () => this.panels.showLetter(bag[0]) }] : []),
-      ...(embers ? [{ label: `🔥 火种（${embers}）`, act: () => this.useEmber() }] : []),
-      ...(camp ? [{ label: `抽查和复习（${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp}）`, act: () => this.openCamp() }] : []),
-      ...(trades ? [{ label: free ? '碎片换档（免费）' : `碎片换档（${ti.cost} 片）`, act: () => this.shardTrade() }] : []),
-      ...(s.level >= GEM.from ? [{ label: '言石', act: () => this.gemMenu() }] : []),
+      ...(bag.length ? [{ icon: 'mail' as const, label: `读信（${bag.length}）`, act: () => this.panels.showLetter(bag[0]) }] : []),
+      ...(embers ? [{ icon: 'ember' as const, label: `火种（${embers}）`, act: () => this.useEmber() }] : []),
+      ...(camp ? [{ icon: 'due' as const, label: `复习（${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp}）`, act: () => this.openCamp() }] : []),
+      ...(trades ? [{ icon: 'gear' as const, label: free ? '碎片换档（免费）' : `碎片换档（${ti.cost} 片）`, act: () => this.shardTrade() }] : []),
+      ...(s.level >= GEM.from ? [{ icon: 'gem' as const, label: '言石', act: () => this.gemMenu() }] : []),
       // 快速通道 不硬锁: from the camp bonfire, straight to the region the test placed you in.
-      ...(region === 1 && s.placement && regionFor(s.placement.level) > 1 ? [{ label: `传送到第 ${regionFor(s.placement.level)} 区（定级）`, act: () => this.travel(regionFor(s.placement!.level) as RegionId) }] : []),
+      ...(region === 1 && s.placement && regionFor(s.placement.level) > 1 ? [{ icon: 'map' as const, label: `传送到第 ${regionFor(s.placement.level)} 区（定级）`, act: () => this.travel(regionFor(s.placement!.level) as RegionId) }] : []),
     ];
     const talk = () => {
     if (jw) {
       lines.push({ who: SYS, text: `【篝火日记】今天打过 ${jw.map((w) => wordCue(w, s.settings)).join('、')}。用它们写两三句话？每天一篇，登录后 AI 批改。` });
-      say(lines, undefined, [{ label: '写日记', act: () => this.panels.showJournal(jw) }, ...tradeOpt, { label: '今天不写', act: () => undefined }]);
+      say(lines, undefined, [{ icon: 'word', label: '写日记', act: () => this.panels.showJournal(jw) }, ...tradeOpt, { label: '今天不写', act: () => undefined }]);
     } else if (tradeOpt.length) say(lines, undefined, [...tradeOpt, { label: '先不了', act: () => undefined }]);
     else say(lines);
     };
@@ -2928,9 +2941,9 @@ export class Controller {
     if (!s.owner) return say([{ who: SYS, text: 'AI 对话要登录才能用（在云端）。' }]);
     const n = s.flags.aiPayDay === dayKey(now(s)) ? ((s.flags.aiPayN as number) ?? 0) : 0;
     const modes = [
-      ...(s.level >= AI_TUTOR.grade ? [{ label: '✎ 批改造句：用一个词写一句', act: () => this.openAiSentence() }] : []),
-      ...(s.level >= AI_TUTOR.essay ? [{ label: '📝 小作文：用 3 个词写 3–5 句', act: () => this.openEssay() }] : []),
-      ...(s.level >= PERSUADE.from ? [{ label: '🗣 说服段：用德语说服一个人', act: () => this.openPersuade() }] : []),
+      ...(s.level >= AI_TUTOR.grade ? [{ icon: 'word' as const, label: '批改造句：用一个词写一句', act: () => this.openAiSentence() }] : []),
+      ...(s.level >= AI_TUTOR.essay ? [{ icon: 'note' as const, label: '小作文：用 3 个词写 3–5 句', act: () => this.openEssay() }] : []),
+      ...(s.level >= PERSUADE.from ? [{ icon: 'talk' as const, label: '说服段：用德语说服一个人', act: () => this.openPersuade() }] : []),
     ];
     say([{ who: SYS, text: `【AI 对话】选一种。想用德语聊天（决斗场）就去找场景里挂「AI」牌子的冒险者：每天前 ${CONFIG.aiPaidPerDay} 场给金币，每天第一场再给经验（今天已经 ${Math.min(n, CONFIG.aiPaidPerDay)} 场），之后只算复习。篝火日记在篝火休息时写。` }], undefined, [...modes, { label: '先不了', act: () => undefined }]);
   }
@@ -2952,9 +2965,9 @@ export class Controller {
     }
     lines.push({ who, text: `${a.origin}。（${a.manner}）` });
     say(lines, undefined, [
-      { label: '💬 聊天（德语）', act: () => this.chatAdventurer(a) },
-      { label: '🎭 剧本模式（演一场戏）', act: () => this.openScripts(a) },
-      { label: `⚔ PK（今天还有 ${pkPaidLeft(s)} 场有奖励）`, act: () => this.pkAdventurer(a) },
+      { icon: 'chat', label: '聊天（德语）', act: () => this.chatAdventurer(a) },
+      { icon: 'mask', label: '剧本模式（演一场戏）', act: () => this.openScripts(a) },
+      { icon: 'sword', label: `PK（今天还有 ${pkPaidLeft(s)} 场有奖励）`, act: () => this.pkAdventurer(a) },
       { label: '走开', act: () => undefined },
     ]);
   }
@@ -2974,7 +2987,7 @@ export class Controller {
       grammar,
       prefer,
       voice: true,
-      onIdle: () => say([{ who: `${a.name}（AI）`, text: '……（在发呆）' }, { who: SYS, text: 'AI 暂时不可用，冒险者在发呆。可以和它 PK。' }], undefined, [{ label: '⚔ PK', act: () => this.pkAdventurer(a) }, { label: '走开', act: () => undefined }]),
+      onIdle: () => say([{ who: `${a.name}（AI）`, text: '……（在发呆）' }, { who: SYS, text: 'AI 暂时不可用，冒险者在发呆。可以和它 PK。' }], undefined, [{ icon: 'sword', label: 'PK', act: () => this.pkAdventurer(a) }, { label: '走开', act: () => undefined }]),
     });
   }
 
@@ -2993,10 +3006,10 @@ export class Controller {
 
   private startScript(a: Adventurer, sc: Script): void {
     const d: DuelScene = { id: `script-${sc.id}`, title: `剧本「${sc.title}」`, npc: sc.npc, scene: scriptPrompt(sc) };
-    say([{ who: SYS, text: `🎭 ${sc.title}\n${sc.setting}\n你演：${sc.role}。对手：${sc.npc}（${a.name} 来演）。` }], () =>
+    say([{ who: SYS, text: `${sc.title}\n${sc.setting}\n你演：${sc.role}。对手：${sc.npc}（${a.name} 来演）。` }], () =>
       this.startDuel(d, {
         cues: sc.beats,
-        onIdle: () => say([{ who: `${a.name}（AI）`, text: '……（忘词了）' }, { who: SYS, text: 'AI 暂时不可用，剧本模式先演不了。可以和它 PK。' }], undefined, [{ label: '⚔ PK', act: () => this.pkAdventurer(a) }, { label: '走开', act: () => undefined }]),
+        onIdle: () => say([{ who: `${a.name}（AI）`, text: '……（忘词了）' }, { who: SYS, text: 'AI 暂时不可用，剧本模式先演不了。可以和它 PK。' }], undefined, [{ icon: 'sword', label: 'PK', act: () => this.pkAdventurer(a) }, { label: '走开', act: () => undefined }]),
       }),
     );
   }
@@ -3164,9 +3177,9 @@ export class Controller {
         return say(lines);
       }
       const need = run.targets.filter((w) => !run.used.has(w.id)).map((w) => wordCue(w, s.settings)); // 审查修订: targets in Chinese (德语释义 1.0.12: or the definition + first letter)
-      const cue = (run.cues?.[turns] ? `\n🎭 这一句：${run.cues[turns]}` : '') + (run.goal && (run.goalN ?? 0) < run.goal.need ? `\n（${this.goalNote(run)}）` : '');
+      const cue = (run.cues?.[turns] ? `\n这一句：${run.cues[turns]}` : '') + (run.goal && (run.goalN ?? 0) < run.goal.need ? `\n（${this.goalNote(run)}）` : '');
       const ask = (): void =>
-        this.panels.ask(d.npc, `${r.de}\n（${r.zh}）${r.note ? `\n纠错：${r.note}` : ''}${need.length ? `\n（还要用上：${need.join('、')}；第 ${turns + 1}/${run.turns} 轮）` : `\n（第 ${turns + 1}/${run.turns} 轮）`}${cue}`, (text: string, sp?: boolean) => (text.trim() ? this.duelStep(run, h2, text.trim(), !!sp) : this.confirmLeave(ask, () => this.leaveDuel(run))), false, true); // 1.0.10 (Lucas): every AI talk has 🎤 按住说
+        this.panels.ask(d.npc, `${r.de}\n（${r.zh}）${r.note ? `\n纠错：${r.note}` : ''}${need.length ? `\n（还要用上：${need.join('、')}；第 ${turns + 1}/${run.turns} 轮）` : `\n（第 ${turns + 1}/${run.turns} 轮）`}${cue}`, (text: string, sp?: boolean) => (text.trim() ? this.duelStep(run, h2, text.trim(), !!sp) : this.confirmLeave(ask, () => this.leaveDuel(run))), false, true); // 1.0.10 (Lucas): every AI talk has 按住说
       say(lines, ask);
     });
   }
@@ -3201,10 +3214,10 @@ export class Controller {
     lines.push({ who: t.who, text: t.intro });
     const go = s.solve?.go?.[id];
     const fight = s.solve?.fight?.[id];
-    const choices = [
-      { label: '✍️ 写：用德语回他的话', act: () => this.panels.showSolve({ kind: 'talk', t, run: startTalk(t.talk), hold: false }) },
-      { label: go ? `📄 读：再看一遍${t.doc.kind}（已经在找了）` : `📄 读：看${t.doc.kind}，自己去找地方`, act: () => this.panels.showSolve({ kind: 'read', t, zh: !!go?.zh }) },
-      { label: fight !== undefined ? `⚔ 打：在这一格打赢 ${SOLVE.fightN} 只（已赢 ${fight}）` : `⚔ 打：在这一格打赢 ${SOLVE.fightN} 只怪（奖励最少）`, act: () => this.solveFight(id) },
+    const choices: Choice[] = [
+      { icon: 'word', label: '写：用德语回他的话', act: () => this.panels.showSolve({ kind: 'talk', t, run: startTalk(t.talk), hold: false }) },
+      { icon: 'note', label: go ? `读：再看一遍${t.doc.kind}（已经在找了）` : `读：看${t.doc.kind}，自己去找地方`, act: () => this.panels.showSolve({ kind: 'read', t, zh: !!go?.zh }) },
+      { icon: 'sword', label: fight !== undefined ? `打：在这一格打赢 ${SOLVE.fightN} 只（已赢 ${fight}）` : `打：在这一格打赢 ${SOLVE.fightN} 只怪（奖励最少）`, act: () => this.solveFight(id) },
       { label: '先不管', act: () => undefined },
     ];
     say(lines, undefined, choices);
@@ -3217,15 +3230,15 @@ export class Controller {
     this.scene?.nodes?.draw();
   }
 
-  /** 读 → walking: every field scene of the region offers 「📍 就是这儿」. */
+  /** 读 → walking: every field scene of the region offers 「就是这儿」. */
   solveGo(id: string, zh: boolean): void {
     startGo(this.state, id, zh);
     this.persist();
-    toast('在地图上走到你觉得对的格子，按「📍 就是这儿」');
+    toast('在地图上走到你觉得对的格子，点「就是这儿」');
     this.scene?.nodes?.draw();
   }
 
-  /** 「📍」 pressed in a scene. */
+  /** 「就是这儿」 pressed in a scene. */
   solveHere(id: string): void {
     const here = this.scene?.nodes?.here;
     if (!here) return;
@@ -3290,7 +3303,7 @@ export class Controller {
     const e = ERRAND_BY_ID[id];
     if (!e) return;
     say([{ who: e.who, text: e.intro }], undefined, [
-      { label: '📄 开始办（看告示 → 填表 → 窗口）', act: () => this.panels.showSolve({ kind: 'errand', e, step: 'read', zh: false, qi: 0, qWrong: null, values: [], errs: [], hold: false }) },
+      { icon: 'errand', label: '开始办（看告示 → 填表 → 窗口）', act: () => this.panels.showSolve({ kind: 'errand', e, step: 'read', zh: false, qi: 0, qWrong: null, values: [], errs: [], hold: false }) },
       { label: '先不办', act: () => undefined },
     ]);
   }
@@ -3317,15 +3330,16 @@ export class Controller {
       this.refresh();
       this.scene?.nodes?.draw();
     };
-    const choices = [];
+    const choices: Choice[] = [];
     if (s.level >= PERSUADE.from && s.owner) {
       const g = regionGrammar(region, s.level, this.rng);
       const run: PersuadeScene = g.length ? { ...p, scene: `${p.scene}说话时自然用到这些语法（别讲语法）：${g.join('、')}。` } : p;
-      choices.push({ label: '🗣 用德语说服他（AI）', act: () => this.persuade(run, win) });
-    } else choices.push({ label: s.level < PERSUADE.from ? `🗣 说服要 ${PERSUADE.from} 级` : '🗣 说服要登录（AI 在云端）', act: () => this.openSpot(id) });
+      choices.push({ icon: 'talk', label: '用德语说服他（AI）', act: () => this.persuade(run, win) });
+    } else choices.push({ icon: 'talk', label: s.level < PERSUADE.from ? `说服要 ${PERSUADE.from} 级` : '说服要登录（AI 在云端）', act: () => this.openSpot(id) });
     if (!f)
       choices.push({
-        label: `💰 花 ${cost} 金币了事（${spot.payZh}）`,
+        icon: 'coin',
+        label: `花 ${cost} 金币了事（${spot.payZh}）`,
         act: () => {
           if (s.gold < cost) return toast(`钱不够：要 ${cost} 金币`);
           s.gold -= cost;
@@ -3380,12 +3394,12 @@ export class Controller {
     const local = regionPersuade(region);
     const where = region === 1 ? '余烬营地' : AREAS.find((a) => a.region === region)?.zh ?? `第 ${region} 区`;
     lines.push({ who: SYS, text: local.length ? `选一个人。前 ${local.length} 个是${where}本地的，后面是哪儿都能遇到的：` : '选一个人：' });
-    const pick = (p: PersuadeScene, tag: string, run: PersuadeScene = p) => ({ label: `${s.flags[`persuaded_${p.id}`] ? '✓ ' : ''}${tag}${p.title}`, act: () => this.persuade(run, () => undefined) });
+    const pick = (p: PersuadeScene, tag: string, run: PersuadeScene = p) => ({ icon: tag ? ('pin' as const) : undefined, label: `${s.flags[`persuaded_${p.id}`] ? '✓ ' : ''}${tag}${p.title}`, act: () => this.persuade(run, () => undefined) });
     const withGram = (p: PersuadeScene): PersuadeScene => {
       const g = regionGrammar(region, s.level, this.rng);
       return g.length ? { ...p, scene: `${p.scene}说话时自然用到这些语法（别讲语法）：${g.join('、')}。` } : p;
     };
-    say(lines, undefined, [...local.map((p) => pick(p, `📍${where} · `, withGram(p))), ...PERSUADE_SCENES.map((p) => pick(p, '')), { label: '先不', act: () => undefined }]);
+    say(lines, undefined, [...local.map((p) => pick(p, `${where} · `, withGram(p))), ...PERSUADE_SCENES.map((p) => pick(p, '')), { label: '先不', act: () => undefined }]);
   }
 
   /** Run one persuasion. `onWin` after the NPC is convinced; `onNoAi` when the AI can't be reached (the story then
@@ -3443,7 +3457,7 @@ export class Controller {
         this.panels.ask(p.npc, `${r.de}\n（${r.zh}）${r.note ? `\n纠错：${r.note}` : ''}\n（第 ${counted + 1}/${PERSUADE.rounds} 轮 · 用 ${p.formal ? 'Sie' : 'du'}）`, (text: string) =>
           text.trim() ? this.persuadeStep(run, h2, text.trim()) : this.confirmLeave(ask, () => say([{ who: SYS, text: '你转身走了。不罚，可以再来。' }])),
           false,
-          true, // 1.0.10 (Lucas): 🎤 按住说 here too; the heard text fills the box to check before sending
+          true, // 1.0.10 (Lucas): 按住说 here too; the heard text fills the box to check before sending
         );
       say(lines, ask);
     });

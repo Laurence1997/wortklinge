@@ -3,6 +3,7 @@
 // borders between stages are landforms (river, ridge, wall, rift), locked land sits under fog. On top, crisp
 // name plates with the level range, the road, 「你在这里」, 蚀变 marks and 零号站台. Click a city → card + travel.
 import { h } from './dom';
+import { pxIcon, pxIconUrl } from './pixelIcons';
 import { accentOf } from './theme';
 import { AREAS, SCENE_BY_ID } from '../data/world';
 import { ERODE_DEFS, REGION_DEF } from '../data/zones';
@@ -184,7 +185,7 @@ export function worldMap(c: WorldMapCtx): HTMLElement {
     g.append(s('text', { x: px, y: py + 17, 'text-anchor': 'middle', class: 'wm-name' }, name));
     g.append(s('text', { x: px, y: py + 35, 'text-anchor': 'middle', class: 'wm-lv' + (danger ? ' danger' : '') }, lvText));
     const boss = segs.find((q) => q.state === 'open' && q.bossRegion === a.region);
-    if (boss) g.append(s('g', { transform: 'translate(30,-26)' }, s('rect', { x: -10, y: -10, width: 20, height: 20, fill: ERODE_RED, stroke: '#fff', 'stroke-width': 2 }), s('text', { y: 5, 'text-anchor': 'middle', class: 'wm-boss' }, '☠')));
+    if (boss) g.append(s('g', { transform: 'translate(30,-26)' }, s('rect', { x: -15, y: -15, width: 30, height: 30, fill: ERODE_RED, stroke: '#fff', 'stroke-width': 2 }), s('image', { href: pxIconUrl('boss'), x: -12, y: -12, width: 24, height: 24, class: 'wm-boss' })));
     if (here) {
       g.append(s('g', { class: 'wm-here' },
         s('path', { d: 'M0 -30 l-8 -10 h16 z', fill: '#e8402a', stroke: '#fff', 'stroke-width': 2 }),
@@ -234,7 +235,7 @@ export function worldMap(c: WorldMapCtx): HTMLElement {
     h('span', h('i.wm-key.ridge'), '山脉：A2 和 B1'),
     h('span', h('i.wm-key.wall'), '旧城墙：B1 和 B2'),
     h('span', h('i.wm-key.rift'), '裂谷：B2 和 C1'),
-    h('span', h('i.wm-key.erode'), '暗红纹 = 蚀变中，☠ = 蚀变首领'),
+    h('span', h('i.wm-key.erode'), '暗红纹 = 蚀变中，', pxIcon('boss'), ' = 蚀变首领'),
   );
   const segList = segs.filter((q) => q.state !== 'hidden');
   return h('div.worldmap',

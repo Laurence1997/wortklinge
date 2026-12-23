@@ -1,4 +1,5 @@
 import { portrait } from './icons';
+import { pxIcon, type PxIcon } from './pixelIcons';
 import { $, clear, h } from './dom';
 import { logLine } from './gamelog';
 import { afterMoment } from './moment';
@@ -58,7 +59,7 @@ export interface Line {
 }
 
 /** `disabled` (试玩 95): shown greyed out and not clickable, so a choice that can't be taken yet still says why. */
-export type Choice = { label: string; act: () => void; disabled?: boolean };
+export type Choice = { label: string; act: () => void; disabled?: boolean; icon?: PxIcon };
 let dialogQueue: Array<{ lines: Line[]; done?: () => void; choices?: Choice[] }> = [];
 let current: (typeof dialogQueue)[number] | null = null;
 let idx = 0;
@@ -119,6 +120,7 @@ function render() {
               void cur;
             },
           },
+          c.icon ? pxIcon(c.icon) : '',
           c.label,
         ),
       ),

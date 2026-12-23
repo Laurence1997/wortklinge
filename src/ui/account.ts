@@ -3,6 +3,7 @@
 
 import { changePassword, cloud, isRecovering, mustChangePassword, needsNickname, serverReachable, setNickname, sendResetCode, signIn, signUp } from '../net/cloud';
 import { h } from './dom';
+import { pxIcon } from './pixelIcons';
 
 type Mode = 'login' | 'signup' | 'forgot' | 'sent';
 
@@ -51,7 +52,7 @@ export function loginView(box: HTMLElement, onDone: () => void, mode: Mode = 'lo
     // Check the login server up front: a blocked network otherwise just looks like "nothing happens".
     const net = h('p.small');
     void serverReachable().then((ok) => {
-      if (!ok) net.textContent = '⚠ 现在连不上登录服务器，登录不了。请换个网络再试；在国内的话，可能需要开加速器。';
+      if (!ok) net.replaceChildren(pxIcon('alert'), ' 现在连不上登录服务器，登录不了。请换个网络再试；在国内的话，可能需要开加速器。');
     });
     const em = field('email', '邮箱', email);
     const pw = field('password', '密码');
