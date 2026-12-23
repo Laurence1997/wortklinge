@@ -160,7 +160,7 @@ body.calm #battle.bt { animation: none; }
 .bt-uml button { width: 30px; height: 28px; padding: 0; border: 2px solid var(--p-line); background: var(--p-key); color: var(--p-2); font: 700 15px/1 var(--mono); cursor: pointer; }
 .bt-uml button:hover { color: var(--p-ink); border-color: var(--p-ink); }
 .bt-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 60px 0; text-align: center; scrollbar-width: thin; }
-.bt-line { font: 700 44px/1.28 var(--mono); letter-spacing: -.5px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.bt-line { font: 700 44px/1.28 var(--mono); letter-spacing: -.5px; white-space: pre-line; overflow-wrap: anywhere; user-select: text; }
 .bt-line.sub { font-weight: 500; margin-top: 6px; color: var(--p-2); }
 /* --in / --in-b: size and underline of a box that is not in the big line (the page styles inputs by id, so only a variable gets through). */
 .bt-in, body.bright #battle.bt input.bt-in, body.bright #battle.bt input.bt-in:focus, .qs input.bt-in[type='text'], body.bright .qs input.bt-in[type='text'], body.bright .qs input.bt-in[type='text']:focus { box-sizing: border-box; min-width: 0; max-width: 100%; flex: none; border: 0; border-bottom: var(--in-b, 5px) solid var(--p-ink); border-radius: 0; background: none; box-shadow: none; outline: none; color: var(--p-ink); font: 700 var(--in, 1em)/1.2 var(--mono); letter-spacing: inherit; text-align: center; padding: 0 6px; user-select: text; caret-color: var(--p-ink); }
@@ -180,7 +180,8 @@ body.bright #battle.bt input.bt-in:focus, .bt-in:focus, body.bright .qs input.bt
 .bt.calm .p-ok, .bt.calm .bt-own span.own { animation: none; }
 .p-fix { background: linear-gradient(transparent 9%, var(--p-fix) 9% 95%, transparent 95%); padding: 0 5px; margin: 0 -5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 /* the one letter that was off */
-.p-fix u { text-decoration: none; background: color-mix(in srgb, var(--p-go) 38%, var(--p-fix)); }
+.bt-line .keep { white-space: nowrap; }
+.p-fix u { --at: color-mix(in srgb, var(--p-go) 38%, var(--p-fix)); text-decoration: none; background: linear-gradient(transparent 9%, var(--at) 9% 95%, transparent 95%); }
 .bt-zh { font-size: 20px; line-height: 28px; color: var(--p-2); }
 .bt-note2, .bt-rule, .bt-def { font-size: 15px; line-height: 24px; color: var(--p-3); }
 .bt-zh > span { margin-left: 16px; }
@@ -241,7 +242,7 @@ body.bright #battle.bt input.bt-in:focus, .bt-in:focus, body.bright .qs input.bt
 
 /* ---- 答题页: the same paper outside a fight (篝火复习, 考官筛选, 入学测试), src/ui/sheet.ts. The rows above the question
    keep their height and the keys stand at the bottom, so nothing moves between a question and its answer. ---- */
-.qs { display: flex; flex-direction: column; min-height: 366px; padding-top: 6px; text-align: center; color: var(--p-ink); }
+.qs { display: flex; flex-direction: column; min-height: 384px; padding-top: 6px; text-align: center; color: var(--p-ink); }
 .qs-at { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 22px; font-size: 14px; line-height: 20px; color: var(--p-2); }
 .qs-at > span { display: inline-flex; align-items: center; gap: 12px; }
 .qs-bar { height: 4px; margin-top: 6px; background: color-mix(in srgb, var(--p-line) 40%, transparent); }
@@ -254,6 +255,8 @@ body.bright #battle.bt input.bt-in:focus, .bt-in:focus, body.bright .qs input.bt
 .qs > .bt-line { margin-top: 4px; }
 .qs-entry { display: flex; justify-content: center; min-height: 62px; margin-top: 6px; }
 .qs-entry > .bt-in { --in: 32px; --in-b: 4px; width: min(620px, 100%); height: 58px; }
+.qs-entry:has(> .two) { min-height: 0; }
+.qs-entry > .bt-in.two { --in: 26px; height: 46px; }
 .qs-entry > .bt-line small { margin-left: 14px; font: 400 18px/1.3 var(--sans); letter-spacing: 0; color: var(--p-2); }
 .qs-entry > .bt-in::placeholder { font-size: .6em; }
 .qs .bt-line .say, .qs-last .say { vertical-align: middle; margin-left: 10px; }

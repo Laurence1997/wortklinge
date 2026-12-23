@@ -1658,7 +1658,7 @@ export class Panels {
           const toggle = () => ((open = !open), clear(box).append(open ? entryBrief(def.id) ?? '' : ''), (wrap.querySelector('button.duel-next') as HTMLButtonElement | null)?.focus());
           notes.push(h('div', h('button.btn.small.ghost', { onclick: toggle }, pxIcon('gram'), `语法：${def.tab}`)), box);
         }
-      } else notes.push(h('div.bt-why', nounEl(w, base), l.review.placed ? '　它会作为复习怪跟着你，等级不受影响。' : '　它会作为复习怪跟着你。'), ...tips.map((t) => `提醒：${t}`));
+      } else notes.push(h('div.bt-why', nounEl(w, base), l.review.placed ? '　它会作为复习怪跟着你，等级不受影响。' : '　它会作为复习怪跟着你。'), ...tips);
       wrap.append(answerSheet({ at, sum, bar, ...d, notes: [...notes, more], keys: [nextKey(run.q ? '下一题 ↵' : '看结果 ↵', () => { this.campHold = false; this.render(); })] }));
       return wrap;
     }
@@ -1687,7 +1687,7 @@ export class Panels {
       this.render();
     };
     // 德语释义: the Chinese is a tap away.
-    const zh = q.zhHidden ? h('div.bt-zh', h('button.bt-link', { type: 'button', tabindex: -1, onclick: (e: Event) => { const el = e.currentTarget as HTMLElement; el.replaceWith(q.zhHidden!); r.box.focus(); } }, '看中文')) : undefined;
+    const zh = q.zhHidden ? h('button.bt-link', { type: 'button', tabindex: -1, onclick: (e: Event) => { const el = e.currentTarget as HTMLElement; el.replaceWith(q.zhHidden!); r.box.focus(); } }, '看中文') : undefined;
     const { box, ...r0 } = askRows(q, send, zh);
     const r = { box };
     wrap.append(

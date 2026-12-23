@@ -2474,7 +2474,9 @@ export class Controller {
     // 1.0.105 (Lucas 2026-12-22): by batch — never asked · wrong or skipped · 待验证 · retired.
     const count = (sc: ScreenScope) => {
       const b = screenBatches(s, sc);
-      return `（没考过 ${b.fresh.length} · 写错 ${b.redo.length} · 待验证 ${b.verify.length + b.today} · 已斩杀 ${b.cut}）`;
+      // 1.0.108 删字: a batch with nothing in it is not named.
+      const n = Object.entries({ 没考过: b.fresh.length, 写错: b.redo.length, 待验证: b.verify.length + b.today, 已斩杀: b.cut }).filter((x) => x[1]);
+      return n.length ? `（${n.map((x) => x.join(' ')).join(' · ')}）` : '';
     };
     const anyLeft = (sc: ScreenScope) => {
       const b = screenBatches(s, sc);

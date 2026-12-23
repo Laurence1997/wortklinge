@@ -1319,7 +1319,9 @@ export function reviewQuestion(s: GameState, id: string, rng: Rng, opts: ReviewO
   const p = s.words[id];
   const placed = isPlaced(p);
   // 手机复习页教学评估 8: the phone leaves the 复习伙伴 line out (a computer-only companion).
-  const pw = placed || opts.noPartner ? null : partnerOf(s);
+  const partner = placed || opts.noPartner ? null : partnerOf(s);
+  // A companion that is due itself never stands in its own question (1.0.108): that would be the answer.
+  const pw = partner?.id === id ? null : partner;
   const tag = placed ? '抽查' : pw ? `复习 · ${fullForm(pw)} 陪你` : '复习';
   // 复习句轮换 (手机复习页教学评估 4): every answer on the word moves its review to the next sentence.
   const at = (p?.correct ?? 0) + (p?.wrong ?? 0);

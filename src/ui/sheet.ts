@@ -10,8 +10,8 @@ import { lineEl, mineEl } from './lineEl';
 
 type Row = HTMLElement | string;
 
-/** Width of the text column (px, .qs in stage.css) and the height its line may take. */
-const TEXT = 780, ROOM = 110;
+/** Width of the page inside its panel (px) and the height the big line may take. */
+const TEXT = 870, ROOM = 110;
 
 export interface SheetRows {
   /** Where you are, and what it came to so far (right). */
@@ -84,12 +84,15 @@ export function askRows(q: Question, send: (v: string) => void, zh?: Row): Pick<
     box.addEventListener('input', grow);
     grow();
   }
-  const letters = q.defHint ? h('div.bt-letters', q.defHint) : '';
+  // Two blanks are typed in one box under a line that is long already.
+  if (!inLine && ask.mode === 'gap') box.classList.add('two');
+  // 德语释义: the Chinese is a tap away, at the end of the letters' row, as in a fight.
+  const letters = q.defHint ? h('div.bt-letters', q.defHint, zh ? h('span', zh) : '') : zh ? h('div.bt-zh', zh) : '';
   return {
     box,
     task: bare(ask.task),
     line: lineEl(ask.parts, fs, inLine ? { gap: () => box } : {}),
-    under: [...ask.under, q.formHint ? h('div.bt-note2', q.formHint) : '', letters, zh ?? ''],
+    under: [...ask.under, q.formHint ? h('div.bt-note2', q.formHint) : '', letters],
     entry: inLine ? undefined : box,
     uml: umlautButtons(box),
   };
@@ -110,11 +113,35 @@ export function doneRows(q: Question, ok: boolean, typed: string, right: string,
 /** 「复习：打出空里的词」: the page's title says 复习 already. */
 const bare = (task: string) => task.replace(/^复习(：| · )/, '');
 
-/** One size for a question and for its answer. */
+/** One size for a question and for its answer: the largest at which the sentence with its blank and the whole one with
+ *  its loudspeaker take the same number of rows, so what stands under the line stays where it was. */
 function sizeOf(q: Question): number {
   const ask = askLine(q);
-  const em = ems(ask.parts.map((p) => p.s).join('')) + 1.2;
-  return Math.min(36, fitLine(em, ask.gaps * gapWidth('', 36, ask.gaps || 1), TEXT, ROOM));
+  const open = ask.parts.map((p) => (p.k === 'gap' ? GAP : p.s)).join(''), whole = `${q.full ?? q.answer ?? ''}${GAP}`;
+  const blank = ask.gaps === 1 ? gapWidth('', 36, 1) + 8 : 130, sound = 48;
+  for (const s of [36, 32, 29]) {
+    const n = rowsOf(open, s, blank);
+    if (n === rowsOf(whole, s, sound) && n * s * 1.28 <= ROOM) return s;
+  }
+  return Math.min(36, fitLine(ems(open), ask.gaps * blank, TEXT, ROOM), fitLine(ems(whole), sound, TEXT, ROOM));
+}
+
+const GAP = '\u0001';
+
+/** How many rows a text takes at size `s`, broken at its spaces like the browser does (monospace, letters .5 px tighter);
+ *  GAP is something `px` wide in it. */
+export function rowsOf(text: string, s: number, px: number, width = TEXT): number {
+  const wide = (t: string) => [...t].reduce((n, c) => n + (c === GAP ? px : ems(c) * s - 0.5), 0);
+  let n = 1, x = 0;
+  for (const word of text.split(' ')) {
+    const w = wide(word), at = x ? x + wide(' ') : 0;
+    if (at + w <= width) x = at + w;
+    else {
+      n += (x ? 1 : 0) + Math.floor(w / width);
+      x = w % width;
+    }
+  }
+  return n;
 }
 
 /** The right form of a word where the box was, big and in its colour; what differs from `typed` is marked. */

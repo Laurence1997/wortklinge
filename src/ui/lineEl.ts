@@ -42,12 +42,15 @@ export function lineEl(parts: Array<LinePart | DonePart>, fs: number, o: LineOpt
   parts.forEach((p, n) => {
     if (p.k === 'text') el.append(...coloured(cuts[n]));
     else if (p.k === 'gap') el.append(o.gap ? o.gap(i++) : h('span.bt-slot'));
-    else if (p.k === 'sound') el.append(o.sound?.() ?? '');
+    else if (p.k === 'sound') el.append(...stuck(o.sound?.()));
     else el.append(h(`span.p-${p.k}`, ...coloured(cuts[n], 'at' in p ? p.at : undefined)));
   });
-  if (o.tail) el.append(o.tail);
+  el.append(...stuck(o.tail));
   return el;
 }
+
+/** A loudspeaker never starts a row alone: the word joiner in its box keeps it with the last word. */
+const stuck = (x?: HTMLElement | string): HTMLElement[] => (x ? [h('span.keep', '\u2060', x)] : []);
 
 /** 「你写的：」 small under the right line, the wrong words struck through. */
 export function mineEl(mine: DonePart[]): HTMLElement {

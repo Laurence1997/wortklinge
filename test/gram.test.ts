@@ -237,6 +237,8 @@ describe('复习伙伴', () => {
     const q = reviewQuestion(s, d.id, makeRng(1))!;
     expect(q.review).toBe(d.id);
     expect(q.prompt).toContain('陪你');
+    // Due itself, it does not stand in its own question (1.0.108).
+    expect(reviewQuestion(s, p.id, makeRng(1))!.prompt).not.toContain('陪你');
     for (let i = 0; i < 4; i++) expect(makeQuestion(s, b, 'attack', makeRng(i)).partner).toBeUndefined();
   });
 });

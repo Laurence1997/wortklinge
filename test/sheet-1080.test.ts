@@ -94,4 +94,30 @@ describe('答题页', () => {
     expect(el.find('qs-keys')).toHaveLength(1);
     expect(el.find('qs-bar')).toHaveLength(0);
   });
+
+  it('答题前后句子占一样多的行，下面的字不跳', () => {
+    // With the blank the sentence fits one row at 36 px; whole, with the loudspeaker, it needs two at 36 and 32, one at 29.
+    const q = { type: 'cloze', prompt: '复习：打出空里的词 · 您今天来办什么事？', focus: 'Mit ___ kommen Sie heute zu uns?', answer: 'welchem Anliegen', full: 'Mit welchem Anliegen kommen Sie heute zu uns?', clozeZh: '您今天来办什么事？' } as unknown as Question;
+    expect(S.rowsOf('Mit \u0001 kommen Sie heute zu uns?', 36, 248)).toBe(1);
+    expect([36, 32, 29].map((s) => S.rowsOf('Mit welchem Anliegen kommen Sie heute zu uns?\u0001', s, 48))).toEqual([2, 2, 1]);
+    const size = (x: unknown) => as(x).style.fontSize;
+    expect(size(S.askRows(q, () => undefined).line)).toBe('29px');
+    expect(size(S.doneRows(q, false, 'xyz', 'welchem Anliegen', undefined).line)).toBe('29px');
+  });
+
+  it('喇叭跟最后一个词在一起，不单独占一行', () => {
+    const say = new Fake('button');
+    const line = as(S.doneRows(cloze, false, 'die Strom', 'Der Strom', strom, say as unknown as HTMLElement).line);
+    expect(line.find('keep')[0].children).toEqual(['\u2060', say]);
+  });
+
+  it('两个空写在下面一个框里，「看中文」跟在字母提示后面', () => {
+    const q = { type: 'cloze', prompt: '复习：打出两个空里的词（空格隔开） · 释义：in einer Reihe warten', focus: 'Wir ___ schon lange ___.', answer: 'stehen … an', full: 'Wir stehen schon lange an.', defDe: 'in einer Reihe warten', defHint: '原形 a _ _ _ _ _ _ _（8 个字母）', zhHidden: '我们排了很久。' } as unknown as Question;
+    const zh = new Fake('button');
+    const r = S.askRows(q, () => undefined, zh as unknown as HTMLElement);
+    expect(as(r.entry)).toBe(as(r.box));
+    expect(as(r.box).className).toContain('two');
+    const row = r.under!.filter(Boolean).map(as).find((x) => typeof x !== 'string' && x.className.includes('bt-letters'))!;
+    expect(row.children.some((c) => typeof c !== 'string' && c.children.includes(zh))).toBe(true);
+  });
 });
