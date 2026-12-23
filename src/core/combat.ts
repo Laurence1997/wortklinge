@@ -1145,6 +1145,23 @@ export function shieldUp(b: Battle): boolean {
   return b.elite?.rule === 'shield' && !b.shieldDown && !b.outcome && needsPhase(b);
 }
 
+/** 写出的冠词就算选相 (1.0.108, Lucas 2026-12-23「按推荐」): the answer itself holds the monster's own noun with its
+ *  article, so the stance is not asked first — writing it right is picking it right, writing it wrong is just a wrong
+ *  answer. Still asked first: a question that shows no article to write, haben / sein (Perfekt), a sentence of your own
+ *  (it may leave the article out), and an elite's standing shield. */
+export function writesStance(q: Question, b: Battle): boolean {
+  if (!needsPhase(b) || b.perfekt || shieldUp(b)) return false;
+  if (q.options || q.review || q.partner || q.combo || q.prompt97 || q.write === 'compose' || !q.answer) return false;
+  // 终极技能: the frame is on screen, only the two blanks are written.
+  const written = q.ult ?? [q.answer];
+  return written.some((a) => !!typedArticle(a, b.word));
+}
+
+/** The stance has to be picked before this question is answered (the battle screen holds the question meanwhile). */
+export function stanceFirst(q: Question, b: Battle): boolean {
+  return needsPhase(b) && !b.phase && !writesStance(q, b);
+}
+
 /** 试玩 #52: why a noun's stance comes from its name and not its line: 'closed' = the line's slot is in a case this
  *  level hasn't opened yet (with that case), 'bare' = the slot carries no article to pick (im Keller, meine, no line). */
 export function nameStanceWhy(s: GameState, b: Battle): { why: 'closed'; c: Case } | { why: 'bare' } {
@@ -2462,6 +2479,8 @@ export interface TurnReport {
   readRight: boolean;
   /** Monsters that died this turn (packs settle each kill at once). */
   kills: Battle[];
+  /** Those of them whose name comes back with this kill (归名 / 斩杀, 1.0.108): the stage keeps them for their moment. */
+  named?: Battle[];
   /** On a loss: the monster that dealt the last blow (it keeps your echo). */
   killer: Battle | null;
   /** 词性三相 result of this hit. */
@@ -2725,6 +2744,9 @@ export function resolveTurn(
   }
   if (!ok && q.firstWrite) b.firstWriteMiss = (b.firstWriteMiss ?? 0) + 1;
   if (q.deep) (b.deepAsked ??= []).push(q.deep);
+  // 写出的冠词就算选相 (1.0.108): decided on the question as it was asked; byWriting = this answer set the stance.
+  const writes = ok && !itemTurn && writesStance(q, b);
+  let byWriting = false;
   const kills: Battle[] = [];
   let lastHitter: Battle | null = null;
   let playerDamage = 0;
@@ -3008,6 +3030,7 @@ export function resolveTurn(
           const pc = phaseCase(b);
           // Not punished yet: Lv1–5, and the first level of each case (acc at 7, dat at 15).
           const soft = (b.perfekt && s.level <= CONFIG.perfekt.softUntil) || s.level <= CONFIG.phase.softUntil || (pc === 'acc' && s.level === CONFIG.phase.accFrom) || (pc === 'dat' && s.level === CONFIG.phase.datFrom);
+          if (writes && !phaseRight(b)) (b.phase = phaseShown(b)!), (b.phaseAuto = false), (byWriting = true);
           phaseFx = phaseRight(b) ? 'right' : soft ? 'soft' : 'wrong';
           if (b.perfekt && phaseFx !== 'soft' && !q.whispered) noteBook(s, entryForKind('perfekt'), phaseFx === 'right');
         }
@@ -3044,8 +3067,9 @@ export function resolveTurn(
         else if (phaseFx === 'soft') log.push({ text: `${b.phase ? `${b.phase} 相不对` : '没选相'}：这里要 ${phaseShown(b) ?? ph}${b.pluralMon ? '（复数一律 die）' : phaseCase(b) === 'acc' ? '（第四格）' : phaseCase(b) === 'dat' ? '（第三格）' : ''}。这一级还不罚，选对了护甲降一档。`, tone: 'sys' });
         // 认过 (1.0.26): a first pick right in a fight that taught nothing proves the gender; a picked wrong-gender
         // stance takes the proof back (a wrong case form on a known gender does not).
-        if (phaseFx === 'right' && !b.phaseAuto && b.phaseTaught !== b.turn) b.phaseOwn = true;
-        if (phaseFx === 'right' && !b.phaseAuto && !b.phaseMiss && !b.phaseTaught && !b.pluralMon && !b.perfekt) setArtKnown(s, b.word, true);
+        // 1.0.108: an article that was written is judged by the typed-article rule above (a hinted or copied one proves nothing).
+        if (phaseFx === 'right' && !byWriting && !b.phaseAuto && b.phaseTaught !== b.turn) b.phaseOwn = true;
+        if (phaseFx === 'right' && !byWriting && !b.phaseAuto && !b.phaseMiss && !b.phaseTaught && !b.pluralMon && !b.perfekt) setArtKnown(s, b.word, true);
         else if ((phaseFx === 'wrong' || phaseFx === 'soft') && b.phase && !b.phaseAuto && !b.perfekt) {
           b.phaseMiss = true;
           if (!b.pluralMon && genderSlip(b.word, b.phase)) setArtKnown(s, b.word, false);

@@ -88,8 +88,6 @@ body.bright #menu .btn.mi .mi-k { background: #fff; color: #2d2118; border-color
 #scene-panel .sp-sec { gap: 3px; margin-top: 6px; }
 #scene-panel .sp-sec .btn { display: flex; align-items: center; gap: 0; min-height: 30px; padding: 2px 6px; font-size: 12px; line-height: 1.25; }
 #scene-panel .sp-sec .btn .pxi { margin: -2px 5px -2px -2px; }
-#scene-panel .sp-mon { min-height: 26px; }
-#scene-panel .sp-mon kbd { flex: none; }
 #scene-panel .sp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
 #scene-panel .sp-grid > .btn { grid-column: 1 / -1; }
 #scene-panel .sp-grid > .btn.half { grid-column: auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -97,8 +95,8 @@ body.bright #menu .btn.mi .mi-k { background: #fff; color: #2d2118; border-color
 #scene-panel .sp-foot > .btn { display: flex; align-items: center; height: 30px; padding: 2px 6px; font-size: 12px; white-space: nowrap; }
 #scene-panel .sp-foot .btn .pxi { margin: -2px 4px -2px -2px; }
 #scene-panel .sp-foot kbd { margin: 0 0 0 4px; }
-#scene-panel .sp-exits { flex: 1; min-width: 0; }
-#scene-panel .sp-exits > summary { display: flex; align-items: center; height: 30px; padding: 2px 6px; list-style: none; font-size: 12px; }
+#scene-panel .sp-exits { flex: 1; min-width: 0; margin: 0; }
+#scene-panel .sp-exits > summary { display: flex; align-items: center; height: 30px; margin: 0; padding: 2px 6px; list-style: none; font-size: 12px; }
 #scene-panel .sp-exits > summary::-webkit-details-marker { display: none; }
 #scene-panel .sp-exits > summary::after { content: '▸'; margin-left: auto; padding-left: 4px; color: var(--muted); }
 #scene-panel .sp-exits[open] > summary::after { content: '▾'; }
@@ -106,6 +104,17 @@ body.bright #menu .btn.mi .mi-k { background: #fff; color: #2d2118; border-color
 #scene-panel .sp-exit-list .btn { text-align: left; font-size: 12px; padding: 3px 6px; }
 #scene-panel .sp-exit .px { display: inline-block; min-width: 18px; font: 700 12px var(--mono); color: var(--muted); }
 #scene-panel.min .sp-foot { display: none; }
+
+/* ---- 操作条 (1.0.108, nodes.ts renderBar): the next step, always at the bottom middle ---- */
+#scene-bar { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 8px; }
+#scene-bar[hidden] { display: none; }
+#scene-bar .btn { display: flex; align-items: center; height: 42px; padding: 0 14px 0 10px; font-size: 15px; white-space: nowrap; }
+#scene-bar kbd { margin: 0 9px 0 0; font-size: 12px; }
+#scene-bar .btn .pxi { margin: -2px 5px -2px -2px; }
+body.bright #scene-bar .btn.primary .gold { color: #ffe9a8; }
+#scene-bar .btn:focus-visible { outline: 3px solid var(--gold, #ffcf4a); outline-offset: 2px; }
+/* a narrow window: right of the log instead of over it */
+@media (max-width: 1280px) { #scene-bar { left: 464px; transform: none; } }
 
 /* the slim strip ends about 92 px down; toasts start below it instead of over its right end */
 #toasts { top: 100px; }

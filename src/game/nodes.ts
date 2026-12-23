@@ -1,5 +1,5 @@
 import { inbox, postOpen } from '../core/post';
-import { currentTask, isDone, mainStarScenes, mainTaskOfScene, starWords, targetScene } from '../core/mainline';
+import { currentTask, isDone, mainStarScenes, mainTaskOfScene, targetScene } from '../core/mainline';
 import { accentOf } from '../ui/theme';
 import { npcFigure } from '../ui/icons';
 import { RIFT } from '../core/rift';
@@ -8,7 +8,8 @@ import { activeGoes, errandsIn, favorOf, goTitle, isFieldScene, sceneHasTask, se
 import { REGION_PERSUADE } from '../data/persuadeRegions';
 // 0.5 小世界: point-and-click scenes on top of the 0.4 map. The world scene keeps drawing the map, monsters and
 // other players; this class owns where you stand (a scene), moving along the route, where monsters spawn
-// (4 per field scene since 1.0.37; the scene you stand in refills too) and the scene panel on the right.
+// (4 per field scene since 1.0.37; the scene you stand in refills too), what a click on the map does, the scene panel on
+// the right and the 操作条 at the bottom.
 import { DUNGEON } from '../data/dungeon';
 import { GRAM_DUNGEON } from '../core/gram/dungeons';
 import { PARTNER } from '../core/gram/partner';
@@ -18,7 +19,7 @@ import { sceneArtCanvas } from '../ui/sceneArt';
 import { worldMap } from '../ui/worldMap';
 import Phaser from 'phaser';
 import { CONFIG } from '../core/config';
-import { has } from '../core/unlocks';
+import { UNLOCK, has } from '../core/unlocks';
 import { dialogOpen, toast } from '../ui/feedback';
 import { isRetired, needsVerify, stageOf } from '../core/srs';
 import { eligible, fieldCleared } from '../core/spawn';
@@ -37,8 +38,10 @@ import { pxIcon, type PxIcon } from '../ui/pixelIcons';
 
 /** UI 2.0 (1.0.81): the scene panel's pixel icons, one size. */
 const ico = (n: PxIcon): HTMLElement => pxIcon(n, 24);
+import { garbled } from './sprites';
 import { sfx } from './audio';
-import { ZONES, TILE, type NpcId } from './map';
+import { ZONES, TILE, isBlocked, type NpcId } from './map';
+import { HERO_DY, nearestFirst, SPOTS } from './stand';
 import { ERODE_DEFS, REGION_DEF, REGION_DEFS, regionLevels } from '../data/zones';
 import type { MonsterEntity, WorldScene } from './WorldScene';
 
@@ -47,14 +50,13 @@ function tagLevel(s: GameState, m: MonsterEntity): number {
   return fastTrackWord(s, m.word) || isPlaced(s.words[m.word.id]) ? Math.max(m.word.lvl, s.level) : challengeLevel(s.level);
 }
 
-/** The side panel's tag after a monster's name (1.0.11 试玩: a 挑战怪 says so, with its level, as on the map). */
+/** What kind of monster it is, for the tip under the mouse (1.0.11 试玩: a 挑战怪 says so, with its level, as on the map). */
 export function monsterTag(s: GameState, m: MonsterEntity): string {
   return m.isEcho ? '回响' : m.elite ? eliteLabel(m.elite.rule) : m.phrase ? '残句' : m.rare ? '◆ 稀有' : m.challenge ? `▲ 挑战 Lv ${tagLevel(s, m)}` : !m.phrase && !m.isEcho && needsVerify(s, m.word) ? '待验证' : isRetired(s.words[m.word.id]) && !!m.word.art ? '复数 · 单数已斩杀' : m.kind === 'due' ? '! 复习' : m.kind === 'shadow' ? '旧识' : '新';
 }
 
 const NPC_ZH: Record<NpcId, string> = { hilde: '守火人 Hilde', greta: '导师 Greta', mira: '商人 Mira', konrad: '面包师傅 Konrad', examiner: '考官', brandt: '站长 Herr Brandt', lina: 'Lina', weber: '秩序会 Frau Weber' };
 const GATE_ZH: Record<number, string> = { 1: '穿过门回余烬营地', 2: '过桥回面包集市', 3: '过铁路桥去铁轨镇', ...Object.fromEntries(REGION_DEFS.map((d) => [d.region, `去${d.zh}`])) };
-const OFFSETS = [[-28, -6], [28, -6], [0, -24], [-28, 16], [28, 16], [0, -38]];
 /** 纯键盘 (Lucas 2026-12-16, 1.0.103): arrow keys and WASD walk to the exit that way. */
 const DIRS: Record<string, { x: number; y: number }> = {
   ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 }, ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 },
@@ -62,12 +64,15 @@ const DIRS: Record<string, { x: number; y: number }> = {
 };
 /** Letters for the scene panel's buttons, in order (the map's own keys — 1–9, M, P, WASD, C I B N T J G H — left out). */
 const THING_KEYS = ['F', 'R', 'Q', 'E', 'Z', 'X', 'V', 'Y', 'U', 'O', 'L', 'K'];
-/** The 「去哪」 button answers 空格 / Enter. */
-function goKey(b: HTMLElement | string): HTMLElement | string {
-  if (typeof b === 'string') return b;
-  b.classList.add('sp-go');
-  b.append(h('kbd', '空格'));
-  return b;
+
+/** Something on the map a click does something with (1.0.108): its name under the mouse, the scene it belongs to, and what
+ *  happens once you stand there (nothing more for a circle). */
+interface Spot {
+  tip: string;
+  scene: string;
+  act?: () => void;
+  /** Answers at once, wherever you are (a stall that is not open yet says so). */
+  now?: () => void;
 }
 
 /** 0.6: each word's home scene (from the scene word groups). */
@@ -110,10 +115,14 @@ export class NodeNav {
   hopping = false;
   private veil?: Phaser.GameObjects.Rectangle;
   private gfx?: Phaser.GameObjects.Graphics;
+  private lines?: Phaser.GameObjects.Graphics;
   private labels: Phaser.GameObjects.Text[] = [];
   private panel: HTMLElement;
+  /** 操作条 (1.0.108): the next step, at the bottom middle of the map. */
+  private bar: HTMLElement;
   private dirty = true;
   private timer = 0;
+  private hoverTimer = 0;
   private minimized = false;
   /** UI 2.0 (1.0.81): the folded exit list, open only while you keep it open (not saved). */
   private exitsOpen = false;
@@ -128,6 +137,12 @@ export class NodeNav {
     }
     this.panel = el;
     this.panel.hidden = false;
+    let bar = document.getElementById('scene-bar');
+    if (!bar) {
+      bar = h('div#scene-bar');
+      el.before(bar); // before the panel: Tab goes through the bar first
+    }
+    this.bar = bar;
     this.minimized = readMin();
     this.panel.classList.toggle('min', this.minimized);
     if (!pressHooked) {
@@ -164,6 +179,8 @@ export class NodeNav {
 
   stop(): void {
     this.panel.hidden = true;
+    this.bar.hidden = true;
+    this.point(null);
     this.veil?.destroy();
     this.veil = undefined;
   }
@@ -171,7 +188,7 @@ export class NodeNav {
   private place(): void {
     this.w.refreshPlates();
     const p = anchorPx(this.here);
-    this.w.player.setPosition(p.x, p.y + 14).setDepth(3002);
+    this.w.player.setPosition(p.x, p.y + HERO_DY).setDepth(3002);
     this.s.pos = { x: p.x, y: p.y };
     this.w.cameras.main.centerOn(p.x, p.y);
     this.w.ctrl.refresh();
@@ -193,6 +210,11 @@ export class NodeNav {
 
   monstersIn(sc: SceneDef): MonsterEntity[] {
     return this.w.monsters.filter((m) => this.sceneOf(m) === sc);
+  }
+
+  /** The monsters of the scene you stand in, in the order of the numbers over their heads. */
+  foes(): MonsterEntity[] {
+    return this.here ? nearestFirst(this.monstersIn(this.here), anchorPx(this.here)) : [];
   }
 
   /** A field scene is open when some word of its group can spawn now (greetings, verbs… wait for typing at Lv2). */
@@ -243,11 +265,13 @@ export class NodeNav {
     return this.freeSpotIn(best);
   }
 
-  private freeSpotIn(sc: SceneDef): { x: number; y: number; sc: SceneDef } {
-    const used = new Set(this.monstersIn(sc).map((m) => `${m.x},${m.y}`));
+  freeSpotIn(sc: SceneDef): { x: number; y: number; sc: SceneDef } {
     const a = anchorPx(sc);
-    for (const [dx, dy] of OFFSETS) if (!used.has(`${a.x + dx},${a.y + dy}`)) return { x: a.x + dx, y: a.y + dy, sc };
-    return { x: a.x, y: a.y - 18, sc };
+    // Clear of the monsters of the next scene too (the place under one circle is close to the one over the next).
+    const free = SPOTS.map(([dx, dy]) => ({ x: a.x + dx, y: a.y + dy })).filter((p) => !this.w.monsters.some((m) => Math.hypot(m.x - p.x, m.y - p.y) < 20));
+    // Open ground first: nobody stands on a roof or in the water while there is room beside it (1.0.108).
+    const open = free.find((p) => !isBlocked(this.w.map, Math.floor(p.x / TILE), Math.floor((p.y + 4) / TILE)));
+    return { ...(open ?? free[0] ?? { x: a.x, y: a.y - 18 }), sc };
   }
 
   /** Hidden scenes are lucky: more 残句 in region 1, more rare monsters in region 2. */
@@ -257,17 +281,88 @@ export class NodeNav {
 
   // ---- moving -------------------------------------------------------------------------------------
 
+  /** 地图能直接点 (1.0.108): a click means the thing under it. What stands in another scene is walked to first. */
   click(px: number, py: number): void {
-    if (this.hopping || this.w.ctrl.uiBlocking()) return;
-    const sc = scenesOf(this.w.map.region).find((x) => this.revealed(x) && Math.hypot(anchorPx(x).x - px, anchorPx(x).y - py) < 18);
-    if (sc) this.travel(sc.id);
+    if (this.w.ctrl.uiBlocking()) return;
+    if (this.bar.contains(document.activeElement)) (document.activeElement as HTMLElement).blur(); // back to the map
+    const spot = this.under(px, py);
+    if (!spot) return;
+    if (spot.now) spot.now();
+    else if (this.hopping) this.instead = spot;
+    else if (spot.scene === this.here.id) spot.act?.();
+    else this.travel(spot.scene, spot.act);
   }
 
-  travel(id: string): void {
-    if (this.hopping || this.w.ctrl.uiBlocking() || id === this.here.id) return;
+  /** Clicked while walking: from the next circle on, go there instead. */
+  private instead: Spot | null = null;
+
+  /** What lies under this point of the map: a monster, a person, the fire, a sign, a door, a way out, a circle. */
+  private under(px: number, py: number): Spot | null {
+    const s = this.s;
+    const { map, ctrl } = this.w;
+    const m = this.w.monsterAt(px, py);
+    if (m) return { tip: `${this.w.nameOf(m).replace(/\n/g, ' ')} · ${monsterTag(s, m)}`, scene: this.sceneOf(m).id, act: () => this.w.monsters.includes(m) && this.fight(m) };
+    const scenes = scenesOf(map.region).filter(this.revealed);
+    const on = (t: { x: number; y: number }, up: number, down: number) => Math.abs(px - t.x * TILE - 8) <= 11 && py >= t.y * TILE + 8 - up && py <= t.y * TILE + 8 + down;
+    const does = (sc: SceneDef | undefined, tip: string, kind: string, data?: string): Spot | null => (sc ? { tip, scene: sc.id, act: () => ctrl.interact({ kind, data }) } : null);
+    for (const n of map.npcs) {
+      const sc = on(n, 24, 9) ? scenes.find((x) => this.peopleIn(x).includes(n.id)) : undefined;
+      if (!sc) continue;
+      const shut = this.shut(n.id);
+      return shut ? { tip: shut, scene: sc.id, now: () => toast(shut) } : does(sc, this.nameOfNpc(n.id), 'npc', n.id);
+    }
+    if (on(map.bonfire, 14, 10)) return does(scenes.find((x) => x.bonfire), '篝火', 'bonfire');
+    if (map.region === 1 && on(map.sign, 12, 10)) return { tip: '告示牌：德语小规律', scene: 'r1-camp', act: () => ctrl.panels.showRules() };
+    const sign = this.w.signTexts.find((x) => Math.abs(px - x.x) <= 11 && Math.abs(py - x.y) <= 11);
+    if (sign) return does(scenes.find((x) => x.signs?.includes(sign.wordId)), '路牌', 'sign', sign.wordId);
+    if (on(map.door, 10, 26)) {
+      const sc = scenes.find((x) => x.type === 'door' && x.door);
+      return does(sc, sc?.zh ?? '', 'door', sc?.id);
+    }
+    const gate = map.gates.find((x) => on(x, 10, 10));
+    if (gate) return does(scenes.find((x) => x.gate === gate.to), GATE_ZH[gate.to], 'gate', String(gate.to));
+    const sc = scenes.find((x) => Math.hypot(anchorPx(x).x - px, anchorPx(x).y - py) < 18);
+    return sc && sc !== this.here ? { tip: `去 ${sc.no} ${sc.zh}`, scene: sc.id } : null;
+  }
+
+  /** The hand and the name under the mouse. */
+  private point(spot: Spot | null): void {
+    const cv = this.w.game?.canvas;
+    if (!cv) return;
+    cv.style.cursor = spot ? 'pointer' : '';
+    if (cv.title !== (spot?.tip ?? '')) cv.title = spot?.tip ?? '';
+  }
+
+  hover(): void {
+    const p = this.w.input.activePointer;
+    const at = this.w.cameras.main.getWorldPoint(p.x, p.y);
+    this.point(this.w.ctrl.uiBlocking() ? null : this.under(at.x, at.y));
+  }
+
+  /** People of this scene (Lina once she is freed). */
+  private peopleIn(sc: SceneDef): NpcId[] {
+    return [...(sc.npcs ?? []), ...(sc.id === 'r3-platz' && this.s.flags.linaFreed ? (['lina'] as NpcId[]) : [])];
+  }
+
+  /** 三角度体检 6 (1.0.88): Mira from her shop level, the examiner from Lv2 (when the 入学测试 question comes); before
+   *  that, one line that says so. */
+  private shut(n: NpcId): string {
+    if (n === 'mira' && !has(this.s.level, 'shop')) return `Mira 的摊子 ${UNLOCK.shop} 级开张`;
+    if (n === 'examiner' && this.s.level < 2) return '考官：2 级再来找我';
+    return '';
+  }
+
+  private nameOfNpc(n: NpcId): string {
+    return n === 'weber' && this.s.flags.weber18 ? 'Frau Weber' : NPC_ZH[n];
+  }
+
+  /** Walk along the route to this scene; `then` runs once you stand in it. False when the walk could not start. */
+  travel(id: string, then?: () => void): boolean {
+    if (this.hopping || this.w.ctrl.uiBlocking() || id === this.here.id) return false;
     const path = routeTo(this.here.id, id, this.revealed);
-    if (!path) return;
+    if (!path) return false;
     this.hopping = true;
+    this.instead = null;
     this.dirty = true;
     let taken = 0;
     const step = () => {
@@ -275,7 +370,7 @@ export class NodeNav {
       const next = SCENE_BY_ID[path.shift()!];
       // 越区引导: a field above your level asks first (the same question walking in asked).
       // 1.0.12 试玩 #56: answering 「进去」 resumes the trip to the same destination.
-      if (!next || (next.zone && next.zone !== this.here.zone && !this.w.ctrl.mayEnterZone(next.zone, () => this.travel(id)))) return this.arrive();
+      if (!next || (next.zone && next.zone !== this.here.zone && !this.w.ctrl.mayEnterZone(next.zone, () => this.travel(id, then)))) return this.arrive();
       const p = anchorPx(next);
       sfx.step();
       this.w.player.setFlipX(p.x < this.w.player.x);
@@ -283,7 +378,7 @@ export class NodeNav {
       this.w.tweens.add({
         targets: this.w.player,
         x: p.x,
-        y: p.y + 14,
+        y: p.y + HERO_DY,
         // 区内路网: one route and no side paths, so a long walk speeds up after the first steps (a step a third as long).
         duration: CONFIG.map.hopSec * 1000 * (taken >= 3 ? CONFIG.map.hopFast : 1),
         ease: 'Sine.easeInOut',
@@ -292,12 +387,19 @@ export class NodeNav {
           this.s.pos = { x: p.x, y: p.y };
           this.w.ctrl.refresh();
           this.claim();
-          if (path.length) step();
-          else this.arrive();
+          const to = this.instead;
+          this.instead = null;
+          if (to?.scene === this.here.id) this.arrive(to.act);
+          else if (to) {
+            this.hopping = false;
+            if (!this.travel(to.scene, to.act)) this.arrive();
+          } else if (path.length) step();
+          else this.arrive(then);
         },
       });
     };
     step();
+    return true;
   }
 
   /** 近路 (说服对象): straight to another scene of this region. */
@@ -309,7 +411,7 @@ export class NodeNav {
     this.arrive();
   }
 
-  private arrive(): void {
+  private arrive(then?: () => void): void {
     this.hopping = false;
     this.w.player.anims.stop();
     this.w.player.setTexture('hero0');
@@ -325,6 +427,7 @@ export class NodeNav {
     if (this.here.id === 'r17-hide') this.w.ctrl.reveal17();
     // 怪物诅咒 教学: the first cursed monster waits just past the hall gate (Lv25+).
     if (this.here.id === 'r3-fx' && this.s.level >= CONFIG.curse.from && !this.s.flags.curseTaught) this.s.flags.curseNext = true;
+    if (then && !this.w.ctrl.uiBlocking()) then();
   }
 
   /** 全量筛选: the words you named in town live here → pay their stored XP (one line in the scene panel). */
@@ -342,9 +445,11 @@ export class NodeNav {
 
   draw(): void {
     this.gfx?.destroy();
+    this.lines?.destroy();
     for (const t of this.labels) t.destroy();
     this.labels = [];
     const g = (this.gfx = this.w.add.graphics().setDepth(3000));
+    const ln = (this.lines = this.w.add.graphics().setDepth(-0.5)); // on the ground, under everybody's feet
     const list = scenesOf(this.w.map.region).filter(this.revealed);
     // 明亮画风: route and circles in the region's accent on a bright map; dark red on 蚀变 maps.
     const bright = this.w.bright;
@@ -353,13 +458,16 @@ export class NodeNav {
       for (const id of neighbours(a.id)) {
         const b = SCENE_BY_ID[id];
         if (!this.revealed(b) || a.id > b.id) continue;
+        const secret = a.type === 'hidden' || b.type === 'hidden';
+        // 1.0.108: on a bright map the road itself is the route; only a hidden path has no road under it.
+        if (bright && !secret) continue;
         const pa = anchorPx(a);
         const pb = anchorPx(b);
         // 区内路网 (方案 3): one route; only the hidden path is gold. UI 到 7 分 (1.0.90): drawn as a worn dirt track
         // with pixel stepping stones instead of a flat line.
-        const col = b.type === 'hidden' || a.type === 'hidden' ? 0xb8963a : bright ? accent : 0x7a2630;
-        g.lineStyle(bright ? 6 : 4, bright ? 0xd8b98c : 0x2a1418, bright ? 0.45 : 0.55);
-        g.lineBetween(pa.x, pa.y, pb.x, pb.y);
+        const col = secret ? 0xb8963a : 0x7a2630;
+        ln.lineStyle(bright ? 6 : 4, bright ? 0xd8b98c : 0x2a1418, bright ? 0.45 : 0.55);
+        ln.lineBetween(pa.x, pa.y, pb.x, pb.y);
         const len = Math.hypot(pb.x - pa.x, pb.y - pa.y);
         const nx = -(pb.y - pa.y) / Math.max(1, len);
         const ny = (pb.x - pa.x) / Math.max(1, len);
@@ -368,8 +476,8 @@ export class NodeNav {
           const off = i % 2 ? 1.2 : -1.2;
           const x = Math.round(pa.x + (pb.x - pa.x) * k + nx * off);
           const y = Math.round(pa.y + (pb.y - pa.y) * k + ny * off);
-          g.fillStyle(0x2d2118, bright ? 0.35 : 0.6).fillRect(x - 1, y, 3, 2);
-          g.fillStyle(col, bright ? 0.95 : 0.8).fillRect(x - 1, y - 1, 3, 2);
+          ln.fillStyle(0x2d2118, bright ? 0.35 : 0.6).fillRect(x - 1, y, 3, 2);
+          ln.fillStyle(col, bright ? 0.95 : 0.8).fillRect(x - 1, y - 1, 3, 2);
         }
       }
     const mainHere = mainStarScenes(this.s);
@@ -446,7 +554,11 @@ export class NodeNav {
   // ---- the scene panel ----------------------------------------------------------------------------
 
   tick(dtMs: number): void {
-    this.panel.hidden = !!this.w.ctrl.battle || !!this.w.ctrl.boss;
+    // The battle screen may stay a moment after the fight is settled (归名): nothing of the map shows over it.
+    const fighting = !!this.w.ctrl.battle || !!this.w.ctrl.boss || !(document.getElementById('battle')?.hidden ?? true);
+    this.panel.hidden = fighting;
+    this.bar.hidden = fighting || !this.bar.childElementCount || this.w.ctrl.uiBlocking(); // a dialog sits in the same place
+    if ((this.hoverTimer += dtMs) > 150) (this.hoverTimer = 0), this.hover(); // the map moves under a still mouse
     this.timer += dtMs;
     if (!this.dirty && this.timer < 500) return;
     this.fitTop();
@@ -484,7 +596,7 @@ export class NodeNav {
     this.w.fitPanelOffset();
   }
 
-  /** Number keys 1–9 fight the n-th monster here. */
+  /** 1–9 fight the monster with that number over its head; 空格 fights the nearest or, with none here, walks on. */
   key(e: KeyboardEvent): boolean {
     // 1.0.12 试玩 #85: M toggles the big map (a second M closes it).
     if (e.key.toLowerCase() === 'm' && this.w.ctrl.panels.open === 'bigmap' && !isTyping() && !dialogOpen()) {
@@ -492,8 +604,8 @@ export class NodeNav {
       return true;
     }
     if (this.hopping || this.w.ctrl.uiBlocking()) return false;
-    if (/^[1-9]$/.test(e.key)) {
-      const m = this.monstersIn(this.here)[Number(e.key) - 1];
+    if (/^[1-9]$/.test(e.key) && !isTyping()) {
+      const m = this.foes()[Number(e.key) - 1];
       if (m) this.fight(m);
       return !!m;
     }
@@ -505,15 +617,24 @@ export class NodeNav {
       this.toggleMin();
       return true;
     }
-    // 纯键盘 (Lucas 2026-12-16「按推荐」, 1.0.103): 空格 / Enter = 「去哪」; 方向键 / WASD = the exit that way;
-    // the letter on a panel button presses it. Tab still walks the panel's buttons (Enter presses the focused one).
+    // 纯键盘 (Lucas 2026-12-16「按推荐」, 1.0.103): 方向键 / WASD = the exit that way; the letter on a panel button
+    // presses it. 空格 / Enter: a monster here first (1.0.108, was 「去哪」 at once). Tab picks 「去哪」 (Enter presses
+    // it), then goes on through the panel's buttons.
     if (isTyping() || e.ctrlKey || e.metaKey || e.altKey || dialogOpen()) return false;
     const focus = document.activeElement as HTMLElement | null;
     const onControl = !!focus && /^(BUTTON|INPUT|TEXTAREA|SELECT|SUMMARY|A)$/.test(focus.tagName);
-    if ((e.key === ' ' || e.key === 'Enter') && !onControl) {
-      const go = this.panel.querySelector<HTMLButtonElement>('.sp-go:not([disabled])');
-      if (go) go.click();
-      return !!go;
+    const go = this.bar.querySelector<HTMLButtonElement>('.sb-go:not([disabled])');
+    // On the 「去哪」 button Enter walks; 空格 stays what the bar says it is.
+    if ((e.key === 'Enter' && !onControl) || (e.key === ' ' && (!onControl || focus === go))) {
+      if (e.repeat) return true; // a key held since the last fight starts nothing
+      const m = this.foes()[0];
+      if (m) this.fight(m);
+      else go?.click();
+      return !!m || !!go;
+    }
+    if (e.key === 'Tab' && !e.shiftKey && !onControl && go) {
+      go.focus();
+      return true;
     }
     const dir = DIRS[e.key] ?? DIRS[e.key.toLowerCase()];
     if (dir) {
@@ -574,12 +695,10 @@ export class NodeNav {
   private lastSig = '';
 
   private render(onlyIfChanged = false): void {
+    this.renderBar();
     const sc = this.here;
     const busy = this.hopping || this.w.ctrl.uiBlocking();
     const zone = sc.zone ? ZONES.find((z) => z.id === sc.zone) : null;
-    const mons = this.monstersIn(sc);
-    const star = starWords(this.s);
-    const tag = (m: MonsterEntity) => monsterTag(this.s, m);
     const ia = (kind: string, data?: string) => () => {
       if (!this.w.ctrl.uiBlocking()) this.w.ctrl.interact({ kind, data });
     };
@@ -604,12 +723,10 @@ export class NodeNav {
       things.push(h(n ? 'button.btn.primary' : 'button.btn', { disabled: busy, onclick: () => this.w.ctrl.openPost() }, ico('mail'), n ? `信（${n} 封没读）` : '信'));
     }
     if (sc.bonfire && (this.s.post?.embers ?? 0) > 0) things.push(h('button.btn', { disabled: busy, onclick: () => this.w.ctrl.useEmber(), title: '手机复习页上攒的火种：换铁箱或让信使提前送信' }, ico('fire'), `火种（${this.s.post!.embers}）`));
-    const npcs: NpcId[] = [...(sc.npcs ?? []), ...(sc.id === 'r3-platz' && this.s.flags.linaFreed ? (['lina'] as NpcId[]) : [])];
-    // 三角度体检 6 (1.0.88): only what is open shows — Mira from her shop level, the examiner from Lv2 (when the
-    // 入学测试 question comes), persuasion people from Lv3. A paused 入学测试 gets its own button at the camp.
+    // 三角度体检 6 (1.0.88): only what is open shows (persuasion people from Lv3). A paused 入学测试 gets its own
+    // button at the camp.
     if (sc.bonfire && this.s.placeRun && !this.s.placeRun.daily) things.push(h('button.btn.primary', { disabled: busy, onclick: () => this.w.ctrl.openPlacement(false) }, ico('alert'), `入学测试：接着测（已答 ${this.s.placeRun.results?.length ?? 0} 题）`));
-    const npcOpen = (n: NpcId) => (n === 'mira' ? has(this.s.level, 'shop') : n === 'examiner' ? this.s.level >= 2 : true);
-    for (const n of npcs.filter(npcOpen)) things.push(h('button.btn', { onclick: ia('npc', n) }, ico('person'), n === 'weber' && this.s.flags.weber18 ? 'Frau Weber' : NPC_ZH[n]));
+    for (const n of this.peopleIn(sc)) if (!this.shut(n)) things.push(h('button.btn', { onclick: ia('npc', n) }, ico('person'), this.nameOfNpc(n)));
     // 游荡的冒险者: the AI players standing in this scene now (name plate always says AI).
     for (const a of adventurersIn(sc, !!sc.erodeSeg && erodeOpen(this.s, sc.erodeSeg))) things.push(h('button.btn.adv', { onclick: ia('adv', a.id), title: a.origin }, npcFigure(a.name, 1.5, 'adv-fig'), h('span.ai-tag', 'AI'), ` ${a.name}${a.erode ? '（被困的幸存者）' : ''}`));
     // 用德语解决问题 (2026-12-04): 麻烦事, 办事, persuasion people, the soup, shortcuts, and 「📍」 for a search.
@@ -629,7 +746,7 @@ export class NodeNav {
     const eb = ERODE_DEFS.find((e) => e.scene === sc.id);
     if (sc.door) things.push(h('button.btn', { onclick: ia('door', sc.id) }, ico('door'), eb ? eb.doorAct : REGION_DEF[this.w.map.region] ? REGION_DEF[this.w.map.region]!.doorAct : this.w.map.region === 3 ? '走上末班站台' : this.w.map.region === 2 ? '推开秤房的门' : '敲门'));
     if (sc.gate) things.push(h('button.btn', { onclick: ia('gate', String(sc.gate)) }, ico('exit'), GATE_ZH[sc.gate]));
-    for (const sg of sc.signs ?? []) things.push(h('button.btn', { onclick: ia('sign', sg) }, ico('sign'), stageOf(this.s, WORD_BY_ID[sg]) >= 3 ? `路牌：${fullForm(WORD_BY_ID[sg])}` : '路牌：▒▒▒'));
+    for (const sg of sc.signs ?? []) things.push(h('button.btn', { onclick: ia('sign', sg) }, ico('sign'), stageOf(this.s, WORD_BY_ID[sg]) >= 3 ? `路牌：${fullForm(WORD_BY_ID[sg])}` : `路牌：${garbled(sg)}`));
     // 纯键盘 (1.0.103): each button of this panel gets a letter that presses it.
     const keyed = new Map<string, HTMLButtonElement>();
     things.forEach((b, i) => {
@@ -643,7 +760,6 @@ export class NodeNav {
       .filter(this.revealed)
       .sort((a, b) => a.no - b.no)
       .map((x) => h('button.btn.sp-exit', { disabled: busy, onclick: () => this.travel(x.id), title: '方向键或 WASD 也能走' }, h('kbd', this.arrowTo(x)), h('b.px', String(x.no)), ` ${x.zh}`));
-    const locked = sc.type === 'field' ? this.lockedLine(sc, busy) : '';
     const kids: Array<HTMLElement | string> = [
       h(
         'div.sp-head',
@@ -654,31 +770,17 @@ export class NodeNav {
       sc.zone
         ? h(
             'div.sp-sec',
-            h('div.muted', mons.length ? '这里的怪（点它或按数字键开打）' : '这里暂时没有怪，去下一个场景'),
             sc.type === 'field' ? this.progressLine(sc) : '',
-            locked,
+            sc.type === 'field' ? this.lockedLine(sc) : '',
             fieldCleared(this.s, sc.zone)
               ? h('div.small', { style: 'color:var(--gold, #ffcf4a)' }, '这里的词你大多会了，去下一区吧，或者找主城考官考「分级考核」')
               : '',
-            ...mons.map((m, i) =>
-              h(
-                'button.btn.sp-mon' + (m.phrase || m.rare || m.isEcho || m.elite ? '.gold' : ''),
-                { disabled: busy, onclick: () => this.fight(m), 'data-uid': m.uid },
-                h('kbd', String(i + 1)),
-                star.has(m.word.id) ? h('span.gold', ' ★') : '',
-                ` ${m.label.text.replace(/\n/g, ' ')} `,
-                h('span.muted', tag(m)),
-              ),
-            ),
           )
-        : mons.length
-          ? h('div.sp-sec', ...mons.map((m, i) => h('button.btn.sp-mon', { disabled: busy, onclick: () => this.fight(m), 'data-uid': m.uid }, h('kbd', String(i + 1)), star.has(m.word.id) ? h('span.gold', ' ★') : '', ` ${m.label.text} `, h('span.muted', tag(m)))))
-          : '',
+        : '',
       // UI 2.0 (1.0.81): short entries (篝火, AI 对话, 信, a person …) pair up two to a row; long ones keep a full row.
       things.length ? h('div.sp-sec.sp-grid', ...things.map((b) => ((b.textContent ?? '').length <= 8 && b.classList.add('half'), b))) : '',
-      // UI 2.0 场景面板收紧 (1.0.81): the 「去哪」 button stays in sight; the exits fold into one line (the circles on
-      // the map do the same job), and the big map sits beside it.
-      h('div.sp-sec', this.hopping ? h('div.muted', '赶路中……') : '', this.goButton(busy, locked)),
+      // UI 2.0 场景面板收紧 (1.0.81): the exits fold into one line (the circles on the map do the same job), and the big
+      // map sits beside it. 1.0.108: monsters and 「去哪」 left the panel for the map itself and the 操作条.
       h(
         'div.sp-foot',
         exits.length
@@ -699,7 +801,32 @@ export class NodeNav {
     this.thingKeys = keyed;
   }
 
-  /** 区内路网 进度: 「这格的词 met / total」 under the scene's monsters. */
+  private barSig = '';
+
+  /** 操作条 (1.0.108): the next step, always in the same place. With monsters here 空格 fights the nearest and Tab picks
+   *  「去哪」; with none 空格 walks on. */
+  private renderBar(): void {
+    const fight = !this.hopping && this.foes().length > 0;
+    const go = this.goButton(this.hopping);
+    const kids: HTMLElement[] = [];
+    if (fight) kids.push(h('button.btn.primary.sb-fight', { onclick: () => this.foes()[0] && this.fight(this.foes()[0]), title: '也可以直接点一只怪，或者按它头上的数字' }, h('kbd', '空格'), '打最近的一只'));
+    if (go) {
+      go.classList.add('sb-go');
+      go.classList.toggle('primary', !fight);
+      go.prepend(h('kbd', fight ? 'Tab' : '空格'));
+      kids.push(go);
+    }
+    const sig = kids.map((k) => k.outerHTML).join('');
+    if (sig === this.barSig) return;
+    this.barSig = sig;
+    const kept = this.bar.contains(document.activeElement);
+    // A click must not leave the button focused: the next 空格 means the map again.
+    for (const k of kids) k.onmousedown = (e) => e.preventDefault();
+    this.bar.replaceChildren(...kids);
+    if (kept && !this.hopping) this.bar.querySelector<HTMLElement>('.sb-go')?.focus();
+  }
+
+  /** 区内路网 进度: 「这格的词 met / total」 at the top of the panel. */
   private progressLine(sc: SceneDef): HTMLElement {
     const pr = sceneProgress(this.s, sc);
     const st = sceneState(pr);
@@ -712,13 +839,12 @@ export class NodeNav {
     );
   }
 
-  /** 1.0.40 (Lucas 2026-12-04): a scene with no new word you can meet now says why and puts 「去下一个」 right here. */
-  private lockedLine(sc: SceneDef, busy: boolean): HTMLElement | string {
+  /** 1.0.40 (Lucas 2026-12-04): a scene with no new word you can meet now says why; the 操作条 says where to go. */
+  private lockedLine(sc: SceneDef): HTMLElement | string {
     const pr = sceneProgress(this.s, sc);
     if (pr.open || sceneState(pr) === 'done') return '';
     const why = lockedReason(this.s, sc);
-    if (!why) return '';
-    return h('div', h('div.small', { style: 'color:var(--gold, #b8963a)' }, why), goKey(this.bossButton(busy) || this.mainButton(busy) || this.nextButton(busy)));
+    return why ? h('div.small', { style: 'color:var(--gold, #b8963a)' }, why) : '';
   }
 
   /** 区内路网 (方案 3): the first scene along this region's route that still has a word you can meet now. */
@@ -732,36 +858,35 @@ export class NodeNav {
   }
 
   /** 学习主线 (1.0.31): walk to the current task's scene (in this region), when you're not standing in it. */
-  private mainButton(busy: boolean): HTMLElement | string {
+  private mainButton(busy: boolean): HTMLElement | null {
     const id = targetScene(this.s);
     const t = currentTask(this.s);
     const sc = id ? SCENE_BY_ID[id] : null;
-    if (!sc || !t || sc.region !== this.w.map.region || sc === this.here || !this.revealed(sc)) return '';
-    if (!this.s.flags.brotDone) return ''; // 三角度体检 6: the bread first; the tutorial points at it
-    return h('button.btn.primary', { disabled: busy, onclick: () => this.travel(sc.id), title: '沿着路走到当前主线任务的场景' }, ico('star'), `主线：去 ${sc.no} ${sc.zh}`);
+    if (!sc || !t || sc.region !== this.w.map.region || sc === this.here || !this.revealed(sc)) return null;
+    if (!this.s.flags.brotDone) return null; // 三角度体检 6: the bread first; the tutorial points at it
+    return h('button.btn.primary', { disabled: busy, onclick: () => this.travel(sc.id), title: '沿着路走到当前主线任务的场景' }, h('span.gold', '★ '), `主线：去 ${sc.no} ${sc.zh}`);
   }
 
   /** 1.0.52 (试玩 12-04, Lucas 选 1): one 「去哪」 button. The main-line scene wins; 「下一个没学完的格子」 only when
-   *  there is no main-line scene to walk to (none, another region, or you are standing in it). Shown once: in the
-   *  locked-scene line when there is one, else under the exits. */
-  private goButton(busy: boolean, locked: HTMLElement | string): HTMLElement | string {
-    if (locked) return ''; // a locked scene shows it in its own line
-    return goKey(this.bossButton(busy) || this.mainButton(busy) || this.nextButton(busy));
+   *  there is no main-line scene to walk to (none, another region, or you are standing in it). 1.0.108: in the 操作条. */
+  private goButton(busy: boolean): HTMLElement | null {
+    if (!this.s.flags.brotDone && this.foes().some((m) => m.word.id === 'brot')) return null; // the very first monster: nothing to do but call it
+    return this.bossButton(busy) ?? this.mainButton(busy) ?? this.nextButton(busy);
   }
 
   /** 试玩 12-09 #3 (Lucas 按推荐): once this region's boss door opens (level and 40% 半名) and the boss was never
    *  beaten, the one 「去哪」 button points at the door. */
-  private bossButton(busy: boolean): HTMLElement | string {
+  private bossButton(busy: boolean): HTMLElement | null {
     const r = this.w.map.region;
     const door = scenesOf(r).find((x) => x.type === 'door' && x.door);
-    if (!door || door === this.here || !this.revealed(door) || !this.w.ctrl.bossDoorReady(r)) return '';
+    if (!door || door === this.here || !this.revealed(door) || !this.w.ctrl.bossDoorReady(r)) return null;
     return h('button.btn.primary', { disabled: busy, onclick: () => this.travel(door.id), title: '首领的门开了：沿着路走过去' }, ico('monster'), `首领：去 ${door.no} ${door.zh}`);
   }
 
-  private nextButton(busy: boolean): HTMLElement | string {
+  private nextButton(busy: boolean): HTMLElement | null {
     const t = this.nextOpenScene();
-    if (!t) return '';
-    return h('button.btn.primary', { disabled: busy, onclick: () => this.travel(t.id), title: '沿着路走到下一个还有新词的格子' }, ico('exit'), `去下一个没学完的格子：${t.no} ${t.zh}`);
+    if (!t) return null;
+    return h('button.btn.primary', { disabled: busy, onclick: () => this.travel(t.id), title: '沿着路走到下一个没学完的格子' }, ico('exit'), `去 ${t.no} ${t.zh}`);
   }
 
   /** 驿站 (0.6 第 6 块 细则一): from Lv21, free jumps to any crossroads you have visited, only from a bonfire/hub. */

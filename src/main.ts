@@ -7,7 +7,8 @@ import Phaser from 'phaser';
 void document.fonts?.load('700 9px "JetBrains Mono"');
 import './ui/style.css';
 import './ui/ui2.css'; // UI 2.0 地图信息栏和像素皮肤 (1.0.81): its own sheet, loaded after style.css
-import './ui/ui7.css'; // UI 到 7 分 (1.0.90): battle strip, title, panels, feel, pixel headings
+import './ui/ui7.css'; // UI 到 7 分 (1.0.90): title, panels, feel, pixel headings
+import './ui/stage.css'; // 界面减法版 (1.0.108): the fight, 归名 and the colours of der / die / das
 import { checkImport, importPrompt, markSaved, newGame, replaceSave, save, saveRaw, savesBlocked, setSaveHook, type GameState } from './core/state';
 import { mobileSeq } from './core/mobileReview';
 import { reviewsSince } from './net/reviewLog';

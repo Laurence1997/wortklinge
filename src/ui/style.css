@@ -12,11 +12,12 @@
   --red: #ff3a4a;
   --red-dim: #8a1f28;
   --gold: #ffcf4a;
-  /* 冠词不用颜色 (2026-11-24): one red for all; marks keep their shapes (der ■ die ● das ◆ 复数 ▲). */
-  --der: #ff8a7a;
-  --die: #ff8a7a;
-  --das: #ff8a7a;
-  --pl: #ff8a7a;
+  /* 冠词颜色 (1.0.108): der blue, die red, das green, plural amber, and each keeps its shape (der ■ die ● das ◆ 复数 ▲).
+     Only on words that are already answered or looked up, never on a question that asks for the article. */
+  --der: #6aa5ff;
+  --die: #ff7d9c;
+  --das: #6fdc9c;
+  --pl: #ffc35a;
   --good: #6fe39a;
   --bad: #ff6b6b;
   --crit: #ffcf4a;
@@ -137,9 +138,12 @@ body.bright #vignette { background: radial-gradient(ellipse at 50% 48%, rgba(0,0
 .card .z { color: var(--muted); }
 .card .st { float: right; font-size: 12px; color: var(--muted); }
 .card.unseen .w { color: #3a2a2e; }
-.art-der { color: var(--der); } .art-die { color: var(--die); } .art-das { color: var(--das); } .art-pl { color: var(--pl); }
-.art-mark { display: inline-block; width: 8px; height: 8px; margin-right: 4px; vertical-align: 1px; }
-.art-mark.der { background: var(--der); } .art-mark.die { background: var(--die); border-radius: 50%; } .art-mark.das { background: var(--das); transform: rotate(45deg); } .art-mark.pl { background: var(--pl); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+/* 冠词标记 (1.0.108): der ■ die ● das ◆ plural ▲. Cut with clip-path, because the pixel skin squares every border-radius. */
+.noun { font-weight: inherit; }
+.art-mark { display: inline-block; width: 9px; height: 9px; margin-right: 5px; vertical-align: 0; background: currentColor; }
+.art-mark.g-f { width: 10px; height: 10px; clip-path: circle(50%); }
+.art-mark.g-n { width: 12px; height: 12px; margin: 0 3px -1px -1px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.art-mark.g-pl { width: 11px; height: 10px; margin-right: 4px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 
 table.log { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.log th, table.log td { border-bottom: 1px solid #2a151a; padding: 5px 6px; text-align: right; font-family: var(--mono); }
@@ -153,32 +157,17 @@ details > summary { cursor: pointer; color: var(--muted, #a99); margin: 6px 0; }
 label.toggle { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
 
 /* Battle */
-#battle { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(1000px, calc(100vw - 24px)); padding: 12px 14px; max-height: calc(100vh - 24px); overflow-y: auto; } /* 1.0.12 试玩 36 */
-.b-top { display: grid; grid-template-columns: 0.9fr 1.4fr 1fr; gap: 12px; align-items: stretch; }
-.b-mon, .b-intent, .b-me { border: 1px solid var(--line); background: #0b0608; padding: 8px 10px; }
-.b-mon .fam, .b-me .fam { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
-.b-mon .glyph { font-family: var(--mono); font-size: 22px; font-weight: 700; margin: 2px 0; letter-spacing: 1px; min-height: 30px; }
+
 .tag { display: inline-block; font-size: 12px; padding: 0 5px; border: 1px solid var(--line-hi); border-radius: 2px; margin-left: 4px; color: var(--muted); }
 .tag.due { border-color: var(--red); color: var(--red); }
 .tag.echo { border-color: var(--gold); color: var(--gold); }
 .status { font-size: 12px; color: var(--muted); margin-top: 4px; min-height: 15px; }
-.b-intent { display: flex; gap: 10px; align-items: center; }
-.b-intent img { width: 27px; height: 27px; image-rendering: pixelated; flex: none; }
-.b-intent .line { font-family: var(--mono); font-size: 21px; font-weight: 700; color: #fff; text-shadow: 0 0 8px rgba(255,60,70,.5); }
-.b-intent .zh { font-size: 13px; color: var(--gold); margin-top: 3px; min-height: 18px; }
-.b-intent .ib { display: flex; gap: 6px; margin-top: 4px; }
-.b-intent .ib .btn { font-size: 12px; padding: 2px 7px; }
-.b-intent .kind { font-size: 12px; color: var(--muted); }
-.moves { display: flex; gap: 6px; margin: 10px 0 8px; flex-wrap: wrap; }
-.moves .btn { min-width: 108px; text-align: left; padding: 6px 10px; }
-.moves .btn small { display: block; font-size: 12px; color: var(--muted); }
-.moves .btn.sel { border-color: var(--gold); background: #33200c; }
+
 .q { border: 1px solid var(--line); background: #0b0608; padding: 10px 12px; min-height: 108px; }
 .q .prompt { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; }
 .q .focus { font-size: 26px; font-weight: 700; margin: 4px 0 8px; font-family: var(--mono); }
 .q .opts { display: flex; gap: 8px; flex-wrap: wrap; }
 .q .opts .btn { min-width: 120px; font-size: 18px; padding: 8px 14px; font-family: var(--mono); }
-.q .opts .btn.der { border-color: var(--der); } .q .opts .btn.die { border-color: var(--die); } .q .opts .btn.das { border-color: var(--das); }
 /* 1.0.12 试玩 51: the result screen marks the picked option and the right one. */
 .q .opts .btn.right, body.bright .q .opts .btn.right:disabled { border-color: var(--good); color: var(--good); box-shadow: inset 0 0 0 1px var(--good); opacity: 1; }
 .q .opts .btn.wrong, body.bright .q .opts .btn.wrong:disabled { border-color: var(--bad); color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); opacity: 1; }
@@ -199,9 +188,8 @@ label.toggle { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
 .feedback.no { color: var(--bad); }
 .typo-bad { color: var(--bad); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .feedback .note { display: block; color: var(--ink); font-size: 13px; margin-top: 2px; }
-.blog { margin-top: 8px; font-size: 12px; color: var(--muted); max-height: 54px; overflow: hidden; }
-.blog div.good { color: var(--good); } .blog div.bad { color: var(--bad); } .blog div.crit { color: var(--crit); } .blog div.sys { color: var(--ink); }
-.dmg-float { position: absolute; font-family: var(--mono); font-weight: 700; pointer-events: none; animation: float 1s forwards; text-shadow: 0 0 4px #000; }
+.feedback + .row { margin-top: 10px; }
+
 @keyframes float { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-40px); } }
 
 /* Boss stage */
@@ -231,17 +219,6 @@ label.toggle { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
 #title .form label span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
 #title .actions { display: flex; gap: 8px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
 #title .ver { margin-top: 18px; font-size: 12px; color: #5a4a4a; font-family: var(--mono); }
-
-/* 群怪: one compact card per monster; click a card (or Tab) to target it. */
-.b-pack { display: flex; flex-direction: column; gap: 4px; padding: 0; border: none; background: none; }
-.b-pack .pk { border: 1px solid var(--line); background: #0b0608; padding: 4px 8px; cursor: pointer; text-align: left; font: inherit; color: inherit; }
-.b-pack .pk.sel { border-color: #ffcf4a; box-shadow: 0 0 0 1px #ffcf4a inset; }
-.b-pack .pk.dead { opacity: .35; cursor: default; }
-.b-pack .pk .nm { font-family: var(--mono); font-size: 15px; font-weight: 700; }
-.b-pack .pk .fam { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
-.b-pack .pk .it { font-size: 12px; display: flex; gap: 4px; align-items: center; margin-top: 2px; font-family: var(--mono); }
-.b-pack .pk .it img { width: 14px; height: 14px; image-rendering: pixelated; }
-.b-pack .pk .bar { height: 14px; } /* 1.0.12 试玩 58: tall enough for its 65 / 65 */
 
 /* Shop (Mira) and talents */
 .buybox { grid-column: 1 / -1; border: 1px solid var(--line, #3a2026); padding: 10px; margin: 4px 0 10px; display: grid; gap: 8px; }
@@ -292,22 +269,14 @@ label.toggle { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
 #chat .game-log .gold { color: #ffcf4a; }
 /* Hidden while fighting: the log holds answers that the next question would otherwise give away. */
 #battle:not([hidden]) ~ #chat, #boss:not([hidden]) ~ #chat { display: none; }
-#battle .blog { max-height: 4.6em; overflow-y: auto; }
-#modal:not([hidden]) ~ #chat { display: none; }
 
-/* 词性三相 (0.5) */
-#battle .stance { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; flex-wrap: wrap; }
-#battle .stance .btn { padding: 3px 12px; font-family: var(--mono); }
-#battle .stance .btn.sel { outline: 2px solid var(--gold, #ffcf4a); }
-#battle .stance .btn.der { border-color: var(--der); } #battle .stance .btn.die { border-color: var(--die); } #battle .stance .btn.das { border-color: var(--das); }
+#modal:not([hidden]) ~ #chat { display: none; }
 
 /* 0.5 小世界: the scene panel */
 #scene-panel { position: absolute; top: 56px; right: 12px; width: 280px; max-height: calc(100vh - 220px); overflow-y: auto; padding: 10px 12px; font-size: 13px; }
 #scene-panel .sp-head { font-family: var(--mono); color: var(--red); margin-bottom: 6px; }
 #scene-panel .sp-sec { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 #scene-panel .sp-sec .btn { text-align: left; font-size: 12px; padding: 4px 8px; }
-#scene-panel .sp-mon { font-family: var(--mono); }
-#scene-panel .sp-mon.gold { border-color: var(--gold, #ffcf4a); }
 #scene-panel kbd { font-size: 12px; opacity: .7; }
 /* 1.0.12 panel (Lucas 11-28): the header button folds the panel to a slim bar; P does the same. */
 #scene-panel .sp-min { float: right; margin: -2px -4px 0 8px; min-width: 24px; height: 22px; padding: 0 6px; font: 14px/20px var(--mono); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 3px; cursor: pointer; }
@@ -347,10 +316,7 @@ canvas.icon, canvas.portrait, canvas.mon-icon, canvas.slot-icon { image-renderin
 #dialog .speaker-row .speaker { margin-bottom: 0; }
 #dialog .speaker-row canvas.portrait { border: 1px solid var(--line); background: #0b0608; }
 #boss .who canvas.portrait { margin-right: 8px; }
-.b-mon, .b-me { position: relative; padding-right: 96px !important; }
-.b-mon > canvas.mon-icon, .b-me > canvas.mon-icon { position: absolute; right: 10px; top: 50%; margin-top: -40px; }
-.b-me > canvas.mon-icon { transform: scaleX(-1); }
-.b-pack .pk canvas.mon-icon.small { float: right; }
+
 canvas.slot-icon { margin-right: 4px; }
 .panel h2 canvas.portrait { margin-right: 6px; }
 canvas.slot-icon { border: 1px solid var(--line); padding: 1px; background: #0b0608; }
@@ -438,8 +404,6 @@ body:has(#dialog:not([hidden])) #chat .chat-status,
 body:has(#dialog:not([hidden])) #chat input { display: none; }
 #chat { width: 400px; }
 #chat .game-log, #chat .chat-lines { background: rgba(10, 5, 8, 0.82); border: 1px solid #3a1c20; }
-/* 0.8 UI pass: the map dims behind a fight, so the eye stays on the panel. */
-#battle:not([hidden]) { box-shadow: 0 0 0 100vmax rgba(4, 2, 4, 0.5), 0 10px 40px rgba(0, 0, 0, 0.6); }
 #modal:not([hidden]) { backdrop-filter: blur(2px); }
 .slot .k { width: 96px; color: var(--ink); }
 .slot .k .tag-on { font-size: 12px; color: #fff; background: var(--red); padding: 0 4px; margin-left: 2px; }
@@ -495,7 +459,7 @@ body.bright {
   --good: #1f8a45;
   --bad: #c0392b;
   --crit: #b86e00;
-  --der: #b8432f; --die: #b8432f; --das: #b8432f; --pl: #b8432f;
+  --der: #2467c9; --die: #cf3a63; --das: #1f8f56; --pl: #a9720c;
   --q-white: #6e6258; --q-green: #23944a; --q-purple: #7b4bd6; --q-orange: #c86a10; --q-red: #c62828;
   color-scheme: light;
 }
@@ -518,7 +482,6 @@ body.bright #modal { background: rgba(60, 40, 15, .28); }
 body.bright #modal:not([hidden]) { backdrop-filter: blur(3px); }
 body.bright #modal h2, body.bright #dialog .speaker, body.bright #scene-panel .sp-head { color: var(--accent); }
 body.bright #dialog .de { color: #8a5a00; }
-body.bright #battle:not([hidden]) { box-shadow: 0 0 0 100vmax rgba(60, 40, 15, .22), 0 10px 30px rgba(70, 45, 10, .3); }
 body.bright input, body.bright select, body.bright textarea,
 body.bright .q input[type=text], body.bright .panel select { background: #fff; color: var(--ink); border: 1px solid var(--line-hi); }
 body.bright input::placeholder { color: #b3a28c; }
@@ -538,11 +501,11 @@ body.bright .place-say { color: #8a5a00; }
 body.bright .origin-wrap .origin-card { background: #fff; }
 body.bright .origin-wrap .origin-card.on { background: #fbf0dc; border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 body.bright #vignette { opacity: .35; }
-body.bright .slot, body.bright .item, body.bright .card, body.bright .b-mon, body.bright .b-intent, body.bright .b-me,
-body.bright .q, body.bright .b-pack .pk, body.bright canvas.slot-icon, body.bright #dialog .speaker-row canvas.portrait { background: #fffdf8; border-color: var(--line); }
+body.bright .slot, body.bright .item, body.bright .card,
+body.bright .q, body.bright canvas.slot-icon, body.bright #dialog .speaker-row canvas.portrait { background: #fffdf8; border-color: var(--line); }
 body.bright .card.unseen { opacity: .6; }
 body.bright .q input[type=text] { color: var(--ink); }
-body.bright .moves .btn.sel { background: #fbecd2; border-color: var(--accent); }
+
 body.bright .tabs .btn:hover { background: rgba(0, 0, 0, .04); }
 body.bright #chat .chat-log, body.bright #chat .game-log { background: rgba(255, 252, 244, .92); color: var(--ink); }
 body.bright #chat input { background: #fff; color: var(--ink); border-color: var(--line-hi); }
@@ -555,22 +518,12 @@ body.bright .diary-line.reading { background: rgba(168, 106, 0, .08); }
 body.bright .feedback.ok { color: var(--good); }
 body.bright #chat .chat-online { background: rgba(255, 252, 244, .92); color: var(--muted); border-color: var(--line-hi); }
 body.bright #chat .chat-tabs .tab.on { color: var(--accent); background: #fffdf8; border-color: var(--line-hi); }
-body.bright .b-intent .line { color: var(--ink); text-shadow: none; } body.bright .b-intent .zh { color: #8a5a00; }
-
-/* 规则怪谈看板 (0.8.5): readable on both themes. */
-.board { border: 1px solid #7a5cff; background: rgba(60, 30, 120, 0.25); padding: 8px 12px; margin: 4px 0 8px; line-height: 1.55; }
-.board-title { color: #c3a9ff; font-weight: bold; margin-bottom: 4px; }
-.board-ex { color: #9fd; }
-body.bright .board { border-color: #6a4fd8; background: #f1edff; color: #2a2340; }
-body.bright .board-title { color: #4a2fb8; }
-body.bright .board-ex { color: #1f6b5c; }
 
 /* 告示 / 文章 in battle: long texts scroll in the box, with a scrollbar that is always visible (macOS hides overlay bars). */
 .passage { white-space: pre-wrap; font-size: 15px; line-height: 1.55; border: 1px solid var(--line, #553); padding: 8px 12px; margin: 6px 0 2px; max-height: min(30vh, 320px); overflow-y: scroll; scrollbar-gutter: stable; }
 .passage::-webkit-scrollbar { width: 10px; }
 .passage::-webkit-scrollbar-track { background: rgba(0, 0, 0, .06); border-radius: 5px; }
 .passage::-webkit-scrollbar-thumb { background: rgba(120, 90, 40, .55); border-radius: 5px; }
-.passage-hint { margin: 0 0 6px; }
 
 /* Boss stage stays dark even when the boss is opened from a bright map: keep the line, its hint and 再听 light. */
 #boss > .ask { color: #eadfd2; }
@@ -591,15 +544,15 @@ body.bright #boss .bar, body.bright #boss .timer { background: #000; border-colo
 body.bright #boss .bar > span { color: var(--ink); text-shadow: 0 0 2px #000; }
 /* 状态框 (Lucas 2026-11-26: 血条里的数字看不清). Bars 16 px tall, label left and numbers right in white with a dark
    edge, readable on red, violet and the empty part alike. Also used by the battle cards. */
-#hud .bar, .b-me .bar, .b-mon .bar { height: 16px; border-radius: 3px; overflow: hidden; }
-#hud .bar > span, .b-me .bar > span, .b-mon .bar > span,
-body.bright #hud .bar > span, body.bright .b-me .bar > span, body.bright .b-mon .bar > span {
+#hud .bar { height: 16px; border-radius: 3px; overflow: hidden; }
+#hud .bar > span,
+body.bright #hud .bar > span {
   inset: 0 6px; display: flex; align-items: center; font: 700 11px/1 var(--sans); color: #fff; letter-spacing: .3px;
   text-shadow: -1px 0 #2a1208, 1px 0 #2a1208, 0 -1px #2a1208, 0 1px #2a1208, 0 0 3px rgba(0,0,0,.6);
 }
-#hud .bar > span.r, .b-me .bar > span.r, .b-mon .bar > span.r { justify-content: flex-end; font-family: var(--mono); font-size: 12px; }
+#hud .bar > span.r { justify-content: flex-end; font-family: var(--mono); font-size: 12px; }
 #hud .bar.xp, #hud .bar.hp { margin-top: 8px; }
-body.bright #hud .bar, body.bright .b-me .bar, body.bright .b-mon .bar { background: #d9ccb6; }
+body.bright #hud .bar { background: #d9ccb6; }
 #hud { width: 280px; }
 #hud .name { font-size: 15px; }
 .hud-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 4px; margin-top: 10px; text-align: center; }
@@ -720,14 +673,7 @@ body.bright #title .confirm-new input { background: #fff; }
 body.bright .wm-segs span { color: #8a1424; }
 
 /* 主角专属特征 (Lucas 2026-11-27): the hero icon is 27×16 (figure + floating book). */
-.b-me { padding-right: 156px !important; }
-.b-me > canvas.mon-icon { margin-top: -40px; }
-/* 1.0.12 试玩 104: the hero floats top right and the rows below it (纸条 / 药片 / 护符 / 撤退) use the whole width,
-   instead of every row squeezed into the narrow strip left of the figure. */
-.b-me { padding-right: 10px !important; }
-.b-me > canvas.mon-icon { position: static; float: right; margin: 0 0 4px 8px; }
-.b-me .hud-row > * { white-space: nowrap; }
-.b-me .hud-row { flex-wrap: wrap; }
+
 #hud .name { align-items: center; gap: 8px; }
 #hud .name canvas.hero-icon { width: 54px; height: 32px; image-rendering: pixelated; flex: none; }
 #hud .name > span { white-space: nowrap; }
@@ -738,14 +684,7 @@ body.bright .wm-segs span { color: #8a1424; }
 body { -webkit-font-smoothing: antialiased; }
 body.bright .btn:disabled { opacity: 1; color: #7a6a56; background: #f4ecdd; border-color: var(--line); }
 body.bright .btn:disabled small, body.bright .btn:disabled kbd { color: #7a6a56; }
-body.bright .b-mon .glyph.plain { color: var(--ink) !important; }
-/* 1.0.12 试玩 58: 群怪 card names in dark ink on the bright maps (cream and pink were nearly invisible on cream). */
-body.bright .b-pack .pk .nm { color: var(--ink) !important; }
-body.bright .b-pack .pk .nm.named { color: #b3261e !important; }
-.b-mon .glyph.garble { letter-spacing: 3px; text-shadow: 2px 0 0 rgba(255, 40, 60, .55), -1px 0 0 rgba(40, 160, 255, .45); animation: garble 1.2s steps(1) infinite; display: inline-block; }
-@keyframes garble { 0%, 100% { transform: none; } 20% { transform: translateX(1px); } 40% { transform: translate(-1px, 1px); } 60% { transform: translateY(-1px); } 80% { transform: translateX(-1px); } }
-body.bright .moves .btn small { color: var(--muted); }
-.review-insert { border-width: 2px; }
+
 /* 技能与天赋 (Lucas 2026-11-27): 出战栏 + 技能卡片网格，天赋星图（深色夜空块，在明亮面板里也保持深色）。 */
 .talents-page h3 { margin: 0; }
 .sk-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 14px 0 8px; }
@@ -853,7 +792,6 @@ svg.gm-path { display: block; width: 100%; height: auto; max-height: 420px; }
 .rules-board .rb-exc { margin-top: 6px; line-height: 1.6; }
 .rules-board .rb-exc-tag { display: inline-block; font-size: 12px; color: var(--bad); border: 1px solid currentColor; border-radius: 3px; padding: 0 5px; margin-right: 6px; }
 .rules-board .rb-nav { justify-content: space-between; }
-.gender-hint { color: var(--gold); }
 
 /* 1.0.12 试玩 #77: 蚀变 level bands on the big map */
 .wm-seg-name { font-size: 12px; }
@@ -887,11 +825,6 @@ svg.gm-path { display: block; width: 100%; height: auto; max-height: 420px; }
 .update-banner .btn { padding: 2px 10px; white-space: nowrap; }
 
 /* 战斗舞台 + 打击感 (美术打磨 2026-12-03 草案) */
-.b-stage { position: relative; height: 124px; margin: -12px -14px 10px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 48px 18px; overflow: hidden;
-  background: linear-gradient(180deg, #1a0508 0%, #2a0a10 62%, #12040a 62%, #0a0306 100%); border-bottom: 1px solid var(--line); }
-.b-stage.lit { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 18%, #fffaf0) 0%, color-mix(in srgb, var(--accent) 8%, #fff8ea) 62%, color-mix(in srgb, var(--accent) 40%, #7fbf62) 62%, color-mix(in srgb, var(--accent) 30%, #5c9a48) 100%); }
-.b-stage::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 120%, rgba(255,60,70,.25), transparent 60%); }
-.b-stage.lit::before { background: radial-gradient(ellipse at 30% 0%, rgba(255,255,255,.7), transparent 55%); }
 .st-me, .st-foe { position: relative; display: flex; flex-direction: column; align-items: center; }
 .st-me::after, .st-foe::after { content: ''; width: 70%; height: 10px; margin-top: -6px; border-radius: 50%; background: rgba(0,0,0,.28); }
 .st-foes { display: flex; gap: 22px; align-items: flex-end; }
@@ -924,9 +857,7 @@ body.bright .st-foe.sel::after { background: var(--accent); box-shadow: 0 0 8px 
 .st-num.miss { color: #c8c0b8; font-size: 18px; }
 .st-num.hurt { color: #ff5a5a; }
 @keyframes st-num { 0% { transform: translate(-50%, 10px) scale(.6); opacity: 0; } 15% { transform: translate(-50%, -8px) scale(1.15); opacity: 1; } 30% { transform: translate(-50%, -12px) scale(1); } 100% { transform: translate(-50%, -46px); opacity: 0; } }
-/* the cards below no longer repeat the pictures */
-.b-mon > canvas.mon-icon, .b-me > canvas.mon-icon, .b-pack .pk canvas.mon-icon.small { display: none; }
-.b-mon, .b-me { padding-right: 10px !important; }
+
 /* 标题画面 (美术打磨 2026-12-03 草案) */
 #title .title-scene { display: block; width: min(720px, 92vw); height: auto; margin: 0 auto 14px; image-rendering: pixelated; border-radius: 6px; box-shadow: 0 0 0 3px #fffaf0, 0 0 0 4px #c9b28c, 0 10px 30px rgba(90, 50, 10, .25); }
 #title .box:has(.title-scene) { width: min(740px, 100%); }
@@ -954,7 +885,6 @@ canvas.slot-icon.big.q-orange { box-shadow: 0 0 8px rgba(255,154,58,.6); } canva
 .slot.eq > div:nth-child(2) { min-width: 0; padding-bottom: 18px; }
 .slot.eq.empty > div:nth-child(2) { padding-bottom: 0; }
 .bag .item canvas.slot-icon { width: 32px !important; height: 32px !important; padding: 3px; border-width: 2px; border-radius: 4px; vertical-align: -10px; }
-@media (max-height: 800px) { .b-stage { height: 96px; padding-bottom: 10px; } .b-stage .st-fig { max-height: 72px; width: auto; } }
 .b-stage.calm .st-fig { animation: none !important; }
 .b-stage.calm .st-foe.dying .st-fig { opacity: .3; filter: grayscale(1); }
 /* 学习记录 / 怎么玩 / 图鉴 (1.0.42) */
@@ -1013,6 +943,7 @@ body.bright kbd.key { background: #fff; color: var(--ink); }
 button.chip { border: 1px solid var(--line-hi); border-radius: 999px; background: transparent; padding: 3px 12px; font-size: 13px; white-space: nowrap; }
 button.chip:hover { border-color: var(--red); }
 button.chip.on { background: var(--red); border-color: var(--red); color: #fff; }
+button.chip.on .art-mark { color: #fff; }
 .codex-card { position: relative; cursor: pointer; border-radius: 6px; padding: 8px 10px; min-height: 0; }
 .codex-card:hover { border-color: var(--line-hi); }
 .codex-card .w { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 44px; font-size: 15px; }
@@ -1219,25 +1150,8 @@ body.bright #title .box.wide .actions { background: linear-gradient(to top, #f1e
 /* 一趟出门 = 一局 (游戏性评估 2026-12-09): the trip row under the counters. */
 .hud-trip { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; padding: 3px 6px; border-radius: 4px; background: rgba(214, 120, 40, .12); font-size: 12px; color: var(--ink); }
 .hud-trip .gold { font-family: var(--mono); }
-/* 美术和动画 2.0 (Lucas 2026-12-09, 方案 2): a taller stage on the region's own backdrop. The stage takes whatever
-   height the screen has left (124–240px); figures are sized by it, never clipped. The backdrop is 320×80 with its
-   floor 18px above the bottom: object-fit cover keeps the width, so the floor sits 5.625% of the width up. */
-.b-stage { --st-h: clamp(124px, calc(100vh - 610px), 240px); height: var(--st-h); padding: 0 7% 5.2%; background: #12040a; }
-.b-stage.lit { background: #fffaf0; }
-.b-stage > .st-back { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; image-rendering: pixelated; z-index: 0; pointer-events: none; user-select: none; }
-.b-stage::before { z-index: 0; }
-.b-stage .st-me, .b-stage .st-foes { z-index: 1; }
-.b-stage .st-me .st-fig { height: calc(var(--st-h) * .4); width: auto; }
-.b-stage .st-foe canvas.st-fig { height: calc(var(--st-h) * .56); width: auto; }
-.b-stage[data-n='2'] .st-foe canvas.st-fig, .b-stage[data-n='3'] .st-foe canvas.st-fig { height: calc(var(--st-h) * .44); }
-.b-stage[data-n='4'] .st-foe canvas.st-fig { height: calc(var(--st-h) * .36); }
-.b-stage .st-foes { gap: 3%; }
-.b-stage .st-num { top: 4%; }
-.b-stage > .st-fx { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
 /* 首领舞台: the floor of the backdrop is 18/80 of its height; stand on it, not in it. */
 .bs-stage { padding-bottom: calc(var(--bs-h) * 0.225); }
-.b-stage.lit > .st-back { opacity: .82; }
-.b-stage:not(.lit) > .st-back { opacity: .9; }
 /* 战斗动画包 (美术和动画 2.0, 方案 1): battleFx.ts spawns these in .st-fx; all pixel-square, no smoothing. */
 .st-fx .fx { position: absolute; pointer-events: none; image-rendering: pixelated; }
 .fx-ink { width: calc(var(--s) * 1px); height: calc(var(--s) * 1px); margin: -3px; background: #1d2a4a; box-shadow: 1px 1px 0 #5a78c0; animation: fx-ink .6s cubic-bezier(.3,.6,.4,1) forwards; }
@@ -1294,37 +1208,15 @@ body.bright #title .box.wide .actions { background: linear-gradient(to top, #f1e
 @keyframes fx-roar { to { transform: translateX(var(--dx)) scale(2.4); opacity: 0; } }
 .fx-after { width: var(--w); height: var(--h); margin: calc(var(--h) * -.5) 0 0 calc(var(--w) * -.5); background: rgba(200, 30, 40, .35); filter: blur(2px); animation: fx-after .3s ease-out forwards; }
 @keyframes fx-after { to { transform: translateX(-40px); opacity: 0; } }
-.st-combo { position: absolute; right: 12px; top: 8px; z-index: 3; font: 700 13px/1 var(--mono); color: #fff; text-shadow: 1px 1px 0 #000, -1px 0 0 #000; pointer-events: none; }
-.st-combo b { font-size: 24px; margin-right: 3px; }
-.st-combo[data-t='1'] b { color: #ffd86a; } .st-combo[data-t='2'] b { color: #ff9a3a; } .st-combo[data-t='3'] b { color: #ff4a6a; text-shadow: 0 0 8px #ff4a6a, 1px 1px 0 #000; }
 .st-combo.pop b { display: inline-block; animation: fx-combo .3s ease-out; }
 @keyframes fx-combo { 40% { transform: scale(1.5); } }
 .bar > i.hp-ghost { position: absolute; top: 0; bottom: 0; background: rgba(255, 255, 255, .85); transition: width .7s ease-in .15s, opacity .7s ease-in .15s; }
 .bar > i.hp-ghost.go { width: 0 !important; opacity: .3; }
-.b-stage.calm .st-combo { display: none; }
-/* 归名 / 斩杀 和升级 (美术和动画 2.0) */
-#banner.name-banner .nb-word { margin: 6px 0 4px; font: 700 34px/1.1 var(--mono); letter-spacing: 2px; white-space: nowrap; }
-#banner.name-banner .nb-ch { display: inline-block; color: #c8323c; text-shadow: 0 0 6px rgba(200, 50, 60, .6); }
-#banner.name-banner .nb-ch.ok { color: #fff6d8; text-shadow: 0 0 12px #ffd86a, 2px 2px 0 #2a1a14; animation: nb-ok .25s ease-out; }
-@keyframes nb-ok { 0% { transform: translateY(-6px) scale(1.5); } }
-#banner.name-banner .nb-ch.fly { animation: nb-fly .55s cubic-bezier(.5,0,.8,.4) forwards; }
-@keyframes nb-fly { to { transform: translate(var(--dx), var(--dy)) scale(.25); opacity: .2; } }
-#hud canvas.hero-icon.book-flash { animation: book-flash .6s ease-out; }
-@keyframes book-flash { 0% { filter: brightness(2.2) drop-shadow(0 0 8px #ffd86a); } 100% { filter: none; } }
-#banner.level-banner { animation: banner 2.8s forwards; }
-#banner.level-banner .lv-beam { position: absolute; left: 50%; top: -60vh; width: 90px; height: 120vh; margin-left: -45px; z-index: -1; background: linear-gradient(90deg, transparent, rgba(255, 236, 160, .55) 35%, rgba(255, 255, 240, .85) 50%, rgba(255, 236, 160, .55) 65%, transparent); animation: lv-beam 2.4s ease-out forwards; }
-@keyframes lv-beam { 0% { transform: scaleX(0); opacity: 0; } 15% { transform: scaleX(1.4); opacity: 1; } 60% { transform: scaleX(1); opacity: .8; } 100% { transform: scaleX(.3); opacity: 0; } }
-#banner.level-banner .lv-up { font: 700 14px/1 var(--mono); letter-spacing: .5em; color: #fff6d8; text-shadow: 1px 1px 0 #2a1a14; }
-#banner.level-banner .big { font-size: 64px; animation: lv-big .5s cubic-bezier(.2,1.6,.4,1); }
-@keyframes lv-big { from { transform: scale(.3); } }
-#banner.level-banner .lv-spark { position: absolute; left: 50%; top: 70%; width: 5px; height: 5px; background: #ffe48a; box-shadow: 0 0 6px #ffd86a; animation: lv-spark 1.3s ease-out infinite; opacity: 0; }
-@keyframes lv-spark { 0% { transform: translate(var(--x), 0); opacity: 1; } 100% { transform: translate(calc(var(--x) * 1.2), -140px); opacity: 0; } }
 #ui > #banner { z-index: 80; }
 .b-stage .st-foe.dying canvas.st-fig { animation: st-die .7s forwards steps(6) !important; }
 /* 像素 UI 皮肤 (美术和动画 2.0, 方案 5): square corners, a dark 2px outline with a light inner bevel — the same
    chunky pixel edge as the Kenney tiles on the map. Pure CSS, no images. */
 body.bright .panel { border-radius: 0; border: 2px solid #4a3828; box-shadow: inset 0 0 0 2px #fffdf6, inset 0 0 0 3px #e6d6b8, 0 10px 28px rgba(70,45,10,.22); }
-body.bright #battle:not([hidden]) { box-shadow: inset 0 0 0 2px #fffdf6, inset 0 0 0 3px #e6d6b8, 0 0 0 100vmax rgba(60, 40, 15, .22), 0 10px 30px rgba(70, 45, 10, .3); }
 body.bright .btn { border-radius: 0; border: 2px solid #6b5640; box-shadow: inset -2px -2px 0 #eadcc2, inset 2px 2px 0 #ffffff; }
 body.bright .btn:hover:not(:disabled) { box-shadow: inset -2px -2px 0 #e8d3ad, inset 2px 2px 0 #fffaf0; }
 body.bright .btn:active:not(:disabled) { box-shadow: inset 2px 2px 0 #e3d3b6, inset -1px -1px 0 #fff; transform: translateY(1px); }
@@ -1336,7 +1228,6 @@ body.bright .btn.sel { box-shadow: inset 0 0 0 2px var(--accent), inset -2px -2p
 .bar > i { box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.22); }
 body.bright input[type='text'], body.bright input:not([type]), body.bright input[type='email'], body.bright input[type='password'], body.bright textarea { border-radius: 0; }
 .panel:not(.bright-skip) { border-radius: 0; }
-.b-stage { border-bottom: 2px solid #4a3828; }
 body.bright #ui .panel *:not(canvas):not(.st-num):not(.fx-whirl):not(.fx-wave):not(.fx-burst):not(.fx-roar) { border-radius: 0 !important; }
 /* 精英外观 (1.0.76, 游戏设计「场景精英的外观」): the elite's shell on the battle stage — orange pixel outline and
    glow on the figure, one word core per part circling it, a light-up when the next part comes, the entrance banner
@@ -1496,39 +1387,7 @@ body.bright #ui .panel *:not(canvas):not(.st-num):not(.fx-whirl):not(.fx-wave):n
 .bs-stage .st-foe.hit-crit canvas.st-fig { animation: st-hit .5s steps(2) 1; }
 .bs-stage .st-foe.dying .bf-crack { opacity: 0; transition: opacity .4s; }
 .bf-win { padding: 8px 0 12px; background: linear-gradient(90deg, transparent, rgba(10, 2, 4, .8) 25%, rgba(10, 2, 4, .8) 75%, transparent); }
-/* UI 2.0 战斗 (Lucas 2026-12-10 方案 1, 游戏设计「UI 2.0」): the question is a dialog box laid over the stage's lower
-   edge (JRPG style), its speaker line on top; HP bars sit over the figures; the info cards shrink to a strip; the log
-   folds to its last lines. Layout only: every button, key and text from before is still there. */
-#battle .b-stage { margin-bottom: 0; }
-.b-dlg { position: relative; z-index: 3; margin: -30px 16px 0; padding: 10px 14px 12px; background: #120a0c; border: 3px solid #3a2418;
-  box-shadow: inset 0 0 0 2px #6a4630, 0 4px 0 rgba(0, 0, 0, .35); }
-body.bright .b-dlg { background: #fffdf6; border-color: #2d2118; box-shadow: inset 0 0 0 2px #e6d6b8, 0 4px 0 rgba(45, 33, 24, .25); }
-.b-dlg .b-intent, body.bright .b-dlg .b-intent { border: 0; background: none; padding: 0 0 6px; border-bottom: 2px dashed var(--line); border-radius: 0; }
-.b-dlg .b-intent .kind { display: inline-block; padding: 0 6px; margin-bottom: 2px; background: var(--accent, #c25a12); color: #fff; font-weight: 700; }
-.b-dlg .b-intent .line { font-size: 19px; }
-.b-dlg .q, body.bright .b-dlg .q { border: 0; background: none; padding: 8px 0 0; min-height: 0; }
-.b-dlg .q .focus { font-size: 24px; }
-#battle .stance { margin: 8px 2px 0; }
-#battle .moves { margin: 8px 0 6px; }
-/* The two cards become a slim strip: the figures and HP already show on the stage. */
-#battle .b-top { grid-template-columns: 1fr 1.6fr; gap: 8px; margin-top: 4px; font-size: 12px; }
-#battle .b-top .b-me, #battle .b-top .b-mon, #battle .b-top .b-pack .pk { padding: 4px 8px !important; }
-#battle .b-top canvas.mon-icon, #battle .b-top .b-me > canvas, #battle .b-top .b-pack canvas { display: none; }
-#battle .b-top .b-mon .glyph { font-size: 17px; min-height: 0; margin: 0; }
-#battle .b-top .bar { height: 12px; }
-#battle .b-top .hud-row { margin-top: 2px; }
-#battle .b-top .b-me { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; align-items: center; }
-#battle .b-top .b-me > .fam, #battle .b-top .b-me > .bar { grid-column: 1 / -1; }
-.blog-wrap { position: relative; margin-top: 6px; }
-#battle .blog-wrap .blog { margin-top: 0; max-height: 2.9em; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding-right: 96px; }
-#battle .blog-wrap .blog.open { max-height: 14em; overflow-y: auto; display: block; }
-.blog-toggle { position: absolute; right: 0; bottom: 0; font-size: 11px; padding: 1px 6px; }
-/* HP over the figures. */
-.st-hp { position: absolute; top: -12px; left: 12%; width: 76%; height: 7px; background: rgba(20, 8, 8, .75); border: 1px solid #1a0c08; z-index: 2; }
-.st-hp > i { display: block; height: 100%; background: #e0393f; transition: width .35s steps(6); }
-.st-hp.me > i { background: #49c06a; }
-.st-foe.dead .st-hp { visibility: hidden; }
-.b-stage.calm .st-hp > i { transition: none; }
+
 /* UI 2.0 奖励反馈 (方案 5): numbers fly to the HUD, the counter bumps; a dropped item pops a small card. */
 .reward-fly { position: fixed; z-index: 9000; pointer-events: none; transform: translate(-50%, -50%); font: 700 16px/1 var(--mono); color: #fff; text-shadow: 1px 1px 0 #000, -1px 0 0 #000, 0 -1px 0 #000;
   animation: reward-fly .76s cubic-bezier(.5, -0.3, .7, 1) forwards; white-space: nowrap; }
@@ -1542,11 +1401,6 @@ body.bright .b-dlg { background: #fffdf6; border-color: #2d2118; box-shadow: ins
 .drop-card.q-white { --q: #8a8a8a; } .drop-card.q-green { --q: #2f9e44; } .drop-card.q-purple { --q: #8e44c9; } .drop-card.q-orange { --q: #e07b1a; } .drop-card.q-red { --q: #d0303a; }
 .drop-card.calm { animation: none; }
 @keyframes drop-card { 0% { transform: translate(-50%, 16px) scale(.8); opacity: 0; } 12% { transform: translate(-50%, 0) scale(1.05); opacity: 1; } 20% { transform: translate(-50%, 0) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -10px); } }
-.b-dlg .b-intent { position: relative; }
-.b-dlg .b-intent .zh:empty { display: none; }
-.b-dlg .b-intent .ib { position: absolute; right: 0; top: 0; margin: 0; }
-.b-dlg .b-intent .line { padding-right: 150px; }
-#battle .b-top { align-items: start; }
 
 /* 精英 2.0 画面: 护盾 = a pale hex shield over the figure while it is up (shatters once when the right stance breaks
    it); 三词合击 = the word cores leave their orbit and gather, pulsing, in the middle of the figure. */
@@ -1647,4 +1501,4 @@ body.bright .camp-tip { color: #9a6312; }
 
 /* 1.0.103 纯键盘: a visible ring on the panel button Tab has reached, and the small key labels. */
 #scene-panel button:focus-visible, #scene-panel summary:focus-visible { outline: 2px solid var(--gold, #ffcf4a); outline-offset: 1px; }
-#scene-panel .sp-grid kbd, #scene-panel .sp-go kbd, #scene-panel .sp-exit kbd { font-size: 10px; opacity: 0.75; margin: 0 4px; padding: 0 3px; border: 1px solid currentColor; border-radius: 3px; }
+#scene-panel .sp-grid kbd, #scene-panel .sp-exit kbd { font-size: 10px; opacity: 0.75; margin: 0 4px; padding: 0 3px; border: 1px solid currentColor; border-radius: 3px; }

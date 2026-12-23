@@ -1,7 +1,8 @@
-import { moveIcon, skillIcon } from './talentSky';
 import { entryForGenderRule, entryForSys } from './rulesBook';
-import { battleBackdropURL } from './battleStage';
+import { battleBackdropURL, SH, SW } from './battleStage';
+import { normalize } from '../core/grading';
 import { castFx, comboFx, critFx, dodgeFx, elementColor, eliteBanner, eliteCoreBreak, eliteFinaleFx, foeAttackFx, foeAttackOf, hpGhost, kick as fxKick, shatterFx, type FxKind } from './battleFx';
+import { askLine, doneLine, ems, fitLine, gapParts, gapWidth, genderOfText, LINE_STEPS, whyNotes, type DonePart, type LinePart } from './battleLine';
 import { SCENE_BY_ID } from '../data/world';
 import { noteFoePoint } from './rewardFx';
 import { monsterArt, monsterIcon, heroIcon } from './icons';
@@ -13,9 +14,9 @@ import type { Battle, Question, TurnReport } from '../core/combat';
 import { count as itemCount, itemsOpen, tabletHeal } from '../core/items';
 import { CHARM, equippedCharms } from '../core/charms';
 import { listenRate } from '../core/listening';
-import { bestHeard, lineLeaks, splitSentenceZh, plateZh, castMs, gcdMs, realtimeOn, voiceOpen } from '../core/combat';
+import { bestHeard, lineLeaks, plateZh, castMs, gcdMs, realtimeOn, voiceOpen } from '../core/combat';
 import { bookEntryOfQuestion } from '../core/combat';
-import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stancesFor, phaseShown, teachPhase, autoPhase, readTarget, readRecall, readShown, phaseWrongWhy, stanceRuleNote, nameStanceWhy, shieldUp } from '../core/combat';
+import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stanceFirst, stancesFor, phaseRight, phaseShown, teachPhase, autoPhase, readTarget, readRecall, readShown, phaseWrongWhy, stanceRuleNote, nameStanceWhy, shieldUp } from '../core/combat';
 import { articleSlip, clarity, shadowOk } from '../core/shadow';
 import { has } from '../core/unlocks';
 import { CONFIG } from '../core/config';
@@ -26,15 +27,16 @@ import type { Move } from '../core/types';
 import { FAMILIES } from '../data/families';
 import { carriesShout, combatSkills, POOL, type PoolId } from '../core/skillPool';
 import { resMax } from '../core/classes';
-import { fullForm, fullFormLong, genderOf, WORD_BY_ID, zhWithPos } from '../data/words';
+import { fullForm, fullFormLong, WORD_BY_ID, zhWithPos } from '../data/words';
 import type { Controller } from '../game/controller';
-import { ELEMENT_TAG, GLITCH, NAME_RED } from '../game/sprites';
+import { garbled } from '../game/sprites';
 import { GRAM_DUNGEON } from '../core/gram/dungeons';
 import { KIND_ZH, noticeById } from '../core/gram/notice';
-import { $, bar, h, isTyping, umlautButtons } from './dom';
+import { $, h, isTyping } from './dom';
 import { reportButton } from './report';
 import { logLine } from './gamelog';
 import { dialogOpen } from './feedback';
+import { momentOpen, momentsPending, playMoments, releaseMoments, type MomentFigure } from './moment';
 import { canListen, lastConfidence, listenOnce, listening, stopHold, stopListening } from './listen';
 import { clipDef, defDe, defTier, letterHint, meaningLine, SYN_NOTE, synonymHit, type DefTier } from '../core/dedef';
 import { isRecording, judgePair, playRecording, pronReady, startRecording, stopRecording } from './phoneme';
@@ -43,30 +45,47 @@ import { PRON_TIP } from '../data/pairs';
 
 type Phase = 'choose' | 'answer' | 'result';
 
+/** 撤退: how long the first press stays open for the second. */
+const LEAVE_MS = 3000;
+/** The paper's head line and its row of keys (px); what is left between them holds the question. */
+const PAPER_HEAD = 38;
+const PAPER_FOOT = 66;
+
 /** 0.4: the Chinese of a monster line without the old intent label in brackets (「别烦我！（要防御）」→「别烦我！」). */
 function plainZh(zh: string): string {
   return zh.replace(/（[^）]*）/g, '').trim();
 }
 
-const MOVE_INFO: Record<Move, { key: string; zh: string; sub: string }> = {
-  attack: { key: 'A', zh: '攻击', sub: '普通题' },
-  block: { key: 'S', zh: '格挡', sub: '选择题 · 克攻击' },
-  break: { key: 'D', zh: '破防', sub: '默写 · 克防御' },
-  sentence: { key: 'F', zh: '终结技', sub: '看中文写整句 · 破甲' },
-  inscribe: { key: 'Q', zh: '铭刻', sub: '题难一级 · 答对 ×1.5 · 答错丢 1 资源' },
-  whisper: { key: 'W', zh: '低语', sub: '给首字母 · 不算会写' },
-  chorus: { key: 'E', zh: '齐鸣', sub: '这一题打同相的整群' },
-  skill: { key: 'R', zh: '技能', sub: '' },
-  cls: { key: 'G', zh: '技能', sub: '' },
-  item: { key: 'H', zh: '药片', sub: '回血 · 不占回合' },
+/** 界面减法版: a move is a key cap and a name; what it does shows on hover. */
+const MOVE_INFO: Partial<Record<Move, { key: string; zh: string; tip: string }>> = {
+  attack: { key: 'A', zh: '攻击', tip: '普通题' },
+  sentence: { key: 'F', zh: '终结技', tip: '看中文写整句，破甲' },
+  inscribe: { key: 'Q', zh: '铭刻', tip: '题难一级，答对 ×1.5，答错丢 1 资源' },
+  chorus: { key: 'E', zh: '齐鸣', tip: '这一题打同相的整群' },
 };
 
 /** 试玩 #45/#52: the stance hint when the line gives no article to copy (the stance is the name's der/die/das). */
 function nameStanceTip(s: Parameters<typeof nameStanceWhy>[0], b: Battle): string {
   const r = nameStanceWhy(s, b);
-  if (r.why === 'closed') return `这句的空要用${r.c === 'dat' ? '第三格' : '第四格'}，${r.c === 'dat' ? CONFIG.phase.datFrom : CONFIG.phase.accFrom} 级才学到：先按名字选 der/die/das`;
-  return '这句空里没有能照着选的冠词：按名字选 der/die/das';
+  if (r.why === 'closed') return `这句的空要用${r.c === 'dat' ? '第三格' : '第四格'}，${r.c === 'dat' ? CONFIG.phase.datFrom : CONFIG.phase.accFrom} 级才学到：先按名字选 der / die / das`;
+  return '';
 }
+
+/** 「… mmh …」 in the monster's line, as a blank. */
+const mmhGap = (line: string) => line.replace(/\s*…\s*mmh\s*…\s*/g, ' ___ ').replace(/\s+([.,!?])/g, '$1').trim();
+/** Two German sentences are the same one (blanks, case and punctuation aside). */
+const bareDe = (x: string) => x.toLowerCase().replace(/mmh/g, ' ').replace(/[^a-zäöüß]+/g, ' ').trim();
+
+/** A small pixel loudspeaker. */
+function speaker(onclick: () => void, title = '再听一遍（V）'): HTMLElement {
+  return h('button.bt-spk', {
+    type: 'button', tabindex: -1, title, onclick, onmousedown: (e: Event) => e.preventDefault(),
+    html: '<svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 4h2v4H1zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5zM7 4h1v4H7zM9 2h1v8H9z"/></svg>',
+  });
+}
+
+/** What the paper asks while no question is up. */
+type Stop = 'stance' | 'cut' | 'direct' | 'read' | 'move';
 
 export class BattleUI {
   phase: Phase = 'choose';
@@ -88,13 +107,16 @@ export class BattleUI {
   private lastInput = 0;
   private idleHits = 0;
   private lastValue = '';
+  /** What stood in each blank (or on the one line) when the answer went in: the answered line shows it. */
+  private typed: string[] = [];
+  /** The question's text boxes, in order (blanks of the line, the one line, labelled forms). */
+  private boxes: HTMLInputElement[] = [];
   /** 齐鸣 (rev 234): one box per same-stance mate, sent after the target's answer joined with |. */
   private mateBoxes: HTMLInputElement[] = [];
   /** Where the player had scrolled the current notice / article to. */
   private passageAt: { text: string; top: number } | null = null;
   private voicedFull = '';
-  /** 1.0.12 试玩 107: the line the monster said for the question just answered; the result screen keeps showing it
-   *  (the monster's next line comes with the next turn), so 「它刚才念的是」 matches the line on top. */
+  /** 1.0.12 试玩 107: the line the monster said for the question just answered; the result screen keeps showing it. */
   private answeredLine: { b: Battle; intent: Battle['intent'] } | null = null;
   /** The answered monster as it stood when the answer went in (stance, line), for the result line: after the
    *  answer the target may be dead (this.b is the next monster) or already on its next line. */
@@ -111,7 +133,15 @@ export class BattleUI {
   private askedAt = 0;
   private shadowMsg = '';
   private renderedQ: Question | null = null;
-  private phaseNag = false;
+  /** 写词的题不先选相 (1.0.108): a question that does need the stance first waits here while it is picked, with what was
+   *  already typed (即时战: a cast can clear the stance in the middle of an answer). */
+  private held: { move: Move; q: Question; b: Battle; kept: KeptInputs | null; asked: boolean } | null = null;
+  /** 撤退: the first press asks, a second one within 3 s leaves (performance.now() of the first; 0 = not asked). */
+  private leaveAt = 0;
+  /** Esc left the text box: letters are keys until Enter or a click goes back into it. */
+  private away = false;
+  /** The font size of the current question's big line, kept for its answer so nothing jumps. */
+  private lineFs: { q: Question; fs: number } | null = null;
   /** 秘术栏: the charm being shouted (its input row is open). */
   private charmId: string | null = null;
   private ult97Busy = false;
@@ -135,6 +165,7 @@ export class BattleUI {
     window.addEventListener('keyup', (e) => {
       if (e.key === ' ' && isRecording()) void this.echoStop();
     });
+    window.addEventListener('resize', () => this.refit());
   }
 
   /** 回音怪: read aloud when 发音训练 is on and the pair can be judged, otherwise listen and pick. */
@@ -240,6 +271,11 @@ export class BattleUI {
     this.zhOpen.clear();
     this.shadowText = '';
     this.shadowMsg = '';
+    this.held = null;
+    this.leaveAt = 0;
+    this.charmId = null;
+    this.answeredLine = null;
+    this.stageEl = null; // a new fight never starts on the last one's fallen figures
     $('battle').hidden = false;
     this.rtSetup();
     this.startTurn();
@@ -260,48 +296,57 @@ export class BattleUI {
     eliteBanner(st, title, sub, !!this.ctrl.state.settings.lessMotion, rule ? 2600 : 1700);
   }
 
-  close(): void {
+  /** The fight is decided: its clocks stop, the picture stays (归名 plays on it) until close(). */
+  freeze(): void {
     window.clearTimeout(this.autoTimer);
     window.clearInterval(this.rtLoop);
     this.rtOn = false;
     this.ctrl.realtime = false;
     stopListening();
-    $('battle').hidden = true;
-    this.input = null;
   }
 
-  private startTurn() {
+  close(): void {
+    this.freeze();
+    $('battle').hidden = true;
+    this.input = null;
+    this.held = null;
+  }
+
+  /** `prefer`: the move that was up when the target changed (群怪, Tab) — its question comes for the new target too. */
+  private startTurn(prefer?: Move) {
+    const b = this.b;
     // 德语释义 (1.0.12): a word shown by its German definition keeps its example's Chinese until the answer.
-    this.zhShown = (this.ctrl.state.settings.autoZh || this.ctrl.state.level <= 3) && this.defView(this.b)?.tier !== 'de';
+    this.zhShown = (this.ctrl.state.settings.autoZh || this.ctrl.state.level <= 3) && this.defView(b)?.tier !== 'de';
     this.qZhOpen = false;
     this.synMsg = '';
+    this.stanceMsg = '';
+    this.readMsg = '';
+    this.voiceMsg = '';
+    this.held = null;
+    this.away = false;
+    this.leaveAt = 0;
     // 直接叫名 (审查修订: chosen before the fight): straight to the dictation — no teaching, nothing read aloud.
-    if (this.b.direct) {
-      this.readMsg = '';
+    if (b.direct) {
       this.zhShown = false;
-      this.phaseNag = false;
       this.move = 'attack';
-      this.question = this.ctrl.askQuestion('attack');
-      this.phase = 'answer';
-      this.askedAt = performance.now();
-      this.render();
+      this.show(this.ctrl.askQuestion('attack'));
       return;
     }
     // 1.0.12 (#47): while the 「我认识它」 button stands, the monster's line (often the word's own example) is not read.
-    if (!this.offerDirect() && !this.b.letterMon) this.ctrl.speak(this.b.intent.line);
-    teachPhase(this.b);
-    autoPhase(this.ctrl.state, this.b); // 1.0.26: a proven noun (or a plural crowd) has its stance filled in
-    const moves = this.moves().filter((m) => moveReady(this.ctrl.state, this.b, m));
-    // 词性三相: a noun monster waits for a stance first (it stays picked for this monster).
-    this.readMsg = '';
-    const rt = canListen() ? readTarget(this.ctrl.state, this.b) : null;
-    if (rt) window.setTimeout(() => this.ctrl.speak(readShown(this.b, rt)), 1800);
+    if (!this.offerDirect() && !b.letterMon) this.ctrl.speak(b.intent.line);
+    // A stance that missed is asked again; one that was right stays for this monster.
+    if (needsPhase(b) && b.phase && !phaseRight(b)) b.phase = undefined;
+    teachPhase(b);
+    autoPhase(this.ctrl.state, b); // 1.0.26: a proven noun (or a plural crowd) has its stance filled in
+    const moves = this.moves().filter((m) => moveReady(this.ctrl.state, b, m));
+    const rt = canListen() ? readTarget(this.ctrl.state, b) : null;
+    if (rt) window.setTimeout(() => this.phase === 'choose' && this.ctrl.battle === b && this.ctrl.speak(readShown(b, rt)), 1800);
     // 1.0.28 默认攻击 (Lucas 2026-12-03): no stop at 「选招式」 every turn. The attack question comes at once; Q / E / F /
-    // R G T Y (or a click on the move bar) swap it for that move's question, Esc goes back to the moves. It still stops
-    // when there is something to decide first: a stance, 斩杀, 「我认识它」, the 读音攻击 of a never-met word.
-    const free = !rt && !this.b.cutReady && !(needsPhase(this.b) && !this.b.phase);
-    if (free && moves.length === 1) this.choose(moves[0]);
-    else if (free && !this.offerDirect() && moves.includes('attack')) this.choose('attack');
+    // R G T Y (or a click) swap it for that move's question. It stops only when there is something to decide first:
+    // 斩杀, 「我认识它」, the 读音攻击 of a never-met word (a stance is asked with its question waiting, see choose()).
+    const free = !rt && !b.cutReady;
+    const next = prefer && prefer !== 'skill' && moves.includes(prefer) ? prefer : moves.includes('attack') ? 'attack' : moves[0];
+    if (free && next && (moves.length === 1 || !this.offerDirect())) this.choose(next);
     else {
       this.phase = 'choose';
       this.question = null;
@@ -309,19 +354,31 @@ export class BattleUI {
     }
   }
 
-  /** 词性三相: pick der / die / das (keys 1–3 before choosing a move, or click any time before answering). */
+  /** What the paper asks while no question is up. */
+  private stop(): Stop {
+    if (this.held) return 'stance';
+    if (this.b.cutReady && !this.b.outcome) return 'cut';
+    if (this.offerDirect()) return 'direct';
+    if (canListen() && readTarget(this.ctrl.state, this.b)) return 'read';
+    return 'move';
+  }
+
+  /** 词性三相: pick der / die / das for the question that waits (keys 1–5 or a click). */
   setPhase(p: Stance): void {
     if (this.phase === 'result' || !needsPhase(this.b)) return;
     this.b.phase = p;
     this.b.phaseAuto = false; // picked by hand from here on
     this.stanceMsg = '';
-    const ready = this.moves().filter((m) => moveReady(this.ctrl.state, this.b, m));
-    // 1.0.51 (试玩 12-04): the stance was the only thing to decide, so the attack question comes at once, like
-    // startTurn's 默认攻击. Before, from Lv4 (铭刻 ready too) every noun fight stopped a second time at the move bar.
-    const free = !(canListen() && readTarget(this.ctrl.state, this.b)) && !this.b.cutReady && !this.offerDirect();
-    if (this.phase === 'choose' && ready.length === 1) this.choose(ready[0]);
-    else if (this.phase === 'choose' && free && ready.includes('attack')) this.choose('attack');
-    else this.render();
+    const held = this.held;
+    if (!held) return this.render();
+    this.held = null;
+    this.move = held.move;
+    if (!held.asked) return this.show(held.q);
+    // It was already on the paper: the same question goes on with what was typed.
+    this.question = held.q;
+    this.renderedQ = held.q;
+    this.phase = 'answer';
+    this.render(held.kept);
   }
 
   /** 技能池: keys R G T Y for the loadout's skills, in order. */
@@ -329,7 +386,7 @@ export class BattleUI {
   private skillId: PoolId | undefined;
 
   chooseSkill(id: PoolId): void {
-    if (!poolReady(this.ctrl.state, this.b, id)) return;
+    if (this.phase === 'result' || !poolReady(this.ctrl.state, this.b, id)) return;
     this.skillId = id;
     this.choose('skill');
   }
@@ -338,21 +395,33 @@ export class BattleUI {
     if (!(this.moves().includes(move) || move === 'whisper') || !moveReady(this.ctrl.state, this.b, move)) return;
     if (move !== 'skill') this.skillId = undefined;
     stopListening();
-    if (needsPhase(this.b) && !this.b.phase && move !== 'skill') {
-      this.phaseNag = true;
+    this.move = move;
+    this.held = null;
+    this.charmId = null;
+    const q = this.ctrl.askQuestion(move, move === 'skill' ? this.skillId : undefined);
+    // 写词的题不先选相 (1.0.108): a question that has you write the noun with its article is its own stance; the others
+    // wait until der / die / das is picked, then come up as they are.
+    if (move !== 'skill' && stanceFirst(q, this.b)) {
+      this.held = { move, q, b: this.b, kept: null, asked: false };
+      this.question = null;
+      this.phase = 'choose';
       this.render();
       return;
     }
-    this.phaseNag = false;
-    this.move = move;
-    this.question = this.ctrl.askQuestion(move, move === 'skill' ? this.skillId : undefined);
-    if (this.question.listen) this.ctrl.speak(this.question.listen, this.question.gram?.sys === 'listen' || this.question.gram?.sys === 'blind' ? listenRate(this.ctrl.state.level) : undefined);
+    this.show(q);
+  }
+
+  /** Puts a question on the paper and says what it says. */
+  private show(q: Question): void {
+    this.question = q;
+    if (q.listen) this.ctrl.speak(q.listen, q.gram?.sys === 'listen' || q.gram?.sys === 'blind' ? listenRate(this.ctrl.state.level) : undefined);
     this.echoSetup();
     // Listening step: the monster says its own name, the player picks the meaning.
     // 初见教学: hear the word once, then (1.0.54, Lucas 2026-12-09) its whole example sentence right after it.
-    if (this.question.teach) this.speakTeach(this.question);
-    else if (this.question.type === 'pickZh' && this.question.focus) this.ctrl.speak(this.question.focus);
-    if (this.question.type === 'saying') this.ctrl.speak(this.question.say!.a);
+    if (q.teach) this.speakTeach(q);
+    else if (q.type === 'pickZh' && q.focus) this.ctrl.speak(q.focus);
+    if (q.type === 'saying') this.ctrl.speak(q.say!.a);
+    this.away = false;
     this.phase = 'answer';
     this.askedAt = performance.now();
     this.render();
@@ -360,7 +429,7 @@ export class BattleUI {
 
   /** 秘术栏: type the whole sentence; before 33 it spends the turn like a tablet. */
   shout(id: string, input: string): void {
-    if (this.phase !== 'choose') return;
+    if (this.phase === 'result') return;
     const target = this.b;
     const from = target.log.length;
     const r = this.ctrl.shoutCharm(id, input);
@@ -368,10 +437,12 @@ export class BattleUI {
     if (!r) return;
     logLine(`喊出：${r.res.text}`, r.res.ok && !r.res.backfire ? 'good' : 'bad');
     if (!r.report) {
+      this.shoutMsg = r.res.text;
       this.render();
       return;
     }
     stopListening();
+    this.held = null;
     this.report = r.report;
     this.question = { type: 'steady', prompt: '喊出短句', focus: r.res.text, item: true };
     this.move = 'item';
@@ -379,42 +450,13 @@ export class BattleUI {
     this.answeredLine = null; // 1.0.12 试玩 107: no line was answered; show its current one
     this.phase = 'result';
     this.lastValue = '';
+    this.typed = [];
     this.voicedFull = '';
     this.shadowText = '';
     for (const l of target.log.slice(from + 1)) logLine(`  ${l.text}`, l.tone === 'good' ? 'good' : l.tone === 'bad' ? 'bad' : l.tone === 'crit' ? 'gold' : 'info');
     this.render();
     window.clearTimeout(this.autoTimer);
     this.autoTimer = window.setTimeout(() => this.continue(), this.ctrl.fightOver() ? 1600 : 1400);
-  }
-
-  private charmRow(): HTMLElement | string {
-    const s = this.ctrl.state;
-    const b = this.b;
-    const list = equippedCharms(s, carriesShout(s));
-    if (!list.length || b.tutorial) return '';
-    const used = b.fx.charm?.used ?? [];
-    const row = h('div.hud-row.small');
-    for (const c of list) {
-      row.append(h('button.btn.ghost.small', {
-        disabled: this.phase !== 'choose' || used.includes(c.id),
-        onclick: () => { this.charmId = this.charmId === c.id ? null : c.id; this.render(); },
-        title: `${c.zh}：${c.fx}${c.kind === 'slang' ? `（只对${(c as { when?: string }).when}）` : ''}。打出整句生效，每场一次；${s.level < CHARM.bonusFrom ? '占一回合（33 级起不占回合）' : '附赠动作，不占回合'}`,
-      }, used.includes(c.id) ? `${c.kind === 'slang' ? '俚语' : '短句'} ✓ ${c.zh}` : `${c.kind === 'slang' ? '俚语' : '短句'} · ${c.zh}`));
-    }
-    if (this.charmId && this.phase === 'choose') {
-      const c = list.find((x) => x.id === this.charmId);
-      if (c) {
-        const inp = h('input.charm-in', { placeholder: `打出整句：${c.zh}`, autocomplete: 'off', spellcheck: false }) as HTMLInputElement;
-        inp.addEventListener('keydown', (e) => {
-          e.stopPropagation();
-          if (e.key === 'Enter' && inp.value.trim()) this.shout(c.id, inp.value);
-          if (e.key === 'Escape') { this.charmId = null; this.render(); }
-        });
-        row.append(inp, h('button.btn.small', { onclick: () => inp.value.trim() && this.shout(c.id, inp.value) }, '喊出'));
-        window.setTimeout(() => inp.focus(), 0);
-      }
-    }
-    return row;
   }
 
   /** 药片 (物品栏): heal at once, no turn spent (Lucas 2026-11-27): usable while choosing or answering. */
@@ -425,6 +467,9 @@ export class BattleUI {
     logLine(`吃了一片药：生命 +${r.heal}（不占回合）`, 'good');
     if (this.question) this.renderedQ = this.question; // keep what was typed so far
     this.render();
+    const st = $('battle').querySelector<HTMLElement>('.b-stage');
+    const me = st?.querySelector<HTMLElement>('.st-me');
+    if (st && me) this.num(me, `+${r.heal}`, '.heal');
   }
 
   /** 低语 as a hint on the question already shown (2026-11-22, Lucas: 精简出手按钮). */
@@ -434,6 +479,7 @@ export class BattleUI {
     if (!q) return;
     this.question = q;
     this.renderedQ = q; // keep what was typed so far
+    if (this.lineFs) this.lineFs.q = q;
     this.move = 'whisper';
     this.render();
   }
@@ -442,7 +488,23 @@ export class BattleUI {
     return availableMoves(this.ctrl.state, this.b, this.ctrl.pack.filter((x) => !x.outcome).length, chorusMates(this.b, this.ctrl.pack).length);
   }
 
-  submit(value: string): void {
+  /** What the boxes on the paper hold, joined the way the question is graded. */
+  private send(): void {
+    const q = this.question;
+    if (!q || this.phase !== 'answer') return;
+    const v = this.boxes.map((x) => x.value);
+    if (q.boxes?.length || q.ult) return this.submit(v.join('|'), v);
+    if (q.write === 'slot' && q.slot) {
+      // The frame is on the paper: only the blank is typed. Writing the whole sentence into it counts too.
+      const lead = q.slot.frame.split('___')[0].trim().toLowerCase();
+      const x = v[0].trim();
+      return this.submit(!x || x.toLowerCase().startsWith(lead) ? x : q.slot.frame.replace('___', x), v);
+    }
+    this.submit(v.map((x) => x.trim()).join(' ').trim(), v);
+  }
+
+  /** `typed`: what stood in each blank of the line (the answered line shows it in place). */
+  submit(value: string, typed: string[] = [value]): void {
     if (this.phase !== 'answer' || !this.question) return;
     // 提示词造句 (97): the sentence is checked first (rules → LanguageTool → AI), then the turn runs.
     if (this.question.prompt97 && !this.question.ultGrade) {
@@ -454,17 +516,18 @@ export class BattleUI {
       void this.ctrl.ultCheck(q, value).then((notes) => {
         this.ult97Busy = false;
         for (const n of notes) logLine(`  ${n}`, q.ultGrade === 'fail' ? 'bad' : 'info');
-        if (this.question === q && this.phase === 'answer') this.submit(value);
+        if (this.question === q && this.phase === 'answer') this.submit(value, typed);
       });
       return;
     }
+    const own = value;
     if (this.question.mates?.length) value = [value, ...this.mateBoxes.map((x) => x.value)].join('|');
     // 精英 2.0 三词合击: an empty Enter (say, one meant for a dialog on top) does not throw the combo away.
     if (this.question.combo && !value.trim()) return;
     // 近义容错 (1.0.12): a 近义 word of the target is not wrong — no HP, no record; the same question stays open.
     const synOf = this.question.review ? WORD_BY_ID[this.question.review] : this.b.word;
     if (synOf && synonymHit(this.question, synOf, value)) {
-      this.synMsg = SYN_NOTE;
+      this.synMsg = `${own.trim()}：${SYN_NOTE}`;
       this.lastValue = value;
       logLine(`你写的 ${value.trim()}：${SYN_NOTE}`, 'info');
       this.render();
@@ -474,6 +537,7 @@ export class BattleUI {
     // 答题用时 (速记 / A2 快答 / 一气呵成): from the question showing to the answer.
     this.question.ms ??= Math.round(performance.now() - this.askedAt);
     this.lastValue = value;
+    this.typed = typed;
     const intentBefore = this.b.intent;
     const hpBefore = this.ctrl.state.hp;
     const voiced = this.b.intent;
@@ -481,7 +545,10 @@ export class BattleUI {
     const logFrom = target.log.length;
     this.answeredAs = { ...target };
     this.stanceMsg = '';
+    this.shoutMsg = '';
     this.report = this.ctrl.answer(this.move, this.question, value);
+    // 写出冠词就算选相 (1.0.108): the stance the answer brought with it is what the result line talks about.
+    if (!this.answeredAs.phase && target.phase) this.answeredAs.phase = target.phase;
     // 德语释义: a miss on the monster's own word opens its Chinese for the rest of the fight (free).
     if (!this.report.correct && !this.question.review) this.zhOpen.add(target.word.id);
     this.answeredLine = { b: target, intent: intentBefore };
@@ -498,7 +565,7 @@ export class BattleUI {
     this.hitFx(this.report, target, intentBefore, hpBefore);
     // Auto-advance: about a second for a clean hit, longer when there is a correction to read.
     // 1.0.12 试玩 51: a clean hit that gives the whole sentence back stays long enough to read it (Enter skips).
-    const clean = this.report.correct && !this.report.verdict.notes.length;
+    const clean = this.report.correct && !this.report.verdict.notes.length && this.report.phase !== 'wrong' && this.report.phase !== 'soft';
     const delay = this.ctrl.fightOver() ? 1600 : clean ? (this.voicedFull ? resultReadMs(this.voicedFull) : 1000) : 2600;
     window.clearTimeout(this.autoTimer);
     if (this.rtOn) {
@@ -533,13 +600,6 @@ export class BattleUI {
   private shortMeaning(b: Battle): string {
     const v = this.defView(b);
     return v && !v.open ? clipDef(v.def) : b.word.zh;
-  }
-
-  /** A pack card's short plate: the garble rule first, then a clipped definition while the Chinese is hidden. */
-  private packName(b: Battle, hide: boolean): string {
-    const v = hide || b.word.erode ? null : this.defView(b);
-    if (v && !v.open) return clipDef(v.def) + (b.pluralMon ? ' · 复数' : '');
-    return nameGlyph(b, hide);
   }
 
   /** 「这句有问题」: the German sentence this question showed, if any, and where it came from. */
@@ -580,32 +640,21 @@ export class BattleUI {
     for (const l of b.log.slice(from)) logLine(`  ${l.text}`, l.tone === 'good' ? 'good' : l.tone === 'bad' ? 'bad' : l.tone === 'crit' ? 'gold' : 'info');
   }
 
+
   /** 跟读 (Lv5+, optional): read the sentence back, on the result screen or on the next turn before choosing
    *  (the result screen moves on by itself). Sounding right pays XP once per fight, a miss costs nothing. */
   private shadowReady(): boolean {
-    return !!this.shadowText && (this.phase === 'result' || this.phase === 'choose') && canListen() && this.ctrl.canShadow();
-  }
-
-  private shadowRow(): HTMLElement | string {
-    if (!this.shadowText || !canListen() || (!this.ctrl.canShadow() && !this.shadowMsg)) return '';
-    return h(
-      'span.note.shadow',
-      this.shadowReady() && !listening() && this.phase === 'result'
-        ? this.holdBtn('button.btn', { title: '跟读（按住 S 说，松开结束）：读得像多给经验，读不好不扣东西' }, () => void this.shadow(), h('kbd', 'S'), '按住跟读')
-        : '',
-      this.shadowMsg ? h('span', ` ${this.shadowMsg}`) : '',
-    );
+    return !!this.shadowText && this.phase === 'result' && canListen() && this.ctrl.canShadow();
   }
 
   async shadow(): Promise<void> {
     const text = this.shadowText;
-    const from = this.phase;
     if (!this.shadowReady() || listening()) return;
-    if (from === 'result') window.clearTimeout(this.autoTimer); // the player is reading: wait for Enter
+    window.clearTimeout(this.autoTimer); // the player is reading: wait for Enter
     this.shadowMsg = `录音中……读出「${text}」，松开结束`;
     this.render();
     const heard = await listenOnce({ hold: true });
-    if (this.phase !== from || this.shadowText !== text) return;
+    if (this.phase !== 'result' || this.shadowText !== text) return;
     if (heard === null) this.shadowMsg = '';
     else if (!heard.length) this.shadowMsg = '没听清，可以再读一次（不扣任何东西）';
     else {
@@ -616,25 +665,33 @@ export class BattleUI {
     this.render();
   }
 
+  /** 读音攻击 (a never-met word) or 凭记忆说出来 (a met one): is there a word to say now? */
+  private readable(): string | null {
+    if (this.phase === 'result' || !canListen() || this.b.tutorial || this.b.outcome || !moveReady(this.ctrl.state, this.b, 'attack')) return null;
+    return readTarget(this.ctrl.state, this.b) ?? (this.question?.whispered || this.question?.directName ? null : readRecall(this.ctrl.state, this.b));
+  }
+
   /** 读音攻击: read a never-met word aloud. Heard close enough → the turn's attack lands as a right answer;
    *  otherwise nothing is spent (read again or attack normally). */
   async readAttack(): Promise<void> {
     const s = this.ctrl.state;
-    const fresh = readTarget(s, this.b);
-    const target = fresh ?? readRecall(s, this.b);
-    if (!target || this.phase !== 'choose' || listening() || !canListen() || !moveReady(s, this.b, 'attack')) return;
-    if (needsPhase(this.b) && !this.b.phase) {
-      this.phaseNag = true;
+    const target = this.readable();
+    if (!target || listening()) return;
+    const b = this.b;
+    const fresh = readTarget(s, b);
+    // 护盾精英: the stance is the key to its shield, so it is still picked by hand.
+    if (shieldUp(b) && !b.phase) {
+      this.readMsg = '它有护盾：先选相，再读';
       this.render();
       return;
     }
-    const b = this.b;
+    const from = this.phase;
     const zh = this.meaningText(b);
     const shown = fresh ? readShown(b, fresh) : '';
     this.readMsg = (fresh ? `录音中……读出「${shown}」${shown !== fresh ? '（连冠词一起读）' : ''}` : `录音中……说出「${zh}」的德语${b.word.art ? '（带冠词）' : ''}`) + '，松开结束';
     this.render();
     const heard = await listenOnce({ hold: true });
-    if (this.phase !== 'choose' || this.b !== b) return;
+    if (this.phase !== from || this.ctrl.battle !== b) return;
     const retry = '：再说一次，或者正常出手（不耗回合）';
     if (heard === null) this.readMsg = '';
     else if (!heard.length) this.readMsg = `没听清${retry}`;
@@ -646,11 +703,12 @@ export class BattleUI {
           : slip
             ? `冠词读错了：你读的是 ${slip}${retry}`
             : `没听清冠词${retry}`;
-    }
-    else {
+    } else {
       this.readMsg = '';
       const c = clarity(target, heard, lastConfidence);
       logLine(fresh ? `读音攻击：「${target}」读对了，清晰度 ${c}，必中` : `读音攻击：说对了「${target}」，清晰度 ${c}，算一次低语（弱一击）`, 'good');
+      // Saying the noun with its article picks the stance, as writing it does (1.0.108).
+      if (needsPhase(b) && !b.phase && b.word.art) (b.phase = phaseShown(b) ?? undefined), (b.phaseAuto = false);
       this.choose(fresh ? 'attack' : 'whisper');
       const q = this.question;
       if (q) q.spoken = true;
@@ -690,7 +748,7 @@ export class BattleUI {
     if (this.phase === 'answer' && longRead(this.question)) return true;
     // 1.0.12 试玩 40: 直接叫名 (nobody hits during it) and 造句 (a sentence of your own) wait too.
     if (this.phase === 'answer' && (this.question?.directName || this.question?.write === 'compose')) return true;
-    if (dialogOpen()) return true;
+    if (dialogOpen() || momentOpen()) return true;
     if (typeof document === 'undefined') return false;
     if (document.visibilityState === 'hidden') return true;
     if (this.awayReason()) return true;
@@ -728,8 +786,15 @@ export class BattleUI {
     const r = this.ctrl.tick();
     if (!r) return;
     if (this.lastInput < this.castStart) this.idleHits += 1;
+    if (!target.outcome && !target.direct && !this.question?.directName) autoPhase(this.ctrl.state, target); // 1.0.26: a proven noun has the new line's stance filled in
     // The new line asks for another case and the stance was cleared: say so, so the open answer is not sent without one.
-    if (heldStance && !target.phase && !target.outcome && this.phase === 'answer') this.stanceMsg = '  它出手后换了一句话，格变了，刚才选的相已清空：先点一下重新选相，再交答案';
+    // (写出冠词的题不用选相, 1.0.108: only a question that does need the stance goes back to waiting for it.)
+    if (heldStance && !target.phase && !target.outcome && this.phase === 'answer' && this.question && this.move !== 'skill' && stanceFirst(this.question, target)) {
+      this.held = { move: this.move, q: this.question, b: target, kept: keepInputs($('battle')), asked: true };
+      this.question = null;
+      this.phase = 'choose';
+      this.stanceMsg = '它出手后换了一句话，格变了：重新选相，再接着答刚才那题';
+    }
     for (const l of target.log.slice(from)) logLine(`  ${l.text}`, l.tone === 'good' ? 'good' : l.tone === 'bad' ? 'bad' : l.tone === 'crit' ? 'gold' : 'info');
     if (this.ctrl.fightOver()) {
       this.report = r;
@@ -787,77 +852,122 @@ export class BattleUI {
   cut(): void {
     if (this.phase !== 'choose' || !this.b.cutReady || this.b.outcome) return;
     stopListening();
+    const st = $('battle').querySelector<HTMLElement>('.b-stage');
+    const foe = st?.querySelectorAll<HTMLElement>('.st-foe')[Math.max(0, this.ctrl.pack.indexOf(this.b))] ?? null;
+    noteFoePoint(foe?.querySelector('.st-fig') ?? foe);
     // 1.0.12 试玩 66: the controller's 斩杀 toast is the log line (toast() logs it); no second one here.
     if (this.ctrl.cut()) return; // the fight is over
-    this.startTurn();
+    this.moment(() => this.startTurn());
+  }
+
+  /** 归名独占画面 (1.0.108): names called back this turn get their moment on the stage before the fight goes on. */
+  private moment(then: () => void): void {
+    if (!momentsPending()) {
+      releaseMoments();
+      return then();
+    }
+    window.clearTimeout(this.autoTimer);
+    void playMoments().then(() => {
+      releaseMoments();
+      if (this.ctrl.battle) then();
+    });
   }
 
   continue(): void {
-    if (this.phase !== 'result') return;
+    if (this.phase !== 'result' || momentOpen()) return;
     window.clearTimeout(this.autoTimer);
     stopListening();
     if (this.ctrl.fightOver()) {
       // 场景精英: the next part starts right away (same fight, no heal).
       if (this.ctrl.nextElitePart()) {
-        this.startTurn();
+        this.moment(() => this.startTurn());
         return;
       }
       this.ctrl.finishBattle();
       return;
     }
-    // 格位连锁: the follow-up question comes right away, before the monster's next turn.
-    if (this.b.chainOffer) {
-      this.choose('attack');
-      return;
-    }
-    this.startTurn();
+    this.moment(() => {
+      // 格位连锁: the follow-up question comes right away, before the monster's next turn.
+      if (this.b.chainOffer) this.choose('attack');
+      else this.startTurn();
+    });
   }
 
   /** 群怪: change target. Mid-question the question is asked again for the new target. */
   target(i: number): void {
     if (this.phase === 'result') return;
     const before = this.b;
+    const move = this.held?.move ?? (this.phase === 'answer' ? this.move : 'attack');
     this.ctrl.setTarget(i);
     if (this.b === before) return;
-    if (this.phase === 'answer') this.question = this.ctrl.askQuestion(this.move);
-    this.speakLine();
-    this.render();
+    stopListening();
+    this.startTurn(move === 'whisper' ? 'attack' : move);
   }
 
-  /** Keyboard: A/S/D/F/R to pick a move, 1–3 for options, Enter to continue, Esc to change move. */
+  /** 撤退: asked once, done on the second press within 3 seconds. */
+  private leave(): void {
+    if (this.phase === 'result') return;
+    if (this.leaveAt && performance.now() - this.leaveAt < LEAVE_MS) {
+      this.leaveAt = 0;
+      this.ctrl.flee();
+      return;
+    }
+    this.leaveAt = performance.now();
+    this.syncLeave();
+    window.setTimeout(() => this.syncLeave(), LEAVE_MS + 40);
+  }
+
+  private syncLeave(): void {
+    const btn = $('battle').querySelector<HTMLElement>('.bt-leave');
+    if (!btn) return;
+    const on = !!this.leaveAt && performance.now() - this.leaveAt < LEAVE_MS;
+    if (!on) this.leaveAt = 0;
+    btn.classList.toggle('armed', on);
+    btn.querySelector('span')!.textContent = on ? '再按一次撤退 · 连击清零' : '撤退';
+  }
+
+  /** The missed question's page in the grammar book, when there is one. */
+  private rulePage(): string | null {
+    const q = this.question, r = this.report;
+    if (this.phase !== 'result' || !q || !r || q.item) return null;
+    const own = !r.correct || r.phase === 'wrong' ? entryAfterTurn(q, this.answeredAs ?? this.b, r.phase) : null;
+    // 1.0.78: a 规则怪谈 board just taught this grammar → its full entry, one key away (after the answer).
+    return own ?? (q.board ? entryForSys(q.board.sys) : null);
+  }
+
+  private openRule(): void {
+    const page = this.rulePage();
+    if (!page) return;
+    window.clearTimeout(this.autoTimer);
+    this.ctrl.panels.showRules('book', page);
+  }
+
+  /** Keyboard: type, Enter sends. Esc leaves the text box, then the letters are keys: A Q E F R G T Y moves, W 提示,
+   *  H 药片, S 说, V 再听, Z 中文, 1–9 options; Tab the next monster; Esc twice more leaves the fight. */
   onKey(e: KeyboardEvent): boolean {
-    if ($('battle').hidden) return false;
+    if ($('battle').hidden || momentOpen()) return false;
     // 1.0.11 试玩 9: a panel on top gets the keys (Esc closes it); the fight waits behind it.
     if (!$('modal').hidden) return false;
     // Any text box (墨水风暴 forms, ult frame, 齐鸣 mates), not only the main one: Z/V/S are letters there.
     const typing = isTyping();
-    if (!typing && e.key === 'Enter' && this.phase === 'choose' && this.b.cutReady && !this.b.outcome) {
-      e.preventDefault();
-      this.cut();
-      return true;
-    }
-    if (!typing && e.key.toLowerCase() === 'k' && this.phase === 'choose' && this.offerDirect()) {
-      e.preventDefault();
-      this.directName();
-      return true;
-    }
+    const k = e.key.toLowerCase();
     if (this.phase === 'result' && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
       this.continue();
       return true;
     }
-    if (!typing && e.key.toLowerCase() === 's' && e.repeat && listening()) return true;
-    if (!typing && e.key.toLowerCase() === 's' && this.phase === 'choose' && canListen() && (readTarget(this.ctrl.state, this.b) || readRecall(this.ctrl.state, this.b))) {
-      void this.readAttack();
-      return true;
-    }
-    if (!typing && e.key.toLowerCase() === 's' && this.shadowReady()) {
-      void this.shadow();
-      return true;
-    }
-    if (this.phase === 'answer' && e.key === 'Escape' && this.moves().length > 1 && !this.question?.whispered) {
-      this.phase = 'choose';
-      this.render();
+    if (e.key === 'Escape') {
+      if (this.phase === 'result') return true;
+      e.preventDefault();
+      if (typing && this.charmId) this.closeCharm();
+      else if (typing) {
+        // The first Esc only leaves the box: what was typed stays, the letters are keys now.
+        this.away = true;
+        this.leaveAt = 0;
+        (document.activeElement as HTMLElement | null)?.blur();
+        this.syncAway();
+      } else if (this.charmId) this.closeCharm();
+      else if (!e.repeat) this.leave();
       return true;
     }
     if (e.key === 'Tab' && this.ctrl.pack.length > 1) {
@@ -874,461 +984,956 @@ export class BattleUI {
       return true;
     }
     if (typing) return false;
-    const k = e.key.toLowerCase();
-    if (this.phase === 'choose' || (this.phase === 'answer' && this.question?.options)) {
-      if (k === 'h') {
-        this.tablet();
+    if (e.key === 'Enter' && this.phase !== 'result') {
+      e.preventDefault();
+      if (e.repeat) return true; // a held Enter (the one that ended the last fight) decides nothing here
+      if (this.phase === 'answer' || this.charmId) {
+        this.back();
         return true;
       }
-      if (k === 'w' && this.phase === 'answer') {
-        this.hint();
-        return true;
-      }
-      const si = BattleUI.SKILL_KEYS.indexOf(k.toUpperCase());
-      const lo = combatSkills(this.ctrl.state);
-      if (si >= 0 && lo[si]) {
-        this.chooseSkill(lo[si]);
-        return true;
-      }
-      const map: Record<string, Move> = { a: 'attack', q: 'inscribe', e: 'chorus', f: 'sentence' };
-      if (map[k]) {
-        this.choose(map[k]);
-        return true;
-      }
+      const st = this.stop();
+      if (st === 'cut') this.cut();
+      else if (st === 'direct' || st === 'read') this.choose('attack');
+      return true;
     }
-    if (this.phase === 'choose' && needsPhase(this.b) && /^[0-9]$/.test(e.key)) {
-      const list = stancesFor(this.ctrl.state.level, this.b);
-      const st = list[(Number(e.key) + 9) % 10];
-      if (st) {
-        this.setPhase(st);
+    if (k === 's') {
+      if (e.repeat || listening()) return true;
+      if (this.shadowReady()) void this.shadow();
+      else if (this.phase === 'answer' && this.question && voiceOpen(this.ctrl.state, this.b, this.question) && canListen()) void this.voiceAnswer();
+      else if (this.readable()) void this.readAttack();
+      return true;
+    }
+    if (this.phase === 'result') {
+      if (k === 'g' && this.rulePage()) {
+        this.openRule();
         return true;
       }
+      if (k === 'v') {
+        this.speakAnswer();
+        return true;
+      }
+      return false;
     }
-    if (this.phase === 'answer' && this.question?.echo?.say && e.key === ' ' && !typing) {
+    if (k === 'k' && this.phase === 'choose' && this.offerDirect()) {
+      e.preventDefault();
+      this.directName();
+      return true;
+    }
+    if (this.phase === 'answer' && this.question?.echo?.say && e.key === ' ') {
       e.preventDefault();
       if (!e.repeat) void this.echoStart();
       return true;
     }
-    if (this.phase === 'answer' && this.question?.options) {
-      const n = Number(e.key);
-      if (n >= 1 && n <= this.question.options.length) {
-        this.submit(this.question.options[n - 1]);
+    if (k === 'h') {
+      this.tablet();
+      return true;
+    }
+    if (k === 'w' && this.phase === 'answer') {
+      this.hint();
+      return true;
+    }
+    const si = BattleUI.SKILL_KEYS.indexOf(k.toUpperCase());
+    const lo = combatSkills(this.ctrl.state);
+    if (si >= 0 && lo[si]) {
+      e.preventDefault(); // the letter that picks a move is not typed into the new blank
+      this.pickMove('skill', lo[si]);
+      return true;
+    }
+    const map: Record<string, Move> = { a: 'attack', q: 'inscribe', e: 'chorus', f: 'sentence' };
+    if (map[k]) {
+      e.preventDefault();
+      this.pickMove(map[k]);
+      return true;
+    }
+    if (/^[0-9]$/.test(e.key)) {
+      const i = (Number(e.key) + 9) % 10;
+      if (this.held) {
+        const st = stancesFor(this.ctrl.state.level, this.b)[i];
+        if (st) this.setPhase(st);
+        e.preventDefault();
+        return true;
+      }
+      const o = this.phase === 'answer' ? this.question?.options?.[i] : undefined;
+      if (o !== undefined) {
+        this.submit(o);
         return true;
       }
     }
-    if (k === 'z' && this.phase !== 'result') {
-      this.zhShown = !this.zhShown;
-      this.render();
+    if (k === 'z') {
+      this.toggleZh();
       return true;
     }
     if (k === 'v') {
-      this.speakLine();
+      this.replay();
       return true;
     }
     return false;
   }
 
-  render(): void {
-    // Keep what the player typed when the panel re-renders (e.g. after 看中文).
-    const keep = this.phase === 'answer' && this.renderedQ === this.question ? this.input?.value : undefined;
-    this.pending = keep;
-    // 1.0.11 试玩 13: the same for every box (墨水风暴, 终结技, 齐鸣) and the one that had the focus.
-    const kept = keep !== undefined ? keepInputs($('battle')) : null;
-    // 1.0.12 试玩 36: the box scrolls inside when it is taller than the window; a re-render of the same question keeps the place.
-    const sameQ = !!this.question && this.renderedQ === this.question;
-    const scrolled = $('battle').scrollTop;
-    const s = this.ctrl.state;
-    const b = this.b;
-    // 试玩 #64/#71: a 直接叫名 turn (and its result) has no line and no stance: no hint, no 第一次见 strip.
-    const directQ = b.direct || !!this.question?.directName;
-    const taught = directQ ? false : this.phase !== 'result' ? teachPhase(b) : !!b.phaseTaught && b.phaseTaught === b.turn && b.phase === phaseShown(b); // a pack's next target is taught too
-    if (!directQ && this.phase !== 'result') autoPhase(s, b); // 1.0.26: a pack's next target too
+  /** A move key or a click on it. The move that is already up only takes you back to its question. */
+  private pickMove(move: Move, skill?: PoolId): void {
+    if (this.phase === 'result') return;
+    const now = this.held?.move ?? (this.phase === 'answer' ? (this.move === 'whisper' ? 'attack' : this.move) : null);
+    if (now === move && (move !== 'skill' || this.skillId === skill)) return this.charmId ? this.closeCharm() : this.back();
+    if (move === 'skill') this.chooseSkill(skill!);
+    else this.choose(move);
+  }
+
+  // ---- the picture: one stage, one sheet of paper (游戏设计「界面减法版 · 战斗画面」, 1.0.108) ------------------------
+  // The stage fills everything above the paper and never moves; question, answer and moves change only inside the
+  // paper, whose height is fixed. What hangs over the stage: 撤退 (top left), the combo (top right), a speech bubble,
+  // and a board for texts that have to be read.
+
+  render(restore: KeptInputs | null = null): void {
+    if (!this.ctrl.battle) return; // the fight is being settled: the last picture stays for its moment
     const el = $('battle');
-    el.className = 'panel';
-    const w = b.word;
-    const g = genderOf(w);
-    // 词性三相: the card never gives the gender away until the right stance has landed once.
-    const showG = !needsPhase(b) || !!b.phaseHit;
-    const color = b.stage === 0 || !showG ? '#e8dccf' : NAME_RED;
-    const elTag = b.stage > 0 && showG && (b.pluralMon || g) ? ELEMENT_TAG[b.pluralMon ? 'pl' : g!] : '';
-
-    // Monster card.
-    const garbled = !b.phrase && (!!b.word.erode || (this.phase === 'answer' && asksMeaning(this.question)));
-    // 德语释义 (1.0.12): the garble rule comes first; then the definition under (zhDe) or instead of (de) the Chinese.
-    const dv = garbled ? null : this.defView(b);
-    const defOnly = !!dv && dv.tier === 'de' && !dv.open;
-    const openZh = () => {
-      this.zhOpen.add(b.word.id);
-      this.render();
-    };
-    const glyph = defOnly ? dv!.def + (b.pluralMon ? ' · 复数' : '') : nameGlyph(b, this.phase === 'answer' && asksMeaning(this.question));
-    const m = b.monster;
-    const st: string[] = [];
-    // 战斗面板减负 (游戏性评估 2026-12-09): armor is a result of your answers, not a choice — it moved to the tooltip.
-    const armorTip = m.broken > 0 ? `破甲还剩 ${m.broken} 下` : `护甲 ${Math.round(effArmor(s, b, 0) * 100)}%（选对相、答难题能降）`;
-    if (m.burn > 0) st.push(`灼烧 ${m.burn}`);
-    if (m.poison > 0) st.push(`中毒 ×${m.poison}`);
-    if (m.chilled) st.push('冰冻');
-    const fam = FAMILIES[w.family];
-    const letter = b.letterMon && b.notice ? noticeById(b.notice.id) : undefined;
-    const mon = letter
-      ? h(
-          'div.b-mon',
-          h('div.fam', h('span', `${KIND_ZH[letter.kind]} · Lv ${m.lvl}`), h('span', letter.kind === 'letter' ? '信' : '告示')),
-          monsterIcon(monsterArt(b), 5, false, 'mon-icon', !!this.ctrl.scene?.bright),
-          h('div.glyph.plain', { style: 'color:#e8dccf' }, letter.title),
-          h('div', h('span.tag.echo', `${KIND_ZH[letter.kind]} · 只考这段短文`)),
-          bar('hp', m.hp, m.maxHp, `${m.hp} / ${m.maxHp}`),
-          h('div.status', { title: armorTip }, st.join(' · ')),
-        )
-      : h(
-      'div.b-mon',
-      h('div.fam', h('span', `${fam.zh} · Lv ${m.lvl}`), h('span', b.presumed && b.stage === 0 ? '推定会' : STAGE_ZH[b.stage])),
-      monsterIcon(monsterArt(b, this.ctrl.dungeon?.left === 1), 5, false, 'mon-icon', this.ctrl.dungeon?.left !== 1 && !!this.ctrl.scene?.bright),
-      // 1.0.10 (Lucas: 字体不清晰): no blurred glow on the plate; a garbled plate is crisp symbols that jitter.
-      h(
-        `div.glyph${b.stage === 0 || !showG ? '.plain' : ''}${garbled ? '.garble' : ''}${defOnly ? '.defde' : ''}`,
-        defOnly ? { style: `color:${color};${DEF_PLATE_STYLE}`, title: '点一下看中文', onclick: openZh } : { style: `color:${color}` },
-        glyph,
-        elTag ? h('span.tag', { style: 'margin-left:6px;font-size:11px;vertical-align:middle' }, elTag) : '',
-      ),
-      defOnly
-        ? h('button.btn.ghost.tiny', { onclick: openZh, title: '看中文不花任何代价' }, '看中文')
-        : dv
-          ? h('div.plate-def.small', { style: DEF_LINE_STYLE }, dv.def)
-          : '',
-      h(
-        'div',
-        b.rusty ? h('span.tag.due', '锈名 · 久拖的遗忘之物') : b.kind === 'due' ? h('span.tag.due', '遗忘之物') : b.presumed ? h('span.tag', { title: '入学测试推定你会这个词：叫出它的名字就算确认' }, '推定会') : b.kind === 'new' ? h('span.tag', '新怪') : h('span.tag', '影子'),
-        b.isEcho ? h('span.tag.echo', '带着你的回响') : '',
-        b.saying && !b.sayingDone ? h('span.tag.echo', '接句怪') : '',
-        b.pluralMon ? h('span.tag.echo', isRetired(s.words[b.word.id]) ? '复数怪 · 单数已斩杀，这只只考复数' : '复数怪 · 一群') : '',
-        b.curse ? h('span.tag.due', b.curse === 'forget' ? '诅咒 · 遗忘' : '诅咒 · 沉默') : b.cursed ? h('span.tag', '咒已破') : '',
-        b.phrase ? h('span.tag.echo', `残句 · ${b.phraseStep ?? 0}/3`) : '',
-        b.elite
-          ? h(
-              'span.tag.echo',
-              b.elite.rule ? { title: ELITE_RULES[b.elite.rule].tip } : {},
-              `◈ ${b.elite.rule ? ELITE_RULES[b.elite.rule].zh : '精英'} ${b.elite.seg + 1}/${b.elite.words.length} · ${b.eliteCombo === 'due' ? '三词合击' : ['认', '用', '写'][b.elite.seg]}`,
-            )
-          : '',
-        shieldUp(b) ? h('span.tag.due', { title: ELITE_RULES.shield.tip }, '护盾 · 选对相才破') : '',
-        b.stage === 2 && b.kind === 'due' && !b.verify ? h('span.tag', '可归名') : '',
-        b.verify && !b.verifyDone ? h('span.tag.echo', b.verify === 'recheck' ? '回响抽查 · 写对永久斩杀' : '待验证 · 写对就能斩杀') : '',
-        b.cutReady && !b.outcome ? h('span.tag.echo', b.cutPend ? '写对了 · 一下打死' : '可斩杀') : '',
-      ),
-      bar('hp', m.hp, m.maxHp, `${m.hp} / ${m.maxHp}`),
-      h('div.status', { title: armorTip }, st.join(' · ')),
-    );
-
-    const pack = this.ctrl.pack;
-    const monEl = pack.length > 1 ? this.renderPack() : mon;
-
-    // 0.4 难题就是预告: no intent icon or rule text. The monster's line is still shouted and read aloud;
-    // what it is about to do shows in the question it asks.
-    const it = b.intent;
-    const said = this.phase === 'result' && this.answeredLine?.b === b ? this.answeredLine.intent : it;
-    const intent = h(
-      'div.b-intent',
-      h(
-        'div',
-        { style: 'flex:1;min-width:0' },
-        h('div.kind', `${pack.length > 1 ? this.packName(b, this.phase === 'answer' && asksMeaning(this.question)) + ' ' : '它'}说`),
-        // 审查修订: the line often is the word's own example — while a finisher / ultimate or 直接叫名 is answered it
-        // only mumbles.
-        ...(() => {
-          // 告示怪 / 信件怪: no line of its own — the text is on the question.
-          if (b.letterMon) return [h('div.line', '（它不说话，纸上的字都在下面。）'), h('div.zh', '')];
-          const mum = b.direct || (this.phase === 'choose' && this.offerDirect()) || (this.phase === 'answer' && (this.move === 'sentence' || !!this.question?.ult || lineLeaks(it.line, this.question)));
-          // 德语释义: a definition word's example shows its Chinese once the question is answered.
-          const zhNow = this.zhShown || (this.phase === 'result' && this.defView(b)?.tier === 'de');
-          return [h('div.line', mum ? '… mmh …' : said.line), h('div.zh', !mum && zhNow && this.b.curse !== 'forget' ? plainZh(said.zh) : '')];
-        })(),
-        // 即时战: its cast bar; answer right while an attack casts and it misses, during a charge and it breaks.
-        this.rtOn
-          ? h(
-              'div.small',
-              { style: 'margin:4px 0' },
-              h('div', { style: 'height:6px;background:#2a1414;border-radius:3px;overflow:hidden' }, h('div#rt-cast', { style: `height:100%;width:${Math.round((100 * this.castLeft()) / (this.castLen || 1))}%;background:${it.kind === 'charge' ? 'var(--gold, #ffcf4a)' : '#d8333a'}` })),
-              h('span#rt-cast-label.muted', `${(this.castLeft() / 1000).toFixed(1)} 秒`),
-              h('span.muted', it.kind === 'attack' ? ' · 读条结束前答对就躲开这一下' : it.kind === 'charge' ? ' · 读条结束前答对就打断' : ''),
-            )
-          : '',
-        b.letterMon ? '' : h(
-          'div.ib',
-          h('button.btn', { onclick: () => this.speakLine(), title: '再听一遍（V）' }, '🔊 再听'),
-          this.b.curse === 'forget' ? '' : h('button.btn', { onclick: () => { this.zhShown = !this.zhShown; this.render(); }, title: '中文（Z）' }, this.zhShown ? '隐藏中文' : '看中文'),
-          this.phase === 'choose' ? this.shadowRow() : '',
-        ),
-      ),
-    );
-
-    const tier = comboTier(s.combo);
-    const fx: string[] = [];
-    if (b.fx.burn > 0) fx.push(`灼烧 ${b.fx.burn}`);
-    if (b.fx.poison > 0) fx.push(`中毒 ×${b.fx.poison}`);
-    if (b.fx.shield) fx.push('护盾');
-    // 战斗面板减负: the resource shows on the 终结技 button; only 必暴击 stays here.
-    if (resMax(s) && b.cfx.critReady) fx.push('必暴击');
-    const me = h(
-      'div.b-me',
-      heroIcon(s.look ?? DEFAULT_LOOK, 5),
-      h('div.fam', h('span', s.name), h('span', `Lv ${s.level}`)),
-      bar('hp', s.hp, maxHp(s), `${s.hp} / ${maxHp(s)}`),
-      h('div.hud-row', h('span', { title: tier ? `连击档：${tier}` : '' }, '连击 ', h('b.combo', String(s.combo)))),
-      h('div.status', fx.join(' · ')),
-      itemsOpen(s) && !b.tutorial
-        ? h(
-            'div.hud-row.small',
-            h('button.btn.ghost.small', {
-              disabled: (this.phase !== 'choose' && this.phase !== 'answer') || itemCount(s, 'tablet') <= 0 || s.hp >= maxHp(s),
-              onclick: () => this.tablet(),
-              title: `药片：回 ${tabletHeal(s)} 生命，不占回合`,
-            }, h('kbd', 'H'), `药片 ×${itemCount(s, 'tablet')}`),
-          )
-        : '',
-      this.charmRow(),
-      h('div.hud-row', h('button.btn.ghost.small', { onclick: () => this.ctrl.flee(), title: '撤退：连击清零' }, '撤退')),
-    );
-
-    // Moves.
-    const moves = this.moves();
-    const movesEl = h('div.moves');
-    // 斩杀: a verified word dies in one click (XP and drops as usual).
-    if (b.cutReady && !b.outcome)
-      movesEl.append(h('button.btn.primary.mv', { disabled: this.phase !== 'choose', onclick: () => this.cut(), title: '斩杀（Enter）：你会写它了，一键秒杀，经验和掉落照拿' }, h('kbd', 'Enter'), moveIcon('cut'), b.cutPend ? '打死它' : '斩杀', h('small', b.cutPend ? '一键打死 · 明天再写对就斩杀' : '一键秒杀 · 以后不用再背')));
-    // 直接叫名 (Lucas 2026-11-25): first meeting only, before its first question.
-    // 1.0.12 (#47): players who said 「没学过」 get this small button instead of a pop-up before every new word.
-    // 1.0.103: also when 攻击 is the only move (low levels), so the offer can be clicked, not only typed with K.
-    if (this.offerDirect() && this.phase === 'choose')
-      movesEl.append(h('button.btn.ghost.mv', { onclick: () => this.directName(), title: '直接叫名（K）：不看提示写出它，写对直接斩杀，写错照常学、不罚' }, h('kbd', 'K'), moveIcon('direct'), '我认识它', h('small', this.b.presumed ? '推定会 · 写对就斩杀' : this.b.challengeDirect ? '挑战怪 · 写对一下打死' : '直接叫名')));
-    if (moves.length > 1 || b.cutReady || this.offerDirect()) {
-      for (const mv of moves) {
-        // 2026-11-22 精简出手按钮: the finisher shows only when the resource bar is full.
-        if (mv === 'sentence' && !moveReady(s, b, mv)) continue;
-        // 技能池: one button per skill in the loadout.
-        if (mv === 'skill') {
-          combatSkills(s).forEach((id, i) => {
-            const sk = POOL[id];
-            const cd = b.poolCd[id] ?? 0;
-            const ok = poolReady(s, b, id);
-            const sub = cd ? `冷却 ${cd}` : ok ? sk.asks : '这只怪用不了';
-            // UI 到 7 分: icon + name; a cooling skill shows a dark pixel mask that shrinks as the turns pass.
-            const cdStyle = cd && sk.cd ? { style: `--cdp:${Math.round((100 * cd) / sk.cd)}%` } : {};
-            movesEl.append(h(`button.btn.mv${cd ? '.cd' : ''}${this.move === 'skill' && this.skillId === id && this.phase !== 'choose' ? '.sel' : ''}`, { disabled: this.phase === 'result' || !ok, onclick: () => this.chooseSkill(id), title: `${sk.zh}：${sk.asks}。${sk.effect}（冷却 ${sk.cd} 回合）`, ...cdStyle }, h('kbd', BattleUI.SKILL_KEYS[i]), skillIcon(id, 22), sk.zh, h('small', sub)));
-          });
-          continue;
-        }
-        const info = MOVE_INFO[mv];
-        const disabled = this.phase === 'result' || !moveReady(s, b, mv);
-        const sub =
-          mv === 'inscribe' && b.cfx.inscribeCd
-            ? `冷却 ${b.cfx.inscribeCd}`
-            : mv === 'chorus' && b.chorusCd
-              ? `冷却 ${b.chorusCd}`
-              : mv === 'sentence'
-                ? `${resName(s)} ${b.cfx.res}/${resMax(s)} · 可以放了`
-                : info.sub;
-        movesEl.append(
-          h(
-            `button.btn.mv${this.move === mv && this.phase !== 'choose' ? '.sel' : ''}`,
-            { disabled, onclick: () => this.choose(mv) },
-            h('kbd', info.key),
-            moveIcon(mv),
-            info.zh,
-            h('small', sub),
-          ),
-        );
-      }
-    }
-
-    // 读出来 (Lv5+): always on the move bar, so it can be found. A never-met word → 读音攻击; after a right answer → 跟读.
-    if (has(s.level, 'shadowing') && canListen() && !b.tutorial) {
-      const rt = readTarget(s, b);
-      const rr = rt ? null : readRecall(s, b);
-      const canShadowNow = this.shadowReady() && this.phase === 'choose';
-      const on = !listening() && this.phase === 'choose' && (!!rt || !!rr || canShadowNow);
-      const sub = listening()
-        ? '在听……'
-        : rt
-          ? `必中 · ${readShown(b, rt)}${readShown(b, rt) !== rt ? '（连冠词读）' : ''}`
-          : rr
-            ? `弱一击 · 凭记忆说出「${this.shortMeaning(b)}」`
-            : canShadowNow
-              ? '跟读上一句 · 多给经验'
-              : this.ctrl.canShadow()
-                ? '新词可读出来攻击；答对后可跟读'
-                : '这场已经读过了';
-      movesEl.append(
-        this.holdBtn(
-          'button.btn.mv',
-          { disabled: !on, title: '读出来（按住 S 或按住按钮说，松开结束）：新词读得像就是必中的一击；见过的词凭记忆说出来算一次低语；答对后可以跟读整句多拿经验。读不好不扣任何东西' },
-          () => void (rt || rr ? this.readAttack() : this.shadow()),
-          h('kbd', 'S'),
-          moveIcon('read') as unknown as HTMLElement,
-          '按住读',
-          h('small', sub),
-        ),
-      );
-    }
-
-    // Question.
-    const q = h('div.q');
-    if (this.phase === 'choose') {
-      q.append(
-        h('div.prompt', h('span', needsPhase(b) && !b.phase && shieldUp(b) ? '护盾：自己选相（按数字键选它这句话需要的冠词），选对这一下破盾，选错打不进去' : needsPhase(b) && !b.phase ? b.perfekt ? '先选相：它这句完成时缺的是 haben 还是 sein？按 1 haben、2 sein，再出手' : (s.level >= 7 ? '先选相：按数字键选它这句话需要的冠词，再出手' : '先选相：按 1 der、2 die、3 das，再出手') : this.offerDirect() ? this.b.presumed ? '入学测试推定你会它：按 K「我认识它」写出来就斩杀；不认识按 A 攻击' : this.b.challengeDirect ? '挑战怪：认识就按 K 直接写，写对一下打死；不认识按 A 先学它（不扣血）' : '认识它就按 K「我认识它」直接叫名；不认识按 A 攻击' : '按 A 攻击，或按招式键换招')),
-      );
-      const rt = canListen() ? readTarget(s, b) : null;
-      const rs = rt ? readShown(b, rt) : '';
-      if (rt)
-        q.append(
-          h(
-            'div.note.shadow',
-            h('span.small', { style: 'color:var(--gold, #ffcf4a)' }, this.readMsg || `新词：${rs} · ${this.meaningText(b)}　按住 S（或按住「按住读」）把它${rs !== rt ? '连冠词一起' : ''}读出来，松开结束，读得像就是必中的一击`),
-            h('button.btn.small', { onclick: () => this.ctrl.speak(rs), title: '再听一遍' }, '再听'),
-          ),
-        );
-      else if (this.readMsg) q.append(h('div.note.shadow', h('span.small', { style: 'color:var(--gold, #ffcf4a)' }, this.readMsg)));
-    } else if (this.question) {
-      q.append(this.renderQuestion(this.question));
-    }
-
-    // The whole fight's log, scrollable (the newest line in view). UI 2.0: folded to the last lines, a click opens it.
-    const blog = h(`div.blog${this.logOpen ? '.open' : ''}`);
-    for (const l of b.log) blog.append(h(`div.${l.tone}`, l.text));
-    const logToggle = b.log.length > 2 ? h('button.btn.ghost.tiny.blog-toggle', { onclick: () => { this.logOpen = !this.logOpen; this.render(); }, title: '战斗记录' }, this.logOpen ? '收起记录 ▴' : `记录 ${b.log.length} 条 ▾`) : '';
-
-    // 词性三相 row: the stance for this monster.
-    let stance: HTMLElement | string = '';
-    if (needsPhase(b) && !directQ && b.phaseAuto && b.phase === phaseShown(b) && !b.pluralMon && this.phase === 'answer') {
-      // 1.0.26: while answering, an auto-filled stance is not shown (it would give the article of a typed answer away).
-      stance = h('div.stance', h('span.muted', '相：认过的词，已自动选好'));
-    } else if (needsPhase(b) && !directQ && this.phase === 'choose' && this.offerDirect()) {
-      // 1.0.103: while 「我认识它」 is on offer the stance bar shows nothing — the taught stance and 「新词：das Zimmer」
-      // gave the whole answer away before K.
-      stance = h('div.stance', h('span.muted', '相：先决定认不认识它（认识按 K，不认识按 A）'));
-    } else if (needsPhase(b) && !directQ) {
-      stance = h(
-        'div.stance',
-        h('span.muted', '相：'),
-        ...stancesFor(s.level, b).map((p, i) =>
-          h(`button.btn.${p}${b.phase === p ? '.sel' : ''}`, { disabled: this.phase === 'result', onclick: () => this.setPhase(p), title: `${p}（${(i + 1) % 10}）` }, h('kbd', String((i + 1) % 10)), p),
-        ),
-        // 审查修订: while answering, the stance bar shows nothing about the word (no German, no Chinese).
-        this.phase === 'answer' && !b.pluralMon
-          ? ''
-          : taught
-          ? h(
-              'span.small',
-              { style: 'color:var(--gold, #ffcf4a)' },
-              b.perfekt
-                ? `  新词：${w.de} · ${this.shortMeaning(b)}　完成时用 ${b.phase}，相已替你选好，记住它`
-                : b.presumed
-                ? `  推定会：${fullForm(w)} · ${this.shortMeaning(b)}　入学测试推定你认识它，相已替你选好${b.phase !== w.art ? `（这句要 ${b.phase}）` : ''}` // 试玩 12-09 #5: not 「新词·第一次见」 next to 「你本来就会」
-                : `  新词：${fullForm(w)} · ${this.shortMeaning(b)}　第一次见，相已替你选好${b.phase !== w.art ? `（这句要 ${b.phase}）` : ''}，记住它${taughtRule(w)}`,
-            )
-          : b.pluralMon
-            ? h('span.small', { style: 'color:var(--gold, #ffcf4a)' }, this.phase === 'answer' && this.question?.type === 'pickZh' ? '  复数怪 → 一律 die，已自动选好' : `  这是一群「${this.shortMeaning(b)}」（复数怪）→ 一律 die，已自动选好`)
-          : b.phaseAuto && b.phase === phaseShown(b)
-            ? h('span.small', { style: 'color:var(--gold, #ffcf4a)' }, `  它是「${this.shortMeaning(b)}」· 认过的词，相已自动选好${b.phase !== w.art ? `（这句要 ${b.phase}）` : ''}`)
-          : b.curse !== 'forget' && !(this.phase === 'answer' && this.question?.type === 'pickZh')
-            ? h('span.small', { style: 'color:var(--gold, #ffcf4a)' }, `  它是「${this.shortMeaning(b)}」→ 选它的相`)
-            : '',
-        h(
-          'span.small.muted',
-          taught || (b.phaseAuto && b.phase === phaseShown(b)) ? '' : b.perfekt
-            ? s.level <= 22 ? '  完成时：移动、变化（fahren、kommen、aufstehen）多用 sein，其余用 haben；23 级前选错不罚' : '  选对护甲降一档、回资源；选错护甲翻倍'
-            : this.phaseNag && !b.phase
-            ? b.pluralMon ? '  先选相：复数怪一律选 die' : s.level >= 7 ? (b.intent.caseArt ? '  先选相：它这句话里缺的那个冠词是什么？' : `  先选相：${nameStanceTip(s, b)}`) : '  先选相：它是 der、die 还是 das？'
-            : b.pluralMon
-              ? ''
-              : s.level >= 7
-                ? b.intent.caseArt ? '  选句子空里那个名词的定冠词：照这句的格选 der/die/das/den/dem（空里是 ein、kein 也按定冠词选）' : `  ${nameStanceTip(s, b)}`
-                : s.level <= 5 ? (s.level >= 4 ? '  选对护甲降一档、回言灵；6 级前选错不罚' : '  选对护甲降一档；6 级前选错不罚') : '  选对护甲降一档、回资源；选错护甲翻倍',
-        ),
-        this.stanceMsg && this.phase === 'answer' && !b.phase ? h('span.small', { style: 'color:var(--gold, #ffcf4a)' }, this.stanceMsg) : '',
-      );
-    }
-
-    // 教学战 (0.5 节奏表): the first fight after a new move opens points at it.
-    // 1.0.28: the turn opens on the attack question, so these hints show while answering (the key swaps the question).
-    const swapKey = (k: string) => (this.phase === 'answer' && !this.question?.options ? `Esc 再按 ${k}` : `按 ${k}`);
-    const teach = this.phase !== 'result' && s.flags.teachSkills && !b.tutorial ? h('div.small', { style: 'color:var(--gold, #ffcf4a)' }, `新招：${swapKey('Q')}（或点「铭刻」）把这题换成难一级的，伤害 ×1.5；答题卡住时可以按 W 低语（给提示，但这题不算会写）`) : this.phase !== 'result' && b.teachFin ? h('div.small', { style: 'color:var(--gold, #ffcf4a)' }, `言灵已满：${swapKey('F')}（或点「终结技」）放终结技，看中文写整句`) : '';
-    // 语法秘境 run (1.0.10): which dungeon, floor and fight this is.
-    const gr = this.ctrl.gramRun;
-    const gramTag = gr ? h('div.small', { style: 'color:var(--gold, #ffcf4a);font-weight:700' }, `${GRAM_DUNGEON.name[gr.kind]} · ${gr.floor.label} · 第 ${gr.i + 1}/${gr.words.length} 场`) : '';
-    // 战斗舞台 stays attached (not cleared) when it did not change, so its animations run on through a re-render.
+    const q = this.question;
+    const sameQ = !!q && this.renderedQ === q;
+    // 1.0.11 试玩 13: a re-render of the same question keeps every box, the one that had the focus and its caret.
+    const kept = restore ?? (this.charmId || (this.phase === 'answer' && sameQ) ? keepInputs(el) : null);
+    // 1.0.12 试玩 36: a paper that scrolls keeps its place too.
+    const top = sameQ ? (el.querySelector('.bt-body')?.scrollTop ?? 0) : 0;
+    this.renderedQ = q;
     const stg = this.stage();
+    const board = this.board();
+    el.className = ['bt', stg.classList.contains('lit') ? 'lit' : '', stg.classList.contains('calm') ? 'calm' : '', board ? 'boarded' : '', momentOpen() ? 'moment' : ''].filter(Boolean).join(' ');
+    this.fit();
+    const over = h('div.bt-over', this.corner(), board ?? this.bubble(), this.tip());
+    const paper = this.paper();
+    // The stage stays attached while nothing on it changed, so its animations run on through a re-render.
     for (const c of [...el.childNodes]) if (c !== stg) c.remove();
     if (stg.parentNode !== el) el.append(stg);
-    el.prepend(gramTag);
-    // UI 2.0 (Lucas 2026-12-10 方案 1): the question is a dialog box on the stage's lower edge, its line on top; the
-    // stance and move rows under it; the two info cards shrink to a strip below; the log folds.
-    el.append(h('div.b-dlg', intent, q), stance, teach, movesEl, h('div.b-top', me, monEl), h('div.blog-wrap', blog, logToggle));
-    this.syncStageBars(stg);
-    blog.scrollTop = blog.scrollHeight;
-    if (sameQ) el.scrollTop = scrolled;
+    el.append(over, paper);
+    this.syncStage(stg);
+    this.placeBubble();
+    this.syncLeave();
     const again = kept ? restoreInputs(el, kept) : null;
-    if (this.input && this.phase === 'answer') window.setTimeout(() => (again ? again() : (this.mateBoxes[0] ?? this.input)?.focus()), 0);
+    this.fitGaps();
+    this.squeeze();
+    this.syncAway();
+    if (top) paper.querySelector('.bt-body')!.scrollTop = top;
+    if (!this.away && (this.charmId || this.phase === 'answer')) window.setTimeout(() => (again ? again() : this.focusBox()), 0);
   }
 
-  private pending: string | undefined;
-  /** UI 2.0: the fight log is folded unless opened (kept for the session). */
-  private logOpen = false;
+  /** Whole-pixel sizes: a figure is 16 × N px high and the backdrop a whole multiple of 320 × 80, so no art pixel is ever
+   *  cut in half. Everything follows from the window, so the stage is the same height all through a fight. */
+  private fit(): void {
+    const el = $('battle');
+    const { w, st, paper } = paperSize();
+    const n = this.stagePack.length;
+    const px = (share: number) => Math.max(3, Math.round((st * share) / 16)) * 16;
+    const k = Math.ceil(Math.max(w / SW, st / SH));
+    const set = (name: string, v: number) => el.style.setProperty(name, `${v}px`);
+    set('--paper', paper);
+    set('--st-h', st);
+    set('--foe-h', px(n > 3 ? 0.27 : n > 2 ? 0.32 : n > 1 ? 0.36 : 0.48));
+    set('--me-h', px(0.36));
+    set('--back-w', SW * k);
+    set('--back-h', SH * k);
+  }
 
-  /** UI 2.0: HP bars over the figures on the stage (hero green, monsters red), refreshed every render. */
-  private syncStageBars(st: HTMLElement): void {
-    const s = this.ctrl.state;
-    const pack = this.ctrl.pack.length > 1 ? this.ctrl.pack : [this.b];
-    const set = (host: Element | null | undefined, hp: number, max: number, cls: string) => {
-      if (!host) return;
-      let bar = host.querySelector<HTMLElement>(':scope > .st-hp');
-      if (!bar) {
-        bar = h(`div.st-hp.${cls}`, h('i'));
-        host.prepend(bar);
-      }
-      bar.querySelector('i')!.style.width = `${Math.max(0, Math.min(100, (100 * hp) / Math.max(1, max)))}%`;
-      bar.title = `${hp} / ${max}`;
-      // UI 到 7 分: the numbers ride on the bar (the info strip under the dialog no longer repeats the bars).
-      let num = bar.querySelector<HTMLElement>(':scope > b');
-      if (!num) bar.append((num = h('b')));
-      num.textContent = `${hp}/${max}`;
+  private refit(): void {
+    if ($('battle').hidden || !this.stageEl) return;
+    this.fit();
+    this.placeBubble();
+    this.fitGaps();
+    this.squeeze();
+  }
+
+  // ---- over the stage ------------------------------------------------------------------------------
+
+  private corner(): HTMLElement {
+    // 语法秘境 run (1.0.10): which dungeon, floor and fight this is.
+    const gr = this.ctrl.gramRun;
+    return h(
+      'div.bt-tl',
+      h('button.bt-leave', { type: 'button', tabindex: -1, disabled: this.phase === 'result', title: '撤退：连击清零', onmousedown: (e: Event) => e.preventDefault(), onclick: () => this.leave() }, h('span', '撤退'), h('kbd', 'Esc')),
+      gr ? h('div.bt-tag', `${GRAM_DUNGEON.name[gr.kind]} · ${gr.floor.label} · 第 ${gr.i + 1}/${gr.words.length} 场`) : '',
+    );
+  }
+
+  /** 教学战 (0.5 节奏表): the first fights after a new move opens point at it. */
+  private tip(): HTMLElement | string {
+    const b = this.b;
+    if (this.phase === 'result' || this.held || this.stop() === 'direct') return '';
+    const key = (k: string) => (this.phase === 'answer' && !this.question?.options ? `先按 Esc 再按 ${k}` : `按 ${k}`);
+    if (this.ctrl.state.flags.teachSkills && !b.tutorial) return h('div.bt-tip', `新招：${key('Q')} 铭刻，换成难一级的题，答对伤害 ×1.5。卡住时用提示（打字时按 ?），但这题不算会写`);
+    if (b.teachFin) return h('div.bt-tip', `言灵已满：${key('F')} 放终结技，看中文写整句`);
+    return '';
+  }
+
+  /** What the monster says, when it is not the sentence of the question itself. 0.4 难题就是预告: no intent icon or rule
+   *  text; what it is about to do shows in the question it asks. */
+  private bubble(): HTMLElement | string {
+    const said = this.saying();
+    if (!said) return '';
+    const zhNow = this.zhShown || (this.phase === 'result' && this.defView(said.b)?.tier === 'de'); // 德语释义: a definition word's example shows its Chinese once answered
+    const zh = said.b.curse !== 'forget' && zhNow ? plainZh(said.zh) : '';
+    const el = h(
+      'div.bt-say',
+      h('div.de', said.de),
+      zh ? h('div.zh', zh) : '',
+      h(
+        'div.ib',
+        speaker(() => (said.whole ? this.ctrl.speak(said.de) : this.speakLine())),
+        said.b.curse === 'forget' ? '' : h('button.bt-zhb', { type: 'button', tabindex: -1, title: this.zhShown ? '隐藏中文（Z）' : '看中文（Z）', onmousedown: (e: Event) => e.preventDefault(), onclick: () => this.toggleZh() }, '中'),
+      ),
+    );
+    el.dataset.i = String(Math.max(0, this.stagePack.indexOf(said.b)));
+    return el;
+  }
+
+  /** The line for the bubble, or null: a letter says nothing, a line that is (or holds) the answer is not shown, a line
+   *  that is the question's own sentence would only repeat it, and a line with nothing left of it says nothing. */
+  private saying(): { b: Battle; de: string; zh: string; whole: boolean } | null {
+    const q = this.question;
+    const done = this.phase === 'result';
+    if (done && q?.item) return null;
+    const { b, intent } = done && this.answeredLine ? this.answeredLine : { b: this.b, intent: this.b.intent };
+    if (b.letterMon || b.outcome === 'lose') return null;
+    // 归名的奖励: a right answer gives the mumbled sentence back whole.
+    const whole = done && !!this.voicedFull && !!intent.full;
+    const de = whole ? intent.full! : intent.line;
+    const zh = whole ? intent.fullZh ?? intent.zh : intent.zh;
+    if (!bareDe(de)) return null;
+    // 审查修订: the line often is the word's own example — while a finisher / ultimate or 直接叫名 is answered it only mumbles.
+    if (!done && (b.direct || (this.phase === 'choose' && this.stop() === 'direct') || (this.phase === 'answer' && (this.move === 'sentence' || !!q?.ult || lineLeaks(de, q))))) return null;
+    const mine = bareDe(de);
+    const asked = this.held ? (this.stanceLine() ? intent.line : '') : q ? [q.full, q.gram?.full, q.listen, q.focus, q.frame, q.answer].filter(Boolean).join(' ¦ ') : '';
+    if (asked && asked.split(' ¦ ').some((x) => bareDe(x.replace(/_{3,}/g, ' ')) === mine)) return null;
+    if (q && intent.full && [q.full, q.gram?.full].some((x) => !!x && bareDe(x) === bareDe(intent.full!))) return null;
+    return { b, de, zh, whole };
+  }
+
+  /** A long name near the edge moves in, so the whole plate stays on the stage. */
+  private placePlates(): void {
+    const S = this.stageEl?.getBoundingClientRect();
+    if (!S?.width) return;
+    for (const p of this.stageEl!.querySelectorAll<HTMLElement>('.st-plate')) {
+      p.style.removeProperty('--dx');
+      const r = p.getBoundingClientRect();
+      const dx = Math.max(S.left + 12 - r.left, Math.min(0, S.right - 12 - r.right));
+      if (dx) p.style.setProperty('--dx', `${Math.round(dx)}px`);
+    }
+  }
+
+  /** The bubble sits beside a single monster, over the head of the one that speaks in a pack. */
+  private placeBubble(): void {
+    this.placePlates();
+    const el = $('battle').querySelector<HTMLElement>('.bt-say');
+    const foe = this.stageEl?.querySelectorAll<HTMLElement>('.st-foe')[Number(el?.dataset.i ?? 0)];
+    const fig = foe?.querySelector<HTMLElement>('.st-fig');
+    if (!el || !foe || !fig || !this.stageEl) return;
+    const S = this.stageEl.getBoundingClientRect(), f = fig.getBoundingClientRect(), p = (foe.querySelector('.st-plate') ?? fig).getBoundingClientRect();
+    if (!f.width) return;
+    const mid = f.left + f.width / 2 - S.left;
+    if (this.stagePack.length > 1) {
+      const x = Math.max(14, Math.min(S.width - el.offsetWidth - 14, mid - el.offsetWidth / 2));
+      el.dataset.at = 'top';
+      el.style.left = `${Math.round(x)}px`;
+      el.style.top = `${Math.round(Math.max(58, p.top - S.top - el.offsetHeight - 18))}px`;
+      el.style.setProperty('--tail', `${Math.round(mid - x)}px`);
+    } else {
+      el.dataset.at = 'side';
+      el.style.left = `${Math.round(Math.max(14, f.left - S.left - el.offsetWidth - 26))}px`;
+      el.style.top = `${Math.round(f.top - S.top + f.height * 0.14)}px`;
+    }
+  }
+
+  /** What has to be read hangs over the stage: a notice, a letter, an article, or the rule a new grammar system opens
+   *  with (规则怪谈看板). Its question stays on the paper. */
+  private board(): HTMLElement | null {
+    const q = this.question;
+    if (!q) return null;
+    if (q.gram?.passage) {
+      // Long texts (B2 articles are 300–450 words) scroll inside the board; the place you read to is kept across
+      // questions on the same text.
+      const text = q.gram.passage;
+      const title = q.gram.sys === 'notice' && !text.startsWith(q.focus ?? '') ? q.focus : '';
+      const box = h('div.bd-text', title ? h('b.bd-title', title) : '', text);
+      const more = h('div.bd-more', '↓ 往下滚动看全文');
+      const sync = () => (more.hidden = box.scrollTop + box.clientHeight >= box.scrollHeight - 4);
+      box.addEventListener('scroll', () => {
+        this.passageAt = { text, top: box.scrollTop };
+        sync();
+      });
+      window.setTimeout(() => {
+        if (this.passageAt?.text === text) box.scrollTop = this.passageAt.top;
+        sync();
+      }, 0);
+      return h('div.bt-board', box, more);
+    }
+    if (q.board && this.phase === 'answer')
+      return h(
+        'div.bt-board.rule',
+        h(
+          'div.bd-text',
+          h('b.bd-title', q.board.title),
+          ...q.board.lines.map((l) => h('div', l)),
+          ...(q.board.examples.length ? [h('div.bd-ex.first', '你见过的句子：'), ...q.board.examples.map((x) => h('div.bd-ex', x))] : []),
+        ),
+      );
+    return null;
+  }
+
+  // ---- the paper -----------------------------------------------------------------------------------
+
+  private paper(): HTMLElement {
+    this.boxes = [];
+    this.mateBoxes = [];
+    this.input = null;
+    const sheet = this.charmId ? this.charmSheet() : this.phase === 'result' ? this.doneSheet() : this.phase === 'answer' && this.question ? this.askSheet(this.question) : this.stopSheet();
+    const typed = this.boxes.length + this.mateBoxes.length > 0;
+    const body = h('div.bt-body', ...sheet.body);
+    // A click on the bare paper goes back into the box.
+    body.addEventListener('click', (e) => {
+      if (this.phase !== 'answer' && !this.charmId) return;
+      if ((e.target as HTMLElement).closest('button, input, a') || window.getSelection()?.toString()) return;
+      this.back();
+    });
+    return h('div.bt-paper', h('div.bt-head', h('div.bt-task', h('span', sheet.task), ...(sheet.chips ?? [])), typed ? this.umlauts() : ''), body, this.foot());
+  }
+
+  /** ä ö ü ß and ↵, for the box that has the caret (Shift = capitals). */
+  private umlauts(): HTMLElement {
+    const all = () => [...this.mateBoxes, ...this.boxes];
+    const put = (ch: string) => {
+      const box = (all().find((x) => x === document.activeElement) ?? all().find((x) => x === this.lastBox) ?? all()[0]) as HTMLInputElement | undefined;
+      if (!box) return;
+      const a = box.selectionStart ?? box.value.length, z = box.selectionEnd ?? a;
+      box.value = box.value.slice(0, a) + ch + box.value.slice(z);
+      this.away = false;
+      box.focus();
+      box.setSelectionRange(a + 1, a + 1);
+      box.dispatchEvent(new Event('input'));
     };
-    set(st.querySelector('.st-me'), s.hp, maxHp(s), 'me');
-    const foes = st.querySelectorAll('.st-foe');
-    pack.forEach((pb, i) => set(foes[i], pb.monster.hp, pb.monster.maxHp, 'foe'));
+    const key = (label: string, title: string, act: (e: Event) => void) => h('button', { type: 'button', tabindex: -1, title, onmousedown: (e: Event) => e.preventDefault(), onclick: act }, label);
+    return h(
+      'div.bt-uml',
+      ...['ä', 'ö', 'ü', 'ß'].map((ch) => key(ch, `输入 ${ch}（按住 Shift 是大写）`, (e) => put((e as MouseEvent).shiftKey && ch !== 'ß' ? ch.toUpperCase() : ch))),
+      key('↵', '出招（Enter）', () => (this.charmId ? this.sendCharm() : this.send())),
+    );
   }
 
-  /** 群怪 cards: name (article only once the right stance has landed), HP and each monster's own intent. */
-  /** 战斗舞台 (美术打磨 2026-12-03 草案): hero on the left, the monster(s) big on the right, on the region's colours. */
+  /** A text box of the paper. Enter goes to the next one, or sends. */
+  private box(k: string, opts: { hint?: string; next?: () => boolean; mate?: boolean } = {}): HTMLInputElement {
+    const el = h('input.bt-in', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: opts.hint ?? '', 'data-k': k }) as HTMLInputElement;
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation(); // the same Enter must not also press "continue"
+        if (e.repeat) return;
+        const all = [...this.mateBoxes, ...this.boxes];
+        const next = all[all.indexOf(el) + 1];
+        if (next) next.focus();
+        else if (opts.mate && !this.boxes.length) el.blur(); // 齐鸣 on a choice question: the numbers answer it
+        else if (this.charmId) this.sendCharm();
+        else this.send();
+      } else if (e.key === '?' && this.phase === 'answer' && this.question && !(el.value.trim() && this.question.answer?.includes('?')) && canHint(this.ctrl.state, this.b, this.move, this.question)) {
+        // 低语 while typing (W would be a letter): grading ignores '?', so it is free to use as the key — except at the
+        // end of an answer that is a question itself.
+        e.preventDefault();
+        this.hint();
+      }
+    });
+    el.addEventListener('focus', () => {
+      this.lastBox = el;
+      this.away = false;
+      this.syncAway();
+    });
+    el.addEventListener('input', () => this.fitGaps());
+    (opts.mate ? this.mateBoxes : this.boxes).push(el);
+    return el;
+  }
+
+  private lastBox: HTMLInputElement | null = null;
+
+  /** Back into the box (Enter, or a click on the paper). */
+  private back(): void {
+    this.away = false;
+    this.focusBox();
+  }
+
+  private focusBox(): void {
+    const all = [...this.mateBoxes, ...this.boxes];
+    if (all.length && !all.some((x) => x === document.activeElement)) (all.find((x) => x === this.lastBox) ?? all[0]).focus();
+  }
+
+  /** Whether letters are typed or are keys now: the key caps say so. */
+  private syncAway(): void {
+    const el = $('battle');
+    const typing = !this.away && this.phase !== 'result' && this.boxes.length + this.mateBoxes.length > 0;
+    el.classList.toggle('typing', typing);
+    const cap = el.querySelector<HTMLElement>('.bt-key.hint kbd');
+    if (cap) cap.textContent = typing ? '?' : 'W';
+  }
+
+  /** The blanks grow with what is typed. */
+  private fitGaps(): void {
+    const gaps = this.boxes.filter((x) => x.classList.contains('gap'));
+    const max = paperSize().text;
+    for (const x of gaps) x.style.width = `${Math.min(max, gapWidth(x.value, parseFloat(x.dataset.fs ?? '44'), gaps.length))}px`;
+    for (const x of this.boxes) if (x.classList.contains('own')) x.style.width = `${Math.min(max, Math.max(Number(x.dataset.min ?? 360), (ems(x.value) + 2) * parseFloat(x.dataset.fs ?? '32')))}px`;
+  }
+
+  /** The paper's height is fixed: when a question or its correction needs a little more room, its big line takes the next
+   *  smaller size down to 32 px, then the rows move closer together (and options that were neither picked nor right step
+   *  aside), then the line gets smaller still. What does not fit even so scrolls inside the paper. */
+  private squeeze(): void {
+    const body = $('battle').querySelector<HTMLElement>('.bt-body');
+    if (!body) return;
+    const fits = () => body.scrollHeight <= body.clientHeight + 1;
+    body.classList.remove('tight');
+    const line = body.querySelector<HTMLElement>('.bt-line');
+    for (const fs of LINE_STEPS) {
+      if (fits() || !line) break;
+      if (fs >= parseFloat(line.style.fontSize)) continue;
+      if (fs < 32 && !body.classList.contains('tight')) {
+        body.classList.add('tight');
+        if (fits()) break;
+      }
+      line.style.fontSize = `${fs}px`;
+      if (this.phase === 'answer' && this.lineFs) this.lineFs.fs = fs;
+      for (const x of this.boxes) if (x.classList.contains('gap')) x.dataset.fs = String(fs);
+      this.fitGaps();
+    }
+    if (!fits()) body.classList.add('tight');
+  }
+
+  /** The big line. `gap` builds a blank. */
+  private line(parts: Array<LinePart | DonePart>, fs: number, o: { gap?: (i: number) => HTMLElement; word?: Word; tail?: HTMLElement | string; sentence?: string; plural?: boolean } = {}): HTMLElement {
+    let i = 0;
+    const el = h('div.bt-line');
+    el.style.fontSize = `${fs}px`;
+    for (const p of parts) {
+      if (p.k === 'text') el.append(p.s);
+      else if (p.k === 'gap') el.append(o.gap ? o.gap(i++) : h('span.bt-slot'));
+      else if (p.k === 'sound') el.append(this.sound());
+      else {
+        // 冠词颜色 (1.0.108): only words that were answered carry their gender's colour.
+        const g = p.k === 'ok' || p.k === 'fix' || (p.k === 'mark' && this.phase === 'result') ? genderOfText(p.s, o.word, o.sentence, o.plural) : null;
+        const at = 'at' in p ? p.at : undefined;
+        el.append(h(`span.p-${p.k}${g ? `.g-${g}` : ''}`, ...(at ? [p.s.slice(0, at[0]), h('u', p.s.slice(at[0], at[1])), p.s.slice(at[1])] : [p.s])));
+      }
+    }
+    if (o.tail) el.append(o.tail);
+    return el;
+  }
+
+  /** A word with its article in its colour (初见, 斩杀). */
+  private wordLine(de: string, w: Word, fs: number, tail: HTMLElement | string = ''): HTMLElement {
+    const m = /^(der|die|das) (.+)$/.exec(de);
+    const g = genderOfText(de, w);
+    const el = h('div.bt-line', ...(m && g ? [h(`span.g-${g}`, m[1]), ` ${m[2]}`] : [de]), tail);
+    el.style.fontSize = `${Math.min(fs, fitLine(ems(de) + 1.5, 0, paperSize().text, 60))}px`;
+    return el;
+  }
+
+  /** The loudspeaker of a question that is heard. 听段题 / 盲听: a free replay (or two with 「Wie bitte?」). */
+  private sound(): HTMLElement {
+    const q = this.question!;
+    const limited = (q.gram?.sys === 'listen' || q.gram?.sys === 'blind') && this.phase === 'answer';
+    const left = this.b.replays ?? 0;
+    const el = speaker(() => this.replay(), limited ? `重听（V），还剩 ${left} 次` : '再听一遍（V）');
+    el.classList.add('big');
+    if (limited) {
+      if (!left) el.setAttribute('disabled', '');
+      return h('span.bt-heard', el, h('small', left ? `还能听 ${left} 次` : '听完了'));
+    }
+    return el;
+  }
+
+  /** V: the question's own sound when it has one, else the monster's line. */
+  private replay(): void {
+    const q = this.phase === 'answer' ? this.question : null;
+    if (q?.gram?.sys === 'listen' || q?.gram?.sys === 'blind') {
+      const left = this.b.replays ?? 0;
+      if (!q.listen || left <= 0) return;
+      this.b.replays = left - 1;
+      this.ctrl.speak(q.listen, listenRate(this.ctrl.state.level));
+      this.render();
+    } else if (q?.echo) this.ctrl.speak(q.echo.target);
+    else if (q?.teach) this.speakTeach(q);
+    else if (q?.listen) this.ctrl.speak(q.listen);
+    else this.speakLine();
+  }
+
+  /** Is there something V would say that the paper has no loudspeaker for yet? */
+  private canReplay(): boolean {
+    const b = this.b, q = this.question;
+    if (q?.teach || (q?.listen && !q.gram)) return true;
+    return !b.letterMon && !b.direct && !q?.gram?.passage && !!q && !lineLeaks(b.intent.line, q) && this.move !== 'sentence' && !q.ult && !!bareDe(b.intent.line);
+  }
+
+  /** The font size of a question's big line: kept while the question stands (a hint, a re-render) and for its answer. */
+  private sizeOf(q: Question, em: number, gapPx: number, used: number): number {
+    if (this.lineFs?.q !== q) this.lineFs = { q, fs: fitLine(em, gapPx, paperSize().text, Math.max(56, paperSize().body - used)) };
+    return this.lineFs.fs;
+  }
+
+  private askSheet(q: Question): Sheet {
+    const s = this.ctrl.state, b = this.b;
+    const ask = askLine(q);
+    const chips: HTMLElement[] = [];
+    if (q.inscribed) chips.push(h('b', '铭刻 ×1.5'));
+    if (q.chorus) chips.push(h('b', '齐鸣'));
+    if (q.whispered) chips.push(h('b', '低语 · 不算会写'));
+    if (b.fx.swap && this.move !== 'skill')
+      chips.push(
+        h('button.bt-link', {
+          type: 'button', tabindex: -1, title: 'Könnten Sie das wiederholen?',
+          onclick: () => {
+            this.b.fx.swap = false;
+            this.show(this.ctrl.askQuestion(this.move));
+          },
+        }, '换一题'),
+      );
+    const body: Array<HTMLElement | string> = [];
+    const word = q.review ? WORD_BY_ID[q.review] : q.partner ? WORD_BY_ID[q.partner] : b.word;
+
+    // 齐鸣 (rev 234): write each same-stance mate's own word (with the article); each right one is hit.
+    if (q.mates?.length)
+      body.push(
+        h(
+          'div.bt-mates',
+          ...q.mates.map((id, i) => {
+            const mw = WORD_BY_ID[id];
+            // 德语释义 (1.0.12): a mate whose Chinese is hidden is named by its clipped definition and first letter.
+            const mm = mw ? meaningLine(mw, s.settings) : null;
+            const name = !mw ? id : mm!.tier === 'de' ? `〔${clipDef(mm!.main, 30)}〕 ${letterHint(mw.de)}` : zhWithPos(mw);
+            return h('label', h('span', name), this.box(`mate${i}`, { hint: 'der / die / das + 词', mate: true }));
+          }),
+        ),
+      );
+
+    // 初见教学 (Lucas 2026-11-27): a never-met word's one choice question shows it whole first; the next one writes it.
+    const teach = q.teach;
+    const teachZh = !!teach && (!teach.hideZh || this.qZhOpen || this.zhOpen.has(b.word.id));
+    let parts = ask.parts;
+    let under = ask.under;
+    if (teach) {
+      body.push(this.wordLine(teach.de, b.word, 44, speaker(() => this.speakTeach(q), teach.ex ? '再听一遍，词和例句（V）' : '再听一遍（V）')));
+      const rule = taughtRule(b.word);
+      body.push(h('div.bt-zh', teachZh ? teach.zh : this.zhLink(), teach.def ? h('span.bt-def', teach.def) : '', rule ? h('span.bt-rule', rule) : ''));
+      // The question's own line follows small, unless it only repeats the word or its meaning.
+      const own = bareDe(parts.map((p) => (p.k === 'gap' ? '___' : p.s)).join(''));
+      if (!own || [teach.de, b.word.de, teach.def ?? ''].some((x) => bareDe(x) === own)) (parts = []), (under = []);
+    }
+
+    const rows = (q.mates?.length ? 52 : 0) + (teach ? 92 : 0) + (ask.mode === 'line' ? 62 : ask.mode === 'boxes' ? 74 : ask.mode === 'gap' ? 6 : ask.mode === 'options' ? this.optionRoom(q) : 58);
+    if (parts.length) {
+      const em = ems(parts.map((p) => (p.k === 'gap' ? '' : p.k === 'hint' ? ` ${p.s.slice(0, Math.ceil(p.s.length / 2))}` : p.s)).join('')) + (parts.some((p) => p.k === 'chip') ? parts.length * 1.1 : 0) + 1.2;
+      const gapPx = ask.mode === 'gap' ? ask.gaps * gapWidth('', 44, ask.gaps) : ask.gaps * 130;
+      const fs = teach ? Math.min(26, fitLine(em, gapPx, paperSize().text, 40)) : this.sizeOf(q, em, gapPx, rows + under.length * 28 + (q.defHint ? 26 : 0));
+      const heard = parts.some((p) => p.k === 'sound');
+      const line = this.line(parts, fs, {
+        word,
+        gap: ask.mode !== 'gap' ? undefined : (i) => {
+          const el = this.box(q.ult ? ['ultA', 'ultC'][i] ?? `ult${i}` : i ? `gap${i}` : 'main', { hint: i ? '' : this.placeholder(q) });
+          el.classList.add('gap');
+          el.dataset.fs = String(fs);
+          return el;
+        },
+        tail: !teach && !heard && !(this.saying()) && this.canReplay() ? speaker(() => this.replay()) : '',
+      });
+      line.classList.toggle('sub', !!teach);
+      body.push(line);
+    }
+    under.forEach((x, i) => body.push(h(i ? 'div.bt-note2' : 'div.bt-zh', x)));
+    // 德语释义 (1.0.12): first letter + letter count, and the Chinese clue — a tap away.
+    if (q.defHint || q.formHint) body.push(h('div.bt-letters', q.defHint ?? q.formHint!));
+    if (q.zhHidden && !teach) body.push(h('div.bt-zh', this.qZhOpen ? q.zhHidden : this.zhLink()));
+
+    // 告示怪 / 语境题: the answer's own row.
+    if (ask.mode === 'say') body.push(this.sayRow(q));
+    else if (ask.mode === 'options') body.push(this.optionRow(q));
+    else if (ask.mode === 'boxes')
+      body.push(h('div.bt-boxes', ...q.boxes!.map((label, i) => h('label', h('span', label), this.box(i ? `box${i}` : 'box0')))));
+    else if (ask.mode === 'line') {
+      const el = this.box('main', { hint: this.placeholder(q) });
+      el.classList.add('own');
+      // The width only tells a word from a sentence, as the task line does.
+      const whole = tokensOf(q.answer) > 2 || !!q.write || q.type === 'sentence';
+      el.dataset.min = String(whole ? 760 : 360);
+      el.dataset.fs = String(whole ? 26 : 32);
+      el.style.fontSize = `${whole ? 26 : 32}px`;
+      body.push(h('div.bt-own', el));
+    }
+    this.input = this.boxes[0] ?? null;
+
+    const hintLong = q.whisper && q.whisper.length > 16 ? q.whisper : '';
+    for (const x of [hintLong, this.synMsg, q.echo ? this.echoMsg : '', this.voiceMsg, this.readMsg, this.shoutMsg]) if (x) body.push(h('div.bt-msg', x));
+    return { task: teach ? (has(s.level, 'typing') ? '初见：先认识它，下一题就写' : '初见：先认识它') : ask.task, chips, body };
+  }
+
+  private placeholder(q: Question): string {
+    if (q.whisper && q.whisper.length <= 16) return q.whisper;
+    return q.withArticle ? 'der / die / das + 名词' : '';
+  }
+
+  private zhLink(): HTMLElement {
+    return h('button.bt-link', { type: 'button', tabindex: -1, title: '看中文不花任何代价', onclick: () => { this.qZhOpen = true; this.render(); } }, '看中文');
+  }
+
+  private optionRow(q: Question): HTMLElement {
+    const done = this.phase === 'result', r = this.report;
+    // 1.0.12 试玩 51: the picked option and the right one are marked once it is answered.
+    const mark = (o: string): string => {
+      if (!done || !r || q.item) return '';
+      if (o === this.lastValue.split('|')[0]) return r.correct ? 'right' : 'wrong';
+      return !r.correct && (o === q.answer || o === r.verdict.correct) ? 'right' : '';
+    };
+    const row = h(`div.bt-opts${longOptions(q) ? '.long' : ''}`);
+    q.options!.forEach((o, i) => {
+      const m = mark(o) || (done && !q.item ? 'rest' : '');
+      row.append(h(`button.bt-opt${m ? `.${m}` : ''}`, { type: 'button', tabindex: -1, disabled: done, onmousedown: (e: Event) => e.preventDefault(), onclick: () => this.submit(o) }, h('kbd', String((i + 1) % 10)), h('span', o), m === 'right' || m === 'wrong' ? h('i', m === 'right' ? '✓' : '✗') : ''));
+    });
+    return row;
+  }
+
+  /** The height the options will take, so the line above them gets a size that fits. */
+  private optionRoom(q: Question): number {
+    if (longOptions(q)) return 14 + q.options!.length * 46;
+    const wide = q.options!.reduce((n, o) => n + ems(o) * 20 + 76, 0);
+    return 16 + Math.ceil(wide / paperSize().text) * 54;
+  }
+
+  private sayRow(q: Question): HTMLElement {
+    const off = this.phase !== 'answer';
+    const btn = h('button.bt-opt.go', { type: 'button', tabindex: -1, disabled: off || this.echoBusy }, h('kbd', '空格'), h('span', isRecording() ? '在听，松开就判' : '按住读'));
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      void this.echoStart();
+    });
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(ev, () => void this.echoStop());
+    return h(
+      'div.bt-opts',
+      btn,
+      h('button.bt-opt', { type: 'button', tabindex: -1, disabled: off, onclick: () => this.ctrl.speak(q.echo!.target) }, h('kbd', 'V'), h('span', '听示范')),
+      h('button.bt-opt', { type: 'button', tabindex: -1, disabled: off, onclick: () => { this.echoMsg = ''; this.echoListen(); this.render(); } }, h('span', '改成听辨')),
+    );
+  }
+
+  /** After the answer: the right line in the same place and size. Right: the word stays in its blank. Wrong: the big line
+   *  is the right one with the changed words marked, the reason under it, and what you wrote small below. */
+  private doneSheet(): Sheet {
+    const q = this.question, r = this.report;
+    if (!q || !r) return { task: '', body: [] };
+    if (q.item) {
+      const head = q.tick ? '它出手了' : '喊出了短句';
+      const hurt = r.monsterDamage ? (q.tick ? `你受到 ${r.monsterDamage} 点伤害` : `它趁机出手：${r.monsterDamage} 点伤害`) : '';
+      return { task: head, body: [this.line([{ k: 'text', s: q.focus || head }], Math.min(36, fitLine(ems(q.focus || head), 0, paperSize().text, 90))), hurt ? h('div.bt-zh', hurt) : ''] };
+    }
+    const b = this.answeredAs ?? this.b;
+    const ask = askLine(q);
+    const right = r.verdict.correct || q.answer || '';
+    const word = q.review ? WORD_BY_ID[q.review] : q.partner ? WORD_BY_ID[q.partner] : b.word;
+    const d = doneLine(q, ask, r.correct, this.typed, right);
+    const shown = d.parts.map((p) => p.s).join('');
+    const why = whyNotes(q, r.verdict.notes, shown);
+    let under = [...ask.under];
+    // A Chinese (or one-word) question whose line became the German answer keeps its text under it.
+    const asked = ask.parts.some((p) => p.k === 'chip') ? '' : ask.parts.map((p) => p.s).join('').trim();
+    if (ask.mode === 'line' && !r.correct && asked && !shown.includes(asked) && (/[\u3400-\u9fff]/.test(asked) || tokensOf(asked) <= 2)) under.unshift(asked);
+    if (q.zhHidden && !under.includes(q.zhHidden)) under.push(q.zhHidden); // 德语释义: the Chinese comes after the answer
+    // 初见 / 选出对应的德语: the German word itself is the line, with its article, whatever was picked.
+    const asWord = q.teach?.de ?? (q.type === 'pickDe' && !q.gram && word && bareDe(q.answer ?? '') === bareDe(word.de) ? fullForm(word) : '');
+    if (asWord) under = [q.teach?.zh ?? q.zhHidden ?? word.zh, ...(q.zhHidden && asked && !shown.includes(q.zhHidden) ? [asked] : [])];
+    if (r.correct && b.word && (q.type === 'article' || q.type === 'typed')) under.push(`${fullFormLong(b.word)} · ${b.word.zh}`);
+    if (q.echo) under.push(`${q.echo.target}（${q.echo.zhT}） · ${q.echo.partner}（${q.echo.zhP}）`);
+    // What the stance did, when it was not simply right (that shows on the stage as 弱点).
+    if (r.phase === 'wrong') why.unshift(`${b.phase ? `${b.phase} 相被抵抗` : '没选相，被抵抗'}：${phaseWrongWhy(b)}`);
+    // 词性规律 (2026-11-28): the rule this noun falls under, after a stance that missed its gender.
+    if ((r.phase === 'wrong' || r.phase === 'soft') && stanceRuleNote(b)) why.push(stanceRuleNote(b));
+    if (r.readRight) why.push('读懂了它：连击 +1');
+    if (this.shadowMsg) why.push(this.shadowMsg);
+
+    const body: Array<HTMLElement | string> = [];
+    const mates = q.mates?.length ? this.mateLine(q) : '';
+    const extra = (mates ? 30 : 0) + (d.mine.length ? 28 : 0) + why.length * 25 + under.length * 28 + (ask.mode === 'options' ? this.optionRoom(q) : ask.mode === 'boxes' ? 70 : ask.mode === 'line' && r.correct ? 58 : 0);
+    const em = ems(shown) + (d.parts.some((p) => p.k === 'chip') ? d.parts.length * 1.1 : 0) + 1.2;
+    const room = Math.max(56, paperSize().body - extra);
+    const fs = Math.min(this.lineFs?.q === q ? this.lineFs.fs : 44, fitLine(em, 0, paperSize().text, room));
+    const say = this.answerSound();
+    const again = say ? speaker(() => this.ctrl.speak(say)) : '';
+    if (mates) body.push(mates);
+    if (asWord) body.push(this.wordLine(asWord, word, 44, again));
+    else if (d.parts.length) body.push(this.line(d.parts, fs, { word, sentence: shown, tail: again, plural: q.type === 'plural' }));
+    under.forEach((x, i) => body.push(h(i ? 'div.bt-note2' : 'div.bt-zh', x)));
+    if (ask.mode === 'options') body.push(this.optionRow(q));
+    else if (ask.mode === 'boxes') body.push(this.stormRow(q));
+    else if (ask.mode === 'line' && r.correct && this.typed[0]?.trim()) {
+      const g = genderOfText(this.typed[0], word, '', q.type === 'plural');
+      body.push(h('div.bt-own', h(`span.own${g ? `.g-${g}` : ''}`, this.typed[0].trim())));
+    }
+    for (const x of why) body.push(h('div.bt-why', x));
+    if (d.mine.length) body.push(h('div.bt-mine', '你写的：', ...d.mine.map((p) => (p.k === 'bad' ? h('s', ...(p.at ? [p.s.slice(0, p.at[0]), h('u', p.s.slice(p.at[0], p.at[1])), p.s.slice(p.at[1])] : [p.s])) : p.s))));
+    else if (!r.correct && !q.options && !this.typed.some((x) => x.trim())) body.push(h('div.bt-mine', '你没写'));
+    return { task: ask.task, chips: again && !asWord && !d.parts.length ? [again] : [], body };
+  }
+
+  /** The German a loudspeaker (or V) gives back after an answer: the whole sentence, else the word. */
+  private answerSound(): string {
+    const q = this.question, r = this.report;
+    if (this.phase !== 'result' || !q || !r || q.item) return '';
+    if (q.echo) return q.echo.target;
+    const right = q.full ?? q.gram?.full ?? (q.say ? `${q.say.a} ${q.say.b}` : '');
+    if (right) return right;
+    const a = r.verdict.correct || q.answer || '';
+    if (/[\u3400-\u9fff]/.test(a) || q.forms) return fullForm((this.answeredAs ?? this.b).word);
+    if (q.ult && q.frame) return q.frame.replace(/_{3,}/g, () => '\u0000').split('\u0000').map((x, i) => x + (q.ult![i] ?? '')).join('');
+    return a;
+  }
+
+  private speakAnswer(): void {
+    const x = this.answerSound();
+    if (x) this.ctrl.speak(x);
+  }
+
+  /** 墨水风暴 answered: each form in place, right or wrong. */
+  private stormRow(q: Question): HTMLElement {
+    return h(
+      'div.bt-boxes.done',
+      ...q.boxes!.map((label, i) => {
+        const got = (this.typed[i] ?? '').trim(), want = q.forms?.[i]?.answer ?? '';
+        const ok = !!want && sayOf(got) === sayOf(want);
+        return h(`label${ok ? '.ok' : '.no'}`, h('span', label), h('b', ok ? got : want), !ok && got ? h('s', got) : '');
+      }),
+    );
+  }
+
+  /** 齐鸣 answered: what each mate should have been called, and what was written when that was something else. */
+  private mateLine(q: Question): HTMLElement {
+    const got = this.lastValue.split('|').slice(1);
+    return h(
+      'div.bt-mates.done',
+      ...q.mates!.map((id, i) => {
+        const w = WORD_BY_ID[id];
+        const want = w ? fullForm(w) : id, mine = (got[i] ?? '').trim();
+        const ok = sayOf(mine) === sayOf(want);
+        return h(`span${ok ? '.ok' : '.no'}`, h('b', want), !ok && mine ? h('s', mine) : '', ok ? ' ✓' : ' ✗');
+      }),
+    );
+  }
+
+  /** The line a stance is read off, when it has a slot for one (it is then the big line of the stance stop). */
+  private stanceLine(): string | null {
+    const b = this.b;
+    return b.perfekt || b.intent.caseArt ? mmhGap(b.intent.line) : null;
+  }
+
+  /** The paper while no question is up: pick the stance, cut it down, say whether you know it, read it aloud. */
+  private stopSheet(): Sheet {
+    const s = this.ctrl.state, b = this.b;
+    const meaning = this.meaningText(b);
+    const size = (x: string, room = 90) => fitLine(ems(x) + 1, 0, paperSize().text, room);
+    const opt = (k: string, zh: string, sub: string, act: () => void, go = false) => h(`button.bt-opt${go ? '.go' : ''}`, { type: 'button', tabindex: -1, onclick: act }, h('kbd', k), h('span', zh), sub ? h('small', sub) : '');
+    const msg = this.readMsg ? h('div.bt-msg', this.readMsg) : '';
+    switch (this.stop()) {
+      case 'stance': {
+        const slot = this.stanceLine();
+        const list = stancesFor(s.level, b);
+        const task = shieldUp(b)
+          ? '护盾：先选相，选对这一下破盾，选错打不进去'
+          : b.perfekt
+            ? '先选相：这句完成时用 haben 还是 sein？'
+            : slot
+              ? '先选相：空里的名词，这句要哪个定冠词？'
+              : '先选相：它是 der、die 还是 das？';
+        const why = b.perfekt
+          ? s.level <= 22 ? '移动和变化（fahren、kommen、aufstehen）多用 sein，其余用 haben。23 级前选错不罚' : ''
+          : slot
+            ? s.level < CONFIG.phase.datFrom + 5 ? '按这句的格选；空里是 ein、kein 也按定冠词选' : ''
+            : nameStanceTip(s, b) || (s.level <= 5 ? '选对护甲降一档；6 级前选错不罚' : '');
+        const big = slot ? this.line(gapParts(slot), size(slot.replace(/_{3,}/g, '      '))) : this.line([{ k: 'text', s: meaning }], size(meaning));
+        return {
+          task,
+          body: [
+            big,
+            slot && b.curse !== 'forget' ? h('div.bt-zh', `它是「${this.shortMeaning(b)}」`) : '',
+            h('div.bt-opts', ...list.map((p, i) => opt(String((i + 1) % 10), p, '', () => this.setPhase(p)))),
+            this.stanceMsg ? h('div.bt-msg', this.stanceMsg) : why ? h('div.bt-note2', why) : '',
+            msg,
+          ],
+        };
+      }
+      case 'cut': {
+        const de = b.pluralMon && b.word.pl ? `die ${b.word.pl}` : fullForm(b.word);
+        return {
+          task: b.cutPend ? '写对了：一下打死，明天再写对就斩杀' : '你已经会写它了：一下斩杀，经验和掉落照拿',
+          body: [this.wordLine(de, b.word, 44, speaker(() => this.ctrl.speak(de))), h('div.bt-zh', b.word.zh), h('div.bt-opts', opt('Enter', b.cutPend ? '打死它' : '斩杀', '', () => this.cut(), true)), msg],
+        };
+      }
+      case 'direct':
+        return {
+          task: b.presumed ? '入学测试推定你会它' : b.challengeDirect ? '挑战怪：认识就直接写，写对一下打死' : '认识它吗？',
+          body: [
+            this.line([{ k: 'text', s: meaning }], size(meaning)),
+            h('div.bt-opts', opt('K', '认识，直接写', b.challengeDirect ? '写对一下打死，写错不罚' : '写对就斩杀，写错不罚', () => this.directName()), opt('A', '不认识，先学它', '', () => this.choose('attack'), true)),
+          ],
+        };
+      case 'read': {
+        const rt = readTarget(s, b)!;
+        const rs = readShown(b, rt);
+        return {
+          task: '新词：读出来就是必中的一击',
+          body: [
+            this.wordLine(rs, b.word, 44, speaker(() => this.ctrl.speak(rs))),
+            h('div.bt-zh', `${meaning}${rs !== rt ? '　要连冠词一起读' : ''}`),
+            h('div.bt-opts', this.holdBtn('button.bt-opt', { type: 'button', tabindex: '-1' }, () => void this.readAttack(), h('kbd', 'S'), h('span', listening() ? '在听，松开结束' : '按住读')), opt('A', '不读，先答题', '', () => this.choose('attack'), true)),
+            msg,
+          ],
+        };
+      }
+      default:
+        return { task: '选一招', body: [this.line([{ k: 'text', s: meaning }], size(meaning)), msg] };
+    }
+  }
+
+  // ---- 短句 / 俚语 (秘术栏) ------------------------------------------------------------------------------
+
+  private charmKept: KeptInputs | null = null;
+  private shoutMsg = '';
+
+  private openCharm(id: string): void {
+    if (this.phase === 'result') return;
+    if (this.charmId === id) return this.closeCharm();
+    if (!this.charmId) this.charmKept = this.phase === 'answer' ? keepInputs($('battle')) : null;
+    this.charmId = id;
+    this.away = false;
+    this.shoutMsg = '';
+    this.render({ values: {}, focus: null });
+  }
+
+  private closeCharm(): void {
+    this.charmId = null;
+    const kept = this.charmKept;
+    this.charmKept = null;
+    this.render(kept);
+  }
+
+  private sendCharm(): void {
+    const v = this.boxes[0]?.value ?? '';
+    if (this.charmId && v.trim()) this.shout(this.charmId, v);
+  }
+
+  private charmSheet(): Sheet {
+    const s = this.ctrl.state;
+    const c = equippedCharms(s, carriesShout(s)).find((x) => x.id === this.charmId);
+    if (!c) return { task: '', body: [] };
+    const el = this.box('charm');
+    el.classList.add('own');
+    el.dataset.min = '560';
+    el.dataset.fs = '28';
+    el.style.fontSize = '28px';
+    return {
+      task: `${c.kind === 'slang' ? '俚语' : '短句'}：打出整句就生效，每场一次（Esc 回到题目）`,
+      body: [this.line([{ k: 'text', s: c.zh }], Math.min(40, fitLine(ems(c.zh), 0, paperSize().text, 60))), h('div.bt-zh', `${c.fx}${s.level < CHARM.bonusFrom ? ' · 占一回合' : ' · 不占回合'}`), h('div.bt-own', el)],
+    };
+  }
+
+  // ---- the row of keys -----------------------------------------------------------------------------
+
+  private key(k: string, zh: string, o: { on?: boolean; off?: boolean; tip?: string; n?: number | string; cls?: string }, act: () => void): HTMLElement {
+    return h(`button.bt-key${o.on ? '.on' : ''}${o.cls ? `.${o.cls}` : ''}`, { type: 'button', tabindex: -1, disabled: !!o.off, title: o.tip, onmousedown: (e: Event) => e.preventDefault(), onclick: act }, k ? h('kbd', k) : '', h('span', zh), o.n === undefined || o.n === '' ? '' : h('i', String(o.n)));
+  }
+
+  private foot(): HTMLElement {
+    const s = this.ctrl.state, b = this.b, q = this.question, r = this.report;
+    const foot = h('div.bt-foot');
+    const done = this.phase === 'result';
+    const rule = this.rulePage();
+    if (done && q && r && !r.correct && !q.item) {
+      foot.append(h('div.bt-keys', this.key('Enter', this.ctrl.fightOver() ? '继续' : '我看懂了，继续', { on: true }, () => this.continue()), rule ? this.key('G', '看这条规律', {}, () => this.openRule()) : ''));
+    } else {
+      // The moves: a key cap and a name, what it does on hover. One move only (low levels) needs no row.
+      const now = this.held?.move ?? (this.phase === 'choose' ? null : this.move === 'whisper' ? 'attack' : this.move);
+      const moves = this.moves();
+      const keys = h(`div.bt-keys${done ? '.done' : ''}`);
+      if (moves.length > 1)
+        for (const mv of moves) {
+          // 2026-11-22 精简出手按钮: the finisher shows only when the resource bar is full.
+          if (mv === 'sentence' && !moveReady(s, b, mv)) continue;
+          if (mv === 'skill') {
+            // 技能池: one key per skill in the loadout; a cooling one shows the turns left.
+            combatSkills(s).forEach((id, i) => {
+              const sk = POOL[id];
+              const cd = b.poolCd[id] ?? 0;
+              const off = !poolReady(s, b, id);
+              keys.append(this.key(BattleUI.SKILL_KEYS[i], sk.zh, { on: now === 'skill' && this.skillId === id, off, n: cd || '', tip: `${sk.zh}：${sk.asks}。${sk.effect}（冷却 ${sk.cd} 回合）${off && !cd ? '。这只怪用不了' : ''}` }, () => this.pickMove('skill', id)));
+            });
+            continue;
+          }
+          const info = MOVE_INFO[mv];
+          if (!info) continue;
+          const cd = mv === 'inscribe' ? b.cfx.inscribeCd : mv === 'chorus' ? b.chorusCd : 0;
+          keys.append(this.key(info.key, info.zh, { on: now === mv, off: !moveReady(s, b, mv), n: cd || '', tip: `${info.zh}：${info.tip}` }, () => this.pickMove(mv)));
+        }
+      const side = h('div.bt-side');
+      // 短句 / 俚语 (秘术栏): once a fight.
+      if (!b.tutorial)
+        for (const c of equippedCharms(s, carriesShout(s))) {
+          const used = (b.fx.charm?.used ?? []).includes(c.id);
+          side.append(this.key('', `${c.kind === 'slang' ? '俚语' : '短句'} ${c.zh}`, { on: this.charmId === c.id, off: done || used, cls: 'charm', tip: `${c.zh}：${c.fx}${c.kind === 'slang' ? `（只对${(c as { when?: string }).when}）` : ''}。打出整句生效，每场一次；${s.level < CHARM.bonusFrom ? '占一回合（33 级起不占回合）' : '不占回合'}${used ? '。这场用过了' : ''}` }, () => this.openCharm(c.id)));
+        }
+      const voice = this.voiceKey();
+      if (voice) side.append(voice);
+      if (has(s.level, 'whisper') && b.tutorial !== 'loss' && !(b.verify && !b.verifyDone))
+        side.append(this.key('W', '提示', { cls: 'hint', n: itemCount(s, 'hint'), off: this.phase !== 'answer' || !canHint(s, b, this.move, q), tip: '低语：用一张纸条给一个提示（选择题去掉一个错选项，打字题给首字母）。这题不算会写、不回资源、护甲按低一档算，这个词下次要先不带提示答对' }, () => this.hint()));
+      if (itemsOpen(s) && !b.tutorial)
+        side.append(this.key('H', '药片', { n: itemCount(s, 'tablet'), off: done || itemCount(s, 'tablet') <= 0 || s.hp >= maxHp(s), tip: `药片：回 ${tabletHeal(s)} 生命，不占回合` }, () => this.tablet()));
+      if (done && rule) side.append(this.key('G', '看规律', { cls: 'live' }, () => this.openRule()));
+      foot.append(keys, side);
+    }
+    const rep = done && q ? this.reportable(q) : null;
+    if (rep) foot.append(h('div.bt-report', reportButton(rep.sentence, rep.context, () => window.clearTimeout(this.autoTimer))));
+    return foot;
+  }
+
+  /** 开口 (one key, S): say the answer, say the word from memory, or read the sentence back after a right answer. */
+  private voiceKey(): HTMLElement | null {
+    if (!canListen()) return null;
+    const s = this.ctrl.state, q = this.question;
+    const make = (zh: string, tip: string, act: () => void, live = false) => this.holdBtn(`button.bt-key${live ? '.live' : ''}`, { type: 'button', tabindex: '-1', title: `${tip}。按住 S 或按住按钮说，松开结束` }, act, h('kbd', 'S'), h('span', listening() ? '在听' : zh));
+    if (this.phase === 'answer' && q && voiceOpen(s, this.b, q)) return make('说出来', '说出答案，松开就交（算「认得」，不算「会写」）', () => void this.voiceAnswer());
+    if (this.shadowReady()) return make('跟读', '把整句读一遍，读得像多拿经验，读不好不扣任何东西', () => void this.shadow(), true);
+    if (this.phase === 'answer' && this.readable()) return make('说出它', `凭记忆说出「${this.shortMeaning(this.b)}」的德语，算一次低语（弱一击），说错不耗回合`, () => void this.readAttack());
+    return null;
+  }
+
+  // ---- the stage -----------------------------------------------------------------------------------
+
+  /** 战斗舞台 (美术打磨 2026-12-03): hero on the left, the monster(s) big on the right, on the region's own backdrop. */
   private stageEl: HTMLElement | null = null;
+  private stagePack: Battle[] = [];
   private stageKey = '';
   private stage(): HTMLElement {
     const s = this.ctrl.state;
     const pack = this.ctrl.pack.length > 1 ? this.ctrl.pack : [this.b];
-    const bright = this.ctrl.dungeon?.left !== 1 && !!this.ctrl.scene?.bright;
-    // Kept across re-renders while nothing on it changes, so a hit animation is not cut off by the next render.
+    const last = this.ctrl.dungeon?.left === 1;
+    const bright = !last && !!this.ctrl.scene?.bright;
     const calm = !!s.settings.lessMotion;
     const el = this.b.elite;
-    const key = [bright, calm, JSON.stringify(s.look ?? ''), el ? `el${el.seg}:${shieldUp(this.b)}:${this.b.eliteCombo ?? ''}` : '', ...pack.map((pb) => `${pb.word.id}:${!!pb.letterMon}:${!!pb.outcome}:${pb === this.b}`)].join('|');
+    // One that fell with this answer still stands while the answer shows: the blow, and its moment, need it.
+    const down = (pb: Battle) => !!pb.outcome && !(this.phase === 'result' && !!this.report?.kills.includes(pb));
+    // Kept across re-renders while nothing on it changes, so a hit animation is not cut off by the next render.
+    const key = [bright, calm, JSON.stringify(s.look ?? ''), el ? `el${el.seg}:${shieldUp(this.b)}:${this.b.eliteCombo ?? ''}` : '', ...pack.map((pb) => `${pb.word.id}:${!!pb.letterMon}:${down(pb)}:${pb === this.b}`)].join('|');
     if (this.stageEl && key === this.stageKey) return this.stageEl;
     this.stageKey = key;
+    this.stagePack = [...pack];
     const st = h(`div.b-stage${bright ? '.lit' : ''}${calm ? '.calm' : ''}${el ? '.el' : ''}`);
     this.stageEl = st;
-    // 美术和动画 2.0: the region's own backdrop; figures sized by the stage height (CSS), not by canvas scale.
-    const back = h('img.st-back', { alt: '', draggable: false }) as HTMLImageElement;
+    const back = h('img.st-back', { alt: '', draggable: 'false' }) as HTMLImageElement;
     back.src = battleBackdropURL(s.region ?? 1, bright);
-    st.append(back);
+    st.append(back, h('div.st-fx'));
     st.dataset.n = String(Math.min(4, pack.length));
-    st.append(h('div.st-fx'));
-    const hero = heroIcon(s.look ?? DEFAULT_LOOK, 5);
+    const hero = heroIcon(s.look ?? DEFAULT_LOOK, 4);
     hero.className = 'st-fig';
     st.append(h('div.st-me', hero));
     const foes = h('div.st-foes');
-    const sc = pack.length > 3 ? 4 : pack.length > 1 ? 5 : 7;
     pack.forEach((pb, i) => {
-      const dead = !!pb.outcome;
-      const cv = monsterIcon(monsterArt(pb, this.ctrl.dungeon?.left === 1), sc, dead, 'st-fig', bright);
+      const dead = down(pb);
+      const cv = monsterIcon(monsterArt(pb, last), 4, dead, 'st-fig', bright);
       const f = h(`div.st-foe${pb === this.b && pack.length > 1 ? '.sel' : ''}${dead ? '.dead' : ''}`, cv);
       f.dataset.i = String(i);
       if (pack.length > 1 && !dead) f.onclick = () => this.target(i);
@@ -1337,6 +1942,104 @@ export class BattleUI {
     });
     st.append(foes);
     return st;
+  }
+
+  /** Over each head: the name, one tag, the HP bar (refreshed every render; the bar itself stays, so it can shrink). */
+  private syncStage(st: HTMLElement): void {
+    const s = this.ctrl.state, b = this.b;
+    const mine: string[] = [];
+    if (b.fx.burn > 0) mine.push(`灼烧 ${b.fx.burn}`);
+    if (b.fx.poison > 0) mine.push(`中毒 ×${b.fx.poison}`);
+    if (b.fx.shield) mine.push('护盾');
+    if (resMax(s) && b.cfx.critReady) mine.push('必暴击');
+    const tier = comboTier(s.combo);
+    const res = resMax(s) ? ` · ${resName(s)} ${b.cfx.res}/${resMax(s)}` : '';
+    this.plate(st.querySelector('.st-me'), 'me', s.hp, maxHp(s), [], mine.length ? [mine.join(' · ')] : [], `${s.name} · Lv ${s.level}${res}${tier ? ` · ${tier}` : ''}`);
+    st.querySelectorAll<HTMLElement>('.st-foe').forEach((f, i) => this.foePlate(f, this.stagePack[i]));
+    // 连击: the number is right at every render; hitFx makes it pop.
+    let c = st.querySelector<HTMLElement>(':scope > .st-combo');
+    if (s.combo < 2) c?.remove();
+    else {
+      if (!c) st.append((c = h('div.st-combo')));
+      c.replaceChildren(h('b', String(s.combo)), ' 连击');
+    }
+  }
+
+  private foePlate(f: HTMLElement, pb: Battle): void {
+    const m = pb.monster, w = pb.word;
+    if (f.classList.contains('dead')) return this.plate(f, 'foe', 0, m.maxHp, [h('span.nm', pb.pluralMon && w.pl ? `die ${w.pl}` : fullForm(w))], [], '已打散');
+    const target = pb === this.b;
+    const letter = pb.letterMon && pb.notice ? noticeById(pb.notice.id) : undefined;
+    const hide = this.phase === 'answer' && asksMeaning(this.question);
+    // 德语释义 (1.0.12): the garble rule comes first; then the definition under (zhDe) or instead of (de) the Chinese.
+    const dv = hide || w.erode || letter ? null : this.defView(pb);
+    const defOnly = !!dv && dv.tier === 'de' && !dv.open;
+    const single = this.stagePack.length === 1;
+    const name = letter
+      ? h('span.nm', letter.title)
+      : defOnly
+        ? h('span.nm.def', { title: `${dv!.def}\n点一下看中文，不花任何代价`, onclick: (e: Event) => { e.stopPropagation(); this.zhOpen.add(w.id); this.render(); } }, single ? dv!.def : clipDef(dv!.def, 26))
+        : h(`span.nm${hide || w.erode ? '.garble' : ''}`, nameGlyph(pb, hide));
+    const tags = this.tagsOf(pb);
+    const st: string[] = [];
+    if (m.burn > 0) st.push(`灼烧 ${m.burn}`);
+    if (m.poison > 0) st.push(`中毒 ×${m.poison}`);
+    if (m.chilled) st.push('冰冻');
+    const sub: Array<HTMLElement | string> = [];
+    if (dv && !defOnly && single) sub.push(h('div.df', dv.def));
+    if (st.length) sub.push(st.join(' · '));
+    // 即时战: its cast bar; answer right while an attack casts and it misses, during a charge and it breaks.
+    if (this.rtOn && target)
+      sub.push(h('div.st-cast', { title: pb.intent.kind === 'charge' ? '读条结束前答对就打断' : '读条结束前答对就躲开这一下' }, h(`i#rt-cast${pb.intent.kind === 'charge' ? '.charge' : ''}`, { style: `width:${Math.round((100 * this.castLeft()) / (this.castLen || 1))}%` })), h('span#rt-cast-label', `${(this.castLeft() / 1000).toFixed(1)} 秒`));
+    // 战斗面板减负 (游戏性评估 2026-12-09): kind, level, stage and armor are results, not choices — on hover.
+    const armor = m.broken > 0 ? `破甲还剩 ${m.broken} 下` : `护甲 ${Math.round(effArmor(this.ctrl.state, pb, 0) * 100)}%（选对相、答难题能降）`;
+    const kind = letter ? `${KIND_ZH[letter.kind]} · Lv ${m.lvl}` : `${FAMILIES[w.family].zh} · Lv ${m.lvl} · ${pb.presumed && pb.stage === 0 ? '推定会' : STAGE_ZH[pb.stage]}`;
+    const title = [kind, armor, ...tags.map((t) => (t.tip ? `${t.zh}：${t.tip}` : t.zh)), single ? '' : '点它选为目标（Tab 换下一只）'].filter(Boolean).join('\n');
+    this.plate(f, 'foe', m.hp, m.maxHp, [name, tags[0] ? h(`span.tg${tags[0].hot ? '.hot' : ''}`, tags[0].zh) : ''], sub, title);
+  }
+
+  private plate(host: HTMLElement | null, cls: 'me' | 'foe', hp: number, max: number, name: Array<HTMLElement | string>, sub: Array<HTMLElement | string>, title: string): void {
+    if (!host) return;
+    let p = host.querySelector<HTMLElement>(':scope > .st-plate');
+    if (!p) host.append((p = h('div.st-plate', h('div.st-name'), h(`div.st-hp.${cls}`, h('i'), h('b')), h('div.st-sub'))));
+    p.title = title;
+    p.querySelector('.st-name')!.replaceChildren(...name.filter(Boolean));
+    p.querySelector('.st-sub')!.replaceChildren(...sub.filter(Boolean));
+    p.querySelector<HTMLElement>('.st-hp > i')!.style.width = `${Math.max(0, Math.min(100, (100 * hp) / Math.max(1, max)))}%`;
+    p.querySelector('.st-hp > b')!.textContent = `${hp}/${max}`;
+  }
+
+  /** Everything special about this monster, the most pressing first: the plate shows the first, the rest is on hover. */
+  private tagsOf(pb: Battle): Array<{ zh: string; tip?: string; hot?: boolean }> {
+    const s = this.ctrl.state;
+    const out: Array<{ zh: string; tip?: string; hot?: boolean }> = [];
+    const el = pb.elite;
+    if (pb.intent.kind === 'charge' && !pb.outcome) out.push({ zh: '蓄力 · 答对打断', hot: true });
+    if (pb.cutReady && !pb.outcome) out.push({ zh: pb.cutPend ? '一下打死' : '可斩杀', hot: true });
+    if (shieldUp(pb)) out.push({ zh: '护盾 · 选对相才破', tip: ELITE_RULES.shield.tip, hot: true });
+    if (el) out.push({ zh: `◈ ${el.rule ? `${ELITE_RULES[el.rule].zh} ` : '精英 '}${el.seg + 1}/${el.words.length}${pb.eliteCombo === 'due' ? ' · 三词合击' : ''}`, tip: el.rule ? ELITE_RULES[el.rule].tip : undefined });
+    if (pb.verify && !pb.verifyDone) out.push(pb.verify === 'recheck' ? { zh: '抽查 · 写对永久斩杀' } : { zh: '待验证 · 写对就斩杀' });
+    if (pb.curse) out.push(pb.curse === 'forget' ? { zh: '诅咒 · 遗忘', tip: '这场不能低语，也没有中文提示；答对一道难题就能破咒' } : { zh: '诅咒 · 沉默', tip: '这场不能读出来和跟读；答对一道难题就能破咒' });
+    if (pb.isEcho) out.push({ zh: '带着你的回响', tip: '打败它，拿回上次掉的金币和经验' });
+    if (pb.phrase) out.push({ zh: `残句 ${pb.phraseStep ?? 0}/3` });
+    if (pb.saying && !pb.sayingDone) out.push({ zh: '接句怪' });
+    if (pb.rusty) out.push({ zh: '锈名', tip: '久拖的遗忘之物' });
+    if (pb.letterMon) out.push({ zh: '只考这段短文' });
+    if (pb.stage === 2 && pb.kind === 'due' && !pb.verify) out.push({ zh: '可归名', tip: '最后一下默写全名，名字就叫回来了' });
+    if (pb.presumed) out.push({ zh: '推定会', tip: '入学测试推定你会这个词：叫出它的名字就算确认' });
+    if (pb.pluralMon) out.push({ zh: '一律 die', tip: isRetired(s.words[pb.word.id]) ? '复数怪：单数已斩杀，这只只考复数' : '复数怪：复数的冠词都是 die' });
+    if (!pb.letterMon && !pb.phrase && !pb.rusty && !pb.presumed && !el) out.push(pb.kind === 'due' ? { zh: '遗忘之物', tip: '到时间该复习的词' } : pb.kind === 'new' ? { zh: '新' } : { zh: '影子', tip: '还没到复习时间，打它不算复习' });
+    return out;
+  }
+
+  /** The figure a moment shows (归名 / 升级): a fresh drawing of it, and where it stands on the stage now. */
+  figure(who: Battle | 'me'): MomentFigure {
+    const st = $('battle').hidden ? null : this.stageEl;
+    const host = who === 'me' ? st?.querySelector('.st-me') : st?.querySelectorAll('.st-foe')[this.stagePack.indexOf(who)];
+    const r = host?.querySelector('.st-fig')?.getBoundingClientRect();
+    const last = this.ctrl.dungeon?.left === 1;
+    const canvas = who === 'me' ? heroIcon(this.ctrl.state.look ?? DEFAULT_LOOK, 8) : monsterIcon(monsterArt(who, last), 8, false, '', !last && !!this.ctrl.scene?.bright);
+    return { canvas, from: r?.width ? r : undefined };
   }
 
   /** 精英外观 (1.0.76): the elite's shell — one word core per part circling the figure (the parts already won are
@@ -1380,19 +2083,21 @@ export class BattleUI {
     }
   }
 
-  /** 打击感: the monster flashes and shakes with the damage number, the hero lunges; its hit back shakes the hero. */
+  /** A number (and a word) that jumps off a figure. */
+  private num(host: HTMLElement | null | undefined, text: string, cls: string, note = ''): void {
+    if (!host) return;
+    const n = h(`span.st-num${cls}`, note ? h('small', note) : '', text);
+    host.append(n);
+    window.setTimeout(() => n.remove(), 1100);
+  }
+
+  /** 打击感: the monster flashes and shakes with the damage number, the hero lunges; its hit back shakes the hero. The
+   *  stage says how the answer went (hit, weak point, resisted, missed), so the paper needs no red or green words. */
   private hitFx(r: TurnReport | null, target: Battle, intent?: Battle['intent'], hpBefore?: number): void {
     const st = $('battle').querySelector<HTMLElement>('.b-stage');
     if (!r || !st) return;
-    const idx = this.ctrl.pack.length > 1 ? Math.max(0, this.ctrl.pack.indexOf(target)) : 0;
-    const foe = st.querySelectorAll<HTMLElement>('.st-foe')[idx] ?? null;
+    const foe = st.querySelectorAll<HTMLElement>('.st-foe')[Math.max(0, this.stagePack.indexOf(target))] ?? null;
     const me = st.querySelector<HTMLElement>('.st-me');
-    const num = (el: HTMLElement | null | undefined, text: string, cls: string) => {
-      if (!el) return;
-      const n = h(`span.st-num${cls}`, text);
-      el.append(n);
-      window.setTimeout(() => n.remove(), 1100);
-    };
     const s = this.ctrl.state;
     const calm = !!s.settings.lessMotion;
     const kick = (el: HTMLElement | null | undefined, cls: string) => {
@@ -1406,30 +2111,40 @@ export class BattleUI {
       : q?.type === 'saying' || q?.skillId === 'slang' ? 'shout' : q?.pool === 'split' || q?.pool === 'colloc' || q?.pool === 'seal' || q?.pool === 'dictate' ? q.pool : 'attack';
     const color = elementColor(r.element);
     const travel = calm || q?.tick || (!r.correct && kind === 'attack') ? 0 : castFx(st, me, foe, kind, r.correct, color, target.word.de ?? '');
-    const killed = r.kills.includes(target) || !!target.outcome;
     if (r.correct && r.playerDamage > 0) {
       if (kind === 'attack') kick(me, 'lunge');
+      const note = r.crit ? (r.newSpell ? '初识暴击' : '暴击') : r.phase === 'right' ? '弱点' : r.phase === 'wrong' ? '抵抗' : '';
       window.setTimeout(() => {
         kick(foe, r.crit ? 'hit-crit' : 'hit');
-        num(foe, String(r.playerDamage), r.crit ? '.crit' : '');
+        this.num(foe, String(r.playerDamage), r.crit ? '.crit' : r.phase === 'wrong' ? '.weak' : '', note);
         if (r.crit && !calm) { critFx(st, foe, color); kick(st, 'quake'); }
       }, travel);
     } else if (!r.correct && !q?.item) {
-      num(foe, '落空', '.miss');
+      this.num(foe, '落空', '.miss');
       if (!calm) dodgeFx(foe);
     }
-    if (killed)
+    // 即时战: answered inside its cast, so the blow went past you.
+    if (this.rtOn && r.parried) this.num(me, '躲开', '.miss');
+    for (const k of r.kills) {
+      const body = st.querySelectorAll<HTMLElement>('.st-foe')[this.stagePack.indexOf(k)];
+      if (!body) continue;
       window.setTimeout(() => {
-        noteFoePoint(foe?.querySelector('.st-fig') ?? foe); // UI 2.0: XP and gold fly from here to the HUD
-        foe?.classList.add('dying');
-        if (!calm) shatterFx(st, foe, !!target.cutReady);
+        noteFoePoint(body.querySelector('.st-fig') ?? body); // UI 2.0: XP and gold fly from here to the HUD
+        // 归名独占画面 (1.0.108): a name that comes back is not shattered; it stands, lit up, until its moment.
+        if (r.named?.includes(k)) {
+          if (!calm) body.classList.add('naming');
+          return;
+        }
+        body.classList.add('dying');
+        if (!calm) shatterFx(st, body, !!k.cutReady);
         // 精英外观 (1.0.76): the part's word core breaks; the last part adds orange shards and a column of light.
-        const el = target.elite;
-        if (el && target.outcome === 'win' && !calm) {
-          eliteCoreBreak(st, foe?.querySelector<HTMLElement>('.el-core.cur') ?? null);
-          if (el.seg >= el.words.length - 1) eliteFinaleFx(st, foe);
+        const el = k.elite;
+        if (el && k.outcome === 'win' && !calm) {
+          eliteCoreBreak(st, body.querySelector<HTMLElement>('.el-core.cur') ?? null);
+          if (el.seg >= el.words.length - 1) eliteFinaleFx(st, body);
         }
       }, travel + 260);
+    }
     if (r.monsterDamage > 0) {
       const style = foeAttackOf(intent, target.word.id);
       window.setTimeout(() => {
@@ -1437,7 +2152,7 @@ export class BattleUI {
         window.setTimeout(() => {
           kick(me, 'hurt');
           kick(st, 'flash');
-          num(me, `-${r.monsterDamage}`, '.hurt');
+          this.num(me, `−${r.monsterDamage}`, '.hurt');
           const hpBar = $('battle').querySelector<HTMLElement>('.st-me .st-hp');
           if (!calm && hpBefore !== undefined) { const mx = maxHp(s); hpGhost(hpBar, (hpBefore / mx) * 100, (s.hp / mx) * 100); }
         }, land);
@@ -1446,30 +2161,7 @@ export class BattleUI {
     if (!calm) comboFx(st, s.combo);
   }
 
-  private renderPack(): HTMLElement {
-    const wrap = h('div.b-mon.b-pack');
-    this.ctrl.pack.forEach((pb, i) => {
-      const w = pb.word;
-      const g = genderOf(w);
-      const known = !needsPhase(pb) || !!pb.phaseHit;
-      const color = known && g ? NAME_RED : '#e8dccf';
-      const elTag = known && (pb.pluralMon || g) ? ELEMENT_TAG[pb.pluralMon ? 'pl' : g!] : '';
-      const it = pb.intent;
-      const dead = !!pb.outcome;
-      const card = h(
-        `button.pk${pb === this.b ? '.sel' : ''}${dead ? '.dead' : ''}`,
-        { onclick: () => this.target(i), title: '选中它（Tab 切换）', disabled: dead },
-        h('div.fam', h('span', `${FAMILIES[w.family].zh} · Lv ${pb.monster.lvl}`), h('span', dead ? '已打散' : STAGE_ZH[pb.stage])),
-        monsterIcon(monsterArt(pb), 2, dead, 'mon-icon small', !!this.ctrl.scene?.bright),
-        h(`div.nm${color === NAME_RED ? '.named' : ''}`, { style: `color:${color}` }, dead ? (pb.pluralMon ? `die ${w.pl}` : fullForm(w)) : this.packName(pb, this.phase === 'answer' && asksMeaning(this.question)), elTag && !dead ? h('span.tag', { style: 'margin-left:4px;font-size:10px' }, elTag) : ''),
-        pb.pluralMon && !dead ? h('span.tag.echo', '复数怪 · 一律 die') : '',
-        bar('hp', pb.monster.hp, pb.monster.maxHp, `${pb.monster.hp} / ${pb.monster.maxHp}`),
-        dead ? '' : h('div.it', this.phase === 'answer' && lineLeaks(it.line, this.question) ? '…mmh…' : it.line),
-      );
-      wrap.append(card);
-    });
-    return wrap;
-  }
+  // ---- what is said --------------------------------------------------------------------------------
 
   /** 1.0.54 初见教学: the word, a short pause, then the example — only while that same question is still up. */
   private speakTeach(qq: Question): void {
@@ -1487,287 +2179,41 @@ export class BattleUI {
     this.ctrl.speak(line);
   }
 
-  private renderQuestion(qq: Question): HTMLElement {
-    this.renderedQ = qq;
-    const wrap = h('div');
-    const r = this.report;
-    // 难题就是预告: the only hint left is on the question itself while it charges.
-    if (this.b.fx.swap && this.phase === 'answer' && this.move !== 'skill')
-      wrap.append(
-        h('button.btn.ghost.small', {
-          onclick: () => {
-            this.b.fx.swap = false;
-            this.question = this.ctrl.askQuestion(this.move);
-            this.echoSetup();
-            this.render();
-          },
-        }, '🔁 Könnten Sie das wiederholen? 换一题'),
-      );
-    if (this.b.intent.kind === 'charge' && this.phase !== 'result') wrap.append(h('div.prompt', { style: 'color:var(--gold, #ffcf4a)' }, h('span', '它在蓄力——答对打断')));
-    const tags = [qq.inscribed ? '铭刻 ×1.5' : '', qq.whispered ? '低语 · 不算会写' : '', qq.chorus ? '齐鸣' : ''].filter(Boolean).join(' · ');
-    const hintBtn =
-      this.phase === 'answer' && canHint(this.ctrl.state, this.b, this.move, qq)
-        ? h('button.btn.ghost.small', { onclick: () => this.hint(), title: '低语：用一张纸条，给一个提示（选择题去掉一个错选项，打字题给首字母）。代价：这题不算会写、不回资源、护甲按低一档算，这个词下次要先不带提示答对' }, h('kbd', 'W'), `低语 · 提示（纸条 ${itemCount(this.ctrl.state, 'hint')}）`)
-        : '';
-    // 规则怪谈看板: the first question of a newly opened grammar system teaches its rule with sentences you met.
-    if (qq.board && this.phase === 'answer')
-      wrap.append(
-        h(
-          'div.board',
-          h('div.board-title', qq.board.title),
-          ...qq.board.lines.map((l) => h('div', l)),
-          ...(qq.board.examples.length ? [h('div.board-ex', { style: 'margin-top:4px' }, '你见过的句子：'), ...qq.board.examples.map((x) => h('div.board-ex', `· ${x}`))] : []),
-        ),
-      );
-    // 初见教学 (Lucas 2026-11-27): a never-met word's one choice question shows it whole first; the next one writes it.
-    if (qq.teach && this.phase === 'answer')
-      wrap.append(
-        h(
-          'div.board',
-          h('div.board-title', has(this.ctrl.state.level, 'typing') ? '初见 · 先认识它，下一题就写' : '初见 · 先认识它，下一题考你认不认得'), // 1.0.12 (#102): no typing at Lv1
-          h(
-            'div',
-            { style: 'font-size:20px' },
-            h('b', qq.teach.de),
-            // 德语释义: in the de tier the definition stands in for the Chinese, which is one tap away (free).
-            qq.teach.hideZh && !this.qZhOpen && !this.zhOpen.has(this.b.word.id) ? '　' : `　${qq.teach.zh}　`,
-            h('button.btn.ghost.small', { onclick: () => this.speakTeach(qq), title: qq.teach.ex ? '再听一遍（词和例句）' : '再听一遍' }, '🔊'),
-            qq.teach.hideZh && !this.qZhOpen && !this.zhOpen.has(this.b.word.id) ? h('button.btn.ghost.small', { onclick: () => { this.qZhOpen = true; this.render(); }, title: '看中文不花任何代价' }, '看中文') : '',
-          ),
-          qq.teach.def ? h('div', { style: DEF_LINE_STYLE }, qq.teach.def) : '',
-        ),
-      );
-    const sz = splitSentenceZh(qq);
-    wrap.append(h('div.prompt', h('span', sz.prompt), tags ? h('span.tag', tags) : '', hintBtn));
-    const focusColor = qq.type === 'article' && this.phase === 'result' && this.b.word.art ? NAME_RED : '';
-    const long = qq.type === 'cloze' ? 'font-size:22px;line-height:1.4;' : '';
-    wrap.append(h('div.focus', { style: (focusColor ? `color:${focusColor};` : '') + (qq.defDe && qq.type !== 'cloze' ? 'font-size:20px;line-height:1.4;' : long) }, qq.focus));
-    if (sz.zh) wrap.append(h('div.q-zh', sz.zh));
-    // 德语释义 (1.0.12): first letter + letter count, and the Chinese clue — a tap away, or shown after answering.
-    if (qq.defHint) wrap.append(h('div.def-hint', { style: 'font-family:var(--mono);font-size:18px;letter-spacing:1px;margin:2px 0 4px' }, qq.defHint));
-    if (qq.zhHidden)
-      wrap.append(
-        this.phase === 'result' || this.qZhOpen
-          ? h('div.small.muted', `中文：${qq.zhHidden}`)
-          : h('div', h('button.btn.ghost.tiny', { onclick: () => { this.qZhOpen = true; this.render(); }, title: '看中文不花任何代价' }, '看中文')),
-      );
-    if (this.synMsg && this.phase === 'answer') wrap.append(h('div.note', { style: 'color:var(--gold, #ffcf4a)' }, this.synMsg));
-    this.input = null;
-    // 告示怪 / 信件怪 / 文章群怪: the text the questions are about.
-    // 听段题 / 盲听: no text before answering; a free replay (or two with 「Wie bitte?」).
-    if ((qq.gram?.sys === 'listen' || qq.gram?.sys === 'blind') && qq.listen && this.phase === 'answer') {
-      const left = this.b.replays ?? 0;
-      wrap.append(h('div.hud-row', h('button.btn.small', { disabled: left <= 0, onclick: () => { this.b.replays = left - 1; this.ctrl.speak(qq.listen!, listenRate(this.ctrl.state.level)); this.render(); } }, `🔁 重听（还剩 ${left} 次）`)));
-    }
-    // 审查 C3: 听整句选德语 (a word met before) — replay the sentence freely.
-    if (qq.type === 'pickDe' && qq.listen && !qq.echo && !qq.gram && this.phase === 'answer') wrap.append(h('div.hud-row', h('button.btn.small', { onclick: () => this.ctrl.speak(qq.listen!) }, '🔁 再听这句')));
-    if (qq.gram?.passage) {
-      // Long texts (B2 articles are 300–450 words) scroll inside the box; the scrollbar is always drawn and the
-      // place you read to is kept across questions on the same text.
-      const text = qq.gram.passage;
-      const box = h('div.passage', {}, text);
-      const hint = h('div.passage-hint.small.muted', '↓ 文章较长，在框里滚动鼠标滚轮看全文');
-      box.addEventListener('scroll', () => {
-        this.passageAt = { text, top: box.scrollTop };
-        hint.hidden = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
-      });
-      wrap.append(box, hint);
-      window.setTimeout(() => {
-        if (this.passageAt?.text === text) box.scrollTop = this.passageAt.top;
-        hint.hidden = box.scrollHeight <= box.clientHeight + 4 || box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
-      }, 0);
-    }
-    // 齐鸣 (rev 234): write each same-stance mate's own word (with the article); each right one is hit.
-    this.mateBoxes = [];
-    if (qq.mates?.length) {
-      const prev = this.lastValue.split('|').slice(1);
-      const rows = qq.mates.map((id, i) => {
-        const mw = WORD_BY_ID[id];
-        const box = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'der / die / das + 名词', disabled: this.phase !== 'answer', 'data-k': `mate${i}` }) as HTMLInputElement;
-        if (this.phase === 'result') box.value = prev[i] ?? '';
-        box.addEventListener('keydown', (e) => {
-          if (e.key !== 'Enter') return;
-          e.preventDefault();
-          e.stopPropagation();
-          (this.mateBoxes[i + 1] ?? this.input)?.focus();
-        });
-        this.mateBoxes.push(box);
-        // 德语释义 (1.0.12): a mate whose Chinese is hidden is named by its clipped definition and first letter.
-        const mm = mw ? meaningLine(mw, this.ctrl.state.settings) : null;
-        const mateName = !mw ? id : mm!.tier === 'de' ? `〔${clipDef(mm!.main, 30)}〕 ${letterHint(mw.de)}` : zhWithPos(mw);
-        return h('div.typing', h('span.small', `齐鸣 → ${mateName}`), box, umlautButtons(box));
-      });
-      wrap.append(h('div.small.muted', '齐鸣：先写下同相伙伴的词（带冠词），写对一个伤一只；再答目标的题'), ...rows);
-    }
-    if (qq.echo && this.phase === 'answer') {
-      if (this.echoMsg) wrap.append(h('div.small', { style: 'color:var(--gold, #ffcf4a)' }, this.echoMsg));
-      if (!qq.echo.say) wrap.append(h('button.btn.ghost.small', { onclick: () => this.ctrl.speak(qq.echo!.target) }, '🔊 再听'));
-    }
-    if (qq.echo?.say) {
-      const btn = h('button.btn.primary', { disabled: this.phase !== 'answer' || this.echoBusy }, isRecording() ? '在听……松开就判' : '🎤 按住读（空格）');
-      btn.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        void this.echoStart();
-      });
-      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(ev, () => void this.echoStop());
-      wrap.append(h('div.opts', btn, h('button.btn.ghost.small', { onclick: () => this.ctrl.speak(qq.echo!.target), disabled: this.phase !== 'answer' }, '🔊 听示范'), h('button.btn.ghost.small', { onclick: () => { this.echoMsg = ''; this.echoListen(); this.render(); }, disabled: this.phase !== 'answer' }, '改成听辨')));
-    } else if (qq.options) {
-      const opts = h('div.opts');
-      // 1.0.12 试玩 51: on the result screen the picked option and the right one are marked.
-      const mark = (o: string): string => {
-        if (this.phase !== 'result' || !r || qq.item) return '';
-        if (o === this.lastValue) return r.correct ? '.right' : '.wrong';
-        return !r.correct && (o === qq.answer || o === r.verdict.correct) ? '.right' : '';
-      };
-      qq.options.forEach((o, i) => {
-        const cls = qq.type === 'article' ? `.${o}` : '';
-        const m = mark(o);
-        opts.append(
-          h(`button.btn${cls}${m}`, { disabled: this.phase !== 'answer', onclick: () => this.submit(o) }, h('kbd', String(i + 1)), o, m ? h('span.mark', m === '.right' ? ' ✓' : ' ✗') : ''),
-        );
-      });
-      wrap.append(opts);
-    } else if (qq.boxes?.length) {
-      // 墨水风暴 (rev 234): one box per form, in order; Enter moves on, the last one sends "a|b|c".
-      const prev = this.lastValue.split('|');
-      const boxes = qq.boxes.map((label, i) => {
-        const box = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: label, disabled: this.phase !== 'answer', 'data-k': `box${i}` }) as HTMLInputElement;
-        if (this.phase === 'result') box.value = prev[i] ?? '';
-        return box;
-      });
-      const send = () => this.submit(boxes.map((x) => x.value).join('|'));
-      boxes.forEach((box, i) =>
-        box.addEventListener('keydown', (e) => {
-          if (e.key !== 'Enter') return;
-          e.preventDefault();
-          e.stopPropagation();
-          if (boxes[i + 1]) boxes[i + 1].focus();
-          else send();
-        }),
-      );
-      this.input = boxes[0];
-      wrap.append(
-        ...boxes.map((box, i) => h('div.typing', h('span.small', `${i + 1}. ${qq.boxes![i]}`), box, umlautButtons(box))),
-        h('div.typing', h('button.btn.primary', { disabled: this.phase !== 'answer', onclick: send }, '出招 ↵')),
-      );
-    } else if (qq.ult) {
-      // 终极技能: the frame with two blanks, one box each; sent as "a|b".
-      const box = (k: string) => h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: '填空', disabled: this.phase !== 'answer', 'data-k': k }) as HTMLInputElement;
-      const a = box('ultA');
-      const c = box('ultC');
-      if (this.phase === 'result') [a.value, c.value = ''] = this.lastValue.split('|');
-      const send = () => this.submit(`${a.value}|${c.value}`);
-      a.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          e.stopPropagation();
-          c.focus();
-        }
-      });
-      c.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          e.stopPropagation();
-          send();
-        }
-      });
-      this.input = a;
-      wrap.append(
-        h('div.focus', { style: 'font-size:20px' }, qq.frame ?? ''),
-        h('div.typing', a, c, umlautButtons(c), h('button.btn.primary', { disabled: this.phase !== 'answer', onclick: send }, '出招 ↵')),
-      );
-    } else if (qq.item) {
-      // 药片 turn: nothing to answer.
-    } else {
-      const input = h('input', {
-        type: 'text',
-        autocomplete: 'off',
-        autocapitalize: 'off',
-        spellcheck: 'false',
-        placeholder: qq.whisper ?? (qq.withArticle ? 'der / die / das + 名词' : ''),
-        disabled: this.phase !== 'answer',
-        'data-k': 'main',
-      }) as HTMLInputElement;
-      if (this.pending !== undefined) input.value = this.pending;
-      if (this.phase === 'result') input.value = qq.mates?.length ? this.lastValue.split('|')[0] : this.lastValue;
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          e.stopPropagation(); // don't let the same Enter also press "continue"
-          this.submit(input.value);
-        } else if (e.key === '?' && this.phase === 'answer' && canHint(this.ctrl.state, this.b, this.move, qq)) {
-          // 低语 while typing (W would be a letter): grading ignores '?', so it is free to use as the key.
-          e.preventDefault();
-          this.hint();
-        }
-      });
-      this.input = input;
-      // 开口作答 (34 级起可选，一直可选；83 级起首领对话里「说出来」是主按钮): say the answer instead of typing it.
-      const voice = voiceOpen(this.ctrl.state, this.b, qq) && this.phase === 'answer' ? h('button.btn', { title: '按住说，松开就交（算「认得」，不算「会写」）' }, listening() ? '在听……' : '🎤 说出来') : '';
-      if (voice) {
-        voice.addEventListener('pointerdown', (e) => {
-          e.preventDefault();
-          void this.voiceAnswer();
-        });
-      }
-      wrap.append(
-        h('div.typing', input, umlautButtons(input), voice, h('button.btn.primary', { disabled: this.phase !== 'answer', onclick: () => this.submit(input.value) }, '出招 ↵')),
-      );
-      if (this.voiceMsg) wrap.append(h('div.small', { style: 'color:var(--gold, #ffcf4a)' }, this.voiceMsg));
-    }
-    if (this.phase === 'result' && r) {
-      const fb = h(`div.feedback.${r.correct ? 'ok' : 'no'}`);
-      // 1.0.12 试玩 73: an item turn is now a cast that landed (tick) or a shouted phrase; 药片 takes no turn.
-      const head = qq.tick ? '它出手了' : qq.item ? '喊出了短句' : r.correct ? (r.crit ? (r.newSpell ? '初识暴击！' : '暴击！') : r.parried ? '躲开了' : '答对了') : '答错了';
-      fb.append(h('b', head));
-      if (qq.item && r.monsterDamage) fb.append(h('span', qq.tick ? `  你受到 ${r.monsterDamage} 伤害` : `  它趁机出手：${r.monsterDamage} 伤害`));
-      const ab = this.answeredAs ?? this.b;
-      if (r.correct && ab.word && (qq.type === 'article' || qq.type === 'typed')) fb.append(h('span', `  ${fullFormLong(ab.word)} · ${ab.word.zh}`));
-      if (qq.echo) fb.append(h('span', `  ${qq.echo.target}（${qq.echo.zhT}） · ${qq.echo.partner}（${qq.echo.zhP}）`));
-      if (r.phase === 'right') fb.append(h('span', `  ${ab.phase ?? ''} 相 · 弱点`));
-      if (r.phase === 'wrong') fb.append(h('span', `  ${ab.phase ? `${ab.phase} 相被抵抗` : '没选相，被抵抗'}：${phaseWrongWhy(ab)}`));
-      // 词性规律 (2026-11-28): the rule this noun falls under, after a stance that missed its gender.
-      if ((r.phase === 'wrong' || r.phase === 'soft') && stanceRuleNote(ab)) fb.append(h('span.note.gender-hint', stanceRuleNote(ab)));
-      // 答对不挨打 (2026-12-09): say plainly what the answer did to you.
-      if (!qq.item && r.correct && r.parried) fb.append(h('span', '  它没打中你'));
-      else if (!qq.item && !r.correct && r.monsterDamage) fb.append(h('span', `  你挨了 ${r.monsterDamage}`));
-      for (const n of r.verdict.notes) fb.append(h('span.note', n));
-      // 告示牌「格和介词」 (Lucas 2026-12-03): a wrong case / preposition answer opens the page that explains it.
-      // 1.0.78 规律书 2.0: 复数、变位、结构魔 and a missed stance (gender page / 完成时) open their entry too.
-      const gp = !r.correct || r.phase === 'wrong' ? entryAfterTurn(qq, ab, r.phase) : null;
-      if (gp) fb.append(h('button.btn.small.ghost', { onclick: () => (window.clearTimeout(this.autoTimer), this.ctrl.panels.showRules('book', gp)) }, '📜 看规律'));
-      // 1.0.78: a 规则怪谈 board just taught this grammar → its full entry, one click away (after the answer, so a
-      // real-time fight never loses time to it).
-      const fullPage = !gp && qq.board ? entryForSys(qq.board.sys) : null;
-      if (fullPage) fb.append(h('button.btn.small.ghost', { onclick: () => (window.clearTimeout(this.autoTimer), this.ctrl.panels.showRules('book', fullPage)) }, '📖 在语法书里看完整'));
-      if (r.readRight) fb.append(h('span.note', '读懂了它：连击 +1'));
-      if (this.voicedFull) fb.append(h('span.note', `它刚才念的是：${this.voicedFull}`));
-      fb.append(this.shadowRow());
-      const reportable = this.reportable(qq);
-      if (reportable) {
-        fb.append(
-          reportButton(reportable.sentence, reportable.context, () => window.clearTimeout(this.autoTimer)),
-        );
-      }
-      fb.append(h('span.note.muted', this.ctrl.fightOver() ? '结算（Enter 跳过）' : !r.correct ? h('button.btn.small', { onclick: () => this.continue() }, '看完了，继续（Enter）') : '下一题（Enter 跳过）'));
-      wrap.append(fb);
-    }
-    return wrap;
+  private toggleZh(): void {
+    this.zhShown = !this.zhShown;
+    this.render();
   }
-
 }
 
+/** The window cut in two: a paper of fixed height at the bottom, the stage above it. `text` = the width a line may take,
+ *  `body` = the height between the paper's head line and its row of keys. */
+function paperSize(): { w: number; st: number; paper: number; text: number; body: number } {
+  const w = window.innerWidth, hgt = window.innerHeight;
+  const paper = Math.round(Math.min(340, Math.max(276, hgt * 0.38)));
+  return { w, st: hgt - paper, paper, text: Math.min(1360, w - 120), body: paper - 4 - PAPER_HEAD - PAPER_FOOT };
+}
 
-/** 德语释义 on the plate: a definition is a sentence, so it wraps in a smaller, plain font. */
-const DEF_PLATE_STYLE = 'font-family:inherit;font-size:16px;line-height:1.35;letter-spacing:0;white-space:normal;overflow-wrap:anywhere;max-width:100%;cursor:pointer';
-const DEF_LINE_STYLE = 'font-size:13px;line-height:1.35;opacity:.85;overflow-wrap:anywhere;margin:2px 0';
+/** What goes on the paper: a small task line, small marks beside it, and the body under it. */
+interface Sheet {
+  task: string;
+  chips?: HTMLElement[];
+  body: Array<HTMLElement | string>;
+}
+
+/** Options that are sentences stand one under the other (one long meaning among short ones does not). */
+const longOptions = (q: Question): boolean => {
+  const n = (q.options ?? []).map(ems);
+  return n.length > 0 && Math.max(...n) > 22 && Math.min(...n) > 12;
+};
+const tokensOf = (s: string | undefined): number => (s ?? '').trim().split(/\s+/).filter(Boolean).length;
+const sayOf = (s: string) => normalize(s).replace(/\s+/g, ' ').trim();
 
 /** 名牌 (Lucas 2026-11-25, replaces 「作答时乱码、平时半名」): the meaning in Chinese in battle (the fight means you
  *  have met it); glitch only for 蚀变 words and, while a question that asks the meaning is answered, hidden. No
  *  article, no letters; 半名 shows in the stage label, not in the plate. */
 function nameGlyph(b: Battle, hide = false): string {
   if (b.phrase) return `${b.phrase.a} …`;
-  if (b.word.erode || hide) return Array.from({ length: Math.max(3, Math.min(9, b.word.de.length)) }, () => GLITCH[Math.floor(Math.random() * GLITCH.length)]).join('');
+  if (b.word.erode || hide) return garbled(b.word.id);
   return plateZh(b.word) + (b.pluralMon ? ' · 复数' : '');
 }
 

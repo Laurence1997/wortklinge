@@ -5,6 +5,7 @@ import { HAIR_COLORS, type Look } from '../core/look';
 import { makeRng } from '../core/rng';
 import { MAP_H, MAP_W, TILE, T, type MapData, idx } from './map';
 import { REGION_DEF } from '../data/zones';
+import { buildingTile, onSand, sandTile, treeTiles } from './mapTiles';
 import { drawProp } from './townProps';
 
 export const PAL = {
@@ -37,12 +38,6 @@ export const PAL = {
   ember: '#ff7a2a',
   gold: '#ffcf4a',
 };
-
-/** 冠词不用颜色 (Lucas 2026-11-24, 游戏设计 十三): every article shows in the same red; der / die / das / plural
- *  are told apart by the text and the element (der 冰, die 火, das 毒, 复数 雷), never by a colour. */
-export const NAME_RED = '#ff8a7a';
-/** Element word per gender, shown next to a name once its gender is known. */
-export const ELEMENT_TAG: Record<string, string> = { m: '冰', f: '火', n: '毒', pl: '雷' };
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -232,46 +227,49 @@ export interface BrightStyle {
 }
 /** Code-drawn floors (procTile below). */
 export const PLANKS = -1, SLABS = -2, COBBLE = -3, PARQUET = -4, MARBLE = -6;
-const GRASS = [0, 0, 0, 0, 0, 1, 0, 2];
-const MEADOW = [0, 2, 0, 1, 0, 2, 0, 0];
-const SAND = [25, 25, 25, 24, 26];
+// 1.0.108: mostly plain grass, now and then a tuft or a flower, so the route and the figures stand out.
+const GRASS = [...Array<number>(17).fill(0), 1, 1, 1, 1, 2];
+const MEADOW = [...Array<number>(13).fill(0), 1, 1, 1, 2, 2];
+/** Sandy ground: drawn with its edges and corners (mapTiles.ts sandTile), whatever floor it lies on. */
+const SAND = [25];
 const STONE = [109];
 const F = (n: number) => 1000 + n;
 const CROPS = [F(5), F(6), F(18), F(30), F(42), F(54), F(17), F(41)];
-const base = { rubble: [43, 5], tree: [4, 16, 28, 5], crate: [130, 131, 106], crop: CROPS, water: '#5ab4dc' };
+/** Trees: 15 / 16 = the trunks of the tall yellow / green ones (mapTiles.ts puts the crown on), 27 / 28 small ones, 5 a bush. */
+const base = { rubble: [43, 5], tree: [16, 16, 28, 5], crate: [130, 131, 106], crop: CROPS, water: '#5ab4dc' };
 export const BRIGHT: Record<number, BrightStyle> = {
   // 余烬营地: a wild meadow camp, red tents, sandy tracks
-  1: { ...base, ground: GRASS, road: SAND, ash: [39, 40, 41, 42], roof: 'red', wall: 'wood', rubble: [43, 5, 29], fog: '#e8efe4' },
+  1: { ...base, ground: GRASS, road: SAND, ash: SAND, roof: 'red', wall: 'wood', rubble: [43, 5, 29], fog: '#e8efe4' },
   // 面包集市: golden wheat light, wooden stalls and red roofs, hay bales
-  2: { ...base, ground: MEADOW, road: SAND, ash: [25, 24, 26], roof: 'red', wall: 'wood', tree: [3, 15, 27, 4], crate: [130, 106, 57, F(96), F(97)], crop: [F(66), F(66), F(67), F(54), F(42)], tint: '#ffcf70', tintAlpha: 0.16, water: '#62c4e0', fog: '#f6eed6' },
+  2: { ...base, ground: MEADOW, road: SAND, ash: SAND, roof: 'red', wall: 'wood', tree: [15, 15, 27, 16], crate: [130, 106, 57, F(96), F(97)], crop: [F(66), F(66), F(67), F(54), F(42)], tint: '#ffcf70', tintAlpha: 0.16, water: '#62c4e0', fog: '#f6eed6' },
   // 铁轨镇: rust and brick, autumn trees, gravel tracks
-  3: { ...base, ground: GRASS, road: [40, 39, 41], ash: STONE, roof: 'red', wall: 'stone', tree: [3, 15, 27], crate: [130, 131, 107], tint: '#e0905a', tintAlpha: 0.15, fog: '#eee4dc' },
+  3: { ...base, ground: GRASS, road: SAND, ash: STONE, roof: 'red', wall: 'stone', tree: [15, 15, 27], crate: [130, 131, 107], tint: '#e0905a', tintAlpha: 0.15, fog: '#eee4dc' },
   // 租屋城: stone terraces, blue roofs, cobbled streets
   4: { ...base, ground: [COBBLE], road: STONE, ash: STONE, roof: 'blue', wall: 'stone', tree: [5, 28, 16], fog: '#eef0f2' },
   // 泉疗镇: flower meadows round the spring, warm pink light
-  5: { ...base, ground: MEADOW, road: SAND, ash: [39, 40], roof: 'red', wall: 'stone', rubble: [43, 29, F(83)], tree: [5, 16, 28, F(39)], tint: '#ffb3c8', tintAlpha: 0.14, water: '#62c4e0', fog: '#fbeff2' },
+  5: { ...base, ground: MEADOW, road: SAND, ash: SAND, roof: 'red', wall: 'stone', rubble: [43, 29, F(83)], tree: [5, 16, 28, F(39)], tint: '#ffb3c8', tintAlpha: 0.14, water: '#62c4e0', fog: '#fbeff2' },
   // 雾港: sandy quays, autumn trees, cool sea air
-  6: { ...base, ground: [PLANKS], road: STONE, ash: [25], roof: 'blue', wall: 'wood', tree: [3, 15, 27], crate: [130, 106, 107, F(85)], tint: '#8fc6ff', tintAlpha: 0.2, water: '#3f9fd0', fog: '#dfeaf2' },
+  6: { ...base, ground: [PLANKS], road: STONE, ash: SAND, roof: 'blue', wall: 'wood', tree: [15, 15, 27], crate: [130, 106, 107, F(85)], tint: '#8fc6ff', tintAlpha: 0.2, water: '#3f9fd0', fog: '#dfeaf2' },
   // 印章城: formal stone, red roofs, golden light on the squares
   7: { ...base, ground: [SLABS], road: [COBBLE], ash: STONE, roof: 'red', wall: 'stone', tree: [5, 16], tint: '#ffe08a', tintAlpha: 0.12, fog: '#f2efe4' },
   // 工坊城: sandy yards, wooden halls, orange evening
-  9: { ...base, ground: [SLABS], road: SAND, ash: [25], roof: 'red', wall: 'wood', rubble: [43, 105, F(96)], tree: [3, 27], crate: [130, 106, 57, F(96), F(97)], tint: '#ff9e5c', tintAlpha: 0.12, water: '#4aa6cf', fog: '#efe6dc' },
+  9: { ...base, ground: [SLABS], road: SAND, ash: SAND, roof: 'red', wall: 'wood', rubble: [43, 105, F(96)], tree: [15, 27], crate: [130, 106, 57, F(96), F(97)], tint: '#ff9e5c', tintAlpha: 0.12, water: '#4aa6cf', fog: '#efe6dc' },
   // 电波塔: cool stone, blue roofs, violet glow
   10: { ...base, ground: [COBBLE], road: STONE, ash: STONE, roof: 'blue', wall: 'stone', tree: [16, 28], tint: '#b0a8ff', tintAlpha: 0.12, fog: '#ecebf6' },
   // 心巷: cottages and gardens, soft rose light
-  12: { ...base, ground: MEADOW, road: SAND, ash: [39], roof: 'red', wall: 'wood', rubble: [29, F(83)], tree: [4, 5, 15, F(39)], tint: '#ff8fbf', tintAlpha: 0.12, fog: '#f8ecf1' },
+  12: { ...base, ground: MEADOW, road: SAND, ash: SAND, roof: 'red', wall: 'wood', rubble: [29, F(83)], tree: [16, 5, 15, F(39)], tint: '#ff8fbf', tintAlpha: 0.12, fog: '#f8ecf1' },
   // 议会堡: limestone blue, castle brick, deep moat
-  13: { ...base, ground: [SLABS], road: [COBBLE], ash: STONE, roof: 'blue', wall: 'stone', keep: [126], tree: [16, 28, 4], tint: '#9fc3e6', tintAlpha: 0.2, water: '#3d8fc4', fog: '#e9eff5' },
+  13: { ...base, ground: [SLABS], road: [COBBLE], ash: STONE, roof: 'blue', wall: 'stone', keep: [126], tree: [16, 28, 16], tint: '#9fc3e6', tintAlpha: 0.2, water: '#3d8fc4', fog: '#e9eff5' },
   // 铸币场: gold light on canals and merchant houses
-  14: { ...base, ground: [COBBLE], road: SAND, ash: [25], roof: 'red', wall: 'wood', tree: [4, 5], crate: [130, 106, 57, F(97)], tint: '#ffd36b', tintAlpha: 0.2, water: '#3fa7c9', fog: '#f4ecd8' },
+  14: { ...base, ground: [COBBLE], road: SAND, ash: SAND, roof: 'red', wall: 'wood', tree: [16, 5], crate: [130, 106, 57, F(97)], tint: '#ffd36b', tintAlpha: 0.2, water: '#3fa7c9', fog: '#f4ecd8' },
   // 面具剧场: magenta evening, wooden benches round the stage, flower gardens
-  16: { ...base, ground: MEADOW, road: SAND, ash: [39, 40], roof: 'red', wall: 'stone', keep: [F(98), F(99)], rubble: [F(83), 29, 2], tree: [5, 16], tint: '#d58ad8', tintAlpha: 0.2, fog: '#f3eaf4' },
+  16: { ...base, ground: MEADOW, road: SAND, ash: SAND, roof: 'red', wall: 'stone', keep: [F(98), F(99)], rubble: [F(83), 29, 2], tree: [5, 16], tint: '#d58ad8', tintAlpha: 0.2, fog: '#f3eaf4' },
   // 档案深处: parchment brown, hedge rows, ruins
-  17: { ...base, ground: [PARQUET], road: STONE, ash: [25], roof: 'red', wall: 'wood', tree: [5, 5, 5, 4], rubble: [43, 105], tint: '#e8c48f', tintAlpha: 0.25, fog: '#f1eadf' },
+  17: { ...base, ground: [PARQUET], road: STONE, ash: SAND, roof: 'red', wall: 'wood', tree: [5, 5, 5, 16], rubble: [43, 105], tint: '#e8c48f', tintAlpha: 0.25, fog: '#f1eadf' },
   // 天平庭: cold white marble, pools and columns
   18: { ...base, ground: [MARBLE], road: [COBBLE], ash: STONE, roof: 'blue', wall: 'stone', tree: [16, 28], tint: '#dfe8f0', tintAlpha: 0.3, water: '#7cc2df', fog: '#f2f5f8' },
   // 沉默之心: a pale, almost colourless lake
-  20: { ...base, ground: GRASS, road: [40, 41], ash: STONE, roof: 'blue', wall: 'stone', tree: [16, 28, 5], tint: '#c8c8c8', tintAlpha: 0.35, water: '#9fbfcc', fog: '#efefef' },
+  20: { ...base, ground: GRASS, road: SAND, ash: STONE, roof: 'blue', wall: 'stone', tree: [16, 28, 5], tint: '#c8c8c8', tintAlpha: 0.35, water: '#9fbfcc', fog: '#efefef' },
 };
 
 // 美术和动画 2.0 (Lucas 2026-12-09, 方案 3): code-drawn floors, so a harbour stands on planks and an archive on
@@ -328,6 +326,24 @@ function rawTile(town: CanvasImageSource, farm: CanvasImageSource | null, tile: 
   c.drawImage(sheet, (n % TOWN_COLS) * 16, Math.floor(n / TOWN_COLS) * 16, 16, 16, x, y, 16, 16);
 }
 
+/** Rows of the 16 px door tile that make a door 32 px high: arch, planks, knob, planks, sill. */
+const TALL_DOOR = [0, 1, 2, 3, 4, 5, 6, ...Array<number>(11).fill(7), 10, 11, 12, ...Array<number>(8).fill(7), 13, 14, 15];
+
+/** The sand and stones tiles without the grass they are drawn on (sheet rows 1–3), so they can lie on any floor. */
+const STONES = 43;
+function withoutGrass(town: CanvasImageSource): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  cv.width = TOWN_COLS * 16;
+  cv.height = 4 * 16;
+  const c = cv.getContext('2d', { willReadFrequently: true })!;
+  c.drawImage(town, 0, 0, cv.width, cv.height, 0, 0, cv.width, cv.height);
+  const img = c.getImageData(0, 0, cv.width, cv.height);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) if (d[i + 1] > d[i] && d[i + 1] > d[i + 2]) d[i + 3] = 0;
+  c.putImageData(img, 0, 0);
+  return cv;
+}
+
 /** The bright map: tiles in their own colours, roofs and walls joined into houses; hidden side paths dimmed; fog
  *  drawn as pale mist, water as a shaded pond. */
 export function renderBrightMap(m: MapData, town: CanvasImageSource, farm: CanvasImageSource | null, hidden: Array<{ x: number; y: number }>, style: BrightStyle): HTMLCanvasElement {
@@ -339,17 +355,49 @@ export function renderBrightMap(m: MapData, town: CanvasImageSource, farm: Canva
   const at = (x: number, y: number) => (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H ? -1 : m.tiles[idx(x, y)]);
   const roofBase = style.roof === 'red' ? 52 : 48;
   const wallBase = style.wall === 'wood' ? 72 : 76;
+  const WALL = { left: wallBase, mid: wallBase + 1, right: wallBase + 3, window: wallBase + 12, door: wallBase + 13 };
+  // Sand (roads and yards) with its edges and corners.
+  const sand = new Set<number>([...(style.road === SAND ? [T.Road] : []), ...(style.ash === SAND ? [T.Ash] : [])]);
+  const grassy = style.ground.every((n) => n >= 0 && n <= 2);
+  const bare = grassy ? town : withoutGrass(town);
+  const stones = (ox: number, oy: number) => rawTile(bare, farm, STONES, c, ox, oy);
+  /** The same pick for the same tile every time. */
+  const dice = (x: number, y: number): number => {
+    let h = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return (h ^ (h >>> 16)) >>> 0;
+  };
+  // The floor first, everywhere: a cobble reaches a pixel into the tile beside it, which must not land on the sand.
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (at(x, y) !== T.Fog) rawTile(town, farm, style.ground[dice(x, y) % style.ground.length], c, x * TILE, y * TILE);
   for (let y = 0; y < MAP_H; y++)
     for (let x = 0; x < MAP_W; x++) {
       const t = m.tiles[idx(x, y)];
       const seed = x * 7349 + y * 1931;
-      let hsh = Math.imul(x, 374761393) + Math.imul(y, 668265263);
-      hsh = Math.imul(hsh ^ (hsh >>> 13), 1274126177);
-      hsh = (hsh ^ (hsh >>> 16)) >>> 0;
+      const hsh = dice(x, y);
       const pick = (xs: number[]) => xs[hsh % xs.length];
       const ox = x * TILE;
       const oy = y * TILE;
-      const ground = () => rawTile(town, farm, pick(style.ground), c, ox, oy);
+      /** Sand under whatever stands here, if this is a sandy place. */
+      const ground = () => {
+        if (!onSand(at, x, y, sand)) return;
+        sandTile(at, x, y, sand).forEach((n, i) => {
+          const qx = (i % 2) * 8, qy = (i >> 1) * 8;
+          c.drawImage(bare, (n % TOWN_COLS) * 16 + qx, Math.floor(n / TOWN_COLS) * 16 + qy, 8, 8, ox + qx, oy + qy, 8, 8);
+        });
+        // a pebble here and there, so a wide yard is not one flat colour
+        if (hsh % 7 === 0) {
+          const px0 = ox + 3 + ((hsh >>> 4) % 9), py0 = oy + 3 + ((hsh >>> 9) % 9);
+          c.fillStyle = hsh & 8 ? '#cf8254' : '#fec99c';
+          c.fillRect(px0, py0, hsh & 16 ? 2 : 1, 1);
+        }
+      };
+      const house = buildingTile(at, x, y);
+      if (house) {
+        if (house.k === 'fence' || house.k === 'stones') ground();
+        if (house.k === 'stones') stones(ox, oy);
+        else rawTile(town, farm, house.k === 'fence' ? house.tile : house.k === 'wall' ? WALL[house.part] : roofBase + (house.top ? 0 : 12) + house.col, c, ox, oy);
+        continue;
+      }
       switch (t) {
         case T.Fog:
           c.fillStyle = style.fog;
@@ -367,38 +415,28 @@ export function renderBrightMap(m: MapData, town: CanvasImageSource, farm: Canva
           if (at(x - 1, y) !== T.Water && at(x - 1, y) !== T.Fog) c.fillRect(ox, oy, 2, TILE);
           break;
         }
-        case T.Roof: {
-          const l = at(x - 1, y) === T.Roof;
-          const rr = at(x + 1, y) === T.Roof;
-          const top = at(x, y - 1) !== T.Roof;
-          const col = !l ? 0 : !rr ? 2 : 1;
-          rawTile(town, farm, roofBase + (top ? 0 : 12) + col, c, ox, oy);
-          break;
-        }
-        case T.Wall: {
-          const l = at(x - 1, y) === T.Wall;
-          const rr = at(x + 1, y) === T.Wall;
-          let tile = wallBase + 1;
-          if (!l && rr) tile = wallBase;
-          else if (l && !rr) tile = wallBase + 3;
-          else if (l && rr) {
-            const v = (hsh >>> 8) % 6;
-            tile = v === 0 ? wallBase + 13 : v === 1 ? wallBase + 12 : wallBase + 1;
-          }
-          rawTile(town, farm, tile, c, ox, oy);
-          break;
-        }
         case T.Road:
-          rawTile(town, farm, pick(style.road), c, ox, oy);
-          break;
         case T.Ash:
-          rawTile(town, farm, pick(style.ash), c, ox, oy);
+          if (sand.has(t)) ground();
+          else rawTile(town, farm, pick(t === T.Road ? style.road : style.ash), c, ox, oy);
           break;
-        case T.Tree:
-        case T.Rubble:
+        case T.Tree: {
+          ground();
+          const tree = treeTiles(pick(style.tree), at(x, y - 1));
+          rawTile(town, farm, tree.tile, c, ox, oy);
+          if (tree.crown) rawTile(town, farm, tree.crown, c, ox, oy - TILE);
+          break;
+        }
+        case T.Rubble: {
+          ground();
+          const n = pick(style.rubble);
+          if (n === STONES) stones(ox, oy);
+          else rawTile(town, farm, n, c, ox, oy);
+          break;
+        }
         case T.Crate:
           ground();
-          rawTile(town, farm, pick(t === T.Tree ? style.tree : t === T.Rubble ? style.rubble : style.crate), c, ox, oy);
+          rawTile(town, farm, pick(style.crate), c, ox, oy);
           break;
         case T.Crop:
           ground();
@@ -443,6 +481,11 @@ export function renderBrightMap(m: MapData, town: CanvasImageSource, farm: Canva
         case T.Prop:
           ground();
           break;
+        case T.Door:
+          // The region's gate is two tiles high: the sheet's door with its middle rows drawn out.
+          if (at(x, y - 1) === T.Door) break;
+          TALL_DOOR.forEach((row, i) => c.drawImage(town, (WALL.door % TOWN_COLS) * 16, Math.floor(WALL.door / TOWN_COLS) * 16 + row, 16, 1, ox, oy + i, 16, 1));
+          break;
         default:
           drawTile(c, t, ox, oy, seed);
       }
@@ -453,10 +496,14 @@ export function renderBrightMap(m: MapData, town: CanvasImageSource, farm: Canva
           c.fillRect(ox, oy, TILE, TILE);
         }
       }
-      if (t !== T.Fog && hidden.some((h) => Math.abs(h.x - x) <= 4 && Math.abs(h.y - y) <= 4)) {
-        c.fillStyle = 'rgba(20,30,40,0.45)';
-        c.fillRect(ox, oy, TILE, TILE);
-      }
+    }
+  // Hidden side paths lie in the shade, deepest in the middle (after the loop: a tree's crown reaches into the tile above).
+  for (let y = 0; y < MAP_H; y++)
+    for (let x = 0; x < MAP_W; x++) {
+      const d = Math.min(...hidden.map((h) => Math.hypot(h.x - x, h.y - y)));
+      if (at(x, y) === T.Fog || d > 5.5) continue;
+      c.fillStyle = `rgba(20,30,40,${d < 2.5 ? 0.45 : d < 3.6 ? 0.34 : d < 4.6 ? 0.22 : 0.1})`;
+      c.fillRect(x * TILE, y * TILE, TILE, TILE);
     }
   // 主城小物件 (UI 2.0 方案 6): props over their ground tiles, under the region's light tint.
   for (const p of m.props ?? []) drawProp(c, p, p.x * TILE, p.y * TILE);
@@ -800,4 +847,14 @@ export function iconUrl(name: string, color: string, scale = 3): string {
   return bitmap(rows, { x: color }, scale).toDataURL();
 }
 
-export const GLITCH = '▓▒░█▚▞#¥§¤ẞ@%&';
+/** 1.0.108: signs only — the solid blocks were big dark tiles that hid the figure under them. */
+export const GLITCH = '#¤%&§';
+
+/** A name you do not know yet: three signs, always the same three for the same word. */
+export function garbled(id: string): string {
+  let h = 7;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const n = GLITCH.length;
+  const a = h % n, b = (a + 1 + ((h >>> 3) % (n - 1))) % n, c = (b + 1 + ((h >>> 6) % (n - 1))) % n;
+  return GLITCH[a] + GLITCH[b] + GLITCH[c];
+}

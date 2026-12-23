@@ -47,10 +47,10 @@ import { noteVisit } from '../core/redname';
 import { BLESSINGS, blessCount, blessScale, bossFloor, canDescend, descend, endRift, offerBlessings, RIFT, riftAct, riftItemLevel, riftOpen, riftWord, silenceLeft, startRift, takeBlessing } from '../core/rift';
 import { makeItem, slotsAt, QUALITY_ZH, rollQuality, SLOT_ZH } from '../core/loot';
 import { RUN, runEnd, runWin, runWins } from '../core/run';
-import { applyLoss, applyWin, bankGold, lossTutorialDue, postFightHeal } from '../core/outcomes';
+import { applyLoss, applyWin, bankGold, bringsNameBack, lossTutorialDue, postFightHeal } from '../core/outcomes';
 import { defaultRng, type Rng } from '../core/rng';
 import { gradeLines } from '../core/aiVerdict';
-import { atLeastHalfShare, countAnswer, flushSkill, gapZh, instantGuiming, kindOf, recordAnswer, reviewedByWriting, stageOf, writingCounts } from '../core/srs';
+import { atLeastHalfShare, countAnswer, flushSkill, gapZh, instantGuiming, kindOf, progressSummary, recordAnswer, reviewedByWriting, stageOf, writingCounts } from '../core/srs';
 import { dailyBoard, dailyKill, dailyScene, dailySpecial, dailyText, type SpecialKind } from '../core/dailies';
 import { checkPost, dailyBonus, emberProgress, extraLetter, inbox, letterOpened, lettersTomorrow, nextLetter, POST, postOpen, spendEmber, takePhoneNews } from '../core/post';
 import { identify, socketItems, unidentifiedItems } from '../core/identify';
@@ -108,14 +108,15 @@ import { REGION_PERSUADE, regionPersuade } from '../data/persuadeRegions';
 import { ltCheck } from '../net/languageTool';
 import { berlinHour, CHARM, CHARM_BY_ID, equippedCharms, grantSlang, rotateCard, shoutCharm, SLANG, slangOwed, type ShoutResult } from '../core/charms';
 import { floorRun, floorsOf, GRAM_DUNGEON, markCleared, type DungeonKind, type Floor } from '../core/gram/dungeons';
-import { fullForm, fullFormLong, hasArticleQuestion, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
+import { fullForm, fullFormLong, genderOf, hasArticleQuestion, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
 import { initAudio, setBattleMusic, setBonfireDistance, setDungeonMusic, setLowHp, setVolumes, sfx, speak, speechAvailable, hasGermanVoice, onSpeechTrouble } from './audio';
 import type { MonsterEntity, WorldScene } from './WorldScene';
 import type { RegionId } from './map';
 import { BattleUI } from '../ui/battle';
 import { BossUI } from '../ui/boss';
 import { dropCard, rewardFly } from '../ui/rewardFx';
-import { advance, banner, levelBanner, nameBanner, dialogHasChoices, dialogOpen, say, setPrompt, toast, waitToast, type Line } from '../ui/feedback';
+import { advance, banner, dialogHasChoices, dialogOpen, say, setPrompt, toast, waitToast, type Line } from '../ui/feedback';
+import { addMoment, afterMoment, holdMoments, momentOpen, momentsPending, playMoments, releaseMoments } from '../ui/moment';
 import { logLine } from '../ui/gamelog';
 import { ACHIEVEMENTS, NOTES } from '../data/achievements';
 import { AREAS, SCENES, SCENE_BY_ID } from '../data/world';
@@ -550,7 +551,7 @@ export class Controller {
   }
 
   uiBlocking(): boolean {
-    return !!this.battle || !!this.boss || this.ambushing || dialogOpen() || !$('modal').hidden || !$('title').hidden || pkOpen();
+    return !!this.battle || !!this.boss || this.ambushing || momentOpen() || dialogOpen() || !$('modal').hidden || !$('title').hidden || pkOpen();
   }
 
   refresh(): void {
@@ -654,19 +655,19 @@ export class Controller {
       this.state.flags.intro = true;
       this.spawnBread();
       this.persist();
-      toast(this.scene.nodes ? '在右边的场景面板里点它（或按 1）' : '走过去碰它（WASD 或方向键移动）');
+      toast(this.scene.nodes ? '点一下那块面包，或者按空格' : '走过去碰它（WASD 或方向键移动）');
     });
   }
 
   private welcomeBack() {
     const s = this.state;
     const due = WORDS.filter((w) => kindOf(s, w) === 'due').length;
-    if (due > 0) toast(`${due} 个名字又长出了牙（头上有「!」）`, 'gold');
+    if (due > 0) toast(`${due} 个名字又长出了牙（名牌上有「!」）`, 'gold');
     // 0.5: existing players get one note on what moved, instead of the level-up lessons they already passed.
     if (!s.flags.seen05) {
       s.flags.seen05 = true;
       if (s.level < 2) return;
-      const lines: Line[] = [{ who: SYS, text: '【0.5】地图改成一站一站走：点地图上的圆点或右边面板的出口，数字键打怪，M 打开大地图。' }];
+      const lines: Line[] = [{ who: SYS, text: '【0.5】地图改成一站一站走：点地图上的圆牌走过去，点怪开打（或按它头上的数字），M 打开大地图。' }];
       if (s.level >= 3) lines.push({ who: SYS, text: '装备提前到 3 级开放。' });
       if (s.level >= 4) lines.push({ who: SYS, text: '铭刻 Q、低语（答题时按 W）和言灵提前到 4 级：打中弱点、答对打字题攒言灵，铭刻答错扣 1 点。' });
       if (s.level >= 5) lines.push({ who: SYS, text: '终结技 F 提前到 5 级；5 级起技能栏有「读出来」（S）：新词读出来就是必中一击，答对后还可以跟读整句多拿经验（都可选）。' });
@@ -690,10 +691,11 @@ export class Controller {
     // 入学测试 jumps record one line (place<N>) instead of 升到2 … 升到25 all at the same minute (Lucas 11-27 log).
     if (!quiet) this.milestone(`lv${level}`);
     if (!quiet) {
-      sfx.levelUp();
-      // The unlocks themselves are read in the dialog right after; the banner only counts them (试玩 75).
+      // The unlocks themselves are read in the dialog right after; the moment only counts them (试玩 75).
       const n = (UNLOCK_TEXT[level] ?? []).length;
-      levelBanner(level, n ? `${n} 项新能力` : '', !!this.state.settings.lessMotion);
+      const sub = n ? `${n} 项新能力` : '';
+      logLine(`【Lv ${level}】${sub}`, 'gold');
+      addMoment({ kind: 'level', word: `Lv ${level}`, sub, cap: '升级', calm: !!s.settings.lessMotion, speak: () => sfx.levelUp(), figure: () => this.battleUI.figure('me') });
     }
     if (level === CHARM.slangFrom) this.grantOwedSlang();
     const unlocked = UNLOCK_TEXT[level] ?? [];
@@ -968,7 +970,7 @@ export class Controller {
     if (this.pack.length > 1 && tutPack && !s.flags.firstPackDone) {
       say([
         { who: HILDE, text: '一群！这两只是同一个冠词。' },
-        { who: HILDE, text: '选对相，按「齐鸣」：一题打两只，连那只喊「Moment!」的蓄力也一起打断。相选错，齐鸣不响，只打到目标。' },
+        { who: HILDE, text: '按「齐鸣」：冠词对了，一题打两只，连那只喊「Moment!」的蓄力也一起打断。冠词错了，齐鸣不响，只打到目标。' },
       ]);
     } else if (this.pack.length > 1 && articlePack && !s.flags.articlePackTaught) {
       s.flags.articlePackTaught = true;
@@ -1000,6 +1002,7 @@ export class Controller {
     const b = this.battle;
     const m = this.entity;
     if (!b?.elite || b.outcome !== 'win' || !m?.elite || b.elite.seg >= b.elite.words.length - 1) return false;
+    holdMoments(); // the battle screen plays what this brings, then goes on (BattleUI.moment)
     this.settleKill(b, m, true, true);
     const nb = this.eliteBattle(m.elite, b.elite.seg + 1, b, !!b.c1);
     this.battle = nb;
@@ -1410,12 +1413,15 @@ export class Controller {
   answer(move: Move, q: Question, input: string): TurnReport {
     const s = this.state;
     const b = this.battle!;
+    // 归名独占画面 (1.0.108): what this answer brings waits until the player has seen the answer itself.
+    holdMoments();
     if (this.dungeon?.rule.id === 'schnell' && this.dungeon.kept && Date.now() - this.dungeon.asked > DUNGEON.seconds * 1000) {
       this.dungeon.kept = false;
       toast('「Schnell!」超过 10 秒了：这次的规则加成作废了。');
     }
     const r = resolveTurn(s, b, move, q, input, this.rng, this.pack, this.realtime ? 'act' : undefined);
     if (r.killer) this.killer = r.killer;
+    r.named = r.kills.filter((k) => bringsNameBack(s, k));
     // 言石 刻满: XP + shards, one step stronger, a free re-carve waits at the bonfire.
     for (const sys of b.gemFilled ?? []) {
       const lv = addXp(s, Math.round(xpToNext(s.level) * GEM.fillXp));
@@ -1508,6 +1514,7 @@ export class Controller {
     // 试玩 #46: not when the question already gave the whole Chinese sentence (句中默写, 完形填空).
     if (!r.correct && b.wrongStreak >= 2 && s.level <= 10 && !q.clozeZh) r.verdict.notes.push(`提示：${b.word.zh}`);
     this.refresh();
+    if (!momentsPending()) releaseMoments();
     return r;
   }
 
@@ -1533,6 +1540,7 @@ export class Controller {
     sfx.crit();
     this.milestone('cut');
     if (this.pack.length > 1 && !this.fightOver()) {
+      holdMoments();
       this.settleKill(b, this.packEntities[this.pack.indexOf(b)]);
       this.retarget();
       this.refresh();
@@ -1553,6 +1561,25 @@ export class Controller {
     this.finishBattle();
   }
 
+  /** 归名独占画面 (1.0.108): the word called back, alone on the dark stage and read aloud once. */
+  private nameMoment(kind: '归名' | '斩杀', b: Battle): void {
+    const w = b.word;
+    logLine(`【${kind}】${fullFormLong(w)} · ${w.zh}`, 'gold');
+    addMoment({
+      kind: 'name',
+      word: fullForm(w),
+      gender: genderOf(w),
+      sub: w.zh,
+      cap: `${kind} · 你叫回来的第 ${progressSummary(this.state, WORDS).guiming} 个名字`,
+      calm: !!this.state.settings.lessMotion,
+      speak: () => {
+        sfx.guiming();
+        this.speak(fullForm(w));
+      },
+      figure: () => this.battleUI.figure(b),
+    });
+  }
+
   /** Rewards for one dead monster: XP, gold, 归名, drops, lessons. Packs call it per kill. */
   private settleKill(b: Battle, m: MonsterEntity, inPack = this.pack.length > 1, keepEntity = false) {
     if (b.settled) return;
@@ -1567,8 +1594,7 @@ export class Controller {
         if (!cut) instantGuiming(s, b.word);
         s.flags.brotDone = true;
         this.scene.removeMonster(m, 'guiming');
-        sfx.guiming();
-        nameBanner(cut ? '斩杀' : '归名', 'das Brot', '面包', !!this.state.settings.lessMotion);
+        this.nameMoment(cut ? '斩杀' : '归名', b);
         say([
           { who: SYS, text: '牙一颗颗掉下来。它又是一块面包了。' },
           cut
@@ -1588,15 +1614,9 @@ export class Controller {
           toast(`挑战怪 · ${fullForm(b.word)}（${b.word.zh}）一下打死 · 会写 1/2，明天再写对就斩杀`, 'gold');
           this.speak(fullForm(b.word));
         } else if (b.cutReady) {
-          sfx.guiming();
-          if (!!!this.state.settings.lessMotion) nameBanner('斩杀', fullForm(b.word), b.word.zh, false);
+          this.nameMoment('斩杀', b);
           toast(b.verify === 'recheck' || s.words[b.word.id]?.sure ? `斩杀 · ${fullForm(b.word)}（${b.word.zh}）永久退役` : `斩杀 · ${fullForm(b.word)}（${b.word.zh}）已退役，30 天后回响抽查一次`, 'gold');
-          this.speak(fullForm(b.word));
-        } else if (res.kill.guiming) {
-          sfx.guiming();
-          nameBanner('归名', fullFormLong(b.word), b.word.zh, !!this.state.settings.lessMotion);
-          this.speak(fullForm(b.word));
-        }
+        } else if (res.kill.guiming) this.nameMoment('归名', b);
         if (res.card) this.achieve('card1');
         if (b.c1Article) toast(`文章「${noticeById(b.notice!.id)?.title ?? ''}」的题全答对了：这一只按新词 ×1.75 算经验（每篇一次）`, 'gold');
         if (stageOf(s, b.word) >= 2) this.achieve('half1');
@@ -1612,7 +1632,7 @@ export class Controller {
         if (res.review) bits.push('复习 +50%');
         if (res.kill.to > res.kill.from && !res.kill.guiming) bits.push(`${b.word.de}：${['无名', '裂形', '半名', '归名'][res.kill.to]}`);
         toast(bits.join(' · '));
-        rewardFly(res.xp, res.gold, !!s.settings.lessMotion); // UI 2.0 奖励反馈
+        afterMoment(() => rewardFly(res.xp, res.gold, !!s.settings.lessMotion)); // UI 2.0 奖励反馈
         if (res.kill.needsTypedFinal && !s.flags.taughtFinal) {
           s.flags.taughtFinal = true;
           say([{ who: SYS, text: '【差一步】选择题叫不回名字。下次遇到它，默写全名收尾' }]);
@@ -1630,10 +1650,13 @@ export class Controller {
         if (res.gearUp) this.milestone(`gear${res.gearUp}`);
         if (res.kill.guiming) this.milestone('guiming');
         if (res.drop) {
-          this.scene.lootBeam(m.x, m.y, res.drop.quality, !!s.settings.lessMotion);
-          (res.drop.quality === 'orange' || res.drop.quality === 'red' ? sfx.orange : sfx.loot)();
-          toast(`掉落：${res.drop.name}（${QUALITY_ZH[res.drop.quality]}）`, res.drop.quality === 'white' ? '' : 'gold', icon(SLOT_TILE[res.drop.slot], 1, false, `slot-icon q-${res.drop.quality}`));
-          dropCard(icon(SLOT_TILE[res.drop.slot], 3, false, `slot-icon q-${res.drop.quality}`), res.drop.name, res.drop.quality, QUALITY_ZH[res.drop.quality], !!s.settings.lessMotion);
+          const d = res.drop;
+          afterMoment(() => {
+            this.scene.lootBeam(m.x, m.y, d.quality, !!s.settings.lessMotion);
+            (d.quality === 'orange' || d.quality === 'red' ? sfx.orange : sfx.loot)();
+            dropCard(icon(SLOT_TILE[d.slot], 3, false, `slot-icon q-${d.quality}`), d.name, d.quality, QUALITY_ZH[d.quality], !!s.settings.lessMotion);
+          });
+          toast(`掉落：${d.name}（${QUALITY_ZH[d.quality]}）`, d.quality === 'white' ? '' : 'gold', icon(SLOT_TILE[d.slot], 1, false, `slot-icon q-${d.quality}`));
           // 1.0.12 试玩: the kill that opens gear says it in its level-up line (no second, different 【装备】 tip).
           if (!s.flags.taughtGear && !res.levelUp.levels.includes(UNLOCK.gear)) {
             s.flags.taughtGear = true;
@@ -1643,7 +1666,7 @@ export class Controller {
         if (res.bagFull) toast('背包满了，没捡起来（C 整理）');
         for (const k of res.items) toast(`捡到：${CONSUMABLE[k].zh}（现有 ${itemCount(s, k)}）`);
         if (res.gearUp) {
-          sfx.loot();
+          afterMoment(() => sfx.loot());
           toast(`装备升到第 ${res.gearUp} 档：伤害 +${Math.round(CONFIG.gear.dmg * 100 * res.gearUp)}%，破甲 ${Math.round(CONFIG.gear.pen * 100 * res.gearUp)}%`, 'gold');
         }
         if (res.chest) this.gotChest(res.chest, b.monster.lvl);
@@ -1708,8 +1731,10 @@ export class Controller {
         delete s.flags.teachSkillsN;
       }
     }
-    this.battleUI.close();
-    setBattleMusic(false);
+    // 归名独占画面 (1.0.108): the fight is settled and saved at once; the stage stays up for the names and levels it
+    // brought, and only then the map, the notes, the drops and the dialogs come (over() below).
+    holdMoments();
+    this.battleUI.freeze();
     this.battle = null;
     this.entity = null;
     this.pack = [];
@@ -1721,7 +1746,32 @@ export class Controller {
     else if (won) b.outcome = 'win';
     else b.outcome = 'fled';
     if (!won) for (const x of pack) restorePresumed(s, x);
+    const over = () => {
+      this.battleUI.close();
+      setBattleMusic(false);
+      releaseMoments();
+      this.scene.endFocus();
+      this.scene.restyleAll();
+      if (this.dungeon) this.dungeonNext(won);
+      else if (this.gramRun) this.gramRunNext(won);
+      else if (this.inRift) this.riftNext(won, lost);
+      if (b.outcome === 'fled' && b.flees && !lost) toast('它抱着铁箱跑了。下次，在它喊「Ich muss los!」之前。');
+      this.refresh();
+      this.persist();
+      this.nextChest();
+    };
+    try {
+      this.settleFight(pack, ents, b, m, won);
+      this.persist();
+    } finally {
+      if (momentsPending()) void playMoments().then(over);
+      else over();
+    }
+  }
 
+  /** What a finished fight brings: rewards, or what the loss takes. */
+  private settleFight(pack: Battle[], ents: MonsterEntity[], b: Battle, m: MonsterEntity, won: boolean): void {
+    const s = this.state;
     const streakWas = runWins(s);
     if (won && !this.dungeon && !this.gramRun && !this.inRift && !b.tutorial && !b.trial) runWin(s); // 连斩 (src/core/run.ts)
     // 精英 2.0 按节奏 (1.0.79): field fights won toward the next elite (not elites, echoes, rares, sentence monsters).
@@ -1771,15 +1821,6 @@ export class Controller {
       pack.forEach((x, i) => { if (!x.settled) this.scene.removeMonster(ents[i], 'flee'); });
       if (!m.isEcho) this.scene.time.delayedCall(10, () => this.scene.fillZone(m.zone));
     }
-    this.scene.endFocus();
-    this.scene.restyleAll();
-    if (this.dungeon) this.dungeonNext(won);
-    else if (this.gramRun) this.gramRunNext(won);
-    else if (this.inRift) this.riftNext(won, lost);
-    if (b.outcome === 'fled' && b.flees && !lost) toast('它抱着铁箱跑了。下次，在它喊「Ich muss los!」之前。');
-    this.refresh();
-    this.persist();
-    this.nextChest();
   }
 
   // ---- Chests -----------------------------------------------------------------------------
@@ -1795,10 +1836,10 @@ export class Controller {
     const r = openChest(this.state, kind, ilvl, this.rng);
     if (r.gem) toast(`${QUALITY_ZH[r.gem.q]}${gemText(r.gem)}（在篝火镶嵌）`, 'gold');
     if (this.state.settings.chestAnim !== false) {
-      playChest({ kind, title: CHEST_ZH[kind], result: r }, () => this.refresh(), this.chestSfx);
+      afterMoment(() => playChest({ kind, title: CHEST_ZH[kind], result: r }, () => this.refresh(), this.chestSfx));
       return;
     }
-    sfx.loot();
+    afterMoment(() => sfx.loot());
     banner(CHEST_ZH[kind], [...r.items.map((it) => it.name), r.gold ? `${r.gold} 金币` : ''].filter(Boolean).join('、') || '背包满了');
     if (r.bagFull) toast('背包满了，有东西没装下');
   }
@@ -2322,7 +2363,7 @@ export class Controller {
     this.scene.spawnAll();
     const due = WORDS.filter((w) => kindOf(s, w) === 'due').length;
     banner('篝火', '生命回满');
-    const lines: Line[] = [{ who: SYS, text: due ? `火噼啪响。外面有 ${due} 个名字又长出了牙（头上有「!」）。` : '火噼啪响。外面很安静。明天，昨天打散的东西会回来。' }];
+    const lines: Line[] = [{ who: SYS, text: due ? `火噼啪响。外面有 ${due} 个名字又长出了牙（名牌上有「!」）。` : '火噼啪响。外面很安静。明天，昨天打散的东西会回来。' }];
     if (streak >= RUN.showFrom) lines.push({ who: SYS, text: `这一趟连斩 ${streak} 场（最后几场经验金币 +${Math.round(Math.min(RUN.cap, RUN.perWin * streak) * 100)}%），金币都存下了，连斩从头算。` });
     // 越区引导: about 70% of this region written → point at the higher fields and the examiner (once per region).
     const region = s.region ?? 1;

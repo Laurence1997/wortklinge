@@ -50,7 +50,7 @@ export function noticeTask(n: Notice, i: number, rng: Rng): GramTask {
     answer: q.answer,
     options: shuffle(rng, q.options),
     tier: 0,
-    rule: q.qZh ? `题目意思：${q.qZh}。答案就在文章里，再读一遍找找看。` : '答案就在文字里，再读一遍找找看。',
+    rule: q.qZh ? `题目意思：${q.qZh}${/[。？！?!]$/.test(q.qZh) ? '' : '。'}答案就在文章里，再读一遍找找看。` : '答案就在文字里，再读一遍找找看。',
     passage: n.text,
   };
 }
