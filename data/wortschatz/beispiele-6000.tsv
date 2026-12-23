@@ -3619,7 +3619,7 @@ fressen	3	Der große Fisch frisst den kleinen.	大鱼吃小鱼。	Tatoeba #20537
 Auftrag	1	Unsere Firma hat einen großen Auftrag aus China bekommen.	我们公司拿到了一个来自中国的大订单。	自写	任务；委托	einen Auftrag bekommen
 Auftrag	2	Er führte seinen Auftrag aus.	他执行了自己的任务。	Tatoeba #1097397 · Espi	任务；委托	einen Auftrag ausführen
 Auftrag	3	Können Sie den Auftrag in zwei Tagen abarbeiten?	您能在两天内完成这个订单吗？	Tatoeba #1496881 · Espi		
-Bekannte	1	Eine Bekannte hat mir geholfen, eine Wohnung zu finden.	一个熟人帮我找到了房子。	自写	熟人	
+Bekannte	1	Ich habe über einen Bekannten eine Wohnung gefunden.	我通过一个熟人找到了房子。	自写	熟人	
 Bekannte	2	Wir sind keine Freunde, nur Bekannte.	我们不是朋友，只是熟人。	Tatoeba #6108438 · Pfirsichbaeumchen	熟人	
 Bekannte	3	Viele Freunde und Bekannte sind gekommen.	好多朋友和熟人都来了。	Tatoeba #10266771 · Yorwba		
 Steuer	1	Wenn man zu viel Steuern bezahlt hat, bekommt man Geld zurück.	如果多交了税，钱会退回来。	自写	税；税款	Steuern bezahlen
@@ -5565,7 +5565,7 @@ einnehmen	4	Wir haben kaum Zeit, unser Frühstück einzunehmen.	我们几乎没�
 einnehmen	5	Um Geld einzunehmen, würde er alles tun.	为了赚钱，他什么都愿意做。	Tatoeba #1722060 · al_ex_an_der	收入；赚取	Geld einnehmen
 Ex	1	Gestern habe ich zufällig meinen Ex im Supermarkt getroffen.	昨天我在超市偶然碰到了前男友。	自写	前任	
 Ex	2	Er ist mein Ex.	他是我的前任。	Tatoeba #8667140 · Melang	前任	
-Ex	3	Du hörst dich wie meine Ex an.	你说话听起来像我的前女友。	Tatoeba #9476437 · Pfirsichbaeumchen		
+Ex	3	Du hörst dich wie mein Ex an.	你说话听起来像我的前男友。	Tatoeba #9476437 · Pfirsichbaeumchen（改）		
 insgesamt	1	Insgesamt hat der Umzug fast tausend Euro gekostet.	搬家总共花了将近一千欧元。	自写	总共	
 insgesamt	2	Wie viel hast du insgesamt ausgegeben?	你总共花了多少钱？	Tatoeba #9670751 · Yorwba	总共	
 insgesamt	3	Wir waren insgesamt fünf Tage in Berlin.	我们在柏林一共待了五天。	Luna 写	总共	
@@ -6751,7 +6751,7 @@ Gerücht	3	Das Gerücht erwies sich als falsch.	谣言被证明是假的。	Tato
 dünn	1	Die Wände in unserer Wohnung sind so dünn, dass man die Nachbarn reden hört.	我们家的墙薄得能听见邻居说话。	自写	薄的	
 dünn	2	Er sieht von Tag zu Tag dünner aus.	他看起来一天比一天瘦。	Tatoeba #9982944 · wolfgangth	瘦的	
 dünn	3	Dieser Laptop ist dünn und leicht.	这台笔记本电脑又薄又轻。	Tatoeba #10847338 · Yorwba		
-Virus	1	Mein Computer hat einen Virus, deshalb kann ich keine E-Mails mehr öffnen.	我的电脑中了病毒，所以打不开邮件了。	自写	病毒	
+Virus	1	Mein Computer hat ein Virus, deshalb kann ich keine E-Mails mehr öffnen.	我的电脑中了病毒，所以打不开邮件了。	自写	病毒	
 Virus	2	Viren können schwere Krankheiten verursachen.	病毒可能引发严重疾病。	Tatoeba #12728903 · mhr	病毒	
 Virus	3	Das Virus fängt an zu mutieren.	病毒开始变异了。	Tatoeba #1585872 · Zaghawa		
 zustimmen	1	Ich kann dir nicht ganz zustimmen, aber ich verstehe, was du meinst.	我不能完全赞同你，但我明白你的意思。	自写	同意	jemandem zustimmen + Dat.
@@ -9130,7 +9130,7 @@ Model	1	Sie hat als Model gearbeitet, bevor sie angefangen hat, Medizin zu studi
 Model	2	Würdest du gern ein Model sein?	你想当模特吗？	Tatoeba #11996549 · Naina	模特	Model sein
 Model	3	Früher träumte ich davon, ein Model zu werden.	我以前梦想成为一名模特。	Tatoeba #2980850 · pne		
 Leder	1	Die Jacke ist aus echtem Leder und hat deshalb ziemlich viel gekostet.	这件夹克是真皮的，所以挺贵的。	自写	皮革	aus + Dat. bestehen
-Leder	2	Ist das echtes Leder?	这是真皮革吗？	Tatoeba #10352473 · Pfirsichbaeumchen	皮革	
+Leder	2	Diese Schuhe sind aus echtem Leder.	这双鞋是真皮的。	自写	皮革	
 Leder	3	Diese Stiefel sind aus Leder.	这双靴子是皮革做的。	Tatoeba #978593 · Sudajaengi		
 Digitalisierung	1	Die Digitalisierung der Behörden geht in Deutschland nur sehr langsam voran.	德国政府部门的数字化进展非常缓慢。	自写	数字化	Digitalisierung der + Gen.
 Digitalisierung	2	Die Digitalisierung wird den Kindern bereits im Kindergarten vermittelt.	孩子们从幼儿园起就开始接触数字化相关知识。	Tatoeba #12805948 · Pfirsichbaeumchen	数字化	
@@ -11036,7 +11036,7 @@ ausüben	4	Wir müssen weiterhin Druck ausüben.	我们必须继续施加压力�
 spätestens	1	In welchem Alter willst du spätestens heiraten?	你最迟想在多少岁结婚？	Tatoeba #3890091 · Pfirsichbaeumchen	最迟	
 spätestens	2	Du musst spätestens am Sonntag zurück sein.	你最迟星期天必须回来。	Tatoeba #619271 · samueldora	最迟	
 spätestens	3	Du sollst spätestens um halb drei hier sein.	你最迟两点半要到这里。	Tatoeba #1909150 · Pfirsichbaeumchen		
-Blog	1	Hast du schon mal einen Blog geschrieben?	你写过博客吗？	Tatoeba #10557445 · Yorwba	博客	
+Blog	1	Hast du schon mal ein Blog geschrieben?	你写过博客吗？	Tatoeba #10557445 · Yorwba（改）	博客	
 Blog	2	Ich lese gerne Blogs.	我喜欢读博客。	Tatoeba #13386921 · Vortarulo	博客	
 Blog	3	Ich wünschte, ich könnte herausfinden, wie ich Kommentare zu meinem Blog blockieren kann.	但愿我能弄明白怎么屏蔽我博客上的评论。	Tatoeba #7774034 · Yorwba		
 Verlag	1	In diesem Verlag wird wirklich alles veröffentlicht.	这家出版社真是什么都出版。	Tatoeba #5348875 · Ganbatte94	出版社	
@@ -16655,7 +16655,7 @@ wegkommen	2	Durch das schlechte Wetter kamen wir nicht weg.	天气不好，我�
 wegkommen	3	Ich komme nicht vor fünf von der Arbeit weg.	我五点之前下不了班。	Tatoeba #4058167 · Pfirsichbaeumchen	离开；脱身	von + Dat.
 Prototyp	1	Dies ist nur ein Prototyp.	这只是个原型。	Tatoeba #13011657 · mhr	原型	
 Prototyp	2	Ich habe einen Prototyp.	我有一个原型。	Tatoeba #11808608 · Pfirsichbaeumchen	原型	
-Prototyp	3	Nachdem die Labortests gemacht wurden, probieren wir den Prototypen in der Praxis aus.	实验室测试完成后，我们在实际中试用这个原型。	Tatoeba #1639814 · Esperantostern		
+Prototyp	3	Nachdem die Labortests gemacht wurden, probieren wir den Prototyp in der Praxis aus.	实验室测试完成后，我们在实际中试用这个原型。	Tatoeba #1639814 · Esperantostern（改）		
 distanzieren	1	Ich habe mich von ihnen distanziert.	我已经和他们保持距离了。	Tatoeba #13767922 · mhr	与……保持距离；与……划清界限	sich distanzieren von + Dat.
 distanzieren	2	Einige Autoren distanzieren sich von ihren frühen Werken.	一些作家与自己的早期作品划清界限。	Tatoeba #4542021 · al_ex_an_der	与作品划清界限	sich distanzieren von + Dat.
 distanzieren	3	Wir distanzieren uns von dieser Provokation.	我们与这种挑衅划清界限。	Tatoeba #3012011 · al_ex_an_der		
@@ -18384,7 +18384,7 @@ misstrauisch	2	Die Menschen sind hier Fremden gegenüber sehr misstrauisch.	这�
 symbolisch	1	Maria hat ein halb zerfallenes Haus zum symbolischen Preis von einem Pfund Sterling gekauft.	玛丽以一英镑的象征性价格买下了一栋半倒塌的房子。	Tatoeba #11282924 · Pfirsichbaeumchen		
 symbolisch	2	Das war eine symbolische Ohrfeige.	那是一记象征性的耳光。	Tatoeba #2700386 · al_ex_an_der		
 Entspannung	1	Ich höre zur Entspannung oft beruhigende Musik.	我经常听舒缓的音乐来放松。	Tatoeba #12387731 · Pfirsichbaeumchen		
-Entspannung	2	Das heiße Bad brachte ihr Entspannung.	热水澡让她放松了下来。	Tatoeba #1106750 · Haehnchenpaella		
+Entspannung	2	Das heiße Bad brachte mir endlich Entspannung.	热水澡终于让我放松了下来。	Tatoeba #1106750 · Haehnchenpaella（改）		
 initiieren	1	Die Studenten haben viele gesellschaftliche Experimente initiiert.	学生们发起了许多社会实验。	Tatoeba #3381337 · al_ex_an_der		
 initiieren	2	Er initiierte einst die Gründung eines nationalen Zahlungssystems.	他曾经发起建立一个全国支付系统。	Tatoeba #3141001 · al_ex_an_der		
 Sekretär	1	Ich brauche einen Sekretär.	我需要一个秘书。	Tatoeba #8821413 · Pfirsichbaeumchen		
@@ -18533,7 +18533,7 @@ andernfalls	2	Wenn wir die Möglichkeit haben, braten wir das Fleisch am Spieß,
 Gewand	1	Der Papst trat in seinem roten Gewand auf.	教皇身穿红色长袍出场。	Tatoeba #631506 · al_ex_an_der		
 Gewand	2	Die Hexe trug einen breitkrempigen Hut und ein schwarzes Gewand.	女巫戴着一顶宽檐帽，穿着一件黑色长袍。	Tatoeba #10553253 · Pfirsichbaeumchen		
 Balken	1	Diese Balken werden das Gewicht des Daches nicht tragen können.	这些横梁承受不了屋顶的重量。	Tatoeba #2751517 · Tamy		
-Balken	2	Es war still genug, dass wir das Raspeln der Termiten in den Balken hören konnten.	四周安静得我们能听见白蚁啃咬横梁的声音。	Tatoeba #10846610 · Yorwba		
+Balken	2	Es war still genug, dass wir das Raspeln der Termiten im Balken hören konnten.	四周安静得我们能听见白蚁啃咬横梁的声音。	Tatoeba #10846610 · Yorwba（改）		
 verhängen	1	In der Stadt wurde eine Ausgangssperre verhängt.	城里实施了宵禁。	Tatoeba #3029358 · al_ex_an_der		
 verhängen	2	Für importierte Autos wurde eine Sondersteuer verhängt.	对进口汽车征收了一项特别税。	Tatoeba #13278562 · Stuhr		
 beibehalten	1	Ich habe in den letzten drei Jahren mein Gewicht beibehalten.	过去三年我一直保持着体重。	Tatoeba #8682310 · manese		
@@ -18797,7 +18797,7 @@ schocken	2	Ich war völlig geschockt.	我完全震惊了。	Tatoeba #2195943 · 
 willkürlich	1	Unsere Entscheidung, nach Portugal zu fahren, war recht willkürlich.	我们决定去葡萄牙，这个决定相当随意。	Tatoeba #623733 · BraveSentry		
 Seide	1	Dieses Kleid ist aus reiner Seide.	这条连衣裙是纯丝绸的。	Tatoeba #2890595 · Pfirsichbaeumchen		
 Seide	2	Seide ist sehr wertvoll.	丝绸很珍贵。	Tatoeba #10680121 · Yorwba		
-Bonbon	1	Darf ich mir ein Bonbon nehmen?	我可以拿一颗糖吗？	Tatoeba #12688516 · Waldelfe		
+Bonbon	1	Darf ich mir einen Bonbon nehmen?	我可以拿一颗糖吗？	Tatoeba #12688516 · Waldelfe（改）		
 Bonbon	2	Ich habe jedem Kind drei Bonbons gegeben.	我给了每个孩子三颗糖。	Tatoeba #5009479 · al_ex_an_der		
 anschlagen	1	Um die zehn Stellenangebote sind an den Wänden dieser Zeitarbeitsagentur angeschlagen.	这家临时工中介的墙上张贴着大约十个招聘信息。	Tatoeba #10566831 · konadare		
 ausarbeiten	1	Als Erstes ist es notwendig, eine Strategie auszuarbeiten.	首先需要制定一个策略。	Tatoeba #1665308 · al_ex_an_der（正写法已改）		
@@ -18877,7 +18877,7 @@ wegziehen	2	Wir wollen zwar nicht wegziehen, aber wir können uns die Miete nich
 Vordergrund	1	Der Mann im Hintergrund ist mein Großvater, und mein Vater ist im Vordergrund.	后景中的那个男人是我祖父，我父亲在前景中。	Tatoeba #12703689 · Yorwba		
 Vordergrund	2	Zunächst steht aber die Heilung des Patienten im Vordergrund.	但首先最重要的是治好病人。	Tatoeba #8295009 · GuidoW		
 Frankfurter	1	Zu Silvester isst man in Finnland Frankfurter, Frikadellen und Kartoffelsalat.	在芬兰，人们在除夕吃法兰克福香肠、肉饼和土豆沙拉。	Tatoeba #10012742 · Pfirsichbaeumchen		
-Frankfurter	2	Die Frankfurter Würstchen heißen in Frankfurt Wiener.	法兰克福香肠在法兰克福叫维也纳香肠。	Tatoeba #1133187 · Esperantostern		
+Frankfurter	2	Mein Nachbar ist ein echter Frankfurter.	我的邻居是个地道的法兰克福人。	自写		
 spendieren	1	Hilf mir, dann spendiere ich dir nachher einen Drink.	帮帮我，之后我请你喝一杯。	Tatoeba #1109076 · jast		
 spendieren	2	Ich spendierte ihm im Gegenzug für seine Hilfe etwas zu trinken.	作为对他帮忙的回报，我请他喝了点东西。	Tatoeba #2140803 · Pfirsichbaeumchen		
 herumlaufen	1	Mein Hund läuft ständig herum.	我的狗总是到处跑。	Tatoeba #2609865 · al_ex_an_der		
@@ -21046,7 +21046,7 @@ weltlich	2	Es befreit, sein Herz nicht mehr an weltliche Besitztümer zu hängen
 zügig	1	Wir kamen zügig voran, bis wir in einen Schneesturm gerieten.	我们一路进展迅速，直到遇上了暴风雪。	Tatoeba #9392581 · Yorwba		
 zügig	2	Ich sehe, das geht zügig voran!	我看这进展得很快！	Tatoeba #8312276 · brauchinet		
 Chemiker	1	Ein ungarischer Chemiker hat ein neuartiges Streichholz erfunden.	一位匈牙利化学家发明了一种新型火柴。	Tatoeba #10364814 · Yorwba		
-Chemiker	2	Zwei meiner Freunde sind Forscher. Der eine ist Linguist, der andere Chemiker.	我有两个朋友是研究人员。一个是语言学家，另一个是化学家。	Tatoeba #2104799 · Tamy		
+Chemiker	2	Mein Onkel arbeitet als Chemiker in einem großen Labor.	我叔叔在一家大实验室当化学家。	自写		
 Chemiker	3	Dmitri Mendelejew war ein russischer Chemiker.	德米特里·门捷列夫是一位俄国化学家。	Tatoeba #10624624 · Pfirsichbaeumchen		
 unregelmäßig	1	Einige Verben haben unregelmäßige Formen.	有些动词有不规则的形式。	Tatoeba #7233649 · Pfirsichbaeumchen		
 unregelmäßig	2	Haben Sie bemerkt, das Ihr Herz manchmal unregelmäßig schlägt?	您有没有注意到您的心脏有时跳得不规则？	Tatoeba #3242144 · Manfredo		

@@ -2,22 +2,21 @@
 // 8 questions on words you have met, 6 right passes; no hits, no penalty, retake any time. Passing lets you spend one
 // talent point to light it (classes.ts lightStar).
 
-import { EXAMPLES, parse } from './cloze';
-import { keinTask, meinTask, modalTask, sepTask } from './gram/a1';
+import { caseClozes, slotReason } from './cloze';
+import { keinTask, meinTask } from './gram/a1';
 import { datPronTask } from './gram/a1b';
-import { adjTask } from './gram/adj';
-import { praetModalTask, praetSeinTask, praetTask } from './gram/praet';
+import { gramBlocked } from './gram/block';
 import { gradeGram, type GramTask } from './gram/task';
 import type { Rng } from './rng';
 import type { GameState } from './state';
 import type { Word } from './types';
 import { STARS, passStar } from './classes';
-import { CONJ, type Person } from '../data/verbs';
+import { CONJ, askable, subjectOf, type Person } from '../data/verbs';
 import { PERFEKT, perfektFull, perfektParts } from '../data/perfekt';
-import { REFLEXIVE_ACC, REFLEXIVE_DAT } from '../data/grammar/reflexive';
 import { WORD_BY_ID } from '../data/words';
 import { entryForSys, noteBook } from './gram/bookStat';
-import { GRAM_LV } from './gram/hook';
+import { caseArticles } from './breakthrough';
+import { GRAM_LV, gramTaskOf, tooLate } from './gram/hook';
 import { noteGram } from './gram/pickGram';
 import type { GramSys } from './gram/task';
 
@@ -26,42 +25,50 @@ export const STAR_TRIAL = { n: 8, pass: 6 };
 const PERSON_ZH: Record<Person, string> = { ich: 'ich', du: 'du', er: 'er/sie/es', wir: 'wir', ihr: 'ihr', sie: 'sie/Sie' };
 const pick = <T,>(rng: Rng, xs: T[]): T => xs[Math.floor(rng() * xs.length)];
 
-/** Sentences of met words that match a rule, with the matched group blanked (题从你见过的词出). */
-function regexTasks(s: GameState, re: RegExp, group: number, rule: string, prompt: string, sys: GramTask['sys'] = 'wordform'): GramTask[] {
-  const out: GramTask[] = [];
-  for (const id of Object.keys(s.words)) {
-    for (const line of EXAMPLES[id] ?? []) {
-      const p = parse(line);
-      if (!p) continue;
-      const de = `${p.before}${p.blank}${p.after}`.replace(/\s+/g, ' ').trim();
-      const m = re.exec(de);
-      if (!m || !m[group]) continue;
-      const at = m.index + m[0].indexOf(m[group]);
-      const focus = `${de.slice(0, at)}___${de.slice(at + m[group].length)}`;
-      if (out.some((t) => t.full === de)) continue;
-      out.push({ sys, prompt, focus: `${focus}\n（${p.zh}）`, answer: m[group], tier: 1, rule, full: de, zh: p.zh, wordId: id });
-    }
-  }
-  return out;
-}
-
 const met = (s: GameState): Word[] => Object.keys(s.words).map((id) => WORD_BY_ID[id]).filter((w): w is Word => !!w);
 
-function fromWords(s: GameState, rng: Rng, gen: (w: Word) => GramTask | null): GramTask[] {
+function fromWords(s: GameState, gen: (w: Word) => GramTask | null): GramTask[] {
+  return met(s).map(gen).filter((t): t is GramTask => !!t && !gramBlocked(t) && !tooLate(t, s.level));
+}
+
+/** 1.0.110: the stars with a grammar of their own ask the battle's questions on the met words. Those are proofread, the
+ *  blocked ones never come, and every answer they count is listed (gramTaskOf). */
+const STAR_SYS: Record<string, GramSys[]> = {
+  separable: ['sep'], modal: ['modal'], twoway: ['twoway'], adjEnd: ['adj'], compare: ['compare'], reflexive: ['mirror'], subOrder: ['subOrder'],
+  relative: ['relative'], k2: ['k2'], passive: ['passive'], praet: ['praetSein', 'praetModal', 'praet'], genitive: ['genitive'], nDecl: ['nDecl'],
+};
+
+function fromBattle(s: GameState, id: string, rng: Rng): GramTask[] {
+  const systems = STAR_SYS[id];
+  const seen = new Set<string>();
   const out: GramTask[] = [];
   for (const w of met(s)) {
-    const t = gen(w);
-    if (t) out.push(t);
+    const at = Math.floor(rng() * systems.length);
+    for (let i = 0; i < systems.length; i++) {
+      const t = gramTaskOf(s, systems[(at + i) % systems.length], w, rng);
+      if (!t) continue;
+      const key = t.full ?? t.focus;
+      if (!seen.has(key)) out.push(t);
+      seen.add(key);
+      break;
+    }
   }
-  void rng;
   return out;
 }
 
 function conjTask(w: Word, rng: Rng, strong: boolean): GramTask | null {
   const c = CONJ[w.de];
   if (!c || !!c.strong !== strong) return null;
-  const person: Person = strong ? pick(rng, ['du', 'er'] as Person[]) : pick(rng, ['ich', 'du', 'er', 'wir', 'ihr'] as Person[]);
-  return { sys: strong ? 'ablaut' : 'wordform', prompt: `写出变位：${PERSON_ZH[person]} ___（${w.de}）`, focus: `${person} … (${w.de} · ${w.zh})`, answer: c.forms[person], tier: 1, rule: strong ? '不规则动词在 du 和 er/sie/es 换元音（fahren → fährst, fährt）。' : '现在时：ich -e, du -st, er -t, wir -en, ihr -t。', wordId: w.id };
+  const person = pick(rng, askable(w.de, strong ? ['du', 'er'] : ['ich', 'du', 'er', 'wir', 'ihr']));
+  return { sys: strong ? 'ablaut' : 'wordform', prompt: `写出变位：${PERSON_ZH[person]} ___（${w.de}）`, focus: `${subjectOf(w.de, person)} … (${w.de} · ${w.zh})`, answer: c.forms[person], alts: c.alt?.[person], tier: 1, rule: strong ? '不规则动词在 du 和 er/sie/es 换元音（fahren → fährst, fährt）。' : '现在时：ich -e, du -st, er -t, wir -en, ihr -t。', wordId: w.id };
+}
+
+/** The dative article of a met noun in its own sentence (mit ___ Bus): every article that fits there counts. */
+function datTask(w: Word, rng: Rng): GramTask | null {
+  const cs = caseClozes(w, 'dat');
+  if (!cs.length || rng() < 0.3) return datPronTask(w, rng);
+  const c = pick(rng, cs);
+  return { sys: 'wordform', prompt: '填冠词（第三格）', focus: `${c.shown}\n（${c.zh}）`, answer: c.answer, alts: caseArticles(w, 'dat'), tier: 1, rule: slotReason(w, c.answer, c.shown), full: c.full, zh: c.zh, wordId: w.id };
 }
 
 const GEN: Record<string, (s: GameState, rng: Rng) => GramTask[]> = {
@@ -71,12 +78,10 @@ const GEN: Record<string, (s: GameState, rng: Rng) => GramTask[]> = {
       .map((w) => ({ sys: 'article' as const, prompt: '选冠词', focus: `${w.de}（${w.zh}）`, options: ['der', 'die', 'das'], answer: w.art!, tier: 0 as const, rule: `${w.art} ${w.de}`, wordId: w.id })),
   plural: (s) =>
     met(s)
-      .filter((w) => w.pl && w.art)
+      .filter((w) => w.art && w.pl && w.pl !== '-' && !w.plOnly)
       .map((w) => ({ sys: 'wordform' as const, prompt: '写出复数（可带 die）', focus: `${w.art} ${w.de} → die …`, answer: w.pl!, alts: [`die ${w.pl}`], tier: 1 as const, rule: `复数：die ${w.pl}`, wordId: w.id })),
-  present: (s, rng) => fromWords(s, rng, (w) => conjTask(w, rng, false)),
-  irregular: (s, rng) => fromWords(s, rng, (w) => conjTask(w, rng, true)),
-  separable: (s, rng) => fromWords(s, rng, (w) => sepTask(w, rng)),
-  modal: (s, rng) => fromWords(s, rng, (w) => modalTask(w, rng)),
+  present: (s, rng) => fromWords(s, (w) => conjTask(w, rng, false)),
+  irregular: (s, rng) => fromWords(s, (w) => conjTask(w, rng, true)),
   perfekt: (s) =>
     met(s)
       .filter((w) => PERFEKT[w.de])
@@ -85,26 +90,9 @@ const GEN: Record<string, (s: GameState, rng: Rng) => GramTask[]> = {
         const x = perfektParts(e);
         return { sys: 'wordform' as const, prompt: `完成式：填助动词和分词（${w.de}）`, focus: `${x.before}___${x.mid}___${x.after}\n（${x.zh}）`, answer: `${x.aux} ${x.pp}`, tier: 1 as const, rule: `${w.de} → ${e.aux === 'sein' ? 'ist' : 'hat'} ${e.pp}`, full: perfektFull(e), wordId: w.id };
       }),
-  acc: (s, rng) => fromWords(s, rng, (w) => keinTask(w, rng, false) ?? meinTask(w, rng, false)),
-  dat: (s, rng) => [...fromWords(s, rng, (w) => datPronTask(w, rng)), ...regexTasks(s, /\b(mit|bei|nach|von|zu|aus|seit) (dem|der|einem|einer|meinem|meiner|deinem|deiner)\b/, 2, 'mit / bei / nach / von / zu / aus / seit 后面跟第三格。', '填冠词（第三格）')],
-  twoway: (s) => regexTasks(s, /\b(in|an|auf|über|unter|vor|hinter|neben|zwischen) (dem|den|der|die|das|einem|einen|einer|eine|ein)\b/, 2, '双向介词：在哪里（Wo?）用第三格，去哪里（Wohin?）用第四格。', '填冠词（Wo? 第三格 / Wohin? 第四格）'),
-  adjEnd: (s, rng) => fromWords(s, rng, (w) => adjTask(w, rng, s.level)),
-  compare: (s) => regexTasks(s, /\b([a-zäöüß]+er) als\b/, 1, '比较级：形容词 + er + als（größer als）。', '填比较级'),
-  reflexive: (s) => {
-    const out: GramTask[] = [];
-    for (const w of met(s)) {
-      const key = w.de.replace(/^sich /, '');
-      for (const [de, ans, zh] of [...(REFLEXIVE_ACC[key] ?? []), ...(REFLEXIVE_DAT[key] ?? [])]) out.push({ sys: 'wordform', prompt: '填反身代词', focus: `${de}\n（${zh}）`, answer: ans, tier: 1, rule: '反身代词：mich / dich / sich / uns / euch / sich（第三格 mir / dir）。', full: de.replace('___', ans), wordId: w.id });
-    }
-    return out;
-  },
-  subOrder: (s) => regexTasks(s, /\b(?:weil|dass|wenn|ob|obwohl|als|damit|bevor|nachdem)\b[^,.!?]* ([a-zäöüß]+)[,.!?]/, 1, '从句里变位动词放句末（…, weil ich müde bin.）。', '填从句句末的动词'),
-  relative: (s) => regexTasks(s, /, (der|die|das|den|dem|deren|dessen|denen) /, 1, '关系代词跟先行词的性和数，格看它在从句里的作用。', '填关系代词'),
-  k2: (s) => regexTasks(s, /\b(würde|würdest|würden|hätte|hättest|hätten|wäre|wärst|wären|könnte|könntest|könnten)\b/, 1, '第二虚拟式：würde + 不定式，或 hätte / wäre / könnte。', '填第二虚拟式'),
-  passive: (s) => regexTasks(s, /\b(wird|werden|wurde|wurden)\b[^.!?]*\bge[a-zäöüß]+(?:t|en)\b/, 1, '被动：werden + 第二分词（Das Haus wird gebaut.）。', '填被动的助动词'),
-  praet: (s, rng) => fromWords(s, rng, (w) => praetSeinTask(w, rng) ?? praetModalTask(w, rng) ?? praetTask(w, rng)),
-  genitive: (s) => regexTasks(s, /\b(des|eines|meines|deines|seines|ihres|unseres) [A-ZÄÖÜ][a-zäöüß]*e?s\b/, 1, '属格：阳性和中性 des …(e)s，阴性和复数 der。', '填属格冠词'),
-  nDecl: (s) => regexTasks(s, /\b(?:den|dem|des|einen|einem|eines) ((?:Mensch|Student|Kolleg|Jung|Nam|Herr|Kund|Nachbar|Praktikant|Polizist|Expert|Patient|Kunde)e?n)\b/, 1, 'n 变化名词：除了第一格单数都加 -(e)n（den Kollegen, dem Herrn）。', '填名词（n 变化）'),
+  acc: (s, rng) => fromWords(s, (w) => keinTask(w, rng, false) ?? meinTask(w, rng, false)),
+  dat: (s, rng) => fromWords(s, (w) => datTask(w, rng)),
+  ...Object.fromEntries(Object.keys(STAR_SYS).map((id) => [id, (s: GameState, rng: Rng) => fromBattle(s, id, rng)])),
 };
 
 /** 规律书「练 5 道」 (1.0.78): every question this star's generator can make now (may be empty). */

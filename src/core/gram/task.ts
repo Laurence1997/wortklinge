@@ -139,6 +139,8 @@ export interface GramTask {
   answer: string;
   /** Other accepted answers. */
   alts?: string[];
+  /** Shown when one of `alts` was typed: right, but the sentence itself has another word (den for einen). */
+  altNote?: string;
   /** Choice question when set (the answer is one of them). */
   options?: string[];
   /** 0 choice, 1 typed, 2 hard (破甲), as in the 题型奖励表. */
@@ -196,6 +198,7 @@ export function gradeGram(t: GramTask, input: string): GramVerdict {
     return { ok: v.ok, notes: v.ok ? (t.full ? [t.full] : []) : [`正确答案：${t.answer}`, ...(t.full ? [t.full] : []), v.why ?? t.rule], correct: t.answer };
   }
   const accepted = [t.answer, ...(t.alts ?? [])];
+  const same = (a: string, b: string) => gramKey(a).replace(/\bbitte\b/g, '').replace(/\s+/g, ' ').trim() === gramKey(b).replace(/\bbitte\b/g, '').replace(/\s+/g, ' ').trim();
   let ok: boolean;
   if (t.options) ok = input === t.answer || (t.alts ?? []).includes(input);
   else if (t.keys) {
@@ -203,12 +206,11 @@ export function gradeGram(t: GramTask, input: string): GramVerdict {
     const words = k.trim().split(' ').filter(Boolean).length;
     ok = words >= Math.ceil(normalize(t.answer).split(' ').length / 2) && t.keys.every((g) => g.some((x) => k.includes(` ${x} `)));
   } else {
-    const k = gramKey(input).replace(/\bbitte\b/g, '').replace(/\s+/g, ' ').trim();
-    ok = accepted.some((a) => gramKey(a).replace(/\bbitte\b/g, '').replace(/\s+/g, ' ').trim() === k);
+    ok = accepted.some((a) => same(a, input));
   }
   // 改写题 (whole-sentence answers): the full sentence is the answer itself, so it isn't repeated under 「正确答案」.
   const fullNote = t.full && t.full.trim() !== t.answer.trim() ? [t.full] : [];
-  const notes = ok ? (t.full ? [t.full] : []) : [`正确答案：${t.answer}`, ...fullNote, ...(t.order && input.trim() ? [wordDiffNote([t.answer, ...(t.alts ?? [])], input, t.order)] : []), t.rule];
+  const notes = ok ? [...(t.full ? [t.full] : []), ...(t.altNote && !same(t.answer, input) ? [t.altNote] : [])] : [`正确答案：${t.answer}`, ...fullNote, ...(t.order && input.trim() ? [wordDiffNote([t.answer, ...(t.alts ?? [])], input, t.order)] : []), t.rule];
   return { ok, notes, correct: t.answer };
 }
 

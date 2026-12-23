@@ -249,7 +249,7 @@ function nounSlip(w: Word, answer: string, input: string, shown: string): Slip |
     if (!aDet || !xDet || !g) return [];
     const ca = caseOf(aPlural ? 'pl' : g, detBase(aDet.n));
     const cx = caseOf(gx, detBase(xDet.n));
-    return ca && cx && ca !== cx ? clozeWhy(answer, w, input).slice(0, 1) : [];
+    return ca && cx && ca !== cx ? clozeWhy(answer, w, input, shown).slice(0, 1) : [];
   };
   if (aPlural !== null && xPlural !== null && aPlural !== xPlural) {
     what = aPlural ? '要用复数' : '要用单数';
@@ -269,9 +269,9 @@ function nounSlip(w: Word, answer: string, input: string, shown: string): Slip |
     const fx = detFamily(xDet.n);
     if (fa === fx) {
       what = '格不对';
-      const why = clozeWhy(answer, w, input).filter((l) => !l.startsWith('冠词和格都对'));
+      const why = clozeWhy(answer, w, input, shown).filter((l) => !l.startsWith('冠词和格都对'));
       lines.push(...(why.length ? why : [`冠词和形容词跟着格变：这里是 ${full}。`]));
-      book = ['des', 'eines'].includes(detBase(aDet.n) ?? '') ? 'genitive' : 'c1';
+      book = ['des', 'eines'].includes(detBase(aDet.n) ?? '') || lines.some((l) => l.includes('用第二格')) ? 'genitive' : 'c1';
     } else if (fa.startsWith('poss:') && fx.startsWith('poss:')) {
       what = '物主冠词不对';
       lines.push(`这里是 ${aDet.raw}，不是 ${xDet.raw}：看中文是谁的。`, ...caseRule());

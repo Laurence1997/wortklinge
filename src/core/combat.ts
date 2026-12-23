@@ -36,7 +36,7 @@ import { SAYING_CFG, SAYINGS } from '../data/sayings';
 import { expectedSentence, gradeSentence, nextPattern, PATTERNS, sentenceTags, type Pattern } from './sentence';
 import { pastOf } from '../data/past';
 import { PERFEKT, perfektFull, perfektParts } from '../data/perfekt';
-import { EXAMPLES, caseOf, clozeWhy, maskZh, pronounClozes, slotArticle, type Case, type Stance, clozeOptions, exampleSplits, gradeCloze, gradeWholeSentence, hasExamples, makeCloze, parse, showsWord, twoBlank, voiceLine, wholeSentence, type ClozeMode } from './cloze';
+import { EXAMPLES, caseOf, clozeWhy, maskZh, pronounClozes, slotArticle, slotCase, type Case, type Stance, clozeOptions, exampleSplits, gradeCloze, gradeWholeSentence, hasExamples, makeCloze, parse, showsWord, twoBlank, voiceLine, wholeSentence, type ClozeMode } from './cloze';
 import { CONJ, PERSONS, PERSON_LABEL, askable, subjectOf, type Person } from '../data/verbs';
 import { QTYPES, type QKey } from '../data/questionTypes';
 import { critRunNeeded, litStars, rank, resMax, STAR_BONUS, wrongHitShare } from './classes';
@@ -1175,7 +1175,8 @@ export function nameStanceWhy(s: GameState, b: Battle): { why: 'closed'; c: Case
   if (!p) return { why: 'bare' };
   const prev = p.before.trim().split(/\s+/).pop()?.toLowerCase() ?? '';
   const fused: Record<string, Case> = { im: 'dat', am: 'dat', vom: 'dat', beim: 'dat', zum: 'dat', zur: 'dat', ins: 'acc', ans: 'acc' };
-  const c = caseOf(genderOf(w), p.blank.trim().split(/\s+/)[0]) ?? fused[prev] ?? null;
+  const sc = slotCase(w, p);
+  const c = sc === 'gen' ? null : sc ?? fused[prev] ?? null;
   return c && !casesOpen(s.level).includes(c) ? { why: 'closed', c } : { why: 'bare' };
 }
 
@@ -1469,7 +1470,7 @@ export function dictQ(w: Word, rng: Rng, level?: number): Question | null {
     .map(parse)
     .filter((x): x is NonNullable<typeof x> => !!x && !!x.zh)
     .filter((x) => (noun ? ARTICLE_RE.test(`${x.blank} `) : true))
-    .filter((x) => level === undefined || dictSlotOpen(w, x.blank, level))
+    .filter((x) => level === undefined || dictSlotOpen(w, x.blank, level, x))
     .filter((x) => !showsWord(w, `${x.before} ${x.after}`))
     // 1.0.28 (重复操作试玩 #6): not a sentence this fight already showed or asked (补写之后不再同一句连考).
     .filter((x) => !seenNow.has(lineKey(`${x.before}${x.blank}${x.after}`.replace(/\s+/g, ' ').trim())));
@@ -1498,7 +1499,7 @@ function adjInSlot(blank: string): boolean {
 /** 试玩 #16: whether a 句中默写 slot fits this level's grammar. Before 填变形 (Lv11) only the dictionary form, or a
  *  noun as article + noun in a case the stances already read (nom; acc from Lv7; dat from Lv15). From Lv11 any
  *  form, but a case the level hasn't opened yet (einem Stock before Lv15) still stays out. */
-export function dictSlotOpen(w: Word, blank: string, level: number): boolean {
+export function dictSlotOpen(w: Word, blank: string, level: number, at?: { before: string; after: string }): boolean {
   const formOpen = level >= 11;
   const toks = blank.trim().split(/\s+/);
   if (!hasArticleQuestion(w)) return formOpen || normalize(blank) === normalize(w.de) || normalize(blank) === normalize(fullForm(w));
@@ -1508,6 +1509,7 @@ export function dictSlotOpen(w: Word, blank: string, level: number): boolean {
   if (art.startsWith('kein') && level < 5) return false;
   // The genitive (des Monats, eines Freundes) opens with its grammar floor (Lv81).
   if ((art === 'des' || art === 'eines' || art === 'keines') && level < 81) return false;
+  if (at && level < 81 && slotCase(w, { before: at.before, blank: [art, ...toks.slice(1)].join(' '), after: at.after }) === 'gen') return false;
   // A plural slot reads its case as a plural (den Taschen, ihren Zimmern = dative plural, not open before Lv15).
   const last = normalize(toks[toks.length - 1]);
   const pl = !!w.pl && w.pl !== '-' && last !== normalize(w.de) && (last === normalize(w.pl) || last === normalize(`${w.pl}n`));
@@ -2401,7 +2403,7 @@ export function gradeQuestion(s: GameState, b: Battle, q: Question, input: strin
       // as 勉强通过 (shaky); the lines say what was off, in place of the case note.
       const slip = q.review ? formSlip(q, input, cw) : null;
       if (slip) return { ok, notes: [`正确答案：${q.answer}`, q.full!, ...slip.lines], correct: q.answer!, slip };
-      return { ok, notes: [`正确答案：${q.answer}`, q.full!, ...clozeWhy(q.answer!, cw, input)], correct: q.answer! };
+      return { ok, notes: [`正确答案：${q.answer}`, q.full!, ...clozeWhy(q.answer!, cw, input, q.focus)], correct: q.answer! };
     }
     case 'saying': {
       const x = q.say!;

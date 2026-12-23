@@ -10,7 +10,7 @@ import { EXAMPLES, parse } from '../cloze';
 import { shuffle, type Rng } from '../rng';
 import type { Word } from '../types';
 import type { GramSys, GramTask } from './task';
-import { WORDS } from '../../data/words';
+import { objForms, WORDS } from '../../data/words';
 import { PREP_VERBS } from '../../data/grammar/prepVerbs';
 import { CONJ } from '../../data/verbs';
 import { PERFEKT } from '../../data/perfekt';
@@ -50,7 +50,14 @@ interface Spec {
   options?: (ans: string, m: RegExpExecArray) => string[] | null;
   /** A hint after the prompt, e.g. the infinitive. Null = this match can't be hinted, skip it. */
   hint?: (ans: string, m: RegExpExecArray) => string | null | undefined;
-  alts?: (ans: string) => string[];
+  /** Other answers that are just as right in this sentence. */
+  alts?: (ans: string, m: RegExpExecArray, de: string) => string[] | undefined;
+  altNote?: (ans: string) => string;
+}
+
+function altsOf(sp: Spec, ans: string, m: RegExpExecArray, de: string): Pick<GramTask, 'alts' | 'altNote'> {
+  const alts = sp.alts?.(ans, m, de);
+  return alts?.length ? { alts, altNote: sp.altNote?.(ans) } : {};
 }
 
 /** Every task this spec can make on this word. */
@@ -78,7 +85,7 @@ function build(w: Word, sp: Spec): GramTask[] {
       prompt: `${sp.prompt}${hint ? `（${hint}）` : ''} · ${zh}`,
       focus: `${de.slice(0, at)}___${de.slice(at + ans.length)}`,
       answer: ans,
-      alts: sp.alts?.(ans),
+      ...altsOf(sp, ans, m, de),
       options,
       tier: options ? 0 : 1,
       rule: sp.rule,
@@ -164,6 +171,40 @@ function prepObjectVerb(prep: string, art: string, de: string): boolean {
   return prepPartners(prep.toLowerCase()).some(({ ws, kasus }) => fits(kasus) && ws.every((x) => (x === '@refl' ? [...REFL].some((r) => toks.has(r)) : has(x))));
 }
 
+const OTHER_ART: Record<string, string> = { dem: 'einem', einem: 'dem', den: 'einen', einen: 'den', das: 'ein', ein: 'das', die: 'eine', eine: 'die', der: 'einer', einer: 'der', des: 'eines', eines: 'des' };
+/** Nouns that only stand with der / die / das in these sentences (in der Nähe, auf dem Land, des Himmels). */
+const NO_EIN = new Set(
+  ('Nähe Suche Land Welt Mitte Innenstadt Altstadt Natur Erde Sonne Himmel Griff Zwischenzeit Vergangenheit Gegenwart Zukunft Süden Westen Osten Norden Öffentlichkeit Reihe Lage Regel Tat Höhe Probe ' +
+    'Sprung Quere Klemme Vordergrund Palme Internet Heimweg Rückweg Lunge Kehle Kinn Stirn Nase Börse Gastronomie Kälte Dunkelheit Dämmerung Luft Mars Mond Weltraum Kosmos Universum Bibel Antike Karibik ' +
+    'Ostküste Bundesrepublik Sowjetunion Umgebung Not Zeit Titelseite Tagesordnung Obhut Fürsorge Wildnis Ruhestand Knast Restmüll Biomüll Müll Fußboden Boden Unschuld Einsamkeit Realität Moral ' +
+    'Gesellschaft Politik Grund Hälfte Horizont Schulzeit Luftwaffe Armee Urlaub Uhr Jagd Woche Nacht Praxis Wetter Mittelalter Eishockey Alltag Datenschutz Adel Neid Terror Anstand Gleichgewicht ' +
+    'Selbstbewusstsein Straßenverkehr Verkehr Wasser Regen Schnee Nebel Geld Frieden Mindestlohn Lebensunterhalt Unterricht Studium Landwirtschaft Industrie Last Forschung Architektur Volk Verlängerung').split(' '),
+);
+let formNum: Map<string, 'sg' | 'pl' | 'both'> | null = null;
+/** Whether a noun form is singular, plural or both (Fenster), from the word list; undefined for names and unknown words. */
+function nounNumber(form: string): 'sg' | 'pl' | 'both' | undefined {
+  if (!formNum) {
+    formNum = new Map();
+    const add = (f: string, n: 'sg' | 'pl') => formNum!.set(f, formNum!.has(f) && formNum!.get(f) !== n ? 'both' : n);
+    for (const w of WORDS) {
+      if (w.pos !== 'n' || !w.art) continue;
+      if (!w.plOnly) for (const f of [w.de, ...objForms(w), ...(w.art === 'die' ? [] : [`${w.de}s`, `${w.de}es`])]) add(f, 'sg');
+      if (w.pl && w.pl !== '-') for (const f of [w.pl, `${w.pl}n`]) add(f, 'pl');
+    }
+  }
+  return formNum.get(form);
+}
+/** 1.0.110: the blank asks for the case, so ein and der of the same case both count (auf dem / auf einem Tisch). Not before a plural (in den Bergen) or a name (in der Schweiz). */
+function otherArticle(ans: string, m: RegExpExecArray, de: string): string[] | undefined {
+  const o = OTHER_ART[ans.toLowerCase()];
+  const noun = /^[^a-zäöüßA-ZÄÖÜ]*([A-ZÄÖÜ][A-Za-zäöüßÄÖÜ-]+)/.exec(de.slice(m.index + m[0].indexOf(ans) + ans.length))?.[1];
+  if (!o || !noun) return undefined;
+  // In the genitive the noun carries its -(e)s (des Himmels).
+  if (/^d/i.test(ans) && [noun, noun.replace(/s$/, ''), noun.replace(/es$/, '')].some((x) => NO_EIN.has(x))) return undefined;
+  const num = nounNumber(noun);
+  return num === 'sg' || (num === 'both' && !/^(die|den)$/.test(ans.toLowerCase())) ? [o] : undefined;
+}
+
 const TWOWAY: Spec = {
   sys: 'twoway',
   re: /\b(in|an|auf|über|unter|vor|hinter|neben|zwischen) (dem|den|der|die|das|einem|einen|einer|eine|ein)\b (?=[A-ZÄÖÜ])/,
@@ -176,6 +217,8 @@ const TWOWAY: Spec = {
     (m[1] === 'vor' && /\b(Jahr|Jahren|Monat|Monaten|Woche|Wochen|Tag|Tagen|Stunde|Stunden|Minute|Minuten)\b/.test(de.slice(m.index))) ||
     prepObjectVerb(m[1], m[2], de) ||
     (m[1] === 'auf' && /\b(kommt|kommen|kam|ankommen)\b/.test(de) && /\ban[.!?,]|\bankommen\b/.test(de)),
+  alts: otherArticle,
+  altNote: (a) => `格对了。这句原来用的是 ${a}。`,
 };
 
 const PLACES = 'Arzt|Ärztin|Zahnarzt|Bäcker|Metzger|Friseur|Amt|Bahnhof|Supermarkt|Markt|Post|Bank|Apotheke|Flughafen|Rathaus|Kino|Training|Arbeit|Schule|Uni|Universität|Haltestelle|Kiosk|Hausarzt|Notarzt|Notaufnahme|Bürgeramt|Jobcenter|Ausländerbehörde|Konsulat|Fitnessstudio|Schwimmbad|Strand|Sport|Kurs|Unterricht|Kindergarten|Kita|Krankenhaus|Termin';
@@ -359,6 +402,7 @@ const FUTURE: Spec = {
 
 // ---- 63 关系从句 ------------------------------------------------------------------------------------------
 
+const WELCH: Record<string, string> = { der: 'welcher', die: 'welche', das: 'welches', den: 'welchen', dem: 'welchem', denen: 'welchen' };
 const RELATIVE: Spec = {
   sys: 'relative',
   re: /[A-ZÄÖÜ][a-zäöüß]+, (der|die|das|den|dem|deren|dessen|denen) ([^,.!?]*) ([a-zäöüß]+)[,.!?]/,
@@ -366,6 +410,9 @@ const RELATIVE: Spec = {
   skip: (m) => (!/^(dessen|deren)$/.test(m[1]) && /^[A-ZÄÖÜ]/.test(m[2])) || /\bzu$|\bzu [a-zäöüß]+$/.test(m[2]) || /^[a-zäöüß]+zu[a-zäöüß]+en$/.test(m[3]) || m.index === 0,
   prompt: '填关系代词',
   rule: '关系代词跟前面名词的性和数一样，格看它在从句里做什么（Der Mann, der hier wohnt / den ich kenne / dem ich helfe）；变位动词放从句末尾。',
+  // welcher, welche … stand for the same pronoun (书面).
+  alts: (a) => (WELCH[a] ? [WELCH[a]] : undefined),
+  altNote: (a) => `对。平时更常说 ${a}，welch- 是书面写法。`,
 };
 
 // ---- 65 被动、81 被动过去式 ---------------------------------------------------------------------------------
@@ -374,7 +421,7 @@ const PASSIVE: Spec = {
   sys: 'passive',
   re: /\b(wird|werden)\b[^.!?,]* (ge[a-zäöüß]+(?:t|en)|[a-zäöüß]+(?:iert))[.!?,]/,
   group: 1,
-  prompt: '被动：填 werden 的变位',
+  prompt: '被动（现在）：填 werden 的变位',
   rule: '被动：werden + 第二分词放句末（Das Haus wird gebaut. Die Möbel werden geliefert.）。',
   hint: () => 'werden',
 };
@@ -482,6 +529,8 @@ const GENITIVE: Spec = {
   group: 1,
   prompt: '填属格冠词',
   rule: '属格（……的）：阳性和中性 des / eines + 名词加 -(e)s（des Monats）；阴性和复数 der。',
+  alts: otherArticle,
+  altNote: (a) => `格对了。这句原来用的是 ${a}。`,
 };
 const GEN_PREP: Spec = {
   sys: 'genPrep',

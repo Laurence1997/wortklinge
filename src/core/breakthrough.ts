@@ -5,7 +5,7 @@
 // Passing all four sets flags.a1Passed + flags.a1Grammar and the title 「A1 突破者」. In 0.6 the cap stays at 30 (A2 opens in 0.7);
 // the XP over the cap is kept up to one level, as before.
 
-import { EXAMPLES, caseClozes, clozeOptions, makeCloze, pronounClozes } from './cloze';
+import { EXAMPLES, caseClozes, clozeOptions, makeCloze, pronounClozes, slotReason } from './cloze';
 import { gradeTyped, normalize } from './grading';
 import { CONJ, PERSON_LABEL, askable, subjectOf, type Person } from '../data/verbs';
 import { PERFEKT, perfektParts } from '../data/perfekt';
@@ -146,7 +146,7 @@ export function startGrammarExam(s: GameState, rng: Rng): Exam {
 }
 
 /** Articles of this case for the noun's gender: the blank tests the case, not definite vs indefinite. */
-function caseArticles(w: Word, c: 'acc' | 'dat'): string[] {
+export function caseArticles(w: Word, c: 'acc' | 'dat'): string[] {
   const g = w.plOnly ? 'pl' : w.art === 'der' ? 'm' : w.art === 'die' ? 'f' : 'n';
   const T: Record<'acc' | 'dat', Record<string, string[]>> = {
     acc: { m: ['den', 'einen', 'keinen'], f: ['die', 'eine', 'keine'], n: ['das', 'ein', 'kein'], pl: ['die', 'keine'] },
@@ -154,9 +154,6 @@ function caseArticles(w: Word, c: 'acc' | 'dat'): string[] {
   };
   return T[c][g];
 }
-
-const ACC_HINT = '这里是动词的直接宾语，用第四格（宾格）：阳性 der → den，ein → einen；阴性、中性不变。';
-const datHint = (prep: string | null) => (prep ? `${prep} 后面用第三格（与格）：dem / der / dem，复数 den。` : '这里要用第三格（与格）：阳性、中性 dem，阴性 der。');
 
 /** 语法 (0.6.x): 宾格 2, 与格 2, 变位 2 (one regular, one strong), 完成时 2 (one haben, one sein), all typed into a
  *  sentence, only with words you have met, reusing the battle's case and Perfekt frames. */
@@ -173,7 +170,7 @@ export function grammarQs(s: GameState, rng: Rng, maxRegion = 3, avoid: Set<stri
     if (acc.length >= 2) break;
     const c = shuffle(rng, caseClozes(w, 'acc'))[0];
     if (c) {
-      acc.push({ part: 'grammar', word: w, prompt: c.shown, answer: c.answer, blanks: [c.answer], alts: caseArticles(w, 'acc'), full: c.full, hint: ACC_HINT, zh: c.zh, entry: 'c1' });
+      acc.push({ part: 'grammar', word: w, prompt: c.shown, answer: c.answer, blanks: [c.answer], alts: caseArticles(w, 'acc'), full: c.full, hint: slotReason(w, c.answer, c.shown), zh: c.zh, entry: 'c1' });
       used.add(w.id);
     }
   }
@@ -194,7 +191,7 @@ export function grammarQs(s: GameState, rng: Rng, maxRegion = 3, avoid: Set<stri
     if (used.has(w.id)) continue;
     const c = shuffle(rng, caseClozes(w, 'dat'))[0];
     if (!c) continue;
-    out.push({ part: 'grammar', word: w, prompt: c.shown, answer: c.answer, blanks: [c.answer], alts: caseArticles(w, 'dat'), full: c.full, hint: datHint(c.prep), zh: c.zh, entry: 'c1' });
+    out.push({ part: 'grammar', word: w, prompt: c.shown, answer: c.answer, blanks: [c.answer], alts: caseArticles(w, 'dat'), full: c.full, hint: slotReason(w, c.answer, c.shown), zh: c.zh, entry: 'c1' });
     used.add(w.id);
     dat++;
   }
