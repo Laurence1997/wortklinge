@@ -1,7 +1,5 @@
-// 形容词词尾的形容词 (1.0.50, Lucas 12-04「形容词」): A1–A2 adjectives with regular endings (no teuer → teure,
-// dunkel → dunkle, hoch → hohe, lila). Claude picked one per sentence from this list (scripts/claude-review/adj_pick.py
-// → data/grammar/adjPick.ts), so the adjective fits the sentence; the old five (gut/neu/groß/klein/schön) were put
-// into any sentence and about half read oddly (die große Schulter, ein schöner Clown).
+// 形容词词尾 (adj.ts): the Chinese of the adjectives that the question gives (把 klein（小的）加上正确的词尾). Adjectives of the word
+// list that are not here show their own Chinese; the ones at the end are no words of the list.
 export const ADJ_ZH: Record<string, string> = {
   gut: '好的', neu: '新的', alt: '旧的、老的', groß: '大的', klein: '小的', schön: '美的', lang: '长的', kurz: '短的',
   jung: '年轻的', warm: '暖和的', kalt: '冷的', heiß: '热的', billig: '便宜的', schnell: '快的', langsam: '慢的',
@@ -18,4 +16,7 @@ export const ADJ_ZH: Record<string, string> = {
   breit: '宽的', eng: '窄的', weit: '远的', nah: '近的', frei: '空着的、自由的', fremd: '陌生的', bunt: '彩色的',
   echt: '真正的', alltäglich: '日常的', ehrlich: '诚实的', höflich: '礼貌的', ernst: '严肃的', klug: '聪明的',
   lieb: '亲爱的', arm: '穷的', reich: '富有的', wild: '野生的', lokal: '本地的', international: '国际的',
+  gleich: '一样的', beid: '两个都', solch: '这样的', weiter: '另外的、更多的', zweit: '第二个', dritt: '第三个', viert: '第四个', fünft: '第五个',
+  ober: '上面的', unter: '下面的', hinter: '后面的', vorder: '前面的', inner: '里面的', äußer: '外面的', mittler: '中间的',
+  vorletzt: '倒数第二个', mindest: '最少的', jugendlich: '青少年的', angestellt: '受雇的',
 };

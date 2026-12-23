@@ -3,7 +3,8 @@
 // talent point to light it (classes.ts lightStar).
 
 import { caseClozes, slotReason } from './cloze';
-import { keinTask, meinTask } from './gram/a1';
+import { one } from './gram/auto';
+import { accDetAll } from './gram/realDet';
 import { datPronTask } from './gram/a1b';
 import { gramBlocked } from './gram/block';
 import { gradeGram, type GramTask } from './gram/task';
@@ -90,7 +91,7 @@ const GEN: Record<string, (s: GameState, rng: Rng) => GramTask[]> = {
         const x = perfektParts(e);
         return { sys: 'wordform' as const, prompt: `完成式：填助动词和分词（${w.de}）`, focus: `${x.before}___${x.mid}___${x.after}\n（${x.zh}）`, answer: `${x.aux} ${x.pp}`, tier: 1 as const, rule: `${w.de} → ${e.aux === 'sein' ? 'ist' : 'hat'} ${e.pp}`, full: perfektFull(e), wordId: w.id };
       }),
-  acc: (s, rng) => fromWords(s, (w) => keinTask(w, rng, false) ?? meinTask(w, rng, false)),
+  acc: (s, rng) => fromWords(s, (w) => one(accDetAll)(w, rng, s.level)),
   dat: (s, rng) => fromWords(s, (w) => datTask(w, rng)),
   ...Object.fromEntries(Object.keys(STAR_SYS).map((id) => [id, (s: GameState, rng: Rng) => fromBattle(s, id, rng)])),
 };

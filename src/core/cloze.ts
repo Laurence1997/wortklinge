@@ -265,6 +265,8 @@ export const GEN_PREPS = new Set(['wegen', 'während', 'trotz', 'statt', 'anstat
 const GEN_VERBS = /\b(angeklagt|verdächtigt|beschuldigt|bezichtigt|überführt|erfreu(e|t|en)|erfreute(n)?|bedarf|bedürfen|bedurfte|gedenk(t|en)|gedachten?|bediente?n? sich|entledigt|bemächtigt)\b/i;
 /** Verbs whose dative object stands right after another noun (Sie widmete ihr Leben der Erforschung …). */
 const DAT_AFTER_NOUN = /\b(widme(t|te|ten|n)?|gab(en)?|gibt|gegeben|schenk(t|te|ten|en)|glaubt?|folgt?)\b/i;
+/** The same with the verb at the end: Ich möchte dieses Lied meiner Mutter widmen. */
+const DAT_AT_END = /^[^,.!?]*\b(widmen|gewidmet)\b/i;
 let nounSet: Set<string> | null = null;
 
 /** 1.0.110: der / einer / keiner before a feminine noun is the dative or the genitive (die Farbe der Blume, wegen der
@@ -274,7 +276,7 @@ export function genitiveSlot(before: string, after = ''): boolean {
   const prev = (toks[toks.length - 1] ?? '').replace(/^[„"(]+/, '');
   if (GEN_PREPS.has(prev.toLowerCase())) return true;
   if (PREPS.has(prev.toLowerCase())) return false;
-  if (nounBefore(before)) return !DAT_AFTER_NOUN.test(before);
+  if (nounBefore(before)) return !DAT_AFTER_NOUN.test(before) && !DAT_AT_END.test(after);
   return GEN_VERBS.test(`${before} ${after}`);
 }
 

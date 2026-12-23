@@ -1,10 +1,10 @@
-// 过去式分三段 (游戏设计 十六「语法线」): war / hatte 21 级并进完成时 · 情态动词过去式 konnte/musste/wollte 33 级 ·
+// 过去式分三段 (游戏设计 十六「语法线」): war / hatte 21 级并进完成时 · 情态动词过去式 konnte/musste/wollte 33 级 (auto.ts) ·
 // 其余动词过去式 0.8（变音秘境过去式层, 81 级）. Forms come from the word list (data/past.ts); regular verbs add -te.
 
-import { EXAMPLES, parse } from '../cloze';
+import { parse } from '../cloze';
 import { pick, type Rng } from '../rng';
 import { PERSONS, PERSON_LABEL, askable, subjectOf, type Person } from '../../data/verbs';
-import { MODAL_PAST, PRAET_HABEN, PRAET_SEIN } from '../../data/grammar/a1';
+import { PRAET_HABEN, PRAET_SEIN } from '../../data/grammar/a1';
 import { STRONG_VERBS, type StrongVerb } from '../../data/grammar/strongVerbs';
 import { pastOf, secondPast, weakPraet } from '../../data/past';
 import type { Word } from '../types';
@@ -123,42 +123,6 @@ export function praetSeinTask(w: Word, rng: Rng): GramTask | null {
     1,
     w.id,
   );
-}
-
-const MODAL_RE = new RegExp(`(^|\\s)(${Object.keys(MODAL_PAST).join('|')})(?=\\s)`, 'i');
-
-/** 情态动词过去式 (33 级): this verb's modal sentence moved to yesterday (Ich muss Brot kaufen → Ich ___ gestern …). */
-export function praetModalTask(w: Word, rng: Rng): GramTask | null {
-  if (w.pos !== 'v') return null;
-  const cands: Array<{ before: string; modal: string; rest: string; zh: string }> = [];
-  for (const line of EXAMPLES[w.id] ?? []) {
-    const p = parse(line);
-    if (!p || p.blank !== w.de) continue;
-    const m = MODAL_RE.exec(p.before);
-    if (!m) continue;
-    const modal = m[2];
-    const head = p.before.slice(0, m.index + m[1].length);
-    const rest = p.before.slice(m.index + m[0].length).trim();
-    // 1.0.50 (语法体检 2026-12-04): no «gestern» slipped in any more. Put after the modal it broke the word order in about
-    // a third of the sentences (Auf dich konnte gestern ich …); the prompt says the sentence is now in the past instead.
-    cands.push({ before: head, modal, rest: `${rest} ${p.blank}${p.after}`, zh: p.zh });
-  }
-  if (!cands.length) return null;
-  const c = pick(rng, cands);
-  const ans = MODAL_PAST[c.modal.toLowerCase()];
-  const cap = (s: string) => (c.before.trim() === '' ? s[0].toUpperCase() + s.slice(1) : s);
-  const full = `${c.before}${cap(ans)} ${c.rest}`.replace(/\s+/g, ' ').trim();
-  return {
-    sys: 'praetModal',
-    prompt: `情态动词过去式：把这句改成过去（以前的事），填情态动词的过去式 · ${c.zh}`,
-    focus: `${c.before}___ ${c.rest}（${c.modal.toLowerCase()}）`.replace(/\s+/g, ' ').trim(),
-    answer: cap(ans),
-    tier: 1,
-    rule: '情态动词过去式去掉变音、加 -te：können → konnte，müssen → musste，wollen → wollte（möchte 的过去用 wollte）',
-    full,
-    zh: c.zh,
-    wordId: w.id,
-  };
 }
 
 /** 其余动词过去式 (81 级): write the Präteritum of this verb monster (er kam, wir machten). */

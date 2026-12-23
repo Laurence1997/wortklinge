@@ -5,7 +5,8 @@ import { pick, shuffle, type Rng } from '../rng';
 import { DAT_PRON_ZH, DAT_VERBS, TIME_PREP } from '../../data/grammar/a1b';
 import type { Word } from '../types';
 import type { GramTask } from './task';
-import { EIN_END, FOCUS_PARTICLE, nounSlots } from './a1';
+import { FOCUS_PARTICLE, nounSlots } from './a1';
+import { EIN_END } from './nouns';
 
 const tidy = (s: string) => s.replace(/\s+/g, ' ').replace(/\s+([.,!?])/g, '$1').trim();
 const PREPS = new Set(['in', 'an', 'auf', 'mit', 'zu', 'von', 'bei', 'aus', 'nach', 'für', 'durch', 'um', 'ohne', 'gegen', 'neben', 'über', 'unter', 'vor', 'hinter', 'zwischen']);
@@ -19,7 +20,7 @@ export function nichtTask(w: Word, rng: Rng): GramTask | null {
   const x = pick(rng, usable);
   const end = /[.!]$/.test(x.after.trim()) ? x.after.trim() : '.';
   const orig = tidy(`${x.before}${x.art} ${w.de}${end}`);
-  const kein = tidy(`${x.before}kein${EIN_END.acc[x.g]} ${w.de}${end}`);
+  const kein = tidy(`${x.before}kein${EIN_END[x.g].acc} ${w.de}${end}`);
   const nicht = tidy(`${x.before}${x.art} ${w.de} nicht${end}`);
   const wrongNicht = tidy(`${x.before}nicht ${x.art} ${w.de}${end}`);
   const answer = x.indef ? kein : nicht;

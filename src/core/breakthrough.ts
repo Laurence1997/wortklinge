@@ -16,9 +16,10 @@ import { hasArticleQuestion, WORDS, zhWithPos } from '../data/words';
 import { sameMeaning } from './screen';
 import { STAGE_DEF, type Stage } from './stages';
 import { LINE_GENS } from './gram/lines';
-import { adjTask } from './gram/adj';
+import { adjAll } from './gram/adj';
+import { one, praetModalAll } from './gram/auto';
 import { mirrorTask } from './gram/mirror';
-import { praetModalTask, praetTask } from './gram/praet';
+import { praetTask } from './gram/praet';
 import type { GramSys, GramTask } from './gram/task';
 import { entryForSys } from './gram/bookStat';
 import type { TrialAnswer } from './gram/trialReport';
@@ -248,7 +249,7 @@ export function answerExam(e: Exam, input: string): void {
 type ItemGen = (w: Word, rng: Rng) => GramTask | null;
 const L = (k: keyof typeof LINE_GENS): ItemGen => (w, rng) => LINE_GENS[k]!(w, rng);
 export const STAGE_GRAMMAR: Record<'A2' | 'B1' | 'B2', ItemGen[]> = {
-  A2: [(w, rng) => adjTask(w, rng, 80), L('twoway'), (w, rng) => mirrorTask(w, rng, 80), praetModalTask, L('k2'), L('relative'), L('passive'), L('plq')],
+  A2: [(w, rng) => one(adjAll)(w, rng, 80), L('twoway'), (w, rng) => mirrorTask(w, rng, 80), one(praetModalAll), L('k2'), L('relative'), L('passive'), L('plq')],
   B1: [praetTask, L('passPast'), L('genitive'), L('genPrep'), (w, rng) => (w.pos === 'v' ? mirrorTask(w, rng, 120) : null), L('nDecl'), praetTask, L('genitive')],
   // B2 (160): the 121–141 rules opened by then, plus two from 101–111 while the B2 sentences are few (暂定).
   B2: [L('k1'), L('passAlt'), L('hinHer'), L('fvg'), L('nomPrep'), L('passAlt'), L('k1'), L('dblConj')],

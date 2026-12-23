@@ -1,7 +1,7 @@
 // A1 语法补全 (0.6.x, 游戏设计 十六「语法线」): kein 5 · mein/dein 6 · 情态动词 + 句尾不定式 8 · 可分动词现在时 12 ·
 // 命令式 Geben Sie mir … 14. All of them hang on the word monster in front of you (语法教学统一框架: about eight in ten
-// grammar questions change the word's own question type after the unlock): nouns get kein / mein / the imperative,
-// verbs get the modal sentence end and the separable split. Every task is built from the word's own sentences.
+// grammar questions change the word's own question type after the unlock): nouns get kein / mein (realDet.ts) and the
+// imperative, verbs get the modal sentence end and the separable split. Every task is built from the word's own sentences.
 
 import { EXAMPLES, caseOf, parse } from '../cloze';
 import { chunks, goodOrders } from '../order';
@@ -17,12 +17,6 @@ import type { GramTask } from './task';
 type G = 'm' | 'f' | 'n' | 'pl';
 type C = 'nom' | 'acc' | 'dat';
 
-/** ein-type endings (kein, mein, dein …): same table for all of them. */
-export const EIN_END: Record<C, Record<G, string>> = {
-  nom: { m: '', f: 'e', n: '', pl: 'e' },
-  acc: { m: 'en', f: 'e', n: '', pl: 'e' },
-  dat: { m: 'em', f: 'er', n: 'em', pl: 'en' },
-};
 const EIN_FORMS = new Set(['ein', 'eine', 'einen', 'einem', 'einer']);
 const DEF_FORMS = new Set(['der', 'die', 'das', 'den', 'dem']);
 
@@ -61,97 +55,10 @@ export function nounSlots(w: Word, datOpen = true): NounSlot[] {
   return out;
 }
 
-const cap = (s: string, like: string) => (like[0] && like[0] === like[0].toUpperCase() && like[0] !== like[0].toLowerCase() ? s[0].toUpperCase() + s.slice(1) : s);
 const tidy = (s: string) => s.replace(/\s+/g, ' ').replace(/\s+([.,!?])/g, '$1').trim();
 
 /** Particles that change what a negation means (noch → nicht mehr, nur, auch → auch nicht): such sentences are skipped. */
 export const FOCUS_PARTICLE = /\b(noch|nur|auch|schon|immer|mal|gerade|wieder|sogar|jetzt)\b/i;
-
-/** A sentence that already says no (nicht, nie, nichts …): a kein in it would make a double negative. */
-const OTHER_NEG = /\b(nicht|nie|niemals|nichts|niemand|kein(e|en|em|er|es)?|ohne|weder|noch nie)\b/i;
-/** The slot right after a preposition (für einen, ohne einen …). */
-const PREP_BEFORE = /\b(für|ohne|gegen|durch|um|in|an|auf|über|unter|vor|hinter|neben|zwischen)\s*$/i;
-
-/** 否定 kein (5 级): a sentence with ein/eine/einen + this noun, turned into the negative. */
-export function keinTask(w: Word, rng: Rng, datOpen = false): GramTask | null {
-  // 1.0.50 (语法体检): only the object (Akkusativ) of a sentence with no other negation. Turning a subject, a predicate
-  // (Plastik ist kein Stoff, der …) or a preposition's noun (wegen keiner Krankheit … nicht) negative changed the
-  // meaning or made a double negative.
-  const slots = nounSlots(w, datOpen).filter((x) => x.indef && x.c === 'acc' && !FOCUS_PARTICLE.test(x.before) && !OTHER_NEG.test(`${x.before} ${x.after}`) && !PREP_BEFORE.test(x.before));
-  // Example sentences already written with kein count too ({keinen Ausweis}).
-  const direct = (EXAMPLES[w.id] ?? [])
-    .map(parse)
-    .filter((p): p is NonNullable<typeof p> => !!p && /^kein(e|en|em|er)? /i.test(p.blank) && p.blank.split(' ')[1] === w.de);
-  if (!slots.length && !direct.length) return null;
-  if (direct.length && (!slots.length || rng() < 0.5)) {
-    const p = pick(rng, direct);
-    const art = p.blank.split(' ')[0];
-    return {
-      sys: 'kein',
-      prompt: `否定 kein：填 kein 的形式 · ${p.zh}`,
-      focus: tidy(`${p.before}___ ${w.de}${p.after}`),
-      answer: art,
-      tier: 1,
-      rule: 'kein 跟 ein 一样变：ein → kein，eine → keine，einen → keinen（复数也用 keine）',
-      full: tidy(`${p.before}${p.blank}${p.after}`),
-      zh: p.zh,
-      wordId: w.id,
-    };
-  }
-  const x = pick(rng, slots);
-  const ans = cap('kein' + EIN_END[x.c][x.g], x.art);
-  const orig = tidy(`${x.before}${x.art} ${w.de}${x.after}`);
-  return {
-    sys: 'kein',
-    prompt: `否定 kein：把这句改成否定（「没有/不」），填 kein 的形式 · ${x.zh}`,
-    focus: `${orig}  →  ${tidy(`${x.before}___ ${w.de}${x.after}`)}`,
-    answer: ans,
-    tier: 1,
-    rule: 'kein 跟 ein 一样变：ein → kein，eine → keine，einen → keinen，einem → keinem',
-    full: tidy(`${x.before}${ans} ${w.de}${x.after}`),
-    zh: x.zh,
-    wordId: w.id,
-  };
-}
-
-/** 物主冠词 mein / dein (6 级): the noun's slot with 我的 / 你的. Same endings as ein. */
-export function meinTask(w: Word, rng: Rng, datOpen = false): GramTask | null {
-  // 1.0.50 (语法体检): «my» / «your» only where the sentence is about me or you (ich / du in it, or a request with mir),
-  // and only on an object (Akk. / Dat.: «Du bist dein Häftling» was the subject's own predicate). Slipped into any sentence it made nonsense (Deutschland ist meine
-  // Bundesrepublik). The person follows the sentence: an ich-sentence gets mein, a du-sentence dein.
-  const slots = nounSlots(w, datOpen).filter((x) => x.g !== 'pl' && x.c !== 'nom' && x.before.trim() !== '' && !/^[A-ZÄÖÜ]/.test(x.art));
-  const who = (x: NounSlot): 'mein' | 'dein' | null => {
-    const t = ` ${x.before} ${x.after} `.toLowerCase();
-    const ich = /[\s,]ich[\s,.!?]|[\s,](mir|mich)[\s,.!?]/.test(t);
-    const du = /[\s,]du[\s,.!?]|[\s,](dir|dich)[\s,.!?]/.test(t);
-    return ich && !du ? 'mein' : du && !ich ? 'dein' : null;
-  };
-  // 考纲对照 3 (Lucas 2026-12-10): not after a preposition with der / die / das (in den Griff kriegen, in die Bibliothek,
-  // in den Supermarkt: idioms and public places turned odd as «my»), unless the Chinese itself says 我的 / 你的.
-  const PREP_END = /\b(in|im|an|am|auf|zu|zum|zur|bei|beim|nach|vor|aus|von|vom|mit|über|unter|hinter|neben|zwischen|durch|für|gegen|ohne|um)\s*$/i;
-  const natural = (x: NounSlot) => {
-    const st = who(x);
-    if (!st) return false;
-    if (x.zh.includes(st === 'mein' ? '我的' : '你的')) return true;
-    return !(/^d/i.test(x.art) && PREP_END.test(x.before));
-  };
-  const ok = slots.filter(natural);
-  if (!ok.length) return null;
-  const x = pick(rng, ok);
-  const [stem, zhp] = who(x) === 'mein' ? ['mein', '我的'] : ['dein', '你的'];
-  const ans = cap(stem + EIN_END[x.c][x.g], x.art);
-  return {
-    sys: 'mein',
-    prompt: `物主冠词：用「${zhp}」（${stem}）填空，词尾跟 ein 一样变`,
-    focus: tidy(`${x.before}___ ${w.de}${x.after}`) + `（${zhp}）`,
-    answer: ans,
-    tier: 1,
-    rule: `${stem} 的词尾和 ein 一样：${stem} / ${stem}e / ${stem}en / ${stem}em / ${stem}er`,
-    full: tidy(`${x.before}${ans} ${w.de}${x.after}`),
-    zh: x.zh,
-    wordId: w.id,
-  };
-}
 
 const MODAL_TOKENS = new Set(Object.keys(MODAL_INF));
 

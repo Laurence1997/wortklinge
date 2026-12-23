@@ -2,7 +2,6 @@
 // sometimes asks that system on its own word instead of the usual question. The first question of a new system
 // always comes (with its 规则怪谈看板); after that about one attack question in four, at most two per fight.
 
-import { CONFIG } from '../config';
 import { chunks, goodOrders } from '../order';
 import { shuffle, type Rng } from '../rng';
 import { normalize } from '../grading';
@@ -10,14 +9,15 @@ import type { GameState } from '../state';
 import type { Word } from '../types';
 import type { GramSys, GramTask } from './task';
 import { LINE_GENS, LINE_LV, LINE_TEXT } from './lines';
-import { impTask, keinTask, meinTask, modalTask, sepTask } from './a1';
+import { impTask, modalTask, sepTask } from './a1';
 import { datPronTask, nichtTask, timePrepTask } from './a1b';
-import { praetModalTask, praetSeinTask, praetTask } from './praet';
-import { adjTask } from './adj';
+import { praetSeinTask, praetTask } from './praet';
+import { adjAll } from './adj';
+import { keinAll, meinAll } from './realDet';
 import { ablautFieldTask } from './dungeons';
 import { mirrorTask } from './mirror';
 import { boardDue, type ShownBoard } from './boards';
-import { datPronAll, mirrorAll, praetSeinAll, sepAll, timePrepAll, type Many } from './auto';
+import { datPronAll, mirrorAll, praetModalAll, praetSeinAll, sepAll, timePrepAll, type Many } from './auto';
 import { daWoAll, dieserAll, dochAll, manAll, wfrageAll, wissenAll } from './basics';
 import { gramBlocked } from './block';
 import { gramWeight } from './pickGram';
@@ -57,8 +57,6 @@ export const GRAM_CFG = { chance: 0.25, perFight: 2 };
 
 type Gen = (s: GameState, w: Word, rng: Rng) => GramTask | null;
 
-const datOpen = (s: GameState) => s.level >= CONFIG.phase.datFrom;
-
 /** 考纲对照 3 (Lucas 2026-12-10): a sentence that also needs a grammar the player hasn't reached yet is not asked —
  *  Konjunktiv I (er sei, ob ich könne) and the modal perfect (hätte anrufen sollen) before 121, «als wäre» and the
  *  past subjunctive (hätte gemacht) before 101 — unless that grammar is what the question is about. */
@@ -94,9 +92,9 @@ const mix =
   };
 
 const GENS: Partial<Record<GramSys, Gen>> = {
-  kein: mix((s, w, rng) => keinTask(w, rng, datOpen(s))),
+  kein: mix(null, keinAll),
   nicht: mix((_s, w, rng) => nichtTask(w, rng)),
-  mein: mix((s, w, rng) => meinTask(w, rng, datOpen(s))),
+  mein: mix(null, meinAll),
   modal: mix((_s, w, rng) => modalTask(w, rng)),
   timePrep: mix((_s, w, rng) => timePrepTask(w, rng), timePrepAll),
   sep: mix((_s, w, rng) => sepTask(w, rng), sepAll),
@@ -104,8 +102,8 @@ const GENS: Partial<Record<GramSys, Gen>> = {
   imp: mix((_s, w, rng) => (rng() < 0.75 ? impFormTask(w, rng) : null) ?? impTask(w)),
   datPron: mix((_s, w, rng) => datPronTask(w, rng), datPronAll),
   praetSein: mix((_s, w, rng) => praetSeinTask(w, rng), praetSeinAll),
-  praetModal: mix((_s, w, rng) => praetModalTask(w, rng)),
-  adj: mix((s, w, rng) => adjTask(w, rng, s.level)),
+  praetModal: mix(null, praetModalAll),
+  adj: mix(null, adjAll),
   praet: mix((_s, w, rng) => praetTask(w, rng)),
   ablaut: mix((s, w, rng) => ablautFieldTask(s, w, rng)),
   mirror: mix((s, w, rng) => mirrorTask(w, rng, s.level), mirrorAll),

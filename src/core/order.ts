@@ -133,8 +133,9 @@ function sticks(a: string, b: string): boolean {
 }
 
 /** What belongs to the noun in front of it: das Ende + der Straße, der Geruch + von Kaffee, Hemden + aus Leinen, Lust + auf
- *  ein Eis, ein Krug + Saft. `from`: the verb takes the von-part itself (von meiner Oma einen Brief bekommen). */
-function belongs(a: string, b: string, from: boolean): boolean {
+ *  ein Eis, ein Krug + Saft. `from`: the verb takes the von-part itself (von meiner Oma einen Brief bekommen); `share`: the
+ *  mit-part (die Wohnung mit Freunden teilen). */
+function belongs(a: string, b: string, from: boolean, share: boolean): boolean {
   const l = lastOf(a), f = firstOf(b), n = words(b).length;
   // fünf Tage + die Woche, zweimal + am Tag
   if ((/^(Tage|Stunden|Minuten|Mal|Male|Euro|Kilometer|Wochen)$/.test(l) || /mal$/.test(l)) && /^(die Woche|den Tag|am Tag|pro [A-Z][a-zä]+|in der (Woche|Stunde|Minute)|im (Monat|Jahr)|täglich)$/.test(bare(b))) return true;
@@ -142,10 +143,12 @@ function belongs(a: string, b: string, from: boolean): boolean {
   if (/^(des|eines|meines|deines|seines|unseres|eures)$/.test(f) && n > 1) return true;
   if (/^(ihres|dieses|jedes|jenes|welches)$/.test(f) && n > 1 && /s$/.test(lastOf(b))) return true;
   if (/^(der|einer|meiner|deiner|seiner|ihrer|unserer|eurer|dieser|aller|beider|deren|dessen)$/.test(f) && n > 1) return true;
-  if (/^(von|vom)$/.test(f)) return !from;
+  // von hier, von dort aus: where from, not whose
+  if (/^(von|vom)$/.test(f)) return !from && !/^von (hier|dort|da|oben|unten|außen|innen)\b/.test(bare(b));
   if (f === 'aus' && n === 2) return true;
   if (cap(f) && n === 1 && /^(ein|eine|einen|einem|einer|zwei|drei|vier|fünf|sechs|zehn|\d.*)$/.test(firstOf(a)) && !NAME.has(l)) return true;
   if (f === 'nach' && firstOf(a) === 'mit') return false; // mit dem Zug + nach München
+  if (f === 'mit' && share) return false;
   return !!OWN_PREP[MELT[f] ?? f]?.test(l);
 }
 
@@ -292,8 +295,10 @@ export function readClause(cs: string[], first = true, asks = false): Clause | n
     }
     return out;
   };
-  const mid = glue(glue(cs.slice(start, stop), sticks), (a, b) => belongs(a, b, from));
-  if (mid.some((x) => words(x).some((t) => /^(aber|sondern|denn|weder|entweder|sowohl|desto|umso|je)$/.test(t.toLowerCase())))) return null;
+  const share = infs.some((t) => /^(ge)?teil(e|st|t|en|te|ten)?$/.test(t));
+  const mid = glue(glue(cs.slice(start, stop), sticks), (a, b) => belongs(a, b, from, share));
+  // mir gegenüber: the preposition stands behind its word
+  if (mid.some((x) => words(x).some((t) => /^(aber|sondern|denn|weder|entweder|sowohl|desto|umso|je|wiederum)$/.test(t.toLowerCase())) || bare(x) === 'gegenüber')) return null;
   // Brot und Käse = Käse und Brot, when both sides are built alike.
   const units: Unit[] = [];
   const mk = (t: string): Unit => {

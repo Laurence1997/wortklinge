@@ -11,6 +11,7 @@ import { exampleLines } from './lines';
 import { sepParts } from './a1';
 import { DAT_PRON_ZH } from '../../data/grammar/a1b';
 import { REFL_ZH } from '../../data/grammar/reflexive';
+import { PRAET_MODAL_EX } from '../../data/grammar/a1';
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const PREP_BEFORE = /\b(mit|bei|von|zu|nach|aus|seit|außer|gegenüber|für|ohne|gegen|durch|um|an|auf|in|über|unter|vor|hinter|neben|zwischen|wie|als)\s*$/i;
@@ -51,12 +52,20 @@ export const sepAll: Many = (w) => {
     const end = start + fin.length + 1 + mid.length + 1 + m[4].length;
     // Only main clauses with the verb in second place: a modal or a subordinate clause keeps the verb whole.
     if (/\b(dass|weil|wenn|ob|als|damit|obwohl|bevor|nachdem|bis|während|der|die|das)\s*$/i.test(de.slice(0, start)) && /,/.test(de.slice(0, start))) continue;
+    // Schalte … aus! = Schalt … aus! (not atme, öffne, whose -e has to stay; Nimm, Lies never have one)
+    const more: string[] = [];
+    if (/^[A-ZÄÖÜ]/.test(fin) && !/^(ich|du|er|sie|es|wir|ihr|man|Sie)\b/.test(mid) && !/\?\s*$/.test(de)) {
+      const stem = w.de.slice(sp.particle.length).replace(/e?n$/, '');
+      const low = fin.toLowerCase();
+      if (low === `${stem}e` && !/([^lrhmnaeiouäöü][mn]|ig|[dt])$/.test(stem)) more.push(fin.slice(0, -1));
+      else if (low === stem) more.push(`${fin}e`);
+    }
     out.push({
       sys: 'sep',
       prompt: `可分动词：两个空，变位的部分放第二位，前缀放句尾 · ${zh}`,
       focus: `${de.slice(0, start)}___ ${mid} ___${de.slice(end)}（${w.de}）`.replace(/\s+/g, ' ').trim(),
       answer: `${fin} … ${m[4]}`,
-      alts: [`${fin} ${m[4]}`, de],
+      alts: [`${fin} ${m[4]}`, de, ...more.flatMap((x) => [`${x} … ${m[4]}`, `${x} ${m[4]}`])],
       tier: 2,
       rule: `可分动词现在时拆开：${w.de} → ${fin} … ${m[4]}（前缀放到句尾）`,
       full: de,
@@ -140,6 +149,7 @@ export const mirrorAll: Many = (w, level) => {
 
 const DAYS = 'Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|Wochenende|Vormittag|Nachmittag|Mittag|Abend|Morgen';
 const MONTHS = 'Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Frühling|Sommer|Herbst|Winter';
+const AM_NOT_TIME = new RegExp(`^(?:${MONTHS})\\b`);
 const TIME_RE = new RegExp(`(^|[\\s,])(am|um|im|Am|Um|Im) (?=(?:${DAYS})\\b|\\d{1,2}(?:[.:]\\d\\d)? Uhr\\b|halb (?:eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)\\b|Viertel (?:vor|nach)\\b|(?:${MONTHS})\\b)`);
 
 export const timePrepAll: Many = (w) => {
@@ -150,6 +160,8 @@ export const timePrepAll: Many = (w) => {
     // «am Morgen» only as a time of day, not «morgen» (tomorrow) — the capital M already says so; skip «am Montagmorgen» style compounds
     // (the regex needs a word end) and sentences with a second am/um/im (which one is asked would be unclear).
     if ((de.match(/\b(am|um|im)\b/gi) ?? []).length > 1) continue;
+    // «Das Gute am Winter»: the good thing about it, no time.
+    if (/^am$/i.test(m[2]) && AM_NOT_TIME.test(de.slice(m.index + m[0].length))) continue;
     const at = m.index + m[1].length;
     out.push(blank(w, 'timePrep', de, zh, at, m[2], '时间介词：填 am / um / im（夜里是 in der）', '', '星期、一天的时段、周末用 am；钟点用 um；月份、季节用 im；夜里说 in der Nacht'));
   }
@@ -158,7 +170,8 @@ export const timePrepAll: Many = (w) => {
 
 // ---- war / hatte (21 级) -------------------------------------------------------------------------------------
 
-const PRAET_RE = /(^|[\s,])(war|warst|waren|wart|hatte|hattest|hatten|hattet|War|Warst|Waren|Hatte|Hattest|Hatten)(?=[\s,.!?])/;
+// With a capital only at the start of a sentence: «Die Waren, die sie verkaufen» are goods.
+const PRAET_RE = /(^|[\s,])(war|warst|waren|wart|hatte|hattest|hatten|hattet|(?<=(?:^|[.!?:–„“] ?))(?:War|Warst|Waren|Wart|Hatte|Hattest|Hatten|Hattet))(?=[\s,.!?])/;
 
 export const praetSeinAll: Many = (w) => {
   const out: GramTask[] = [];
@@ -182,6 +195,34 @@ export const praetSeinAll: Many = (w) => {
         sein ? 'sein 的过去式：war, warst, war, waren, wart, waren（说过去的状态多用 war，不用 ist gewesen）' : 'haben 的过去式：hatte, hattest, hatte, hatten, hattet, hatten',
       ),
     );
+  }
+  return out;
+};
+
+// ---- konnte / musste / wollte / durfte (33 级) -----------------------------------------------------------------
+
+/** 1.0.110: sentences that are about the past themselves. Until 1.0.109 the present modal of any sentence was swapped for its
+ *  past form, which left «Ich musste morgen früh aufbrechen.» with a Chinese line about tomorrow. sollte only in the
+ *  hand-written rows: in a sentence of its own it is nearly always «should». */
+const PRAET_MODAL_RE = /(^|[\s,„])((?:[Kk]onn|[Mm]uss|[Ww]oll|[Dd]urf)t(?:e|est|en|et))(?=[\s,.!?])/g;
+const MODAL_OF: Record<string, string> = { konn: 'können', muss: 'müssen', woll: 'wollen', durf: 'dürfen', soll: 'sollen' };
+const PRAET_MODAL_RULE = '情态动词过去式去掉变音、加 -te：können → konnte，müssen → musste，dürfen → durfte，wollen → wollte，sollen → sollte（möchte 的过去用 wollte）';
+
+export const praetModalAll: Many = (w) => {
+  const out: GramTask[] = [];
+  const add = (de: string, zh: string, at: number, form: string) =>
+    out.push(blank(w, 'praetModal', de, zh, at, form, '情态动词过去式：说的是以前的事，填过去式', `${MODAL_OF[form.slice(0, 4).toLowerCase()]}，过去式`, PRAET_MODAL_RULE));
+  for (const { de, zh } of exampleLines(w)) {
+    if (/(könnt|würd|wär|hätt|dürft|müsst)/i.test(de)) continue; // a wish or an «if», not the past
+    const ms = [...de.matchAll(PRAET_MODAL_RE)];
+    // The same modal twice would give the answer away.
+    if (new Set(ms.map((m) => m[2].slice(0, 4).toLowerCase())).size !== ms.length) continue;
+    for (const m of ms) add(de, zh, m.index! + m[1].length, m[2]);
+  }
+  for (const row of PRAET_MODAL_EX[w.de] ?? []) {
+    const [s, zh] = row.split('|');
+    const m = /^(.*)\{([^}]+)\}(.*)$/.exec(s);
+    if (m) add(`${m[1]}${m[2]}${m[3]}`, zh, m[1].length, m[2]);
   }
   return out;
 };

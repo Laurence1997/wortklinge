@@ -24,6 +24,8 @@ describe('the case of a slot', () => {
     expect(caseAt('Party', 'Auf {der Party} treffen wir viele Freunde.')).toBe('dat');
     expect(caseAt('Propaganda', 'Glaubt {der Propaganda} nicht!')).toBe('dat');
     expect(caseAt('Rezeption', 'Wir gaben den Schlüssel {der Rezeption} zurück.')).toBe('dat');
+    expect(genitiveSlot('Ich möchte dieses Lied ', ' widmen.')).toBe(false);
+    expect(genitiveSlot('Ich möchte das Ende ', ' sehen.')).toBe(true);
   });
 
   it('knows den before a plural is a dative, not the accusative', () => {

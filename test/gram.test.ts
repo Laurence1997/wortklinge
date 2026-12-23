@@ -5,9 +5,10 @@ import { makeRng } from '../src/core/rng';
 import { makeQuestion, phaseRight, resolveTurn, stancesFor, startBattle } from '../src/core/combat';
 import { gradeGram } from '../src/core/gram/task';
 import { datPronTask, nichtTask, timePrepTask } from '../src/core/gram/a1b';
-import { adjEnding, adjTask } from '../src/core/gram/adj';
-import { keinTask, meinTask } from '../src/core/gram/a1';
-import { praetFull, praetModalTask } from '../src/core/gram/praet';
+import { adjAll, adjEnding } from '../src/core/gram/adj';
+import { keinAll, meinAll } from '../src/core/gram/realDet';
+import { praetFull } from '../src/core/gram/praet';
+import { praetModalAll } from '../src/core/gram/auto';
 import { gramFor } from '../src/core/gram/hook';
 import { BOARDS, boardDue } from '../src/core/gram/boards';
 import { WORDS } from '../src/data/words';
@@ -34,19 +35,16 @@ describe('A1 grammar tasks', () => {
     let kein = 0, mein = 0, nicht = 0, adj = 0;
     for (const w of WORDS.filter((x) => x.art && EXAMPLES[x.id])) {
       const r = makeRng(w.id.length);
-      const k = keinTask(w, r, true);
-      if (k) (kein++, expect(k.answer.toLowerCase()).toMatch(/^kein(e|en|em|er)?$/));
-      const m = meinTask(w, r, true);
-      if (m) (mein++, expect(m.answer.toLowerCase()).toMatch(/^(mein|dein)(e|en|em|er)?$/));
+      for (const k of keinAll(w, 200)) (kein++, expect(k.answer.toLowerCase()).toMatch(/^kein(e|en|em|er|es)?$/));
+      for (const m of meinAll(w, 200)) (mein++, expect(m.answer.toLowerCase()).toMatch(/^(mein|dein)(e|en|em|er|es)?$/));
       const n = nichtTask(w, r);
       if (n) (nicht++, expect(n.options).toContain(n.answer));
-      const a = adjTask(w, r, 41);
-      if (a) (adj++, expect(a.answer).toMatch(/(e|en|er|es)$/));
+      for (const a of adjAll(w, 41)) (adj++, expect(a.answer).toMatch(/(e|en|er|es)$/));
     }
-    expect(kein).toBeGreaterThan(10);
-    expect(mein).toBeGreaterThan(10);
+    expect(kein).toBeGreaterThan(300);
+    expect(mein).toBeGreaterThan(300);
     expect(nicht).toBeGreaterThan(5);
-    expect(adj).toBeGreaterThan(10);
+    expect(adj).toBeGreaterThan(1000);
     expect(adjEnding(true, 'nom', 'm')).toBe('er');
     expect(adjEnding(true, 'acc', 'n')).toBe('es');
     expect(adjEnding(false, 'acc', 'm')).toBe('en');
@@ -56,7 +54,7 @@ describe('A1 grammar tasks', () => {
     expect(praetFull('machen', 'er')).toBe('machte');
     expect(praetFull('arbeiten', 'wir')).toBe('arbeiteten');
     expect(praetFull('kommen', 'du')).toBe('kamst');
-    expect(praetModalTask(byDe('kaufen'), makeRng(1))?.answer ?? 'musste').toMatch(/te$/);
+    for (const t of praetModalAll(byDe('kaufen'), 200)) expect(t.answer).toMatch(/te(st|n|t)?$/);
   });
 });
 
