@@ -38,10 +38,10 @@ import { pxIcon, type PxIcon } from '../ui/pixelIcons';
 
 /** UI 2.0 (1.0.81): the scene panel's pixel icons, one size. */
 const ico = (n: PxIcon): HTMLElement => pxIcon(n, 24);
-import { garbled } from './sprites';
+import { garbled, GLITCH } from './sprites';
 import { sfx } from './audio';
-import { ZONES, TILE, isBlocked, type NpcId } from './map';
-import { HERO_DY, nearestFirst, SPOTS } from './stand';
+import { MAP_H, ZONES, TILE, isBlocked, type NpcId } from './map';
+import { clearOfBars, HERO_DY, nearestFirst, plateBelow, SPOTS } from './stand';
 import { ERODE_DEFS, REGION_DEF, REGION_DEFS, regionLevels } from '../data/zones';
 import type { MonsterEntity, WorldScene } from './WorldScene';
 
@@ -74,6 +74,9 @@ interface Spot {
   /** Answers at once, wherever you are (a stall that is not open yet says so). */
   now?: () => void;
 }
+
+/** Width of a panel label in em, roughly: half a row holds 5.5. */
+const labelWidth = (s: string): number => [...s].reduce((n, ch) => n + (ch > '\u2e80' || GLITCH.includes(ch) ? 1 : 0.55), 0);
 
 /** 0.6: each word's home scene (from the scene word groups). */
 const HOME = HOME_SCENE; // own groups + 蚀变 groups (src/data/world.ts)
@@ -268,7 +271,7 @@ export class NodeNav {
   freeSpotIn(sc: SceneDef): { x: number; y: number; sc: SceneDef } {
     const a = anchorPx(sc);
     // Clear of the monsters of the next scene too (the place under one circle is close to the one over the next).
-    const free = SPOTS.map(([dx, dy]) => ({ x: a.x + dx, y: a.y + dy })).filter((p) => !this.w.monsters.some((m) => Math.hypot(m.x - p.x, m.y - p.y) < 20));
+    const free = SPOTS.filter(([dx, dy]) => clearOfBars(a.y + dy, plateBelow(dx, dy), MAP_H * TILE)).map(([dx, dy]) => ({ x: a.x + dx, y: a.y + dy })).filter((p) => !this.w.monsters.some((m) => Math.hypot(m.x - p.x, m.y - p.y) < 20));
     // Open ground first: nobody stands on a roof or in the water while there is room beside it (1.0.108).
     const open = free.find((p) => !isBlocked(this.w.map, Math.floor(p.x / TILE), Math.floor((p.y + 4) / TILE)));
     return { ...(open ?? free[0] ?? { x: a.x, y: a.y - 18 }), sc };
@@ -778,7 +781,7 @@ export class NodeNav {
           )
         : '',
       // UI 2.0 (1.0.81): short entries (篝火, AI 对话, 信, a person …) pair up two to a row; long ones keep a full row.
-      things.length ? h('div.sp-sec.sp-grid', ...things.map((b) => ((b.textContent ?? '').length <= 8 && b.classList.add('half'), b))) : '',
+      things.length ? h('div.sp-sec.sp-grid', ...things.map((b) => (labelWidth(b.textContent ?? '') <= 5.5 && b.classList.add('half'), b))) : '',
       // UI 2.0 场景面板收紧 (1.0.81): the exits fold into one line (the circles on the map do the same job), and the big
       // map sits beside it. 1.0.108: monsters and 「去哪」 left the panel for the map itself and the 操作条.
       h(

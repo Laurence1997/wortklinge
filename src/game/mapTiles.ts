@@ -2,7 +2,7 @@
  *  the map around it. Sand has edges and corners, a building is roof above and one row of wall below, a wall one tile
  *  thick is a fence, a tall tree is a crown on a trunk. Nothing here draws or changes the map itself (walking, scenes and
  *  saves only know the map), so the rules are tested on small maps (test/mapTiles.test.ts). */
-import { T, idx } from './map';
+import { MAP_H, MAP_W, T, idx } from './map';
 
 /** A map seen as a function; outside it is fog. */
 export type TileAt = (x: number, y: number) => number;
@@ -103,6 +103,51 @@ export function treeTiles(tile: number, above: number): { tile: number; crown?: 
 }
 
 // ---- footpaths ---------------------------------------------------------------------------------------
+
+/** Columns painted right of the map: the view goes that far beside the scene panel. */
+export const BEYOND = 9;
+/** What reaches the edge of the map runs on out of the picture; anything else ends in open ground. */
+const onward = (t: number): number => (t === T.Fog || t === T.Road || t === T.Water || t === T.Rail ? t : T.Ground);
+/** A street this wide or wider at the edge runs along it, not out of it. */
+const ALONG = 6;
+
+/** The picture goes on past the map's outer streets: the mist along its top, bottom and right edge (`rim` rows, the last
+ *  of them ragged) is open ground in this copy, so the camera can go far enough out that the status strip, the action bar
+ *  and the scene panel cover nobody. The mist on the left stays off screen. */
+export function openEdges(tiles: Uint8Array, rim: number): Uint8Array {
+  const out = tiles.slice();
+  /** One line inward from the edge tile (x, y); (sx, sy) = along the edge. */
+  const clear = (x: number, y: number, dx: number, dy: number, sx: number, sy: number) => {
+    const get = (n: number, side = 0) => {
+      const a = x + dx * n + sx * side, b = y + dy * n + sy * side;
+      return a < 0 || b < 0 || a >= MAP_W || b >= MAP_H ? T.Fog : out[idx(a, b)];
+    };
+    let n = 0;
+    while (n <= rim && get(n) === T.Fog) n++;
+    if (n > rim) return; // mist inside the map stays mist
+    const inner = get(rim);
+    let t: number = T.Ground;
+    if (inner === T.Water || inner === T.Rail) (t = inner), (n = rim);
+    else if (get(n) === T.Road && get(n + 1) === T.Road && get(n + 2) === T.Road) {
+      let w = 1;
+      for (let k = 1; get(n, k) === T.Road; k++) w++;
+      for (let k = 1; get(n, -k) === T.Road; k++) w++;
+      if (w < ALONG) t = T.Road;
+    }
+    for (let k = 0; k < n; k++) out[idx(x + dx * k, y + dy * k)] = t;
+  };
+  for (let y = rim; y < MAP_H - rim; y++) clear(MAP_W - 1, y, -1, 0, 0, 1);
+  for (let x = 0; x < MAP_W; x++) clear(x, 0, 0, 1, 1, 0);
+  for (let x = 0; x < MAP_W; x++) clear(x, MAP_H - 1, 0, -1, 1, 0);
+  return out;
+}
+
+/** The tile of a picture that is BEYOND columns wider than its map; what lies above or below it goes on as its last row. */
+export function pictureTile(tiles: Uint8Array, x: number, y: number): number {
+  if (x < 0) return -1;
+  const row = Math.min(Math.max(y, 0), MAP_H - 1);
+  return x < MAP_W ? tiles[idx(x, row)] : onward(tiles[idx(MAP_W - 1, row)]);
+}
 
 /** The map as it is drawn: a footpath one tile wide joins scenes that have no road between them (the stalls and shops
  *  round a camp), so the picture shows every way you can walk and no line has to. Only open ground turns into path, and

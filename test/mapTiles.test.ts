@@ -1,8 +1,8 @@
 // 地图画面 (1.0.108): which tile of the sheet goes where — on small maps, then on every region's real map.
 import { describe, expect, it } from 'vitest';
 import { generateMap, idx, MAP_H, MAP_W, T, type RegionId } from '../src/game/map';
-import { buildingTile, onSand, sandQuarter, sandTile, treeTiles, withPaths, type TileAt } from '../src/game/mapTiles';
-import { neighbours, scenesOf } from '../src/data/world';
+import { BEYOND, buildingTile, onSand, openEdges, pictureTile, sandQuarter, sandTile, treeTiles, withPaths, type TileAt } from '../src/game/mapTiles';
+import { neighbours, SCENES, scenesOf } from '../src/data/world';
 
 const KEY: Record<string, number> = { '.': T.Ground, r: T.Road, a: T.Ash, W: T.Wall, R: T.Roof, t: T.Tent, '#': T.Tree };
 /** A small map from text; outside it is grass. */
@@ -62,8 +62,50 @@ describe('trees', () => {
   });
 });
 
-describe('the real maps of all 16 regions', () => {
-  const maps = Array.from({ length: 16 }, (_, i) => generateMap((i + 1) as RegionId));
+describe('the picture past the edge of the map', () => {
+  const RIM = 3;
+  const field = (put: (set: (x: number, y: number, t: number) => void) => void): Uint8Array => {
+    const tiles = new Uint8Array(MAP_W * MAP_H).fill(T.Ground);
+    for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (x < 2 || y < 2 || x >= MAP_W - 2 || y >= MAP_H - 2) tiles[idx(x, y)] = T.Fog;
+    put((x, y, t) => (tiles[idx(x, y)] = t));
+    return tiles;
+  };
+
+  it('mist along the top, the bottom and the right becomes open ground; the left and the map itself stay', () => {
+    const tiles = field(() => {});
+    const before = tiles.slice();
+    const out = openEdges(tiles, RIM);
+    expect(tiles).toEqual(before);
+    expect([out[idx(30, 0)], out[idx(30, MAP_H - 1)], out[idx(MAP_W - 1, 20)]]).toEqual([T.Ground, T.Ground, T.Ground]);
+    expect(out[idx(0, 20)]).toBe(T.Fog);
+    expect(pictureTile(out, MAP_W + BEYOND - 1, 20)).toBe(T.Ground);
+    expect(pictureTile(out, -1, 20)).toBe(-1);
+  });
+
+  it('a street that leaves the map goes on, a street along the edge does not spread', () => {
+    const out = openEdges(field((set) => {
+      for (let y = 30; y < MAP_H - 2; y++) set(20, y, T.Road); // out at the bottom
+      for (let x = 10; x < 40; x++) set(x, 2, T.Road), set(x, 3, T.Road), set(x, 4, T.Road); // along the top
+      for (let x = 50; x < MAP_W - 2; x++) set(x, 25, T.Road); // out on the right
+    }), RIM);
+    expect(out[idx(20, MAP_H - 1)]).toBe(T.Road);
+    expect(out[idx(21, MAP_H - 1)]).toBe(T.Ground);
+    expect(out[idx(25, 0)]).toBe(T.Ground);
+    expect(pictureTile(out, MAP_W + 4, 25)).toBe(T.Road);
+  });
+
+  it('water runs on without a ragged shore, mist deep inside the map stays mist', () => {
+    const out = openEdges(field((set) => {
+      for (let x = 30; x < 40; x++) for (let y = 30; y < MAP_H - 3; y++) set(x, y, T.Water); // the ragged row below it is bare
+      for (let y = 0; y < 8; y++) set(50, y, T.Fog);
+    }), RIM);
+    for (let x = 30; x < 40; x++) for (let k = 1; k <= 3; k++) expect(out[idx(x, MAP_H - k)]).toBe(T.Water);
+    expect(out[idx(50, 0)]).toBe(T.Fog);
+  });
+});
+
+describe('the real maps of every region', () => {
+  const maps = [...new Set(SCENES.map((s) => s.region))].map((r) => generateMap(r as RegionId));
   const at = (tiles: Uint8Array): TileAt => (x, y) => (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H ? -1 : tiles[idx(x, y)]);
 
   it('no wall stands on top of a roof, and every wall and roof tile is drawn as something', () => {
@@ -76,6 +118,15 @@ describe('the real maps of all 16 regions', () => {
           if (t?.k === 'roof') expect(['roof', 'wall'], `region ${m.region} ${x},${y}`).toContain(buildingTile(f, x, y + 1)?.k);
           if (t?.k === 'wall') expect(buildingTile(f, x, y + 1)?.k ?? 'none', `region ${m.region} ${x},${y}`).not.toBe('roof');
         }
+    }
+  });
+
+  it('no pale mist is left where the camera can see it', () => {
+    for (const m of maps) {
+      const out = openEdges(m.tiles, 3);
+      const mist = [];
+      for (let y = 0; y < MAP_H; y++) for (let x = 3; x < MAP_W + BEYOND; x++) if (pictureTile(out, x, y) === T.Fog) mist.push(`${x},${y}`);
+      expect(mist, `region ${m.region}`).toEqual([]);
     }
   });
 

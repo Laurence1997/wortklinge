@@ -60,7 +60,7 @@ body.calm #battle.bt { animation: none; }
 .st-plate { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(calc(-50% + var(--dx, 0px))); z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; max-width: 360px; }
 .st-me > .st-plate { left: 29%; }
 .st-name { display: flex; align-items: stretch; }
-.st-name:empty, .st-sub:empty { display: none; }
+.st-name:empty, .st-rt:empty, .st-sub:empty { display: none; }
 .st-name .nm, .st-name .tg { padding: 4px 10px; border: 2px solid var(--s-line); background: var(--s-bg); color: var(--s-ink); font-size: 17px; line-height: 1.25; font-weight: 700; }
 .st-name .tg { border-left: 0; font-size: 13px; line-height: 21px; font-weight: 400; color: var(--s-2); white-space: nowrap; }
 .st-name .tg.hot { background: var(--p-go); border-color: var(--p-go); color: #fff; font-weight: 700; }
@@ -68,10 +68,10 @@ body.calm #battle.bt { animation: none; }
 .st-name .nm.garble { font-family: var(--mono); letter-spacing: 3px; white-space: nowrap; }
 .st-sub { font-size: 13px; font-weight: 700; color: var(--s-ink); background: var(--s-bg); padding: 1px 8px; text-align: center; }
 .st-sub .df { font-weight: 400; }
-.st-hp { position: relative; width: 190px; height: 15px; border: 2px solid #2d2118; background: #3b2c22; }
+.st-hp { position: relative; width: 190px; height: 16px; border: 2px solid #2d2118; background: #3b2c22; }
 .st-hp > i { position: relative; display: block; height: 100%; background: #e0393f; transition: width .35s steps(6); }
 .st-hp.me > i { background: #49c06a; }
-.st-hp > b { position: absolute; inset: 0; font: 700 11px/11px var(--mono); color: #fff; text-align: center; text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000; pointer-events: none; }
+.st-hp > b { position: absolute; inset: 0; white-space: nowrap; font: 700 12px/12px var(--mono); color: #fff; text-align: center; text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000; pointer-events: none; }
 .st-hp > .hp-ghost { position: absolute; top: 0; height: 100%; background: #fff3c4; transition: width .5s ease-in .25s; }
 .st-hp > .hp-ghost.go { width: 0 !important; }
 .b-stage.calm .st-hp > i { transition: none; }
@@ -84,9 +84,9 @@ body.calm #battle.bt { animation: none; }
 .bt .b-stage:not([data-n='1']) .st-foe .st-name .tg { border: 2px solid var(--s-line); border-top: 0; font-size: 12px; line-height: 18px; padding: 1px 7px; }
 .bt .b-stage:not([data-n='1']) .st-foe:not(.sel) .st-plate { opacity: .72; }
 .st-foe.dead .st-hp { display: none; }
-.st-cast { width: 190px; height: 8px; margin: 3px 0; border: 2px solid #2d2118; background: #3b2c22; }
-.st-cast > i { display: block; height: 100%; background: #d8433a; }
-.st-cast > i.charge { background: #f0a92e; }
+/* 即时战: the time until it acts, a bar like the one above it */
+.st-hp.cast > i { background: #7d8fb8; transition: none; }
+.st-hp.cast > i.charge { background: #f0a92e; }
 
 /* numbers that jump off a figure */
 .bt .st-num { top: 2%; left: 92%; font: 800 58px/1 var(--mono); color: #fff; -webkit-text-stroke: 0; text-shadow: 3px 3px 0 #000, -3px 3px 0 #000, 3px -3px 0 #000, -3px -3px 0 #000, 0 3px 0 #000, 0 -3px 0 #000, 3px 0 0 #000, -3px 0 0 #000; animation: bt-num 1.1s ease-out forwards; }
@@ -161,12 +161,13 @@ body.calm #battle.bt { animation: none; }
 .bt-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 60px 0; text-align: center; scrollbar-width: thin; }
 .bt-line { font: 700 44px/1.28 var(--mono); letter-spacing: -.5px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .bt-line.sub { font-weight: 500; margin-top: 6px; color: var(--p-2); }
-.bt-in, body.bright #battle.bt input.bt-in, body.bright #battle.bt input.bt-in:focus { box-sizing: border-box; min-width: 0; max-width: 100%; flex: none; border: 0; border-bottom: 5px solid var(--p-ink); border-radius: 0; background: none; box-shadow: none; outline: none; color: var(--p-ink); font: 700 1em/1.2 var(--mono); letter-spacing: inherit; text-align: center; padding: 0 6px; user-select: text; caret-color: var(--p-ink); }
+/* --in / --in-b: size and underline of a box that is not in the big line (the page styles inputs by id, so only a variable gets through). */
+.bt-in, body.bright #battle.bt input.bt-in, body.bright #battle.bt input.bt-in:focus { box-sizing: border-box; min-width: 0; max-width: 100%; flex: none; border: 0; border-bottom: var(--in-b, 5px) solid var(--p-ink); border-radius: 0; background: none; box-shadow: none; outline: none; color: var(--p-ink); font: 700 var(--in, 1em)/1.2 var(--mono); letter-spacing: inherit; text-align: center; padding: 0 6px; user-select: text; caret-color: var(--p-ink); }
 body.bright #battle.bt input.bt-in:focus, .bt-in:focus { border-bottom-color: var(--p-go); }
 .bt-in::placeholder { color: var(--p-3); opacity: .8; font-size: .42em; font-weight: 500; letter-spacing: 0; vertical-align: middle; }
 .bt-in.gap { height: 1.22em; margin: 0 4px; }
-.bt-own { margin-top: 8px; font: 700 32px/1.3 var(--mono); letter-spacing: -.5px; }
-.bt-own .bt-in { height: 1.5em; border-bottom-width: 4px; }
+.bt-own { --in-b: 4px; margin-top: 8px; font: 700 32px/1.3 var(--mono); letter-spacing: -.5px; }
+.bt-own .bt-in { height: 1.5em; }
 .bt-own span.own { display: inline-block; padding: 0 6px; animation: bt-ok .22s steps(3); }
 .bt-slot { display: inline-block; min-width: 118px; height: .95em; margin: 0 4px; border-bottom: 5px solid var(--p-ink); }
 .p-hint { font-size: .5em; font-weight: 500; letter-spacing: 0; color: var(--p-3); }
@@ -209,14 +210,17 @@ body.bright #battle.bt input.bt-in:focus, .bt-in:focus { border-bottom-color: va
 .bt-boxes { margin: 8px 0 0; }
 .bt-mates label, .bt-boxes label { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--p-2); }
 .bt-boxes label { flex-direction: column; gap: 2px; }
-.bt-mates .bt-in { width: 230px; font-size: 21px; height: 1.6em; border-bottom-width: 3px; }
+.bt-mates { --in: 21px; --in-b: 3px; }
+.bt-mates .bt-in { width: 230px; height: 1.6em; }
 .bt-mates .bt-in::placeholder, .bt-own .bt-in::placeholder, .bt-boxes .bt-in::placeholder { font-size: .62em; }
-.bt-boxes .bt-in { width: 270px; font-size: 26px; height: 1.5em; border-bottom-width: 4px; }
+.bt-boxes { --in: 26px; --in-b: 4px; }
+.bt-boxes .bt-in { width: 270px; height: 1.5em; }
 .bt-mates.done > span { font: 500 17px/26px var(--mono); color: var(--p-2); }
-.bt-mates.done b, .bt-boxes.done b { color: var(--p-ink); }
+.bt-mates.done b:not([class]), .bt-boxes.done b:not([class]) { color: var(--p-ink); }
 .bt-mates.done .no b, .bt-boxes.done .no b { background: var(--p-fix); box-shadow: 0 0 0 3px var(--p-fix); }
-.bt-mates.done s, .bt-boxes.done s { margin-left: 8px; color: var(--p-3); font: 500 16px/1.2 var(--mono); }
+.bt-mates.done s, .bt-boxes.done s { margin: 0 0 0 8px; color: var(--p-3); font: 500 16px/1.2 var(--mono); }
 .bt-boxes.done b { font: 700 26px/1.3 var(--mono); }
+.bt-boxes.done s { margin: 4px 0 0; }
 
 /* A paper that is still too full: the rows move together, the options that no longer matter step aside. */
 .bt-body.tight { padding-top: 2px; }

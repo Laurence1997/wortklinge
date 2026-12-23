@@ -111,7 +111,7 @@ body.bright #menu .btn.mi .mi-k { background: #fff; color: #2d2118; border-color
 #scene-bar .btn { display: flex; align-items: center; height: 42px; padding: 0 14px 0 10px; font-size: 15px; white-space: nowrap; }
 #scene-bar kbd { margin: 0 9px 0 0; font-size: 12px; }
 #scene-bar .btn .pxi { margin: -2px 5px -2px -2px; }
-body.bright #scene-bar .btn.primary .gold { color: #ffe9a8; }
+body.bright #scene-bar .btn.primary:not(:disabled) { --gold: #ffe9a8; } /* the ★ on orange */
 #scene-bar .btn:focus-visible { outline: 3px solid var(--gold, #ffcf4a); outline-offset: 2px; }
 /* a narrow window: right of the log instead of over it */
 @media (max-width: 1280px) { #scene-bar { left: 464px; transform: none; } }

@@ -29,8 +29,8 @@ import { artKey, monsterCanvas, type SheetId } from './monsterArt';
 import { sfx } from './audio';
 import { CONFIG } from '../core/config';
 import { NodeNav, anchorPx } from './nodes';
-import { buildingTile, withPaths } from './mapTiles';
-import { plateShift } from './stand';
+import { BEYOND, buildingTile, openEdges, withPaths } from './mapTiles';
+import { plateBelow, plateShift } from './stand';
 import { sceneProgress } from '../core/sceneProgress';
 import type { SpawnPick } from '../core/spawn';
 import type { SceneDef } from '../data/world';
@@ -161,7 +161,7 @@ export class WorldScene extends Phaser.Scene {
     // 明亮地图 (Lucas 2026-11-25): everyday maps in their own colours; 蚀变 maps keep their dark ramp (?dark = old look).
     const eroded = this.ramp !== ((REGION_DEF[region]?.palette as Ramp5 | undefined) ?? null);
     this.bright = !!town && !new URLSearchParams(location.search).has('dark') && !eroded && !!BRIGHT[region];
-    addCanvas('map', this.bright ? renderBrightMap(this.pictured(), town!, this.textures.exists('farm') ? (this.textures.get('farm').getSourceImage() as HTMLImageElement) : null, hidden, BRIGHT[region]) : renderMapCanvas(this.map, town, hidden, this.ramp ? mapShades(this.ramp) : undefined));
+    addCanvas('map', this.bright ? renderBrightMap(this.pictured(), town!, this.textures.exists('farm') ? (this.textures.get('farm').getSourceImage() as HTMLImageElement) : null, hidden, BRIGHT[region]) : renderMapCanvas(oldmap ? this.map : { ...this.map, tiles: openEdges(this.map.tiles, FOG_EDGE / TILE) }, town, hidden, this.ramp ? mapShades(this.ramp) : undefined));
     void tex;
     for (const k of ['hero0', 'hero1']) {
       if (this.textures.exists(k)) this.textures.remove(k);
@@ -178,7 +178,8 @@ export class WorldScene extends Phaser.Scene {
     this.add.image(0, 0, 'map').setOrigin(0, 0).setDepth(-2);
     const W = MAP_W * TILE;
     const H = MAP_H * TILE;
-    // 雾边不进镜头 (Lucas 2026-11-27: 顶部灰白空带难看): the map's 2–3 tile fog border stays just off screen.
+    // 雾边不进镜头 (Lucas 2026-11-27: 顶部灰白空带难看): the map's 2–3 tile fog border stays just off screen. On the scene
+    // map the picture has ground there instead (openEdges, 1.0.108) and fitPanelOffset opens the bounds.
     this.cameras.main.setBounds(FOG_EDGE, FOG_EDGE, W - 2 * FOG_EDGE, H - 2 * FOG_EDGE);
     applyTheme(this.bright, region);
     setMusicMood(this.bright, region);
@@ -326,7 +327,7 @@ export class WorldScene extends Phaser.Scene {
   private pictured(): MapData {
     const at = scenesOf(this.map.region).filter((a) => a.type !== 'hidden');
     const links = at.flatMap((a) => neighbours(a.id).map((id) => at.find((b) => b.id === id)).filter((b): b is SceneDef => !!b && a.id < b.id).map((b) => [a.at, b.at] as const));
-    return { ...this.map, tiles: withPaths(this.map.tiles, links) };
+    return { ...this.map, tiles: withPaths(openEdges(this.map.tiles, FOG_EDGE / TILE), links) };
   }
 
   fitZoom() {
@@ -334,18 +335,20 @@ export class WorldScene extends Phaser.Scene {
     // Scene map: zoomed out so most of the route (and the next scenes) fits on screen; walking keeps the close view.
     const want = this.nodes ? (w < 1100 ? 1.5 : 2) : w < 900 ? 2 : w > 1700 ? 4 : 3;
     // A very wide or tall window would otherwise see past the bounds (the fog) on both sides: zoom in just enough.
-    const fill = Math.max(w / (MAP_W * TILE - 2 * FOG_EDGE), this.scale.height / (MAP_H * TILE - 2 * FOG_EDGE));
+    const fill = Math.max(w / (MAP_W * TILE - 2 * FOG_EDGE), this.scale.height / (MAP_H * TILE - (this.nodes ? 0 : 2 * FOG_EDGE)));
     this.cameras.main.setZoom(Math.max(want, fill));
     this.fitPanelOffset();
   }
 
   /** 1.0.12 panel (Lucas 11-28): the camera keeps the hero in the middle of the map area left of the open scene panel,
-   *  not under it. The map bounds still win at the map's right edge. */
+   *  not under it. 1.0.108: at the map's edges the view goes on over open ground, under the status strip, the action bar
+   *  and as far as the panel reaches, so nothing that stands in a scene is covered. */
   fitPanelOffset() {
     const el = this.nodes ? document.getElementById('scene-panel') : null;
     const r = el && !el.hidden ? el.getBoundingClientRect() : null;
     const cover = r && r.width ? Math.max(0, this.scale.width - r.left) : 0;
     const cam = this.cameras.main;
+    if (this.nodes) cam.setBounds(FOG_EDGE, 0, MAP_W * TILE - 2 * FOG_EDGE + (cover ? Math.min(cover / cam.zoom + TILE, FOG_EDGE + BEYOND * TILE) : 0), MAP_H * TILE);
     const x = -cover / 2 / cam.zoom;
     if (Math.abs(cam.followOffset.x - x) > 0.5) cam.setFollowOffset(x, cam.followOffset.y);
   }
@@ -712,6 +715,7 @@ export class WorldScene extends Phaser.Scene {
       const due = m.kind === 'due' && !mark;
       const main = !m.phrase && star.has(m.word.id);
       const top = headTop(m);
+      const below = !!no && !!circle && plateBelow(m.x - circle.x, m.y - circle.y);
       let y0 = top;
       if (no) {
         const side = `${main ? '★' : ''}${due ? '!' : ''}`;
@@ -722,14 +726,14 @@ export class WorldScene extends Phaser.Scene {
         const hgt = Math.ceil(m.label.height) + 1;
         const cx = circle ? plateShift(m.x - circle.x, w) : 0;
         const x0 = Math.round(cx - w / 2);
-        y0 = top - hgt;
+        y0 = below ? FEET + 4 : top - hgt;
         m.plate.fillStyle(INK, 1).fillRect(x0, y0, w, hgt);
         m.plate.fillStyle(PAPER, 1).fillRect(x0 + 1, y0 + 1, w - 2, hgt - 2);
         if (numW) m.plate.fillStyle(this.bright ? 0xd2691e : 0xb32a34, 1).fillRect(x0 + 1, y0 + 1, numW, hgt - 2);
         // 归名进度: the teeth hang from the plate (4 for a word never named, 2, 1, none once its name is back).
         const teeth = [4, 2, 1][m.stage] ?? 0;
         m.plate.fillStyle(INK, 1);
-        for (let i = 0; i < teeth; i++) m.plate.fillRect(x0 + numW + 4 + i * 5, top, 3, 1).fillRect(x0 + numW + 5 + i * 5, top + 1, 1, 1);
+        for (let i = 0; i < teeth; i++) m.plate.fillRect(x0 + numW + 4 + i * 5, y0 + hgt, 3, 1).fillRect(x0 + numW + 5 + i * 5, y0 + hgt + 1, 1, 1);
         m.num.setPosition(x0 + 1 + numW / 2, y0 + hgt / 2);
         m.label.setPosition(x0 + numW + 4, y0 + hgt / 2);
         m.plateBox = { x0: m.x + x0, x1: m.x + x0 + w, y0: m.y + y0, y1: m.y + y0 + hgt };
@@ -738,7 +742,7 @@ export class WorldScene extends Phaser.Scene {
         m.label.setText('');
       }
       m.marker.setText(mark?.text ?? '').setColor(mark?.color ?? '#ffcf4a');
-      if (mark) m.marker.setStroke(this.bright ? '#2d2118' : '#0c0608', 2).setPosition(m.plateBox ? Math.round((m.plateBox.x0 + m.plateBox.x1) / 2 - m.x) : 0, y0 - 1);
+      if (mark) m.marker.setStroke(this.bright ? '#2d2118' : '#0c0608', 2).setPosition(m.plateBox ? Math.round((m.plateBox.x0 + m.plateBox.x1) / 2 - m.x) : 0, below ? top : y0 - 1);
     }
   }
 

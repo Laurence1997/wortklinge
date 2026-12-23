@@ -3,9 +3,9 @@ import { HAIR_COLORS, type Look } from '../core/look';
 // NPCs and monsters are Kenney Tiny Dungeon tiles. Fire, signs, glow and markers are still drawn in code.
 
 import { makeRng } from '../core/rng';
-import { MAP_H, MAP_W, TILE, T, type MapData, idx } from './map';
+import { MAP_H, MAP_W, TILE, T, type MapData } from './map';
 import { REGION_DEF } from '../data/zones';
-import { buildingTile, onSand, sandTile, treeTiles } from './mapTiles';
+import { BEYOND, buildingTile, onSand, pictureTile, sandTile, treeTiles } from './mapTiles';
 import { drawProp } from './townProps';
 
 export const PAL = {
@@ -345,14 +345,15 @@ function withoutGrass(town: CanvasImageSource): HTMLCanvasElement {
 }
 
 /** The bright map: tiles in their own colours, roofs and walls joined into houses; hidden side paths dimmed; fog
- *  drawn as pale mist, water as a shaded pond. */
+ *  drawn as pale mist, water as a shaded pond. BEYOND columns wider than the map. */
 export function renderBrightMap(m: MapData, town: CanvasImageSource, farm: CanvasImageSource | null, hidden: Array<{ x: number; y: number }>, style: BrightStyle): HTMLCanvasElement {
   const cv = document.createElement('canvas');
-  cv.width = MAP_W * TILE;
+  const wide = MAP_W + BEYOND;
+  cv.width = wide * TILE;
   cv.height = MAP_H * TILE;
   const c = cv.getContext('2d')!;
   c.imageSmoothingEnabled = false;
-  const at = (x: number, y: number) => (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H ? -1 : m.tiles[idx(x, y)]);
+  const at = (x: number, y: number) => pictureTile(m.tiles, x, y);
   const roofBase = style.roof === 'red' ? 52 : 48;
   const wallBase = style.wall === 'wood' ? 72 : 76;
   const WALL = { left: wallBase, mid: wallBase + 1, right: wallBase + 3, window: wallBase + 12, door: wallBase + 13 };
@@ -368,10 +369,10 @@ export function renderBrightMap(m: MapData, town: CanvasImageSource, farm: Canva
     return (h ^ (h >>> 16)) >>> 0;
   };
   // The floor first, everywhere: a cobble reaches a pixel into the tile beside it, which must not land on the sand.
-  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (at(x, y) !== T.Fog) rawTile(town, farm, style.ground[dice(x, y) % style.ground.length], c, x * TILE, y * TILE);
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < wide; x++) if (at(x, y) !== T.Fog) rawTile(town, farm, style.ground[dice(x, y) % style.ground.length], c, x * TILE, y * TILE);
   for (let y = 0; y < MAP_H; y++)
-    for (let x = 0; x < MAP_W; x++) {
-      const t = m.tiles[idx(x, y)];
+    for (let x = 0; x < wide; x++) {
+      const t = at(x, y);
       const seed = x * 7349 + y * 1931;
       const hsh = dice(x, y);
       const pick = (xs: number[]) => xs[hsh % xs.length];
@@ -531,7 +532,8 @@ export function rawFigure(sheet: CanvasImageSource, tile: number): HTMLCanvasEle
  *  walls, roofs, rubble, trees and crates use Kenney tiles; `hidden` are tile spots of hidden side paths. */
 export function renderMapCanvas(m: MapData, sheet?: CanvasImageSource | null, hidden: Array<{ x: number; y: number }> = [], shades: readonly string[] = MAP_SHADES): HTMLCanvasElement {
   const cv = document.createElement('canvas');
-  cv.width = MAP_W * TILE;
+  const wide = MAP_W + BEYOND;
+  cv.width = wide * TILE;
   cv.height = MAP_H * TILE;
   const c = cv.getContext('2d')!;
   c.imageSmoothingEnabled = false;
@@ -539,8 +541,8 @@ export function renderMapCanvas(m: MapData, sheet?: CanvasImageSource | null, hi
   // 0.7/0.8 各区色调: the caller passes the region's map shades (src/game/palette.ts); default is the red-black map.
   const pal = shades;
   for (let y = 0; y < MAP_H; y++)
-    for (let x = 0; x < MAP_W; x++) {
-      const t0 = m.tiles[idx(x, y)];
+    for (let x = 0; x < wide; x++) {
+      const t0 = pictureTile(m.tiles, x, y);
       const t = t0 === T.Prop ? T.Ground : t0;
       const seed = x * 7349 + y * 1931;
       const list = sheet ? set[t] : undefined;

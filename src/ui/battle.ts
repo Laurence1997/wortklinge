@@ -2,7 +2,7 @@ import { entryForGenderRule, entryForSys } from './rulesBook';
 import { battleBackdropURL, SH, SW } from './battleStage';
 import { normalize } from '../core/grading';
 import { castFx, comboFx, critFx, dodgeFx, elementColor, eliteBanner, eliteCoreBreak, eliteFinaleFx, foeAttackFx, foeAttackOf, hpGhost, kick as fxKick, shatterFx, type FxKind } from './battleFx';
-import { askLine, doneLine, ems, fitLine, gapParts, gapWidth, genderOfText, LINE_STEPS, whyNotes, type DonePart, type LinePart } from './battleLine';
+import { askLine, doneLine, ems, fitLine, gapParts, gapWidth, genderOfText, LINE_STEPS, nounParts, whyNotes, type DonePart, type LinePart } from './battleLine';
 import { SCENE_BY_ID } from '../data/world';
 import { noteFoePoint } from './rewardFx';
 import { monsterArt, monsterIcon, heroIcon } from './icons';
@@ -75,6 +75,13 @@ function nameStanceTip(s: Parameters<typeof nameStanceWhy>[0], b: Battle): strin
 const mmhGap = (line: string) => line.replace(/\s*…\s*mmh\s*…\s*/g, ' ___ ').replace(/\s+([.,!?])/g, '$1').trim();
 /** Two German sentences are the same one (blanks, case and punctuation aside). */
 const bareDe = (x: string) => x.toLowerCase().replace(/mmh/g, ' ').replace(/[^a-zäöüß]+/g, ' ').trim();
+
+/** Text cut by nounParts, the coloured pieces in their own element. */
+const coloured = (cut: ReturnType<typeof nounParts>): Array<HTMLElement | string> => cut.map((x) => (x.g ? h(`span.g-${x.g}`, x.s) : x.s));
+
+/** A right answer goes on by itself: the Enter meant to skip it may land in the next question's blank. For this long an
+ *  empty blank is not sent (1.0.108); after that an empty Enter still means 「不会」. */
+const STRAY_ENTER_MS = 700;
 
 /** A small pixel loudspeaker. */
 function speaker(onclick: () => void, title = '再听一遍（V）'): HTMLElement {
@@ -276,6 +283,7 @@ export class BattleUI {
     this.charmId = null;
     this.answeredLine = null;
     this.stageEl = null; // a new fight never starts on the last one's fallen figures
+    $('toasts').replaceChildren(); // the map's small notes don't hang over the stage (the 记录 box keeps them)
     $('battle').hidden = false;
     this.rtSetup();
     this.startTurn();
@@ -1328,7 +1336,7 @@ export class BattleUI {
         if (next) next.focus();
         else if (opts.mate && !this.boxes.length) el.blur(); // 齐鸣 on a choice question: the numbers answer it
         else if (this.charmId) this.sendCharm();
-        else this.send();
+        else if (all.some((x) => x.value.trim()) || performance.now() - this.askedAt > STRAY_ENTER_MS) this.send();
       } else if (e.key === '?' && this.phase === 'answer' && this.question && !(el.value.trim() && this.question.answer?.includes('?')) && canHint(this.ctrl.state, this.b, this.move, this.question)) {
         // 低语 while typing (W would be a letter): grading ignores '?', so it is free to use as the key — except at the
         // end of an answer that is a question itself.
@@ -1411,9 +1419,10 @@ export class BattleUI {
       else if (p.k === 'sound') el.append(this.sound());
       else {
         // 冠词颜色 (1.0.108): only words that were answered carry their gender's colour.
-        const g = p.k === 'ok' || p.k === 'fix' || (p.k === 'mark' && this.phase === 'result') ? genderOfText(p.s, o.word, o.sentence, o.plural) : null;
+        const cut = p.k === 'ok' || p.k === 'fix' || (p.k === 'mark' && this.phase === 'result') ? nounParts(p.s, o.word, o.sentence, o.plural) : [{ s: p.s, g: null }];
         const at = 'at' in p ? p.at : undefined;
-        el.append(h(`span.p-${p.k}${g ? `.g-${g}` : ''}`, ...(at ? [p.s.slice(0, at[0]), h('u', p.s.slice(at[0], at[1])), p.s.slice(at[1])] : [p.s])));
+        const g = cut.length === 1 ? cut[0].g : null;
+        el.append(h(`span.p-${p.k}${g ? `.g-${g}` : ''}`, ...(at ? [p.s.slice(0, at[0]), h('u', p.s.slice(at[0], at[1])), p.s.slice(at[1])] : g ? [p.s] : coloured(cut))));
       }
     }
     if (o.tail) el.append(o.tail);
@@ -1639,7 +1648,11 @@ export class BattleUI {
     // 初见 / 选出对应的德语: the German word itself is the line, with its article, whatever was picked.
     const asWord = q.teach?.de ?? (q.type === 'pickDe' && !q.gram && word && bareDe(q.answer ?? '') === bareDe(word.de) ? fullForm(word) : '');
     if (asWord) under = [q.teach?.zh ?? q.zhHidden ?? word.zh, ...(q.zhHidden && asked && !shown.includes(q.zhHidden) ? [asked] : [])];
-    if (r.correct && b.word && (q.type === 'article' || q.type === 'typed')) under.push(`${fullFormLong(b.word)} · ${b.word.zh}`);
+    // The dictionary form (with its plural), and the meaning unless it stands there already.
+    if (r.correct && b.word && (q.type === 'article' || q.type === 'typed')) {
+      const long = fullFormLong(b.word), zh = [shown, ...under].some((x) => x.includes(b.word.zh)) ? '' : ` · ${b.word.zh}`;
+      if (zh || sayOf(long) !== sayOf(this.typed[0] ?? '')) under.push(`${long}${zh}`);
+    }
     if (q.echo) under.push(`${q.echo.target}（${q.echo.zhT}） · ${q.echo.partner}（${q.echo.zhP}）`);
     // What the stance did, when it was not simply right (that shows on the stage as 弱点).
     if (r.phase === 'wrong') why.unshift(`${b.phase ? `${b.phase} 相被抵抗` : '没选相，被抵抗'}：${phaseWrongWhy(b)}`);
@@ -1663,8 +1676,7 @@ export class BattleUI {
     if (ask.mode === 'options') body.push(this.optionRow(q));
     else if (ask.mode === 'boxes') body.push(this.stormRow(q));
     else if (ask.mode === 'line' && r.correct && this.typed[0]?.trim()) {
-      const g = genderOfText(this.typed[0], word, '', q.type === 'plural');
-      body.push(h('div.bt-own', h(`span.own${g ? `.g-${g}` : ''}`, this.typed[0].trim())));
+      body.push(h('div.bt-own', h('span.own', ...coloured(nounParts(this.typed[0].trim(), word, '', q.type === 'plural')))));
     }
     for (const x of why) body.push(h('div.bt-why', x));
     if (d.mine.length) body.push(h('div.bt-mine', '你写的：', ...d.mine.map((p) => (p.k === 'bad' ? h('s', ...(p.at ? [p.s.slice(0, p.at[0]), h('u', p.s.slice(p.at[0], p.at[1])), p.s.slice(p.at[1])] : [p.s])) : p.s))));
@@ -1697,7 +1709,8 @@ export class BattleUI {
       ...q.boxes!.map((label, i) => {
         const got = (this.typed[i] ?? '').trim(), want = q.forms?.[i]?.answer ?? '';
         const ok = !!want && sayOf(got) === sayOf(want);
-        return h(`label${ok ? '.ok' : '.no'}`, h('span', label), h('b', ok ? got : want), !ok && got ? h('s', got) : '');
+        const g = genderOfText(want, (this.answeredAs ?? this.b).word);
+        return h(`label${ok ? '.ok' : '.no'}`, h('span', label), h(`b${g ? `.g-${g}` : ''}`, ok ? got : want), !ok && got ? h('s', got) : '');
       }),
     );
   }
@@ -1711,7 +1724,8 @@ export class BattleUI {
         const w = WORD_BY_ID[id];
         const want = w ? fullForm(w) : id, mine = (got[i] ?? '').trim();
         const ok = sayOf(mine) === sayOf(want);
-        return h(`span${ok ? '.ok' : '.no'}`, h('b', want), !ok && mine ? h('s', mine) : '', ok ? ' ✓' : ' ✗');
+        const g = genderOfText(want, w);
+        return h(`span${ok ? '.ok' : '.no'}`, h(`b${g ? `.g-${g}` : ''}`, want), !ok && mine ? h('s', mine) : '', ok ? ' ✓' : ' ✗');
       }),
     );
   }
@@ -1979,7 +1993,7 @@ export class BattleUI {
       ? h('span.nm', letter.title)
       : defOnly
         ? h('span.nm.def', { title: `${dv!.def}\n点一下看中文，不花任何代价`, onclick: (e: Event) => { e.stopPropagation(); this.zhOpen.add(w.id); this.render(); } }, single ? dv!.def : clipDef(dv!.def, 26))
-        : h(`span.nm${hide || w.erode ? '.garble' : ''}`, nameGlyph(pb, hide));
+        : h(`span.nm${(hide || w.erode) && !pb.phrase ? '.garble' : ''}`, nameGlyph(pb, hide));
     const tags = this.tagsOf(pb);
     const st: string[] = [];
     if (m.burn > 0) st.push(`灼烧 ${m.burn}`);
@@ -1989,21 +2003,24 @@ export class BattleUI {
     if (dv && !defOnly && single) sub.push(h('div.df', dv.def));
     if (st.length) sub.push(st.join(' · '));
     // 即时战: its cast bar; answer right while an attack casts and it misses, during a charge and it breaks.
-    if (this.rtOn && target)
-      sub.push(h('div.st-cast', { title: pb.intent.kind === 'charge' ? '读条结束前答对就打断' : '读条结束前答对就躲开这一下' }, h(`i#rt-cast${pb.intent.kind === 'charge' ? '.charge' : ''}`, { style: `width:${Math.round((100 * this.castLeft()) / (this.castLen || 1))}%` })), h('span#rt-cast-label', `${(this.castLeft() / 1000).toFixed(1)} 秒`));
+    const charging = pb.intent.kind === 'charge';
+    const cast = this.rtOn && target
+      ? h('div.st-hp.cast', { title: charging ? '读条结束前答对就打断' : '读条结束前答对就躲开这一下' }, h(`i#rt-cast${charging ? '.charge' : ''}`, { style: `width:${Math.round((100 * this.castLeft()) / (this.castLen || 1))}%` }), h('b#rt-cast-label', `${(this.castLeft() / 1000).toFixed(1)} 秒`))
+      : '';
     // 战斗面板减负 (游戏性评估 2026-12-09): kind, level, stage and armor are results, not choices — on hover.
     const armor = m.broken > 0 ? `破甲还剩 ${m.broken} 下` : `护甲 ${Math.round(effArmor(this.ctrl.state, pb, 0) * 100)}%（选对相、答难题能降）`;
     const kind = letter ? `${KIND_ZH[letter.kind]} · Lv ${m.lvl}` : `${FAMILIES[w.family].zh} · Lv ${m.lvl} · ${pb.presumed && pb.stage === 0 ? '推定会' : STAGE_ZH[pb.stage]}`;
     const title = [kind, armor, ...tags.map((t) => (t.tip ? `${t.zh}：${t.tip}` : t.zh)), single ? '' : '点它选为目标（Tab 换下一只）'].filter(Boolean).join('\n');
-    this.plate(f, 'foe', m.hp, m.maxHp, [name, tags[0] ? h(`span.tg${tags[0].hot ? '.hot' : ''}`, tags[0].zh) : ''], sub, title);
+    this.plate(f, 'foe', m.hp, m.maxHp, [name, tags[0] ? h(`span.tg${tags[0].hot ? '.hot' : ''}`, tags[0].zh) : ''], sub, title, cast);
   }
 
-  private plate(host: HTMLElement | null, cls: 'me' | 'foe', hp: number, max: number, name: Array<HTMLElement | string>, sub: Array<HTMLElement | string>, title: string): void {
+  private plate(host: HTMLElement | null, cls: 'me' | 'foe', hp: number, max: number, name: Array<HTMLElement | string>, sub: Array<HTMLElement | string>, title: string, cast: HTMLElement | string = ''): void {
     if (!host) return;
     let p = host.querySelector<HTMLElement>(':scope > .st-plate');
-    if (!p) host.append((p = h('div.st-plate', h('div.st-name'), h(`div.st-hp.${cls}`, h('i'), h('b')), h('div.st-sub'))));
+    if (!p) host.append((p = h('div.st-plate', h('div.st-name'), h(`div.st-hp.${cls}`, h('i'), h('b')), h('div.st-rt'), h('div.st-sub'))));
     p.title = title;
     p.querySelector('.st-name')!.replaceChildren(...name.filter(Boolean));
+    p.querySelector('.st-rt')!.replaceChildren(...(cast ? [cast] : []));
     p.querySelector('.st-sub')!.replaceChildren(...sub.filter(Boolean));
     p.querySelector<HTMLElement>('.st-hp > i')!.style.width = `${Math.max(0, Math.min(100, (100 * hp) / Math.max(1, max)))}%`;
     p.querySelector('.st-hp > b')!.textContent = `${hp}/${max}`;
