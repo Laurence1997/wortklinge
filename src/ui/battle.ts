@@ -1693,8 +1693,8 @@ export class BattleUI {
     return h(
       'div.bt-boxes.done',
       ...q.boxes!.map((label, i) => {
-        const got = (this.typed[i] ?? '').trim(), want = q.forms?.[i]?.answer ?? '';
-        const ok = !!want && sayOf(got) === sayOf(want);
+        const got = (this.typed[i] ?? '').trim(), f = q.forms?.[i], want = f?.answer ?? '';
+        const ok = !!f && [want, ...(f.alts ?? [])].some((x) => sayOf(got) === sayOf(x));
         const g = genderOfText(want, (this.answeredAs ?? this.b).word);
         return h(`label${ok ? '.ok' : '.no'}`, h('span', label), h(`b${g ? `.g-${g}` : ''}`, ok ? got : want), !ok && got ? h('s', got) : '');
       }),

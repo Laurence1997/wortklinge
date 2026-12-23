@@ -587,12 +587,15 @@ def main():
                 w['digit'] = ORDINALS[de]
             else:
                 pos = 'phr'
+        pl_only = '只有复数' in r['标签'] or '(Pl.)' in r['卡片']
         if pos == 'name' and art:
             w['art'] = art
+            if pl_only:
+                w['plOnly'] = True  # die USA, die Alpen: in den USA, not in der USA
         if pos == 'n':
             w['art'] = art
             pl = r['复数'].strip()
-            if '只有复数' in r['标签'] or '(Pl.)' in r['卡片']:
+            if pl_only:
                 w['plOnly'] = True
             elif pl:
                 w['pl'] = pl

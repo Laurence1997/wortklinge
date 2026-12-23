@@ -9,11 +9,11 @@
 // Two forms before Lv21, three from Lv21.
 
 import { CONFIG } from './config';
-import { gradeTyped, normalize } from './grading';
+import { gradeTyped, normalize, reflForm } from './grading';
 import { EXAMPLES, parse } from './cloze';
 import { CONJ } from '../data/verbs';
 import { PERFEKT } from '../data/perfekt';
-import { fullForm, genderOf } from '../data/words';
+import { fullForm, genderOf, objForms } from '../data/words';
 import type { Word } from './types';
 import { UNLOCK } from './unlocks';
 
@@ -21,6 +21,8 @@ export interface StormForm {
   /** What to write, in Chinese (the box label). */
   label: string;
   answer: string;
+  /** Also right (den Spatz / den Spatzen, freut sich / freut, backt / bäckt). */
+  alts?: string[];
   /** Graded like a dictionary entry with its article (the first noun form). */
   dict?: boolean;
 }
@@ -30,9 +32,9 @@ const DEF: Record<'acc' | 'dat', Record<'m' | 'f' | 'n' | 'pl', string>> = {
   dat: { m: 'dem', f: 'der', n: 'dem', pl: 'den' },
 };
 
-/** Dative plural adds -n unless the plural already ends in -n or -s (den Kindern, den Autos). */
+/** Dative plural: -n only after -e, -el, -er (den Leuten, den Kindern); den Autos, den USA, den Spaghetti stay. */
 export function datPlural(pl: string): string {
-  return /[ns]$/.test(pl) ? pl : `${pl}n`;
+  return /e[lr]?$/.test(pl) ? `${pl}n` : pl;
 }
 
 function examplePhrases(w: Word): StormForm[] {
@@ -48,6 +50,25 @@ function examplePhrases(w: Word): StormForm[] {
 
 const KEIN_ACC: Record<'m' | 'f' | 'n' | 'pl', string> = { m: 'keinen', f: 'keine', n: 'kein', pl: 'keine' };
 
+/** Article + noun behind mit / Ich suche / Ich habe. A noun that changes with its article (den Studenten) says so in the
+ *  label: the lesson on them only comes at 101, the words come from the first region on. */
+function objForm(frame: string, note: string, art: string, w: Word): StormForm {
+  const pl = genderOf(w) === 'pl';
+  const [form, ...more] = pl ? [art === 'den' ? datPlural(w.de) : w.de] : objForms(w);
+  const label = `${frame} ___（${note}${!pl && form !== w.de ? '，名词也变' : ''}）`;
+  return { label, answer: `${art} ${form}`, ...(more.length ? { alts: more.map((x) => `${art} ${x}`) } : {}) };
+}
+
+/** A verb form. Verbs with sich count with or without it, as everywhere in the game: «sich freuen» shows freut sich,
+ *  «(sich) treffen» shows trifft. */
+function verbForm(label: string, plain: string, withSich: string, w: Word, alts?: string[]): StormForm {
+  if (!w.refl) return { label, answer: plain, ...(alts ? { alts } : {}) };
+  return w.refl.startsWith('sich') ? { label, answer: withSich, alts: [plain] } : { label, answer: plain, alts: [withSich] };
+}
+
+/** regt auf + sich → regt sich auf. («sich scheiden lassen» conjugates lassen: left as it is.) */
+const putSich = (form: string, sich: string, w: Word) => (w.refl?.includes(' lassen') ? form : form.replace(/^\S+/, `$& ${sich}`));
+
 /** The forms the chain asks, in order, for this player's level (2 before Lv21, 3 from Lv21). */
 export function stormForms(level: number, w: Word, conjOpen: boolean): StormForm[] {
   const want = level >= CONFIG.perfekt.from ? 3 : 2;
@@ -60,16 +81,18 @@ export function stormForms(level: number, w: Word, conjOpen: boolean): StormForm
     const datOpen = level >= CONFIG.phase.datFrom;
     const accOpen = level >= CONFIG.phase.accFrom;
     if (hasPl && plOpen) out.push({ label: '复数，带 die', answer: `die ${w.pl}` });
-    else if (datOpen) out.push({ label: 'mit ___（第三格）', answer: `${DEF.dat[g]} ${g === 'pl' ? datPlural(w.de) : w.de}` });
-    if (accOpen && (g === 'm' || out.length < want)) out.push({ label: 'Ich suche ___（第四格）', answer: `${DEF.acc[g]} ${w.de}` });
+    else if (datOpen) out.push(objForm('mit', '第三格', DEF.dat[g], w));
+    if (accOpen && (g === 'm' || out.length < want) && w.id !== 'jude') out.push(objForm('Ich suche', '第四格', DEF.acc[g], w)); // „Ich suche den Juden“: never
   } else if (w.pos === 'v' && CONJ[w.de]) {
-    out.push({ label: '原形', answer: w.de });
+    const { forms: { er, du }, alt } = CONJ[w.de];
+    out.push(verbForm('原形', w.de, reflForm(w).replace(/[()]/g, ''), w));
     if (conjOpen) {
-      out.push({ label: 'er ___（现在时）', answer: CONJ[w.de].forms.er });
+      out.push(verbForm('er ___（现在时）', er, putSich(er, 'sich', w), w, alt?.er));
       const pf = PERFEKT[w.de];
       const ppLv = !pf ? Infinity : pf.kind === 'reg' ? CONFIG.perfekt.from : pf.kind === 'irr' ? CONFIG.perfekt.irregularFrom : CONFIG.perfekt.prefixFrom;
-      if (pf && level >= ppLv) out.push({ label: '完成时：er ___（hat / ist + 分词）', answer: `${pf.aux === 'sein' ? 'ist' : 'hat'} ${pf.pp}` });
-      else out.push({ label: 'du ___（现在时）', answer: CONJ[w.de].forms.du });
+      const perf = pf ? `${pf.aux === 'sein' ? 'ist' : 'hat'} ${pf.pp}` : '';
+      if (perf && level >= ppLv) out.push(verbForm('完成时：er ___（hat / ist + 分词）', perf, putSich(perf, 'sich', w), w));
+      else out.push(verbForm('du ___（现在时）', du, putSich(du, w.refl?.endsWith('|Dat') ? 'dir' : 'dich', w), w, alt?.du));
     }
   } else {
     out.push({ label: w.pos === 'adj' ? '原形' : '这个说法', answer: w.de });
@@ -83,8 +106,8 @@ export function stormForms(level: number, w: Word, conjOpen: boolean): StormForm
   };
   out.forEach(add);
   examplePhrases(w).forEach(add);
-  // Nouns: the negation with kein (open since Lv5) fits any noun, countable or not.
-  if (w.art) add({ label: 'Ich habe ___（否定：没有，用 kein）', answer: `${KEIN_ACC[(genderOf(w) ?? 'n') as 'm' | 'f' | 'n' | 'pl']} ${w.de}` });
+  // Nouns: the negation with kein (open since Lv5) fits any noun, countable or not; place names have none (keine Schweiz).
+  if (w.art && w.pos !== 'name') add(objForm('Ich habe', '否定：没有，用 kein', KEIN_ACC[(genderOf(w) ?? 'n') as 'm' | 'f' | 'n' | 'pl'], w));
   return res;
 }
 
@@ -98,8 +121,10 @@ export function gradeStorm(w: Word, forms: StormForm[], input: string, keepGoing
   const notes: string[] = [];
   for (let i = 0; i < forms.length; i++) {
     const f = forms[i];
-    const v = f.dict ? gradeTyped(parts[i] ?? '', w, true) : gradeTyped(parts[i] ?? '', { ...w, de: f.answer, art: undefined, refl: undefined }, false);
-    if (!v.ok) {
+    const ok = f.dict
+      ? gradeTyped(parts[i] ?? '', w, true).ok
+      : [f.answer, ...(f.alts ?? [])].some((a) => gradeTyped(parts[i] ?? '', { ...w, de: a, art: undefined, refl: undefined }, false).ok);
+    if (!ok) {
       miss = true;
       if (!keepGoing) {
         notes.push(`第 ${i + 1} 个写错了，连写到这里停：${f.answer}`);

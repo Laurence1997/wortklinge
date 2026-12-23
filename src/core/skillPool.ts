@@ -5,9 +5,10 @@
 
 import type { GameState } from './state';
 import type { Word } from './types';
+import { normalize, reflForm } from './grading';
+import { COMPOUNDS } from '../data/compounds';
 import { CONJ } from '../data/verbs';
 import { PREP_VERBS } from '../data/grammar/prepVerbs';
-import { WORDS } from '../data/words';
 
 export type PoolId = 'storm' | 'steady' | 'split' | 'colloc' | 'seal' | 'dictate' | 'saying' | 'slang';
 /** 短句 / 俚语 (瘦身 2026-11-25): shouted in the charm row, no cooldown, once a fight; they only take a slot. */
@@ -27,7 +28,7 @@ export interface PoolSkill {
 export const POOL: Record<PoolId, PoolSkill> = {
   storm: { id: 'storm', zh: '墨水风暴', lv: 10, cd: 4, asks: '连写这个词的 2–3 种变形', effect: '每写对一种 +50% 伤害；全对算会写，能当归名一击' },
   steady: { id: 'steady', zh: '稳住', lv: 10, cd: 5, asks: '一道简单题：选意思或选冠词', effect: '答对：接下来 2 次答错不扣血、不断连击；答错只保 1 次。不造成伤害' },
-  split: { id: 'split', zh: '拆词', lv: 15, cd: 5, asks: '复合词写出两部分、可分动词拆开写进短句、派生词写出基础词', effect: '破甲 3 下（同难题）。拆不开的词不能放' },
+  split: { id: 'split', zh: '拆词', lv: 15, cd: 5, asks: '复合词写出两部分（Haus + Tür），可分动词用 ich 拆开说（Ich rufe an）', effect: '破甲 3 下（同难题）。拆不开的词不能放' },
   colloc: { id: 'colloc', zh: '搭配', lv: 41, cd: 4, asks: '这个词的固定搭配（warten auf）', effect: '伤害 ×1.6，写对算「会用」。没有搭配的词不能放' },
   seal: { id: 'seal', zh: '格之封印', lv: 61, cd: 6, asks: '把这个词放进要变格或变位的短句', effect: '伤害 ×1.4，写对破甲 3 下（同难题）；对精英和首领怪也有效' },
   dictate: { id: 'dictate', zh: '听写', lv: 81, cd: 4, asks: '听它喊出例句，打出被挖掉的词，不给中文', effect: '伤害 ×1.3' },
@@ -97,61 +98,57 @@ export function newAt(level: number): PoolId[] {
 
 // ---- 拆词 ------------------------------------------------------------------------------------------
 
-const SEP = ['zurück', 'zusammen', 'weiter', 'vorbei', 'heraus', 'herein', 'hinaus', 'fern', 'fest', 'fort', 'statt', 'teil', 'nach', 'mit', 'auf', 'aus', 'ein', 'vor', 'weg', 'zu', 'ab', 'an', 'los', 'her', 'hin', 'um', 'bei', 'kennen', 'spazieren'];
 const bare = (w: Word) => w.de.replace(/^(der|die|das|sich) /i, '');
-let NOUNS: Map<string, Word> | null = null;
-function nounTails(): Map<string, Word> {
-  if (!NOUNS) {
-    NOUNS = new Map();
-    for (const w of WORDS) if (w.art && !w.de.includes(' ') && bare(w).length >= 3) NOUNS.set(bare(w).toLowerCase(), w);
-  }
-  return NOUNS;
-}
+
+/** Separable verbs only a thing or an event can do: cut with es (Es findet statt), nobody says 「Ich finde statt」. */
+const WITH_ES = new Set([
+  'abhängen', 'ablaufen', 'anfallen', 'anfühlen', 'aufgehen', 'aufkommen', 'aufweisen', 'ausbreiten', 'ausfallen', 'auslaufen',
+  'ausreichen', 'aussterben', 'auswirken', 'bevorstehen', 'einfallen', 'herausstellen', 'kaputtgehen', 'nachlassen', 'schiefgehen',
+  'stattfinden', 'untergehen', 'vorkommen', 'vorliegen', 'wehtun', 'zustehen', 'zutreffen',
+]);
 
 export interface SplitTask {
   kind: 'compound' | 'separable';
-  /** What the player types: "Haupt + Bahnhof", or the short sentence with the verb split. */
+  /** The whole answer: "Haupt + Bahnhof", or the short sentence with the verb split ("Ich rufe an"). */
   answer: string;
-  /** Accepted parts (compound) — both must appear. */
-  parts?: string[];
+  /** Compound: what may stand in front of the + (the shown form first) and the part behind it. */
+  fronts?: string[];
+  back?: string;
+  /** Separable verbs that never go without it: mich / mir / sich. */
+  sich?: string;
   prompt: string;
 }
 
-/** How this word splits, or null (拆词 can't target it). Compounds: the longest known noun at the end with 3+ letters
- *  left in front; separable verbs: a known prefix with a conjugated stem; derived words wait for the 词族 column. */
+/** How this word splits, or null (拆词 can't target it). Nouns: the hand-checked table (data/compounds.ts). Verbs: the
+ *  conjugation table, where a separable one is two words (rufe an) and antworten is one. Derived words (Bäckerei → backen)
+ *  are not asked yet. */
 export function splitOf(w: Word): SplitTask | null {
   const b = bare(w);
-  if (w.pos === 'v' && !b.includes(' ')) {
-    const pre = SEP.find((p) => b.startsWith(p) && b.length > p.length + 3);
-    if (pre) {
-      const stem = b.slice(pre.length);
-      const c = CONJ[stem] ?? CONJ[b];
-      const ich = c?.forms.ich ?? (stem.endsWith('en') ? `${stem.slice(0, -2)}e` : null);
-      if (ich) return { kind: 'separable', answer: `Ich ${ich} ${pre}`, prompt: `拆词：用 ich 说「${w.zh}」，把 ${b} 拆开（Ich … ${pre}）` };
-    }
+  if (w.pos === 'v') {
+    const es = WITH_ES.has(b);
+    const [verb, pre] = CONJ[b]?.forms[es ? 'er' : 'ich'].split(' ') ?? [];
+    if (!pre) return null;
+    const who = es ? 'Es' : 'Ich';
+    const sich = !w.refl?.startsWith('sich') ? undefined : es ? 'sich' : w.refl.endsWith('|Dat') ? 'mir' : 'mich';
+    return {
+      kind: 'separable', sich, answer: [who, verb, sich, pre].filter(Boolean).join(' '),
+      prompt: `拆词：用 ${who.toLowerCase()} 说「${w.zh}」，把 ${reflForm(w)} 拆开（${who} … ${pre}）`,
+    };
   }
-  if (w.art && !b.includes(' ')) {
-    const low = b.toLowerCase();
-    const tails = nounTails();
-    for (let i = 3; i <= low.length - 3; i++) {
-      const tail = tails.get(low.slice(i));
-      if (tail && tail.id !== w.id) {
-        const head = b.slice(0, i).replace(/s$/, '');
-        const front = head.charAt(0).toUpperCase() + head.slice(1);
-        return { kind: 'compound', parts: [front, bare(tail)], answer: `${front} + ${bare(tail)}`, prompt: `拆词：${w.art} ${b} 由哪两部分组成？写成「前 + 后」` };
-      }
-    }
-  }
-  return null;
+  const c = w.art ? COMPOUNDS[b] : undefined;
+  return c ? { kind: 'compound', ...c, answer: `${c.fronts[0]} + ${c.back}`, prompt: `拆词：${w.art} ${b} 由哪两部分组成？写成「前 + 后」` } : null;
 }
 
 export function gradeSplit(t: SplitTask, input: string): boolean {
-  const k = (x: string) => x.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[.!?]/g, '').replace(/\s+/g, ' ').trim();
-  if (t.kind === 'compound') {
-    const parts = k(input).split(/\s*[+\-\s]\s*/).filter(Boolean);
-    return t.parts!.every((p) => parts.includes(k(p).replace(/s$/, '')) || parts.includes(k(p)));
+  const bits = normalize(input).split(/[^a-z0-9]+/).filter(Boolean);
+  if (t.kind === 'separable') {
+    const want = normalize(t.answer).split(' ');
+    return bits.length > 2 && bits[0] === want[0] && bits[1] === want[1] && bits[bits.length - 1] === want[want.length - 1];
   }
-  return k(input) === k(t.answer) || k(input).startsWith(k(t.answer).split(' ').slice(0, 2).join(' ')) && k(input).endsWith(k(t.answer).split(' ').slice(-1)[0]);
+  // «das Haus + die Tür» is no mistake, and «Haupt + Bahn + Hof» is the same cut made finer.
+  const own = bits.filter((x) => !/^(der|die|das)$/.test(x));
+  const fronts = (t.fronts ?? []).map(normalize);
+  return own.some((_, i) => i > 0 && fronts.includes(own.slice(0, i).join('')) && own.slice(i).join('') === normalize(t.back ?? ''));
 }
 
 // ---- 搭配 ------------------------------------------------------------------------------------------
