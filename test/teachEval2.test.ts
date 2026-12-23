@@ -1,5 +1,6 @@
 // 手机复习页教学评估第二版 (4 + 6 + 7 + 8): 复习句轮换、最后一次看中文写词、回响抽查不给句子、造句情境、
 // 预习先猜、手机不写复习伙伴。
+import { partnerOf } from '../src/core/gram/partner';
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from '../src/core/state';
 import { makeRng } from '../src/core/rng';
@@ -66,7 +67,8 @@ describe('复习句轮换 (教学评估 4)', () => {
   it('the phone leaves the 复习伙伴 line out', () => {
     const s = game(50);
     for (const w of many.slice(0, 5)) reviewing(s, w.id);
-    const id = many[0].id;
+    // Any of them but the companion itself, which never stands in its own question (1.0.108).
+    const id = many.slice(0, 5).find((w) => w.id !== partnerOf(s)!.id)!.id;
     expect(reviewQuestion(s, id, makeRng(1))!.prompt).toContain('陪你');
     expect(reviewQuestion(s, id, makeRng(1), { noPartner: true })!.prompt).not.toContain('陪你');
   });
