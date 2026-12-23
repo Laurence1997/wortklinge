@@ -51,6 +51,7 @@ import { dungeonTask } from './gram/dungeons';
 import { hasMirror, mirrorTask, MIRROR } from './gram/mirror';
 import { partnerOf } from './gram/partner';
 import { praetForms } from './gram/praet';
+import { weilOf } from './gram/weil';
 import { formSlip, typedSlip, type Slip } from './formSlip';
 import { nounHint, sepTwoBlank } from './reviewCloze';
 import { articleOfWord, ARTICLE_B2_CFG, contextLine, regionArticleFor } from './gram/articleB2';
@@ -3976,24 +3977,10 @@ function perfectSpell(s: GameState, q: Question, input: string, ok: boolean): bo
 
 // ---- 结构魔 (B1 红名怪; 游戏设计「怪物图谱」连词和从句) ------------------------------------------------
 // The weil worm: the word's own main-clause examples turned into a weil clause, the conjugated verb at the end
-// (Ich muss heute arbeiten. → …, weil ich heute arbeiten muss.; Ich stehe um sieben auf. → …, weil ich um sieben
-// aufstehe.). Only simple sentences that start with a pronoun subject and the verb are used.
+// (./gram/weil.ts reads the sentence). It answers 「Warum?」: that fits every sentence (Ich gehe jetzt nach Hause. →
+// Warum? – Weil ich jetzt nach Hause gehe.), a fixed first half like «Ich bleibe hier, …» doesn't.
 
 export const STRUCT = { from: 81, chance: 0.2, otherMult: 0.5 };
-const SUBJ = ['Ich', 'Du', 'Er', 'Sie', 'Es', 'Wir', 'Ihr', 'Man'];
-const PARTICLES = ['ab', 'an', 'auf', 'aus', 'ein', 'mit', 'nach', 'vor', 'zu', 'zurück', 'weg', 'los', 'fest', 'fern', 'her', 'hin', 'um', 'bei', 'vorbei', 'weiter', 'zusammen'];
-
-/** The weil clause of a simple main clause, or null. */
-export function weilClause(de: string): string | null {
-  const m = /^([A-ZÄÖÜ][a-zäöüß]*) ([a-zäöüß]+)( [^,;:?!]+)?\.$/.exec(de.trim());
-  if (!m || !SUBJ.includes(m[1])) return null;
-  const subj = m[1] === 'Sie' || m[1] === 'Ihr' || m[1] === 'Man' || m[1] === 'Es' ? (m[1] === 'Sie' ? 'sie' : m[1].toLowerCase()) : m[1].toLowerCase();
-  const verb = m[2];
-  const rest = (m[3] ?? '').trim().split(' ').filter(Boolean);
-  const last = rest[rest.length - 1];
-  if (last && PARTICLES.includes(last)) return `weil ${[subj, ...rest.slice(0, -1)].join(' ')} ${last}${verb}`;
-  return `weil ${[subj, ...rest].join(' ')} ${verb}`;
-}
 
 export function structTasks(w: Word): GramTask[] {
   const out: GramTask[] = [];
@@ -4001,9 +3988,22 @@ export function structTasks(w: Word): GramTask[] {
     const p = parse(line);
     if (!p) continue;
     const de = `${p.before}${p.blank}${p.after}`.replace(/\s+/g, ' ').trim();
-    const c = weilClause(de);
-    if (!c) continue;
-    out.push({ sys: 'struct', prompt: '结构魔：把这句改成 weil 从句（动词放句尾），只写 weil 开头的那半句', focus: `Ich bleibe hier, … \n${de}（${p.zh}）`, answer: c, alts: [`${c}.`, `, ${c}`, `Ich bleibe hier, ${c}`, `Ich bleibe hier, ${c}.`], tier: 2, rule: '从句里变位动词放句末：weil ich heute arbeiten muss；可分动词在句末合起来：weil ich um sieben aufstehe。', full: `Ich bleibe hier, ${c}.`, zh: p.zh, wordId: w.id });
+    const c = weilOf(de, p.zh);
+    if (!('ok' in c)) continue;
+    const big = (x: string) => `W${x.slice(1)}`;
+    const ways = (x: string) => [big(x), `Warum? – ${big(x)}`, `Warum? ${big(x)}`];
+    out.push({
+      sys: 'struct',
+      prompt: '结构魔：用这句话回答「Warum?」，写成 weil 从句（动词放句尾）',
+      focus: `Warum? – … \n${de}（${p.zh}）`,
+      answer: big(c.ok),
+      alts: [...ways(c.ok).slice(1), ...(c.alts ?? []).flatMap(ways)],
+      tier: 2,
+      rule: '从句里变位动词放句末：weil ich heute arbeiten muss；可分动词在句末合起来：weil ich um sieben aufstehe。',
+      full: `Warum? – ${big(c.ok)}.`,
+      zh: p.zh,
+      wordId: w.id,
+    });
   }
   return out;
 }

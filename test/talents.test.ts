@@ -191,7 +191,7 @@ describe('完美言灵', () => {
 
 describe('结构魔', () => {
   it('weil clause: verb to the end, separable verbs join', async () => {
-    const { weilClause } = await import('../src/core/combat');
+    const { weilClause } = await import('../src/core/gram/weil');
     expect(weilClause('Ich muss heute arbeiten.')).toBe('weil ich heute arbeiten muss');
     expect(weilClause('Ich stehe um sieben Uhr auf.')).toBe('weil ich um sieben Uhr aufstehe');
     expect(weilClause('Wir trinken Kaffee.')).toBe('weil wir Kaffee trinken');
