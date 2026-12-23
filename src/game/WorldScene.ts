@@ -1,5 +1,5 @@
 import { starWords } from '../core/mainline';
-import { neighbours, SCENES, scenesOf } from '../data/world';
+import { nearestScene, neighbours, SCENES, scenesOf } from '../data/world';
 import { accentOf, applyTheme } from '../ui/theme';
 import { setMusicMood } from './audio';
 import { RED, redAsleep, redEligible } from '../core/redname';
@@ -12,7 +12,7 @@ import Phaser from 'phaser';
 import { kindOf, needsVerify, stageOf, type Stage } from '../core/srs';
 import { now } from '../core/state';
 import type { Word, ZoneId } from '../core/types';
-import { fullForm, WORD_BY_ID, WORDS } from '../data/words';
+import { WORD_BY_ID, WORDS } from '../data/words';
 import { has } from '../core/unlocks';
 import { phraseCards, phraseWord } from '../core/combat';
 import { mapPlate } from '../core/dedef';
@@ -21,14 +21,16 @@ import { FAMILIES } from '../data/families';
 import type { Controller } from './controller';
 import { DEFAULT_LOOK } from '../core/look';
 import { generateMap, idx, isBlocked, T, MAP_H, MAP_W, TILE, walkableTilesIn, zonesOf, zoneAt, type MapData, type NpcId, type RegionId, type ZoneDef } from './map';
-import { GLITCH, CHARM_W, setCharmTier, heroFramesKenney, dungeonTile, SHADE_RAMP, CHAR_RAMP, makeTextures, renderMapCanvas, PAL, BRIGHT, renderBrightMap, rawFigure } from './sprites';
+import { GLITCH, garbled, CHARM_W, setCharmTier, heroFramesKenney, dungeonTile, SHADE_RAMP, CHAR_RAMP, makeTextures, renderMapCanvas, PAL, BRIGHT, renderBrightMap, rawFigure } from './sprites';
 import { bookTier } from '../core/gram/bands';
 import { setProgress } from '../ui/loading';
 import { NPC_TILE, isRestored, wordArt } from '../ui/icons';
 import { artKey, monsterCanvas, type SheetId } from './monsterArt';
 import { sfx } from './audio';
 import { CONFIG } from '../core/config';
-import { NodeNav } from './nodes';
+import { NodeNav, anchorPx } from './nodes';
+import { BEYOND, buildingTile, openEdges, withPaths } from './mapTiles';
+import { plateBelow, plateShift } from './stand';
 import { sceneProgress } from '../core/sceneProgress';
 import type { SpawnPick } from '../core/spawn';
 import type { SceneDef } from '../data/world';
@@ -55,10 +57,13 @@ export interface MonsterEntity {
   ty: number;
   wait: number;
   container: Phaser.GameObjects.Container;
+  /** 名牌 (1.0.108): the plate, the number on its left, the name, and what is special about this monster. */
+  plate: Phaser.GameObjects.Graphics;
+  num: Phaser.GameObjects.Text;
   label: Phaser.GameObjects.Text;
-  teeth: Phaser.GameObjects.Text;
   marker: Phaser.GameObjects.Text;
-  reveal: boolean[];
+  /** The half of the plate a click counts for (map pixels round the monster), null while it wears none. */
+  plateBox: { x0: number; x1: number; y0: number; y1: number } | null;
   stage: Stage;
   /** 小世界 (0.5): the scene this monster stands in. */
   node?: string;
@@ -78,7 +83,10 @@ export interface MonsterEntity {
 /** 精英外观 (1.0.76): elites stand 1.4× as big as other monsters, plates and marker move up with them. */
 export const ELITE_SCALE = 1.4;
 const ELITE_ORANGE = 0xff9a3c;
-const plateTop = (m: MonsterEntity) => (m.elite ? -19 : -14);
+/** Where the head ends and the plate begins. */
+const headTop = (m: MonsterEntity) => (m.elite ? -20 : -13);
+/** Where the feet stand. */
+const FEET = 5;
 
 const SPEED = 72;
 const FONT = '"JetBrains Mono", "Courier New", ui-monospace, monospace';
@@ -100,13 +108,14 @@ export class WorldScene extends Phaser.Scene {
   frozen = false;
   graceUntil = 0;
   ring?: Phaser.GameObjects.Graphics;
+  /** The road signs, with the pixel their board stands on. */
   signTexts: Array<{ text: Phaser.GameObjects.Text; wordId: string; x: number; y: number }> = [];
   /** UI 2.0 (1.0.81): the zone name plates, so the ones the HUD, menu or scene panel cover can fade out. */
   private zonePlates: Array<{ text: Phaser.GameObjects.Text; plate: Phaser.GameObjects.Graphics; box: Box; hid: boolean }> = [];
   private plateTimer = 0;
   private uid = 1;
   private stepTimer = 0;
-  private jitterTimer = 0;
+  private platesDirty = true;
   private respawnTimers: Partial<Record<ZoneId, number>> = {};
   zones: ZoneDef[] = [];
   /** 小世界 (0.5): set when the scene map is on (CONFIG.map.nodes, ?oldmap turns it off). */
@@ -152,7 +161,7 @@ export class WorldScene extends Phaser.Scene {
     // 明亮地图 (Lucas 2026-11-25): everyday maps in their own colours; 蚀变 maps keep their dark ramp (?dark = old look).
     const eroded = this.ramp !== ((REGION_DEF[region]?.palette as Ramp5 | undefined) ?? null);
     this.bright = !!town && !new URLSearchParams(location.search).has('dark') && !eroded && !!BRIGHT[region];
-    addCanvas('map', this.bright ? renderBrightMap(this.map, town!, this.textures.exists('farm') ? (this.textures.get('farm').getSourceImage() as HTMLImageElement) : null, hidden, BRIGHT[region]) : renderMapCanvas(this.map, town, hidden, this.ramp ? mapShades(this.ramp) : undefined));
+    addCanvas('map', this.bright ? renderBrightMap(this.pictured(), town!, this.textures.exists('farm') ? (this.textures.get('farm').getSourceImage() as HTMLImageElement) : null, hidden, BRIGHT[region]) : renderMapCanvas(oldmap ? this.map : { ...this.map, tiles: openEdges(this.map.tiles, FOG_EDGE / TILE) }, town, hidden, this.ramp ? mapShades(this.ramp) : undefined));
     void tex;
     for (const k of ['hero0', 'hero1']) {
       if (this.textures.exists(k)) this.textures.remove(k);
@@ -162,13 +171,15 @@ export class WorldScene extends Phaser.Scene {
     addCanvas('fire0', tex.fire[0]);
     addCanvas('fire1', tex.fire[1]);
     addCanvas('sign', tex.sign);
+    if (town) addCanvas('signpost', rawFigure(town, 83));
     addCanvas('glow', tex.glow);
     addCanvas('dot', tex.dot);
 
     this.add.image(0, 0, 'map').setOrigin(0, 0).setDepth(-2);
     const W = MAP_W * TILE;
     const H = MAP_H * TILE;
-    // 雾边不进镜头 (Lucas 2026-11-27: 顶部灰白空带难看): the map's 2–3 tile fog border stays just off screen.
+    // 雾边不进镜头 (Lucas 2026-11-27: 顶部灰白空带难看): the map's 2–3 tile fog border stays just off screen. On the scene
+    // map the picture has ground there instead (openEdges, 1.0.108) and fitPanelOffset opens the bounds.
     this.cameras.main.setBounds(FOG_EDGE, FOG_EDGE, W - 2 * FOG_EDGE, H - 2 * FOG_EDGE);
     applyTheme(this.bright, region);
     setMusicMood(this.bright, region);
@@ -178,16 +189,18 @@ export class WorldScene extends Phaser.Scene {
     const b = this.map.bonfire;
     const bx = b.x * TILE + 8;
     const by = b.y * TILE + 8;
-    this.add.image(bx, by, 'glow').setScale(2.2).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.9);
+    // 1.0.108: by day only the fire itself glows a little; the lamps' halos bleached the ground they stood on.
+    this.add.image(bx, by, 'glow').setScale(this.bright ? 1.3 : 2.2).setBlendMode(Phaser.BlendModes.ADD).setAlpha(this.bright ? 0.35 : 0.9);
     const fire = this.add.sprite(bx, by - 2, 'fire0').setDepth(by);
     this.anims.create({ key: 'burn', frames: [{ key: 'fire0' }, { key: 'fire1' }], frameRate: 5, repeat: -1 });
     fire.play('burn');
     this.tweens.add({ targets: fire, scaleX: 1.08, yoyo: true, repeat: -1, duration: 420 });
-    for (const l of this.map.lamps) {
-      this.add.image(l.x * TILE + 8, l.y * TILE + 4, 'glow').setScale(0.9).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.6);
+    if (!this.bright) {
+      for (const l of this.map.lamps) this.add.image(l.x * TILE + 8, l.y * TILE + 4, 'glow').setScale(0.9).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.6);
+      const d = this.map.door;
+      this.add.image(d.x * TILE + 8, d.y * TILE + 16, 'glow').setScale(1.1).setTint(0xff2040).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7);
+      for (const g of this.map.gates) this.add.image(g.x * TILE + 8, g.y * TILE + 8, 'glow').setScale(0.7).setTint(0xffcf4a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
     }
-    const d = this.map.door;
-    this.add.image(d.x * TILE + 8, d.y * TILE + 16, 'glow').setScale(1.1).setTint(0xff2040).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7);
 
     // NPCs and signs: each NPC stands as its dialog portrait (Kenney Tiny Dungeon, red ramp).
     const NPC_LABEL: Record<NpcId, string> = { hilde: 'Hilde', greta: 'Greta', mira: 'Mira', konrad: 'Konrad', examiner: '考官 Prüfer', brandt: 'Herr Brandt', lina: 'Lina', weber: 'Frau Weber' };
@@ -208,18 +221,18 @@ export class WorldScene extends Phaser.Scene {
     }
     this.waterGlints();
     this.ambientFx();
-    for (const g of this.map.gates) {
-      this.add.image(g.x * TILE + 8, g.y * TILE + 8, 'glow').setScale(0.7).setTint(0xffcf4a).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
-    }
+    const tileAt = (x: number, y: number) => this.map.tiles[idx(x, y)];
     for (const sg of this.map.signs) {
-      const sx = sg.x * TILE + 8;
+      // 1.0.108: a sign on a house wall stands beside the house now that the house is drawn whole.
+      const beside = this.bright && buildingTile(tileAt, sg.x, sg.y) ? TILE : 0;
+      const sx = sg.x * TILE + 8 + beside;
       const sy = sg.y * TILE + 8;
-      this.add.image(sx, sy, 'sign').setDepth(sy);
-      const t = this.add
-        .text(sx, sy - 3, '', { fontFamily: FONT, fontSize: '7px', color: '#d8c8b8', resolution: 4 })
-        .setOrigin(0.5)
-        .setDepth(sy + 1);
-      this.signTexts.push({ text: t, wordId: sg.wordId, x: sg.x, y: sg.y });
+      // 1.0.108: by day a real wooden sign, with the word over it like the people's names (it stuck out of the board).
+      this.add.image(sx, sy, this.bright ? 'signpost' : 'sign').setDepth(sy);
+      const t = this.bright
+        ? this.add.text(sx, sy - 8, '', { fontFamily: FONT, fontSize: '8px', fontStyle: 'bold', color: '#2d2118', stroke: '#fffdf8', strokeThickness: 2, resolution: 4 }).setOrigin(0.5, 1).setDepth(sy + 1)
+        : this.add.text(sx, sy - 3, '', { fontFamily: FONT, fontSize: '7px', color: '#d8c8b8', resolution: 4 }).setOrigin(0.5).setDepth(sy + 1);
+      this.signTexts.push({ text: t, wordId: sg.wordId, x: sx, y: sy });
     }
     this.refreshSigns();
 
@@ -300,6 +313,7 @@ export class WorldScene extends Phaser.Scene {
       if (this.nodes) this.nodes.click(p.worldX, p.worldY);
       else this.moveTarget = { x: p.worldX, y: p.worldY };
     });
+    this.input.on('pointermove', () => this.nodes?.hover());
     kb.on('keydown', (e: KeyboardEvent) => {
       if (this.nodes?.key(e)) e.preventDefault();
     });
@@ -309,23 +323,32 @@ export class WorldScene extends Phaser.Scene {
     this.ctrl.onSceneReady(this);
   }
 
+  /** The map as the bright picture shows it: with a footpath to every scene of the town (1.0.108). */
+  private pictured(): MapData {
+    const at = scenesOf(this.map.region).filter((a) => a.type !== 'hidden');
+    const links = at.flatMap((a) => neighbours(a.id).map((id) => at.find((b) => b.id === id)).filter((b): b is SceneDef => !!b && a.id < b.id).map((b) => [a.at, b.at] as const));
+    return { ...this.map, tiles: withPaths(openEdges(this.map.tiles, FOG_EDGE / TILE), links) };
+  }
+
   fitZoom() {
     const w = this.scale.width;
     // Scene map: zoomed out so most of the route (and the next scenes) fits on screen; walking keeps the close view.
     const want = this.nodes ? (w < 1100 ? 1.5 : 2) : w < 900 ? 2 : w > 1700 ? 4 : 3;
     // A very wide or tall window would otherwise see past the bounds (the fog) on both sides: zoom in just enough.
-    const fill = Math.max(w / (MAP_W * TILE - 2 * FOG_EDGE), this.scale.height / (MAP_H * TILE - 2 * FOG_EDGE));
+    const fill = Math.max(w / (MAP_W * TILE - 2 * FOG_EDGE), this.scale.height / (MAP_H * TILE - (this.nodes ? 0 : 2 * FOG_EDGE)));
     this.cameras.main.setZoom(Math.max(want, fill));
     this.fitPanelOffset();
   }
 
   /** 1.0.12 panel (Lucas 11-28): the camera keeps the hero in the middle of the map area left of the open scene panel,
-   *  not under it. The map bounds still win at the map's right edge. */
+   *  not under it. 1.0.108: at the map's edges the view goes on over open ground, under the status strip, the action bar
+   *  and as far as the panel reaches, so nothing that stands in a scene is covered. */
   fitPanelOffset() {
     const el = this.nodes ? document.getElementById('scene-panel') : null;
     const r = el && !el.hidden ? el.getBoundingClientRect() : null;
     const cover = r && r.width ? Math.max(0, this.scale.width - r.left) : 0;
     const cam = this.cameras.main;
+    if (this.nodes) cam.setBounds(FOG_EDGE, 0, MAP_W * TILE - 2 * FOG_EDGE + (cover ? Math.min(cover / cam.zoom + TILE, FOG_EDGE + BEYOND * TILE) : 0), MAP_H * TILE);
     const x = -cover / 2 / cam.zoom;
     if (Math.abs(cam.followOffset.x - x) > 0.5) cam.setFollowOffset(x, cam.followOffset.y);
   }
@@ -545,9 +568,10 @@ export class WorldScene extends Phaser.Scene {
   }
 
   addMonster(word: Word, kind: MonsterEntity['kind'], zone: ZoneId, x: number, y: number, opts: { isEcho?: boolean; scripted?: 'loss' | 'trial' } = {}): MonsterEntity {
-    const label = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '9px', fontStyle: 'bold', color: '#fff', align: 'center', resolution: 4 }).setOrigin(0.5, 1);
-    const teeth = this.add.text(0, 1, '', { fontFamily: FONT, fontSize: '5px', color: '#ff3040', resolution: 4 }).setOrigin(0.5, 0);
-    const marker = this.add.text(0, -12, '', { fontFamily: FONT, fontSize: '8px', fontStyle: 'bold', color: '#ffcf4a', resolution: 4 }).setOrigin(0.5, 1);
+    const plate = this.add.graphics();
+    const num = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '9px', fontStyle: 'bold', color: '#ffffff', resolution: 4 }).setOrigin(0.5);
+    const label = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '9px', fontStyle: 'bold', color: this.bright ? '#2d2118' : '#f1e6d8', resolution: 4 }).setOrigin(0, 0.5);
+    const marker = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '8px', fontStyle: 'bold', color: '#ffcf4a', resolution: 4 }).setOrigin(0.5, 1);
     const shadow = this.add.ellipse(0, 4, 18, 4, 0x000000, 0.6);
     // 怪物美术: the word's look, own colours on bright maps, the map's dark ramp on 蚀变 maps.
     const art = wordArt(word);
@@ -555,12 +579,8 @@ export class WorldScene extends Phaser.Scene {
     const sheetKey: Record<SheetId, string> = { d: 'dungeon', t: 'town', f: 'farm', b: 'battle', c: '' };
     const src = art.sheet === 'c' ? null : this.textures.exists(sheetKey[art.sheet]) ? (this.textures.get(sheetKey[art.sheet]).getSourceImage() as HTMLImageElement) : undefined;
     if (!this.textures.exists(bk) && src !== undefined) this.textures.addCanvas(bk, monsterCanvas(src, art, this.bright ? null : this.ramp ? shadeRamp(this.ramp) : SHADE_RAMP));
-    const body = this.add.image(0, 5, bk).setOrigin(0.5, 1);
-    label.setY(-14);
-    teeth.setY(5);
-    marker.setY(-25);
-    const container = this.add.container(x, y, [shadow, body, label, teeth, marker]);
-    const reveal = [...word.de].map(() => Math.random() < 0.5);
+    const body = this.add.image(0, FEET, bk).setOrigin(0.5, 1);
+    const container = this.add.container(x, y, [shadow, body, plate, num, label, marker]);
     const m: MonsterEntity = {
       uid: this.uid++,
       word,
@@ -574,11 +594,12 @@ export class WorldScene extends Phaser.Scene {
       ty: y,
       wait: Math.random() * 2,
       container,
+      plate,
+      num,
       label,
-      teeth,
       marker,
+      plateBox: null,
       body,
-      reveal,
       stage: stageOf(this.ctrl.state, word),
     };
     // 红名怪 (81): some met verbs in the field come as born red-name 结构魔.
@@ -587,7 +608,6 @@ export class WorldScene extends Phaser.Scene {
     else if (!opts.isEcho && !opts.scripted && kind !== 'shadow' && !m.elite && opinionEligible(this.ctrl.state, word) && Math.random() < OPINION.chance) m.opinion = true;
     this.styleMonster(m);
     this.monsters.push(m);
-    this.declutterPlates();
     this.nodes?.touch();
     container.setAlpha(0);
     this.tweens.add({ targets: container, alpha: m.kind === 'shadow' ? 0.5 : 1, duration: 600 });
@@ -609,38 +629,18 @@ export class WorldScene extends Phaser.Scene {
     // 1.0.11 试玩: it stands where you died (a 挑战怪 word can come from another region); older saves: the word's region.
     if ((e.region ?? w.region ?? 1) !== this.map.region) return;
     const z = zoneAt(e.x, e.y, this.map.region)?.id ?? w.zone;
-    this.addMonster(w, 'new', z, e.x, e.y, { isEcho: true });
+    // On the scene map it takes a free place of the scene you died in (it lies there with its loot, not on another monster).
+    const sp = this.nodes?.freeSpotIn(nearestScene(this.map.region, e.x, e.y));
+    this.addMonster(w, 'new', z, sp?.x ?? e.x, sp?.y ?? e.y, { isEcho: true });
   }
 
   styleMonster(m: MonsterEntity) {
     const s = this.ctrl.state;
     // 斩杀: a word waiting for verification shows no letters on the map either.
     m.stage = !m.phrase && needsVerify(s, m.word, now(s)) ? 0 : stageOf(s, m.word, now(s));
-    // 词性三相 (0.5): the map never shows a monster's gender either (no article colors).
-    const color = m.phrase ? '#ffcf4a' : m.stage === 0 ? PAL.bone : '#c3a9ff';
-    m.label.setColor(color);
-    m.label.setShadow(0, 0, m.stage === 0 ? '#ff1830' : color, 6, true, true);
-    m.teeth.setText('▼'.repeat(m.stage === 0 ? 4 : m.stage === 1 ? 2 : 1));
-    m.marker.setText(m.isEcho ? '回响' : m.elite ? eliteLabel(m.elite.rule) : m.rare ? '◆' : m.red ? (redAsleep(s) ? '红名 · 沉睡' : '红名') : m.opinion ? '❝ 观点' : m.challenge ? '▲ 挑战' : m.kind === 'due' ? '!' : '');
-    m.marker.setColor(m.isEcho || m.rare ? '#ffcf4a' : m.elite ? '#ff9a3c' : '#ff5a5a');
-    if (m.rare) m.label.setShadow(0, 0, '#ffcf4a', 8, true, true);
-    if (m.elite) m.label.setShadow(0, 0, '#ff9a3c', 8, true, true);
-    if (m.red) (m.label.setColor('#ff4a4a'), m.label.setShadow(0, 0, '#ff1830', 10, true, true), m.marker.setColor('#ff4a4a'));
-    if (m.challenge && !m.elite && !m.rare && !m.isEcho) m.marker.setColor('#7fd4ff');
-    // 学习主线 (1.0.31): a small gold ★ on the current task's 必会词 not 达标 yet (gone once written right).
-    if (!m.phrase && starWords(s).has(m.word.id)) {
-      const had = m.marker.text;
-      m.marker.setText(had ? `★ ${had}` : '★');
-      if (!had) m.marker.setColor('#ffcf4a');
-    }
-    // 美术小修 A (2026-11-26): on bright maps light plates and markers get a dark edge so they read on grass and sand.
-    if (this.bright) {
-      m.label.setStroke('#2d2118', 2);
-      m.marker.setStroke('#2d2118', 2);
-    }
-    this.updateGlyph(m);
     m.container.setScale(m.kind === 'shadow' ? 0.85 : 1);
     if (m.elite) this.dressElite(m);
+    this.platesDirty = true;
   }
 
   /** 精英外观 (1.0.76, 游戏设计「场景精英的外观」): bigger figure, a 1px orange outline, a slowly turning ring of
@@ -682,8 +682,6 @@ export class WorldScene extends Phaser.Scene {
     m.container.addAt([rim, ring], 1);
     m.container.addAt(edge, m.container.getIndex(body));
     m.container.addAt(runes, m.container.getIndex(body) + 1); // in front of the feet
-    m.label.setY(plateTop(m));
-    m.marker.setY(-31);
     m.eliteDress = [edge, rim, ring, ...runes];
     if (!this.ctrl.state.settings.lessMotion) {
       const spin = this.tweens.addCounter({ from: 0, to: 360, duration: 7000, repeat: -1, onUpdate: (tw) => place(tw.getValue() ?? 0) });
@@ -692,85 +690,106 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  private plateNear(m: MonsterEntity): boolean {
-    const here = this.nodes?.here?.id;
-    if (!here || !m.node) return true;
-    return m.node === here || neighbours(here).includes(m.node);
-  }
-
+  /** Names, numbers or marks may have changed (you moved, somebody came or went): drawn again on the next frame. */
   refreshPlates(): void {
-    for (const m of this.monsters) this.updateGlyph(m);
-    this.declutterPlates();
+    this.platesDirty = true;
   }
 
-  /** 1.0.12 试玩 #98: name plates on the scene map must not cover each other (long 「推定会·…」 plates side by side,
-   *  also those of the next scene over): a plate that would overlap one already placed moves below its monster
-   *  (under the ▼ teeth). Plates that jitter (stage 0) stay where they are and only count as taken space. */
-  declutterPlates(): void {
-    if (!this.nodes) return;
-    type Box = { x0: number; x1: number; y0: number; y1: number };
-    const taken: Box[] = [];
-    const rect = (m: MonsterEntity, top: number): Box => {
-      const k = m.container.scale || 1;
-      const w = m.label.width * k;
-      const hgt = m.label.height * k;
-      const { x, y } = m.container;
-      return { x0: x - w / 2, x1: x + w / 2, y0: y + top * k, y1: y + top * k + hgt };
-    };
-    const hits = (r: Box) => taken.some((t) => r.x0 < t.x1 && t.x0 < r.x1 && r.y0 < t.y1 && t.y0 < r.y1);
-    const fixed = (m: MonsterEntity) => m.stage === 0 || !m.label.text;
-    for (const m of this.monsters) if (fixed(m) && m.label.text) taken.push(rect(m, m.label.y - m.label.height));
-    // 试玩 12-09 #4 (Lucas 按推荐): plates of the scene you stand in are placed first; a plate of the next scene over
-    // that finds no free spot above or below is hidden instead of being drawn over another one.
-    const here = this.nodes.here?.id;
-    const order = [...this.monsters].sort((a, b) => Number(b.node === here) - Number(a.node === here));
-    for (const m of order) {
-      if (fixed(m)) continue;
-      const above = rect(m, plateTop(m) - m.label.height);
-      const below = rect(m, 12);
-      if (hits(above) && hits(below) && m.node && m.node !== here) {
+  /** 名牌 (1.0.108, 游戏设计「界面减法版 · 地图画面」): the monsters of the scene you stand in wear a small plate over
+   *  their heads — the number that fights them, their name, and 「!」 (复习) or 「★」 (主线) — and nobody else does. What
+   *  makes a monster special stands above it wherever it is. */
+  private drawPlates(): void {
+    this.platesDirty = false;
+    const nav = this.nodes;
+    const foes = nav ? nav.foes() : this.monsters;
+    const circle = nav ? anchorPx(nav.here) : null;
+    const star = starWords(this.ctrl.state);
+    const INK = this.bright ? 0x2d2118 : 0x7a2630;
+    const PAPER = this.bright ? 0xfffaf0 : 0x1a0f13;
+    for (const m of this.monsters) {
+      const no = foes.indexOf(m) + 1;
+      m.container.setDepth(no ? 3100 + m.y : m.y);
+      m.plate.clear();
+      m.plateBox = null;
+      const mark = this.markOf(m);
+      const due = m.kind === 'due' && !mark;
+      const main = !m.phrase && star.has(m.word.id);
+      const top = headTop(m);
+      const below = !!no && !!circle && plateBelow(m.x - circle.x, m.y - circle.y);
+      let y0 = top;
+      if (no) {
+        const side = `${main ? '★' : ''}${due ? '!' : ''}`;
+        m.num.setText(nav ? String(no) : '');
+        m.label.setText(this.nameOf(m) + (side ? ' ' + side : ''));
+        const numW = nav ? 9 : 0;
+        const w = Math.ceil(m.label.width) + numW + 7;
+        const hgt = Math.ceil(m.label.height) + 1;
+        const cx = circle ? plateShift(m.x - circle.x, w) : 0;
+        const x0 = Math.round(cx - w / 2);
+        y0 = below ? FEET + 4 : top - hgt;
+        m.plate.fillStyle(INK, 1).fillRect(x0, y0, w, hgt);
+        m.plate.fillStyle(PAPER, 1).fillRect(x0 + 1, y0 + 1, w - 2, hgt - 2);
+        if (numW) m.plate.fillStyle(this.bright ? 0xd2691e : 0xb32a34, 1).fillRect(x0 + 1, y0 + 1, numW, hgt - 2);
+        // 归名进度: the teeth hang from the plate (4 for a word never named, 2, 1, none once its name is back).
+        const teeth = [4, 2, 1][m.stage] ?? 0;
+        m.plate.fillStyle(INK, 1);
+        for (let i = 0; i < teeth; i++) m.plate.fillRect(x0 + numW + 4 + i * 5, y0 + hgt, 3, 1).fillRect(x0 + numW + 5 + i * 5, y0 + hgt + 1, 1, 1);
+        m.num.setPosition(x0 + 1 + numW / 2, y0 + hgt / 2);
+        m.label.setPosition(x0 + numW + 4, y0 + hgt / 2);
+        m.plateBox = { x0: m.x + x0, x1: m.x + x0 + w, y0: m.y + y0, y1: m.y + y0 + hgt };
+      } else {
+        m.num.setText('');
         m.label.setText('');
-        continue;
       }
-      const under = hits(above) && !hits(below);
-      m.label.setOrigin(0.5, under ? 0 : 1).setY(under ? 12 : plateTop(m));
-      taken.push(under ? below : above);
+      m.marker.setText(mark?.text ?? '').setColor(mark?.color ?? '#ffcf4a');
+      if (mark) m.marker.setStroke(this.bright ? '#2d2118' : '#0c0608', 2).setPosition(m.plateBox ? Math.round((m.plateBox.x0 + m.plateBox.x1) / 2 - m.x) : 0, below ? top : y0 - 1);
     }
   }
 
-  /** 名牌 (Lucas 2026-11-25): the meaning in Chinese once you have met the word; glitch for a word never met and for
-   *  蚀变 words. No German letters, no article. */
-  updateGlyph(m: MonsterEntity) {
+  /** What sets a monster apart from the others of its scene, or null. */
+  private markOf(m: MonsterEntity): { text: string; color: string } | null {
+    if (m.isEcho) return { text: '回响', color: '#ffcf4a' };
+    if (m.elite) return { text: eliteLabel(m.elite.rule), color: '#ff9a3c' };
+    if (m.phrase) return { text: '残句', color: '#ffcf4a' };
+    if (m.rare) return { text: '◆', color: '#ffcf4a' };
+    if (m.red) return { text: redAsleep(this.ctrl.state) ? '红名 · 沉睡' : '红名', color: '#ff4a4a' };
+    if (m.opinion) return { text: '❝ 观点', color: '#ff8a7a' };
+    if (m.challenge) return { text: '▲ 挑战', color: '#7fd4ff' };
+    return null;
+  }
+
+  /** 名牌 (Lucas 2026-11-25): the meaning in Chinese once you have met the word (德语释义, 1.0.12: its definition on two
+   *  short lines); three signs for a word never met and for 蚀变 words, always the same three (1.0.108: they no longer
+   *  flicker). No German letters, no article. */
+  nameOf(m: MonsterEntity): string {
     const w = m.word;
     if (m.phrase) {
       const x = SAYINGS.find((y) => y.id === m.phrase);
-      m.label.setText(x ? `${x.a} …` : '……');
-      return;
+      return x ? `${x.a} …` : '……';
     }
-    // 0.8.4 (Lucas 11-26「按推荐」): only monsters in your scene and the scenes next to it wear a name plate; far
-    // ones show just their figure, so a new character's map is not a sea of glitches.
-    if (!this.plateNear(m)) {
-      m.label.setText('');
-      return;
-    }
-    const rnd = () => GLITCH[Math.floor(Math.random() * GLITCH.length)];
     const p = this.ctrl.state.words[w.id];
-    const met = !!p;
-    const presumed = !!p?.placed && !p.retired; // 快速通道: 名牌标「推定会」
-    // 德语释义 (1.0.12): a word whose Chinese is hidden wears its definition on two short lines (the garble rule above
-    // stays first).
-    const plate = mapPlate(w, this.ctrl.state.settings, 16);
-    m.label.setText(!met || w.erode ? Array.from({ length: Math.max(3, Math.min(9, w.de.length)) }, rnd).join('') : presumed ? `推定会·${plate}` : plate);
+    if (!p || w.erode) return garbled(w.id);
+    const name = mapPlate(w, this.ctrl.state.settings, 16);
+    return p.placed && !p.retired ? `测试跳过·${name}` : name; // 快速通道
+  }
+
+  /** The monster under this point of the map (its figure or its plate), the one in front when two overlap. */
+  monsterAt(x: number, y: number): MonsterEntity | null {
+    let best: MonsterEntity | null = null;
+    let near = Infinity;
+    for (const m of this.monsters) {
+      const b = m.plateBox;
+      const k = m.elite ? ELITE_SCALE : 1;
+      const on = (Math.abs(x - m.x) <= 10 * k && y >= m.y + headTop(m) - 1 && y <= m.y + FEET + 4) || (!!b && x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1);
+      const d = Math.hypot(x - m.x, y - m.y);
+      if (on && d < near) (best = m), (near = d);
+    }
+    return best;
   }
 
   removeMonster(m: MonsterEntity, how: 'scatter' | 'guiming' | 'flee') {
     this.monsters = this.monsters.filter((x) => x !== m);
-    if (how === 'guiming') {
-      m.label.setText(fullForm(m.word));
-      m.teeth.setText('');
-      m.marker.setText('');
-      this.tweens.add({ targets: m.container, y: m.y - 22, scale: 1.6, alpha: 0, duration: 1600, ease: 'Sine.easeOut', onComplete: () => m.container.destroy() });
-    } else if (how === 'scatter') {
+    if (how === 'scatter') {
       const parts = this.add.particles(m.x, m.y, 'dot', {
         speed: { min: 20, max: 70 },
         lifespan: 600,
@@ -783,8 +802,10 @@ export class WorldScene extends Phaser.Scene {
       this.time.delayedCall(800, () => parts.destroy());
       m.container.destroy();
     } else {
+      // Its name was called on the battle screen (归名), or it ran: here it just goes.
       this.tweens.add({ targets: m.container, alpha: 0, duration: 400, onComplete: () => m.container.destroy() });
     }
+    this.refreshPlates();
     this.nodes?.touch();
     if (!m.isEcho && !m.scripted) {
       this.respawnTimers[m.zone] = (this.respawnTimers[m.zone] ?? 0) + 1;
@@ -819,6 +840,10 @@ export class WorldScene extends Phaser.Scene {
       const w = this.ctrl.wordById(sg.wordId);
       if (!w) continue;
       const st = stageOf(this.ctrl.state, w);
+      if (this.bright) {
+        sg.text.setText(st >= 3 ? w.de : garbled(w.id)).setColor(st >= 3 ? '#2d2118' : '#7a6a58');
+        continue;
+      }
       const glyphs = [...w.de].map((ch, i) => (st >= 3 || (st === 2 && i < w.de.length / 2) ? ch : GLITCH[(i * 7 + w.de.length) % GLITCH.length])).join('');
       sg.text.setText(glyphs);
       sg.text.setColor(st >= 3 ? '#f2e6d8' : '#6a4a4a');
@@ -831,6 +856,7 @@ export class WorldScene extends Phaser.Scene {
     this.frozen = true;
     this.moveTarget = null;
     this.player.anims.stop();
+    if (this.nodes) return; // the battle screen covers the whole map (1.0.108)
     // Step back so you and the monster stand face to face instead of on top of each other.
     const dx = this.player.x - m.x;
     const dy = this.player.y - m.y;
@@ -887,7 +913,7 @@ export class WorldScene extends Phaser.Scene {
     if (!this.zonePlates.length) return;
     const cam = this.cameras.main;
     const canvas = this.game.canvas.getBoundingClientRect();
-    const covers = ['hud', 'menu', 'scene-panel']
+    const covers = ['hud', 'menu', 'scene-panel', 'scene-bar']
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => !!el && !el.hidden)
       .flatMap((el) => (el.id === 'menu' ? [...el.children] : [el]).map((c) => c.getBoundingClientRect()))
@@ -904,22 +930,25 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  update(_t: number, dtMs: number) {
-    const dt = Math.min(0.05, dtMs / 1000);
-    this.jitterTimer += dtMs;
-    if (this.jitterTimer > 110) {
-      this.jitterTimer = 0;
-      for (const m of this.monsters) {
-        if (m.stage === 0 || m.stage === 1) this.updateGlyph(m);
-        if (m.stage === 0) m.label.setPosition((Math.random() - 0.5) * 1.5, (m.elite ? plateTop(m) + 14 : 0) + (Math.random() - 0.5) * 1.5);
-      }
+  /** 待机 (1.0.108): a standing monster rises one pixel for a moment, each on its own beat. Still with 「减少动效」. */
+  private breathe(t: number): void {
+    const calm = this.ctrl.state.settings.lessMotion;
+    for (const m of this.monsters) {
+      const y = FEET - (!calm && Math.sin(t / 420 + m.uid * 1.7) > 0.55 ? 1 : 0);
+      if (!m.body || m.body.y === y) continue;
+      m.body.setY(y);
+      (m.eliteDress?.[0] as Phaser.GameObjects.Image | undefined)?.setY(y + ELITE_SCALE);
     }
+  }
+
+  update(t: number, dtMs: number) {
+    const dt = Math.min(0.05, dtMs / 1000);
+    if (this.platesDirty) this.drawPlates();
+    this.breathe(t);
     this.plateTimer += dtMs;
     if (this.plateTimer > 200) {
       this.plateTimer = 0;
       this.fadeCoveredPlates();
-      // UI 到 7 分 (1.0.90): the ▼ teeth show only on monsters close to you (the scene map skips updateMonsters).
-      if (this.nodes) for (const m of this.monsters) m.teeth.setAlpha(Math.hypot(this.player.x - m.x, this.player.y - m.y) < 70 ? 1 : 0);
     }
     if (this.nodes) {
       this.nodes.tick(dtMs);
@@ -1078,18 +1107,8 @@ export class WorldScene extends Phaser.Scene {
 
   private updateMonsters(dt: number) {
     if (this.frozen) return;
-    const calm = !!this.ctrl.state.settings.lessMotion;
-    const t = this.time.now;
     for (const m of this.monsters) {
       m.container.setDepth(m.y);
-      // 方案 4: the ▼ marks are quiet from afar, full when you are close; 方案 6: bodies hop a pixel now and then.
-      const near = Math.hypot(this.player.x - m.x, this.player.y - m.y) < 60;
-      m.teeth.setAlpha(near ? 1 : 0); // UI 到 7 分: the teeth show only up close (the map was a field of red marks)
-      if (!calm && m.body) {
-        const y = Math.sin(t / 420 + m.uid * 1.7) > 0.55 ? 4 : 5;
-        m.body.setY(y);
-        if (m.eliteDress) (m.eliteDress[0] as Phaser.GameObjects.Image).setY(y + ELITE_SCALE);
-      }
       if (m.isEcho || m.scripted) continue;
       // 红名怪: sees you within RED.sight and runs at you (asleep after a long absence).
       if (m.red && !redAsleep(this.ctrl.state) && !this.ctrl.uiBlocking()) {

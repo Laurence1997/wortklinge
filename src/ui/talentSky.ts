@@ -6,6 +6,7 @@ import { loadout, owned, POOL, POOL_FROM, POOL_ORDER, SHOUT_IDS, slotCount, SLOT
 import { BRANCHES, canLearn, learn, learned, ROW_GATE, spent, spentIn, talentPoints, TALENT_FROM_LEVEL, TALENT_TREE, type Branch, type TalentDef } from '../core/classes';
 import type { GameState } from '../core/state';
 import { h } from './dom';
+import { pxIcon } from './pixelIcons';
 
 const SVG = 'http://www.w3.org/2000/svg';
 function s<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}, ...kids: Array<Node | string>): SVGElementTagNameMap[K] {
@@ -13,25 +14,6 @@ function s<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, s
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
   for (const c of kids) el.append(c);
   return el;
-}
-
-/** UI 到 7 分 (1.0.90): line icons for the fixed moves on the battle bar, same style as the skill icons. */
-const MOVE_ICON: Record<string, string> = {
-  attack: 'M4 20l4-1 11-11-3-3L5 16zM14 7l3 3M4 20l3-3',
-  block: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z',
-  break: 'M5 19l7-7M13 5l6 6-3 3-6-6zM9 9l6 6',
-  sentence: 'M12 2l2 6 6 1-5 4 2 7-5-4-5 4 2-7-5-4 6-1z',
-  inscribe: 'M14 3l7 7-9 9H5v-7zM12 5l7 7M5 19l4-4',
-  whisper: 'M4 6h12v8H9l-4 3v-3H4zM19 9c1 1 1 3 0 4M21 7c2 2 2 6 0 8',
-  chorus: 'M12 3c-4 0-6 3-6 7v4l-2 3h16l-2-3v-4c0-4-2-7-6-7zM10 20a2 2 0 0 0 4 0',
-  cut: 'M6 18L18 6M14 6h4v4M4 14l6 6',
-  direct: 'M4 12c3-5 13-5 16 0-3 5-13 5-16 0zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
-  read: 'M9 4a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM6 10a6 6 0 0 0 12 0M12 16v4M9 20h6',
-};
-export function moveIcon(id: string, size = 22): SVGSVGElement | string {
-  const d = MOVE_ICON[id];
-  if (!d) return '';
-  return s('svg', { viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'mv-ic' }, s('path', { d }));
 }
 
 // ---- 技能卡片 ---------------------------------------------------------------------------------------
@@ -78,12 +60,12 @@ export function skillCards(st: GameState, save: () => void): HTMLElement {
     } else if (i < n) bar.append(h('div.sk-slot.empty', h('span', '空格'), h('small', '点下面的技能带上')));
     else {
       const lv = [...SLOTS].reverse().find(([, c]) => c > i)?.[0] ?? 0;
-      bar.append(h('div.sk-slot.locked', h('span', '🔒'), h('small', `${lv} 级开`)));
+      bar.append(h('div.sk-slot.locked', pxIcon('lock'), h('small', `${lv} 级开`)));
     }
   }
   wrap.append(
     h('div.sk-head', h('h3', '出战栏'), h('span.sk-count', `${lo.length} / ${n || 2} 格`),
-      h('span.small.muted', st.level < POOL_FROM ? `${POOL_FROM} 级打完第 1 区首领后，导师 Greta 送你墨水风暴和稳住。` : '战斗里按 R / G / T / Y 放；短句和俚语在喊话栏，不占按键。')),
+      h('span.small.muted', st.level < POOL_FROM ? `${POOL_FROM} 级打完第 1 区首领后，导师 Greta 送你墨水风暴和稳住。` : '战斗里按 R / G / T / Y 放。短句和俚语不占按键。')),
     bar,
   );
 
@@ -99,7 +81,7 @@ export function skillCards(st: GameState, save: () => void): HTMLElement {
     if (on) { foot = '出战中 · 点一下拿出'; cls = '.on'; }
     else if (have) { foot = full ? '出战栏满了，先拿出一个' : '点一下带上'; cls = full ? '.full' : '.can'; }
     else if (st.level >= sk.lv && st.level >= POOL_FROM && (id === 'saying' || id === 'slang')) { foot = id === 'saying' ? '先收一张短句卡（打残句怪或接句怪）' : '先去图鉴选一条俚语'; cls = '.locked'; }
-    else { foot = `🔒 ${Math.max(sk.lv, POOL_FROM)} 级开放`; cls = '.locked'; }
+    else { foot = `${Math.max(sk.lv, POOL_FROM)} 级开放`; cls = '.locked'; }
     const click = have && (on || !full) ? () => { toggleLoadout(st, id); save(); } : undefined;
     grid.append(
       h(`div.sk-card${cls}`, { onclick: click, title: `${sk.zh}：${sk.asks}。${sk.effect}` },
@@ -261,7 +243,7 @@ export function talentSky(st: GameState, save: () => void): HTMLElement {
   const pts = talentPoints(st);
   const used = spent(st);
   wrap.append(
-    h('div.sk-head', h('h3', '天赋星图'), h('span.sk-count', `剩 ${Math.max(0, pts - used)} 点`), h('span.small.muted', `已用 ${used} / ${pts}。每支从最下面点起，点满 3 / 6 / 9 / 12 点依次开上一排，最上面的大星是大天赋。`)),
+    h('div.sk-head', h('h3', '天赋星图'), h('span.sk-count', `剩 ${Math.max(0, pts - used)} 点`), h('span.small.muted', `已用 ${used} / ${pts}。从最下面点起，每点满 3 点开上一排。`)),
     h('div.tsky-box', svg),
     card,
   );

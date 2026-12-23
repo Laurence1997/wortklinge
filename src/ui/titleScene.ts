@@ -1,6 +1,7 @@
 // 标题画面 (美术打磨 2026-12-03 草案): a small living pixel scene above the title instead of an empty cream page —
 // morning on 余烬营地: the hero with the glowing book at the camp fire, word-creatures creeping in from the right.
 import { heroIcon } from './icons';
+import { h } from './dom';
 import { monsterCanvas, wordArt } from '../game/monsterArt';
 import { DEFAULT_LOOK, type Look } from '../core/look';
 
@@ -26,8 +27,19 @@ function seeded(n: number) {
   return () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
 }
 
-export function titleScene(look: Look = DEFAULT_LOOK): HTMLCanvasElement {
+export interface TitleScene {
+  /** The scene and the name over your head: both go on the title page. */
+  els: HTMLElement[];
+  /** 新角色 (1.0.108): you by the fire change as you choose, instead of a second picture of you in the form. */
+  setLook: (look: Look) => void;
+  /** The name over your head ('' = none). */
+  setName: (name: string) => void;
+}
+
+export function titleScene(look: Look = DEFAULT_LOOK): TitleScene {
   const cv = document.createElement('canvas');
+  const tag = h('div.title-tag', { hidden: true });
+  let tagAt = '';
   const fit = () => {
     W = Math.max(240, Math.ceil((H * window.innerWidth) / Math.max(1, window.innerHeight)));
     cv.width = W;
@@ -42,14 +54,17 @@ export function titleScene(look: Look = DEFAULT_LOOK): HTMLCanvasElement {
   window.addEventListener('resize', fit);
   const ctx = cv.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
-  const hero = heroIcon(look, 1, true);
-  const foes = ['zukunft', 'fallen', 'laut', 'wahrheit', 'vergessen', 'brot', 'schild'].map((id, i) => ({
-    cv: monsterCanvas(null, wordArt({ id, pos: ['n', 'v', 'adj', 'n', 'v', 'n', 'n'][i], cat: '抽象' }), null),
-    fx: 0.6 + i * 0.052, // share of the width where it wanders
-    y: GROUND - 10 + ((i * 2) % 5) * 4,
-    ph: i * 1.3,
-    sp: 0.00011 + (i % 3) * 0.00004,
-  }));
+  let hero = heroIcon(look, 1, true);
+  // Five, each with room to walk: seven used to stand inside one another. The nearest (lowest) is drawn last.
+  const foes = ['zukunft', 'brot', 'fallen', 'wahrheit', 'schild']
+    .map((id, i) => ({
+      cv: monsterCanvas(null, wordArt({ id, pos: id === 'fallen' ? 'v' : 'n', cat: '抽象' }), null),
+      fx: 0.58 + i * 0.085, // share of the width where it wanders
+      y: GROUND - 10 + [2, 16, 6, 0, 13][i],
+      ph: i * 1.3,
+      sp: 0.00011 + (i % 3) * 0.00004,
+    }))
+    .sort((a, b) => a.y - b.y);
   let town: HTMLImageElement | null = null;
   void loadSheet('./art/kenney-tiny-town.png').then((im) => (town = im));
   const tile = (n: number, x: number, y: number) => {
@@ -156,10 +171,12 @@ export function titleScene(look: Look = DEFAULT_LOOK): HTMLCanvasElement {
     ctx.fillStyle = 'rgba(0,0,0,.18)';
     ctx.fillRect(fx - 32, fy - 16 + hero.height, hero.width - 6, 2);
     ctx.drawImage(hero, fx - 34, fy - 15 + (calm ? 0 : Math.round(Math.sin(t / 500))));
+    const at = `${(((fx - 26) / W) * 100).toFixed(2)}% ${(((fy - 17) / H) * 100).toFixed(2)}%`; // over the middle of the figure
+    if (at !== tagAt) [tag.style.left, tag.style.top] = (tagAt = at).split(' ');
     // creatures wander on the right, turning at the ends of their walk
     for (const f of foes) {
       const ph = calm ? f.ph : t * f.sp * 6 + f.ph;
-      const x = Math.round(W * f.fx + Math.sin(ph) * 9) - px(16);
+      const x = Math.round(W * f.fx + Math.sin(ph) * 5) - px(16);
       const left = Math.cos(ph) < 0;
       const bob = calm ? 0 : Math.round(Math.abs(Math.sin(t / 160 + f.ph)) * -2);
       ctx.fillStyle = 'rgba(0,0,0,.18)';
@@ -168,11 +185,22 @@ export function titleScene(look: Look = DEFAULT_LOOK): HTMLCanvasElement {
       else { ctx.save(); ctx.translate(x + f.cv.width, 0); ctx.scale(-1, 1); ctx.drawImage(f.cv, 0, f.y + bob); ctx.restore(); }
     }
   };
+  let shown = false;
   const loop = (t: number) => {
-    if (!cv.isConnected && t > 2000) { window.removeEventListener('mousemove', onMove); window.removeEventListener('resize', fit); return; }
+    // Gone from the page, or the title page is put away: the game is on, nothing left to draw.
+    const here = cv.isConnected && !cv.closest('[hidden]');
+    if (!here && (shown || t > 2000)) { window.removeEventListener('mousemove', onMove); window.removeEventListener('resize', fit); return; }
+    shown = here;
     draw(t);
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
-  return cv;
+  return {
+    els: [cv, tag],
+    setLook: (l) => (hero = heroIcon(l, 1, true)),
+    setName: (n) => {
+      tag.textContent = n;
+      tag.hidden = !n;
+    },
+  };
 }

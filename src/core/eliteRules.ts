@@ -41,22 +41,22 @@ export const ELITE_RULES: Record<EliteRule, EliteRuleDef> = {
   echo: {
     zh: '回声',
     from: 21,
-    tip: '只听不看：认那段听整句选词；用和写听它喊出的句子，打出它的词（按句子里的样子），不给中文',
+    tip: '只听不看：听它喊出的句子，写出它的词，不给中文',
     short: '只听不看',
     fits: (ws) => hasExamples(ws[1]) && hasExamples(ws[2]),
   },
   scramble: {
     zh: '碎名',
     from: 9,
-    tip: '认那段，它的名字碎了：把打乱的字母拼回原词打出来（名词带冠词）。字母摆在眼前，不算会写',
+    tip: '认那段，把打乱的字母拼回原词。字母摆在眼前，不算会写',
     short: '名字的字母打乱了',
     fits: (ws) => scramblable(ws[0]),
   },
   shield: {
     zh: '护盾',
     from: 9,
-    tip: '每段开始带盾：相不会自动帮你选；相选错这一下打不进去，选对相打中一下就破盾（技能打盾只有一半伤害）',
-    short: '选对相才破盾',
+    tip: '每段开始带盾：冠词选错打不进去，选对打中一下就破（技能只有一半伤害）',
+    short: '选对冠词才破盾',
     fits: (ws) => ws.every((w) => hasArticleQuestion(w)),
   },
   ask: {

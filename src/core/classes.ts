@@ -57,7 +57,7 @@ export const TALENT_TREE: TalentDef[] = [
     ['shoushi', '守心', 1, 1, () => '答错受伤 −20%'],
     ['wenbu', '稳步', 2, 2, (r) => `稳住冷却 −${p(1, r)}`],
     ['gaiguo', '改过', 2, 2, (r) => `答错后的下一题答对，回 ${p(3, r)}% 生命`],
-    ['tiebi', '铁壁', 3, 3, (r) => `选对相的那一回合受伤 −${p(5, r)}%`],
+    ['tiebi', '铁壁', 3, 3, (r) => `选对冠词的那一回合受伤 −${p(5, r)}%`],
     ['wengu2', '温故', 3, 2, (r) => `复习题（语境题、复习怪）答对回 ${p(2, r)}% 生命`],
     ['gangyi', '刚毅', 4, 1, () => '生命低于 30% 时答对伤害 +20%'],
     ['yishou', '以守为攻', 5, 1, () => '稳住生效时答对，同时打出一次普通攻击'],
@@ -80,7 +80,7 @@ export const TALENT_TREE: TalentDef[] = [
     ['guizheng', '规整', 3, 3, (r) => `不规则动词形式（过去式、分词、不规则现在时）写对伤害 +${p(4, r)}%`],
     ['chuantou', '穿透', 3, 2, (r) => `格位题或变位题写对，这一击穿透 +${p(1, r)} 档`],
     ['fengyin', '封印熟练', 4, 2, (r) => `格之封印冷却 −${p(1, r)}（61 级起有技能）`],
-    ['gesuo', '格位连锁', 5, 1, () => '选对相并答对格位题后，再出一道同一个词换一个格的题（dem Freund → den Freund），答对再打一次 ×1.5；每 3 回合最多一次'],
+    ['gesuo', '格位连锁', 5, 1, () => '选对冠词又答对格位题后，同一个词换一个格再考（dem Freund → den Freund），答对再打一次 ×1.5；每 3 回合一次'],
   ]),
   ...rows('xunjie', [
     ['kuaibi', '快笔', 1, 3, (r) => `A2 起快答时限内答对伤害 +${p(5, r)}%（不对首领对话生效）`],
@@ -184,10 +184,10 @@ export interface StarDef {
 }
 
 export const STARS: StarDef[] = [
-  ['article', '冠词和相'], ['plural', '复数'], ['present', '现在时变位'], ['irregular', '不规则现在时'], ['separable', '可分动词'],
-  ['modal', '情态动词'], ['perfekt', '完成式'], ['acc', '宾格'], ['dat', '与格'], ['twoway', '双向介词'],
+  ['article', '冠词'], ['plural', '复数'], ['present', '现在时变位'], ['irregular', '不规则现在时'], ['separable', '可分动词'],
+  ['modal', '情态动词'], ['perfekt', '完成式'], ['acc', '第四格'], ['dat', '第三格'], ['twoway', '双向介词'],
   ['adjEnd', '形容词词尾'], ['compare', '比较级'], ['reflexive', '反身动词'], ['subOrder', '从句语序'], ['relative', '关系从句'],
-  ['k2', '第二虚拟式'], ['passive', '被动'], ['praet', '过去时'], ['genitive', '属格'], ['nDecl', 'n 变化名词'],
+  ['k2', '第二虚拟式'], ['passive', '被动'], ['praet', '过去时'], ['genitive', '第二格'], ['nDecl', 'n 变化名词'],
 ].map(([id, zh]) => ({ id, zh, tier: 'base' as const }));
 
 /** Stars passed at the mentor (8 questions, 6 right) — the trial itself is where a point may be spent. */

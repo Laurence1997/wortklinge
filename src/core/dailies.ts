@@ -43,8 +43,8 @@ export interface DailyBoard {
 export const SPECIAL_ZH: Record<SpecialKind, string> = {
   boss: '重打一次打过的首领，打赢',
   pk: '和一位冒险者 PK 一场（输赢都算）',
-  journal: '打过几只怪后，在篝火写一篇篝火日记',
-  solve: '用德语办成一件麻烦事或办事（地图上的「?」）',
+  journal: '打过几只怪后，写一篇篝火日记',
+  solve: '用德语办成一件事（地图上的「?」）',
   station: '打完一趟零号站台',
   rift: '进一次裂隙',
 };
@@ -138,11 +138,11 @@ export function dailyText(d: Daily): string {
   const z = d.zone ? ZONES.find((x) => x.id === d.zone) : null;
   const sc = d.scene ? SCENES.find((x) => x.id === d.scene) : null;
   if (d.kind === 'kill') return `在${z?.zh ?? '野外'}打倒 ${d.need} 只怪`;
-  if (d.kind === 'review') return `答对 ${d.need} 道语境复习题（守火人或手机上答也算）`;
+  if (d.kind === 'review') return `答对 ${d.need} 道复习题（在守火人那里或手机上）`;
   if (d.kind === 'special') return SPECIAL_ZH[d.sp ?? 'pk'];
   // German names, not the full Chinese glosses glued together (试玩 82: 「…。、…。」 didn't read).
   const ws = (d.words ?? []).map((id) => (WORD_BY_ID[id] ? fullForm(WORD_BY_ID[id]) : id));
-  return `把「${sc?.zh ?? '某个场景'}」里的 ${ws.join('、')} 推进到半名`;
+  return `把「${sc?.zh ?? '某个场景'}」里的 ${ws.join('、')} 打到归名 2/3`;
 }
 
 export interface DailyPay {

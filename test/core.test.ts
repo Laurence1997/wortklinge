@@ -852,8 +852,10 @@ describe('言灵 carries over between fights', () => {
     b.monster.hp = 9999;
     resolveTurn(s, b, 'attack', typed, 'der Apfel', rng);
     resolveTurn(s, b, 'attack', typed, 'der Apfel', rng);
+    const earned = b.cfx.res;
+    expect(earned).toBeGreaterThanOrEqual(2);
     b = startBattle(s, apfel, rng);
-    expect(b.cfx.res).toBe(2);
+    expect(b.cfx.res).toBe(earned);
     expect(b.cfx.run).toBe(2);
     b.monster.hp = 9999;
     const art = { type: 'article' as const, prompt: '', focus: '', options: ['der', 'die', 'das'], answer: 'der' };
@@ -1245,7 +1247,7 @@ describe('2026-11-21: 低语, 越区引导, reviews, 怪的台词', () => {
     expect(moveReady(s, b, 'whisper')).toBe(true);
     const q = makeQuestion(s, b, 'whisper', makeRng(3));
     resolveTurn(s, b, 'whisper', q, q.answer!, makeRng(3));
-    expect(b.cfx.res).toBe(2);
+    expect(b.cfx.res).toBe(3); // the hinted answer itself earns nothing; the article it wrote is the stance (+1, 1.0.108)
     expect(b.writeOk ?? 0).toBe(0);
     expect(s.words['tee'].hinted).toBe(true);
     expect(moveReady(s, b, 'whisper')).toBe(false);
@@ -1392,7 +1394,7 @@ describe('0.5 格位姿态: from Lv7 the stance is the declined article the line
     s.level = 7;
     b.intent = { ...b.intent, kind: 'wait', hits: 0, caseArt: 'einen' };
     b.phase = 'der';
-    q = makeQuestion(s, b, 'attack', makeRng(6));
+    q = { type: 'pickDe', prompt: '', focus: '茶', options: ['Tee', 'Tisch'], answer: 'Tee' }; // no article to write: the pick counts
     expect(resolveTurn(s, b, 'attack', q, q.answer!, makeRng(7)).phase).toBe('soft');
   });
 });
@@ -1812,8 +1814,8 @@ describe('副词缀白名单 and 誊写 (2026-11-24)', () => {
       b.monster.hp = b.monster.maxHp = 9999;
       b.intent = { ...b.intent, kind: 'attack', caseArt: undefined };
       b.phase = phase as never;
-      const q = { type: 'typed', prompt: '', focus: '', withArticle: true, answer: 'der Tee' } as never;
-      return resolveTurn(s, b, 'attack', q, 'der Tee', makeRng(2)).playerDamage;
+      const q = { type: 'pickDe', prompt: '', focus: '', options: ['Tee', 'Tisch'], answer: 'Tee' } as never; // 1.0.108: a written article would be the stance
+      return resolveTurn(s, b, 'attack', q, 'Tee', makeRng(2)).playerDamage;
     };
     expect(hit('der')).toBeGreaterThan(hit('die') * 1.3);
     s.talents = { shared: { tengxie: 1 } };

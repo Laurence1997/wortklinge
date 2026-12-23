@@ -1,13 +1,12 @@
 // 载入看门狗 (1.0.38, index.html): the code arrived, so the 下载太久 timers stop.
 (window as unknown as { wkBooted?: () => void }).wkBooted?.();
-import { applyTheme } from './ui/theme';
-import { titleScene } from './ui/titleScene';
 import Phaser from 'phaser';
 // 德语字体: load it before the map draws its name plates (canvas text does not swap fonts later).
 void document.fonts?.load('700 9px "JetBrains Mono"');
 import './ui/style.css';
 import './ui/ui2.css'; // UI 2.0 地图信息栏和像素皮肤 (1.0.81): its own sheet, loaded after style.css
-import './ui/ui7.css'; // UI 到 7 分 (1.0.90): battle strip, title, panels, feel, pixel headings
+import './ui/ui7.css'; // UI 到 7 分 (1.0.90): title, panels, feel, pixel headings
+import './ui/stage.css'; // 界面减法版 (1.0.108): the fight, 归名 and the colours of der / die / das
 import { checkImport, importPrompt, markSaved, newGame, replaceSave, save, saveRaw, savesBlocked, setSaveHook, type GameState } from './core/state';
 import { mobileSeq } from './core/mobileReview';
 import { reviewsSince } from './net/reviewLog';
@@ -22,7 +21,8 @@ import { initAdvChat } from './net/advChat';
 import { h } from './ui/dom';
 import { Controller } from './game/controller';
 import { WorldScene } from './game/WorldScene';
-import { showTitle } from './ui/title';
+import { browserNote, showTitle, titleLore, titlePage } from './ui/title';
+import { iconVars } from './ui/pixelIcons';
 import { titleMusic } from './game/audio';
 import { hideLoading, setTip, showLoading } from './ui/loading';
 import { toast } from './ui/feedback';
@@ -34,6 +34,7 @@ import { loadArticlesB1, loadArticlesB2, loadArticlesC1 } from './data/articlesB
 import { VERSION } from './version';
 import { reloadWhenCalm, watchVersion } from './net/updateCheck';
 setReportVersion(VERSION);
+iconVars('sound', 'lock');
 // 审查 B3: the dev menu (+1 级 …) only on localhost or a dev build, never on the live site.
 const dev = new URLSearchParams(location.search).has('dev') && (import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(location.hostname));
 
@@ -177,85 +178,78 @@ function afterOfflineStart(): void {
 /** 联网后安全合并: both sides moved on since they last agreed. Nothing goes up until the player picks one. */
 function chooseSave(c: SaveConflict): Promise<GameState | null> {
   hideLoading();
-  const el = $('title');
-  el.hidden = false;
-  applyTheme(true, 1);
+  const page = titlePage();
   const when = (t?: number) => (t ? new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '?');
   const side = (label: string, s: SaveConflict['local']) => h('li', `${label}：${s.name} · ${s.level} 级 · 最后存档 ${when(s.savedAt)}`);
   return new Promise((done) => {
     const pick = (keep: 'local' | 'remote') => async () => {
-      el.replaceChildren(h('div.box', h('p', '正在保存选择…')));
+      page.show([h('div.panel.tt-ask', h('p', '正在保存选择…'))], []);
       done(await resolveConflict(keep));
     };
-    el.replaceChildren(
-      h(
-        'div.box',
+    page.show(
+      [
         h(
-          'div.panel.login',
+          'div.panel.tt-ask',
           h('h2', '两边都有新进度'),
-          h('p', '这台电脑上有还没上传的进度（比如离线时玩的），云端也有这台电脑没见过的进度（比如在别的电脑上玩的）。存档只能留一份，请选：'),
+          h('p', '这台电脑和云端各有一份对方没有的进度。', h('br'), '只能留一份，请选：'),
           h('ul', side('这台电脑', c.local), side('云端', c.remote)),
-          h('p.small.muted', '没选中的那份会另存一个备份在这个浏览器里，不会直接删掉。'),
+          h('p.small.muted', '没选中的那份会在这个浏览器里留个备份。'),
           h('div.row', h('button.btn.primary', { onclick: pick('local') }, '用这台电脑的'), h('button.btn', { onclick: pick('remote') }, '用云端的')),
         ),
-      ),
+      ],
+      [`v${VERSION}`],
     );
   });
 }
 
 function loginOnly() {
   hideLoading();
-  const el = $('title');
-  el.hidden = false;
-  applyTheme(true, 1); // 标题页跟日常区一样明亮 (Lucas 11-26)
   const inner = h('div.panel.login');
-  el.replaceChildren(
-    h(
-      'div.box',
-      titleScene(),
-      h('h1', 'Wortklinge', h('small', '失 语 纪 元')),
-      h('div.lore', '一夜之间，无名之物吃掉了世界的名字。', h('br'), '面包长出牙齿，街牌在低语，幸存者只能发出含混的声音。', h('br'), '你在篝火旁醒来。叫对一个名字，它就会变回原样。'),
-      inner,
-      installRow(),
-      h('div.ver', `v${VERSION} · 请用电脑上的 Chrome 打开，开声音`),
-    ),
-  );
+  titlePage().show([titleLore(), inner], [installRow(), browserNote(), `v${VERSION}`]);
   loginView(inner, () => location.reload());
 }
 
 function title(existing: GameState | null) {
-// Lucas 11-26: the title greets you by your character's name; the account nickname (排行榜) only when there is no save.
-const sync = !cloud.session ? '离线模式：进度存在这台电脑，联网后自动同步' : `云存档${cloud.status === 'offline' ? '暂时连不上，先存本地，联网后自动同步' : '已同步'}`;
-const account = h('div.title-account', h('p.small', `已登录 ${existing?.name ?? cloud.profile?.nickname ?? cloud.session?.user.email ?? ''} · ${sync}`), installRow());
-hideLoading();
-// 1.0.70 标题曲: starts with the first click or key on the title page.
-titleMusic(existing?.settings.music ?? 0.5, existing?.settings.sfx ?? 0.7);
-showTitle({
-  account,
-  existing,
-  version: VERSION,
-  cloudFailed: !existing && cloud.status === 'offline',
-  onRetry: () => location.reload(),
-  onContinue: () => boot(existing!),
-  onNew: (name, origin, look) => {
-    const s = newGame(name, origin);
-    s.look = look;
-    s.owner = playUid() ?? undefined;
-    save(s, true);
-    // A new character's name becomes the leaderboard / chat nickname too, so the game uses one name (Lucas 11-26).
-    // If someone else already has it the old nickname stays and the account panel can change it.
-    if (cloud.session && cloud.profile && cloud.profile.nickname !== name.trim())
-      void setNickname(s, name).then((err) => err && toast(`排行榜昵称没改成「${name.trim()}」：${err}。可以在「账号」里改。`, 'bad'));
-    boot(s);
-  },
-  onImport: (text) => {
-    const r = checkImport(text);
-    if (!r.ok) return toast(r.why);
-    if (!window.confirm(importPrompt(r.s, existing))) return;
-    if (!replaceSave(r.s, playUid())) return toast('没导入成：这个浏览器的存储空间不够。当前存档没有变。', 'bad');
-    location.reload();
-  },
-});
+  const nick = cloud.profile?.nickname;
+  // The big button carries the character's name (Lucas 11-26); who is logged in only matters while there is no character.
+  const status = !cloud.session
+    ? '离线：进度先存在这台电脑'
+    : cloud.status === 'offline'
+      ? '云存档连不上，先存在这台电脑'
+      : existing
+        ? '云存档已同步'
+        : `已登录 ${nick ?? cloud.session.user.email ?? ''}`;
+  hideLoading();
+  // 1.0.70 标题曲: starts with the first click or key on the title page.
+  titleMusic(existing?.settings.music ?? 0.5, existing?.settings.sfx ?? 0.7);
+  showTitle({
+    status,
+    install: installRow(),
+    existing,
+    nick,
+    version: VERSION,
+    cloudFailed: !existing && cloud.status === 'offline',
+    onRetry: () => location.reload(),
+    onContinue: () => boot(existing!),
+    onNew: (name, origin, look) => {
+      const s = newGame(name, origin);
+      s.look = look;
+      s.owner = playUid() ?? undefined;
+      save(s, true);
+      // A new character's name becomes the leaderboard / chat nickname too, so the game uses one name (Lucas 11-26).
+      // If someone else already has it the old nickname stays and the account panel can change it.
+      if (cloud.session && cloud.profile && cloud.profile.nickname !== name.trim())
+        void setNickname(s, name).then((err) => err && toast(`排行榜上还是叫「${nick}」：${err}`, 'bad'));
+      boot(s);
+    },
+    onImport: (text) => {
+      const r = checkImport(text);
+      if (!r.ok) return toast(r.why);
+      if (!window.confirm(importPrompt(r.s, existing))) return;
+      if (!replaceSave(r.s, playUid())) return toast('没导入成：这个浏览器的存储空间不够。当前存档没有变。', 'bad');
+      location.reload();
+    },
+  });
 }
 
 void start();

@@ -12,7 +12,6 @@ export type Kind = 'new' | 'due' | 'shadow' | 'guiming';
 /** 0 无名 · 1 裂形 · 2 半名 · 3 归名 */
 export type Stage = 0 | 1 | 2 | 3;
 
-export const STAGE_ZH = ['无名', '裂形', '半名', '归名'] as const;
 
 // ---- 斩杀 (0.6.x): words you can already write leave the reviews ---------------------------
 // First clean 会写 in the field → 待验证 (pend), gone for the rest of that day. On a later day it comes back
@@ -47,11 +46,11 @@ export function cutStatus(p: WordProgress | undefined, t: number): string {
   if (p.retired) return recheckDue(p, t) ? '回响抽查中' : p.sure ? '已斩杀（永久）' : '已斩杀';
   if (p.pend) return pendingToday(p, t) ? '会写 1/2（明天验证）' : '待验证';
   if (reviewMon(p, t)) return '复发中';
-  if (p.placed) return '推定会（入学测试，等抽查）';
+  if (p.placed) return '测试跳过，还没问过';
   if (p.stage === 3) {
     if (p.ctxDone) return '归名（不用再复习）';
     const d = Math.ceil((p.due - t) / DAY);
-    return d <= 0 ? '归名（语境复习到期）' : `归名（下次语境复习 ${d} 天后）`;
+    return d <= 0 ? '归名（该复习了）' : `归名（${d} 天后复习）`;
   }
   return '学习中';
 }

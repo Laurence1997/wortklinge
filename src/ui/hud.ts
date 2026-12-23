@@ -78,7 +78,7 @@ export function renderHud(s: GameState, place?: string): void {
   const capped = s.level >= levelCapFor(s.flags) && s.xp >= xpToNext(s.level);
   // 1.0.11 试玩: at 30 / 80 / 120 / 160 the bar says which trial opens the cap.
   const capTip = capped ? capAdvice(s.level, s.flags) : null;
-  // UI 2.0 地图信息栏减负 (1.0.81, 美术吸引力评估方案 2): the old 300 px status card (five counter tiles, zone and
+  // UI 2.0 地图信息栏减负 (1.0.81, 美术吸引力评估方案 2): the old 300 px status card (counter tiles, zone and
   // tracker lines) shrinks to one slim strip — hero, Lv, 生命 and 经验 bars, then small pixel-icon counters — with a
   // thin second line for the place, the trip and the 学习主线 tracker. Folded (–): just hero, Lv and the two bars.
   // data-hud="xp" / "gold" / "combo" mark where 奖励反馈 flies numbers to (UI 2.0 方案 5, the battle thread).
@@ -106,13 +106,14 @@ export function renderHud(s: GameState, place?: string): void {
         ? ''
         : h(
             'div.hud-stats',
-            chip('coin', s.gold > 99999 ? `${Math.floor(s.gold / 1000)}k` : String(s.gold), `金币 ${s.gold}`, 'gold'),
-            chip('combo', h('b.px.combo', String(s.combo)), `连击 ${s.combo}${tier ? ` · ${tier}` : ''}`, 'combo'),
-            chip('word', String(p.guiming), `归名 ${p.guiming}：彻底会了、不再出现的词`),
-            chip('sparkle', String(s.daily.newCount), `今日新词 ${s.daily.newCount}`),
-            chip('due', String(p.due), `待复习 ${p.due}`),
+            // 1.0.108: a counter at 0 says nothing, so it stays away; 连击, which comes and goes, is the last one.
+            s.gold ? chip('coin', s.gold > 99999 ? `${Math.floor(s.gold / 1000)}k` : String(s.gold), `金币 ${s.gold}`, 'gold') : '',
+            p.guiming ? chip('check', String(p.guiming), `会的词 ${p.guiming}`) : '',
+            s.daily.newCount ? chip('sparkle', String(s.daily.newCount), `今日新词 ${s.daily.newCount}`) : '',
+            p.due ? chip('due', String(p.due), `待复习 ${p.due}`) : '',
+            s.combo ? chip('combo', h('b.px.combo', String(s.combo)), `连击 ${s.combo}${tier ? ` · ${tier}` : ''}`, 'combo') : '',
           ),
-      h('button.hud-min', { onclick: toggleHudMin, title: min ? '展开状态栏' : '收起状态栏（只留等级、生命和经验）' }, min ? '+' : '–'),
+      h('button.hud-min', { onclick: toggleHudMin, title: min ? '展开状态栏' : '收起状态栏' }, min ? '+' : '–'),
     ),
     min
       ? ''
@@ -146,7 +147,7 @@ function tripRow(s: GameState): HTMLElement | string {
   const bonus = Math.round(runBonus(s) * 100);
   return h(
     'div.hud-trip',
-    { title: '这一趟：上次在篝火休息后连着打赢的场数。每场经验金币 +1%（最多 +20%），答错也疼一点点。回篝火休息就存下金币、连斩从头算；死了，没存的金币留在回响上。' },
+    { title: '休息后连着打赢：每场收获 +1%，最多 +20%，答错也更疼一点。回篝火休息就把金币存下' },
     h('span', wins >= RUN.showFrom ? `这一趟 ${wins} 连斩 · +${bonus}%` : '这一趟'),
     loose ? h('span.gold', `未存 ${loose} 金币`) : '',
   );

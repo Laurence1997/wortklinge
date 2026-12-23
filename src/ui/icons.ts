@@ -130,27 +130,6 @@ export function heroIcon(look: Look, scale = 4, raw = document.body.classList.co
   return cv;
 }
 
-/** 1.0.12 (#108): the character-creation preview. Same figure and book as heroIcon, but with a margin on the left
- *  and the book clear of the figure (heroIcon packs them tight for the HUD). */
-export function heroPreview(look: Look, scale = 6, raw = document.body.classList.contains('bright')): HTMLCanvasElement {
-  const pad = 1;
-  const gap = 0;
-  const cv = document.createElement('canvas');
-  cv.width = (pad + T + gap + T) * scale;
-  cv.height = T * scale;
-  cv.className = 'mon-icon hero-icon';
-  const draw = () => {
-    const ctx = cv.getContext('2d')!;
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(heroCharm(0), (pad + T + gap) * scale, 0, T * scale, T * scale);
-    ctx.drawImage(heroTinyCanvas(heroTile(look), look.color, sheet!, raw), pad * scale, 0, T * scale, T * scale);
-  };
-  const img = loadSheet();
-  if (img.complete && img.naturalWidth) draw();
-  else waiting.push(draw);
-  return cv;
-}
-
 /** The monster's look: special monsters keep their old Tiny Dungeon tiles, everyone else looks like their word. */
 export function monsterArt(b: Battle, boss = false): MonArt {
   const d = (n: number): MonArt => ({ sheet: 'd', n });
@@ -247,6 +226,29 @@ export function npcFigure(key: string, scale = 2, cls = 'icon'): HTMLCanvasEleme
       ctx.fillRect(x * scale, y * scale, scale, scale);
     }),
   );
+  return cv;
+}
+
+/** 头像 (界面减法版 1.0.108): the head of a person's map figure on the pixel icons' own 12×12 grid, so a face sits beside
+ *  them at the same grain. `who` = an NPC id ('hilde') or a drawn figure's name; null when the person has no figure. */
+export function faceIcon(who: string, size = 24): HTMLCanvasElement | null {
+  const own = NPC_TILE[who] === undefined ? npcArtKey(who) : undefined;
+  if (NPC_TILE[who] === undefined && !own) return null;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 12;
+  cv.className = 'face';
+  if (size !== 24) cv.style.width = cv.style.height = `${size}px`;
+  const draw = () => {
+    const fig = own ? npcFigure(own, 1) : tileCanvas(NPC_TILE[who], false, document.body.classList.contains('bright'));
+    // From the first row with something in it, so a bare head and a tall hat both fill the square.
+    const px = fig.getContext('2d')!.getImageData(0, 0, T, T).data;
+    let top = 0;
+    while (top < 4 && !Array.from({ length: T }, (_, x) => px[(top * T + x) * 4 + 3]).some((a) => a > 0)) top++;
+    cv.getContext('2d')!.drawImage(fig, 2, top, 12, 12, 0, 0, 12, 12);
+  };
+  const img = loadSheet();
+  if (own || (img.complete && img.naturalWidth)) draw();
+  else waiting.push(draw);
   return cv;
 }
 

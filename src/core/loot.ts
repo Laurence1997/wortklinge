@@ -56,7 +56,7 @@ export const GLASSES_FROM = 23;
 /** 传说效果 (系统审查 2026-11-26, 暂定 values): an orange or red item rolls one of these; different kinds stack, two of
  *  the same kind count once. Old items keep 冠词审判. */
 export const LEGENDARY: Record<Legendary, { zh: string; fx: string }> = {
-  articleJudgement: { zh: '冠词审判', fx: '答对冠词题或选对相后，下一击伤害翻倍' },
+  articleJudgement: { zh: '冠词审判', fx: '答对冠词题或选对冠词后，下一击伤害翻倍' },
   inkCrit: { zh: '墨痕', fx: '打字题暴击率 +10%' },
   comboHeal: { zh: '余烬', fx: '连击每到 5 的倍数，回复 5% 生命' },
   listenEcho: { zh: '回声', fx: '听力题答对后，下一击伤害 ×1.5' },
@@ -97,9 +97,9 @@ export const AFFIX_ZH: Record<AffixKey, (v: number) => string> = {
   dmg: (v) => `伤害 +${pct(v)}`,
   hp: (v) => `生命 +${pct(v)}`,
   pen: (v) => `护甲穿透 +${pct(v)}`,
-  vsMasc: (v) => `选对相时，对阳性怪伤害 +${pct(v)}`,
-  vsFem: (v) => `选对相时，对阴性怪伤害 +${pct(v)}`,
-  vsNeut: (v) => `选对相时，对中性怪伤害 +${pct(v)}`,
+  vsMasc: (v) => `选对冠词时，对阳性怪伤害 +${pct(v)}`,
+  vsFem: (v) => `选对冠词时，对阴性怪伤害 +${pct(v)}`,
+  vsNeut: (v) => `选对冠词时，对中性怪伤害 +${pct(v)}`,
   wrongDmgReduce: (v) => `答错时受到伤害 −${pct(v)}`,
   xp: (v) => `经验 +${pct(v)}`,
   dropRate: (v) => `掉宝率 +${pct(v)}`,

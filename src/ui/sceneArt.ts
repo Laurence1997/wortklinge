@@ -4,6 +4,7 @@ import { WORD_BY_ID, fullForm } from '../data/words';
 import { stageOf } from '../core/srs';
 import type { GameState } from '../core/state';
 import { meaningLine } from '../core/dedef';
+import { garbled } from '../game/sprites';
 
 const T = 16;
 const SHEET_COLS = 49;
@@ -79,7 +80,7 @@ export function sceneArtCanvas(sceneId: string, s: GameState): HTMLCanvasElement
     const hit = tiles.find((t) => t.word && t.col === col && t.row === row);
     const w = hit ? WORD_BY_ID[hit.word!] : null;
     // 德语释义 (1.0.12): a word whose Chinese is hidden shows its definition in the hover title.
-    cv.title = w && stageOf(s, w) >= 1 ? `${fullForm(w)} · ${meaningLine(w, s.settings).main}` : w ? '▒▒▒（还没见过）' : '';
+    cv.title = w && stageOf(s, w) >= 1 ? `${fullForm(w)} · ${meaningLine(w, s.settings).main}` : w ? `${garbled(w.id)}（还没见过）` : '';
   });
   return cv;
 }

@@ -882,7 +882,7 @@ function questionFor(id: string, mode: Mode, seen = ''): Question | null {
   if (!kind) return null;
   if (kind === 'pend' || kind === 'recheck') return checkQuestion(id, kind);
   const q = reviewQuestion(s, id, rng, { noPartner: true });
-  if (q && kind === 'relearn') q.prompt = q.prompt.replace(/^语境复习/, '忘了的词 · 在句子里重新写对它');
+  if (q && kind === 'relearn') q.prompt = q.prompt.replace(/^复习/, '忘了的词 · 在句子里重新写对它');
   return q;
 }
 

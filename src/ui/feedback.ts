@@ -1,11 +1,14 @@
 import { portrait } from './icons';
+import { pxIcon, type PxIcon } from './pixelIcons';
 import { $, clear, h } from './dom';
 import { logLine } from './gamelog';
+import { afterMoment } from './moment';
 import { setStoryMusic } from '../game/audio';
 
+// 归名独占画面 (1.0.108): the 记录 gets its line at once; what shows on the screen waits until a moment is over.
 export function toast(text: string, cls = '', lead?: HTMLElement): void {
   logLine(text, cls === 'gold' ? 'gold' : 'info');
-  showToast(text, cls, lead);
+  afterMoment(() => showToast(text, cls, lead));
 }
 
 /** 1.0.12 panel: a passing "waiting for the AI" note. Shown like a toast but kept out of the 记录 box, where a bare
@@ -25,8 +28,11 @@ function showToast(text: string, cls: string, lead?: HTMLElement): void {
 let bannerTimer = 0;
 export function banner(big: string, sub = ''): void {
   logLine(sub ? `【${big}】${sub}` : `【${big}】`, 'gold');
+  afterMoment(() => showBanner(big, sub));
+}
+
+function showBanner(big: string, sub: string): void {
   const el = $('banner');
-  el.className = '';
   clear(el).append(h('div.big', big), sub ? h('div.sub', sub) : '');
   el.hidden = false;
   el.style.animation = 'none';
@@ -53,7 +59,7 @@ export interface Line {
 }
 
 /** `disabled` (试玩 95): shown greyed out and not clickable, so a choice that can't be taken yet still says why. */
-export type Choice = { label: string; act: () => void; disabled?: boolean };
+export type Choice = { label: string; act: () => void; disabled?: boolean; icon?: PxIcon };
 let dialogQueue: Array<{ lines: Line[]; done?: () => void; choices?: Choice[] }> = [];
 let current: (typeof dialogQueue)[number] | null = null;
 let idx = 0;
@@ -61,8 +67,10 @@ let idx = 0;
 /** Show a sequence of lines. German in 「…」 is highlighted. Enter / Space / click to continue. */
 export function say(lines: Line[], done?: () => void, choices?: Choice[]): void {
   if (!lines.length) return void done?.(); // 审核 1.0.10: an empty dialog would never close and freeze input
-  dialogQueue.push({ lines, done, choices });
-  if (!current) next();
+  afterMoment(() => {
+    dialogQueue.push({ lines, done, choices });
+    if (!current) next();
+  });
 }
 
 /** A story talk = 4+ lines with a named speaker other than 系统 (Lucas 12-09: 剧情对话配专用曲). Short notices and
@@ -112,6 +120,7 @@ function render() {
               void cur;
             },
           },
+          c.icon ? pxIcon(c.icon) : '',
           c.label,
         ),
       ),
@@ -149,78 +158,4 @@ export function resetDialogs(): void {
   dialogQueue = [];
   current = null;
   $('dialog').hidden = true;
-}
-
-// 美术和动画 2.0 (Lucas 2026-12-09, 方案 1): the two big moments get their own animation instead of a plain banner.
-// 「减少动效」 (calm) falls back to the plain banner.
-const SCRAMBLE = '▓▒░█▚▞#¥§¤@%&';
-
-/** 归名 / 斩杀: the garbled name resolves letter by letter into the German word, then the letters fly into the book
- *  beside the hero's portrait (top-left HUD), which flashes. */
-export function nameBanner(big: string, word: string, sub: string, calm: boolean): void {
-  if (calm) return banner(big, `${word} · ${sub}`);
-  logLine(`【${big}】${word} · ${sub}`, 'gold');
-  const el = $('banner');
-  const letters = [...word].map((ch) => h('span.nb-ch', ch === ' ' ? ' ' : SCRAMBLE[Math.floor(Math.random() * SCRAMBLE.length)]!));
-  clear(el).append(h('div.big', big), h('div.nb-word', ...letters), h('div.sub', sub));
-  el.className = 'name-banner';
-  el.hidden = false;
-  el.style.animation = 'none';
-  void el.offsetWidth;
-  el.style.animation = '';
-  [...word].forEach((ch, i) =>
-    window.setTimeout(() => {
-      const sp = letters[i]!;
-      sp.textContent = ch === ' ' ? ' ' : ch;
-      sp.classList.add('ok');
-    }, 260 + i * 55),
-  );
-  const flyAt = 260 + word.length * 55 + 650;
-  window.setTimeout(() => {
-    const icon = document.querySelector<HTMLElement>('#hud canvas.hero-icon');
-    const r = icon?.getBoundingClientRect();
-    const tx = r ? r.left + r.width * 0.8 : 40, ty = r ? r.top + r.height * 0.4 : 40;
-    letters.forEach((sp, i) => {
-      const b = sp.getBoundingClientRect();
-      sp.style.setProperty('--dx', `${tx - b.left}px`);
-      sp.style.setProperty('--dy', `${ty - b.top}px`);
-      sp.style.animationDelay = `${i * 25}ms`;
-      sp.classList.add('fly');
-    });
-    window.setTimeout(() => {
-      if (!icon) return;
-      icon.classList.remove('book-flash');
-      void icon.offsetWidth;
-      icon.classList.add('book-flash');
-    }, 520 + letters.length * 25);
-  }, flyAt);
-  window.clearTimeout(bannerTimer);
-  bannerTimer = window.setTimeout(() => {
-    el.hidden = true;
-    el.className = '';
-  }, flyAt + 900);
-}
-
-/** 升级: a beam of light, the level in big pixel digits, sparks rising. */
-export function levelBanner(level: number, sub: string, calm: boolean): void {
-  if (calm) return banner(`Lv ${level}`, sub);
-  logLine(sub ? `【Lv ${level}】${sub}` : `【Lv ${level}】`, 'gold');
-  const el = $('banner');
-  const sparks = Array.from({ length: 14 }, (_, i) => {
-    const sp = h('i.lv-spark');
-    sp.style.setProperty('--x', `${Math.round((Math.random() - 0.5) * 220)}px`);
-    sp.style.animationDelay = `${(i * 70) % 700}ms`;
-    return sp;
-  });
-  clear(el).append(h('div.lv-beam'), ...sparks, h('div.lv-up', 'LEVEL UP'), h('div.big', `Lv ${level}`), sub ? h('div.sub', sub) : '');
-  el.className = 'level-banner';
-  el.hidden = false;
-  el.style.animation = 'none';
-  void el.offsetWidth;
-  el.style.animation = '';
-  window.clearTimeout(bannerTimer);
-  bannerTimer = window.setTimeout(() => {
-    el.hidden = true;
-    el.className = '';
-  }, 2900);
 }

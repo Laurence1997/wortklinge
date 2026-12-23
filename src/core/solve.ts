@@ -2,11 +2,11 @@
 // Rules only (no AI apart from the persuasion itself). The save keeps `s.solve` (optional; absent = nothing yet).
 //
 // 麻烦事: choose 说 (a short rule-judged talk), 读 (read a text, then walk to the scene it means and press
-// 「📍 就是这儿」) or 打 (win 3 fights in its scene). Tiers: best (talk with every better phrasing, or read without the
+// 「就是这儿」) or 打 (win 3 fights in its scene). Tiers: best (talk with every better phrasing, or read without the
 // Chinese and right on the first try), good (talk right but plain, or found after a wrong scene / with the Chinese),
 // low (fought through). A language mistake only shows the model answer and the line comes again later.
 // 线索: a notice with a `goal`, once its monster is beaten, makes every field scene of that region offer
-// 「📍 在这儿找」; first try right = iron chest, later = gold.
+// 「在这儿找」; first try right = iron chest, later = gold.
 // 说服对象上地图: persuaded (AI, 21+) = full effect; paid = half effect (discount 10 % / 5 %, soup 50 % / 25 %, a
 // shortcut both ways / one way).
 // 办事: read a notice (2 questions) → fill a real form → 3 lines at the counter. All right first time = best.
@@ -132,7 +132,7 @@ export function activeGoes(s: GameState, region: number): string[] {
   });
 }
 
-/** 「📍 就是这儿」 in a scene: right ends the search with its tier, wrong counts. */
+/** 「就是这儿」 in a scene: right ends the search with its tier, wrong counts. */
 export function tryGoal(
   s: GameState,
   id: string,
@@ -412,7 +412,7 @@ export function effectZh(p: PersuadeSpot, how: "full" | "half"): string {
   if (e.kind === "soup")
     return `余烬营地伙房每小时一碗汤，回 ${Math.round(SOLVE.soupHeal[how] * 100)}% 生命`;
   if (e.kind === "service")
-    return `${e.label.replace(/^\S+\s/, "")}：在 ${SCENE_BY_ID[p.scene]?.zh ?? p.scene} 每小时一次，回 ${Math.round(SOLVE.soupHeal[how] * 100)}% 生命`;
+    return `${e.label}：在 ${SCENE_BY_ID[p.scene]?.zh ?? p.scene} 每小时一次，回 ${Math.round(SOLVE.soupHeal[how] * 100)}% 生命`;
   const a = SCENE_BY_ID[e.a]?.zh ?? e.a;
   const b = SCENE_BY_ID[e.b]?.zh ?? e.b;
   return how === "full"
@@ -535,7 +535,7 @@ export function regionSolveList(
   return out;
 }
 
-/** Field scenes of a region (where 「📍」 can be pressed). */
+/** Field scenes of a region (where 「就是这儿」 can be pressed). */
 export function isFieldScene(scene: string): boolean {
   return SCENES.some((x) => x.id === scene && x.type === "field");
 }

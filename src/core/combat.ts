@@ -1082,12 +1082,15 @@ export function phaseRight(b: Battle, p: Stance | undefined = b.phase): boolean 
   return !!p && phasePair(b).includes(p);
 }
 
+/** What the player picks before a blow, by its plain name (界面减法版 7: 「相」 is not said to the player any more). */
+export const stanceZh = (b: Battle): string => (b.perfekt ? ' haben 或 sein' : '冠词');
+
 /** 选错相时的说明 (0.6.x): a stance from the line's slot says the noun's own article and the form the slot needs,
  *  so a right der/die/das is not read as wrong; a stance from the name alone keeps the answer hidden. */
 export function phaseWrongWhy(b: Battle): string {
   const ph = phaseOf(b);
-  if (b.perfekt) return b.phase ? `${b.word.de} 的完成时不用 ${b.phase}` : '出手前要先选相';
-  if (!ph || !b.intent?.caseArt || b.pluralMon) return b.pluralMon ? '复数一律 die' : b.phase ? `它不是 ${b.phase} 词` : '出手前要先选相';
+  if (b.perfekt) return b.phase ? `${b.word.de} 的完成时不用 ${b.phase}` : '出手前要先选一个';
+  if (!ph || !b.intent?.caseArt || b.pluralMon) return b.pluralMon ? '复数一律 die' : b.phase ? `它不是 ${b.phase} 词` : '出手前要先选一个';
   const c = phaseCase(b);
   // Neuter/feminine forms look the same in nom and acc, so only a form that shows its case names it.
   const why = [ph.startsWith('kein') ? '否定 kein' : ph.startsWith('ein') ? '不定冠词' : '定冠词', ...(c === 'acc' ? ['第四格'] : c === 'dat' ? ['第三格'] : [])].join('，');
@@ -1095,7 +1098,7 @@ export function phaseWrongWhy(b: Battle): string {
   if (pair.length > 1) {
     const cz = c === 'acc' ? '第四格' : c === 'dat' ? '第三格' : g2(b) ? '第一格' : '';
     // Neuter/feminine nom and acc look the same: no case named (docs 0.6.x).
-    return `${b.phase === b.word.art ? '没错，' : ''}${b.word.de} 是 ${b.word.art} 词，${cz ? `但这句的空要${cz}：` : '这句的空填 '}${pair[0]}${ph !== pair[0] ? `（句中是 ${ph}，相按定冠词选）` : ''}`;
+    return `${b.phase === b.word.art ? '没错，' : ''}${b.word.de} 是 ${b.word.art} 词，${cz ? `但这句的空要${cz}：` : '这句的空填 '}${pair[0]}${ph !== pair[0] ? `（句中是 ${ph}，按定冠词选）` : ''}`;
   }
   return `${b.phase === b.word.art ? '没错，' : ''}${b.word.de} 是 ${b.word.art} 词，但这句的空要填 ${ph}（${why}）`;
 }
@@ -1143,6 +1146,23 @@ export function needsPhase(b: Battle): boolean {
  *  hit breaks it). Only on a fight with a stance to pick. */
 export function shieldUp(b: Battle): boolean {
   return b.elite?.rule === 'shield' && !b.shieldDown && !b.outcome && needsPhase(b);
+}
+
+/** 写出的冠词就算选相 (1.0.108, Lucas 2026-12-23「按推荐」): the answer itself holds the monster's own noun with its
+ *  article, so the stance is not asked first — writing it right is picking it right, writing it wrong is just a wrong
+ *  answer. Still asked first: a question that shows no article to write, haben / sein (Perfekt), a sentence of your own
+ *  (it may leave the article out), and an elite's standing shield. */
+export function writesStance(q: Question, b: Battle): boolean {
+  if (!needsPhase(b) || b.perfekt || shieldUp(b)) return false;
+  if (q.options || q.review || q.partner || q.combo || q.prompt97 || q.write === 'compose' || !q.answer) return false;
+  // 终极技能: the frame is on screen, only the two blanks are written.
+  const written = q.ult ?? [q.answer];
+  return written.some((a) => !!typedArticle(a, b.word));
+}
+
+/** The stance has to be picked before this question is answered (the battle screen holds the question meanwhile). */
+export function stanceFirst(q: Question, b: Battle): boolean {
+  return needsPhase(b) && !b.phase && !writesStance(q, b);
 }
 
 /** 试玩 #52: why a noun's stance comes from its name and not its line: 'closed' = the line's slot is in a case this
@@ -1299,8 +1319,10 @@ export function reviewQuestion(s: GameState, id: string, rng: Rng, opts: ReviewO
   const p = s.words[id];
   const placed = isPlaced(p);
   // 手机复习页教学评估 8: the phone leaves the 复习伙伴 line out (a computer-only companion).
-  const pw = placed || opts.noPartner ? null : partnerOf(s);
-  const tag = placed ? '抽查（入学测试推定你会）' : pw ? `语境复习 · 复习伙伴 ${fullForm(pw)} 陪你` : '语境复习';
+  const partner = placed || opts.noPartner ? null : partnerOf(s);
+  // A companion that is due itself never stands in its own question (1.0.108): that would be the answer.
+  const pw = partner?.id === id ? null : partner;
+  const tag = placed ? '抽查' : pw ? `复习 · ${fullForm(pw)} 陪你` : '复习';
   // 复习句轮换 (手机复习页教学评估 4): every answer on the word moves its review to the next sentence.
   const at = (p?.correct ?? 0) + (p?.wrong ?? 0);
   // 最后一次复习看中文写词: no sentence, the Chinese and the first letter; nouns with the article.
@@ -1635,7 +1657,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     if (!canType || b.tutorial || b.trial || fresh) return null;
     if (has(s.level, 'slot') && isNoun && rng() < WRITE_CHANCE.slot) {
       const t = slotTask(w, rng);
-      if (t) return { type: 'cloze', write: 'slot', slot: t, prompt: `槽位造句：它问「${t.ask}」（${t.askZh}）用眼前这只怪的词回答，冠词和格要对`, focus: `${t.ask}  →  ${t.frame}`, answer: t.answer };
+      if (t) return { type: 'cloze', write: 'slot', slot: t, prompt: `它问「${t.ask}」（${t.askZh}）用眼前这只怪的词回答，冠词和格要对`, focus: `${t.ask}  →  ${t.frame}`, answer: t.answer };
     }
     if (has(s.level, 'wordOrder') && rng() < WRITE_CHANCE.order) {
       const t = orderTask(w, rng);
@@ -1855,7 +1877,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
       const ws = wholeSentence(w, rng);
       return dedefWhole(s, w, { type: 'sentence', prompt: 'C1 · 看中文，写整句', focus: ws.zh, answer: ws.answer });
     };
-    q = { ...(harder(q) ?? (slot ? { type: 'cloze', write: 'slot', slot, prompt: `槽位造句：它问「${slot.ask}」（${slot.askZh}）用眼前这只怪的词回答，冠词和格要对`, focus: `${slot.ask}  →  ${slot.frame}`, answer: slot.answer } : whole())), ...(move === 'inscribe' ? { inscribed: true } : {}) };
+    q = { ...(harder(q) ?? (slot ? { type: 'cloze', write: 'slot', slot, prompt: `它问「${slot.ask}」（${slot.askZh}）用眼前这只怪的词回答，冠词和格要对`, focus: `${slot.ask}  →  ${slot.frame}`, answer: slot.answer } : whole())), ...(move === 'inscribe' ? { inscribed: true } : {}) };
   }
   if (am === 'attack' && c1Hard(b) && qTier(q) === 2) b.c1Up = true;
   if (move === 'whisper') q = whisperOf(q, w);
@@ -2462,6 +2484,8 @@ export interface TurnReport {
   readRight: boolean;
   /** Monsters that died this turn (packs settle each kill at once). */
   kills: Battle[];
+  /** Those of them whose name comes back with this kill (归名 / 斩杀, 1.0.108): the stage keeps them for their moment. */
+  named?: Battle[];
   /** On a loss: the monster that dealt the last blow (it keeps your echo). */
   killer: Battle | null;
   /** 词性三相 result of this hit. */
@@ -2725,6 +2749,9 @@ export function resolveTurn(
   }
   if (!ok && q.firstWrite) b.firstWriteMiss = (b.firstWriteMiss ?? 0) + 1;
   if (q.deep) (b.deepAsked ??= []).push(q.deep);
+  // 写出的冠词就算选相 (1.0.108): decided on the question as it was asked; byWriting = this answer set the stance.
+  const writes = ok && !itemTurn && writesStance(q, b);
+  let byWriting = false;
   const kills: Battle[] = [];
   let lastHitter: Battle | null = null;
   let playerDamage = 0;
@@ -2950,7 +2977,7 @@ export function resolveTurn(
         }
         // 怪物诅咒: a hard question answered right breaks it.
         if (tier === 2 && b.curse) {
-          log.push({ text: b.curse === 'forget' ? '咒文碎了：遗忘解除，低语和中文提示回来了。' : '咒文碎了：沉默解除，又能读出来了。', tone: 'good' });
+          log.push({ text: b.curse === 'forget' ? '遗忘解除：提示和中文回来了。' : '沉默解除：又能读出来了。', tone: 'good' });
           delete b.curse;
         }
         // 刻字 denn (0.6, 25 级): a hard question answered right hits +20% per engraved item.
@@ -3008,6 +3035,7 @@ export function resolveTurn(
           const pc = phaseCase(b);
           // Not punished yet: Lv1–5, and the first level of each case (acc at 7, dat at 15).
           const soft = (b.perfekt && s.level <= CONFIG.perfekt.softUntil) || s.level <= CONFIG.phase.softUntil || (pc === 'acc' && s.level === CONFIG.phase.accFrom) || (pc === 'dat' && s.level === CONFIG.phase.datFrom);
+          if (writes && !phaseRight(b)) (b.phase = phaseShown(b)!), (b.phaseAuto = false), (byWriting = true);
           phaseFx = phaseRight(b) ? 'right' : soft ? 'soft' : 'wrong';
           if (b.perfekt && phaseFx !== 'soft' && !q.whispered) noteBook(s, entryForKind('perfekt'), phaseFx === 'right');
         }
@@ -3039,13 +3067,14 @@ export function resolveTurn(
           if (resMax(s) && move !== 'sentence') cfx.res = Math.min(resMax(s), cfx.res + gain);
           if (has(s.level, 'layerElement')) element = ELEMENT_BY_GENDER[b.pluralMon ? 'pl' : genderOf(b.word) ?? 'n'] ?? element;
           if (wearsLegend(s, 'articleJudgement')) b.judgement = true;
-          log.push({ text: `${b.phase} 相打中弱点：护甲降一档${resMax(s) && move !== 'sentence' ? `，${resName(s)} +${gain}${aff ? `（护符亲和 ${affinityOf(s)} 共鸣）` : ''}` : ''}。`, tone: 'good' });
-        } else if (phaseFx === 'wrong') log.push({ text: `${b.phase ? `${b.phase} 相被抵抗` : '没选相，被抵抗'}：${phaseWrongWhy(b)}。护甲翻倍。`, tone: 'bad' });
-        else if (phaseFx === 'soft') log.push({ text: `${b.phase ? `${b.phase} 相不对` : '没选相'}：这里要 ${phaseShown(b) ?? ph}${b.pluralMon ? '（复数一律 die）' : phaseCase(b) === 'acc' ? '（第四格）' : phaseCase(b) === 'dat' ? '（第三格）' : ''}。这一级还不罚，选对了护甲降一档。`, tone: 'sys' });
+          log.push({ text: `${b.phase} 选对了：护甲降一档${resMax(s) && move !== 'sentence' ? `，${resName(s)} +${gain}${aff ? `（护符亲和 ${affinityOf(s)} 共鸣）` : ''}` : ''}。`, tone: 'good' });
+        } else if (phaseFx === 'wrong') log.push({ text: `${b.phase ? `${b.phase} 选错了` : `没选${stanceZh(b)}`}：${phaseWrongWhy(b)}。护甲翻倍。`, tone: 'bad' });
+        else if (phaseFx === 'soft') log.push({ text: `${b.phase ? `${b.phase} 不对` : `没选${stanceZh(b)}`}：这里要 ${phaseShown(b) ?? ph}${b.pluralMon ? '（复数一律 die）' : phaseCase(b) === 'acc' ? '（第四格）' : phaseCase(b) === 'dat' ? '（第三格）' : ''}。这一级还不罚。`, tone: 'sys' });
         // 认过 (1.0.26): a first pick right in a fight that taught nothing proves the gender; a picked wrong-gender
         // stance takes the proof back (a wrong case form on a known gender does not).
-        if (phaseFx === 'right' && !b.phaseAuto && b.phaseTaught !== b.turn) b.phaseOwn = true;
-        if (phaseFx === 'right' && !b.phaseAuto && !b.phaseMiss && !b.phaseTaught && !b.pluralMon && !b.perfekt) setArtKnown(s, b.word, true);
+        // 1.0.108: an article that was written is judged by the typed-article rule above (a hinted or copied one proves nothing).
+        if (phaseFx === 'right' && !byWriting && !b.phaseAuto && b.phaseTaught !== b.turn) b.phaseOwn = true;
+        if (phaseFx === 'right' && !byWriting && !b.phaseAuto && !b.phaseMiss && !b.phaseTaught && !b.pluralMon && !b.perfekt) setArtKnown(s, b.word, true);
         else if ((phaseFx === 'wrong' || phaseFx === 'soft') && b.phase && !b.phaseAuto && !b.perfekt) {
           b.phaseMiss = true;
           if (!b.pluralMon && genderSlip(b.word, b.phase)) setArtKnown(s, b.word, false);
@@ -3080,14 +3109,14 @@ export function resolveTurn(
           if (!(stanceMove && needsPhase(b))) playerDamage = Math.max(1, Math.round(playerDamage * ELITE_SHIELD_MULT));
           else if (phaseFx === 'right') {
             b.shieldDown = true;
-            log.push({ text: '护盾碎了：相选对了，这一下照常打。这一段不再有盾。', tone: 'good' });
+            log.push({ text: '护盾碎了：冠词选对了。', tone: 'good' });
           } else if (phaseFx === 'soft') playerDamage = Math.max(1, Math.round(playerDamage * ELITE_SHIELD_MULT));
           else {
             shieldBlocked = true;
             playerDamage = 0;
             b.phase = undefined;
             b.phaseAuto = false;
-            log.push({ text: '护盾挡住了这一下：相不对，打不进去。重选相再打，选对就破盾。', tone: 'bad' });
+            log.push({ text: '护盾挡住了：冠词不对，重选再打。', tone: 'bad' });
           }
         }
         // The saying alone never finishes it: the word itself still has to be answered.
@@ -3147,7 +3176,7 @@ export function resolveTurn(
         if (q.chorus && multi) {
           const hitOthers: string[] = [];
           const rings = needsPhase(b) ? phaseFx === 'right' : true;
-          if (!rings) log.push({ text: '目标的相没选对：齐鸣没响，只打中了目标。', tone: 'bad' });
+          if (!rings) log.push({ text: '冠词没选对：齐鸣没响，只打中了目标。', tone: 'bad' });
           for (const o of rings ? chorusMates(b, pack).filter((x) => !q.mates || (b.chorusHits ?? []).includes(x.word.id)) : []) {
             const auch = 1 + CONFIG.engrave.bonus * engraved(s, 'auch');
             const oArmor = needsPhase(o) ? effArmor(s, o, tier === 0 ? 1 : 2) : effArmor(s, o, tier);
@@ -3233,7 +3262,7 @@ export function resolveTurn(
       b.wrongStreak += 1;
       if (b.stage === 2 && !b.slipped && b.kind === 'due' && !q.review) {
         b.slipped = true;
-        log.push({ text: '错了。它长回一颗牙（退回裂形）。', tone: 'bad' });
+        log.push({ text: '错了。它长回一颗牙（归名 1/3）。', tone: 'bad' });
       }
       if (stray) {
         const d = Math.max(1, Math.round(attack(s) * (1 - effArmor(s, stray, 0)) * CONFIG.pack.strayMult * between(rng, CONFIG.damage.roll[0], CONFIG.damage.roll[1])));
@@ -3550,12 +3579,12 @@ function directTurn(s: GameState, b: Battle, q: Question, input: string): TurnRe
     } else {
       retire(s, w, t, true);
       cut = 'ready';
-      log.push({ text: `✓ 直接叫名：${fullForm(w)}，你本来就会。可以斩杀了，永久退役${b.presumed ? '。推定会的词：给 3 碎片，不给经验' : ''}`, tone: 'good' });
+      log.push({ text: `✓ 直接叫名：${fullForm(w)}，你本来就会，永久斩杀${b.presumed ? '。测试跳过的词给 3 碎片，不给经验' : ''}`, tone: 'good' });
     }
   } else {
     b.spellSeen = true;
     if (b.challenge) b.firstTry = 'bad';
-    log.push({ text: b.challenge ? `没写出来：${fullForm(w)}。不扣血，照常学它（这只按普通新词给经验）。` : `没叫出来：${fullForm(w)}。没关系，照常学它。`, tone: 'info' });
+    log.push({ text: b.challenge ? `没写出来：${fullForm(w)}。不扣血，照常学它。` : `没叫出来：${fullForm(w)}。没关系，照常学它。`, tone: 'info' });
   }
   return finish(s, b, { correct: verdict.ok, verdict, playerDamage: 0, crit: false, newSpell: false, monsterDamage: 0, parried: false, element: null, log, outcome: b.outcome, readRight: false, kills: [], killer: null, cut });
 }
@@ -3998,7 +4027,7 @@ export function lineLeaks(line: string | undefined, q: Question | null | undefin
   });
 }
 
-/** 规律书 2.0 (1.0.78): the book entry a question belongs to (counted, and 「📜 看规律」 after a wrong answer), or null. */
+/** 规律书 2.0 (1.0.78): the book entry a question belongs to (counted, and 「看语法」 after a wrong answer), or null. */
 export function bookEntryOfQuestion(q: Question, w: Word | undefined): string | null {
   if (q.gram) return q.gram.entry ?? entryForSys(q.gram.sys);
   if (q.type === 'plural') return entryForKind('plural');

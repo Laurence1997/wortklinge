@@ -1,4 +1,5 @@
-import { nearGoals } from '../core/goals';
+import { garbled } from './sprites';
+import { nearGoals, type GoalKind } from '../core/goals';
 import { freshNote } from '../core/npcNotes';
 import { articleB2ById, ARTICLE_B2_CFG, isArticleWord } from '../core/gram/articleB2';
 import { loadArticlesB1, loadArticlesB2, loadArticlesC1 } from '../data/articlesB2';
@@ -22,7 +23,7 @@ import { TICK_TURN } from '../core/combat';
 import { noteRestGram, noteRestMiss, takeRestSummary } from '../core/restSummary';
 import { loadPron, pronCached } from '../ui/phoneme';
 import { icon, setRestored, SLOT_TILE } from '../ui/icons';
-import { answerPlacement, applyPlacement, backfillPlacementKit, PLACE, PLACE_KIT_TIER, canPlaceAgain, estimatePicks, loadPlaceRun, pickBoard, placeAgainIn, regionFor, savePlaceRun, startFromPicks, startPlacement, stopPlacement, type PickBoard, type PlaceRun } from '../core/placement';
+import { answerPlacement, applyPlacement, backfillPlacementKit, PLACE_KIT_TIER, canPlaceAgain, estimatePicks, loadPlaceRun, pickBoard, placeAgainIn, regionFor, savePlaceRun, startFromPicks, startPlacement, stopPlacement, type PickBoard, type PlaceRun } from '../core/placement';
 import { answerCamp, campBadge, campPending, CAMP, startCamp, type CampRun } from '../core/campCheck';
 import { foldReviews, phoneOpenWords, type ReviewEvent } from '../core/mobileReview';
 import { answerScreen, claimScene, SCREEN, screenBatches, startScreen, type ScreenRun, type ScreenScope } from '../core/screen';
@@ -47,10 +48,10 @@ import { noteVisit } from '../core/redname';
 import { BLESSINGS, blessCount, blessScale, bossFloor, canDescend, descend, endRift, offerBlessings, RIFT, riftAct, riftItemLevel, riftOpen, riftWord, silenceLeft, startRift, takeBlessing } from '../core/rift';
 import { makeItem, slotsAt, QUALITY_ZH, rollQuality, SLOT_ZH } from '../core/loot';
 import { RUN, runEnd, runWin, runWins } from '../core/run';
-import { applyLoss, applyWin, bankGold, lossTutorialDue, postFightHeal } from '../core/outcomes';
+import { applyLoss, applyWin, bankGold, bringsNameBack, lossTutorialDue, postFightHeal } from '../core/outcomes';
 import { defaultRng, type Rng } from '../core/rng';
 import { gradeLines } from '../core/aiVerdict';
-import { atLeastHalfShare, countAnswer, flushSkill, gapZh, instantGuiming, kindOf, recordAnswer, reviewedByWriting, stageOf, writingCounts } from '../core/srs';
+import { atLeastHalfShare, countAnswer, flushSkill, gapZh, instantGuiming, kindOf, progressSummary, recordAnswer, reviewedByWriting, stageOf, writingCounts } from '../core/srs';
 import { dailyBoard, dailyKill, dailyScene, dailySpecial, dailyText, type SpecialKind } from '../core/dailies';
 import { checkPost, dailyBonus, emberProgress, extraLetter, inbox, letterOpened, lettersTomorrow, nextLetter, POST, postOpen, spendEmber, takePhoneNews } from '../core/post';
 import { identify, socketItems, unidentifiedItems } from '../core/identify';
@@ -58,7 +59,6 @@ import { pickSpawns, zoneMinLevel, zoneWords } from '../core/spawn';
 import { c1Field, dungeonClearMult } from '../core/c1';
 import {
   addXp,
-  gearTier,
   type Affinity,
   dayKey,
   exportJson,
@@ -92,7 +92,7 @@ import { answerExam, BREAK, BREAK_EARLY, examPassed, PART_ZH, startExam, startGr
 import { DUNGEON, RULES, type Rule } from '../data/dungeon';
 import { OPINION, opinionRule, pickClaim } from '../core/opinion';
 import { addGearKill, shardRegion, stampTiers } from '../core/state';
-import { bossRed, rollSetDrop, salvage, shardBalance, tierIlvl, tradeInfo, tradeShards, tradesOpen } from '../core/forge';
+import { bossRed, rollSetDrop, salvage, shardBalance, tradeInfo, tradeShards, tradesOpen } from '../core/forge';
 import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, aiGradeText, duelTurn, knownWords, persuadeTurn, OFFLINE_AI, type AiGrade } from '../net/aiTutor';
 import { duelGoal, essayTargets, goalHits, noteWriting, targetsUsed, type DuelGoal } from '../core/gram/writeTag';
 import { ENTRY_DEFS as BOOK_DEFS } from '../data/rulesBookDefs';
@@ -108,14 +108,15 @@ import { REGION_PERSUADE, regionPersuade } from '../data/persuadeRegions';
 import { ltCheck } from '../net/languageTool';
 import { berlinHour, CHARM, CHARM_BY_ID, equippedCharms, grantSlang, rotateCard, shoutCharm, SLANG, slangOwed, type ShoutResult } from '../core/charms';
 import { floorRun, floorsOf, GRAM_DUNGEON, markCleared, type DungeonKind, type Floor } from '../core/gram/dungeons';
-import { fullForm, fullFormLong, hasArticleQuestion, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
+import { fullForm, fullFormLong, genderOf, hasArticleQuestion, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
 import { initAudio, setBattleMusic, setBonfireDistance, setDungeonMusic, setLowHp, setVolumes, sfx, speak, speechAvailable, hasGermanVoice, onSpeechTrouble } from './audio';
 import type { MonsterEntity, WorldScene } from './WorldScene';
 import type { RegionId } from './map';
 import { BattleUI } from '../ui/battle';
 import { BossUI } from '../ui/boss';
 import { dropCard, rewardFly } from '../ui/rewardFx';
-import { advance, banner, levelBanner, nameBanner, dialogHasChoices, dialogOpen, say, setPrompt, toast, waitToast, type Line } from '../ui/feedback';
+import { advance, banner, dialogHasChoices, dialogOpen, say, setPrompt, toast, waitToast, type Choice, type Line } from '../ui/feedback';
+import { addMoment, afterMoment, holdMoments, momentOpen, momentsPending, playMoments, releaseMoments } from '../ui/moment';
 import { logLine } from '../ui/gamelog';
 import { ACHIEVEMENTS, NOTES } from '../data/achievements';
 import { AREAS, SCENES, SCENE_BY_ID } from '../data/world';
@@ -126,8 +127,8 @@ import { answerMain, canDoLine, doneSentence, finishTask, MAIN_BY_ID, mainTick, 
 import { MAIN_CHAPTERS } from '../data/mainline';
 import { placeLabel } from './nodes';
 import { hideLoading } from '../ui/loading';
+import { menuFor } from '../ui/menu';
 import { Panels } from '../ui/panels';
-import { canListen } from '../ui/listen';
 import { $, h, isTyping } from '../ui/dom';
 import { pxIcon, type PxIcon } from '../ui/pixelIcons';
 import { meaningLine, meaningShort, wordCue } from '../core/dedef';
@@ -136,6 +137,8 @@ const SYS = '系统';
 const HILDE = '守火人 Hilde';
 const GRETA = '导师 Greta';
 const MIRA = '商人 Mira';
+/** 「今天」 card › 差一点. */
+const GOAL_ICON: Record<GoalKind, PxIcon> = { boss: 'boss', tier: 'shield', level: 'level', unlock: 'lock', gem: 'gem', set: 'shield' };
 
 type DuelRun = { d: DuelScene; turns: number; targets: Word[]; used: Set<string>; leaked: Set<string>; known: string[]; clean: number; gramShown: Set<string>; grammar?: string[]; prefer?: string[]; voice?: boolean; onIdle?: () => void; cues?: string[]; goal?: DuelGoal | null; goalN?: number };
 
@@ -180,8 +183,8 @@ export class Controller {
     }
     // 天赋树瘦身 (2026-11-25): an old 15-node tree gets every point back once.
     const kit = backfillPlacementKit(state);
-    if (kit) window.setTimeout(() => toast(`定级补偿：换上一套 ${kit.tier} 档装备，补了 ${kit.gold} 金币${kit.tablets ? `和 ${kit.tablets} 片药片` : ''}。`, 'gold'), 3500);
-    if (resetOldTree(state)) window.setTimeout(() => toast('天赋树改版了（每个方向 8 个节点）：你的天赋点已经全部免费退回，按 T 重新点。', 'gold'), 3000);
+    if (kit) window.setTimeout(() => toast(`补给你一套 ${kit.tier} 档装备、${kit.gold} 金币${kit.tablets ? `和 ${kit.tablets} 片药片` : ''}。`, 'gold'), 3500);
+    if (resetOldTree(state)) window.setTimeout(() => toast('天赋改版了：点数全部退回，按 T 重新点。', 'gold'), 3000);
     // Levels gained when an old save was re-levelled on the faster curve: play their lessons once.
     const catchUp = String(state.flags.catchUpLevels ?? '');
     if (catchUp) {
@@ -245,8 +248,8 @@ export class Controller {
       const s = this.state;
       const r = mainTick(s);
       if (r.backfill) {
-        toast(`学习主线：你已经会的任务直接打勾了（${r.backfill} 个）。按 J 看下一个`, 'gold');
-        logLine(`学习主线开放：按存档算，已完成 ${r.backfill} 个任务。`, 'good');
+        toast(`你已经会的 ${r.backfill} 个任务直接打勾了，按 J 看下一个`, 'gold');
+        logLine(`主线：已完成 ${r.backfill} 个任务。`, 'good');
       }
       for (const d of r.done) {
         toast(`主线完成：${d.task.zh} · +${d.xp} 经验`, 'gold');
@@ -334,7 +337,7 @@ export class Controller {
     for (const p of ps) {
       const sc = SCENE_BY_ID[p.scene];
       toast(`日记残页：第 ${pageRegion(p.scene)} 区第 ${pageNo(p.scene)} 页（${sc?.zh ?? p.scene}）。按 J 在任务的「剧情」页里复原`, 'gold');
-      logLine(`掉落日记残页：${sc?.zh ?? p.scene} 这组词全到半名了。按 J 打开任务的「剧情」页，把这一页填回去。`, 'good');
+      logLine(`掉落日记残页：${sc?.zh ?? p.scene} 这组词都打赢两次了。按 J 在「剧情」页填回去。`, 'good');
     }
     this.persist();
   }
@@ -550,7 +553,7 @@ export class Controller {
   }
 
   uiBlocking(): boolean {
-    return !!this.battle || !!this.boss || this.ambushing || dialogOpen() || !$('modal').hidden || !$('title').hidden || pkOpen();
+    return !!this.battle || !!this.boss || this.ambushing || momentOpen() || dialogOpen() || !$('modal').hidden || !$('title').hidden || pkOpen();
   }
 
   refresh(): void {
@@ -560,6 +563,8 @@ export class Controller {
       this.gramBandTick();
     }
     renderHud(this.state, here ? placeLabel(here) : undefined);
+    this.showOpening();
+    if (this.menuNow() !== this.menuSig) this.renderMenu(); // a new level brings its button
     this.talentDot();
   }
 
@@ -571,7 +576,7 @@ export class Controller {
     const top = got[got.length - 1];
     this.state.flags.title = BAND_TITLE[top];
     for (const st of got.slice(0, -1)) logLine(`称号「${BAND_TITLE[st]}」：${st} 战斗会考的语法全部掌握。`, 'good');
-    banner(BAND_TITLE[top], `${top} 战斗会考的语法全部掌握 · 肩旁的书换成${BAND_COLOR_ZH[top]}（只是外观）`);
+    banner(BAND_TITLE[top], `${top} 的语法全部掌握 · 肩旁的书换成${BAND_COLOR_ZH[top]}`);
     this.scene?.applyLook();
     this.persist();
   }
@@ -583,7 +588,7 @@ export class Controller {
     if (b) b.classList.toggle('has-dot', left > 0);
     if (left > 0 && b && !this.state.flags.talentDotSeen) {
       this.state.flags.talentDotSeen = true;
-      toast(`你有 ${left} 个天赋点没点。按 T 打开「技能」点上，能加生命和伤害。`, 'gold');
+      toast(`还有 ${left} 个天赋点没点，按 T 加生命和伤害`, 'gold');
     }
   }
 
@@ -633,8 +638,8 @@ export class Controller {
   private resetLines(): Line[] {
     const reset: Line[] = this.state.flags.reset6000
       ? [
-          { who: SYS, text: '【0.7 + 0.8】词表换成了 6000 词，场景和地图都重排了，旧存档里的词对不上了，所以这一次所有存档从头开始（以后的更新不会再清档）。' },
-          { who: SYS, text: '学过的词会回来得很快：入学测试和「直接叫名」写对就能跳过。' },
+          { who: SYS, text: '词表换成了 6000 词，旧存档里的词对不上，所以这一次从头开始。以后的更新不会再清档。' },
+          { who: SYS, text: '学过的词写对一次就能跳过。' },
         ]
       : [];
     delete this.state.flags.reset6000;
@@ -654,22 +659,22 @@ export class Controller {
       this.state.flags.intro = true;
       this.spawnBread();
       this.persist();
-      toast(this.scene.nodes ? '在右边的场景面板里点它（或按 1）' : '走过去碰它（WASD 或方向键移动）');
+      toast(this.scene.nodes ? '点一下那块面包，或者按空格' : '走过去碰它（WASD 或方向键移动）');
     });
   }
 
   private welcomeBack() {
     const s = this.state;
     const due = WORDS.filter((w) => kindOf(s, w) === 'due').length;
-    if (due > 0) toast(`${due} 个名字又长出了牙（头上有「!」）`, 'gold');
+    if (due > 0) toast(`${due} 个名字又长出了牙（名牌上有「!」）`, 'gold');
     // 0.5: existing players get one note on what moved, instead of the level-up lessons they already passed.
     if (!s.flags.seen05) {
       s.flags.seen05 = true;
       if (s.level < 2) return;
-      const lines: Line[] = [{ who: SYS, text: '【0.5】地图改成一站一站走：点地图上的圆点或右边面板的出口，数字键打怪，M 打开大地图。' }];
+      const lines: Line[] = [{ who: SYS, text: '地图改成一站一站走：点圆牌走过去，点怪开打，M 打开大地图。' }];
       if (s.level >= 3) lines.push({ who: SYS, text: '装备提前到 3 级开放。' });
-      if (s.level >= 4) lines.push({ who: SYS, text: '铭刻 Q、低语（答题时按 W）和言灵提前到 4 级：打中弱点、答对打字题攒言灵，铭刻答错扣 1 点。' });
-      if (s.level >= 5) lines.push({ who: SYS, text: '终结技 F 提前到 5 级；5 级起技能栏有「读出来」（S）：新词读出来就是必中一击，答对后还可以跟读整句多拿经验（都可选）。' });
+      if (s.level >= 4) lines.push({ who: SYS, text: '铭刻 Q、提示 W 提前到 4 级。' });
+      if (s.level >= 5) lines.push({ who: SYS, text: '终结技 F、跟读 S 提前到 5 级。' });
       if (s.level >= 3) lines.push({ who: SYS, text: '金色名牌的「残句」是句子怪，打散它收短句卡。' });
       window.setTimeout(() => say(lines), 800);
     }
@@ -690,18 +695,19 @@ export class Controller {
     // 入学测试 jumps record one line (place<N>) instead of 升到2 … 升到25 all at the same minute (Lucas 11-27 log).
     if (!quiet) this.milestone(`lv${level}`);
     if (!quiet) {
-      sfx.levelUp();
-      // The unlocks themselves are read in the dialog right after; the banner only counts them (试玩 75).
+      // The unlocks themselves are read in the dialog right after; the moment only counts them (试玩 75).
       const n = (UNLOCK_TEXT[level] ?? []).length;
-      levelBanner(level, n ? `${n} 项新能力` : '', !!this.state.settings.lessMotion);
+      const sub = n ? `${n} 项新能力` : '';
+      logLine(`【Lv ${level}】${sub}`, 'gold');
+      addMoment({ kind: 'level', word: `Lv ${level}`, sub, cap: '升级', calm: !!s.settings.lessMotion, speak: () => sfx.levelUp(), figure: () => this.battleUI.figure('me') });
     }
     if (level === CHARM.slangFrom) this.grantOwedSlang();
     const unlocked = UNLOCK_TEXT[level] ?? [];
     const lines: Line[] = unlocked.map((t) => ({ who: SYS, text: `【新能力】${t}` }));
     // 规律书 2.0 (1.0.78): entries that light at this level, one line (they get a dot in the book until opened).
     const lit = litAtLevel(level);
-    if (lit.length) lines.push({ who: SYS, text: `【语法书新点亮】${lit.map((e) => `「${e.tab}」`).join('、')}（面板顶上「规律」页的「我的语法」里能看到）` });
-    if (grantStarter(s)) lines.push({ who: SYS, text: `【物品栏】送你 ${itemCount(s, 'hint')} 张低语纸条和 ${itemCount(s, 'tablet')} 片药片。${CONSUMABLE.hint.zh}：${CONSUMABLE.hint.use}。${CONSUMABLE.tablet.zh}：${CONSUMABLE.tablet.use}。篝火休息会把纸条补到 3 张。` });
+    if (lit.length) lines.push({ who: SYS, text: `【语法】新开了${lit.map((e) => `「${e.tab}」`).join('、')}，按 G 看。` });
+    if (grantStarter(s)) lines.push({ who: SYS, text: `【物品】送你 ${itemCount(s, 'hint')} 张提示纸条和 ${itemCount(s, 'tablet')} 片药片。${CONSUMABLE.hint.zh}：${CONSUMABLE.hint.use}。${CONSUMABLE.tablet.zh}：${CONSUMABLE.tablet.use}。篝火休息会把纸条补到 3 张。` });
     switch (level) {
       case 23:
         if (!s.flags.glassesGift) {
@@ -729,7 +735,7 @@ export class Controller {
         break;
       case 3:
         lines.push({ who: HILDE, text: this.scene.nodes ? '累了就回营地坐坐。打散的东西会再长出来。牙少一点。' : '累了就回来坐（E）。打散的东西会再长出来。牙少一点。' });
-        lines.push({ who: SYS, text: `【装备】${s.flags.firstGreen ? '刚才那只怪掉了一件装备。' : '下一只怪会掉东西。'}C 打开角色，穿上。打得越多，碎片越多，攒够 40 片装备升一档${gearTier(s) ? `。你一路打来已经攒够了：现在是第 ${gearTier(s)} 档，伤害更高，同级的怪少挨一下` : ''}` });
+        lines.push({ who: SYS, text: `【装备】${s.flags.firstGreen ? '刚才那只怪掉了一件装备。' : '下一只怪会掉东西。'}按 C 穿上。打怪还会攒碎片，够了装备就升一档。` });
         s.flags.teachRest = true;
         if (!quiet) s.flags.taughtGear = true; // the line above already says C (试玩 48: no second 【装备】 popup on the drop)
         break;
@@ -743,7 +749,7 @@ export class Controller {
         lines.push(
           { who: HILDE, text: '光叫名字不够。说一整句，它们更怕。' },
           { who: HILDE, text: '「Ich möchte einen Tee.」听见了？der 到了这里变成 einen。die 变 eine，das 变 ein。' },
-          { who: SYS, text: '【终结技 F】言灵攒满后，对任何怪看中文写整句：吃的喝的 Ich möchte，地方 Wo ist，人 Ich habe。写对破甲。下一场你的言灵是满的，试一下' },
+          { who: SYS, text: '【终结技 F】下一场言灵是满的，试一下：吃的喝的 Ich möchte，地方 Wo ist，人 Ich habe。' },
         );
         break;
       case 8:
@@ -754,13 +760,6 @@ export class Controller {
           { who: HILDE, text: s.flags.bossKills ? '门开了。后面是面包集市。人多，东西也多。' : '雾在退。门后那个邻居倒下，路就通到集市。' },
           { who: HILDE, text: '到了那边，找 Greta。她会教你怎么打。' },
         );
-        break;
-      case 11:
-        lines.push({ who: SYS, text: '【群怪】集市里的东西成群。先盯住一只（Tab），再喊它的冠词' });
-        break;
-      case 12:
-        lines.push({ who: SYS, text: '【变位】du ___（nehmen）→ nimmst。强变化动词经验 ×1.3' });
-        lines.push({ who: SYS, text: '【天赋】第一个点到手。按 T' });
         break;
       case 13:
         lines.push({ who: SYS, text: '【mich / dich】「Ich kratze dich!」挠你。「Ich kratze mich.」挠它自己' });
@@ -815,7 +814,7 @@ export class Controller {
       else start();
     };
     const ruleOk = '这次先按规则判：句式和理由都有。';
-    this.panels.ask('开口表达观点', `「${c.de}」\n（${c.zh}）\n用观点句式回应它：表态 + 理由（Ich bin der Ansicht, dass … weil …）。可以赞成也可以反对。不回答的话，它先动手。`, (text: string) => {
+    this.panels.ask('开口表达观点', `「${c.de}」\n（${c.zh}）\n用德语回应：表态 + 理由（Ich bin der Ansicht, dass … weil …）。不回答，它先动手。`, (text: string) => {
       const t = text.trim();
       if (!t) return go(false, [], true);
       const rule = opinionRule(t);
@@ -857,7 +856,7 @@ export class Controller {
       this.lowHpAsked = true;
       const hub = AREAS.find((a) => a.region === (s.region ?? 1))?.hub;
       const pills = itemCount(s, 'tablet');
-      say([{ who: SYS, text: `生命只剩 ${s.hp} / ${hpMax}。打输了，金币和经验会留在这只怪身上。先回篝火休息${pills ? `，或者开打后吃药片（按 H，打字题里点药片按钮；还有 ${pills} 片）` : ''}？` }], undefined, [
+      say([{ who: SYS, text: `生命只剩 ${s.hp} / ${hpMax}。先回篝火休息${pills ? `，还是开打后按 H 吃药片（还有 ${pills} 片）` : ''}？` }], undefined, [
         { label: '回营地篝火', act: () => hub && this.scene?.nodes?.travel(hub) },
         { label: '继续打', act: () => this.encounter(m, opts) },
       ]);
@@ -877,9 +876,9 @@ export class Controller {
       if (!s.flags.eliteTaught) {
         s.flags.eliteTaught = true;
         lesson.push(
-          { who: SYS, text: '【场景精英 ◈】它把这个场景的 3 个词攥在一起来考你。' },
-          { who: SYS, text: '分 3 段，每段换一个词：先认，再用，最后写。中间不回血，每段打完都算打败这个词。最后一下是「三词合击」：用这 3 个词里至少 2 个写一句话，写对奖励再加一半，写错也不罚。' },
-          { who: SYS, text: '打赢必掉一件装备（比平时高一档）；第一次打赢、以及每天前 3 只，还掉铁箱。野外每打十几场，它还会再来。' },
+          { who: SYS, text: '【精英】它把这一格的 3 个词攥在一起来考你。' },
+          { who: SYS, text: '分 3 段，一段一个词。最后一下是「三词合击」：用里面至少 2 个词写一句话，写错也不罚。' },
+          { who: SYS, text: '打赢必掉一件好一档的装备，每天前 3 只还掉铁箱。' },
         );
       }
       // 精英 2.0 规则 (1.0.79): the first meeting with each rule says what it changes.
@@ -908,7 +907,7 @@ export class Controller {
       }
       if (this.battle.rusty && !s.flags.rustyTaught) {
         s.flags.rustyTaught = true;
-        say([{ who: SYS, text: '【锈名】这只遗忘之物拖了太久，名字生了锈：拖得越久血越多，奖励和普通怪一样。按时复习最划算。它不会逃，也不会追你。' }]);
+        say([{ who: SYS, text: '【锈名】这个词拖了太久没复习：血更多，奖励不变。' }]);
       }
       // 怪物诅咒 (0.6, 25 级): about one in ten carries 遗忘 or 沉默; the first one after the hall gate is certain.
       // 一场最多一种特殊层 (瘦身 2026-11-25): a 锈名 monster rolls no curse (it stays a plain one).
@@ -920,8 +919,8 @@ export class Controller {
         if (!s.flags.curseTaught) {
           s.flags.curseTaught = true;
           say([
-            { who: SYS, text: '【怪物诅咒】这只怪身上缠着咒文（名牌上标着）。遗忘：这场不能低语，也没有中文提示。沉默：这场不能读出来和跟读。' },
-            { who: SYS, text: '答对一道难题（铭刻、蓄力时的那题都算）就能破咒。带诅咒的怪经验 ×1.3，多 1 片碎片。' },
+            { who: SYS, text: '【诅咒】名牌上标着。遗忘：这场没有纸条和中文。沉默：这场不能读出来。' },
+            { who: SYS, text: '答对一道难题就能破咒。这种怪经验 ×1.3。' },
           ]);
         }
       }
@@ -968,7 +967,7 @@ export class Controller {
     if (this.pack.length > 1 && tutPack && !s.flags.firstPackDone) {
       say([
         { who: HILDE, text: '一群！这两只是同一个冠词。' },
-        { who: HILDE, text: '选对相，按「齐鸣」：一题打两只，连那只喊「Moment!」的蓄力也一起打断。相选错，齐鸣不响，只打到目标。' },
+        { who: HILDE, text: '按「齐鸣」：冠词对了，一题打两只，连那只喊「Moment!」的蓄力也一起打断。冠词错了，齐鸣不响，只打到目标。' },
       ]);
     } else if (this.pack.length > 1 && articlePack && !s.flags.articlePackTaught) {
       s.flags.articlePackTaught = true;
@@ -1000,6 +999,7 @@ export class Controller {
     const b = this.battle;
     const m = this.entity;
     if (!b?.elite || b.outcome !== 'win' || !m?.elite || b.elite.seg >= b.elite.words.length - 1) return false;
+    holdMoments(); // the battle screen plays what this brings, then goes on (BattleUI.moment)
     this.settleKill(b, m, true, true);
     const nb = this.eliteBattle(m.elite, b.elite.seg + 1, b, !!b.c1);
     this.battle = nb;
@@ -1113,7 +1113,7 @@ export class Controller {
     const b = dailyBonus(s);
     toast(`今天的三件事都做完了：铁箱一个${b.letter ? '，信使多送来一封信' : b.ember ? '，火种一颗' : ''}`, 'gold');
     this.gotChest('iron', s.level);
-    if (b.letter) logLine(`信使送来遗书「${b.letter.title}」：篝火旁点「✉ 信」读`, 'good');
+    if (b.letter) logLine(`信使送来遗书「${b.letter.title}」，回篝火按 L 读`, 'good');
     this.scene?.nodes?.draw();
   }
 
@@ -1149,12 +1149,12 @@ export class Controller {
       wrap.append(h('div.td-date', `${d.getMonth() + 1} 月 ${d.getDate()} 日 · 周${'日一二三四五六'[d.getDay()]}`));
       // 消息: phone, courier, embers.
       const tiles: HTMLElement[] = [];
-      if (phone.answers || phone.embers) tiles.push(h('div.td-tile', h('div.td-ico', '📱'), h('div', h('b', '手机复习'), h('span', `${phone.answers} 题已并入${phone.embers ? ` · +${phone.embers} 火种` : ''}`))));
+      if (phone.answers || phone.embers) tiles.push(h('div.td-tile', h('div.td-ico', pxIcon('phone')), h('div', h('b', '手机复习'), h('span', `${phone.answers} 题已并入${phone.embers ? ` · +${phone.embers} 火种` : ''}`))));
       if (arrived.length || bag.length) {
-        const t = h('div.td-tile.td-click', { onclick: () => bag.length && this.panels.showLetter(bag[0]), title: '读信' }, h('div.td-ico', '✉'), h('div', h('b', arrived.length ? '信使来过' : '信袋'), h('span', arrived.length ? arrived.map((l) => `「${l.title}」`).join('') : `${bag.length} 封没读`)));
+        const t = h('div.td-tile.td-click', { onclick: () => bag.length && this.panels.showLetter(bag[0]), title: '读信' }, h('div.td-ico', pxIcon('mail')), h('div', h('b', arrived.length ? '信使来过' : '信袋'), h('span', arrived.length ? arrived.map((l) => `「${l.title}」`).join('') : `${bag.length} 封没读`)));
         tiles.push(t);
       }
-      if (embers) tiles.push(h('div.td-tile', h('div.td-ico', '🔥'), h('div', h('b', `火种 ${embers} 颗`), h('span', '篝火旁换铁箱或提前送信'))));
+      if (embers) tiles.push(h('div.td-tile', h('div.td-ico', pxIcon('ember')), h('div', h('b', `火种 ${embers} 颗`), h('span', '篝火旁换铁箱或提前送信'))));
       if (tiles.length) wrap.append(h('div.td-tiles', ...tiles));
       // 差一点.
       const goals = nearGoals(s);
@@ -1162,7 +1162,7 @@ export class Controller {
         wrap.append(h('div.td-h', '差一点'));
         for (const g of goals) {
           wrap.append(h(`div.td-goal${g.kind === 'boss' ? '.boss' : ''}`,
-            h('div.td-ico', g.icon),
+            h('div.td-ico', pxIcon(GOAL_ICON[g.kind])),
             h('div.td-main', h('div.td-title', g.title, g.kind === 'boss' ? h('span.td-badge', '首杀金箱') : ''), h('div.td-text', g.text), g.kind === 'boss' ? '' : bar(1 - g.left)),
             g.scene ? walk(g.scene, '去 ' + (SCENE_BY_ID[g.scene]?.zh ?? '')) : ''));
         }
@@ -1178,11 +1178,11 @@ export class Controller {
           h('div.td-main', h('div.td-title', h('span.td-tag', TAG[x.kind] ?? ''), h('span.td-n', `${x.have} / ${x.need}`)), h('div.td-text', dailyText(x)), bar(x.have / Math.max(1, x.need))),
           !x.done && sc ? walk(sc, '去这里') : ''));
       });
-      wrap.append(h('div.td-reward', b.bonus ? '🎁 今天的铁箱已经领了。' : `🎁 三件都做完：铁箱一个${nextLetter(s) ? ' + 信使多送一封信' : ' + 火种一颗'}。每件另给经验、金币和碎片。`));
+      wrap.append(h('div.td-reward', pxIcon('chest'), b.bonus ? '今天的铁箱已经领了。' : `三件都做完：铁箱一个${nextLetter(s) ? ' + 信使多送一封信' : ' + 火种一颗'}`));
       const camp = this.campBadge();
-      wrap.append(h('p.td-foot', `${camp ? `守火人那里有 ${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp} 道复习题 · ` : ''}一轮大约 15 分钟 · 没做完也不扣任何东西，明早 4 点换新的`));
+      wrap.append(h('p.td-foot', `${camp ? `守火人那里有 ${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp} 道复习题 · ` : ''}没做完也不扣东西，明早 4 点换新的`));
       const btns: HTMLElement[] = [];
-      if (bag.length) btns.push(h('button.btn.primary', { onclick: () => this.panels.showLetter(bag[0]) }, `✉ 读信（${bag.length}）`));
+      if (bag.length) btns.push(h('button.btn.primary', { onclick: () => this.panels.showLetter(bag[0]) }, pxIcon('mail'), `读信（${bag.length}）`));
       btns.push(h('button.btn', { onclick: () => this.panels.close() }, '出发'));
       wrap.append(h('div.td-btns', ...btns));
       return wrap;
@@ -1197,7 +1197,7 @@ export class Controller {
     const bag = inbox(s);
     if (bag.length) return this.panels.showLetter(bag[0]);
     const nx = nextLetter(s);
-    say([{ who: SYS, text: nx ? '信袋空了。信使明天会再来。' : postOpen(s) ? '能送的信都送完了。到了新的区，信使会带来新的信。' : '5 级起，信使每天会送来一封失语者的遗书。' }]);
+    say([{ who: SYS, text: nx ? '信袋空了。信使明天会再来。' : postOpen(s) ? '能送的信都送完了，到了新的区再来。' : '5 级起，信使每天会送来一封失语者的遗书。' }]);
   }
 
   /** 火种 at a bonfire: an iron chest, or the next letter now. */
@@ -1205,7 +1205,7 @@ export class Controller {
     const s = this.state;
     const n = s.post?.embers ?? 0;
     const pr = emberProgress(s);
-    const how = `手机复习页上每做完一组「今天这一组」攒 1 颗，每天最多 ${POST.emberPerDay} 颗${pr.left ? `（今天还能攒 ${pr.left} 颗）` : '（今天的已经攒满）'}。`;
+    const how = `手机上每做完一组复习攒 1 颗，每天最多 ${POST.emberPerDay} 颗${pr.left ? `，今天还能攒 ${pr.left} 颗` : '，今天攒满了'}。`;
     if (!n) return say([{ who: SYS, text: `还没有火种。${how}` }]);
     const nx = nextLetter(s);
     say([{ who: '守火人', text: `你带回了 ${n} 颗火种。用一颗？` }, { who: SYS, text: how }], undefined, [
@@ -1399,7 +1399,7 @@ export class Controller {
     delete this.state.flags.teachSkills;
     if (this.dungeon?.rule.id === 'keineHilfe' && this.dungeon.kept) {
       this.dungeon.kept = false;
-      toast('「Keine Hilfe.」你用了低语：这次的规则加成作废了。');
+      toast('「Keine Hilfe.」你用了提示：这次的规则加成作废了。');
     }
   }
 
@@ -1410,26 +1410,29 @@ export class Controller {
   answer(move: Move, q: Question, input: string): TurnReport {
     const s = this.state;
     const b = this.battle!;
+    // 归名独占画面 (1.0.108): what this answer brings waits until the player has seen the answer itself.
+    holdMoments();
     if (this.dungeon?.rule.id === 'schnell' && this.dungeon.kept && Date.now() - this.dungeon.asked > DUNGEON.seconds * 1000) {
       this.dungeon.kept = false;
       toast('「Schnell!」超过 10 秒了：这次的规则加成作废了。');
     }
     const r = resolveTurn(s, b, move, q, input, this.rng, this.pack, this.realtime ? 'act' : undefined);
     if (r.killer) this.killer = r.killer;
+    r.named = r.kills.filter((k) => bringsNameBack(s, k));
     // 言石 刻满: XP + shards, one step stronger, a free re-carve waits at the bonfire.
     for (const sys of b.gemFilled ?? []) {
       const lv = addXp(s, Math.round(xpToNext(s.level) * GEM.fillXp));
-      toast(`言石「${gemTitle(sys)}」刻满了：效果升一档，+${GEM.fillShards} 碎片。到篝火可以免费重刻成没练过的语法。`, 'gold');
+      toast(`言石「${gemTitle(sys)}」刻满了：效果升一档，+${GEM.fillShards} 碎片`, 'gold');
       for (const l of lv.levels) this.onLevelUp(l);
     }
     b.gemFilled = undefined;
     if (r.review) {
       const rv = r.review;
       if (rv.placed) {
-        logLine(rv.ok ? `✓ 抽查 · ${fullForm(rv.word)}：确认会了，斩杀` : `抽查没答上：${fullForm(rv.word)} 会作为复习怪跟着你。`, rv.ok ? 'good' : 'bad');
-        if (rv.reverted) toast(`这一段的词抽查错得多，剩下 ${rv.reverted} 个推定会的词改成复习怪，跟着你练`, 'gold');
+        logLine(rv.ok ? `✓ ${fullForm(rv.word)}：确认会了，斩杀` : `没答上：${fullForm(rv.word)} 会作为复习怪跟着你。`, rv.ok ? 'good' : 'bad');
+        if (rv.reverted) toast(`这一段错得多，剩下 ${rv.reverted} 个测试跳过的词改成复习怪`, 'gold');
       } else
-      logLine(rv.ok ? `✓ 复习 · ${fullForm(rv.word)}，${rv.next ? `下次 ${gapZh(rv.next)}` : '不用再复习了'}` : `复习没答上：${fullForm(rv.word)} 复发了，会作为复习怪回到野外。`, rv.ok ? 'good' : 'bad');
+      logLine(rv.ok ? `✓ 复习 · ${fullForm(rv.word)}，${rv.next ? `下次 ${gapZh(rv.next)}` : '不用再复习了'}` : `复习没答上：${fullForm(rv.word)} 会作为复习怪跟着你。`, rv.ok ? 'good' : 'bad');
       if (rv.ok) this.dailyTick(undefined, true);
     }
     // 成就 · 五连弱点: right stances in a row (a wrong one resets; turns without a stance don't count).
@@ -1457,13 +1460,13 @@ export class Controller {
     if (q.combo && input.trim() && s.level >= AI_TUTOR.elite && s.owner) {
       // 精英 2.0 三词合击: the AI only adds its note; the rule check already decided the blow.
       const ws = q.combo.map((id) => WORD_BY_ID[id]).filter((x): x is Word => !!x);
-      void aiGradeText(input.trim(), ws, `场景精英三词合击：用 ${ws.map((x) => `${x.de}（${x.zh}）`).join('、')} 里至少两个写一句话`, s.level, knownWords(s)).then((g) => {
+      void aiGradeText(input.trim(), ws, `精英三词合击：用 ${ws.map((x) => `${x.de}（${x.zh}）`).join('、')} 里至少两个写一句话`, s.level, knownWords(s)).then((g) => {
         if ('error' in g) return g.error === 'quota' ? toast('今天的 AI 批改次数用完了') : g.error === 'offline' ? toast('现在没联网，这次先按规则判') : g.error === 'model' ? toast('AI 暂时不可用，这次先按规则判') : undefined;
         for (const l of gradeLines(g)) logLine(`${l.who}：${l.text}`, g.ok ? 'good' : 'bad');
       });
     } else if (q.write === 'compose' && input.trim() && s.level >= AI_TUTOR.elite && s.owner) {
       const w = b.word;
-      void aiGrade(input.trim(), w, `场景精英：用 ${w.de}（${w.zh}）写一句短句`, s.level, knownWords(s)).then((g) => {
+      void aiGrade(input.trim(), w, `精英：用 ${w.de}（${w.zh}）写一句短句`, s.level, knownWords(s)).then((g) => {
         if ('error' in g) return g.error === 'quota' ? toast('今天的 AI 批改次数用完了') : g.error === 'offline' ? toast('现在没联网，这次先按规则判') : g.error === 'model' ? toast('AI 暂时不可用，这次先按规则判') : undefined;
         if (!g.ok && r.correct) {
           const p = s.words[w.id];
@@ -1508,6 +1511,7 @@ export class Controller {
     // 试玩 #46: not when the question already gave the whole Chinese sentence (句中默写, 完形填空).
     if (!r.correct && b.wrongStreak >= 2 && s.level <= 10 && !q.clozeZh) r.verdict.notes.push(`提示：${b.word.zh}`);
     this.refresh();
+    if (!momentsPending()) releaseMoments();
     return r;
   }
 
@@ -1520,7 +1524,7 @@ export class Controller {
       b.monster.hp = 1;
       b.eliteCombo = 'due';
       b.cutReady = false; // the word stays retired; the button goes, the combo is the last blow
-      b.log.push({ text: '它只剩一口气：最后一下是三词合击——用这只精英的 3 个词里至少 2 个写一句话。', tone: 'info' });
+      b.log.push({ text: '最后一下是三词合击：用这 3 个词里至少 2 个写一句话。', tone: 'info' });
       sfx.crit();
       this.refresh();
       return false;
@@ -1533,6 +1537,7 @@ export class Controller {
     sfx.crit();
     this.milestone('cut');
     if (this.pack.length > 1 && !this.fightOver()) {
+      holdMoments();
       this.settleKill(b, this.packEntities[this.pack.indexOf(b)]);
       this.retarget();
       this.refresh();
@@ -1553,6 +1558,25 @@ export class Controller {
     this.finishBattle();
   }
 
+  /** 归名独占画面 (1.0.108): the word called back, alone on the dark stage and read aloud once. */
+  private nameMoment(kind: '归名' | '斩杀', b: Battle): void {
+    const w = b.word;
+    logLine(`【${kind}】${fullFormLong(w)} · ${w.zh}`, 'gold');
+    addMoment({
+      kind: 'name',
+      word: fullForm(w),
+      gender: genderOf(w),
+      sub: w.zh,
+      cap: `${kind} · 你叫回来的第 ${progressSummary(this.state, WORDS).guiming} 个名字`,
+      calm: !!this.state.settings.lessMotion,
+      speak: () => {
+        sfx.guiming();
+        this.speak(fullForm(w));
+      },
+      figure: () => this.battleUI.figure(b),
+    });
+  }
+
   /** Rewards for one dead monster: XP, gold, 归名, drops, lessons. Packs call it per kill. */
   private settleKill(b: Battle, m: MonsterEntity, inPack = this.pack.length > 1, keepEntity = false) {
     if (b.settled) return;
@@ -1567,14 +1591,12 @@ export class Controller {
         if (!cut) instantGuiming(s, b.word);
         s.flags.brotDone = true;
         this.scene.removeMonster(m, 'guiming');
-        sfx.guiming();
-        nameBanner(cut ? '斩杀' : '归名', 'das Brot', '面包', !!this.state.settings.lessMotion);
+        this.nameMoment(cut ? '斩杀' : '归名', b);
         say([
           { who: SYS, text: '牙一颗颗掉下来。它又是一块面包了。' },
           cut
-            ? { who: SYS, text: '【斩杀】你不看提示就写出了全名：das Brot 直接退役，不用再练它了' }
-            : { who: SYS, text: '【归名】这次是借你的。以后一个词要打败 3 次（认、用、写；打完几分钟后它会在原地重生，一天里就能打完），最后一下默写全名' },
-          ...(s.level < 2 ? [{ who: SYS, text: '【1 级】这一级先用选择题认词，升到 2 级就开始自己打字写。' }] : []), // 1.0.12 (#103)
+            ? { who: SYS, text: '【斩杀】没看提示就写对了全名：das Brot 不用再练了' }
+            : { who: SYS, text: `【归名】这次是借你的。以后一个词要打赢 3 次，最后一次写出全名${s.level < 2 ? '。现在先做选择题，2 级开始自己打字' : ''}` }, // 1.0.12 (#103)
           { who: HILDE, text: cut ? '……一口就叫回来了。东边回声巷，这种东西到处都是。去吧。火我守着。' : '……真叫回来了。东边回声巷，这种东西到处都是。去吧。火我守着。' },
         ], () => {
           const target = regionFor(s.level);
@@ -1585,20 +1607,14 @@ export class Controller {
         if (b.cutPend) {
           // 挑战怪开场 (1.0.103): named right at once — dead, and 会写 1/2 (verified tomorrow), not retired yet.
           sfx.guiming();
-          toast(`挑战怪 · ${fullForm(b.word)}（${b.word.zh}）一下打死 · 会写 1/2，明天再写对就斩杀`, 'gold');
+          toast(`挑战怪 · ${fullForm(b.word)}（${b.word.zh}）一下打死 · 明天再写对就斩杀`, 'gold');
           this.speak(fullForm(b.word));
         } else if (b.cutReady) {
-          sfx.guiming();
-          if (!!!this.state.settings.lessMotion) nameBanner('斩杀', fullForm(b.word), b.word.zh, false);
+          this.nameMoment('斩杀', b);
           toast(b.verify === 'recheck' || s.words[b.word.id]?.sure ? `斩杀 · ${fullForm(b.word)}（${b.word.zh}）永久退役` : `斩杀 · ${fullForm(b.word)}（${b.word.zh}）已退役，30 天后回响抽查一次`, 'gold');
-          this.speak(fullForm(b.word));
-        } else if (res.kill.guiming) {
-          sfx.guiming();
-          nameBanner('归名', fullFormLong(b.word), b.word.zh, !!this.state.settings.lessMotion);
-          this.speak(fullForm(b.word));
-        }
+        } else if (res.kill.guiming) this.nameMoment('归名', b);
         if (res.card) this.achieve('card1');
-        if (b.c1Article) toast(`文章「${noticeById(b.notice!.id)?.title ?? ''}」的题全答对了：这一只按新词 ×1.75 算经验（每篇一次）`, 'gold');
+        if (b.c1Article) toast(`文章「${noticeById(b.notice!.id)?.title ?? ''}」的题全答对了：经验 ×1.75`, 'gold');
         if (stageOf(s, b.word) >= 2) this.achieve('half1');
         // 剧情片段 (节奏表 20–25 分): from Lv2 the first kill drops the neighbour's note.
         // 试玩 2026-12-09: only in region 1 (a placed player starting in region 13 got the neighbour's note there).
@@ -1610,12 +1626,12 @@ export class Controller {
         }
         const bits = [`+${res.xp} 经验`, `+${res.gold} 金币`];
         if (res.review) bits.push('复习 +50%');
-        if (res.kill.to > res.kill.from && !res.kill.guiming) bits.push(`${b.word.de}：${['无名', '裂形', '半名', '归名'][res.kill.to]}`);
+        if (res.kill.to > res.kill.from && !res.kill.guiming) bits.push(`${b.word.de}：归名 ${res.kill.to}/3`);
         toast(bits.join(' · '));
-        rewardFly(res.xp, res.gold, !!s.settings.lessMotion); // UI 2.0 奖励反馈
+        afterMoment(() => rewardFly(res.xp, res.gold, !!s.settings.lessMotion)); // UI 2.0 奖励反馈
         if (res.kill.needsTypedFinal && !s.flags.taughtFinal) {
           s.flags.taughtFinal = true;
-          say([{ who: SYS, text: '【差一步】选择题叫不回名字。下次遇到它，默写全名收尾' }]);
+          say([{ who: SYS, text: '【差一步】选择题叫不回名字。下次遇到它，要写出全名' }]);
         }
         if (res.kill.kind === 'shadow' && !s.flags.taughtShadow) {
           s.flags.taughtShadow = true;
@@ -1630,10 +1646,13 @@ export class Controller {
         if (res.gearUp) this.milestone(`gear${res.gearUp}`);
         if (res.kill.guiming) this.milestone('guiming');
         if (res.drop) {
-          this.scene.lootBeam(m.x, m.y, res.drop.quality, !!s.settings.lessMotion);
-          (res.drop.quality === 'orange' || res.drop.quality === 'red' ? sfx.orange : sfx.loot)();
-          toast(`掉落：${res.drop.name}（${QUALITY_ZH[res.drop.quality]}）`, res.drop.quality === 'white' ? '' : 'gold', icon(SLOT_TILE[res.drop.slot], 1, false, `slot-icon q-${res.drop.quality}`));
-          dropCard(icon(SLOT_TILE[res.drop.slot], 3, false, `slot-icon q-${res.drop.quality}`), res.drop.name, res.drop.quality, QUALITY_ZH[res.drop.quality], !!s.settings.lessMotion);
+          const d = res.drop;
+          afterMoment(() => {
+            this.scene.lootBeam(m.x, m.y, d.quality, !!s.settings.lessMotion);
+            (d.quality === 'orange' || d.quality === 'red' ? sfx.orange : sfx.loot)();
+            dropCard(icon(SLOT_TILE[d.slot], 3, false, `slot-icon q-${d.quality}`), d.name, d.quality, QUALITY_ZH[d.quality], !!s.settings.lessMotion);
+          });
+          toast(`掉落：${d.name}（${QUALITY_ZH[d.quality]}）`, d.quality === 'white' ? '' : 'gold', icon(SLOT_TILE[d.slot], 1, false, `slot-icon q-${d.quality}`));
           // 1.0.12 试玩: the kill that opens gear says it in its level-up line (no second, different 【装备】 tip).
           if (!s.flags.taughtGear && !res.levelUp.levels.includes(UNLOCK.gear)) {
             s.flags.taughtGear = true;
@@ -1643,7 +1662,7 @@ export class Controller {
         if (res.bagFull) toast('背包满了，没捡起来（C 整理）');
         for (const k of res.items) toast(`捡到：${CONSUMABLE[k].zh}（现有 ${itemCount(s, k)}）`);
         if (res.gearUp) {
-          sfx.loot();
+          afterMoment(() => sfx.loot());
           toast(`装备升到第 ${res.gearUp} 档：伤害 +${Math.round(CONFIG.gear.dmg * 100 * res.gearUp)}%，破甲 ${Math.round(CONFIG.gear.pen * 100 * res.gearUp)}%`, 'gold');
         }
         if (res.chest) this.gotChest(res.chest, b.monster.lvl);
@@ -1653,7 +1672,7 @@ export class Controller {
         if (b.word.family === 'krume') this.questFire('krumeKill');
         this.dailyTick(m.zone, false);
         for (const lv of res.levelUp.levels) this.onLevelUp(lv);
-        if (res.levelUp.mastery) banner('言灵精通', `+${res.levelUp.mastery} 点（在「技能与天赋」里加）`);
+        if (res.levelUp.mastery) banner('言灵精通', `+${res.levelUp.mastery} 点，在技能页加`);
         // 1.0.11 试玩: once per cap (30 keeps the old flag), so 80 / 120 / 160 say it too.
         const capKey = levelCapFor(s.flags) <= 30 ? 'taughtCapLevel' : `taughtCap${levelCapFor(s.flags)}`;
         if (res.levelUp.capped && !s.flags[capKey]) {
@@ -1708,8 +1727,10 @@ export class Controller {
         delete s.flags.teachSkillsN;
       }
     }
-    this.battleUI.close();
-    setBattleMusic(false);
+    // 归名独占画面 (1.0.108): the fight is settled and saved at once; the stage stays up for the names and levels it
+    // brought, and only then the map, the notes, the drops and the dialogs come (over() below).
+    holdMoments();
+    this.battleUI.freeze();
     this.battle = null;
     this.entity = null;
     this.pack = [];
@@ -1721,7 +1742,32 @@ export class Controller {
     else if (won) b.outcome = 'win';
     else b.outcome = 'fled';
     if (!won) for (const x of pack) restorePresumed(s, x);
+    const over = () => {
+      this.battleUI.close();
+      setBattleMusic(false);
+      releaseMoments();
+      this.scene.endFocus();
+      this.scene.restyleAll();
+      if (this.dungeon) this.dungeonNext(won);
+      else if (this.gramRun) this.gramRunNext(won);
+      else if (this.inRift) this.riftNext(won, lost);
+      if (b.outcome === 'fled' && b.flees && !lost) toast('它抱着铁箱跑了。下次，在它喊「Ich muss los!」之前。');
+      this.refresh();
+      this.persist();
+      this.nextChest();
+    };
+    try {
+      this.settleFight(pack, ents, b, m, won);
+      this.persist();
+    } finally {
+      if (momentsPending()) void playMoments().then(over);
+      else over();
+    }
+  }
 
+  /** What a finished fight brings: rewards, or what the loss takes. */
+  private settleFight(pack: Battle[], ents: MonsterEntity[], b: Battle, m: MonsterEntity, won: boolean): void {
+    const s = this.state;
     const streakWas = runWins(s);
     if (won && !this.dungeon && !this.gramRun && !this.inRift && !b.tutorial && !b.trial) runWin(s); // 连斩 (src/core/run.ts)
     // 精英 2.0 按节奏 (1.0.79): field fights won toward the next elite (not elites, echoes, rares, sentence monsters).
@@ -1734,13 +1780,13 @@ export class Controller {
       } else this.settleKill(b, m);
       // 用德语解决问题: wins count for a 麻烦事 being fought through; a beaten 线索 letter starts its search.
       if (!this.dungeon && !this.gramRun && !this.inRift) {
-        if (b.letterMon && b.notice && activateClue(s, b.notice.id)) toast('信里写着一个地方。去地图上找找，在那一格按「📍 在这儿找」', 'gold');
+        if (b.letterMon && b.notice && activateClue(s, b.notice.id)) toast('信里写着一个地方。去地图上找找，到了那一格点「在这儿找」', 'gold');
         this.solveWins(m.node ?? this.scene?.nodes?.here?.id, pack.length);
       }
       if (b.elite && m.elite) {
         noteEliteWin(s, b.elite.scene);
         this.milestone('elite');
-        banner(b.elite.rule ? `场景精英 · ${ELITE_RULES[b.elite.rule].zh}` : '场景精英', `${SCENE_BY_ID[b.elite.scene]?.zh ?? ''} · ${b.elite.words.map((id) => fullForm(WORD_BY_ID[id])).join(' · ')}`);
+        banner(b.elite.rule ? `精英 · ${ELITE_RULES[b.elite.rule].zh}` : '精英', `${SCENE_BY_ID[b.elite.scene]?.zh ?? ''} · ${b.elite.words.map((id) => fullForm(WORD_BY_ID[id])).join(' · ')}`);
       }
     } else if (b.outcome === 'lose') {
       sfx.death();
@@ -1754,11 +1800,11 @@ export class Controller {
       this.scene.spawnAll();
       const lines: Line[] = [{ who: SYS, text: '火光。焦味。你又回来了。' }];
       if (b.tutorial === 'loss' && has(s.level, 'echo') && !this.inRift) {
-        lines.push({ who: SYS, text: '【回响】以后死了，金币和经验会留在打死你的怪身上，打败它就能拿回；再死一次，就没了。这次不算，什么都没丢。' });
+        lines.push({ who: SYS, text: '【回响】以后倒下了，金币和经验会留在打倒你的怪身上，打败它就捡回。这次不算，什么都没丢。' });
       } else if (has(s.level, 'echo') && !this.inRift && loss.newEcho) {
         lines.push(
           { who: SYS, text: '记住的名字还在。这个，它们拿不走。' },
-          { who: SYS, text: `【回响】${loss.newEcho?.gold ?? 0} 金币（上次休息后赚的）和 ${loss.newEcho?.xp ?? 0} 经验留在了「${fullForm(b.word)}」身上。打败它就能拿回；再死一次，就没了${s.gold ? `。休息时带着的 ${s.gold} 金币还在你身上` : ''}` },
+          { who: SYS, text: `【回响】${loss.newEcho?.gold ?? 0} 金币和 ${loss.newEcho?.xp ?? 0} 经验留在了「${fullForm(b.word)}」身上，打败它就能捡回；再倒下一次就没了${s.gold ? `。之前存下的 ${s.gold} 金币还在` : ''}` },
         );
         if (loss.lostEcho) lines.push({ who: SYS, text: `上一份回响（${loss.lostEcho.gold} 金币、${loss.lostEcho.xp} 经验）散了。` });
         if (streakWas >= RUN.showFrom) lines.push({ who: SYS, text: `这一趟的 ${streakWas} 连斩断了。` });
@@ -1771,15 +1817,6 @@ export class Controller {
       pack.forEach((x, i) => { if (!x.settled) this.scene.removeMonster(ents[i], 'flee'); });
       if (!m.isEcho) this.scene.time.delayedCall(10, () => this.scene.fillZone(m.zone));
     }
-    this.scene.endFocus();
-    this.scene.restyleAll();
-    if (this.dungeon) this.dungeonNext(won);
-    else if (this.gramRun) this.gramRunNext(won);
-    else if (this.inRift) this.riftNext(won, lost);
-    if (b.outcome === 'fled' && b.flees && !lost) toast('它抱着铁箱跑了。下次，在它喊「Ich muss los!」之前。');
-    this.refresh();
-    this.persist();
-    this.nextChest();
   }
 
   // ---- Chests -----------------------------------------------------------------------------
@@ -1795,10 +1832,10 @@ export class Controller {
     const r = openChest(this.state, kind, ilvl, this.rng);
     if (r.gem) toast(`${QUALITY_ZH[r.gem.q]}${gemText(r.gem)}（在篝火镶嵌）`, 'gold');
     if (this.state.settings.chestAnim !== false) {
-      playChest({ kind, title: CHEST_ZH[kind], result: r }, () => this.refresh(), this.chestSfx);
+      afterMoment(() => playChest({ kind, title: CHEST_ZH[kind], result: r }, () => this.refresh(), this.chestSfx));
       return;
     }
-    sfx.loot();
+    afterMoment(() => sfx.loot());
     banner(CHEST_ZH[kind], [...r.items.map((it) => it.name), r.gold ? `${r.gold} 金币` : ''].filter(Boolean).join('、') || '背包满了');
     if (r.bagFull) toast('背包满了，有东西没装下');
   }
@@ -1861,7 +1898,7 @@ export class Controller {
     for (const id of slangOwed(s, (q) => !!questState(s, q as QuestId)?.done)) {
       grantSlang(s, id);
       const c = CHARM_BY_ID[id];
-      toast(`俚语「${c.de}」：${c.zh}。在图鉴最下面选它，再把「俚语」技能带进技能格。`, 'gold');
+      toast(`俚语「${c.de}」：${c.zh}。在图鉴里选它，再带上「俚语」技能`, 'gold');
     }
   }
 
@@ -2054,7 +2091,7 @@ export class Controller {
     const lines: Line[] = [];
     if (!s.flags.gemSeen) {
       s.flags.gemSeen = true;
-      lines.push({ who: SYS, text: `【言石】每颗刻着一条你学过的语法。合成花 ${GEM.craftCost} 片碎片，答一道言灵锁（最该复习的词）：答对品质掷两次取好的。镶进紫装或橙装，答这条语法的题就触发它的效果（答对时伤害、回血、穿透；减伤石是答错时少挨点打）。言石跟着装备走；取下来换到别的装备要 ${GEM.moveCost} 片。语气词孔另算，不会被挤掉。` });
+      lines.push({ who: SYS, text: `【言石】每颗刻着一条你学过的语法。花 ${GEM.craftCost} 片碎片合成，镶进紫装或橙装，答对这条语法的题就有加成。` });
     }
     const worn = gemItems(s).filter((it) => it.gem);
     lines.push({ who: SYS, text: `本区碎片 ${bal} 片 · 背包里的言石 ${(s.gems ?? []).length} 颗${worn.length ? ` · 已镶 ${worn.map((it) => `「${it.name}」${gemTitle(it.gem!.sys)}`).join('、')}` : ''}` });
@@ -2071,10 +2108,10 @@ export class Controller {
   private gemRecarvePick(): void {
     const s = this.state;
     const ready = allGems(s).filter((g) => g.recarve);
-    say([{ who: SYS, text: '重刻哪颗？品质和刻满攒下的档都保留。' }], undefined, [
+    say([{ who: SYS, text: '重刻哪颗？' }], undefined, [
       ...ready.slice(0, 6).map((g) => ({
         label: `${QUALITY_ZH[g.q]} ${gemTitle(g.sys)} · ${GEM_KIND_ZH[g.kind]}`,
-        act: () => say([{ who: SYS, text: '换成哪条？（刻满过的语法不再列出；在练的推荐先刻）' }], undefined, [
+        act: () => say([{ who: SYS, text: '换成哪条？括号里是掌握程度，在练的先刻。' }], undefined, [
           ...rankGemGrammars(s, recarveChoices(s)).slice(0, 12).map((sys) => ({ label: gemChoiceLabel(s, sys), act: () => { recarve(s, g.id, sys); toast(`重刻成「${gemTitle(sys)}」`, 'gold'); this.refresh(); this.persist(); } })),
           { label: '算了', act: () => undefined },
         ]),
@@ -2087,7 +2124,7 @@ export class Controller {
     const s = this.state;
     // 语法掌握度 (Lucas 2026-12-10 选 11): 在练 grammars first, marked 推荐.
     const gs = rankGemGrammars(s, gemGrammars(s)).slice(0, 12);
-    say([{ who: SYS, text: '刻哪条语法？（括号里是语法书里的掌握程度，在练的推荐先刻）' }], undefined, [
+    say([{ who: SYS, text: '刻哪条语法？括号里是掌握程度，在练的先刻。' }], undefined, [
       ...gs.map((sys) => ({
         label: gemChoiceLabel(s, sys),
         act: () => {
@@ -2108,7 +2145,7 @@ export class Controller {
     say([{ who: SYS, text: '镶哪颗？' }], undefined, [
       ...(s.gems ?? []).slice(0, 8).map((g) => ({
         label: `${QUALITY_ZH[g.q]} ${gemTitle(g.sys)} · ${GEM_KIND_ZH[g.kind]}`,
-        act: () => say([{ who: SYS, text: `${gemText(g)}。镶进哪件？（已有言石的会换下来放回袋子）` }], undefined, [
+        act: () => say([{ who: SYS, text: `${gemText(g)}。镶进哪件？` }], undefined, [
           ...gemItems(s).slice(0, 8).map((it) => ({ label: `「${it.name}」${it.gem ? `（现在：${gemTitle(it.gem.sys)}）` : ''}`, act: () => { setGem(s, g.id, it.id); toast(`「${it.name}」镶上了言石`, 'gold'); this.refresh(); this.persist(); } })),
           { label: '算了', act: () => undefined },
         ]),
@@ -2123,8 +2160,8 @@ export class Controller {
     const region = s.region ?? 1;
     const i = tradeInfo(s, region);
     const slots: Slot[] = slotsAt(s.level);
-    const price = i.free ? '这次免费（新解锁的档）' : `花 ${i.cost} 片碎片（余额 ${shardBalance(s, region)}）`;
-    say([{ who: SYS, text: `【碎片换档】本区第 ${i.tier} 档（物品等级 ${tierIlvl(region, i.tier)}），${price}。换哪个部位？笔的档加伤害，外套的档加生命，护符的档加穿透；品质和副词缀随机。` }], undefined, [
+    const price = i.free ? '这次免费' : `花 ${i.cost} 片碎片（余额 ${shardBalance(s, region)}）`;
+    say([{ who: SYS, text: `【碎片换档】本区第 ${i.tier} 档，${price}。换哪个部位？笔加伤害，外套加生命，护符加穿透。` }], undefined, [
       ...slots.map((sl) => ({
         label: SLOT_ZH[sl],
         act: () => {
@@ -2190,7 +2227,7 @@ export class Controller {
         ? [{ who: GRETA, text: '要刻字？挑一件，再挑一个词。' }]
         : [
             { who: GRETA, text: '这几件带孔。孔里能刻一个小词，德国人天天挂在嘴边的那种。' },
-            { who: SYS, text: `【语气词孔】auch（也）：齐鸣打到的其他怪伤害 +20%。denn（呢、到底）：难题答对伤害 +20%。${s.level >= CONFIG.engrave.particleFrom ? 'mal：终结技整句里在请求句用上 mal +20%。doch：终结技整句里用上 doch +20%（同一个词最近 5 句重复用，加成递减）。' : '45 级起还能刻 mal 和 doch。'}刻字时答一道言灵锁（最该复习的词）；想换随时来。` },
+            { who: SYS, text: `【语气词孔】auch：齐鸣打到的其他怪伤害 +20%。denn：难题答对伤害 +20%。${s.level >= CONFIG.engrave.particleFrom ? 'mal、doch：终结技整句里用上它，伤害 +20%。' : '45 级起还能刻 mal 和 doch。'}` },
           ];
       s.flags.engraveSeen = true;
       say(intro, undefined, [
@@ -2223,7 +2260,7 @@ export class Controller {
       lines.push(
         { who: GRETA, text: '营地来的？Hilde 说过你。在这儿光会叫名字，活不久。' },
         { who: GRETA, text: '你技能栏里那两招会用吗？墨水风暴，一口气写出它的几种样子；稳住，先答一道简单的，稳了再说。两招都问眼前那只怪自己的词。' },
-        { who: SYS, text: `【技能池】墨水风暴、稳住 10 级起就在你的技能栏里（战斗里按 R / G）。技能不花资源，用完冷却几回合。30 级多一格、61 级再多一格；以后到级还会拿到拆词、搭配、格之封印、听写。按 T 看技能和天赋。` },
+        { who: SYS, text: '【技能】墨水风暴、稳住已经在你的技能栏里，战斗里按 R / G。用完要等几回合。按 T 换技能。' },
       );
       this.renderMenu();
     }
@@ -2289,13 +2326,23 @@ export class Controller {
     }
   }
 
+  /** The signs of a scene, all on one page (场景面板「看路牌」, 1.0.108): the ones you can read are read out. */
+  readSigns(ids: string[]): void {
+    if (ids.length === 1) return this.interact({ kind: 'sign', data: ids[0] });
+    const words = ids.map((id) => WORD_BY_ID[id]);
+    const known = words.filter((w) => stageOf(this.state, w) >= 3);
+    const lines = words.map((w) => (known.includes(w) ? `「${fullForm(w)}」 ${meaningLine(w, this.state.settings).main}` : `${garbled(w.id)} 还读不出来`));
+    say([{ who: '路牌', text: `${lines.join('\n')}${known.length < words.length ? '\n（把这个词打到归名，牌子上的字就停下来）' : ''}` }]);
+    if (known.length) this.speak(known.map(fullForm).join('. '));
+  }
+
   /** 越区引导: a field above your level asks once; after a yes its monsters keep their full level. */
   mayEnterZone(zone: ZoneId, then?: () => void): boolean {
     const s = this.state;
     const gap = zoneMinLevel(zone) - s.level;
     if (gap <= 0 || s.flags[`zoneOk_${zone}`]) return true;
     // 1.0.12 试玩 #56: 「进去」 carries on with the move that asked (then), instead of leaving you where you stood.
-    say([{ who: SYS, text: `这里的怪比你高 ${gap} 级起。等级每差 1 级，它们的护甲翻一倍，也打得更疼。` }], undefined, [
+    say([{ who: SYS, text: `这里的怪比你高 ${gap} 级起，护甲厚得多，打得也疼。` }], undefined, [
       { label: '进去', act: () => { s.flags[`zoneOk_${zone}`] = true; this.persist(); then?.(); } },
       { label: '先回去', act: () => undefined },
     ]);
@@ -2318,12 +2365,12 @@ export class Controller {
     s.combo = 0;
     resetClassFx(s);
     const notes = bonfireRefill(s);
-    if (notes) toast(`低语纸条补到了 ${itemCount(s, 'hint')} 张`);
+    if (notes) toast(`提示纸条补到了 ${itemCount(s, 'hint')} 张`);
     this.scene.spawnAll();
     const due = WORDS.filter((w) => kindOf(s, w) === 'due').length;
     banner('篝火', '生命回满');
-    const lines: Line[] = [{ who: SYS, text: due ? `火噼啪响。外面有 ${due} 个名字又长出了牙（头上有「!」）。` : '火噼啪响。外面很安静。明天，昨天打散的东西会回来。' }];
-    if (streak >= RUN.showFrom) lines.push({ who: SYS, text: `这一趟连斩 ${streak} 场（最后几场经验金币 +${Math.round(Math.min(RUN.cap, RUN.perWin * streak) * 100)}%），金币都存下了，连斩从头算。` });
+    const lines: Line[] = [{ who: SYS, text: due ? `火噼啪响。外面有 ${due} 个名字又长出了牙（名牌上有「!」）。` : '火噼啪响。外面很安静。明天，昨天打散的东西会回来。' }];
+    if (streak >= RUN.showFrom) lines.push({ who: SYS, text: `这一趟连斩 ${streak} 场，金币都存下了。` });
     // 越区引导: about 70% of this region written → point at the higher fields and the examiner (once per region).
     const region = s.region ?? 1;
     const rw = WORDS.filter((w) => (w.region ?? 1) === region && w.pos !== 'phr');
@@ -2331,7 +2378,7 @@ export class Controller {
     if (written >= 0.7 && !s.flags[`moveOn${region}`]) {
       s.flags[`moveOn${region}`] = true;
       lines.push({ who: region === 1 ? HILDE : '守火人', text: `这片的名字你写得出七成了（${Math.round(written * 100)}%）。这里的东西认得你了，不会再扑上来。往更深的野外走走，或者去找考官。` });
-      lines.push({ who: SYS, text: `【分级考核】主城考官那里可以考：测你会到哪一级，会的直接跳过，等级只往上调。考过一次后，再归名或斩杀 ${PLACE.retakeAfter} 个词就能再考` });
+      lines.push({ who: SYS, text: '【分级考核】去主城找考官：会的词直接跳过，等级只往上调' });
     }
     // 篝火日记 (Lv16+, 2026-11-22): once a day, write a few sentences with words fought today.
     const jw = this.journalOffer();
@@ -2341,32 +2388,32 @@ export class Controller {
     // 1.0.28: said once per newly unlocked tier; afterwards the choice button below is the way in.
     const seenTier = (s.flags[`tradeSaid${region}`] as number) ?? 0;
     if (free && ti.tier > seenTier) {
-      lines.push({ who: SYS, text: `【碎片换档】本区解锁了第 ${ti.tier} 档：这次换一件免费${free > 1 ? `（还有 ${free} 次免费）` : ''}。` });
+      lines.push({ who: SYS, text: `【碎片换档】本区开了第 ${ti.tier} 档，换一件免费${free > 1 ? `（还有 ${free} 次）` : ''}。` });
       s.flags[`tradeSaid${region}`] = ti.tier;
     }
     const trades = ti.can;
     // 篝火「抽查和复习」(1.0.13): nothing is slipped into fights; the 守火人 asks here, when you choose.
     const camp = this.campBadge();
     this.scene.nodes?.draw(); // the 守火人's 「!」
-    if (camp) lines.push({ who: SYS, text: `【抽查和复习】守火人那里有 ${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp} 道题等你（到期的语境复习和入学测试推定会的词）。一组 ${CAMP.round} 道，不扣血、不限时，答对给经验和碎片；不做也不罚。` });
+    if (camp) lines.push({ who: SYS, text: `守火人那里有 ${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp} 道复习题等你。` });
     // 信使 (1.0.59): the courier's daily visit; the bag and 火种 are offered here.
     const arrived = checkPost(s);
     const bag = inbox(s);
     if (arrived.length) lines.push({ who: SYS, text: `信使来过：带来了 ${arrived.map((l) => `「${l.title}」`).join('')}。` });
     const embers = s.post?.embers ?? 0;
     const tradeOpt = [
-      ...(bag.length ? [{ label: `✉ 读信（${bag.length}）`, act: () => this.panels.showLetter(bag[0]) }] : []),
-      ...(embers ? [{ label: `🔥 火种（${embers}）`, act: () => this.useEmber() }] : []),
-      ...(camp ? [{ label: `抽查和复习（${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp}）`, act: () => this.openCamp() }] : []),
-      ...(trades ? [{ label: free ? '碎片换档（免费）' : `碎片换档（${ti.cost} 片）`, act: () => this.shardTrade() }] : []),
-      ...(s.level >= GEM.from ? [{ label: '言石', act: () => this.gemMenu() }] : []),
+      ...(bag.length ? [{ icon: 'mail' as const, label: `读信（${bag.length}）`, act: () => this.panels.showLetter(bag[0]) }] : []),
+      ...(embers ? [{ icon: 'ember' as const, label: `火种（${embers}）`, act: () => this.useEmber() }] : []),
+      ...(camp ? [{ icon: 'due' as const, label: `复习（${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp}）`, act: () => this.openCamp() }] : []),
+      ...(trades ? [{ icon: 'shield' as const, label: free ? '碎片换档（免费）' : `碎片换档（${ti.cost} 片）`, act: () => this.shardTrade() }] : []),
+      ...(s.level >= GEM.from ? [{ icon: 'gem' as const, label: '言石', act: () => this.gemMenu() }] : []),
       // 快速通道 不硬锁: from the camp bonfire, straight to the region the test placed you in.
-      ...(region === 1 && s.placement && regionFor(s.placement.level) > 1 ? [{ label: `传送到第 ${regionFor(s.placement.level)} 区（定级）`, act: () => this.travel(regionFor(s.placement!.level) as RegionId) }] : []),
+      ...(region === 1 && s.placement && regionFor(s.placement.level) > 1 ? [{ icon: 'map' as const, label: `传送到第 ${regionFor(s.placement.level)} 区（定级）`, act: () => this.travel(regionFor(s.placement!.level) as RegionId) }] : []),
     ];
     const talk = () => {
     if (jw) {
-      lines.push({ who: SYS, text: `【篝火日记】今天打过 ${jw.map((w) => wordCue(w, s.settings)).join('、')}。用它们写两三句话？每天一篇，登录后 AI 批改。` });
-      say(lines, undefined, [{ label: '写日记', act: () => this.panels.showJournal(jw) }, ...tradeOpt, { label: '今天不写', act: () => undefined }]);
+      lines.push({ who: SYS, text: `【篝火日记】今天打过 ${jw.map((w) => wordCue(w, s.settings)).join('、')}。用它们写两三句话？` });
+      say(lines, undefined, [{ icon: 'word', label: '写日记', act: () => this.panels.showJournal(jw) }, ...tradeOpt, { label: '今天不写', act: () => undefined }]);
     } else if (tradeOpt.length) say(lines, undefined, [...tradeOpt, { label: '先不了', act: () => undefined }]);
     else say(lines);
     };
@@ -2414,7 +2461,7 @@ export class Controller {
     if (s.level < SCREEN.fromLevel)
       return say([{ who: '考官', text: `「Noch nicht.」筛选 ${SCREEN.fromLevel} 级再来。不过你要是以前学过德语，可以先考分级考核。` }], undefined, [
         ...(trial ? [{ label: trial.label, act: () => this.stageExam(trial.stage) }] : []),
-        ...(canPlaceAgain(s) ? [{ label: s.placeRun?.daily ? '分级考核（接着上次没考完的）' : '分级考核（测你会到哪一级）', act: () => this.openPlacement(true) }] : [{ label: `分级考核（再归名或斩杀 ${placeAgainIn(s)} 个词就能再考）`, act: () => {}, disabled: true }]),
+        ...(canPlaceAgain(s) ? [{ label: s.placeRun?.daily ? '分级考核（接着考）' : '分级考核', act: () => this.openPlacement(true) }] : [{ label: `分级考核（再会 ${placeAgainIn(s)} 个词才能考）`, act: () => {}, disabled: true }]),
         { label: '先不了', act: () => {} },
       ]);
     const intro = !s.flags.screenIntro;
@@ -2427,27 +2474,29 @@ export class Controller {
     // 1.0.105 (Lucas 2026-12-22): by batch — never asked · wrong or skipped · 待验证 · retired.
     const count = (sc: ScreenScope) => {
       const b = screenBatches(s, sc);
-      return `（没考过 ${b.fresh.length} · 写错 ${b.redo.length} · 待验证 ${b.verify.length + b.today} · 已斩杀 ${b.cut}）`;
+      // 1.0.108 删字: a batch with nothing in it is not named.
+      const n = Object.entries({ 没考过: b.fresh.length, 写错: b.redo.length, 待验证: b.verify.length + b.today, 已斩杀: b.cut }).filter((x) => x[1]);
+      return n.length ? `（${n.map((x) => x.join(' ')).join(' · ')}）` : '';
     };
     const anyLeft = (sc: ScreenScope) => {
       const b = screenBatches(s, sc);
       return b.fresh.length + b.redo.length + b.verify.length > 0;
     };
     for (let r = hi - 2; r <= hi; r++) scopes.push({ label: `${r === region && region > 3 ? `筛第 ${r} 区（这里）` : `筛第 ${r} 区`}${count(`${r}`)}`, scope: `${r}` });
-    if (anyLeft('placed')) scopes.push({ label: `只筛推定会的词${count('placed')}`, scope: 'placed' });
+    if (anyLeft('placed')) scopes.push({ label: `测试跳过的词${count('placed')}`, scope: 'placed' });
     scopes.push({ label: `全部筛一遍${count('all')}`, scope: 'all' });
     say([
       intro
         ? { who: '考官', text: '「Was kannst du schon?」你会的词先写给我，就不用在野外再打一遍。' }
         : { who: '考官', text: '「Weiter?」接着写你会的词。' },
-      ...(intro ? [{ who: SYS, text: '【全量筛选】只给中文，名词连冠词写。写对的词直接斩杀，经验存在它住的场景，走到那里就领。不会就跳过，什么都不扣。' }] : []),
-      ...(atCap ? [{ who: SYS, text: `【等级上限 ${levelCapFor(s.flags)}】你到上限了，经验先存着（最多存一级）。${atCap.replace('去主城找考官', '在这里')}，过了就接着升级。` }] : []),
+      ...(intro ? [{ who: SYS, text: '【筛选】看中文写德语，名词带冠词。写对就永久斩杀，不会就跳过。' }] : []),
+      ...(atCap ? [{ who: SYS, text: `【等级上限 ${levelCapFor(s.flags)}】经验先存着（最多存一级）。${atCap.replace('去主城找考官', '在这里')}，过了就接着升级。` }] : []),
     ], undefined, [
       ...scopes.map((x) => ({ label: x.label, act: () => (this.milestone('screen'), this.panels.showScreen(startScreen(s, x.scope))) })),
       ...(trial ? [{ label: trial.label, act: () => this.stageExam(trial.stage) }] : []),
       ...((s.level >= BREAK.from || BREAK_EARLY) && !s.flags.a1Passed ? [{ label: s.level >= BREAK.from ? 'A1 突破试炼' : 'A1 突破试炼（提前考）', act: () => this.breakExam() }] : []),
       ...((s.level >= BREAK.from || BREAK_EARLY) && s.flags.a1Passed && !s.flags.a1Grammar ? [{ label: '补考语法', act: () => this.grammarRetake() }] : []),
-      ...(canPlaceAgain(s) ? [{ label: s.placeRun?.daily ? '分级考核（接着上次没考完的）' : '分级考核（测你会到哪一级）', act: () => this.openPlacement(true) }] : [{ label: `分级考核（再归名或斩杀 ${placeAgainIn(s)} 个词就能再考）`, act: () => {}, disabled: true }]),
+      ...(canPlaceAgain(s) ? [{ label: s.placeRun?.daily ? '分级考核（接着考）' : '分级考核', act: () => this.openPlacement(true) }] : [{ label: `分级考核（再会 ${placeAgainIn(s)} 个词才能考）`, act: () => {}, disabled: true }]),
       { label: '先不了', act: () => {} },
     ]);
   }
@@ -2456,7 +2505,7 @@ export class Controller {
   private breakExam() {
     say([
       { who: '考官', text: `「Die Prüfung A1. Hören, Lesen, Schreiben, Grammatik.」听、读、写、语法，各八题。${this.state.level >= BREAK.from ? '只考你见过的词。' : '你还没到 30 级，这次从整个 A1 词表里抽；过了，到 30 级不用再考。'}` },
-      { who: SYS, text: `【A1 突破试炼】每部分对 ${BREAK.pass} 题算过。不挨打，没过不罚，随时再考` },
+      { who: SYS, text: `【A1 突破试炼】每部分对 ${BREAK.pass} 题算过，没过随时再考` },
     ], () => this.panels.showExam(startExam(this.state, Math.random)));
   }
 
@@ -2464,7 +2513,7 @@ export class Controller {
   private grammarRetake() {
     say([
       { who: '考官', text: '「Noch ein Teil: Grammatik.」上次的章还算数，不过结业考现在多了一段语法。' },
-      { who: SYS, text: `【补考语法】8 题：宾格、与格、变位、完成时各 2 题，对 ${BREAK.pass} 题算过。称号不收回；0.7 升 31 级前要补过` },
+      { who: SYS, text: `【补考语法】8 题：第四格、第三格、变位、完成时各 2 题，对 ${BREAK.pass} 题算过。升 31 级前要补过` },
     ], () => this.panels.showExam(startGrammarExam(this.state, Math.random)));
   }
 
@@ -2505,7 +2554,7 @@ export class Controller {
     banner('A1 突破试炼通过', '称号「A1 突破者」');
     say([
       { who: '考官', text: '「Bestanden.」章盖好了。' },
-      { who: SYS, text: s.level >= BREAK.from ? `【A1 突破】这一阶段学完了。等级上限升到 ${levelCapFor(s.flags)}，打败晚点之王以后，去租屋城的路就开了。` : `【A1 突破 · 提前】章先盖上了。到 ${BREAK.from} 级时上限直接打开，不用再考。` },
+      { who: SYS, text: s.level >= BREAK.from ? `【A1 突破】等级上限升到 ${levelCapFor(s.flags)}。打败晚点之王，去租屋城的路就开了。` : `【A1 突破】章先盖上了。到 ${BREAK.from} 级时上限直接打开，不用再考。` },
     ], () => {
       for (const l of lv.levels) this.onLevelUp(l);
       this.refresh();
@@ -2613,20 +2662,20 @@ export class Controller {
     banner(`Lv ${o.level}`, '分级入场');
     sfx.levelUp();
     const heads = o.gained.map((l) => ((UNLOCK_TEXT[l] ?? [])[0] ? `${l} 级 ${unlockHead((UNLOCK_TEXT[l] ?? [])[0])}` : '')).filter(Boolean);
-    const lines: Line[] = [{ who: SYS, text: `【新能力 · 跳到 ${o.level} 级】这一路的功能都开了，每样第一次出现时只给一行提示。按 H 能看怎么玩。之前各区没归名的词照常出怪，按你的等级给经验；标「推定会」的怪点「我认识它」写对一次就斩杀。营地篝火随时能传送到第 ${o.region} 区。` }];
-    if (o.region > 1 && o.kit) lines.push({ who: SYS, text: `入学礼：第 ${o.region} 区的碎片按一路打过来的进度记上，换上一套 ${PLACE_KIT_TIER} 档装备，补了${o.kit?.gold ? ` ${o.kit.gold} ` : ''}金币，药片装满。之后靠碎片在篝火换更高档。` });
+    const lines: Line[] = [{ who: SYS, text: `【跳到 ${o.level} 级】这一路的功能都开了，第一次用到时会提示。标「测试跳过」的怪，写对一次就斩杀。营地篝火能传送到第 ${o.region} 区。` }];
+    if (o.region > 1 && o.kit) lines.push({ who: SYS, text: `入学礼：一套 ${PLACE_KIT_TIER} 档装备${o.kit?.gold ? `，${o.kit.gold} 金币` : ''}，药片装满。` });
     // 三角度体检 8 (12-10): a jump lands with many talent points (27 at Lv61) — spend them by the recommended order,
     // and give one free respec at Greta so nobody is stuck with it.
     const auto = autoTalents(s);
     if (auto > 0) {
       s.flags.freeRespec = true;
-      lines.push({ who: SYS, text: `天赋：按推荐自动点了 ${auto} 点（先加生命，再加打字题伤害）。想自己点，找 Greta 免费洗一次点，或按 T 看。` });
+      lines.push({ who: SYS, text: `天赋：自动点了 ${auto} 点。想自己点，找 Greta 免费洗一次。` });
     }
     const tLeft = talentPoints(s) - spent(s);
-    if (tLeft > 0) lines.push({ who: SYS, text: `你有 ${tLeft} 个天赋点没点：按 T 打开「技能」点上，能加生命和伤害。` });
+    if (tLeft > 0) lines.push({ who: SYS, text: `还有 ${tLeft} 个天赋点没点，按 T 加生命和伤害。` });
     // 1.0.57 (试玩 12-04, Lucas 按推荐): one page, not one per 8 levels (a 111 级 jump was 6 pages of names). The newest
     // few, since those are the ones coming up next; the rest are in 怎么玩 (H).
-    if (heads.length) lines.push({ who: SYS, text: `这一路开了 ${heads.length} 样功能，最近的几样：${heads.slice(-6).join(' · ')}。其余的按 H 在「怎么玩」里查，每样第一次遇到时也会有一行提示。` });
+    if (heads.length) lines.push({ who: SYS, text: `开了 ${heads.length} 样功能，最近的几样：${heads.slice(-6).join(' · ')}。` });
     this.persist();
     // 三角度体检 8: one page, not one per paragraph.
     say([{ who: SYS, text: lines.map((l) => l.text).join('\n\n') }], next);
@@ -2653,7 +2702,7 @@ export class Controller {
   }
 
   private askPlacement(): void {
-    say([{ who: HILDE, text: '你叫名字叫得挺顺。以前学过德语？' }, { who: SYS, text: '学过的话，做一次入学测试：会的词直接跳过，等级只会往上调。题不少，可以随时点「先去打怪，回头接着测」，之后在营地的考官那里接着做。' }], undefined, [
+    say([{ who: HILDE, text: '你叫名字叫得挺顺。以前学过德语？' }, { who: SYS, text: '学过的话，做一次入学测试：会的词直接跳过，等级只会往上调。随时能停，回头找考官接着测。' }], undefined, [
       { label: '没学过，接着打', act: () => { this.state.flags.placeAsked = true; this.state.flags.noGerman = true; this.persist(); } },
       { label: '学过一些，做入学测试', act: () => this.openPlacement(false) },
     ]);
@@ -2664,7 +2713,7 @@ export class Controller {
     this.state.flags.placeAsked = true;
     this.persist();
     this.refresh();
-    toast('测试先存着。回营地找考官（或点场景面板里的「入学测试：接着测」）就能接着做。', 'gold');
+    toast('测试先存着，回营地找考官接着测', 'gold');
   }
 
   /** 全量筛选: called by the panel after each answer (skip = 「不会，下一个」). */
@@ -2681,14 +2730,14 @@ export class Controller {
     for (const l of r.lines) {
       const w = WORD_BY_ID[l.word];
       if (!w) continue;
-      if (l.placed) logLine(l.ok ? `✓ 手机抽查 · ${fullForm(w)}：确认会了，斩杀` : `手机抽查没答上：${fullForm(w)} 会作为复习怪跟着你。`, l.ok ? 'good' : 'bad');
-      else if (l.kind === 'pend' || l.kind === 'recheck') logLine(l.ok ? `✓ 手机上再写对 · ${fullForm(w)}：${l.kind === 'recheck' ? '永久斩杀' : '斩杀'}` : `手机上没写对：${fullForm(w)}${l.kind === 'recheck' ? ' 复发了，会作为复习怪回到野外。' : '，回到正常复习。'}`, l.ok ? 'good' : 'bad');
-      else if (l.kind === 'relearn') logLine(l.ok ? `✓ 手机重学 · ${fullForm(w)}：回到归名，${l.next ? `下次 ${gapZh(l.next)}` : '明天再复习'}` : `手机重学没写对：${fullForm(w)} 还是复习怪，明天手机上再来。`, l.ok ? 'good' : 'bad');
-      else logLine(l.ok ? `✓ 手机复习 · ${fullForm(w)}，${l.next ? `下次 ${gapZh(l.next)}` : '不用再复习了'}` : `手机复习没答上：${fullForm(w)} 复发了，会作为复习怪回到野外。`, l.ok ? 'good' : 'bad');
+      if (l.placed) logLine(l.ok ? `✓ 手机复习 · ${fullForm(w)}：确认会了，斩杀` : `手机复习没答上：${fullForm(w)} 会作为复习怪跟着你。`, l.ok ? 'good' : 'bad');
+      else if (l.kind === 'pend' || l.kind === 'recheck') logLine(l.ok ? `✓ 手机上再写对 · ${fullForm(w)}：${l.kind === 'recheck' ? '永久斩杀' : '斩杀'}` : `手机上没写对：${fullForm(w)}${l.kind === 'recheck' ? ' 会作为复习怪跟着你。' : '，回到正常复习。'}`, l.ok ? 'good' : 'bad');
+      else if (l.kind === 'relearn') logLine(l.ok ? `✓ 手机重学 · ${fullForm(w)}：回到归名，${l.next ? `下次 ${gapZh(l.next)}` : '明天再复习'}` : `手机重学没写对：${fullForm(w)} 明天手机上再来。`, l.ok ? 'good' : 'bad');
+      else logLine(l.ok ? `✓ 手机复习 · ${fullForm(w)}，${l.next ? `下次 ${gapZh(l.next)}` : '不用再复习了'}` : `手机复习没答上：${fullForm(w)} 会作为复习怪跟着你。`, l.ok ? 'good' : 'bad');
       if (l.ok) this.dailyTick(undefined, true);
     }
     if (r.applied) toast(`手机上复习了 ${r.applied} 个词，已并入存档${r.xp ? `（+${r.xp} 经验）` : ''}${r.embers ? `，火种 +${r.embers}` : ''}`, 'gold');
-    if (r.previewed) logLine(`手机上预习了 ${r.previewed} 个新词：第一次遇到它们时直接写，不出选择题。`, 'good');
+    if (r.previewed) logLine(`手机上预习了 ${r.previewed} 个新词：第一次遇到就直接写。`, 'good');
     if (r.previewed && !r.applied) toast(`手机上预习了 ${r.previewed} 个新词，已记下`, 'gold');
     for (const lv of r.levels) this.onLevelUp(lv);
     this.scene?.nodes?.draw();
@@ -2717,11 +2766,11 @@ export class Controller {
     if (l) {
       const w = l.review.word;
       if (l.review.placed) {
-        logLine(l.ok ? `✓ 抽查 · ${fullForm(w)}：${l.slip ? `差一点（${l.slip.what}），也算` : ''}确认会了，斩杀` : `抽查没答上：${fullForm(w)} 会作为复习怪跟着你。`, l.ok ? 'good' : 'bad');
-        if (l.review.reverted) toast(`这一段的词抽查错得多，剩下 ${l.review.reverted} 个推定会的词改成复习怪，跟着你练`, 'gold');
-        if (l.review.confirmed) toast(`这一段抽查得够多、几乎全对：同段另外 ${l.review.confirmed} 个推定会的词一起确认，永久斩杀`, 'gold');
-      } else if (l.slip) logLine(`复习差一点 · ${fullForm(w)}：词对了，${l.slip.what}。复习得勤一点，不算复发${l.review.next ? `，下次 ${gapZh(l.review.next)}` : ''}`, 'good');
-      else logLine(l.ok ? `✓ 复习 · ${fullForm(w)}，${l.review.next ? `下次 ${gapZh(l.review.next)}` : '不用再复习了'}` : `复习没答上：${fullForm(w)} 复发了，会作为复习怪回到野外。`, l.ok ? 'good' : 'bad');
+        logLine(l.ok ? `✓ ${fullForm(w)}：${l.slip ? `差一点（${l.slip.what}），也算` : ''}确认会了，斩杀` : `没答上：${fullForm(w)} 会作为复习怪跟着你。`, l.ok ? 'good' : 'bad');
+        if (l.review.reverted) toast(`这一段错得多，剩下 ${l.review.reverted} 个测试跳过的词改成复习怪`, 'gold');
+        if (l.review.confirmed) toast(`这一段几乎全对，另外 ${l.review.confirmed} 个测试跳过的词一起确认了`, 'gold');
+      } else if (l.slip) logLine(`差一点 · ${fullForm(w)}：词对了，${l.slip.what}。不算忘${l.review.next ? `，下次 ${gapZh(l.review.next)}` : ''}`, 'good');
+      else logLine(l.ok ? `✓ 复习 · ${fullForm(w)}，${l.review.next ? `下次 ${gapZh(l.review.next)}` : '不用再复习了'}` : `复习没答上：${fullForm(w)} 会作为复习怪跟着你。`, l.ok ? 'good' : 'bad');
       if (l.ok) this.dailyTick(undefined, true);
       for (const lv of l.levels) this.onLevelUp(lv);
     }
@@ -2819,7 +2868,7 @@ export class Controller {
           { who: B, text: 'Und Sie? Was haben Sie gestern gemacht?' },
           { who: SYS, text: '【现在完成时】haben / sein 的变位 + 句末的分词：Ich habe Brot gekauft. Ich bin nach Hause gefahren.' },
           { who: SYS, text: '移动和变化（fahren、kommen、gehen、aufstehen）多用 sein，其余大多用 haben。' },
-          { who: SYS, text: '【haben / sein 相】动词怪说完成时，它吞掉的是 haben 还是 sein，你就选哪个相。23 级前选错不罚。' },
+          { who: SYS, text: '【haben / sein】动词怪说完成时，先选它用的是 haben 还是 sein。23 级前选错不罚。' },
           { who: B, text: '外面那个就是。它说它「坐车走了」。听听它用的是哪个。' },
         ],
         () => {
@@ -2884,14 +2933,13 @@ export class Controller {
   /** 审查修订: the one 「AI 对话」 entry at a camp; each mode inside keeps its own rules. */
   openAiHub(): void {
     const s = this.state;
-    if (!s.owner) return say([{ who: SYS, text: 'AI 对话要登录才能用（在云端）。' }]);
-    const n = s.flags.aiPayDay === dayKey(now(s)) ? ((s.flags.aiPayN as number) ?? 0) : 0;
+    if (!s.owner) return say([{ who: SYS, text: 'AI 对话要先登录。' }]);
     const modes = [
-      ...(s.level >= AI_TUTOR.grade ? [{ label: '✎ 批改造句：用一个词写一句', act: () => this.openAiSentence() }] : []),
-      ...(s.level >= AI_TUTOR.essay ? [{ label: '📝 小作文：用 3 个词写 3–5 句', act: () => this.openEssay() }] : []),
-      ...(s.level >= PERSUADE.from ? [{ label: '🗣 说服段：用德语说服一个人', act: () => this.openPersuade() }] : []),
+      ...(s.level >= AI_TUTOR.grade ? [{ icon: 'word' as const, label: '批改造句：用一个词写一句', act: () => this.openAiSentence() }] : []),
+      ...(s.level >= AI_TUTOR.essay ? [{ icon: 'note' as const, label: '小作文：用 3 个词写 3–5 句', act: () => this.openEssay() }] : []),
+      ...(s.level >= PERSUADE.from ? [{ icon: 'talk' as const, label: '说服：用德语说服一个人', act: () => this.openPersuade() }] : []),
     ];
-    say([{ who: SYS, text: `【AI 对话】选一种。想用德语聊天（决斗场）就去找场景里挂「AI」牌子的冒险者：每天前 ${CONFIG.aiPaidPerDay} 场给金币，每天第一场再给经验（今天已经 ${Math.min(n, CONFIG.aiPaidPerDay)} 场），之后只算复习。篝火日记在篝火休息时写。` }], undefined, [...modes, { label: '先不了', act: () => undefined }]);
+    say([{ who: SYS, text: '选一种。想和人聊天，就去找地图上挂「AI」牌子的冒险者。' }], undefined, [...modes, { label: '先不了', act: () => undefined }]);
   }
 
   // ---- 游荡的冒险者 (AI 玩家, Lucas 2026-11-25): talk (the duel engine) or PK; below 10 only a greeting ---------
@@ -2902,25 +2950,25 @@ export class Controller {
     const who = `${a.name}（AI）`;
     if (s.level < ADV.from) {
       const [de, zh] = GREET[Math.floor(this.rng() * GREET.length)];
-      return say([{ who, text: `${de.replace('{n}', a.name)}\n（${zh.replace('{n}', a.name)}）` }, { who: SYS, text: `挂「AI」牌子的是 AI 扮演的冒险者。${ADV.from} 级起可以和它们用德语聊天（决斗场）和 PK。` }]);
+      return say([{ who, text: `${de.replace('{n}', a.name)}\n（${zh.replace('{n}', a.name)}）` }, { who: SYS, text: `挂「AI」牌子的是 AI 扮演的冒险者，${ADV.from} 级起能聊天和 PK。` }]);
     }
     const lines: Line[] = [];
     if (!s.flags.advSeen) {
       s.flags.advSeen = true;
-      lines.push({ who: SYS, text: `【冒险者】挂「AI」牌子的是 AI 扮演的冒险者，不是真人。聊天：用德语聊这个区的事，给你 3–5 个要用上的词（用对算复习），可以按住说德语；每天前 ${CONFIG.aiPaidPerDay} 场给金币，每天第一场再给经验。PK：不用 AI，抢答本区学过的词和语法，先拿 ${ADV.pkWin} 分赢；每天前 ${ADV.pkPaid} 场有碎片（赢 ${ADV.pkShardsWin} 片、输 ${ADV.pkShardsLose} 片）。` });
+      lines.push({ who: SYS, text: `【冒险者】AI 扮演的，不是真人。聊天：用德语聊这个区的事，每天前 ${CONFIG.aiPaidPerDay} 场给金币。PK：抢答学过的词，先拿 ${ADV.pkWin} 分赢。` });
     }
     lines.push({ who, text: `${a.origin}。（${a.manner}）` });
     say(lines, undefined, [
-      { label: '💬 聊天（德语）', act: () => this.chatAdventurer(a) },
-      { label: '🎭 剧本模式（演一场戏）', act: () => this.openScripts(a) },
-      { label: `⚔ PK（今天还有 ${pkPaidLeft(s)} 场有奖励）`, act: () => this.pkAdventurer(a) },
+      { icon: 'chat', label: '聊天（德语）', act: () => this.chatAdventurer(a) },
+      { icon: 'mask', label: '剧本模式（演一场戏）', act: () => this.openScripts(a) },
+      { icon: 'sword', label: `PK（今天还有 ${pkPaidLeft(s)} 场有奖励）`, act: () => this.pkAdventurer(a) },
       { label: '走开', act: () => undefined },
     ]);
   }
 
   private chatAdventurer(a: Adventurer): void {
     const s = this.state;
-    if (!s.owner) return say([{ who: SYS, text: '和冒险者聊天要登录才能用（AI 在云端）。PK 不用登录。' }]);
+    if (!s.owner) return say([{ who: SYS, text: '和冒险者聊天要先登录。PK 不用。' }]);
     const sc = adventurerScene(a);
     const pick = regionGrammarPick(a.region, s.level, this.rng);
     const grammar = pick.names;
@@ -2933,18 +2981,18 @@ export class Controller {
       grammar,
       prefer,
       voice: true,
-      onIdle: () => say([{ who: `${a.name}（AI）`, text: '……（在发呆）' }, { who: SYS, text: 'AI 暂时不可用，冒险者在发呆。可以和它 PK。' }], undefined, [{ label: '⚔ PK', act: () => this.pkAdventurer(a) }, { label: '走开', act: () => undefined }]),
+      onIdle: () => say([{ who: `${a.name}（AI）`, text: '……（在发呆）' }, { who: SYS, text: 'AI 暂时不可用，冒险者在发呆。可以和它 PK。' }], undefined, [{ icon: 'sword', label: 'PK', act: () => this.pkAdventurer(a) }, { label: '走开', act: () => undefined }]),
     });
   }
 
   /** 剧本模式 (十五 151; opens from an adventurer): the player plays a role from a script, the AI the other part. */
   private openScripts(a: Adventurer): void {
     const s = this.state;
-    if (!s.owner) return say([{ who: SYS, text: '剧本模式要登录才能用（AI 在云端）。' }]);
+    if (!s.owner) return say([{ who: SYS, text: '剧本模式要先登录。' }]);
     const lines: Line[] = [];
     if (!s.flags.scriptSeen) {
       s.flags.scriptSeen = true;
-      lines.push({ who: SYS, text: '【剧本模式】你演剧本里的一个角色，每轮照提示写一句德语，AI 演另一方接话。提示只说这句要做什么，怎么说你自己定。和聊天一样给你 3–5 个要用上的词，奖励也一样。' });
+      lines.push({ who: SYS, text: '【剧本模式】你演一个角色，照提示每轮写一句德语，AI 演另一方接话。' });
     }
     lines.push({ who: `${a.name}（AI）`, text: '我来演对手。挑一个剧本：' });
     say(lines, undefined, [...scriptsFor(s.level).map((sc) => ({ label: `${sc.title}（你演${sc.role}）`, act: () => this.startScript(a, sc) })), { label: '先不', act: () => undefined }]);
@@ -2952,10 +3000,10 @@ export class Controller {
 
   private startScript(a: Adventurer, sc: Script): void {
     const d: DuelScene = { id: `script-${sc.id}`, title: `剧本「${sc.title}」`, npc: sc.npc, scene: scriptPrompt(sc) };
-    say([{ who: SYS, text: `🎭 ${sc.title}\n${sc.setting}\n你演：${sc.role}。对手：${sc.npc}（${a.name} 来演）。` }], () =>
+    say([{ who: SYS, text: `${sc.title}\n${sc.setting}\n你演：${sc.role}。对手：${sc.npc}（${a.name} 来演）。` }], () =>
       this.startDuel(d, {
         cues: sc.beats,
-        onIdle: () => say([{ who: `${a.name}（AI）`, text: '……（忘词了）' }, { who: SYS, text: 'AI 暂时不可用，剧本模式先演不了。可以和它 PK。' }], undefined, [{ label: '⚔ PK', act: () => this.pkAdventurer(a) }, { label: '走开', act: () => undefined }]),
+        onIdle: () => say([{ who: `${a.name}（AI）`, text: '……（忘词了）' }, { who: SYS, text: 'AI 暂时不可用，先演不了。可以和它 PK。' }], undefined, [{ icon: 'sword', label: 'PK', act: () => this.pkAdventurer(a) }, { label: '走开', act: () => undefined }]),
       }),
     );
   }
@@ -2991,12 +3039,12 @@ export class Controller {
           const gold = r.won ? Math.round(ADV.pkGoldKills * CONFIG.gold.perKill(s.level)) : 0;
           s.gold += gold;
           toast(`${r.won ? 'PK 赢了' : 'PK 输了'}（${r.me}:${r.rival}）：碎片 +${n}${gold ? `、金币 +${gold}` : ''}`, 'gold');
-        } else toast(`PK ${r.won ? '赢了' : '输了'}（${r.me}:${r.rival}）：今天前 ${ADV.pkPaid} 场的奖励已领完，这场只算学习进度`);
+        } else toast(`PK ${r.won ? '赢了' : '输了'}（${r.me}:${r.rival}）：今天的奖励已领完`);
         this.refresh();
         this.persist();
       },
     );
-    if (!ok) say([{ who: `${a.name}（AI）`, text: 'Hmm … du kennst hier noch zu wenig Wörter.' }, { who: SYS, text: 'PK 只出这个区你学到半名以上的词，至少要 4 个。先去打几只怪。' }]);
+    if (!ok) say([{ who: `${a.name}（AI）`, text: 'Hmm … du kennst hier noch zu wenig Wörter.' }, { who: SYS, text: 'PK 只出你打赢过两次的词，至少要 4 个。先去打几只怪。' }]);
   }
 
   // ---- 决斗场 · AI 对话 (10): the chat with a wandering adventurer (chatAdventurer) and the scripts run on it ----
@@ -3008,8 +3056,8 @@ export class Controller {
     // AI 对话 小目标 (Lucas 2026-12-10 选 15): one grammar point to use N times, checked here on each line you send.
     run.goal = duelGoal(s, opt.prefer ?? [], this.rng);
     run.goalN = 0;
-    const goalLine = run.goal ? `小目标：这次试着用 ${run.goal.need} 次「${run.goal.tab}」（只是建议，不影响奖励）。` : '';
-    if (targets.length) say([{ who: SYS, text: `这场要用上的词（用德语${run.voice && canListen() ? '说或写' : '写'}出来）：${targets.map((w) => wordCue(w, s.settings)).join('、')}。最多 ${run.turns} 轮。${goalLine ? `\n${goalLine}` : ''}` }], () => this.duelStep(run, [], ''));
+    const goalLine = run.goal ? `小目标：用 ${run.goal.need} 次「${run.goal.tab}」（只是建议）。` : '';
+    if (targets.length) say([{ who: SYS, text: `这场要用上：${targets.map((w) => wordCue(w, s.settings)).join('、')}。最多 ${run.turns} 轮。${goalLine ? `\n${goalLine}` : ''}` }], () => this.duelStep(run, [], ''));
     else if (goalLine) say([{ who: SYS, text: goalLine }], () => this.duelStep(run, [], ''));
     else this.duelStep(run, [], '');
   }
@@ -3031,14 +3079,14 @@ export class Controller {
       if ('error' in r) {
         // 审核 1.0.10: mid-talk, a model or network error keeps the talk and the typed line; the player can retry.
         if ((r.error === 'net' || r.error === 'model') && history.length) {
-          return say([{ who: SYS, text: `${r.error === 'model' ? 'AI 暂时不可用。' : '连不上 AI 对话（网络或服务出错）。'}刚才那句还在，可以重试。` }], undefined, [
+          return say([{ who: SYS, text: `${r.error === 'model' ? 'AI 暂时不可用。' : '连不上 AI。'}刚才那句还在，可以重试。` }], undefined, [
             { label: '重试', act: () => this.duelStep(run, history, reply, spoken) },
             { label: '结束', act: () => this.leaveDuel(run) },
           ]);
         }
         // 冒险者: when the AI is out it stands 「在发呆」 and only PK is left.
         if (r.error === 'model' && run.onIdle) return run.onIdle();
-        return say([{ who: SYS, text: r.error === 'offline' ? OFFLINE_AI : r.error === 'quota' ? '今天的 AI 对话次数用完了，明天再来。' : r.error === 'login' ? '登录过期了，重新登录后再来。' : r.error === 'model' ? 'AI 暂时不可用，AI 对话先关着，其他玩法不受影响。稍后再来。' : '连不上 AI 对话（网络或服务出错），稍后再试。' }]);
+        return say([{ who: SYS, text: r.error === 'offline' ? OFFLINE_AI : r.error === 'quota' ? '今天的 AI 对话次数用完了，明天再来。' : r.error === 'login' ? '登录过期了，重新登录后再来。' : r.error === 'model' ? 'AI 暂时不可用，稍后再来。' : '连不上 AI，稍后再试。' }]);
       }
       const lines: Line[] = [];
       // 防泄露 ②: a target the reply could not keep quiet about. 1.0.95 (Lucas 12-10 按推荐): it stays in the talk
@@ -3047,7 +3095,7 @@ export class Controller {
         const w = run.targets.find((x) => x.id === id);
         if (w && !run.used.has(id) && !run.leaked.has(id)) {
           run.leaked.add(id);
-          lines.push({ who: SYS, text: `「${meaningShort(w, s.settings)}」被对方先说出来了。这个词照样留着，你用上它照样算用上（这次不算复习）。` });
+          lines.push({ who: SYS, text: `「${meaningShort(w, s.settings)}」被对方先说出来了。你用上它还是算用上，只是不算复习。` });
         }
       }
       // 1.0.95: a target the game finds in the line but the AI did not count was judged used wrong (the AI function
@@ -3059,7 +3107,7 @@ export class Controller {
           if (run.used.has(w.id) || r.used?.includes(w.id) || r.dropped?.includes(w.id) || !run.targets.includes(w)) continue;
           if (!wrong.has(w.id) && !usesWord(reply, w)) continue;
           run.used.add(w.id);
-          lines.push({ who: SYS, text: `△ 用上了 ${w.art ? `${w.art} ` : ''}${w.de}，但 AI 觉得这里用得不太对（看纠错）。这场算用上，不算复习。` });
+          lines.push({ who: SYS, text: `△ 用上了 ${w.art ? `${w.art} ` : ''}${w.de}，但用得不太对（看纠错），不算复习。` });
         }
       }
       // Each target word used right counts as a context review (写对就算复习). Said aloud: a review, never 会写.
@@ -3109,10 +3157,10 @@ export class Controller {
           const paid = (s.flags.aiPayN as number) <= CONFIG.aiPaidPerDay;
           const gold = paid ? Math.max(1, Math.round(DUEL.goldPerLevel * s.level * share)) : 0;
           s.gold += gold;
-          logLine(paid ? `决斗场「${d.title}」：金币 +${gold}${share < 1 ? `（用上 ${run.used.size}/${run.targets.length} 个词，按比例）` : ''}` : `决斗场「${d.title}」：今天前 ${CONFIG.aiPaidPerDay} 场的奖励已领完，这场只算复习`, paid ? 'good' : 'info');
+          logLine(paid ? `「${d.title}」：金币 +${gold}${share < 1 ? `（用上 ${run.used.size}/${run.targets.length} 个词，按比例）` : ''}` : `「${d.title}」：今天的奖励已领完，这场只算复习`, paid ? 'good' : 'info');
           if (paid && halfUsed && s.flags.duelDay !== today) {
             s.flags.duelDay = today;
-            this.diaryXp(Math.max(1, Math.round(xpToNext(s.level) * DUEL.xpShare)), `决斗场「${d.title}」办成了`);
+            this.diaryXp(Math.max(1, Math.round(xpToNext(s.level) * DUEL.xpShare)), `「${d.title}」办成了`);
           }
           this.persist();
           this.refresh();
@@ -3123,16 +3171,16 @@ export class Controller {
         return say(lines);
       }
       const need = run.targets.filter((w) => !run.used.has(w.id)).map((w) => wordCue(w, s.settings)); // 审查修订: targets in Chinese (德语释义 1.0.12: or the definition + first letter)
-      const cue = (run.cues?.[turns] ? `\n🎭 这一句：${run.cues[turns]}` : '') + (run.goal && (run.goalN ?? 0) < run.goal.need ? `\n（${this.goalNote(run)}）` : '');
+      const cue = (run.cues?.[turns] ? `\n这一句：${run.cues[turns]}` : '') + (run.goal && (run.goalN ?? 0) < run.goal.need ? `\n（${this.goalNote(run)}）` : '');
       const ask = (): void =>
-        this.panels.ask(d.npc, `${r.de}\n（${r.zh}）${r.note ? `\n纠错：${r.note}` : ''}${need.length ? `\n（还要用上：${need.join('、')}；第 ${turns + 1}/${run.turns} 轮）` : `\n（第 ${turns + 1}/${run.turns} 轮）`}${cue}`, (text: string, sp?: boolean) => (text.trim() ? this.duelStep(run, h2, text.trim(), !!sp) : this.confirmLeave(ask, () => this.leaveDuel(run))), false, true); // 1.0.10 (Lucas): every AI talk has 🎤 按住说
+        this.panels.ask(d.npc, `${r.de}\n（${r.zh}）${r.note ? `\n纠错：${r.note}` : ''}${need.length ? `\n（还要用上：${need.join('、')}；第 ${turns + 1}/${run.turns} 轮）` : `\n（第 ${turns + 1}/${run.turns} 轮）`}${cue}`, (text: string, sp?: boolean) => (text.trim() ? this.duelStep(run, h2, text.trim(), !!sp) : this.confirmLeave(ask, () => this.leaveDuel(run))), false, true); // 1.0.10 (Lucas): every AI talk has 按住说
       say(lines, ask);
     });
   }
 
   /** 审核 1.0.10: 「不回答」 in a talk asks first, since leaving ends the whole talk, not just this line. */
   private confirmLeave(back: () => void, leave: () => void): void {
-    say([{ who: SYS, text: '不回答就是离开这场对话（这场不算办成）。要走吗？' }], undefined, [
+    say([{ who: SYS, text: '不回答就是离开，这场不算办成。要走吗？' }], undefined, [
       { label: '回去接着说', act: back },
       { label: '离开对话', act: leave },
     ]);
@@ -3155,15 +3203,15 @@ export class Controller {
     const lines: Line[] = [];
     if (!s.flags.solveSeen) {
       s.flags.solveSeen = true;
-      lines.push({ who: SYS, text: '【麻烦事】有人遇到了麻烦，你自己选怎么帮：写（用德语回他的话）、读（看他手里的纸条，自己在地图上找到地方）、打（在这一格打赢 3 只怪，奖励最少）。写错了只给参考写法、可以再写，不扣东西；写得更完整、更有礼貌，或者读完一次就找对，结果更好。' });
+      lines.push({ who: SYS, text: '【麻烦事】三种帮法：写，用德语回他的话；读，看他的纸条自己去找地方；打，打赢 3 只怪，奖励最少。写错不罚。' });
     }
     lines.push({ who: t.who, text: t.intro });
     const go = s.solve?.go?.[id];
     const fight = s.solve?.fight?.[id];
-    const choices = [
-      { label: '✍️ 写：用德语回他的话', act: () => this.panels.showSolve({ kind: 'talk', t, run: startTalk(t.talk), hold: false }) },
-      { label: go ? `📄 读：再看一遍${t.doc.kind}（已经在找了）` : `📄 读：看${t.doc.kind}，自己去找地方`, act: () => this.panels.showSolve({ kind: 'read', t, zh: !!go?.zh }) },
-      { label: fight !== undefined ? `⚔ 打：在这一格打赢 ${SOLVE.fightN} 只（已赢 ${fight}）` : `⚔ 打：在这一格打赢 ${SOLVE.fightN} 只怪（奖励最少）`, act: () => this.solveFight(id) },
+    const choices: Choice[] = [
+      { icon: 'word', label: '写：用德语回他的话', act: () => this.panels.showSolve({ kind: 'talk', t, run: startTalk(t.talk), hold: false }) },
+      { icon: 'note', label: go ? `读：再看一遍${t.doc.kind}（已经在找了）` : `读：看${t.doc.kind}，自己去找地方`, act: () => this.panels.showSolve({ kind: 'read', t, zh: !!go?.zh }) },
+      { icon: 'sword', label: fight !== undefined ? `打：在这一格打赢 ${SOLVE.fightN} 只（已赢 ${fight}）` : `打：在这一格打赢 ${SOLVE.fightN} 只怪（奖励最少）`, act: () => this.solveFight(id) },
       { label: '先不管', act: () => undefined },
     ];
     say(lines, undefined, choices);
@@ -3172,19 +3220,19 @@ export class Controller {
   private solveFight(id: string): void {
     startFight(this.state, id);
     this.persist();
-    toast(`在这一格打赢 ${SOLVE.fightN} 只怪就算帮完（下档奖励）`);
+    toast(`在这一格打赢 ${SOLVE.fightN} 只怪就算帮完`);
     this.scene?.nodes?.draw();
   }
 
-  /** 读 → walking: every field scene of the region offers 「📍 就是这儿」. */
+  /** 读 → walking: every field scene of the region offers 「就是这儿」. */
   solveGo(id: string, zh: boolean): void {
     startGo(this.state, id, zh);
     this.persist();
-    toast('在地图上走到你觉得对的格子，按「📍 就是这儿」');
+    toast('在地图上走到你觉得对的格子，点「就是这儿」');
     this.scene?.nodes?.draw();
   }
 
-  /** 「📍」 pressed in a scene. */
+  /** 「就是这儿」 pressed in a scene. */
   solveHere(id: string): void {
     const here = this.scene?.nodes?.here;
     if (!here) return;
@@ -3192,7 +3240,7 @@ export class Controller {
     if (!r.right) {
       this.persist();
       sfx.wrong();
-      toast('不是这儿。再想想纸上写的地方（找到了结果降一档）');
+      toast('不是这儿。再想想纸上写的地方');
       this.scene?.nodes?.draw();
       return;
     }
@@ -3249,7 +3297,7 @@ export class Controller {
     const e = ERRAND_BY_ID[id];
     if (!e) return;
     say([{ who: e.who, text: e.intro }], undefined, [
-      { label: '📄 开始办（看告示 → 填表 → 窗口）', act: () => this.panels.showSolve({ kind: 'errand', e, step: 'read', zh: false, qi: 0, qWrong: null, values: [], errs: [], hold: false }) },
+      { icon: 'errand', label: '开始办', act: () => this.panels.showSolve({ kind: 'errand', e, step: 'read', zh: false, qi: 0, qWrong: null, values: [], errs: [], hold: false }) },
       { label: '先不办', act: () => undefined },
     ]);
   }
@@ -3276,15 +3324,16 @@ export class Controller {
       this.refresh();
       this.scene?.nodes?.draw();
     };
-    const choices = [];
+    const choices: Choice[] = [];
     if (s.level >= PERSUADE.from && s.owner) {
       const g = regionGrammar(region, s.level, this.rng);
       const run: PersuadeScene = g.length ? { ...p, scene: `${p.scene}说话时自然用到这些语法（别讲语法）：${g.join('、')}。` } : p;
-      choices.push({ label: '🗣 用德语说服他（AI）', act: () => this.persuade(run, win) });
-    } else choices.push({ label: s.level < PERSUADE.from ? `🗣 说服要 ${PERSUADE.from} 级` : '🗣 说服要登录（AI 在云端）', act: () => this.openSpot(id) });
+      choices.push({ icon: 'talk', label: '用德语说服他（AI）', act: () => this.persuade(run, win) });
+    } else choices.push({ icon: 'talk', label: s.level < PERSUADE.from ? `说服要 ${PERSUADE.from} 级` : '说服要先登录', act: () => this.openSpot(id) });
     if (!f)
       choices.push({
-        label: `💰 花 ${cost} 金币了事（${spot.payZh}）`,
+        icon: 'coin',
+        label: `花 ${cost} 金币了事（${spot.payZh}）`,
         act: () => {
           if (s.gold < cost) return toast(`钱不够：要 ${cost} 金币`);
           s.gold -= cost;
@@ -3327,24 +3376,24 @@ export class Controller {
 
   openPersuade(): void {
     const s = this.state;
-    if (!s.owner) return say([{ who: SYS, text: '说服段要登录才能用（AI 对话在云端）。' }]);
+    if (!s.owner) return say([{ who: SYS, text: '说服要先登录。' }]);
     const lines: Line[] = [];
     if (!s.flags.persuadeSeen) {
       s.flags.persuadeSeen = true;
-      lines.push({ who: SYS, text: `【说服段】AI 扮演一个人，你用德语说服他，最多 ${PERSUADE.rounds} 轮。说到点子上他才会答应。对房东、官员用 Sie，对室友、同事用 du；用错他会当场指出，这一轮不算。没说服不罚，可以重来，第二次起他会透露自己在意什么。` });
+      lines.push({ who: SYS, text: `【说服】用德语说服他，最多 ${PERSUADE.rounds} 轮，说到点子上他才答应。对房东、官员用 Sie，对室友、同事用 du。没说服可以重来。` });
     }
     // 各区说服对象 (Lucas 2026-11-28): this region's people first (蚀变段: the old region you stand in), then the five
     // 通用. A region's NPC works its grammar in at your level.
     const region = s.region ?? 1;
     const local = regionPersuade(region);
     const where = region === 1 ? '余烬营地' : AREAS.find((a) => a.region === region)?.zh ?? `第 ${region} 区`;
-    lines.push({ who: SYS, text: local.length ? `选一个人。前 ${local.length} 个是${where}本地的，后面是哪儿都能遇到的：` : '选一个人：' });
-    const pick = (p: PersuadeScene, tag: string, run: PersuadeScene = p) => ({ label: `${s.flags[`persuaded_${p.id}`] ? '✓ ' : ''}${tag}${p.title}`, act: () => this.persuade(run, () => undefined) });
+    lines.push({ who: SYS, text: local.length ? `选一个人，前 ${local.length} 个是${where}本地的：` : '选一个人：' });
+    const pick = (p: PersuadeScene, tag: string, run: PersuadeScene = p) => ({ icon: tag ? ('pin' as const) : undefined, label: `${s.flags[`persuaded_${p.id}`] ? '✓ ' : ''}${tag}${p.title}`, act: () => this.persuade(run, () => undefined) });
     const withGram = (p: PersuadeScene): PersuadeScene => {
       const g = regionGrammar(region, s.level, this.rng);
       return g.length ? { ...p, scene: `${p.scene}说话时自然用到这些语法（别讲语法）：${g.join('、')}。` } : p;
     };
-    say(lines, undefined, [...local.map((p) => pick(p, `📍${where} · `, withGram(p))), ...PERSUADE_SCENES.map((p) => pick(p, '')), { label: '先不', act: () => undefined }]);
+    say(lines, undefined, [...local.map((p) => pick(p, `${where} · `, withGram(p))), ...PERSUADE_SCENES.map((p) => pick(p, '')), { label: '先不', act: () => undefined }]);
   }
 
   /** Run one persuasion. `onWin` after the NPC is convinced; `onNoAi` when the AI can't be reached (the story then
@@ -3364,7 +3413,7 @@ export class Controller {
     waitToast('对方在想怎么回你……');
     void persuadeTurn({ scene: p.scene, cares: p.cares, formal: p.formal, argue: s.level >= PERSUADE.argueFrom }, run.attempt, history, reply, s.level, run.known).then((r) => {
       if ('error' in r) {
-        say([{ who: SYS, text: r.error === 'model' ? 'AI 暂时不可用，说服段这次不出结果。' : aiErrorZh(r.error) }]);
+        say([{ who: SYS, text: r.error === 'model' ? 'AI 暂时不可用，这次不算。' : aiErrorZh(r.error) }]);
         run.onNoAi?.();
         return;
       }
@@ -3394,7 +3443,7 @@ export class Controller {
         return say(lines, run.onWin);
       }
       if (counted >= PERSUADE.rounds) {
-        lines.push({ who: SYS, text: `这次没说服他。不罚，可以再来${run.attempt === 1 ? '；下次他会透露自己在意什么' : '；留意他说过在意什么'}。` });
+        lines.push({ who: SYS, text: `这次没说服他，可以再来${run.attempt === 1 ? '；下次他会透露自己在意什么' : '；留意他说过在意什么'}。` });
         this.persist();
         return say(lines);
       }
@@ -3402,7 +3451,7 @@ export class Controller {
         this.panels.ask(p.npc, `${r.de}\n（${r.zh}）${r.note ? `\n纠错：${r.note}` : ''}\n（第 ${counted + 1}/${PERSUADE.rounds} 轮 · 用 ${p.formal ? 'Sie' : 'du'}）`, (text: string) =>
           text.trim() ? this.persuadeStep(run, h2, text.trim()) : this.confirmLeave(ask, () => say([{ who: SYS, text: '你转身走了。不罚，可以再来。' }])),
           false,
-          true, // 1.0.10 (Lucas): 🎤 按住说 here too; the heard text fills the box to check before sending
+          true, // 1.0.10 (Lucas): 按住说 here too; the heard text fills the box to check before sending
         );
       say(lines, ask);
     });
@@ -3413,13 +3462,13 @@ export class Controller {
   openAiSentence(): void {
     const s = this.state;
     if (s.level < AI_TUTOR.grade) return;
-    if (!s.owner) return say([{ who: SYS, text: 'AI 批改要登录才能用（在云端）。' }]);
+    if (!s.owner) return say([{ who: SYS, text: 'AI 批改要先登录。' }]);
     const w = drawPractice(s, 1, this.rng)[0];
-    if (!w) return say([{ who: SYS, text: '现在没有需要练的词（半名或到期的词）。去野外打几只再来。' }]);
+    if (!w) return say([{ who: SYS, text: '现在没有要练的词，先去打几只怪。' }]);
     const name = `${w.art ? `${w.art} ` : ''}${w.de}`;
     // 审核 1.0.10: only promise a review when writing it right really records one (a 半名 word gets none).
     const credit = writingCounts(s, w) ? '写对算它复习一次。' : '这个词还在学，写对了也先不算复习。';
-    this.panels.ask('AI 批改造句', `用${wordCue(w, s.settings)}这个词（德语${w.art ? '，名词带冠词' : ''}）写一句你自己的话。AI 只改错、不打分；${credit}`, (text) => {
+    this.panels.ask('AI 批改造句', `用${wordCue(w, s.settings)}写一句你自己的话${w.art ? '，名词带冠词' : ''}。AI 只改错、不打分；${credit}`, (text) => {
       if (!text.trim()) return;
       waitToast('批改中……');
       void aiGrade(text.trim(), w, `用 ${name}（${w.zh}）写一句话`, s.level, knownWords(s)).then((r) => {
@@ -3439,14 +3488,14 @@ export class Controller {
   openEssay(): void {
     const s = this.state;
     if (s.level < AI_TUTOR.essay) return;
-    if (!s.owner) return say([{ who: SYS, text: '小作文要登录才能用（AI 批改在云端）。' }]);
+    if (!s.owner) return say([{ who: SYS, text: '小作文要先登录。' }]);
     const words = drawPractice(s, 3, this.rng);
-    if (words.length < 2) return say([{ who: SYS, text: '现在需要练的词不够（半名或到期的词）。去野外打几只再来。' }]);
+    if (words.length < 2) return say([{ who: SYS, text: '现在要练的词不够，先去打几只怪。' }]);
     const list = words.map((w) => wordCue(w, s.settings)).join('、'); // 审查修订: given in Chinese (德语释义 1.0.12: or the definition + first letter)
     // 1.0.78 写作接语法: from 81, two learned grammar points to try (only a suggestion).
     const targets = essayTargets(s, this.rng);
     const tryLine = targets.length ? `\n这次试着用上：${targets.map((e) => `「${e.tab}」`).join('、')}（不用也照常批改）。` : '';
-    this.panels.ask('小作文', `用 ${list} 写 3–5 句，题目随你（今天、周末、你住的地方……）。AI 只改错、不打分。${tryLine}`, (text) => {
+    this.panels.ask('小作文', `用 ${list} 写 3–5 句，写什么都行。AI 只改错、不打分。${tryLine}`, (text) => {
       if (!text.trim()) return;
       waitToast('批改中……');
       void aiEssay(text.trim(), words, '小作文：用给的词写 3–5 句', s.level, knownWords(s)).then((r) => {
@@ -3484,7 +3533,7 @@ export class Controller {
   private writingGramLines(errors: AiGrade['errors'] | undefined): Line[] {
     const ids = noteWriting(this.state, errors);
     if (!ids.length) return [];
-    return [{ who: SYS, text: `这次改的地方记到了语法书：${ids.map((id) => BOOK_DEFS.find((e) => e.id === id)?.tab ?? id).join('、')}（面板顶上「规律」页能看）。` }];
+    return [{ who: SYS, text: `这次改的地方记到了语法书：${ids.map((id) => BOOK_DEFS.find((e) => e.id === id)?.tab ?? id).join('、')}。` }];
   }
 
   // ---- 复习伙伴 (43) -----------------------------------------------------------------------------
@@ -3495,7 +3544,7 @@ export class Controller {
     const lines: Line[] = [];
     if (!s.flags.partnerSeen) {
       s.flags.partnerSeen = true;
-      lines.push({ who: SYS, text: '【复习伙伴】选一个已经归名的词陪你打：语境复习的题由它来出（只是换个样子，规则和奖励都不变）。' });
+      lines.push({ who: SYS, text: '【复习伙伴】选一个归名的词陪你，复习题由它来出。' });
     }
     lines.push({ who: SYS, text: cur ? `现在的伙伴：${fullForm(cur)}（${meaningShort(cur, s.settings)}）。换一个？` : '还没有归名的词可以当伙伴。' });
     say(lines, undefined, [...list.map((w) => ({ label: `${fullForm(w)} · ${meaningShort(w, s.settings)}`, act: () => (setPartner(s, w.id), toast(`复习伙伴：${fullForm(w)}`), this.persist()) })), { label: '不换', act: () => {} }]);
@@ -3513,7 +3562,7 @@ export class Controller {
     const lines: Line[] = [];
     if (!s.flags.gramDungeonSeen) {
       s.flags.gramDungeonSeen = true;
-      lines.push({ who: SYS, text: '【语法秘境】不属于哪个词的规则在这里集中练：每层几只怪，都在你的等级，每一题都考这一层的规则，题目就出在怪自己的词上。打通一层有奖励；变音秘境打通一族后，这一族的动词在野外也会考它的变音。' });
+      lines.push({ who: SYS, text: '【语法秘境】一层只练一条规则，题出在怪自己的词上。打通一层有奖励。' });
     }
     // 1.0.10 (Lucas 「秘境」方案 1): the towers-and-floors panel replaces the two choice dialogs.
     if (lines.length) say(lines, () => this.panels.show('gram'));
@@ -3564,7 +3613,7 @@ export class Controller {
     const xp = Math.round(xpToNext(s.level) * GRAM_DUNGEON.clearXp * (r.words.length / GRAM_DUNGEON.fights) * dungeonClearMult(s.level));
     const lv = addXp(s, xp);
     banner(`${GRAM_DUNGEON.name[r.kind]} · ${r.floor.label}`, `打通 · ${xp} 经验`);
-    if (first && r.kind === 'ablaut' && r.floor.id !== 'praet') say([{ who: SYS, text: `${r.floor.id} 族打通了：这一族的动词在野外也会考它的变音（du / er 的形式${s.level >= CONFIG.perfekt.irregularFrom ? '、完成时' : ''}）。` }]);
+    if (first && r.kind === 'ablaut' && r.floor.id !== 'praet') say([{ who: SYS, text: `${r.floor.id} 族打通了：这些动词在野外也会考变音${s.level >= CONFIG.perfekt.irregularFrom ? '和完成时' : ''}。` }]);
     if (first) this.gotChest('iron', s.level);
     for (const l of lv.levels) this.onLevelUp(l);
     this.persist();
@@ -3583,7 +3632,7 @@ export class Controller {
     const lines: Line[] = [];
     if (!s.flags.riftSeen) {
       s.flags.riftSeen = true;
-      lines.push({ who: SYS, text: `【裂隙】白板进入：装备不算数，只算你会的德语（技能和天赋照旧）。每层 ${RIFT.fights} 只怪、${RIFT.chests} 个宝箱，抽的是你见过的词（半名和到期的为主）。每层走完选一个临时祝福。在一层里待太久，静默会吞过来，每多做一件事掉血。每 ${RIFT.bossEvery} 层一个首领，打倒后可以带着出口宝箱离开。死了这一局就结束，但首领宝箱、掉落和金币都带得回去。` });
+      lines.push({ who: SYS, text: `【裂隙】装备不算数，只靠你会的德语。每层 ${RIFT.fights} 只怪，走完选一个祝福；待太久会掉血。每 ${RIFT.bossEvery} 层一个首领，打倒后可以离开。金币和首领宝箱都带得回去。` });
     }
     lines.push({ who: SYS, text: s.flags.riftBest ? `你最深到过第 ${s.flags.riftBest} 层。` : '裂隙在篝火后面嗡嗡作响。' });
     say(lines, undefined, [{ label: '进入裂隙', act: () => { startRift(s); this.dailySpecialTick('rift'); this.persist(); this.riftFloor(); } }, { label: '先不', act: () => {} }]);
@@ -3684,7 +3733,7 @@ export class Controller {
   private riftDescend(): void {
     const s = this.state;
     const offer = offerBlessings(s, this.rng);
-    say([{ who: SYS, text: '下楼之前，裂隙递给你三样东西，只能拿一样（出了裂隙就没了）：' }], undefined, offer.map((id) => ({
+    say([{ who: SYS, text: '下楼之前，裂隙递给你三样东西，只能拿一样：' }], undefined, offer.map((id) => ({
       label: `${BLESSINGS[id].zh}：${BLESSINGS[id].about}`,
       act: () => {
         takeBlessing(s, id);
@@ -3724,7 +3773,7 @@ export class Controller {
       const lines: Line[] = [];
       if (!s.flags.dungeonSeen) {
         s.flags.dungeonSeen = true;
-        lines.push({ who: SYS, text: '【地下城规则表】零号站台：5 场战斗加一个小首领。门口贴着一张德语规则卡，读懂了再进。守规矩有加成；破了规矩不会怎样，只是这次的加成没了。每天第一次通关给金箱。' });
+        lines.push({ who: SYS, text: '【零号站台】5 场战斗加一个首领。门口有一张德语规则卡，守规矩有加成。每天第一次通关给金箱。' });
       }
       lines.push({ who: '规则卡', text: `「${rule.de}」` });
       say(lines, undefined, [
@@ -3884,7 +3933,7 @@ export class Controller {
   showDailies(): void {
     if (!this.state.flags.dailiesSeen) {
       this.state.flags.dailiesSeen = true;
-      toast('今日三件事：每天清晨 4 点换 3 件新的。没做完也没关系，不扣任何东西。', 'gold');
+      toast('今日三件事：每天清晨 4 点换新的，没做完不扣东西', 'gold');
     }
     this.todayCard(false);
   }
@@ -3897,7 +3946,7 @@ export class Controller {
       if (!s.flags.linaHint) {
         s.flags.linaHint = true;
         this.persist();
-        say([{ who: SYS, text: '大厅里好像有人在查票，可你一个人也没看见。也许要先去面包集市帮帮 Konrad（支线「面包师傅的名字」）。' }]);
+        say([{ who: SYS, text: '大厅里好像有人在查票，可你一个人也没看见。先去面包集市帮帮 Konrad 吧。' }]);
       }
       return;
     }
@@ -3994,7 +4043,7 @@ export class Controller {
       const it = makeItem(this.rng, s.level, rollQuality(this.rng, has(s.level, 'purple') ? 'orange' : 'green'));
       s.bag.push(it);
       toast(`掉落：${QUALITY_ZH[it.quality]}${SLOT_ZH[it.slot]}（今天的首领宝箱已经领完 ${CONFIG.boss.chestsPerDay} 次）`);
-    } else toast(`今天的首领宝箱已经领完 ${CONFIG.boss.chestsPerDay} 次，之后掉落同普通怪`);
+    } else toast('今天的首领宝箱领完了，之后掉落同普通怪');
     return null;
   }
 
@@ -4098,7 +4147,7 @@ export class Controller {
     s.flags[`enteredArea${r}`] = true;
     const cap = levelCapFor(s.flags);
     const lines: Line[] = d.enter.map((t) => ({ who: SYS, text: t }));
-    if (cap < (r - 1) * 10 + 1) lines.push({ who: SYS, text: `【等级上限 ${cap}】这里的怪比你能到的等级高。先去考官那里过突破试炼，才能继续升级。` });
+    if (cap < (r - 1) * 10 + 1) lines.push({ who: SYS, text: `【等级上限 ${cap}】这里的怪比你能到的等级高。先找考官过突破试炼。` });
     window.setTimeout(() => say(lines), 0);
   }
 
@@ -4146,7 +4195,7 @@ export class Controller {
     const own = WORDS.filter((w) => w.region === r && w.family !== 'truhe');
     const share = own.length ? atLeastHalfShare(s, own) : 1;
     if (share < CONFIG.boss.halfNameShare && !this.dev) {
-      say([{ who: d.doorZh, text: `门没动。这一区的词它还不认得你。（打到半名：${Math.round(share * 100)}% / ${Math.round(CONFIG.boss.halfNameShare * 100)}%）` }]);
+      say([{ who: d.doorZh, text: `门没动。这一区的词它还不认得你。（打赢过两次的词：${Math.round(share * 100)}% / ${Math.round(CONFIG.boss.halfNameShare * 100)}%）` }]);
       return;
     }
     const go = () =>
@@ -4224,7 +4273,7 @@ export class Controller {
   private stageExam(stage: Stage) {
     say([
       { who: '考官', text: `「Die Prüfung ${stage}. Hören, Lesen, Schreiben, Grammatik.」听、读、写、语法，各八题。` },
-      { who: SYS, text: `【${stage} 突破试炼】每部分对 ${BREAK.pass} 题算过。不挨打，没过不罚，随时再考` },
+      { who: SYS, text: `【${stage} 突破试炼】每部分对 ${BREAK.pass} 题算过，没过随时再考` },
     ], () => this.panels.showExam(startExam(this.state, Math.random, stage)));
   }
 
@@ -4284,7 +4333,7 @@ export class Controller {
     }
     const share = atLeastHalfShare(s, this.regionWords());
     if (share < CONFIG.boss.halfNameShare && !this.dev) {
-      say([{ who: '门', text: `门没动。它还不认得你。（这片街区的词打到半名：${Math.round(share * 100)}% / ${Math.round(CONFIG.boss.halfNameShare * 100)}%）` }]);
+      say([{ who: '门', text: `门没动。它还不认得你。（这片街区打赢过两次的词：${Math.round(share * 100)}% / ${Math.round(CONFIG.boss.halfNameShare * 100)}%）` }]);
       return;
     }
     if (s.hp < maxHp(s) * 0.5) {
@@ -4452,41 +4501,59 @@ export class Controller {
 
   // ---- Menu & keys -----------------------------------------------------------------------------
 
+  private menuSig = '';
+
+  /** What the menu shows: by level (menu.ts), and in the first minute only 设置 and 帮助. */
+  private menuNow(): string {
+    return `${menuFor(this.state.level, this.firstMinute()).map((m) => m.id)}`;
+  }
+
+  /** 开场 (1.0.108, 界面减法版 8): until the first monster is beaten there is the map, the talk, your bars and the next step;
+   *  the scene panel, the counters, the log and the rest of the menu come after it. Walking off from the fire ends it too:
+   *  nobody is held there. */
+  private firstMinute(): boolean {
+    const s = this.state;
+    return !s.flags.brotDone && s.level <= 1 && !s.stats.kills && (s.region ?? 1) === 1 && !!this.scene?.nodes?.here?.bonfire;
+  }
+
+  private showOpening(): void {
+    const on = this.firstMinute();
+    const c = document.body.classList;
+    if (on === c.contains('opening')) return;
+    c.toggle('opening', on);
+    if (on || !this.scene) return;
+    // The rest of the screen arrives together, once.
+    c.add('opened');
+    window.setTimeout(() => c.remove('opened'), 700);
+    this.scene.nodes?.draw();
+  }
+
   renderMenu(): void {
     const menu = $('menu');
     menu.replaceChildren();
+    this.menuSig = this.menuNow();
     // UI 2.0 像素图标栏 (1.0.81): each entry is a pixel icon over a two-character name, its key on a small corner
     // badge; the full name and key are in the tooltip. data-k stays (技能's 「新」 dot finds its button by it).
-    const btn = (label: string, key: string, act: () => void, k = '', icon?: PxIcon) => {
-      const b = document.createElement('button');
-      b.className = icon ? 'btn panel mi' : 'btn panel';
-      if (k) b.dataset.k = k;
-      b.title = key ? `${label}（${key}）` : label;
-      if (icon) {
-        b.append(pxIcon(icon, 24), h('span.mi-t', label));
-        if (key) b.append(h('kbd.mi-k', key));
-      } else b.innerHTML = key ? `<kbd>${key}</kbd>${label}` : label;
-      b.onclick = act;
-      menu.append(b);
-    };
-    btn('角色', 'C', () => this.panels.toggle('hero'), '', 'hero');
-    if (this.state.level >= CONFIG.region2Level) btn('技能', 'T', () => this.panels.toggle('talents'), 'talents', 'skill');
-    btn('任务', 'J', () => this.panels.toggle('quests'), '', 'quest');
-    btn('图鉴', 'B', () => this.panels.toggle('words'), '', 'codex');
-    // 考纲对照 (Lucas 2026-12-10「随时可以查询不熟悉的语法」): the grammar book on the menu, key G.
-    btn('语法', 'G', () => this.panels.toggle('rules'), '', 'gram');
-    btn('记录', '', () => this.panels.toggle('data'), '', 'log');
-    btn('排行', '', () => this.panels.toggle('account'), '', 'rank');
-    btn('设置', '', () => this.panels.toggle('settings'), '', 'gear');
-    btn('帮助', 'H', () => this.panels.toggle('help'), '', 'help');
+    for (const m of menuFor(this.state.level, this.firstMinute())) {
+      menu.append(
+        h(
+          'button.btn.panel.mi',
+          { 'data-k': m.id, title: m.key ? `${m.zh}（${m.key}）` : m.zh, onclick: () => this.panels.toggle(m.id) },
+          pxIcon(m.icon, 24),
+          h('span.mi-t', m.zh),
+          m.key ? h('kbd.mi-k', m.key) : '',
+        ),
+      );
+    }
+    const btn = (label: string, act: () => void) => menu.append(h('button.btn.panel', { title: label, onclick: act }, label));
     if (this.dev) {
-      btn('+1 天', '', () => this.devSkip(24));
-      btn('+1 级', '', () => {
+      btn('+1 天', () => this.devSkip(24));
+      btn('+1 级', () => {
         const lv = addXp(this.state, xpToNext(this.state.level) - this.state.xp);
         for (const l of lv.levels) this.onLevelUp(l);
         this.refresh();
       });
-      btn('刷新怪', '', () => this.scene.spawnAll());
+      btn('刷新怪', () => this.scene.spawnAll());
     }
   }
 
@@ -4519,7 +4586,7 @@ export class Controller {
     // Esc closes a panel even while its text box has focus (先不教 Esc / 先不写 Esc / 放弃 Esc), but not mid-IME.
     if (e.key === 'Escape' && this.panels.open && !e.isComposing && e.keyCode !== 229) {
       e.preventDefault();
-      this.panels.close();
+      this.panels.leave();
       return;
     }
     // 语法树 (考纲对照, Lucas 2026-12-10): 「/」 in the grammar book jumps to its search box.
@@ -4560,7 +4627,7 @@ function bossLines(texts: string[], who: string): Line[] {
 const againLine = (name: string): Line => ({ who: SYS, text: `${name}又倒下了。它换了问法，你还是答上来了。` });
 
 function aiErrorZh(e: string): string {
-  return e === 'offline' ? OFFLINE_AI : e === 'quota' ? '今天的 AI 批改次数用完了，明天再来。' : e === 'login' ? '登录过期了，重新登录后再来。' : e === 'model' ? 'AI 暂时不可用，其他玩法不受影响，稍后再试。' : '连不上 AI 批改（网络或服务出错），稍后再试。';
+  return e === 'offline' ? OFFLINE_AI : e === 'quota' ? '今天的 AI 批改次数用完了，明天再来。' : e === 'login' ? '登录过期了，重新登录后再来。' : e === 'model' ? 'AI 暂时不可用，稍后再试。' : '连不上 AI，稍后再试。';
 }
 
 /** 1.0.28: the level-up lines folded into one dialog page (a single line stays as it is). */

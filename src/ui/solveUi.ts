@@ -2,6 +2,7 @@
 // Panels hosts them (panel name 'solve'); the controller pays out (Controller.solveFinish).
 
 import { h, umlautButtons, autoGrow } from "./dom";
+import { pxIcon, sayButton } from "./pixelIcons";
 import {
   answerTalk,
   checkField,
@@ -71,7 +72,8 @@ function docBox(
         ? h(
             "button.btn.ghost.tiny",
             { onclick: () => speak(d.de.join(" ")) },
-            "🔊 听一遍",
+            pxIcon("sound"),
+            "听一遍",
           )
         : "",
       toggle && !zh
@@ -115,7 +117,7 @@ function talkBody(
   wrap.append(
     h(
       "p.small.muted",
-      `${run.lines.length} 句 · 写错了会给参考写法，这句待会儿再来，不扣血、不限时。写得更完整、更有礼貌，结果更好。`,
+      `${run.lines.length} 句 · 写错不罚，会给参考写法。写得更完整、更有礼貌，结果更好。`,
     ),
   );
   const l = run.last;
@@ -173,7 +175,7 @@ function talkBody(
       "div.ml-talk-npc",
       line.de,
       " ",
-      h("button.btn.ghost.tiny", { onclick: () => ctx.speak(line.de) }, "🔊"),
+      sayButton(() => ctx.speak(line.de)),
     ),
     h("div.small.muted", line.zh),
     h("div.prompt", h("span", line.ask)),
@@ -240,7 +242,7 @@ export function solveBody(v: SolveView, ctx: SolveCtx): HTMLElement {
       docBox(v.t.doc, v.zh, () => ((v.zh = true), ctx.render()), ctx.speak),
       h(
         "p.small.muted",
-        "读懂了就关掉这页，在地图上自己走到你觉得对的格子，按「📍 就是这儿」。第一次就走对、没看中文是上档；走错只会听到「不是这儿」，不扣东西，结果降一档。",
+        "读懂了就关掉这页，在地图上自己走到你觉得对的格子，点「就是这儿」。第一次就走对、没看中文是上档；走错只会听到「不是这儿」，不扣东西，结果降一档。",
       ),
       h(
         "div.row",

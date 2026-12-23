@@ -15,7 +15,7 @@ describe('1.0.40 scene with no new word you can meet now', () => {
     }
     expect(sceneProgress(s, sc).open).toBe(false);
     const why = lockedReason(s, sc);
-    expect(why).toMatch(/要 2 级/);
-    expect(why).toMatch(/第二批/);
+    expect(why).toMatch(/到 2 级再来/);
+    expect(why).not.toMatch(/第二批|能刷/); // 界面减法版 7: no inside words
   });
 });

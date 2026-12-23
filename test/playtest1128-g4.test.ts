@@ -15,6 +15,13 @@ class FakeNode {
   }
   addEventListener() {}
   setAttribute() {}
+  /** The pixel icons (1.0.108) draw on a canvas; nothing to draw on here. */
+  getContext() {
+    return null;
+  }
+  toDataURL() {
+    return '';
+  }
 }
 const doc = { visibilityState: 'visible' as 'visible' | 'hidden', activeElement: null as unknown, getElementById: (id: string) => els[id] ?? null, createElement: () => new FakeNode() };
 

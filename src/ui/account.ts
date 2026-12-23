@@ -3,6 +3,7 @@
 
 import { changePassword, cloud, isRecovering, mustChangePassword, needsNickname, serverReachable, setNickname, sendResetCode, signIn, signUp } from '../net/cloud';
 import { h } from './dom';
+import { pxIcon } from './pixelIcons';
 
 type Mode = 'login' | 'signup' | 'forgot' | 'sent';
 
@@ -29,7 +30,7 @@ export function loginView(box: HTMLElement, onDone: () => void, mode: Mode = 'lo
       else onDone();
     };
     enter([p1, p2], go);
-    box.append(h('p.small', isRecovering() ? '重设密码：输入新密码，保存后直接进游戏。' : '第一次登录：请把初始密码改成你自己的。'), h('div.row', p1, p2, h('button.btn.primary', { onclick: go }, '保存新密码')), msg);
+    box.append(h('p.small', isRecovering() ? '输入新密码，保存后直接进游戏。' : '第一次登录：请把初始密码改成你自己的。'), h('div.row', p1, p2, h('button.btn.primary', { onclick: go }, '保存新密码')), msg);
     return;
   }
 
@@ -51,7 +52,7 @@ export function loginView(box: HTMLElement, onDone: () => void, mode: Mode = 'lo
     // Check the login server up front: a blocked network otherwise just looks like "nothing happens".
     const net = h('p.small');
     void serverReachable().then((ok) => {
-      if (!ok) net.textContent = '⚠ 现在连不上登录服务器，登录不了。请换个网络再试；在国内的话，可能需要开加速器。';
+      if (!ok) net.replaceChildren(pxIcon('alert'), ' 连不上登录服务器，换个网络再试；在国内可能要开加速器。');
     });
     const em = field('email', '邮箱', email);
     const pw = field('password', '密码');
@@ -64,9 +65,9 @@ export function loginView(box: HTMLElement, onDone: () => void, mode: Mode = 'lo
     };
     enter([em, pw], go);
     box.append(
-      linkExpired ? h('p.small', '这个重设密码的链接已经用过或过期了。点「忘记密码」再发一封。') : '',
+      linkExpired ? h('p.small', '这个链接已经用过或过期了，点「忘记密码」再发一封。') : '',
       net,
-      h('p.small.muted', '用邮箱和密码登录。没有账号的话，向开发者要邀请码，点「用邀请码注册」。存档保存在云端，换电脑也能接着玩。'),
+      h('p.small.muted', '没有账号就向开发者要邀请码，点「用邀请码注册」。'),
       h('div.row', em, pw, h('button.btn.primary', { onclick: go }, '登录')),
       h('div.row', h('button.btn.small', { onclick: () => loginView(box, onDone, 'signup', em.value) }, '用邀请码注册'), h('button.btn.ghost.small', { onclick: () => loginView(box, onDone, 'forgot', em.value) }, '忘记密码')),
       msg,
@@ -91,7 +92,7 @@ export function loginView(box: HTMLElement, onDone: () => void, mode: Mode = 'lo
     };
     enter([code, em, p1, p2], go);
     box.append(
-      h('p.small.muted', '填开发者给你的邀请码。邮箱就是你的登录账号，请写对。注册完直接进游戏。'),
+      h('p.small.muted', '邮箱就是登录账号，请写对。注册完直接进游戏。'),
       h('div.row', code, em),
       h('div.row', p1, p2, h('button.btn.primary', { onclick: go }, '注册')),
       h('button.btn.ghost.small', { onclick: () => loginView(box, onDone, 'login', em.value) }, '已有账号，返回登录'),
@@ -121,7 +122,7 @@ export function loginView(box: HTMLElement, onDone: () => void, mode: Mode = 'lo
   };
   box.append(
     h('p.small', `邮件已发到 ${email}。打开邮件，点「Reset password」，回到游戏就能设新密码。`),
-    h('p.small.muted', '在哪台电脑上点链接，就在哪台电脑上设。链接只能用一次，几分钟没收到可以看看垃圾邮件。'),
+    h('p.small.muted', '在点链接的那台电脑上设新密码。链接只能用一次，几分钟没收到就看看垃圾邮件。'),
     h('div.row', h('button.btn', { onclick: again }, '重新发送'), h('button.btn.ghost', { onclick: () => loginView(box, onDone, 'login', email) }, '返回登录')),
     msg,
   );

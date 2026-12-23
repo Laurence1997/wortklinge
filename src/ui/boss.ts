@@ -18,6 +18,7 @@ import { bossBackdrop } from './bossStage';
 import { ambient, bossAttack, lettersFly, phaseTwo, titleCard, winScene } from './bossFx';
 import { hpGhost } from './battleFx';
 import { heroIcon } from './icons';
+import { pxIcon } from './pixelIcons';
 import { DEFAULT_LOOK } from '../core/look';
 
 const MIRA_ID = { name: '商人 Mira · 鉴定', de: 'Mira', healLine: '', healZh: '' };
@@ -301,14 +302,14 @@ export class BossUI {
       // 开口作答: 34 级起可选；83 级起「说出来」是主按钮，打字照常能交（12-09 定：开口不做必修）.
       const st = this.ctrl.state;
       const canVoice = st.level >= VOICE.from && !st.settings.quiet && canListen();
-      const mic = canVoice ? h(st.level >= VOICE.required ? 'button.btn.primary' : 'button.btn', { title: '按住说，松开就交' }, '🎤 说出来') : '';
+      const mic = canVoice ? h(st.level >= VOICE.required ? 'button.btn.primary' : 'button.btn', { title: '按住说，松开就交' }, pxIcon('mic'), '说出来') : '';
       if (mic) {
         mic.addEventListener('pointerdown', (e) => {
           e.preventDefault();
           if (listening()) return;
-          mic.textContent = '在听……松开就交';
+          mic.replaceChildren(pxIcon('mic'), '在听……松开就交');
           void listenOnce({ hold: true }).then((heard) => {
-            mic.textContent = '🎤 说出来';
+            mic.replaceChildren(pxIcon('mic'), '说出来');
             if (heard?.length) this.submit(heard[0]);
           });
         });
@@ -319,9 +320,9 @@ export class BossUI {
       const v = this.last;
       panel.append(
         h('div.feedback.' + (v.ok ? 'ok' : 'no'), h('b', f.which === 6 ? (f.current.id.startsWith('engrave-') ? (v.ok ? '字刻进去了。' : '刻歪了，这次没刻上。') : v.ok ? '「Genau!」Mira 擦掉灰：词缀亮了，而且每条都挑了更好的那个。' : '「Fast …」Mira 还是帮你把词缀擦亮了。') : f.which === 5 ? (v.ok ? 'Frau Weber 点点头，在表格上写了一行。' : '这一项还没填好，再说一次。') : v.ok ? (f.which === 4 ? '她点点头，在票上打了个孔。' : `它听懂了。${this.gained > 1 ? `名牌上多了 ${this.gained} 个字母。` : this.gained === 1 ? '名牌上多了一个字母。' : ''}`) : f.which === 4 ? `${this.lastTimedOut ? '时间到了。' : ''}她皱起眉：「Schwarzfahren!」` : this.lastTimedOut ? `时间到了，它不等你了。你受到 ${v.damageTaken} 点伤害。` : v.healed && !v.damageTaken ? '它没听懂。' : `它没听懂，你受到 ${v.damageTaken} 点伤害。`)),
-        this.lastAnswer ? h('div.small.muted', `你说：${this.lastAnswer}`) : '',
-        v.note ? h('div.small', v.note) : '',
-        !v.ok ? h('div.small', `可以这样说：${v.model}`) : '',
+        // The right sentence first and biggest, what you said small under it (1.0.108).
+        !v.ok ? h('div.bs-model', v.model) : '',
+        this.lastAnswer || v.note ? h('div.small', this.lastAnswer ? h('span.muted', `你说：${this.lastAnswer}　`) : '', v.note ?? '') : '',
         v.healed ? h('div.small', { style: 'color:var(--bad)' }, '它趁机休息，回复了生命。') : '',
         f.outcome ? this.tallyEl(f) : '',
         h('div.small.muted', { style: 'margin-top:6px' }, f.outcome ? '按 Enter 结束' : '按 Enter 继续'),
@@ -347,7 +348,7 @@ export class BossUI {
         : shown.board
           ? h('div.tagplate', { style: 'font-size:16px;margin:6px auto;display:inline-block;white-space:pre;text-align:left;opacity:.7' }, `Abfahrt\n${boardText(shown.board)}`)
           : '',
-      h('div.row', { style: 'justify-content:center' }, h('button.btn.ghost.small', { onclick: () => this.ctrl.speak(shown.asked) }, '🔊 再听'), h('span.askzh', killed ? '' : `（${shown.current.zh}）`)),
+      h('div.row', { style: 'justify-content:center' }, h('button.btn.ghost.small', { onclick: () => this.ctrl.speak(shown.asked) }, pxIcon('sound'), '再听'), h('span.askzh', killed ? '' : `（${shown.current.zh}）`)),
       this.topicEl(f, shown.current.id),
       panel,
     );
@@ -371,7 +372,7 @@ export class BossUI {
       'div.small.boss-tally',
       h('b', '这一战的语法：'),
       rows.map(([id, [r, n]]) => `${tabOf(id)} ${r < n ? '✗' : '✓'} 对 ${r}/${n}`).join(' · '),
-      wrong ? h('div.muted', '答错的条目记进了语法书「我的语法 · 最近答错」，可以去那里看规则、练 5 道。') : '',
+      wrong ? h('div.muted', '答错的记进了语法页的「最近答错」，每条能练 5 道。') : '',
     );
   }
 }

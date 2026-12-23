@@ -44,6 +44,20 @@ export interface WinResult {
   combo?: { xp: number; gold: number };
 }
 
+/** What this fight showed about its word, for recordKill. */
+const killOpts = (b: Battle) => ({ used: b.usedOk, flaw: b.flawed || b.hinted, typed: (b.writeOk ?? 0) > 0, wrongs: b.wrongs });
+
+/** 归名独占画面 (1.0.108): does this kill bring the word's name back (归名 or 斩杀)? Asked right after the blow, before the
+ *  kill is settled, so the stage can keep the monster standing for its moment. Changes nothing: a dry run on a copy. */
+export function bringsNameBack(s: GameState, b: Battle): boolean {
+  if (b.outcome !== 'win' || b.phrase || b.cutPend) return false;
+  if (b.cutReady || (b.word.id === 'brot' && !s.flags.brotDone)) return true;
+  if (b.notice && noticeById(b.notice.id)?.kind === 'article') return false; // ends at 半名 (applyWin)
+  const p = s.words[b.word.id];
+  if (!p) return false;
+  return recordKill({ ...s, words: { [b.word.id]: { ...p } } }, b.word, b.lastKillTyped, b.slipped, now(s), killOpts(b)).guiming;
+}
+
 export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boolean; pack?: boolean } = {}): WinResult {
   rollDay(s);
   const t = now(s);
@@ -51,7 +65,7 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
   const w = b.word;
   const wasNew = b.kind === 'new';
   // 残句: a sentence is not a word — nothing goes into the wordbook; its card drops instead.
-  const kill: KillOutcome = b.phrase ? { kind: 'new', from: 0, to: 0, guiming: false, needsTypedFinal: false } : recordKill(s, w, b.lastKillTyped, b.slipped, t, { used: b.usedOk, flaw: b.flawed || b.hinted, typed: (b.writeOk ?? 0) > 0, wrongs: b.wrongs });
+  const kill: KillOutcome = b.phrase ? { kind: 'new', from: 0, to: 0, guiming: false, needsTypedFinal: false } : recordKill(s, w, b.lastKillTyped, b.slipped, t, killOpts(b));
   // 审查修订 B4: an article-pack word ends at 半名; its 归名 comes from a context question written right later.
   if (b.notice && noticeById(b.notice.id)?.kind === 'article' && !b.phrase && s.words[w.id] && !s.words[w.id].retired && (kill.guiming || s.words[w.id].stage < 2)) {
     const p = s.words[w.id];

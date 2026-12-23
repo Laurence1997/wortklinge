@@ -1,11 +1,11 @@
+// 标题页 (1.0.108, 界面减法版 8): one thing to do in the middle of the scene and one line of small print at the bottom.
 import { applyTheme } from './theme';
-import { titleScene } from './titleScene';
-import { CONFIG } from '../core/config';
-import { LATER_BOSS } from '../data/bossesLater';
-import { heroIcon, heroPreview } from './icons';
+import { titleScene, type TitleScene } from './titleScene';
+import { heroIcon } from './icons';
+import { pxIcon } from './pixelIcons';
 import { DEFAULT_LOOK, HAIR_COLORS, LOOK_OPTIONS, type Look } from '../core/look';
 import type { GameState } from '../core/state';
-import { $, clear, h } from './dom';
+import { $, h } from './dom';
 
 export const ORIGINS: Array<[string, string]> = [
   ['student', '留学生'],
@@ -15,7 +15,7 @@ export const ORIGINS: Array<[string, string]> = [
   ['programmer', '程序员'],
 ];
 
-/** 出身 (游戏设计 十二, Lucas 2026-11-25): no stats, only the topics you meet more often. Shown on the creation cards. */
+/** 出身 (游戏设计 十二, Lucas 2026-11-25): no stats, only the topics you meet more often. Shown under the picked one. */
 export const ORIGIN_INFO: Record<string, { topics: string; de: [string, string] }> = {
   student: { topics: '选课、宿舍、考试、打工', de: ['Ich studiere hier.', 'Ich studiere hier.'] },
   cook: { topics: '厨房、食材、排班、客人', de: ['Ich bin Koch.', 'Ich bin Köchin.'] },
@@ -24,20 +24,18 @@ export const ORIGIN_INFO: Record<string, { topics: string; de: [string, string] 
   programmer: { topics: '求职、面试、远程、同事', de: ['Ich bin Programmierer.', 'Ich bin Programmiererin.'] },
 };
 
-/** 出身 cards: one pick, with the topics it brings and a line the hero could say. */
+/** The buttons of a picker keep the focus where it was: Enter in the name field still means 「在篝火旁醒来」. */
+const keepFocus = (e: Event) => e.preventDefault();
+
+/** 出身: a row of small buttons, and under it the topics the picked one brings and a line the hero could say. */
 export function originPicker(start: string, gender: () => number, onChange?: (v: string) => void): { el: HTMLElement; value: () => string; refresh: () => void } {
   let cur = ORIGINS.some(([v]) => v === start) ? start : 'student';
-  const cards = ORIGINS.map(([v, zh]) => {
-    const info = ORIGIN_INFO[v];
-    const de = h('span.de');
-    const b = h('button.origin-card', { type: 'button', onclick: () => pick(v) }, h('b', zh), h('span.topics', info?.topics ?? ''), de) as HTMLButtonElement;
-    return { v, b, de };
-  });
+  const line = h('p.origin-line');
+  const btns = ORIGINS.map(([v, zh]) => h('button.btn.small.seg', { type: 'button', onmousedown: keepFocus, onclick: () => pick(v) }, zh));
   const refresh = () => {
-    for (const c of cards) {
-      c.b.classList.toggle('on', c.v === cur);
-      c.de.textContent = `„${ORIGIN_INFO[c.v]?.de[gender() === 1 ? 1 : 0] ?? ''}“`;
-    }
+    btns.forEach((b, i) => b.classList.toggle('on', ORIGINS[i][0] === cur));
+    const info = ORIGIN_INFO[cur];
+    line.replaceChildren(`常遇到：${info.topics}`, h('span', { lang: 'de' }, `„${info.de[gender() === 1 ? 1 : 0]}“`));
   };
   const pick = (v: string) => {
     cur = v;
@@ -45,173 +43,196 @@ export function originPicker(start: string, gender: () => number, onChange?: (v:
     onChange?.(v);
   };
   refresh();
-  return { el: h('div.origin-cards', ...cards.map((c) => c.b)), value: () => cur, refresh };
+  return { el: h('div.origin-pick', h('div.segs', ...btns), line), value: () => cur, refresh };
+}
+
+type Item = Node | string | null;
+
+/** The page every start screen shares: the scene, the game's name, the one thing to do here, one line of small print. */
+export function titlePage(look?: Look): { scene: TitleScene; show: (main: Item[], foot: Item[]) => void } {
+  const el = $('title');
+  el.hidden = false;
+  applyTheme(true, 1); // 标题页跟日常区一样明亮 (Lucas 11-26)
+  const scene = titleScene(look);
+  const main = h('div.tt-main');
+  const foot = h('div.tt-foot');
+  el.replaceChildren(h('div.box', ...scene.els, h('h1', 'Wortklinge', h('small', '失 语 纪 元')), main, foot));
+  return {
+    scene,
+    show: (m, f) => {
+      main.replaceChildren(...m.filter((x): x is Node | string => !!x));
+      foot.replaceChildren(...f.filter((x): x is Node | string => !!x).map((x) => (typeof x === 'string' ? h('span', x) : x)));
+    },
+  };
+}
+
+/** The story in one breath, for someone who has no character yet. */
+export const titleLore = (): HTMLElement => h('p.tt-lore', '一夜之间，世界的名字被吃掉了。叫对一个名字，它就会变回原样。');
+
+/** The game is made for Chrome on a computer (语音、朗读). */
+export const desktopChrome = (ua: string): boolean => /Chrome\//.test(ua) && !/Mobile|Android|Edg\/|OPR\//.test(ua);
+
+/** Says so, only to someone who opened it in something else. */
+export const browserNote = (): HTMLElement | null => (desktopChrome(navigator.userAgent) ? null : h('span.tt-warn', pxIcon('alert', 18), '请用电脑上的 Chrome 打开'));
+
+const link = (text: string, act: () => void): HTMLElement => h('button.tt-link', { type: 'button', onclick: act }, text);
+
+/** The page's one main button; Enter does the same. With `me`, it is you: your figure, your name, your level. */
+function goButton(label: string, act: () => void, me?: GameState): HTMLElement {
+  return h(
+    `button.btn.primary.tt-go${me ? '.tt-me' : ''}`,
+    { type: 'button', onclick: act },
+    me ? h('span.tt-face', heroIcon(me.look ?? DEFAULT_LOOK, 4)) : '',
+    h('span.tt-do', label, me ? h('small', `${me.name} · Lv ${me.level}`) : ''),
+    h('kbd', 'Enter'),
+  );
 }
 
 export function showTitle(opts: {
-  account?: HTMLElement;
+  /** Whether the save is up to date, or who is logged in: one short phrase. */
+  status: string;
+  /** The install / offline entry (net/offline.ts). */
+  install: HTMLElement;
   existing: GameState | null;
   onContinue: () => void;
   onNew: (name: string, origin: string, look: Look) => void;
   onImport: (text: string) => void;
   version: string;
+  /** The account's nickname: a new character starts with it instead of asking twice. */
+  nick?: string;
   /** Logged in, but the cloud save could not be read (offline / timeout): never offer a fresh start up front. */
   cloudFailed?: boolean;
   onRetry?: () => void;
 }): void {
-  const el = $('title');
-  el.hidden = false;
-  applyTheme(true, 1); // 标题页跟日常区一样明亮 (Lucas 11-26)
-  const name = h('input', { type: 'text', maxlength: 16, placeholder: '比如 Lucas', autocomplete: 'off' }) as HTMLInputElement;
-  const preview = h('div.hero-preview');
-  const card = h('div.hero-card', preview, h('div.hero-name', '……'), h('div.hero-origin'));
-  const drawCard = () => {
-    preview.replaceChildren(heroPreview(look.value()));
-    (card.querySelector('.hero-name') as HTMLElement).textContent = name.value.trim() || 'Lucas';
-    const o = ORIGINS.find(([v]) => v === origin.value())?.[1] ?? '';
-    (card.querySelector('.hero-origin') as HTMLElement).textContent = `${o} · ${ORIGIN_INFO[origin.value()]?.de[look.value().gender === 1 ? 1 : 0] ?? ''}`;
+  const ex = opts.existing;
+  const page = titlePage(ex?.look ?? DEFAULT_LOOK);
+  const version = h('span.tt-ver', `v${opts.version}`);
+  // Enter (with a character: 空格 too) is the main button; Esc goes back one step.
+  let enter: (() => void) | null = null;
+  let esc: (() => void) | null = null;
+  const onKey = (e: KeyboardEvent) => {
+    if (e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape') return esc?.();
+    if ((e.target as HTMLElement | null)?.closest?.('button, input, select, textarea')) return; // these use the key themselves
+    if (enter && (e.key === 'Enter' || (e.key === ' ' && enter === cont))) {
+      e.preventDefault();
+      enter();
+    }
   };
-  const look = lookSwatches(DEFAULT_LOOK, () => {
-    origin.refresh();
-    drawCard();
-  });
-  const origin = originPicker('student', () => look.value().gender, () => drawCard());
-  name.addEventListener('input', () => drawCard());
-  const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true }) as HTMLInputElement;
-  file.onchange = async () => {
-    const f = file.files?.[0];
-    if (f) opts.onImport(await f.text());
+  window.addEventListener('keydown', onKey);
+  const leave = () => {
+    window.removeEventListener('keydown', onKey);
+    $('title').hidden = true;
   };
-  const start = () => {
-    const n = name.value.trim() || 'Lucas';
-    if (opts.existing && !confirmOverwrite()) return;
-    el.hidden = true;
-    opts.onNew(n, origin.value(), look.value());
-  };
-  name.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') start();
-  });
-  const box = h(
-    'div.box',
-    titleScene(),
-      h('h1', 'Wortklinge', h('small', '失 语 纪 元')),
-    h(
-      'div.lore',
-      '一夜之间，无名之物吃掉了世界的名字。',
-      h('br'),
-      '面包长出牙齿，街牌在低语，幸存者只能发出含混的声音。',
-      h('br'),
-      '你在篝火旁醒来。叫对一个名字，它就会变回原样。',
-    ),
-  );
-  // An existing character (or a cloud save we could not reach) takes the centre; creating a new one is folded away.
-  const form = h('div');
   const cont = () => {
-    el.hidden = true;
+    leave();
     opts.onContinue();
   };
-  const continueRow = h('div.actions', opts.existing ? h('button.btn.primary', { onclick: cont }, `继续：${opts.existing.name} · Lv ${opts.existing.level}`) : '');
-  // Shown under the form once a new character is being made over an existing save (1.0.39).
-  const backToSave = opts.existing ? (h('button.btn.ghost', { onclick: cont }, `算了，继续 ${opts.existing.name}`) as HTMLButtonElement) : null;
-  if (backToSave) backToSave.hidden = true;
-  const startBtn = h('button.btn' + (opts.existing ? '' : '.primary'), { onclick: () => start() }, '在篝火旁醒来') as HTMLButtonElement;
-  const folded = !!opts.existing || !!opts.cloudFailed;
-  form.hidden = folded;
-  box.classList.toggle('wide', !folded);
-  if (opts.existing) {
-    // 6000 词导入 (the one save reset): say so here, before anything else, so a level-1 character is no surprise.
-    if (opts.existing.flags?.reset6000) box.append(h('p.small', { style: 'color:var(--gold, #ffcf4a)' }, '这一版换成了 6000 词的新词表，旧存档按之前的通知清空了：角色名和账号保留，从 1 级重新开始（旧存档的备份留在这个浏览器里）。'));
-    box.append(continueRow);
-  } else if (opts.cloudFailed) {
-    box.append(
-      h('p', '连不上云存档，现在读不到你的角色。请检查网络后重试；先别新建角色，以免盖掉云端的存档。'),
-      h('div.actions', h('button.btn.primary', { onclick: () => opts.onRetry?.() }, '重试')),
+
+  /** You have a character: one button. */
+  const home = () => {
+    if (!ex) return opts.cloudFailed ? failed() : create();
+    page.scene.setLook(ex.look ?? DEFAULT_LOOK);
+    page.scene.setName('');
+    page.show(
+      [
+        // 6000 词导入 (the one save reset): say so here, before anything else, so a level-1 character is no surprise.
+        ex.flags?.reset6000 ? h('p.tt-lore', '这一版换成了 6000 词的新词表，旧存档按之前的通知清空了：角色名和账号保留，从 1 级重新开始（旧存档的备份留着）。') : null,
+        goButton('继续', cont, ex),
+      ],
+      [opts.status, opts.install, link('新角色', sure), browserNote(), version],
     );
-  }
-  if (folded) {
-    const unfold = h('button.btn.ghost.small', { style: 'margin-top:18px' }, opts.existing ? '开始一个新角色（会覆盖当前存档）' : '我确定没有角色，新建一个') as HTMLButtonElement;
-    const open = () => {
-      unfold.remove();
-      form.hidden = false;
-      box.classList.add('wide');
-      // 1.0.39 (Lucas 12-04): with the save confirmed away, the form is the only thing to do here. The big 继续 folds
-      // into a small 「算了」 under the form and 在篝火旁醒来 becomes the main button, scrolled into view.
-      if (opts.existing) {
-        continueRow.hidden = true;
-        if (backToSave) backToSave.hidden = false;
-        startBtn.classList.add('primary');
-      }
-      name.focus({ preventScroll: true });
-      form.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    enter = cont;
+    esc = null;
+  };
+
+  /** Lucas 11-26: a new character overwrites the save, so with a save present you first type its name to confirm. */
+  const sure = () => {
+    const typed = h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: ex!.name }) as HTMLInputElement;
+    const go = h('button.btn.primary', { type: 'button', disabled: true, onclick: () => create() }, '确认，新建角色') as HTMLButtonElement;
+    typed.addEventListener('input', () => (go.disabled = typed.value.trim() !== ex!.name.trim()));
+    typed.addEventListener('keydown', (e) => e.key === 'Enter' && !e.repeat && !go.disabled && go.click());
+    page.show(
+      [
+        h(
+          'div.panel.tt-ask',
+          h('p', `新角色会盖掉「${ex!.name} · Lv ${ex!.level}」的存档，找不回来。`),
+          h('p.small.muted', `确定的话，输入现在的角色名「${ex!.name}」：`),
+          typed,
+          h('div.row', h('button.btn', { type: 'button', onclick: home }, '算了'), go),
+        ),
+      ],
+      [opts.status, version],
+    );
+    enter = null;
+    esc = home;
+    typed.focus();
+  };
+
+  /** The cloud save can't be read: no new character up front, it would overwrite the one in the cloud. */
+  const failed = () => {
+    const retry = () => opts.onRetry?.();
+    page.show(
+      [h('div.panel.tt-ask', h('p', '连不上云存档，现在读不到你的角色。'), h('p.small.muted', '检查网络后重试。先别新建角色，会盖掉云端的存档。')), goButton('重试', retry)],
+      [opts.install, link('我确定没有角色，新建一个', create), browserNote(), version],
+    );
+    enter = retry;
+    esc = null;
+  };
+
+  /** 新角色: name, looks, 出身, go. You by the fire change as you choose, with the name over your head. */
+  const create = () => {
+    const name = h('input', { type: 'text', maxlength: 16, placeholder: '比如 Lucas', autocomplete: 'off', value: opts.nick ?? '' }) as HTMLInputElement;
+    const called = () => name.value.trim() || opts.nick?.trim() || 'Lucas';
+    const look = lookSwatches(DEFAULT_LOOK, (l) => {
+      page.scene.setLook(l);
+      origin.refresh();
+    });
+    const origin = originPicker('student', () => look.value().gender);
+    const start = () => {
+      if (ex && !confirmOverwrite()) return;
+      leave();
+      opts.onNew(called(), origin.value(), look.value());
     };
-    // Lucas 11-26: a new character overwrites the save, so with a save present you first type its name to confirm.
-    unfold.onclick = () => {
-      const ex = opts.existing;
-      if (!ex) return open();
-      const typed = h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: ex.name }) as HTMLInputElement;
-      const go = h('button.btn.primary', { disabled: true }, '确认，新建角色') as HTMLButtonElement;
-      const check = () => (go.disabled = typed.value.trim() !== ex.name.trim());
-      typed.addEventListener('input', check);
-      typed.addEventListener('keydown', (e) => e.key === 'Enter' && !go.disabled && go.click());
-      go.onclick = () => {
-        confirmBox.remove();
-        open();
-      };
-      const back = h('button.btn', { onclick: () => (confirmBox.remove(), box.append(h('div', unfold))) }, '算了');
-      const confirmBox = h(
-        'div.panel.confirm-new',
-        h('p', `新角色会覆盖「${ex.name} · Lv ${ex.level}」的存档，进度找不回来。`),
-        h('p.small.muted', `确定的话，输入现在的角色名「${ex.name}」：`),
-        typed,
-        h('div.row', { style: 'justify-content:center' }, back, go),
-      );
-      unfold.parentElement?.replaceWith(confirmBox);
-      typed.focus();
+    const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true }) as HTMLInputElement;
+    file.onchange = async () => {
+      const f = file.files?.[0];
+      if (f) opts.onImport(await f.text());
     };
-    box.append(h('div', unfold));
-  }
-  box.append(form);
-  form.append(
-    h(
-      'div.create.panel',
-      card,
-      h(
-        'div.create-steps',
-        h('label', h('span.step', h('i', '1'), '名字', h('small', '首领会问你「Wie heißt du?」')), name),
-        h('div', h('span.step', h('i', '2'), '外观', h('small', '性别和发色')), look.el),
-        h('div', h('span.step', h('i', '3'), '出身', h('small', '不加数值，只决定你常遇到的话题；在篝火旁可以免费改')), origin.el),
-      ),
-    ),
-    h(
-      'div.actions',
-      startBtn,
-      h('button.btn.ghost', { onclick: () => file.click() }, '导入存档'),
-      backToSave ?? '',
-      file,
-    ),
-  );
-  box.append(
-    opts.account ?? '',
-    h('div.ver', `v${opts.version} · 第 1–${releasedRegions()} 区（1–${CONFIG.releaseCap} 级） · 请用电脑上的 Chrome 打开，开声音`),
-  );
-  clear(el).append(box);
-  drawCard();
-  window.setTimeout(() => (folded ? null : name.focus()), 50);
+    name.addEventListener('input', () => page.scene.setName(called()));
+    name.addEventListener('keydown', (e) => e.key === 'Enter' && !e.repeat && !e.isComposing && start());
+    const row = (k: string, v: HTMLElement) => h('div.tt-row', h('span', k), v);
+    page.scene.setLook(DEFAULT_LOOK);
+    page.scene.setName(called());
+    page.show(
+      [
+        ex ? null : titleLore(),
+        h('div.panel.tt-form', row('名字', name), row('样子', look.el), row('出身', origin.el), goButton('在篝火旁醒来', start), ex ? link(`算了，继续 ${ex.name}`, cont) : ''),
+        file,
+      ],
+      [opts.status, link('导入存档', () => file.click()), opts.install, browserNote(), version],
+    );
+    enter = start;
+    esc = ex || opts.cloudFailed ? home : null;
+    window.setTimeout(() => (name.focus({ preventScroll: true }), name.select()), 50);
+  };
+
+  home();
 }
 
-/** 性别 as two toggles and 发色 as swatches (the creation screen); the bonfire keeps the compact lookPicker. */
+/** 性别 as two buttons and 发色 as swatches. */
 function lookSwatches(start: Look, onChange: (l: Look) => void): { el: HTMLElement; value: () => Look } {
   const cur: Look = { ...start };
-  const genders = LOOK_OPTIONS.gender.options.map((o, i) => h('button.btn.small.seg', { type: 'button', onclick: () => set('gender', i) }, o) as HTMLButtonElement);
-  const colors = HAIR_COLORS.map((c, i) => h('button.swatch', { type: 'button', title: `发色：${LOOK_OPTIONS.color.options[i]}`, style: `background:${c}`, onclick: () => set('color', i) }) as HTMLButtonElement);
-  const mark = () => {
-    genders.forEach((b, i) => b.classList.toggle('on', cur.gender === i));
-    colors.forEach((b, i) => b.classList.toggle('on', cur.color === i));
-  };
   const set = (k: 'gender' | 'color', i: number) => {
     (cur as unknown as Record<string, number>)[k] = i;
     mark();
     onChange({ ...cur });
+  };
+  const genders = LOOK_OPTIONS.gender.options.map((o, i) => h('button.btn.small.seg', { type: 'button', onmousedown: keepFocus, onclick: () => set('gender', i) }, o));
+  const colors = HAIR_COLORS.map((c, i) => h('button.swatch', { type: 'button', title: `发色：${LOOK_OPTIONS.color.options[i]}`, 'aria-label': `发色：${LOOK_OPTIONS.color.options[i]}`, style: `background:${c}`, onmousedown: keepFocus, onclick: () => set('color', i) }));
+  const mark = () => {
+    genders.forEach((b, i) => b.classList.toggle('on', cur.gender === i));
+    colors.forEach((b, i) => b.classList.toggle('on', cur.color === i));
   };
   mark();
   return { el: h('div.look-row', h('div.segs', ...genders), h('div.swatches', ...colors)), value: () => ({ ...cur }) };
@@ -222,29 +243,12 @@ function confirmOverwrite(): boolean {
   return window.confirm('开始新角色会覆盖现在的存档。确定吗？（可以先在游戏里导出存档）');
 }
 
-/** Two small selects (性别 发色) with a live preview. 画风统一: 体型 and 发型 stay in the save but no longer change the figure. */
+/** 性别 and 发色 with a live picture (篝火, 账号). 画风统一: 体型 and 发型 stay in the save but no longer change the figure. */
 export function lookPicker(start: Look = DEFAULT_LOOK, onChange?: (l: Look) => void): { el: HTMLElement; value: () => Look } {
-  const cur: Look = { ...start };
-  const preview = h('span', { style: 'display:inline-block;width:108px;height:64px;vertical-align:middle;background:#1d0a0c' });
-  const draw = () => preview.replaceChildren(heroIcon(cur, 4));
-  const row = h('div.row', { style: 'gap:6px;align-items:center;flex-wrap:wrap' }, preview);
-  (['gender', 'color'] as Array<keyof Look>).forEach((k) => {
-    const sel = h('select', { title: LOOK_OPTIONS[k].zh }) as HTMLSelectElement;
-    LOOK_OPTIONS[k].options.forEach((o, i) => sel.append(h('option', { value: i }, `${LOOK_OPTIONS[k].zh}：${o}`)));
-    sel.value = String(cur[k]);
-    sel.onchange = () => {
-      (cur as unknown as Record<string, number>)[k] = Number(sel.value);
-      draw();
-      onChange?.({ ...cur });
-    };
-    row.append(sel);
+  const preview = h('span.look-pic', heroIcon(start, 4));
+  const look = lookSwatches(start, (l) => {
+    preview.replaceChildren(heroIcon(l, 4));
+    onChange?.(l);
   });
-  draw();
-  return { el: row, value: () => ({ ...cur }) };
-}
-
-/** Regions open in this release: every region whose boss level is within the release cap (read from the data, so the
- *  title footer follows the cap instead of being written by hand). */
-function releasedRegions(): number {
-  return Math.max(3, ...Object.values(LATER_BOSS).filter((b) => b && b.level <= CONFIG.releaseCap).map((b) => b!.region));
+  return { el: h('div.look-pick', preview, look.el), value: look.value };
 }

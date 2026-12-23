@@ -1,5 +1,5 @@
 import { monsterCanvas, wordArt } from '../game/monsterArt';
-import { pxIcon, type PxIcon } from './pixelIcons';
+import { pxIcon, sayButton, type PxIcon } from './pixelIcons';
 import { aiEssay, AI_TUTOR, knownWords, type AiGrade } from '../net/aiTutor';
 import { entryBrief, rulesBoard, type RulesKind } from './rulesBoard';
 import { ENTRY_DEFS as BOOK_DEFS } from '../data/rulesBookDefs';
@@ -32,8 +32,9 @@ import { EXAMPLES, parse } from '../core/cloze';
 import { fullForm, fullFormLong, genderOf, reflNote, hasArticleQuestion, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
 import type { Controller } from '../game/controller';
 import { $, autoGrow, clear, h, umlautButtons } from './dom';
+import { artMark, nounEl } from './noun';
 import { BREAK, examParts, examPassed, PART_ZH, type Exam } from '../core/breakthrough';
-import { BATCH_ZH, pendingScenes, regionLeft, screenBatches, screenPool, typoMark, type ScreenRun } from '../core/screen';
+import { BATCH_ZH, pendingScenes, regionLeft, screenBatches, screenPool, type ScreenRun } from '../core/screen';
 import type { CampRun } from '../core/campCheck';
 import { bandRange, levelFor, PLACE, PLACE_CAP, regionFor, topPassed, type PickBoard, type PlaceRun } from '../core/placement';
 import { CHEST_ZH, type ChestKind } from '../core/chest';
@@ -42,7 +43,7 @@ import { favour, FAVOUR, QUESTS, type QuestId } from '../core/quests';
 import { canCheck, chapterOf, chapterTasks, currentItem, currentTask, isDone, placedPast, isMust, MAIN, MAIN_TASKS, mainTaskOfScene, taskMinutes, taskProgress, upcoming, type MainRun } from '../core/mainline';
 import { MAIN_CHAPTERS, type MainTask } from '../data/mainline';
 import { gramPageFor } from './rulesGrammar';
-import { BOOK_CFG, STATE_ZH, bookState, entryForSys, weakEntries } from '../core/gram/bookStat';
+import { STATE_ZH, bookState, entryForSys, weakEntries } from '../core/gram/bookStat';
 import { bandRange as trialBand, TRIAL_WRITE, trialReport, wordCount, writingPasses } from '../core/gram/trialReport';
 import { BAND_COLOR_ZH, BAND_TITLE, bandProgress } from '../core/gram/bands';
 import { noteWriting } from '../core/gram/writeTag';
@@ -56,6 +57,7 @@ import { BOARD, cefrName, cefrStat, localBoard, type BoardKind } from '../core/b
 import { cloud, cloudHeld, leaderboard, loadProfile, mustChangePassword, push, setNickname, signOut, type BoardRow } from '../net/cloud';
 import { loginView } from './account';
 import { toast } from './feedback';
+import { THING_KEY } from '../game/panelKeys';
 import { ACHIEVEMENTS, NOTES } from '../data/achievements';
 import { canListen, lastConfidence, listening, listenOnce, stopHold } from './listen';
 import { clarity, shadowOk } from '../core/shadow';
@@ -64,6 +66,8 @@ import { AREAS, SCENE_BY_ID } from '../data/world';
 import { archive, isRead, LETTER_BY_ID } from '../core/letters';
 import { inbox } from '../core/post';
 import { blanksOf, checkBlank, DIARY_MISSES, DIARY_XP, lineText, pageLines, pageNo, pageRegion, pageState } from '../core/diary';
+import { MENU, MENU_BY_ID, menuFor, type MenuId } from './menu';
+import { answerBox, answerSheet, askRows, doneRows, nextKey, wordAnswer, wordHint } from './sheet';
 import { lookPicker, ORIGINS, originPicker } from './title';
 import { CONSUMABLE, cap as itemCap, count as itemCount, itemPrice, type Consumable } from '../core/items';
 import { matchRows, mergeImport, readTable } from '../core/wordImport';
@@ -76,7 +80,6 @@ import { regionSolveList, shopFactor } from '../core/solve';
 export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today';
 
 /** UI 到 7 分 (1.0.90): the pixel icon of each tab (the same icons as the top menu). */
-const TAB_ICON: Record<string, PxIcon> = { hero: 'hero', talents: 'skill', quests: 'quest', words: 'codex', rules: 'gram', data: 'log', account: 'rank', settings: 'gear', help: 'help' };
 
 export class Panels {
   open: PanelName | null = null;
@@ -113,12 +116,25 @@ export class Panels {
     this.show('bigmap');
   }
 
+  /** The panel pops in when it opens; an answer, a tab or a filter inside it only changes what it says (1.0.108). */
+  private popIn = false;
+
   show(name: PanelName): void {
     hideTip();
+    this.popIn = $('modal').hidden;
     this.open = name;
     this.dropAsk = null;
     this.render();
     $('modal').hidden = false;
+  }
+
+  /** Esc, and the examiner's 「离开 Esc」: leaving a round of 筛选 shows its small summary first, in the same panel. */
+  leave(): void {
+    const run = this.open === 'screen' ? this.screen : null;
+    if (run && !run.over && (run.cut.length || run.skipped || run.wrong)) {
+      run.over = true;
+      this.render();
+    } else this.close();
   }
 
   close(): void {
@@ -190,7 +206,8 @@ export class Panels {
     // Re-rendering the same tab (点亮 a talent, 带上 a skill) keeps the scroll position.
     const keepTop = this.open === 'talents' && this.lastRendered === 'talents' ? ((el.querySelector('.panel') as HTMLElement | null)?.scrollTop ?? 0) : 0;
     this.lastRendered = this.open;
-    const panel = h('div.panel');
+    const panel = h(this.popIn ? 'div.panel' : 'div.panel.still');
+    this.popIn = false;
     if (this.open === 'chest' && this.chest) {
       panel.append(h('h2', h('span', CHEST_ZH[this.chest.kind]), h('button.btn.ghost', { onclick: () => this.close() }, this.chest.result ? '收下 Esc' : '直接打开 Esc')), this.chestBody());
       clear(el).append(panel);
@@ -231,25 +248,17 @@ export class Panels {
       return;
     }
     if (this.open === 'camp' && this.camp) {
-      panel.append(h('h2', h('span', '抽查和复习 · 守火人'), h('button.btn.ghost', { onclick: () => this.close() }, '离开 Esc')), this.campBody());
+      panel.append(h('h2', h('span', '复习 · 守火人'), h('button.btn.ghost', { onclick: () => this.close() }, '离开 Esc')), this.campBody());
       clear(el).append(panel);
       el.onclick = null;
       window.setTimeout(() => (el.querySelector('input.duel, button.duel-next') as HTMLElement | null)?.focus(), 0);
       return;
     }
     if (this.open === 'screen' && this.screen) {
-      const run = this.screen;
-      const leave = () => {
-        // Leaving shows the small summary first (in the examiner's panel, not a popup).
-        if (!run.over && (run.cut.length || run.skipped || run.wrong)) {
-          run.over = true;
-          this.render();
-        } else this.close();
-      };
       // 1.0.46: the rules sit behind 「?」 (like the 1.0.45 board); the prompt and the input are the main area.
       const q = h(`button.btn.tiny.lb-q.scr-q${this.screenHelp ? '.on' : ''}`, { title: '规则', onclick: () => { this.screenHelp = !this.screenHelp; this.render(); } }, '?');
       panel.classList.add('screen-panel');
-      panel.append(h('h2', h('span.scr-title', '全量筛选 · 考官', q), h('button.btn.ghost', { onclick: leave }, '离开 Esc')), this.screenBody());
+      panel.append(h('h2', h('span.scr-title', '筛选 · 考官', q), h('button.btn.ghost', { onclick: () => this.leave() }, '离开 Esc')), this.screenBody());
       clear(el).append(panel);
       el.onclick = null;
       window.setTimeout(() => (el.querySelector('input.duel, button.duel-next') as HTMLElement | null)?.focus(), 0);
@@ -268,7 +277,7 @@ export class Panels {
       const pl = this.place;
       const title = pl.daily ? '分级考核 · 考官' : '入学测试';
       const btn = pl.run?.outcome ? '出发 Esc' : pl.run ? '结束测试 Esc' : '先不测了 Esc';
-      const pause = pl.run && !pl.run.outcome && !pl.daily && !pl.run.over ? h('button.btn.ghost', { onclick: () => { pl.paused = true; this.close(); }, title: '已答的题存着，不算结果；之后在营地的考官那里接着做' }, '先去打怪，回头接着测') : '';
+      const pause = pl.run && !pl.run.outcome && !pl.daily && !pl.run.over ? h('button.btn.ghost', { onclick: () => { pl.paused = true; this.close(); }, title: '已答的题存着，回头找考官接着测' }, '先去打怪，回头接着测') : '';
       panel.append(h('h2', h('span', title), h('span', pause, ' ', h('button.btn.ghost', { onclick: () => this.close() }, btn))), this.placeBody());
       clear(el).append(panel);
       el.onclick = null;
@@ -310,11 +319,11 @@ export class Panels {
               const s = this.ctrl.state;
               if (!s.flags.voiceChatNote) {
                 s.flags.voiceChatNote = true;
-                toast('提示：Chrome 的语音识别会把录音发给 Google 处理。不想用就继续打字。');
+                toast('说话时 Chrome 会把录音发给 Google 识别，不想用就打字。');
               }
-              mic!.textContent = '🎤 在听……';
+              mic!.replaceChildren(pxIcon('mic'), '在听……');
               const r = await listenOnce({ hold: true });
-              mic!.textContent = '🎤 按住说';
+              mic!.replaceChildren(pxIcon('mic'), '按住说');
               if (r?.[0]) {
                 heard = r[0].trim();
                 input.value = heard;
@@ -323,7 +332,7 @@ export class Panels {
             },
             onmouseup: () => stopHold(),
             onmouseleave: () => stopHold(),
-          }, '🎤 按住说')
+          }, pxIcon('mic'), '按住说')
         : null;
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229) {
@@ -353,13 +362,13 @@ export class Panels {
       return;
     }
     if (this.open === 'today' && this.todayView) {
-      panel.append(h('h2', h('span', '📋 今天'), h('button.btn.ghost', { onclick: () => this.close() }, '出发 Esc')), this.todayView());
+      panel.append(h('h2', h('span', pxIcon('today'), '今天'), h('button.btn.ghost', { onclick: () => this.close() }, '出发 Esc')), this.todayView());
       clear(el).append(panel);
       el.onclick = null;
       return;
     }
     if (this.open === 'rest' && this.restCard) {
-      panel.append(h('h2', h('span', '🔥 篝火 · 这一段'), h('button.btn.ghost', { onclick: () => this.close() }, '继续 Esc')), this.restBody());
+      panel.append(h('h2', h('span', pxIcon('fire'), '篝火 · 这一段'), h('button.btn.ghost', { onclick: () => this.close() }, '继续 Esc')), this.restBody());
       clear(el).append(panel);
       el.onclick = null;
       return;
@@ -373,7 +382,7 @@ export class Panels {
     }
     if (this.open === 'letter' && this.letter) {
       const l = LETTER_BY_ID[this.letter.id];
-      panel.append(h('h2', h('span', `✉ ${l.title}`), h('button.btn.ghost', { onclick: () => this.close() }, '合上 Esc')), this.letterBody());
+      panel.append(h('h2', h('span', pxIcon('mail'), l.title), h('button.btn.ghost', { onclick: () => this.close() }, '合上 Esc')), this.letterBody());
       clear(el).append(panel);
       el.onclick = (e) => {
         if (e.target === el) this.close();
@@ -404,12 +413,11 @@ export class Panels {
       if (this.saying !== null) window.setTimeout(() => (el.querySelector('input.buy-line') as HTMLInputElement | null)?.focus(), 0);
       return;
     }
-    const titles: Record<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today' | 'codex'>, string> = { hero: '角色与装备', talents: '技能与天赋', quests: '任务', words: '图鉴', rules: '规律', data: '学习记录', account: '排行榜', settings: '设置', help: '怎么玩' };
-    const tabs = h('div.tabs');
-    (Object.keys(titles) as Array<Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today' | 'codex'>>).forEach((k) =>
-      tabs.append(h(`button.btn${this.open === k ? '.on' : ''}`, { onclick: () => this.show(k) }, pxIcon(TAB_ICON[k], 18), titles[k])),
-    );
-    panel.append(h('h2', h('span', pxIcon(TAB_ICON[(this.open === 'codex' ? 'words' : this.open) as keyof typeof TAB_ICON] ?? 'codex', 28), titles[(this.open === 'codex' ? 'words' : this.open) as Exclude<PanelName, 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today' | 'codex'>]), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
+    // The tabs are the menu (menu.ts): what the menu does not show yet has no tab either, except the page you are on.
+    const here = MENU_BY_ID[(this.open === 'codex' ? 'words' : this.open) as MenuId] ?? MENU_BY_ID.words;
+    const shown = menuFor(this.ctrl.state.level, document.body.classList.contains('opening'));
+    const tabs = h('div.tabs', ...MENU.filter((m) => m === here || shown.includes(m)).map((m) => h(`button.btn${m === here ? '.on' : ''}`, { onclick: () => this.show(m.id) }, pxIcon(m.icon, 18), m.zh)));
+    panel.append(h('h2', h('span', pxIcon(here.icon, 28), here.zh), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
     const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), today: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, { state: this.ctrl.state, persist: () => this.ctrl.persist() }), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
     panel.append(body);
     clear(el).append(panel);
@@ -425,34 +433,36 @@ export class Panels {
     const s = this.ctrl.state;
     const left = h('div');
     // 1.0.43: the numbers first, as small tiles; look and origin folded (they used to push the stats off screen).
-    const stats: Array<[string, string]> = [
-      ['等级', `${s.level}`],
-      ['经验', `${s.xp} / ${xpToNext(s.level)}`],
-      ['生命', `${s.hp} / ${maxHp(s)}`],
-      ['攻击', String(Math.round(attack(s)))],
-      ['暴击率', `${(critChance(s) * 100).toFixed(1)}%`],
-      ['金币', String(s.gold)],
-      ['低语纸条上限', '5'],
-      ['最高连击', String(s.bestCombo)],
-      ['击杀 / 倒下', `${s.stats.kills} / ${s.stats.deaths}`],
+    const stats: Array<[PxIcon, string, string]> = [
+      ['level', '等级', `${s.level}`],
+      ['xp', '经验', `${s.xp} / ${xpToNext(s.level)}`],
+      ['sword', '攻击', String(Math.round(attack(s)))],
+      ['heart', '生命', `${s.hp} / ${maxHp(s)}`],
+      ['crit', '暴击率', `${(critChance(s) * 100).toFixed(1)}%`],
+      ['coin', '金币', String(s.gold)],
+      ['combo', '最高连击', String(s.bestCombo)],
+      ['skull', '击杀 / 倒下', `${s.stats.kills} / ${s.stats.deaths}`],
     ];
-    const HS_ICON: Record<string, PxIcon> = { 等级: 'star', 经验: 'sparkle', 生命: 'heart', 攻击: 'skill', 暴击率: 'combo', 金币: 'coin', 低语纸条上限: 'mail', 最高连击: 'combo', '击杀 / 倒下': 'monster' };
-    left.append(h('div.hero-stats', ...stats.map(([k, v]) => h('div.hero-stat', HS_ICON[k] ? pxIcon(HS_ICON[k], 20) : '', h('span', k), h('b', v)))));
+    left.append(h('div.hero-stats', ...stats.map(([icon, k, v]) => h('div.hero-stat', pxIcon(icon), h('span', k), h('b', v)))));
     if (this.ctrl.nearBonfire()) {
       const originZh = ORIGINS.find(([id]) => id === s.origin)?.[1] ?? '未选';
+      const origin = originPicker(s.origin, () => s.look?.gender ?? 0, (v) => this.ctrl.setOrigin(v));
       left.append(
         h(
           'details.sl-details',
-          h('summary', `外观和出身（现在：${originZh}）· 篝火旁免费改`),
-          lookPicker(s.look, (l) => this.ctrl.setLook(l)).el,
-          h('p.small.muted', { style: 'margin:10px 0 6px' }, '出身不加数值，只决定常遇到的话题。'),
-          h('div.origin-wrap', originPicker(s.origin, () => s.look?.gender ?? 0, (v) => this.ctrl.setOrigin(v)).el),
+          h('summary', `改外观和出身（现在：${originZh}）`),
+          lookPicker(s.look, (l) => {
+            this.ctrl.setLook(l);
+            origin.refresh();
+          }).el,
+          h('p.small.muted', { style: 'margin:14px 0 6px' }, '出身不加数值，只决定常遇到的话题。'),
+          origin.el,
         ),
       );
     }
     if (s.level >= UNLOCK.affinity) {
       const aff = affinityOf(s);
-      left.append(h('h3', '偏爱的冠词'), h('p.small.muted', `${aff ? `现在：${aff}。` : '现在没选。'}选一个冠词：这个冠词的怪（复数算 die）第一次选对相时多回 1 点资源。`));
+      left.append(h('h3', '偏爱的冠词'), h('p.small.muted', `${aff ? `现在：${aff}。` : ''}选一个冠词，第一次选对它的怪时多回 1 点资源。`));
       if (this.ctrl.nearBonfire()) {
         const row = h('div.row');
         for (const a of ['der', 'die', 'das', null] as const)
@@ -524,7 +534,7 @@ export class Panels {
       ),
     );
 
-    wrap.append(h('h3.pd-h', h('span', `背包 ${s.bag.length} / ${CONFIG.loot.bagSize}`), h('span.small.muted', '停在格子上看属性 · 点一下选中 · 双击穿上')));
+    wrap.append(h('h3.pd-h', h('span', `背包 ${s.bag.length} / ${CONFIG.loot.bagSize}`), h('span.small.muted', '点一下看属性，双击穿上')));
     const grid = h('div.pd-bag');
     const sorted = s.bag.slice().sort((a, b) => itemScore(b) - itemScore(a));
     for (const it of sorted) {
@@ -576,9 +586,9 @@ export class Panels {
         ),
       );
       if (cur) det.append(h('div.pd-cur', h('div.small.muted', '身上的：'), this.itemBody(cur)));
-    } else det.append(h('p.small.muted', s.bag.length ? '点一下背包里的格子，这里显示它和身上那件的对比，可以穿上或丢弃。' : '空。打败小怪有 20% 的机会掉装备；首领第一次打倒给金箱。'));
+    } else det.append(h('p.small.muted', s.bag.length ? '点一件装备，这里比较它和身上那件。' : '还没有装备。打怪会掉，首领第一次打倒给金箱。'));
     wrap.append(det);
-    if (s.bag.length) wrap.append(h('p.small.muted', has(s.level, 'shop') ? '不要的装备可以卖给商人 Mira（营地和每个主城都有她的摊子）。' : `${UNLOCK.shop} 级后可以把装备卖给营地的商人 Mira，现在只能丢弃。`));
+    if (s.bag.length) wrap.append(h('p.small.muted', has(s.level, 'shop') ? '不要的可以卖给商人 Mira。' : `${UNLOCK.shop} 级起，不要的可以卖给商人 Mira。`));
     return wrap;
   }
 
@@ -640,12 +650,12 @@ export class Panels {
     const s = this.ctrl.state;
     const done = isDone(s, t);
     const pr = taskProgress(s, t);
-    const mark = done ? '✓' : t === cur ? '★' : t.kind === 'boss' ? '⚔' : t.kind === 'trial' ? '🎓' : t.kind === 'gram' ? '📜' : '·';
+    const mark = done ? '✓' : t === cur ? '★' : t.kind === 'boss' ? pxIcon('boss') : t.kind === 'gram' ? pxIcon('gram') : '·';
     const btns: Array<HTMLElement | string> = [];
     if (!done && t.kind === 'scene' && pr.ready) btns.push(h('button.btn.primary.small', { onclick: () => this.ctrl.mainFinale(t.id) }, t.talk ? '章末对话 ▶' : '收尾 ▶'));
-    if (!done && canCheck(t) && !(t.kind === 'scene' && pr.ready)) btns.push(h('button.btn.ghost.small', { onclick: () => this.ctrl.mainCheck(t.id), title: `会了就直接考：${MAIN.checkN} 题对 ${MAIN.checkNeed} 题算完成，不挨打，没过不罚` }, '直接验收'));
+    if (!done && canCheck(t) && !(t.kind === 'scene' && pr.ready)) btns.push(h('button.btn.ghost.small', { onclick: () => this.ctrl.mainCheck(t.id), title: `会了就考：${MAIN.checkN} 题对 ${MAIN.checkNeed} 题算完成，没过不罚` }, '直接验收'));
     const page = t.kind === 'gram' ? gramPageFor((t.gram ?? []).find((k) => !k.includes(':')) as GramSys | undefined) : null;
-    if (page) btns.push(h('button.btn.ghost.small', { onclick: () => this.showRules('book', page) }, '📜 看规律'));
+    if (page) btns.push(h('button.btn.ghost.small', { onclick: () => this.showRules('book', page) }, pxIcon('gram'), '看语法'));
     if (!done && t.kind === 'scene' && t === cur) btns.push(h('button.btn.ghost.small', { onclick: () => this.ctrl.mainGo() }, '去那里'));
     const min = done ? taskMinutes(s, t) : null;
     const what = t.kind === 'scene' ? (t.scenes ?? []).map((id) => SCENE_BY_ID[id]?.zh.split(' · ').pop()).join('、') : '';
@@ -671,7 +681,7 @@ export class Panels {
     const cur = currentTask(s);
     const n = MAIN_TASKS.filter((t) => isDone(s, t)).length;
     wrap.append(
-      h('p.small.muted', '每个任务是一件用德语能做的事，大约 30 分钟。必会词（歌德 A1 词表）都写对过一次，就可以「收尾」：听一句、填一个语块、说一整句。不锁任何内容，可以跳着打；会了就点「直接验收」。名牌上的 ★ 是当前任务还没写对的必会词。'),
+      h('p.small.muted', '每个任务是一件用德语能做的事。必会词都写对一次就能「收尾」；会了就点「直接验收」。'),
       h('div', h('b', `A1 主线：${n} / ${MAIN_TASKS.length}`)),
       h('div.ml-bar', h('i', { style: `width:${Math.round((100 * n) / MAIN_TASKS.length)}%` })),
     );
@@ -689,10 +699,10 @@ export class Panels {
           ...upcoming(s, 2).map((t) => this.mainRow(t, cur)),
         );
         const waitingGram = MAIN_TASKS.filter((t) => t.kind === 'gram' && !isDone(s, t) && (t.lv ?? 0) > s.level && MAIN_TASKS.indexOf(t) < MAIN_TASKS.indexOf(cur));
-        if (waitingGram.length) wrap.append(h('p.small.muted', `前面还有 ${waitingGram.length} 个语法任务要到更高等级才出题：${waitingGram.map((t) => `${t.zh.split('：')[0]}（${t.lv} 级）`).join('、')}`));
-      } else wrap.append(h('h3', MAIN_TASKS.every((t) => isDone(s, t)) ? 'A1 主线全部完成！' : MAIN_TASKS.some((t) => !isDone(s, t) && placedPast(s, t)) ? `入学测试定到 ${s.placement?.level} 级，A1 主线不用再做` : '剩下的任务要到更高等级才开'));
+        if (waitingGram.length) wrap.append(h('p.small.muted', `前面 ${waitingGram.length} 个语法任务要等级够了才开：${waitingGram.map((t) => `${t.zh.split('：')[0]}（${t.lv} 级）`).join('、')}`));
+      } else wrap.append(h('h3', MAIN_TASKS.every((t) => isDone(s, t)) ? 'A1 主线全部完成！' : MAIN_TASKS.some((t) => !isDone(s, t) && placedPast(s, t)) ? `测试定到 ${s.placement?.level} 级，A1 主线不用再做` : '剩下的任务要等级够了才开'));
       const skipped = MAIN_TASKS.filter((t) => !isDone(s, t) && placedPast(s, t)).length;
-      if (skipped) wrap.append(h('p.small.muted', `入学测试已经测过的 ${skipped} 个任务不再出现在状态框里，也不算完成、不给奖励；想补可以点「展开整条主线」去做。`));
+      if (skipped) wrap.append(h('p.small.muted', `测试跳过了 ${skipped} 个任务。想补就点「展开整条主线」。`));
     } else {
       for (const c of MAIN_CHAPTERS) {
         const ts = chapterTasks(c.ch);
@@ -702,7 +712,7 @@ export class Panels {
     wrap.append(h('div.row', { style: 'margin-top:8px' }, h('button.btn.ghost', { onclick: () => { this.mainAll = !this.mainAll; this.render(); } }, this.mainAll ? '只看当前任务' : '展开整条主线')));
     const here = this.ctrl.scene?.nodes?.here;
     const ht = here ? mainTaskOfScene(here.id) : null;
-    if (ht && ht !== cur && !isDone(s, ht)) wrap.append(h('p.small.muted', `你现在站的格子属于主线「${ht.zh.split('：')[0]}」，在这儿打也算它的进度。`));
+    if (ht && ht !== cur && !isDone(s, ht)) wrap.append(h('p.small.muted', `你站的格子属于「${ht.zh.split('：')[0]}」，在这儿打也算它的进度。`));
     return wrap;
   }
 
@@ -732,14 +742,14 @@ export class Panels {
     if (l && (this.mainHold || run.over)) {
       const fb = h(`div.feedback.${l.ok ? 'ok' : 'no'}`);
       if (l.ok) fb.append(h('b', '✓ 对了'));
-      else fb.append(h('b', '没答上'), h('span.note', `你写的：${l.input || '（空）'}`), h('span.note', h('b', `参考答案：${l.answer}`)));
+      else fb.append(h('b', '没答上'), h('span.note', `你写的：${l.input || '（空）'}`), h('span.note', h('b', l.answer)));
       for (const nn of l.notes.slice(0, 3)) fb.append(h('span.note', nn));
       wrap.append(fb);
     }
     if (run.over) {
       const pass = run.over === 'pass';
       wrap.append(
-        h('h3', pass ? `完成：${t.zh}` : run.mode === 'check' ? '这次没过验收，没关系：在野外照常打，进度一样算。' : '先到这儿，下次再来收尾。'),
+        h('h3', pass ? `完成：${t.zh}` : run.mode === 'check' ? '这次没过。照常打怪，进度一样算。' : '先到这儿，下次再来收尾。'),
         h('div.row', h('button.btn.primary.duel-next', { onclick: () => { this.close(); if (pass) this.showMain(); } }, pass ? '看下一个任务 ↵' : '好 ↵')),
       );
       return wrap;
@@ -768,7 +778,7 @@ export class Panels {
       window.setTimeout(() => this.ctrl.speak(lt.de), 50);
       wrap.append(
         h('div.prompt', h('span', `${say}：`)),
-        h('div.ml-talk-npc', lt.de, ' ', h('button.btn.ghost.tiny', { onclick: () => this.ctrl.speak(lt.de) }, '🔊')),
+        h('div.ml-talk-npc', lt.de, ' ', sayButton(() => this.ctrl.speak(lt.de))),
         h('div.small.muted', lt.zh),
         h('div.prompt', h('span', lt.ask)),
       );
@@ -777,7 +787,7 @@ export class Panels {
       if (q.listen) window.setTimeout(() => this.ctrl.speak(q.listen!), 50);
       wrap.append(
         h('div.prompt', h('span', `${it.back ? '回顾前面学过的 · ' : ''}${splitSentenceZh(q).prompt}`)),
-        q.listen ? h('div.row', h('button.btn', { onclick: () => this.ctrl.speak(q.listen!) }, '🔊 再听一遍')) : h('div.focus', { style: q.type === 'cloze' ? 'font-size:22px;line-height:1.4;' : '' }, q.focus),
+        q.listen ? h('div.row', h('button.btn', { onclick: () => this.ctrl.speak(q.listen!) }, pxIcon('sound'), '再听一遍')) : h('div.focus', { style: q.type === 'cloze' ? 'font-size:22px;line-height:1.4;' : '' }, q.focus),
         splitSentenceZh(q).zh ? h('div.q-zh', { style: 'font-size:16px;line-height:1.4;margin:-4px 0 8px;opacity:0.85' }, splitSentenceZh(q).zh!) : '',
         q.formHint ? h('div.def-hint', { style: 'margin:2px 0 4px' }, `提示：${q.formHint}`) : '',
       );
@@ -834,12 +844,12 @@ export class Panels {
     if (list.length) {
       wrap.append(
         h('h3', `用德语解决问题 · 第 ${region} 区`),
-        h('p.small.muted', '麻烦事：写、读、打三选一；办事：看告示 → 填表 → 窗口；线索：读懂的信里写着地方，自己去找。地图格子上的「?」就是还没做的麻烦事和办事。'),
+        h('p.small.muted', '地图格子上的「?」就是还没做的麻烦事和办事。线索藏在你读懂的信里。'),
         ...list.map((x) => h('div.small', `${x.kind} · ${x.title}${x.scene ? `（${SCENE_BY_ID[x.scene]?.zh ?? ''}）` : ''} — ${x.state}`)),
       );
     }
     const ids = Object.keys(s.quests ?? {}) as QuestId[];
-    if (!ids.length) wrap.append(h('p.muted', '还没有剧情任务。第 2 区（面包集市）开始有剧情任务。'));
+    if (!ids.length) wrap.append(h('p.muted', '第 2 区开始有剧情任务。'));
     for (const id of ids) {
       const def = QUESTS[id];
       const p = s.quests![id]!;
@@ -870,7 +880,7 @@ export class Panels {
     box.append(h('details.sl-details', h('summary', `成就 ${got} / ${ACHIEVEMENTS.length}`), achBox));
     const pages = DIARY.filter((p) => pageState(s, p.scene));
     const diaryRow = h('div.row', { style: 'flex-wrap:wrap;gap:6px' });
-    if (!pages.length) diaryRow.append(h('span.small.muted', '一个场景的一组词全到半名，就掉一页邻居的日记。'));
+    if (!pages.length) diaryRow.append(h('span.small.muted', '一格里的一组词都打赢两次，就掉一页邻居的日记。'));
     for (const p of pages) {
       const st = pageState(s, p.scene);
       diaryRow.append(h(`button.btn.tiny${st === 2 ? '.ghost' : ''}`, { title: SCENE_BY_ID[p.scene]?.zh ?? '', onclick: () => this.showDiary(p.scene) }, `${pageRegion(p.scene)}-${pageNo(p.scene)}${st === 2 ? (s.flags[`diaryRead_${p.scene}`] ? ' ✓读' : ' ✓') : ' 待复原'}`));
@@ -922,7 +932,7 @@ export class Panels {
         'p.small.tr-band',
         bp.earned
           ? `已拿到「${BAND_TITLE[stage]}」，肩旁的书是${BAND_COLOR_ZH[stage]}的。`
-          : `这一段还差 ${bp.left.length} 条掌握，就能拿称号「${BAND_TITLE[stage]}」，肩旁的书换成${BAND_COLOR_ZH[stage]}（只是外观）。`,
+          : `再掌握 ${bp.left.length} 条就拿到称号「${BAND_TITLE[stage]}」，肩旁的书换成${BAND_COLOR_ZH[stage]}。`,
       );
     };
     // A row opens the entry's 一句话 / 为什么 / 常见坑 right here: leaving for the book would skip examDone.
@@ -937,7 +947,7 @@ export class Panels {
           'div.tr-body',
           x.why ? h('p.small', x.why) : '',
           ...(x.pit ?? []).slice(0, 3).map((p) => h('div.small', p)),
-          h('div.small.muted', `完整的在语法书「${x.title}」，也能在那里练 5 道。`),
+          h('div.small.muted', `完整的在语法书「${x.title}」。`),
         ),
       );
     };
@@ -948,7 +958,7 @@ export class Panels {
       r.wrong.length ? h('p.small', `这次语法段错在：${r.wrong.map(tab).join('、')}。`) : h('p.small', '这次语法段全对。'),
       bandLine(),
       r.fix.length
-        ? h('div', h('div.small.muted', '要补的条目（这次错的在前，其次是这一段的弱项）。点一下展开；离开后语法书首页「突破试炼要补」里也有：'), ...r.fix.map(row))
+        ? h('div', h('div.small.muted', '这些要补，点一下展开（语法书首页也有）：'), ...r.fix.map(row))
         : h('p.small.muted', '这一段没有要补的条目。'),
     );
   }
@@ -1015,7 +1025,7 @@ export class Panels {
     if (e.last) {
       const l = e.last;
       const fb = h(`div.feedback.${l.ok ? 'ok' : 'no'}`, h('b', l.ok ? '对' : '不对'));
-      if (!l.ok) fb.append(h('span.note', `正确：${l.q.part === 'write' ? fullForm(l.q.word) : l.q.full ?? l.q.answer}`));
+      if (!l.ok) fb.append(h('span.note', h('b', l.q.part === 'write' ? nounEl(l.q.word) : l.q.full ?? l.q.answer)));
       if (!l.ok && l.q.hint) fb.append(h('span.note', l.q.hint));
       if (!l.ok && l.q.alts && l.q.alts.length > 1) fb.append(h('span.note', `这里填 ${l.q.alts.slice(0, 2).join(' 或 ')} 都对。`));
       if (l.q.say) fb.append(h('span.note', `听到的是：${l.q.say}`));
@@ -1027,7 +1037,7 @@ export class Panels {
       const essay = this.stageEssay();
       wrap.append(
         h('h3', ok ? (e.grammarOnly ? '语法补考通过。' : `${e.stage ?? 'A1'} 突破试炼通过。`) : '这次没过。'),
-        h('p', ok ? '考官在你的证件上盖了一个章。等级上限往上走了，存着的经验接着算。' : `每部分要对 ${BREAK.pass} 题。不罚，随时再考，题目会换。`),
+        h('p', ok ? '考官盖了章：等级上限往上走了，存着的经验接着算。' : `每部分要对 ${BREAK.pass} 题。不罚，随时再考，题目会换。`),
         this.trialReportEl(e),
         e.write !== undefined
           ? h('p.small', `写作：${e.write ? '达到这一段的要求' : '还要练（太短，或者错得多）'}。只是参考，不算过关。`)
@@ -1052,7 +1062,7 @@ export class Panels {
     };
     wrap.append(h('h3', `${PART_ZH[q.part]} · 第 ${e.at + 1} / ${e.qs.length} 题`));
     if (q.part === 'listen') {
-      wrap.append(h('p', '听，选出意思。'), h('div.row', h('button.btn', { onclick: () => this.ctrl.speak(q.say!) }, '🔊 再听一遍')));
+      wrap.append(h('p', '听，选出意思。'), h('div.row', h('button.btn', { onclick: () => this.ctrl.speak(q.say!) }, pxIcon('sound'), '再听一遍')));
     } else if (q.part === 'read') wrap.append(h('p', '选出空里的词。'), h('div.focus', { style: 'font-size:22px;margin:10px 0' }, q.prompt));
     if (q.part === 'grammar' && q.options) {
       // A2 / B1 语法段: some items are a contrast to choose (stellen / stehen, wegen / trotz …).
@@ -1114,7 +1124,7 @@ export class Panels {
     this.show('ask');
   }
 
-  private quiz: { title: string; intro: string; queue: Word[]; done: Word[]; last?: { ok: boolean; text: string; syn?: boolean }; onDone: () => void } | null = null;
+  private quiz: { title: string; intro: string; queue: Word[]; done: Word[]; last?: { ok: boolean; text: string; word?: Word; tail?: string; syn?: boolean }; onDone: () => void } | null = null;
 
   /** Type each word (German with article, from the Chinese); a miss goes back into the queue. */
   showQuiz(title: string, intro: string, words: Word[], onDone: () => void): void {
@@ -1125,7 +1135,7 @@ export class Panels {
   private quizBody(): HTMLElement {
     const q = this.quiz!;
     const wrap = h('div', h('p', q.intro));
-    if (q.last) wrap.append(q.last.syn ? h('div.note', { style: 'color:var(--gold, #ffcf4a)' }, q.last.text) : h(`div.feedback.${q.last.ok ? 'ok' : 'no'}`, q.last.text));
+    if (q.last) wrap.append(q.last.syn ? h('div.note', { style: 'color:var(--gold, #ffcf4a)' }, q.last.text) : h(`div.feedback.${q.last.ok ? 'ok' : 'no'}`, q.last.text, q.last.word ? nounEl(q.last.word) : '', q.last.tail ?? ''));
     if (!q.queue.length) {
       wrap.append(h('p', '都教会了。'));
       return wrap;
@@ -1143,7 +1153,7 @@ export class Panels {
       q.queue.shift();
       if (v.ok) q.done.push(w);
       else q.queue.push(w);
-      q.last = v.ok ? { ok: true, text: `对：${fullForm(w)}` } : { ok: false, text: `不对，是 ${fullForm(w)}。待会儿再问一次。` };
+      q.last = v.ok ? { ok: true, text: '对：', word: w } : { ok: false, text: '不对，是 ', word: w, tail: '。待会儿再问一次。' };
       this.render();
     };
     input.addEventListener('keydown', (e) => {
@@ -1193,7 +1203,7 @@ export class Panels {
     const row = (k: string, v: string) => h('p', h('b', k), '　', v);
     wrap.append(
       h('p.small.muted', r.sinceRest ? '从上次坐篝火到现在：' : '今天到现在：'),
-      row('词', `新见 ${r.newWords} 个 · 写对归名 ${r.guiming} 个 · 斩杀退役 ${r.retired} 个`),
+      row('词', `新词 ${r.newWords} · 归名 ${r.guiming} · 斩杀 ${r.retired}`),
       row('答题', n ? `${n} 题，对 ${r.correct} 题（${pct}%）${r.minutes ? ` · 用时 ${r.minutes} 分钟` : ''}` : '这段没答题'),
     );
     if (r.gram.length) wrap.append(row('语法', r.gram.map((g) => `${g.label} ${g.n} 题对 ${g.ok}`).join('；')));
@@ -1202,7 +1212,7 @@ export class Panels {
       wrap.append(h('p', h('b', '答错过'), '　'), h('div.row', { style: 'flex-wrap:wrap;gap:6px' }, ...ws.map((w) => {
         const det = h('details.small', { style: 'display:inline-block;margin-right:8px' });
         const ex = (EXAMPLES[w.id] ?? []).map(parse).find((x) => !!x);
-        det.append(h('summary', `${fullForm(w)}${hidesZh(w, st) ? '' : ` · ${w.zh}`}`), ...(ex ? [h('p.small', `${ex.before}${ex.blank}${ex.after}`.replace(/\s+/g, ' ').trim()), ...(ex.zh ? [h('p.small.muted', ex.zh)] : [])] : []));
+        det.append(h('summary', nounEl(w), hidesZh(w, st) ? '' : ` · ${w.zh}`), ...(ex ? [h('p.small', `${ex.before}${ex.blank}${ex.after}`.replace(/\s+/g, ' ').trim()), ...(ex.zh ? [h('p.small.muted', ex.zh)] : [])] : []));
         return det;
       })));
     }
@@ -1215,7 +1225,7 @@ export class Panels {
       const curText = cur && pr ? `当前「${cur.zh.split('：')[0]}」${cur.kind === 'scene' && pr.ready ? '可以收尾了（按 J）' : pr.text}` : '';
       if (fin.length || cur) wrap.append(row('主线', [fin.length ? `这段完成 ${fin.length} 个任务（${fin.map((t) => t.zh.split('：')[0]).join('、')}）` : '', curText].filter(Boolean).join(' · ')));
     }
-    wrap.append(h('p.small.muted', `今天累计：新见 ${r.today.newWords} 个词 · 归名 ${r.today.guiming} 个 · ${r.today.minutes} 分钟`));
+    wrap.append(h('p.small.muted', `今天：新词 ${r.today.newWords} · 归名 ${r.today.guiming} · ${r.today.minutes} 分钟`));
     // 留存改版 (1.0.59): what waits tomorrow.
     const tm = this.ctrl.tomorrowLine();
     if (tm) wrap.append(row('明天', tm));
@@ -1233,8 +1243,8 @@ export class Panels {
     const j = this.journalState!;
     const wrap = h('div');
     wrap.append(
-      h('p', `用下面 3 个今天打过的词（给的是${j.words.some((w) => hidesZh(w, this.ctrl.state.settings)) ? '中文或德语释义' : '中文'}，德语要自己想起来）写两三句你自己的话。写什么都行：今天去了哪儿、看见了什么、想要什么。登录后 AI 会批改，每天一篇。`),
-      h('p.small.muted', '这里不判对错。「检查」只会指出规则能确定的错：没用到给的词、冠词和名词对不上、ich / du / er 后面的动词形式不对。查不出的就不管。写完记进日记，每天第一篇给一点经验。'),
+      h('p', '用下面 3 个今天打过的词，写两三句你自己的话，写什么都行。登录后 AI 会批改，每天一篇。'),
+      h('p.small.muted', '「检查」只指出能确定的错：没用到给的词、冠词不对、动词变位不对。'),
       // 审查修订: the words in Chinese, so writing them is recall. 德语释义 (1.0.12): a de-tier word shows its
       // definition and first letter instead; tapping the tag shows the Chinese, free.
       h('div.row', { style: 'flex-wrap:wrap;gap:6px' }, ...j.words.map((w) => this.wordTag(w, w.art ? '（名词，带冠词）' : ''))),
@@ -1272,7 +1282,7 @@ export class Panels {
       h(
         'div.row',
         h('button.btn', { onclick: check }, '检查'),
-        h('button.btn.primary', { onclick: save, title: '要用到 3 个词、至少两句；冠词和变位的提示不拦你' }, '记进日记'),
+        h('button.btn.primary', { onclick: save, title: '要用到 3 个词，至少两句' }, '记进日记'),
       ),
     );
     const s = this.ctrl.state;
@@ -1300,7 +1310,7 @@ export class Panels {
     const l = LETTER_BY_ID[lt.id];
     const s = this.ctrl.state;
     const wrap = h('div.letter-page');
-    wrap.append(h('p.small.muted', `${l.region} 区第 ${l.n} 封 · 写信的人：${l.from}${l.main === 'Ilse' && !l.from.includes('Ilse') ? '（Ilse 的信）' : ''}。德语一段一段读，读不懂的段落点「看中文」。`));
+    wrap.append(h('p.small.muted', `${l.region} 区第 ${l.n} 封 · 写信的人：${l.from}${l.main === 'Ilse' && !l.from.includes('Ilse') ? '（Ilse 的信）' : ''}。读不懂的段落点「看中文」。`));
     l.de.forEach((para, i) => {
       const row = h('div.letter-para');
       row.append(h('p.letter-de', para));
@@ -1356,7 +1366,7 @@ export class Panels {
     const done = d.at >= blanks.length;
     const writer = s.flags.bossKills ? DIARY_WRITER : 'J▒▒▒s K▒▒l▒r';
     const wrap = h('div.diary-page');
-    wrap.append(h('p.small.muted', `写日记的人：${writer}。${done ? '' : '把这一页的词填回去（每个空下面是中文，上面的小字是原形）。错两次就亮答案，这一页照样能复原。'}`));
+    wrap.append(h('p.small.muted', `写日记的人：${writer}。${done ? '' : '把词填回去：空下面是中文，上面是原形。错两次就亮答案。'}`));
     let k = 0;
     lines.forEach((parts, li) => {
       const row = h(`div.diary-line${done && d.readAt === li && pageState(s, d.scene) === 2 && !s.flags[`diaryRead_${d.scene}`] ? '.reading' : ''}`);
@@ -1393,16 +1403,16 @@ export class Panels {
     }
     if (d.msg) wrap.append(h('div.feedback.' + (d.msg.startsWith('对') || d.msg.startsWith('复原') ? 'ok' : 'no'), d.msg));
     if (done && pageState(s, d.scene) === 2) {
-      if (s.flags[`diaryRead_${d.scene}`]) wrap.append(h('p.small.muted', '这一页已经读过了。可以点「听」再听一遍。'));
+      if (s.flags[`diaryRead_${d.scene}`]) wrap.append(h('p.small.muted', '读过了。点「听」可以再听一遍。'));
       else if (canListen()) {
         const btn = h('button.btn', {}, `按住读第 ${d.readAt + 1} 句（S）`);
         btn.addEventListener('pointerdown', (e) => {
           e.preventDefault();
           void this.diaryReadLine();
         });
-        wrap.append(h('p.small', `可选：一句一句读出来（读得像就过，七成的词对上就行），全读完经验 +${DIARY_XP.read}。`), btn);
+        wrap.append(h('p.small', `可选：一句一句读出来，读得像就过，读完经验 +${DIARY_XP.read}。`), btn);
         if (d.readMsg) wrap.append(h('div.small', d.readMsg));
-      } else wrap.append(h('p.small.muted', '朗读要用 Chrome 的麦克风；设置里可以试麦克风。'));
+      } else wrap.append(h('p.small.muted', '朗读要用麦克风，设置里可以试。'));
     }
     return wrap;
   }
@@ -1444,7 +1454,7 @@ export class Panels {
     const heard = await listenOnce({ hold: true });
     if (this.diary !== d || d.readAt !== at) return;
     if (heard === null) d.readMsg = '';
-    else if (!heard.length) d.readMsg = '没听清，再读一次（不扣任何东西）';
+    else if (!heard.length) d.readMsg = '没听清，再读一次';
     else if (!shadowOk(target, heard)) d.readMsg = `听到的是「${heard[0]}」，清晰度 ${clarity(target, heard, lastConfidence)}，再读一次`;
     else {
       d.readAt++;
@@ -1482,7 +1492,7 @@ export class Panels {
       const picked = pl.picked;
       const count = h('span.small.muted', `已点 ${picked.size} 个`);
       wrap.append(
-        h('div.place-head', portrait('考官', 3) ?? '', h('div', h('div.place-say', '「Was kannst du schon?」'), h('div.small.muted', '先点出你认识的词（知道大概意思就算），我从你认识到的地方开始考几道打字题确认。会的直接斩杀，测出的等级只会往上调，随时可以结束。里面混了几个不存在的词，别乱点。'))),
+        h('div.place-head', portrait('考官', 3) ?? '', h('div', h('div.place-say', '「Was kannst du schon?」'), h('div.small.muted', '点出你认识的词，我再考几道打字题。等级只会往上调，随时能停。有几个词是假的，别乱点。'))),
         h('p.place-ask', '点出你认识的词：'),
       );
       // 1.0.12 (#99): the groups reach the test's cap (200), so the 161–200 bands are on the board too.
@@ -1524,12 +1534,12 @@ export class Panels {
       const rz = o.region === 1 ? '余烬营地' : AREAS.find((a) => a.region === o.region)?.zh ?? '';
       const far = o.region > (this.ctrl.state.region ?? 1);
       wrap.append(
-        h('h3', o.gained.length ? `测完了：从 ${o.level} 级起步，进第 ${o.region} 区「${rz}」。` : top < 0 ? '测完了：从头开始最合适。' : `测完了：你现在的等级已经够了（测出 ${levelFor(top)} 级）。`),
-        h('p', `写对 ${o.retired} 个，直接斩杀。` + (o.half ? `冠词或拼写差一点的 ${o.half} 个记成半名，野外再写对一次就归名。` : '')),
-        o.gaps ? h('p', `会的那几段里有 ${o.gaps} 个词没写出来或没点，它们会作为复习怪跟着你，按你的等级出、经验照拿。`) : '',
-        o.placed ? h('p', `没抽到的 ${o.placed} 个词先算你会了（推定会）。之后在篝火找守火人「抽查和复习」：写对就斩杀，写错就变成复习怪；同一段抽查够多又几乎全对，整段一起确认。想快点清掉，可以找考官做全量筛选。`) : '',
+        h('h3', o.gained.length ? `测完了：从 ${o.level} 级起步，进第 ${o.region} 区「${rz}」。` : top < 0 ? '测完了：从头开始最合适。' : `测完了：测出 ${levelFor(top)} 级，你现在的等级已经够了。`),
+        o.retired || o.half ? h('p', [o.retired ? `写对 ${o.retired} 个，直接斩杀。` : '', o.half ? `差一点的 ${o.half} 个，野外再写对一次就归名。` : ''].join('')) : '',
+        o.gaps ? h('p', `没写出来的 ${o.gaps} 个会作为复习怪跟着你，经验照拿。`) : '',
+        o.placed ? h('p', `没考到的 ${o.placed} 个先算你会，守火人以后会抽着问。想快点问完，就找考官筛选。`) : '',
         // 1.0.12 (#94): the 入学礼 and a button straight to the entry region.
-        o.kit ? h('p', `入学礼：第 ${o.region} 区的碎片记到第 ${o.kit.tier} 档，换上一套 ${o.kit.tier} 档装备，${o.kit.gold} 金币${o.kit.tablets ? `，药片补了 ${o.kit.tablets} 片` : ''}。`) : '',
+        o.kit ? h('p', `入学礼：一套 ${o.kit.tier} 档装备，${o.kit.gold} 金币${o.kit.tablets ? `，药片补了 ${o.kit.tablets} 片` : ''}。`) : '',
         far
           ? h('div.row', h('button.btn.primary.duel-next', { onclick: () => { pl.go = true; this.close(); } }, `去第 ${o.region} 区「${rz}」 ↵`), h('button.btn', { onclick: () => this.close() }, '先留在这里'))
           : h('div.row', h('button.btn.primary.duel-next', { onclick: () => this.close() }, '出发 ↵')),
@@ -1540,73 +1550,62 @@ export class Panels {
     const need = run.extended ? PLACE.per + PLACE.extra : PLACE.per;
     const mine = run.results.filter((r) => r.band === run.band).slice(-run.asked);
     const pips = h('div.place-pips', ...Array.from({ length: need }, (_, k) => h(`i${mine[k] ? (mine[k].res === 'ok' || mine[k].res === 'half' ? '.ok' : '.no') : ''}`)));
-    wrap.append(h('div.place-progress', h('b', `${lo}–${hi} 级`), pips, h('span.small.muted', `目前测出：${top < 0 ? '从头开始' : `${lv} 级起步（第 ${regionFor(lv)} 区）`}`)));
-    // 1.0.12 (#93): say when a band was skipped after 5/5, or when the test went back to check a skipped band.
-    if (run.verifying) wrap.append(h('p.small.muted', `上一段没过，回头确认刚才跳过的 ${lo}–${hi} 级：这一段过了就定在这里，没过就定在它下面。`));
-    else if (run.skipped !== null && run.skipped === run.band - 1) {
-      const [slo, shi] = bandRange(run.skipped);
-      wrap.append(h('p.small.muted', `上一段全对，${slo}–${shi} 级先跳过（算你会）。这一段要是没过，会回头确认那一段。`));
-    }
-    const c = run.claim;
-    if (c && !run.results.length)
-      wrap.append(
-        h(
-          'p.small.muted',
-          (c.top < 0 ? '你点的词不多，从头开始考。' : `按你点的词，先从 ${bandRange(run.start)[0]}–${bandRange(run.start)[1]} 级考起${run.start < c.top ? `（比你点到的 ${bandRange(c.top)[0]} 级低一点，先稳着来）` : ''}：答得好往上走，答不上往下退。`) +
-            (c.fakes.length ? `你点了 ${c.fakes.length} 个不存在的词（${c.fakes.join('、')}），起点往下调了。` : ''),
-        ),
-      );
+    const at = h('span.place-at', h('b', `${lo}–${hi} 级`), pips);
+    const sum = `目前测出：${top < 0 ? '从头开始' : `${lv} 级起步（第 ${regionFor(lv)} 区）`}`;
     const l = run.last;
-    if (l) {
-      const fb = h(`div.feedback.${l.res === 'ok' ? 'ok' : 'no'}`);
-      if (l.other) fb.append(h('b', `换一个词再写`), h('span.note', `你写的 ${fullForm(l.other)} 是「${meaningShort(l.other, this.ctrl.state.settings)}」。这题要的是另一个词，再想想；想不起来就点「不会」。`));
-      else if (l.res === 'ok') fb.append(h('b', `✓ ${fullForm(l.word)}`));
-      else if (l.res === 'half') fb.append(h('b', `差一点 · ${fullForm(l.word)}`), h('span.note', `你写的：${l.input}`), ...l.verdict.notes.slice(0, 1).map((n) => h('span.note', n)));
-      else if (l.res === 'skip') fb.append(h('b', `不会 · ${fullForm(l.word)}`));
-      else fb.append(h('b', `✗ ${fullForm(l.word)}`), h('span.note', `你写的：${l.input}`));
-      wrap.append(fb);
-    }
-    if (run.over) {
-      wrap.append(h('div.row', h('button.btn.primary.duel-next', { onclick: () => this.ctrl.placeFinish(run, pl.daily) }, '看结果 ↵')));
+    const finish = () => this.ctrl.placeFinish(run, pl.daily);
+    // The answer that was wrong stays, corrected, until Enter (also after the last one).
+    if (l && !l.other && (l.res === 'half' || l.res === 'wrong') && (pl.hold || run.over)) {
+      const a = wordAnswer(l.word, l.input, sayButton(() => this.ctrl.speak(fullForm(l.word))));
+      const next = run.over ? nextKey('看结果 ↵', finish) : nextKey('下一个 ↵', () => { pl.hold = false; this.render(); });
+      wrap.append(answerSheet({ at, sum, ...this.clueRows(l.word, true), entry: a.entry, notes: [a.mine, l.res === 'half' ? `差一点，也算会。${l.verdict.notes[0] ?? ''}` : ''], keys: [next] }));
       return wrap;
     }
-    if (pl.hold && l && l.res !== 'ok') {
-      const next = h('button.btn.primary.duel-next', { onclick: () => { pl.hold = false; this.render(); } }, '下一个 ↵') as HTMLButtonElement;
-      next.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          e.stopPropagation();
-          next.click();
-        }
-      });
-      wrap.append(h('div.row', next));
+    const last = !l || l.other ? '' : l.res === 'skip' ? h('span', '不会 · ', nounEl(l.word)) : h('span', '✓ ', nounEl(l.word));
+    if (run.over) {
+      wrap.append(answerSheet({ at, sum, last, line: h('div.qs-word', '测完了'), keys: [nextKey('看结果 ↵', finish)] }));
       return wrap;
     }
     const w = run.current!;
-    const input = h('input.duel', { type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: w.art ? 'der / die / das + 名词' : '写出德语' }) as HTMLInputElement;
-    const go = () => {
-      if (!input.value.trim()) return;
-      this.ctrl.placeAnswer(run, input.value);
-      pl.hold = run.last?.res !== 'ok' && !run.last?.other && !run.over;
+    const c = run.claim;
+    // 1.0.12 (#93): say when a band was skipped after 5/5, or when the test went back to check a skipped band.
+    const task = run.verifying
+      ? `上一段没过，回头确认刚才跳过的 ${lo}–${hi} 级。`
+      : run.skipped !== null && run.skipped === run.band - 1
+        ? `上一段全对，${bandRange(run.skipped).join('–')} 级先跳过；这一段没过会回头问。`
+        : c && !run.results.length
+          ? (c.top < 0 ? '你点的词不多，从头开始考。' : `按你点的词，先从 ${bandRange(run.start).join('–')} 级考起${run.start < c.top ? `（比你点到的 ${bandRange(c.top)[0]} 级低一点，从有把握的地方开始）` : ''}。`) +
+            (c.fakes.length ? `你点了 ${c.fakes.length} 个不存在的词（${c.fakes.join('、')}），起点往下调了。` : '')
+          : '';
+    const go = (v: string) => {
+      this.ctrl.placeAnswer(run, v);
+      const wrong = run.last?.res !== 'ok' && !run.last?.other;
+      if (run.over && !wrong) return finish();
+      pl.hold = wrong && !run.over;
       this.render();
     };
     const skip = () => {
       this.ctrl.placeAnswer(run, '', true);
       pl.hold = false;
+      if (run.over) return finish();
       this.render();
     };
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        e.stopPropagation();
-        go();
-      }
-    });
+    const box = answerBox({ hint: wordHint(w), send: go });
+    // 近义容错: the word stays; what you wrote is a real word, only not this one.
+    const other = l?.other ? h('div.bt-why', '你写的 ', nounEl(l.other), ` 是「${meaningShort(l.other, this.ctrl.state.settings)}」。这题要的是另一个词，想不起来就点「不会」。`) : '';
     wrap.append(
-      ...this.typedClue(w),
-      h('div.place-typing', input, h('button.btn.primary', { onclick: go }, '写 ↵'), h('button.btn', { onclick: skip }, '不会')),
-      h('div.place-typing', umlautButtons(input)),
-      h('div.place-typing', h('button.btn.ghost.small', { onclick: () => { this.ctrl.placeStop(run); this.render(); } }, '后面都不会了，结束')),
+      answerSheet({
+        at, sum, last, task,
+        ...this.clueRows(w),
+        entry: box,
+        notes: [other],
+        uml: umlautButtons(box),
+        keys: [
+          h('button.btn.ghost', { onclick: () => { this.ctrl.placeStop(run); this.render(); } }, '后面都不会了，结束'),
+          h('button.btn', { onclick: skip }, '不会'),
+          h('button.btn.primary', { onclick: () => box.value.trim() && go(box.value) }, '写 ↵'),
+        ],
+      }),
     );
     return wrap;
   }
@@ -1631,100 +1630,75 @@ export class Panels {
     this.show('camp');
   }
 
+  /** The question that was answered last: its line stays on the paper, corrected. */
+  private campAsked: CampRun['q'] = null;
+
   private campBody(): HTMLElement {
     const run = this.camp!;
     const wrap = h('div');
     const total = run.ids.length;
-    wrap.append(h('p.small.muted', `第 ${Math.min(run.at + 1, total)} / ${total} 题 · 对 ${run.right}${run.shaky ? ` · 差一点 ${run.shaky}` : ''} · 错 ${run.wrong}${run.xp ? ` · +${run.xp} 经验` : ''}。不扣血、不限时，随时离开，答过的都算数。`));
     const l = run.last;
-    // 大小写和 ae / oe / ue / ss 不扣分，但提醒 (手机复习页教学评估 5): a right answer goes straight on, the reminder stays above.
-    const tips = l && l.ok && !l.slip ? l.notes.filter((n) => n !== l.full && !n.startsWith('正确答案')) : [];
-    if (l && tips.length && !this.campHold && run.q) wrap.append(h('div.small.camp-tip', `上一题 ✓ ${fullForm(l.review.word)} · 提醒：${tips.join('；')}`));
-    if (l && (this.campHold || !run.q)) {
-      const w = l.review.word;
-      const fb = h(`div.feedback.${l.slip ? 'shaky' : l.ok ? 'ok' : 'no'}`);
-      // 三档判分 (手机复习页教学评估 1): 差一点 = the right word with its form off, counted as 勉强通过.
-      if (l.slip)
-        fb.append(
-          h('b', `差一点 · 词对了，${l.slip.what}。${l.review.placed ? '抽查算确认会了，永久斩杀' : `复习得勤一点，不算复发${l.review.next ? `，下次 ${gapZh(l.review.next)}` : ''}`}`),
-          h('span.note', `你写的：${l.input}`),
-          h('span.note', h('b', `正确答案：${l.answer}`)),
-        );
-      else if (l.ok) fb.append(h('b', l.review.placed ? `✓ 抽查 · ${fullForm(w)}：入学测试推定你会，这下确认了，永久斩杀` : `✓ 复习 · ${fullForm(w)}，${l.review.next ? `下次 ${gapZh(l.review.next)}` : '以后不用再复习了'}`));
-      else
-        fb.append(
-          h('b', l.review.placed ? `没答上：${fullForm(w)}。它会作为复习怪（半名）回到野外，多练几遍就好，等级和经验不受影响。` : `没答上：${fullForm(w)} 复发了，会作为复习怪（半名）回到野外。`),
-          h('span.note', `你写的：${l.input || '（空）'}`),
-          h('span.note', h('b', `正确答案：${l.answer}`)),
-        );
-      if (l.full) fb.append(h('span.note', l.full));
+    const held = this.campHold && l && this.campAsked;
+    const at = `第 ${Math.min(held ? run.at : run.at + 1, total)} / ${total} 题${!l && total > 1 ? '。随时能离开，答过的都算数' : ''}`;
+    const sum = [run.right ? `对 ${run.right}` : '', run.shaky ? `差一点 ${run.shaky}` : '', run.wrong ? `错 ${run.wrong}` : '', run.xp ? `+${run.xp} 经验` : ''].filter(Boolean).join(' · ');
+    const bar = Math.min(run.at, total) / total;
+    const w = l?.review.word;
+    const tips = l ? l.notes.filter((n) => n !== l.full && !n.startsWith('正确答案')) : [];
+    const more = l?.review.confirmed ? `这一段几乎全对，另外 ${l.review.confirmed} 个测试跳过的词一起确认了。` : '';
+    // Wrong, or 差一点: the sentence with the right word in it, until Enter.
+    if (held && w) {
+      const said = l.full ?? l.answer;
+      const d = doneRows(this.campAsked!, false, l.input, l.answer, w, sayButton(() => this.ctrl.speak(said)));
+      const base = fullFormLong(w);
+      const notes: Array<HTMLElement | string> = [...(d.notes ?? [])];
       if (l.slip) {
-        for (const line of l.slip.lines) fb.append(h('span.note', line));
-        const def = l.slip.book ? BOOK_DEFS.find((d) => d.id === l.slip!.book) : undefined;
+        // 三档判分 (手机复习页教学评估 1): 差一点 = the right word with its form off, counted as 勉强通过.
+        notes.push(`差一点：词对了，${l.slip.what}。${l.review.placed ? '确认会了，永久斩杀' : `不算忘${l.review.next ? `，下次 ${gapZh(l.review.next)}` : ''}`}`, ...l.slip.lines);
+        const def = l.slip.book ? BOOK_DEFS.find((x) => x.id === l.slip!.book) : undefined;
         if (def) {
-          const box = h('div');
+          const box = h('div.qs-book');
           let open = false;
           // Enter still goes on after opening it: the focus goes back to 「下一题」.
           const toggle = () => ((open = !open), clear(box).append(open ? entryBrief(def.id) ?? '' : ''), (wrap.querySelector('button.duel-next') as HTMLButtonElement | null)?.focus());
-          fb.append(h('div.row', h('button.btn.small.ghost', { onclick: toggle }, `📖 语法书：${def.tab}`)), box);
+          notes.push(h('div', h('button.btn.small.ghost', { onclick: toggle }, pxIcon('gram'), `语法：${def.tab}`)), box);
         }
-      } else if (tips.length) fb.append(...tips.map((t) => h('span.note', `提醒：${t}`)));
-      if (l.review.confirmed) fb.append(h('span.note', `这一段抽查得够多、几乎全对：同段另外 ${l.review.confirmed} 个推定会的词一起确认了。`));
-      wrap.append(fb);
+      } else notes.push(h('div.bt-why', nounEl(w, base), l.review.placed ? '　它会作为复习怪跟着你，等级不受影响。' : '　它会作为复习怪跟着你。'), ...tips);
+      wrap.append(answerSheet({ at, sum, bar, ...d, notes: [...notes, more], keys: [nextKey(run.q ? '下一题 ↵' : '看结果 ↵', () => { this.campHold = false; this.render(); })] }));
+      return wrap;
     }
+    // Right: straight on, one line about the last one. 大小写和 ae / oe / ue / ss 不扣分，但提醒 (手机复习页教学评估 5).
+    const last = l && w && l.ok && !l.slip
+      ? h('span', '✓ ', nounEl(w), l.review.placed ? '　确认会了，永久斩杀' : l.review.next ? `　下次 ${gapZh(l.review.next)}` : '　以后不用再复习了', tips.length ? `　提醒：${tips.join('；')}` : '', more ? `　${more}` : '')
+      : '';
     if (!run.q) {
       const left = this.ctrl.campLeft();
-      const more = this.ctrl.campBadge();
+      const again = this.ctrl.campBadge();
       wrap.append(
-        h('h3', `这一组做完了：对 ${run.right}${run.shaky ? `，差一点 ${run.shaky}` : ''}，错 ${run.wrong}${run.xp ? `，+${run.xp} 经验` : ''}。`),
-        h('p', left.due || left.placed ? `还剩：到期复习 ${left.due} 个${left.placed ? `，推定会待抽查 ${left.placed} 个（同一段抽查够 8 个、最多错 1 个，整段一起确认）` : ''}。` : '都问完了。'),
-        h('div.row', ...(more ? [h('button.btn.primary.duel-next', { onclick: () => { this.close(); this.ctrl.openCamp(); } }, '再来一组 ↵')] : []), h('button.btn', { onclick: () => this.close() }, '离开')),
+        answerSheet({
+          at, sum: run.xp ? `+${run.xp} 经验` : '', bar: 1, last,
+          line: h('div.qs-word', `对 ${run.right}${run.shaky ? `，差一点 ${run.shaky}` : ''}，错 ${run.wrong}`),
+          under: [left.due || left.placed ? `还剩：到期的 ${left.due} 个${left.placed ? `，测试跳过的 ${left.placed} 个` : ''}。` : '都问完了。'],
+          keys: again ? [h('button.btn', { onclick: () => this.close() }, '离开'), nextKey('再来一组 ↵', () => { this.close(); this.ctrl.openCamp(); })] : [nextKey('离开 ↵', () => this.close())],
+        }),
       );
       return wrap;
     }
-    if (this.campHold) {
-      const next = h('button.btn.primary.duel-next', { onclick: () => { this.campHold = false; this.render(); } }, '下一题 ↵') as HTMLButtonElement;
-      next.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          e.stopPropagation();
-          next.click();
-        }
-      });
-      wrap.append(h('div.row', next));
-      return wrap;
-    }
     const q = run.q;
-    const input = h('input.duel', { type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: q.withArticle ? 'der / die / das + 名词' : '打出空里的词' }) as HTMLInputElement;
-    const go = () => {
-      if (!input.value.trim()) return;
-      this.ctrl.campAnswer(run, input.value);
+    const send = (v: string) => {
+      this.campAsked = q;
+      this.ctrl.campAnswer(run, v);
       this.campHold = !run.last?.ok || !!run.last?.slip;
       this.render();
     };
-    const skip = () => {
-      this.ctrl.campAnswer(run, '');
-      this.campHold = true;
-      this.render();
-    };
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        e.stopPropagation();
-        go();
-      }
-    });
-    let zhOpen = false;
-    const zhRow = h('div');
-    const drawZh = () => clear(zhRow).append(q.zhHidden ? (zhOpen ? h('div.small.muted', `中文：${q.zhHidden}`) : h('button.btn.ghost.tiny', { onclick: () => { zhOpen = true; drawZh(); } }, '看中文')) : '');
-    drawZh();
+    // 德语释义: the Chinese is a tap away.
+    const zh = q.zhHidden ? h('button.bt-link', { type: 'button', tabindex: -1, onclick: (e: Event) => { const el = e.currentTarget as HTMLElement; el.replaceWith(q.zhHidden!); r.box.focus(); } }, '看中文') : undefined;
+    const { box, ...r0 } = askRows(q, send, zh);
+    const r = { box };
     wrap.append(
-      h('div.prompt', h('span', q.prompt)),
-      h('div.focus', { style: q.type === 'cloze' ? 'font-size:22px;line-height:1.4;' : '' }, q.focus),
-      q.formHint ? h('div.def-hint', { style: 'margin:2px 0 4px' }, `提示：${q.formHint}`) : '',
-      q.defHint ? h('div.def-hint', { style: 'font-family:var(--mono);font-size:18px;letter-spacing:1px;margin:2px 0 4px' }, q.defHint) : '',
-      zhRow,
-      h('div.typing', input, umlautButtons(input), h('button.btn.primary', { onclick: go }, '写 ↵'), h('button.btn', { onclick: skip }, '不会')),
+      answerSheet({
+        at, sum, bar, last, ...r0,
+        keys: [h('button.btn', { onclick: () => send('') }, '不会'), h('button.btn.primary', { onclick: () => box.value.trim() && send(box.value) }, '写 ↵')],
+      }),
     );
     return wrap;
   }
@@ -1739,107 +1713,85 @@ export class Panels {
   private screenBody(): HTMLElement {
     const run = this.screen!;
     const s = this.ctrl.state;
-    const scopeZh = run.scope === 'all' ? '全部' : run.scope === 'placed' ? '推定会的词' : `第 ${run.scope} 区`;
+    const scopeZh = run.scope === 'all' ? '全部' : run.scope === 'placed' ? '测试跳过的词' : `第 ${run.scope} 区`;
     const wrap = h('div');
-    // 1.0.103 (Lucas 2026-12-16): where you are in the round, and a bar. 1.0.105 (Lucas 2026-12-22): by batch —
-    // never asked → wrong or skipped → 待验证; k / N count inside the batch and start again at a new one.
-    const b = screenBatches(s, run.scope);
-    const done = Math.min(run.batchDone, run.total);
-    const batchZh = run.batch ? BATCH_ZH[run.batch] : '';
-    wrap.append(
-      h('p.small.muted.scr-stat', `${scopeZh} · ${batchZh} 第 ${Math.min(done + 1, Math.max(1, run.total))} / ${run.total} 个 · 没考过 ${b.fresh.length} · 写错 ${b.redo.length} · 待验证 ${b.verify.length}${b.today ? `（明天再来 ${b.today}）` : ''} · 已斩杀 ${b.cut} · 这次斩杀 ${run.cut.length}`),
-      h('div.scr-bar', { title: `${batchZh}已问 ${done} / ${run.total}` }, h('div', { style: `width:${run.total ? Math.round((done / run.total) * 100) : 0}%` })),
-    );
     if (this.screenHelp)
       wrap.append(
         h('div.lb-help',
-          h('p', '只给中文（释义语言让它显示德语释义的词，给释义和首字母），名词连冠词写，必须完全写对。写对直接斩杀，经验存在它住的场景，走到那里就领。'),
-          h('p', '出题顺序：先问 6 个最常用的语气词（ja、doch、mal、aber、auch、denn），再从易到难：A1 → A2 → B1 → 更难的；同一档里按野外遇到的先后，先实词（名词、动词、形容词）后虚词。'),
-          h('p', '分三批：先把没考过的词过完，再问写错和跳过的，最后问待验证的。待验证的要隔一天：在这里写对就斩杀，和野外验证一样；写错或跳过就退回正常学习。'),
-          h('p', '写成意思相近的另一个词（比如「寻找」写成 finden）不算错：会告诉你写的是什么意思，给题目词的几句例句，再写一次。'),
-          h('p', '只差一个字母（冠词对、错在词中间，比如 die dochter）也不算不会：标出错的字母，记「待验证」，明天在野外再写对一次就斩杀。'),
-          h('p.small.muted', '不扣血、不限时，随时离开，下次从上次停下的地方接着问。'),
+          h('p', '看中文写德语，名词带冠词。写对就永久斩杀，经验存在它住的格子。'),
+          h('p', '从易到难：先问没考过的，再问写错和跳过的。'),
+          h('p.small.muted', '随时能离开，下次接着问。'),
         ),
       );
-    // 近义容错 (1.0.103): the word stays; the feedback is about this answer, not the last word.
+    // 1.0.103 (Lucas 2026-12-16): where you are in the round, and a bar. 1.0.105 (Lucas 2026-12-22): by batch —
+    // never asked → wrong or skipped → 待验证; k / N count inside the batch and start again at a new one.
+    // 1.0.108: the other batches only while they hold something.
+    const b = screenBatches(s, run.scope);
+    const done = Math.min(run.batchDone, run.total);
     const l = run.near ? undefined : run.last;
-    if (run.near) {
-      const x = run.near.wrote;
+    const held = !!l && this.screenHold && (!l.ok || !!l.typo);
+    const at = `${scopeZh} · ${run.batch ? BATCH_ZH[run.batch] : ''} ${Math.min(held ? Math.max(1, done) : done + 1, Math.max(1, run.total))} / ${run.total}`;
+    const sum = [
+      run.batch !== 'redo' && b.redo.length ? `写错 ${b.redo.length}` : '',
+      run.batch !== 'verify' && b.verify.length ? `待验证 ${b.verify.length}` : '',
+      b.today ? `明天再验证 ${b.today}` : '',
+      b.cut ? `已斩杀 ${b.cut}` : '',
+      run.cut.length ? `这次斩杀 ${run.cut.length}` : '',
+    ].filter(Boolean).join(' · ');
+    const bar = run.total ? done / run.total : 0;
+
+    // Wrong, or one letter off: the right form stands where the box was, until Enter.
+    if (held && l) {
+      const w = l.typo ? l.wrote ?? l.word : l.word;
+      const a = wordAnswer(w, l.input, sayButton(() => this.ctrl.speak(fullForm(w))));
       wrap.append(
-        h(
-          'div.feedback.no',
-          h('b', `你写的 ${fullForm(x)} 是「${x.zh}」：意思接近，但这里要的是另一个词。再想想`),
-          ...(run.near.hints.length ? [h('span.note', '它的例句（空里是题目要的那个词）：')] : []),
-          ...run.near.hints.map((x) => h('span.note', `${x.line}　${x.zh}`)),
-        ),
+        answerSheet({
+          at, sum, bar, ...this.clueRows(l.word, true),
+          entry: a.entry,
+          notes: [a.mine, l.typo ? '差一个字母，算你基本会。明天再写对一次就斩杀。' : l.failed ? '没写出来，回野外再练。' : '这个留到野外学。'],
+          keys: [nextKey('下一个 ↵', () => { this.screenHold = false; this.render(); })],
+        }),
       );
+      return wrap;
     }
-    if (l) {
-      const fb = h(`div.feedback.${l.ok ? 'ok' : 'no'}`);
-      if (!l.skipped || l.failed) {
-        const sw = l.wrote ?? l.word;
-        fb.append(h('button.btn.ghost.tiny', { title: '再听一遍', style: 'float:right', onclick: () => this.ctrl.speak(fullForm(sw)) }, '🔊'));
-      }
-      if (l.ok) {
-        const w = l.wrote ?? l.word;
-        if (l.typo) {
-          // 1.0.104: one letter off → 待验证, with the letter marked.
-          const m = typoMark(l.input, fullForm(w));
-          fb.append(
-            h('b', `差一个字母 · 算你基本会`),
-            h('span.note', `你写的：${l.input}`),
-            h('span.note', h('b', '正确写法：', m.pre, m.bad ? h('u.typo-bad', m.bad) : '', m.post), m.extra ? `（多了一个 ${m.extra}）` : ''),
-            h('span.note', '先记「待验证」：明天在野外再写对一次就斩杀，不用从头学'),
-          );
-        } else if (l.verified) fb.append(h('b', `✓ 验证通过 · 斩杀 ${fullForm(w)}`), h('span.note', l.scene ? `隔天还写得出来，和野外验证一样算斩杀。经验存在「${l.scene.zh}」，到那里领` : '隔天还写得出来，和野外验证一样算斩杀'));
-        else if (l.pend) fb.append(h('b', `✓ 写对了 · ${fullForm(w)}`), h('span.note', '之前在这里看过它的答案，所以先记「待验证」：明天在野外再写对一次就斩杀'));
-        else fb.append(h('b', `✓ 斩杀 · ${fullForm(w)}`), h('span.note', l.scene ? `经验存在「${l.scene.zh}」，到那里领` : l.placed ? '入学测试推定你会，这下确认了（等级已经按它给过，不另存经验）' : '它已经斩杀过了'));
+
+    // The last answer, one line: the page went straight on.
+    const lastRow = (): HTMLElement | string => {
+      if (!l) return '';
+      if (l.skipped) return l.failed ? h('span', '没写出来，回野外再练 · ', nounEl(l.word, fullFormLong(l.word))) : h('span', '跳过，留到野外学');
+      if (!l.ok || l.typo) return '';
+      const w = l.wrote ?? l.word;
+      const where = l.scene ? `经验在「${l.scene.zh}」，到那里领` : '';
+      return h(
+        'span',
+        ...(l.verified ? ['✓ 验证通过，斩杀 · ', nounEl(w), `　${where || '隔天还写得出来'}`] : l.pend ? ['✓ 写对了 · ', nounEl(w), '　之前看过它的答案，明天再写对一次就斩杀'] : ['✓ 斩杀 · ', nounEl(w), `　${where || (l.placed ? '测试跳过的词，确认会了' : '它已经斩杀过了')}`]),
+        ' ', sayButton(() => this.ctrl.speak(fullForm(w))),
         // 1.0.103 (Lucas 2026-12-16): a same-Chinese word retires the one you wrote; the one asked stays to learn.
-        if (l.wrote && l.wrote.id !== l.word.id) fb.append(h('span.note', `同一个中文还有别的词：这次斩杀的是你写的 ${fullForm(w)}，题目想问的那个没斩杀，之后在野外还会遇到`));
-        if (!l.typo) for (const n of l.verdict?.notes ?? []) fb.append(h('span.note', n));
-      } else if (l.skipped) fb.append(h('b', l.failed ? '没通过验证，退回正常学习，在野外再练。' : '这个留到野外学。'), l.failed ? h('span.note', h('b', `正确写法：${fullFormLong(l.word)}`)) : '');
-      else
-        fb.append(
-          h('b', l.failed ? '没通过验证，退回正常学习，在野外再练。' : '这个留到野外学。'),
-          h('span.note', `你写的：${l.input || '（空）'}`),
-          h('span.note', h('b', `正确写法：${fullFormLong(l.word)}`)),
-        );
-      wrap.append(fb);
-    }
-    const summary = () => {
+        l.wrote && l.wrote.id !== l.word.id ? h('div', '同一个中文有两个词。斩杀的是你写的 ', nounEl(w), '，另一个以后还会遇到') : '',
+        ...(l.verdict?.notes ?? []).map((n) => h('div', n)),
+      );
+    };
+    const last = lastRow();
+
+    if (run.over) {
       const lines: Array<HTMLElement | string> = [];
-      if (run.scope === 'placed') lines.push(h('p', `推定会的词还剩 ${screenPool(s, 'placed').length} 个没确认。`));
+      let exam = false;
+      if (run.scope === 'placed') lines.push(h('p', `测试跳过的词还剩 ${screenPool(s, 'placed').length} 个没确认。`));
       const regions = run.scope === 'all' ? Array.from({ length: Math.max(3, s.region ?? 1) }, (_, i) => i + 1) : [run.scope === 'placed' ? (s.region ?? 1) : Number(run.scope)];
       for (const r of regions) {
         const x = regionLeft(s, r);
         lines.push(h('p', `第 ${r} 区：归名 ${x.learned} 个，还剩 ${x.left} 个要学（共 ${x.total} 个）。`));
         // A region more than half retired → the placement test can move you up.
         if (x.left * 2 < x.total && this.ctrl.canPlaceNow())
-          lines.push(h('div.row', h('button.btn.primary', { onclick: () => { this.close(); this.ctrl.openPlacement(true); } }, `第 ${r} 区的词你大多会了，可以试试分级考核 →`)));
+          exam = !!lines.push(h('div.row', h('button.btn.primary', { onclick: () => { this.close(); this.ctrl.openPlacement(true); } }, `第 ${r} 区的词你大多会了，去分级考核 →`)));
       }
-      return lines;
-    };
-    if (run.over) {
-      wrap.append(h('h3', `这次斩杀 ${run.cut.length} 个词。${run.current ? '' : `${scopeZh}这一轮问完了。`}`), b.today ? h('p', `还有 ${b.today} 个是今天刚记的待验证，明天再来考官这里或在野外写对就斩杀。`) : '', ...summary(), h('div.row', h('button.btn', { onclick: () => this.close() }, '离开')));
+      wrap.append(last ? h('div.qs-last', last) : '', h('h3', `这次斩杀 ${run.cut.length} 个词。${run.current ? '' : `${scopeZh}这一轮问完了。`}`), b.today ? h('p', `还有 ${b.today} 个，明天再写对一次就斩杀。`) : '', ...lines, h('div.row', exam ? h('button.btn', { onclick: () => this.close() }, '离开') : nextKey('离开 ↵', () => this.close())));
       return wrap;
     }
-    if (this.screenHold && l && (!l.ok || l.typo)) {
-      const next = h('button.btn.primary.duel-next', { onclick: () => { this.screenHold = false; this.render(); } }, '下一个 ↵') as HTMLButtonElement;
-      next.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          e.stopPropagation();
-          next.click();
-        }
-      });
-      wrap.append(h('div.row', next));
-      return wrap;
-    }
+
     const w = run.current!;
-    const input = h('input.duel.scr-input', { type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: w.art ? 'der / die / das + 名词' : '写出德语' }) as HTMLInputElement;
-    const go = () => {
-      if (!input.value.trim()) return;
-      this.ctrl.screenAnswer(run, input.value);
+    const go = (v: string) => {
+      this.ctrl.screenAnswer(run, v);
       this.screenHold = !run.near && (!run.last?.ok || !!run.last?.typo);
       // 1.0.106 (Lucas 2026-12-22「写对后能不能做个读音」): read the right form once the answer is judged — right or
       // wrong (the right form is what to remember). Not before: the question itself stays silent.
@@ -1852,18 +1804,20 @@ export class Panels {
       this.screenHold = false;
       this.render();
     };
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        e.stopPropagation();
-        go();
-      }
-    });
+    const box = answerBox({ hint: wordHint(w), send: go });
+    // 近义容错 (1.0.103): the word stays; the feedback is about this answer, not the last word.
+    const near = run.near
+      ? [
+          h('div.bt-why', '你写的 ', nounEl(run.near.wrote), ` 是「${run.near.wrote.zh}」：意思接近，这里要的是另一个词。${run.near.hints.length ? '看例句，空里就是它：' : ''}`),
+          ...run.near.hints.map((x) => h('div.bt-why', x.line, h('span.qs-hint', x.zh))),
+        ]
+      : [];
     wrap.append(
-      h('div.scr-clue', ...this.typedClue(w)),
-      h('div.scr-main', input),
-      h('div.scr-actions', umlautButtons(input), h('span.scr-gap'), h('button.btn.primary', { onclick: go }, '写 ↵'), h('button.btn', { onclick: skip }, '不会，下一个')),
-      run.cut.length || run.skipped || run.wrong ? h('details', h('summary.small.muted', '结算'), ...summary()) : '',
+      answerSheet({
+        at, sum, bar, last, ...this.clueRows(w),
+        entry: box, notes: near, uml: umlautButtons(box),
+        keys: [h('button.btn', { onclick: skip }, '不会，下一个'), h('button.btn.primary', { onclick: () => box.value.trim() && go(box.value) }, '写 ↵')],
+      }),
     );
     return wrap;
   }
@@ -1902,7 +1856,7 @@ export class Panels {
         }
       });
       wrap.append(
-        h('p', '箱子上有一道言灵锁，锁上浮着一个你最该复习的词。写对它，每件东西的品质都会再掷一次、取更好的那个；写错了箱子照样打开。'),
+        h('p', '写对锁上的词，箱子里的东西更好；写错了也照样打开。'),
         ...this.writeClue(c.word),
         c.syn ? h('div.note', { style: 'color:var(--gold, #ffcf4a)' }, c.syn) : '',
         h('div.typing', input, umlautButtons(input), h('button.btn.primary', { onclick: go }, '开锁 ↵')),
@@ -1910,7 +1864,7 @@ export class Panels {
       return wrap;
     }
     const r = c.result;
-    wrap.append(h(`div.feedback.${r.ok ? 'ok' : 'no'}`, r.ok ? `锁开了：${fullForm(c.word)}。品质各掷了两次。` : `锁没认出来，正确是 ${fullForm(c.word)}。箱子还是开了。`));
+    wrap.append(h(`div.feedback.${r.ok ? 'ok' : 'no'}`, r.ok ? '锁开了：' : '锁没认出来，正确是 ', nounEl(c.word), r.ok ? '。品质各掷了两次。' : '。箱子还是开了。'));
     const bag = h('div.bag');
     for (const it of r.items) bag.append(h(`div.item.${it.quality}`, h('div', this.itemBody(it))));
     if (r.bagFull) bag.append(h('p.small.muted', `背包满了，${r.bagFull} 件没装下。`));
@@ -1962,8 +1916,8 @@ export class Panels {
         h('span', `金币 `, h('b', String(s.gold))),
         h('button.btn.small', { disabled: s.gold < rc, onclick: () => { this.ctrl.shopRefresh(); } }, rc ? `刷新货架（${rc} 金币）` : '刷新货架（这小时免费）'),
       ),
-      h('p.small.muted', `直接点「买」「卖」就行。点「用德语说」用德语跟 Mira 讲，说对了买打九折、卖多给一成。你这一级（${pat.cefr}）买东西说「${pat.show}」，卖东西说「${SELL_PATTERN.show}」。`),
-      shopFactor(s) < 1 ? h('p.small', `本区买东西再打 ${Math.round(shopFactor(s) * 100) / 10} 折（地图上帮你的人，已算进价格）。`) : '',
+      h('p.small.muted', '直接点就能买卖。点「用德语说」，说对了买打九折、卖多给一成。'),
+      shopFactor(s) < 1 ? h('p.small', `有人替你说了话：本区再打 ${Math.round(shopFactor(s) * 100) / 10} 折，已算进价格。`) : '',
     );
     // Wishlist.
     const wishSlot = h('select', { onchange: (e: Event) => { shop.wish.slot = ((e.target as HTMLSelectElement).value || undefined) as Slot | undefined; this.ctrl.persist(); } }) as HTMLSelectElement;
@@ -1972,7 +1926,7 @@ export class Panels {
     const wishAffix = h('select', { onchange: (e: Event) => { shop.wish.affix = ((e.target as HTMLSelectElement).value || undefined) as AffixKey | undefined; this.ctrl.persist(); } }) as HTMLSelectElement;
     wishAffix.append(h('option', { value: '' }, '任意词条'));
     for (const k of Object.keys(AFFIX_ZH) as AffixKey[]) wishAffix.append(h('option', { value: k, selected: shop.wish.affix === k }, AFFIX_ZH[k](0).replace(/[+\-]?0(\.0)?%?/, '').trim() || k));
-    wrap.append(h('div.hud-row.small', h('span.muted', '心愿单（刷新时出现的概率约 ×3）：'), wishSlot, wishAffix));
+    wrap.append(h('div.hud-row.small', { style: 'justify-content:flex-start;align-items:center' }, h('span.muted', '心愿单（刷新时出现的概率约 ×3）：'), wishSlot, wishAffix));
 
     if (this.shopMsg) wrap.append(h(`div.feedback.${this.shopMsg.tone}`, this.shopMsg.text));
 
@@ -1995,7 +1949,7 @@ export class Panels {
       cons.append(
         h(
           'div.item.buy',
-          h('div', h('b', `${c.zh}（${c.de}）`), h('div.small', c.use), h('div.small', `价格 ${full} 金币 · 现有 ${itemCount(s, k)} / ${itemCap(s, k)}`)),
+          h('div', h('b', `${c.zh}（${c.de}）`), h('div.small', c.use), h('div.small', `现有 ${itemCount(s, k)} / ${itemCap(s, k)}`)),
           h('div.acts', h('button.btn', { onclick: () => buyIt() }, `买 ${full}`), h('button.btn.ghost', { onclick: () => this.toggleSay(key) }, `用德语说 ${saidPrice(full)}`)),
           this.saying === key ? this.sayBox(`${endZh(pat.show)}东西：${c.de}`, '买 ↵', (t) => buyIt(t)) : null,
         ),
@@ -2021,7 +1975,7 @@ export class Panels {
       shelf.append(
         h(
           `div.item.shopc.${it.quality}`,
-          h('div', this.itemBody(it), h('div.small', `价格 ${p} 金币`)),
+          h('div', this.itemBody(it)),
           h('div.acts', h('button.btn', { disabled: s.gold < p, onclick: () => buyIt(null) }, `买 ${p}`), h('button.btn.ghost', { onclick: () => this.toggleSay(key) }, `用德语说 ${saidPrice(p)}`)),
         ),
       );
@@ -2034,7 +1988,7 @@ export class Panels {
     if (s.level >= BLIND_FROM) {
       const boxes = blindBoxes(s, this.ctrl.rng);
       wrap.append(
-        h('h3', '盲盒摊（读懂盒子上的德语，就知道里面是什么）'),
+        h('h3', '盲盒摊：读懂盒子上的德语，就知道里面是什么'),
         h(
           'div.row',
           { style: 'flex-wrap:wrap;gap:8px' },
@@ -2058,7 +2012,7 @@ export class Panels {
       );
     }
     // Selling.
-    wrap.append(h('h3', `卖掉或分解背包里的东西（卖价是买价的五分之一，用德语说多给一成；分解得 3 片本区碎片，本区余额 ${s.shardBal?.[String(s.region ?? 1)] ?? 0} 片，在篝火换档）`));
+    wrap.append(h('h3', `卖掉，或分解成 3 片碎片（本区有 ${s.shardBal?.[String(s.region ?? 1)] ?? 0} 片，在篝火换装备）`));
     // 三角度体检 7 (12-10): one click sells every plain white / green piece in the bag (never worn, set, engraved or gemmed).
     const junk = s.bag.filter((it) => (it.quality === 'white' || it.quality === 'green') && !it.set && !it.socket && !it.gem);
     if (junk.length) {
@@ -2112,7 +2066,7 @@ export class Panels {
         const have = !!s.slang?.[x.id];
         list.append(h('div.item', h('div', h('b', have ? x.de : '俚语卷轴'), h('div.small', `${x.when} · ${x.fx}`)), h('div.acts', have ? h('span.small.muted', '已学会') : h('button.btn.ghost', { disabled: s.gold < price, onclick: () => { this.ctrl.buySlang(x.id); this.render(); } }, `买 ${price}`))));
       }
-      wrap.append(h('h3', '俚语卷轴（流浪商人）'), h('p.small.muted', '买下就学会这句俚语，可以选给「俚语」技能。只对写明的场合管用。'), list);
+      wrap.append(h('h3', '俚语卷轴（流浪商人）'), h('p.small.muted', '买下就学会，在图鉴里选给「俚语」技能。只对写明的场合管用。'), list);
     }
     return wrap;
   }
@@ -2128,12 +2082,12 @@ export class Panels {
     // Before 12 the sky is shown as a preview (no points yet).
     wrap.append(talentSky(s, save));
     if (s.level < TALENT_FROM_LEVEL) {
-      wrap.append(h('p.muted.small', `${TALENT_FROM_LEVEL} 级起每 2 级得 1 点天赋（31–120 级每 3 级 1 点，121 级起每 2 级 1 点）。`));
+      wrap.append(h('p.muted.small', `${TALENT_FROM_LEVEL} 级起，每升 2–3 级得 1 点天赋。`));
       return wrap;
     }
     // 外圈：语法星位 (141+).
     wrap.append(h('h3', `语法星位（${litStars(s).length} / ${STARS.length} 已点亮）`));
-    if (s.level < STARS_FROM) wrap.append(h('p.muted.small', `${STARS_FROM} 级起：每个星位是一条语法。先过这条语法的试炼（${STAR_TRIAL.n} 题对 ${STAR_TRIAL.pass}，不挨打、随时重考），再花 1 点点亮：这条语法的题伤害 +10%，答错连击只减半；每点亮 5 个生命 +3%。`));
+    if (s.level < STARS_FROM) wrap.append(h('p.muted.small', `${STARS_FROM} 级起，每颗星是一条语法：过了试炼再花 1 点点亮，这条语法的题伤害 +10%。`));
     else {
       const row = h('div.gstar-grid');
       for (const st of STARS) {
@@ -2155,7 +2109,7 @@ export class Panels {
     // 言灵精通 (满级后).
     if (s.level >= CONFIG.levelCap || masteryPts(s.flags) > 0) {
       wrap.append(h('h3', `言灵精通（可用 ${masteryFree(s.flags)} / 共 ${masteryPts(s.flags)} 点）`));
-      wrap.append(h('p.muted.small', '满级后每攒满一级的经验得 1 点；裂隙深层第一次到达每 10 层也给 1 点。'));
+      wrap.append(h('p.muted.small', '满级后攒满一级的经验得 1 点；裂隙第一次每下 10 层也得 1 点。'));
       const row = h('div.talent-row');
       for (const t of Object.keys(MASTERY) as MasteryTrack[]) {
         const m = MASTERY[t];
@@ -2171,7 +2125,7 @@ export class Panels {
       }
       wrap.append(row);
     }
-    wrap.append(h('p.small.muted', s.flags.freeRespec ? '洗点：在导师 Greta 那里，这一次免费（入学测试跳级时天赋是按推荐自动点的）。' : '洗点：在导师 Greta 那里花一小时的金币。'));
+    wrap.append(h('p.small.muted', s.flags.freeRespec ? '洗点：找导师 Greta，这一次免费。' : '洗点：找导师 Greta，花一小时的金币。'));
     return wrap;
   }
 
@@ -2180,7 +2134,7 @@ export class Panels {
     const s = this.ctrl.state;
     const tasks = starTrial(s, id, Math.random);
     if (!tasks) {
-      this.ask(`试炼 · ${zh}`, `你见过的这类句子还不够 ${STAR_TRIAL.n} 句。多打一些用到「${zh}」的怪再来。（随便写点什么关掉）`, () => this.show('talents'));
+      toast(`你见过的「${zh}」句子还不够 ${STAR_TRIAL.n} 句，多打几只再来`);
       return;
     }
     const answers: string[] = [];
@@ -2188,7 +2142,8 @@ export class Panels {
       if (i >= tasks.length) {
         const r = finishStarTrial(s, id, tasks, answers);
         this.ctrl.persist();
-        this.ask(`试炼 · ${zh}`, `${r.right} / ${tasks.length} 题对。${r.passed ? '过了：回天赋页花 1 点点亮它。' : `差一点，要对 ${STAR_TRIAL.pass} 题。随时可以重考。`}（随便写点什么关掉）`, () => this.show('talents'));
+        toast(r.passed ? `${r.right} / ${tasks.length} 题对，过了！花 1 点点亮它` : `${r.right} / ${tasks.length} 题对，要对 ${STAR_TRIAL.pass} 题。随时能重考`, r.passed ? 'gold' : '');
+        this.show('talents');
         return;
       }
       const t = tasks[i];
@@ -2244,31 +2199,31 @@ export class Panels {
         }
         s.wordImport = mergeImport(s.wordImport, r);
         this.ctrl.persist();
-        toast(`读了 ${r.rows} 个词：${r.matched.length} 个游戏里有，标成优先；${r.missing.length} 个游戏里还没有，放进待收录${r.skipped ? `；表里有排名，只取了排名最前的 ${r.rows} 个` : ''}`);
+        toast(`读了 ${r.rows} 个词：${r.matched.length} 个游戏里有，会先出来；${r.missing.length} 个还没有${r.skipped ? `（只取了排名最前的 ${r.rows} 个）` : ''}`);
         this.render();
       } catch {
-        toast('读不了这个文件。请导出成 CSV（或 Language Reactor 的 xlsx）再试');
+        toast('读不了这个文件，请导出成 CSV 再试');
       }
     };
     const n = imp?.ids.length ?? 0;
     const learned = (imp?.ids ?? []).filter((id) => s.words[id]).length;
     box.append(
       h('h3', '导入要学的词'),
-      h('p.small.muted', '从 Language Reactor、Anki、Excel 导出 CSV（或 Language Reactor 的 xlsx），游戏里有的词会标成「优先」，在它所在的场景里先出来；还没到那个区的，到了才出现。只改先学哪些词，不加经验和掉落。文件只在你的浏览器里读，不会上传。'),
+      h('p.small.muted', '从 Language Reactor、Anki 或 Excel 导出 CSV，游戏里有的词会先出来。文件不会上传。'),
       h(
         'div.row',
         h('button.btn', { onclick: () => file.click() }, n ? '再导入一个文件' : '选择文件导入'),
         file,
         n || imp?.pending.length
-          ? h('button.btn.ghost', { onclick: () => { if (window.confirm('清除导入的优先词和待收录清单？（学习进度不受影响）')) { s.wordImport = undefined; this.ctrl.persist(); this.render(); } } }, '清除导入')
+          ? h('button.btn.ghost', { onclick: () => { if (window.confirm('清除导入的词？学习进度不受影响。')) { s.wordImport = undefined; this.ctrl.persist(); this.render(); } } }, '清除导入')
           : null,
       ),
     );
     if (imp && (n || imp.pending.length)) {
-      box.append(h('p.small', `优先 ${n} 个（已经见过 ${learned} 个）· 待收录 ${imp.pending.length} 个`));
+      box.append(h('p.small', `会先出来 ${n} 个（已经见过 ${learned} 个）· 还没有 ${imp.pending.length} 个`));
       if (imp.pending.length) {
         const det = h('details.small');
-        det.append(h('summary', '待收录：游戏里还没有的词'), h('p.small.muted', '这些词以后补进词库后会自动标成优先。'), h('p.small', imp.pending.join('、')));
+        det.append(h('summary', '游戏里还没有的词'), h('p.small.muted', '以后补进词库了，会自动先出来。'), h('p.small', imp.pending.join('、')));
         box.append(det);
       }
     }
@@ -2306,7 +2261,7 @@ export class Panels {
     const claims = pendingScenes(s);
     // Number tiles; a tile is also the 状态 filter.
     const statTile = (n: number, label: string, st: typeof this.codexState, cls = '') =>
-      h(`button.wb-tile${this.codexState === st ? '.on' : ''}${cls}`, { onclick: () => { this.codexState = this.codexState === st && st !== 'all' ? 'all' : st; this.render(); } }, pxIcon(({ all: 'monster', done: 'check', learning: 'word', shaky: 'alert', due: 'due' } as Record<string, PxIcon>)[st] ?? 'word', 24), h('b', String(n)), h('span', label));
+      h(`button.wb-tile${this.codexState === st ? '.on' : ''}${cls}`, { onclick: () => { this.codexState = this.codexState === st && st !== 'all' ? 'all' : st; this.render(); } }, pxIcon(({ all: 'eye', done: 'check', learning: 'word', shaky: 'alert', due: 'due' } as Record<string, PxIcon>)[st] ?? 'word', 24), h('b', String(n)), h('span', label));
     wrap.append(
       h('div.small.muted', { style: 'margin-bottom:6px' }, scopeZh),
       h(
@@ -2317,11 +2272,13 @@ export class Panels {
         statTile(shaky, '常错', 'shaky', shaky ? '.warn' : ''),
         statTile(due, '今天该复习', 'due', due ? '.warn' : ''),
       ),
-      h('p.small.muted', [pendN ? `有 ${pendN} 个词明天要再写一次确认。` : '', claims.length ? `待领经验：${claims.map((x) => x.zh).join('、')}（走到那里就领）。` : '', '该复习的词去篝火守火人那里复习。点卡片听发音、看例句。「认得」= 选择题答对过，「会写」= 默写、变位或整句写对过。'].join('')),
+      h('p.small.muted', [pendN ? `${pendN} 个词明天要再写一次。` : '', claims.length ? `走到这里领经验：${claims.map((x) => x.zh).join('、')}。` : '', '点卡片听发音、看例句。「认得」是选对过，「会写」是写对过。'].join('')),
     );
 
+    // 冠词分色 (1.0.108): the der / die / das chips carry the mark and its colour, so the filter is also the legend.
+    const markOf: Record<string, 'm' | 'f' | 'n'> = { der: 'm', die: 'f', das: 'n' };
     const group = <T extends string>(label: string, cur: T, opts: Array<[T, string]>, set: (v: T) => void) =>
-      h('div.codex-filter', h('span.small.muted', label), ...opts.map(([v, zh]) => h(`button.chip${cur === v ? '.on' : ''}`, { onclick: () => { set(v); this.render(); } }, zh)));
+      h('div.codex-filter', h('span.small.muted', label), ...opts.map(([v, zh]) => h(`button.chip${cur === v ? '.on' : ''}`, { onclick: () => { set(v); this.render(); } }, markOf[v] ? artMark(markOf[v]) : '', zh)));
     wrap.append(
       h(
         'div.codex-filters',
@@ -2353,10 +2310,8 @@ export class Panels {
     rows.sort((a, b) => rank(a) - rank(b) || a.p.due - b.p.due);
 
     const grid = h('div.codex');
-    const plain: Record<string, string> = { 待验证: '明天再写一次确认', 复发中: '忘了，要重新打', '推定会（入学测试，等抽查）': '入学测试判会，等抽查' };
+    const plain: Record<string, string> = { 待验证: '明天再写一次', 复发中: '忘了，要重新打' };
     for (const { w, p, st, isDue, weak } of rows) {
-      const gg = genderOf(w);
-      const g = gg ? { m: 'der', f: 'die', n: 'das', pl: 'pl' }[gg] : null;
       const status = p.retired ? '已斩杀' : st === 3 ? '已归名' : p.pend ? '明天再写一次确认' : `归名 ${st}/3`;
       const open = this.codexOpen.has(w.id);
       const card = h(
@@ -2371,7 +2326,7 @@ export class Panels {
           },
         },
         h('span.codex-fam', FAMILIES[w.family].zh),
-        h('div.w', g ? h(`span.art-mark.${g}`) : '', h(`span${g ? '.art-' + g : ''}`, fullForm(w))),
+        h('div.w', nounEl(w)),
         ...this.meaningEls(w, true),
         w.pl && w.pl !== '-' ? h('div.small.muted.codex-pl', `复数 die ${w.pl}`) : '',
         h('div.codex-prog', ...[1, 2, 3].map((i) => h(`i${i <= st ? '.on' : ''}`))),
@@ -2387,7 +2342,7 @@ export class Panels {
         if (ex) {
           const de = `${ex.before}${ex.blank}${ex.after}`.replace(/\s+/g, ' ').trim();
           card.append(
-            h('div.codex-ex', h('span', de), h('button.btn.ghost.tiny', { onclick: (e: Event) => { e.stopPropagation(); this.ctrl.speak(de); } }, '🔊')),
+            h('div.codex-ex', h('span', de), sayButton((e) => { e.stopPropagation(); this.ctrl.speak(de); }, '念这一句')),
             ex.zh ? h('div.small.muted', ex.zh) : '',
           );
         }
@@ -2398,7 +2353,7 @@ export class Panels {
     else if (met) wrap.append(h('p.muted', '没有符合这些条件的词。'));
     // UI 到 7 分 (1.0.90): an empty 图鉴 page shows three of the creatures waiting outside instead of a bare line.
     else wrap.append(h('div.empty-art', h('div.ea-figs', ...['brot', 'tuer', 'schluessel'].map((id) => { const c = monsterCanvas(null, wordArt({ id, pos: 'n', cat: '物' }), null); c.className = 'ea-fig'; return c; })), h('p', '这里的词还没遇见过。出去打几只吧。')));
-    if (this.codexScope === 'region' && unseen) wrap.append(h('p.small.muted', { style: 'margin-top:10px' }, `本区还有 ${unseen} 个词没遇见，在这一区的格子里打怪就会遇到。`));
+    if (this.codexScope === 'region' && unseen) wrap.append(h('p.small.muted', { style: 'margin-top:10px' }, `本区还有 ${unseen} 个词没遇见。`));
     if (s.level >= SAYING_CFG.fromLevel) {
       const got = SAYINGS.filter((x) => s.sayings?.[x.id]);
       const phraseIds = new Set(phraseCards().map((x) => x.id));
@@ -2416,9 +2371,9 @@ export class Panels {
       const rest = SAYINGS.length - got.length;
       wrap.append(
         h('h3', `短句卡（${got.length} / ${SAYINGS.length}）`),
-        h('p.small.muted', `大部分卡从野外金色的「残句」怪身上掉；怪的词正好在这句里时，接句怪也会喊它。「短句」技能每场从你收到的卡里轮换抽一张（10 级前自动带上，之后要在技能格里带上）：战斗里打出整句生效，每场一次；${s.level < CHARM.bonusFrom ? '33 级前喊一次占一回合' : '不占回合'}。`),
+        h('p.small.muted', `卡片从金色的「残句」怪身上掉。「短句」技能每场抽一张，打出整句就生效${s.level < CHARM.bonusFrom ? '，占一回合' : '，不占回合'}。`),
         got.length ? tb : h('p.small.muted', '还没有收到短句卡。'),
-        rest ? h('details', h('summary.small', `还没收到的 ${rest} 张（看看能从哪儿收）`), locked) : '',
+        rest ? h('details', h('summary.small', `还没收到的 ${rest} 张`), locked) : '',
       );
       if (s.level >= CHARM.slangFrom) {
         const st = h('table.log');
@@ -2427,7 +2382,7 @@ export class Panels {
           const have = !!s.slang?.[x.id];
           st.append(h('tr', h('td', have ? x.de : '……'), h('td', have ? x.zh : '？'), h('td', x.when ?? ''), h('td.small', have ? x.fx : x.source), h('td', have ? equipBtn(x.id) : '')));
         }
-        wrap.append(h('h3', `俚语（${SLANG.filter((x) => s.slang?.[x.id]).length} / ${SLANG.length}）`), h('p.small.muted', '在这里选一条给「俚语」技能（要在技能格里带上）。只对写明的场合管用；用错场合会反噬：不生效，本场下一次答错伤害 +50%。'), st);
+        wrap.append(h('h3', `俚语（${SLANG.filter((x) => s.slang?.[x.id]).length} / ${SLANG.length}）`), h('p.small.muted', '选一条给「俚语」技能。场合不对会反噬：不生效，下一次答错更疼。'), st);
       }
     }
     wrap.append(this.letterArchive());
@@ -2455,12 +2410,12 @@ export class Panels {
     }
     if (!s.look) {
       const pick = lookPicker();
-      wrap.append(h('h3', '选一个外观'), h('p.small.muted', '你在地图上的样子。之后在篝火旁可以免费改。'), pick.el, h('button.btn.primary', { onclick: () => { this.ctrl.setLook(pick.value()); this.render(); } }, '就这样'));
+      wrap.append(h('h3', '选一个外观'), h('p.small.muted', '你在地图上的样子，之后在篝火旁还能改。'), pick.el, h('button.btn.primary', { onclick: () => { this.ctrl.setLook(pick.value()); this.render(); } }, '就这样'));
       return wrap;
     }
     if (!cloud.profile && !cloud.profileKnown) {
       const again = h('button.btn', { onclick: async () => { again.disabled = true; again.textContent = '正在读…'; await loadProfile(); this.render(); } }, '再试一次') as HTMLButtonElement;
-      wrap.append(h('h3', '排行榜'), h('p.small.muted', '现在读不到你的昵称和排行榜，可能是网络或服务器的问题。游戏照常玩，连上后会自动再读。'), again);
+      wrap.append(h('h3', '排行榜'), h('p.small.muted', '现在读不到昵称和排行榜。游戏照常玩，连上后会自动再读。'), again);
       return wrap;
     }
     if (!cloud.profile) {
@@ -2492,12 +2447,12 @@ export class Panels {
     // The other number on each card: 答对 ↔ 今天时长, 已归名 ↔ 总时长; 语法 and 水平 carry their own (extra).
     const PAIR: Partial<Record<BoardKind, BoardKind>> = { daily: 'dmin', dmin: 'daily', total: 'tmin', tmin: 'total' };
     const NOTE: Record<BoardKind, string> = {
-      daily: '今日 · 答对：今天（柏林时间）答对的题数，零点清零。只比学习量。',
-      dmin: '今日 · 时长：今天（柏林时间）实际玩的分钟数，页面开着、2 分钟内有操作才算，由服务器每 5 分钟计一次。只是鼓励，不给经验。',
-      total: '总榜 · 归名：确认会的词数（归名，或在考核、鉴词里写对直接毕业的词）。入学测试推定会、还没抽查过的词不算。',
-      tmin: '总榜 · 时长：从开始玩到现在实际玩的总时长（同样只算有操作的分钟）。只是鼓励，不给经验。',
-      gram: `总榜 · 语法：通过的语法星位试炼和阶段突破数；答过 ${BOARD.gramMin} 道语法题才上榜，小字是语法题正确率。`,
-      cefr: `水平榜：按每一档（A1 1–30 级、A2 31–80 级、B1 81–120 级、B2 121–200 级的词）你证明过会的词算，一档确认会 ${share}% 就算达到。推定会的词不算。小字是下一档已确认的比例。`,
+      daily: '今天答对的题数，零点（柏林时间）清零。',
+      dmin: '今天玩的分钟数，2 分钟没操作就不算。只是鼓励，不给经验。',
+      total: '你证明过会的词数。测试跳过、还没问过的不算。',
+      tmin: '从开始玩到现在的总时长，没操作的时间不算。',
+      gram: `过了的语法试炼和突破数，答过 ${BOARD.gramMin} 道语法题才上榜。小字是正确率。`,
+      cefr: `一档的词证明会了 ${share}% 就算达到。小字是下一档到了多少。`,
     };
     const SUB_ZH: Partial<Record<BoardKind, string>> = { daily: '答对', dmin: '时长', total: '归名', tmin: '时长', gram: '语法' };
     const hm = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} 小时 ${m % 60} 分` : `${m} 分`);
@@ -2529,8 +2484,8 @@ export class Panels {
       const cs = cefrStat(s);
       help.append(
         h('p', NOTE[k]),
-        h('p.small.muted', (k === 'dmin' || k === 'tmin' ? '服务器每 5 分钟更新一次。' : '数据在你同步存档时更新，最多晚半分钟。') + ' 昵称后的绿点是在线的人；🔥 是连续玩了几天（3 天起显示）。'),
-        h('p.small.muted', `你的各档已确认：${cs.bands.map((b) => `${b.name} ${b.ok}/${b.all}`).join(' · ')}。只算你在游戏里证明过会的词。`),
+        h('p.small.muted', (k === 'dmin' || k === 'tmin' ? '服务器每 5 分钟更新一次。' : '数据在你同步存档时更新，最多晚半分钟。') + ' 绿点是在线，', pxIcon('streak', 12), ' 是连续玩了几天。'),
+        h('p.small.muted', `你的各档：${cs.bands.map((b) => `${b.name} ${b.ok}/${b.all}`).join(' · ')}`),
       );
       box.append(help);
     }
@@ -2546,7 +2501,7 @@ export class Panels {
         h(`span.lb-pos${medal}${typeof r.pos === 'string' ? '.lb-pos-txt' : ''}`, String(r.pos)),
         h(
           'div.lb-who',
-          h('div.lb-name', h('b', r.nickname), opts.online ? h('i.lb-on', { title: '在线' }) : '', opts.me ? h('span.lb-tag', '你') : '', (r.streak ?? 0) >= 3 ? h('span.lb-fire', { title: `连续 ${r.streak} 天` }, `🔥${r.streak}`) : ''),
+          h('div.lb-name', h('b', r.nickname), opts.online ? h('i.lb-on', { title: '在线' }) : '', opts.me ? h('span.lb-tag', '你') : '', (r.streak ?? 0) >= 3 ? h('span.lb-fire', { title: `连续 ${r.streak} 天` }, pxIcon('streak', 12), String(r.streak)) : ''),
           h('div.lb-lv', `Lv ${r.level}`),
         ),
         h('div.lb-score', big(k, r.score), h('div.lb-sub2', sub(k, r, other))),
@@ -2607,7 +2562,7 @@ export class Panels {
     const wrap = h('div.studylog');
     const t = studyTotals(s);
     // UI 到 7 分 (1.0.90): each tile is a badge with its pixel icon.
-    const SL_ICON: Record<string, PxIcon> = { 总游玩时长: 'today', 会的词: 'check', 学过的新词: 'word', 累计归名: 'sparkle', 连续学习: 'fire', 正确率: 'star' };
+    const SL_ICON: Record<string, PxIcon> = { 总游玩时长: 'clock', 会的词: 'check', 学过的新词: 'sparkle', 累计归名: 'tag', 连续学习: 'streak', 正确率: 'target' };
     const tile = (num: string, label: string, sub = '', unit = '') => h('div.sl-tile', SL_ICON[label] ? pxIcon(SL_ICON[label], 28) : '', h('div.sl-num', num, unit ? h('small', unit) : ''), h('div.sl-label', label), sub ? h('div.sl-sub', sub) : '');
     const hours = t.minutes >= 60;
     wrap.append(
@@ -2660,7 +2615,7 @@ export class Panels {
     if (weak.length) {
       wrap.append(
         h('div.sl-head', h('h3', '语法弱项')),
-        h('p.small.muted', `答得最差的几条语法（至少做过 ${BOOK_CFG.weakMinN} 道、正确率不到 ${Math.round(BOOK_CFG.weakAcc * 100)}%）。战斗里会多出这几种，答对就慢慢少出。`),
+        h('p.small.muted', '答得最差的几条。战斗里会多出，答对就慢慢少。'),
         ...weak.map((g) => {
           const e = entryById(g.id);
           return h(
@@ -2668,7 +2623,7 @@ export class Panels {
             { style: 'gap:8px;align-items:center;margin:2px 0' },
             h('b', e?.tab ?? g.id),
             h('span.small.muted', `对 ${g.right} / ${g.asked}（${Math.round((100 * g.right) / g.asked)}%）`),
-            h('button.btn.ghost.small', { onclick: () => this.showRules('book', g.id) }, '📜 看规律'),
+            h('button.btn.ghost.small', { onclick: () => this.showRules('book', g.id) }, pxIcon('gram'), '看语法'),
           );
         }),
       );
@@ -2710,14 +2665,14 @@ export class Panels {
       h(
         'div.sl-save',
         h('h3', '存档'),
-        h('p.small.muted', '存档会同步到云端，换电脑登录就能接着玩；断网时先存在这个浏览器里，联网后自动同步。导出的文件可以留作备份，需要时再导入。'),
+        h('p.small.muted', '存档自动同步到云端，断网时先存在这个浏览器里。导出的文件可以留作备份。'),
         h(
           'div.row',
           h('button.btn.primary', { onclick: () => this.ctrl.exportSave() }, '导出存档'),
           h('button.btn', { onclick: () => file.click() }, '导入存档'),
           file,
         ),
-        h('p.small.muted', { style: 'margin:8px 0 0' }, '想从头开始：刷新页面，在标题页点「开始一个新角色」。'),
+        h('p.small.muted', { style: 'margin:8px 0 0' }, '想从头开始：刷新页面，在标题页点「新角色」。'),
       ),
     );
     return wrap;
@@ -2742,7 +2697,7 @@ export class Panels {
       this.zhOpened.add(w.id);
       this.render();
     };
-    return [h('div', { style: 'overflow-wrap:anywhere;line-height:1.35' }, def), h('button.btn.ghost.tiny', { onclick: open, title: '看中文不花任何代价' }, '看中文')];
+    return [h('div', { style: 'overflow-wrap:anywhere;line-height:1.35' }, def), h('button.btn.ghost.tiny', { onclick: open, title: '随时能看，不扣东西' }, '看中文')];
   }
 
   /** A word given by its meaning as a tag (篝火日记): 「中文」, or the definition + first letter, tap for the Chinese. */
@@ -2752,28 +2707,24 @@ export class Panels {
     const open = this.zhOpened.has(w.id);
     return h(
       'span.tag.def-tag',
-      { style: 'cursor:pointer;white-space:normal;overflow-wrap:anywhere;line-height:1.35', title: '点一下看中文，不花任何代价', onclick: () => { this.zhOpened.add(w.id); this.render(); } },
+      { style: 'cursor:pointer;white-space:normal;overflow-wrap:anywhere;line-height:1.35', title: '点一下看中文', onclick: () => { this.zhOpened.add(w.id); this.render(); } },
       `〔${m.main}〕${extra}`,
       h('span', { style: 'font-family:var(--mono);margin-left:6px' }, letterHint(w.de)),
       open ? h('span.muted', { style: 'margin-left:8px' }, `中文：${w.zh}`) : '',
     );
   }
 
-  /** The typed clue of 分级考核 and 主城全量筛选. 德语释义 (1.0.12): it follows the same tiers as the game's own 默写
-   *  at that word's level (the test checks what the player will be asked there): a de-tier word shows its definition
-   *  with first letter and letter count, the Chinese one free tap away; zhDe adds the German line under the Chinese.
-   *  Opening the Chinese takes the letter hint away (review 1.0.12): Chinese plus first letter plus length was more help
-   *  than the old Chinese-only clue, and a passed band marks its untested words 推定会. */
-  private typedClue(w: Word): HTMLElement[] {
+  /** The word 分级考核 and 主城全量筛选 ask for, as the paper's line. 德语释义 (1.0.12): it follows the same tiers as the
+   *  game's own 默写 at that word's level (the test checks what the player will be asked there): a de-tier word shows its
+   *  definition with first letter and letter count, the Chinese one free tap away; zhDe adds the German line under the
+   *  Chinese. Opening the Chinese takes the letter hint away (review 1.0.12): Chinese plus first letter plus length was
+   *  more help than the old Chinese-only clue, and a passed band marks its untested words 推定会. */
+  private clueRows(w: Word, answered = false): { line: HTMLElement; under: Array<HTMLElement | string> } {
     const m = meaningLine(w, this.ctrl.state.settings);
-    if (m.tier === 'zhDe') return [h('div.place-word', zhWithPos(w)), h('div.small.muted', { style: 'text-align:center;overflow-wrap:anywhere' }, m.sub!)];
-    if (m.tier !== 'de') return [h('div.place-word', zhWithPos(w))];
-    const open = this.zhOpened.has(w.id);
-    return [
-      h('div.place-word', { style: 'font-size:20px;line-height:1.4;white-space:normal;overflow-wrap:anywhere' }, m.main),
-      open ? h('div') : h('div.def-hint', { style: 'font-family:var(--mono);font-size:18px;letter-spacing:1px;text-align:center;margin:2px 0 4px' }, defHintLine(w)),
-      h('div', { style: 'text-align:center' }, open ? h('span.small.muted', `中文：${zhWithPos(w)}`) : h('button.btn.ghost.tiny', { onclick: () => { this.zhOpened.add(w.id); this.render(); }, title: '看中文不花任何代价' }, '看中文')),
-    ];
+    const [, zh, tag] = /^([\s\S]*?)(〔[^〔〕]*〕)?$/.exec(zhWithPos(w))!;
+    if (m.tier !== 'de') return { line: h('div.qs-word', zh, tag ? h('small', tag.slice(1, -1)) : ''), under: m.tier === 'zhDe' ? [h('div.bt-note2', m.sub!)] : [] };
+    const link = h('button.bt-link', { type: 'button', tabindex: -1, onclick: () => { this.zhOpened.add(w.id); this.render(); }, title: '随时能看，不扣东西' }, '看中文');
+    return { line: h('div.qs-word.de', m.main), under: [answered || this.zhOpened.has(w.id) ? h('div.bt-zh', zhWithPos(w)) : h('div.bt-letters', defHintLine(w), h('span', link))] };
   }
 
   /** The clue of a write prompt outside battle (教词小测, 言灵锁): the Chinese, or the definition with its letter hint. */
@@ -2784,7 +2735,7 @@ export class Panels {
     return [
       h('div.focus', { style: 'font-size:20px;line-height:1.4;margin:10px 0 4px' }, def),
       h('div', { style: 'font-family:var(--mono);font-size:18px;letter-spacing:1px;margin-bottom:6px' }, defHintLine(w)),
-      open ? h('div.small.muted', `中文：${w.zh}`) : h('button.btn.ghost.tiny', { onclick: () => { this.zhOpened.add(w.id); this.render(); }, title: '看中文不花任何代价' }, '看中文'),
+      open ? h('div.small.muted', `中文：${w.zh}`) : h('button.btn.ghost.tiny', { onclick: () => { this.zhOpened.add(w.id); this.render(); }, title: '随时能看，不扣东西' }, '看中文'),
     ];
   }
 
@@ -2800,7 +2751,7 @@ export class Panels {
       else s.settings.defLang = v;
       this.ctrl.persist();
     };
-    return h('label.toggle', h('span', { style: 'white-space:nowrap' }, '释义语言'), sel, h('span.small.muted', '自动：1–80 级的词看中文，81–120 级的词在中文下面多一行德语释义，121 级起的词用德语释义（中文点一下就能看）。随时能改，不影响奖励'));
+    return h('label.toggle', h('span', { style: 'white-space:nowrap' }, '释义语言'), sel, h('span.small.muted', '自动：80 级前看中文，81 级起加德语释义，121 级起只给德语'));
   }
 
   // ---- Settings -----------------------------------------------------------------
@@ -2830,9 +2781,9 @@ export class Panels {
     // 1.0.43: four groups; each note sits under its name instead of running off to the right.
     const group = (title: string, ...rows: Array<HTMLElement | ''>) => h('section.set-group', h('h3', title), ...rows);
     const battleRows: HTMLElement[] = [];
-    if (s.level >= 34) battleRows.push(toggle('安静模式', 'quiet', '不方便出声时打开：不出现「说出来」，要开口的内容等你关掉再做'));
-    if (s.level >= 81) battleRows.push(toggle('即时战', 'realtime', '关掉就回到回合制（拿不到快答加成）'), toggle('即时战慢速', 'realtimeSlow', '怪的读条 ×1.5'));
-    battleRows.push(toggle('减少动效', 'lessMotion', '战斗里只弹伤害数字：主角不前冲、怪不闪不晃、不震屏也不闪红'));
+    if (s.level >= 34) battleRows.push(toggle('安静模式', 'quiet', '不出现要开口的题'));
+    if (s.level >= 81) battleRows.push(toggle('即时战', 'realtime', '关掉就是回合制，没有快答加成'), toggle('即时战慢速', 'realtimeSlow', '怪的读条 ×1.5'));
+    battleRows.push(toggle('减少动效', 'lessMotion', '战斗里不冲、不震、不闪，只弹数字'));
     // 跟读试音: check the microphone and Chrome's recognition at any level (跟读 itself opens at Lv5).
     const out = h('span.small.muted', canListen() ? '读一句德语，比如「Ich trinke Kaffee.」' : '没检测到麦克风，或者这个网站的麦克风权限被拒绝了');
     const btn = h('button.btn', '试麦克风') as HTMLButtonElement;
@@ -2850,10 +2801,10 @@ export class Panels {
         group('声音', toggle('朗读怪物的台词', 'tts', this.ctrl.voiceNote()), slider('音乐', 'music'), slider('音效', 'sfx'), h('p.small.muted', '音乐：Juhani Junkala、RandomMind、cynicmusic 等（名单见 music/CREDITS.txt）；音效：Kenney、artisticdude（均为 CC0，来自 OpenGameArt）')),
         group(
           '显示',
-          toggle('自动显示台词的中文', 'autoZh', '关掉时怪的台词先只显示德语，点一下再看中文，当阅读练习；台词多是这个词的例句，7 级起也决定选相要哪个格（1–3 级总是显示）'),
+          toggle('自动显示台词的中文', 'autoZh', '关掉就先只给德语，点一下再看中文'),
           this.defLangRow(),
-          toggle('主线 ★ 标记', 'mainStar', '名牌和路网上用小金色 ★ 标出当前主线任务还没写对的必会词，写对就消失'),
-          toggle('开箱动画', 'chestAnim', '宝箱抖一下再打开，东西一件件飞出来；任意键跳过'),
+          toggle('主线 ★ 标记', 'mainStar', '在地图上标出主线还没写对的词'),
+          toggle('开箱动画', 'chestAnim', '宝箱抖一下再打开，任意键跳过'),
         ),
         group('战斗', ...battleRows),
         group('麦克风和发音', h('label.toggle.set-mic', h('span.set-name', '跟读'), btn, out), this.pronSetting()),
@@ -2887,10 +2838,10 @@ export class Panels {
     const cb = h('input', { type: 'checkbox' }) as HTMLInputElement;
     cb.checked = !!s.settings.pron;
     const st = pronStatus();
-    const note = h('span.small.muted', st.status === 'ready' ? '模型已就绪：回音怪的 ü / ö / ch / r 这几类可以读出来打' : st.status === 'loading' ? `下载中… ${Math.round(st.progress * 100)}%` : st.status === 'error' ? `出错了：${st.error}` : `回音怪可以读出来打（读错不罚）。要先下载一个约 ${MODEL_MB} MB 的发音模型，存在浏览器里，录音不上传。建议连 Wi-Fi`);
+    const note = h('span.small.muted', st.status === 'ready' ? '可以用了：回音怪的 ü / ö / ch / r 能读出来打' : st.status === 'loading' ? `下载中… ${Math.round(st.progress * 100)}%` : st.status === 'error' ? `出错了：${st.error}` : `把回音怪读出来打。要先下载 ${MODEL_MB} MB，录音不上传`);
     const load = () => {
       void loadPron((p) => (note.textContent = `下载中… ${Math.round(p * 100)}%`))
-        .then(() => (note.textContent = '模型已就绪：回音怪的 ü / ö / ch / r 这几类可以读出来打'))
+        .then(() => (note.textContent = '可以用了：回音怪的 ü / ö / ch / r 能读出来打'))
         .catch((e) => (note.textContent = `出错了：${(e as Error).message}（可以关掉再打开重试）`));
     };
     cb.onchange = () => {
@@ -2924,71 +2875,85 @@ export class Panels {
       {
         title: '入门',
         items: [
-          ['移动', '点地图上的圆点或右边面板里的出口，一站一站走过去；远处去过的地方会自动走。'],
-          ['互动', '点地图上的篝火、守火人、路牌和门。'],
-          ['学习主线', '状态框下面那行 ★ 是当前任务：一件用德语能做的事，大约 30 分钟。必会词都写对过一次就能「收尾」：听一句、填语块、说整句；每章最后是一段章末对话。什么都不锁，会了就点「直接验收」。名牌上的小金色 ★ 是当前任务还没写对的必会词。{J} 打开。'],
-          ['麻烦事和办事', '地图格子上的「?」是还没做的麻烦事和办事：麻烦事可以写、读或打来解决，办事是看告示、填表、到窗口写几句。写错不罚，换个写法再来。{J} 任务的「剧情」页能看本区还有哪些。'],
+          ['移动', '点地图上的圆牌，一站一站走；远的会自动走到。'],
+          ['互动', '怪、人、篝火、牌子和门都直接点。'],
+          ['主线', '状态栏下面的 ★ 是当前任务：一件用德语能做的事。必会词都写对一次就能「收尾」。{J} 打开。'],
+          ['「?」', '有人遇到麻烦，或者有事要办：写几句德语、读懂一张纸，或者打赢几只怪。写错不罚。'],
         ],
       },
       {
         title: '战斗',
         items: [
-          ['选相', '名词怪出手前先选 {1} der · {2} die · {3} das，对这只怪一直有效，随时能换。选对：护甲降一档、回 1 点资源、附带元素；6 级起选错：护甲翻倍、破甲清零。复数怪一律 die。写对过冠词的词会自动选好；哪次写错了它的性别，就退回自己选。'],
-          ['出招', '每回合直接出攻击题。想用别的招就按它的键换题：{Q} 铭刻、{E} 齐鸣（只打同相的怪）、{F} 终结技（言灵满了才出现）、{R} {G} {T} {Y} 技能（冷却制）。{H} 吃药片回血（打字题里点药片按钮），不占回合；群怪时 {Tab} 换目标。新词出现「我认识它」时按 {K} 直接叫名。'],
-          ['挨打', '答对，眼前这只怪的这一下就落空；答错才挨打，而且比平常疼一半。群怪里别的怪照打（齐鸣能一起打断）。所以掉多少血只看你错了几次。'],
-          ['这一趟', '从上次在篝火休息起连着打赢的场数叫连斩：每场经验金币 +1%，最多 +20%，答错也会疼一点点。回篝火休息就把金币存下、连斩从头算；死了，没存的金币留在回响上，连斩也断。守火人的抽查和读信不用休息。'],
-          ['答题', '{1} {2} {3} 选答案，打字题按 {Enter} 交卷；结果会自动进下一题。卡住了按 {W} 用一张低语纸条（打字时按 ?）。{Z} 看中文，{V} 再听。5 级起答对后可以按 {S} 跟读那句德语，读得像每场多给一次经验，读不好不扣东西。'],
-          ...(s.level >= 81 ? [['即时战', '81 级起默认开启：怪会读条出招，读条时答对，攻击就落空、蓄力被打断；答得快有快答加成。不想赶时间，可以在设置里关掉回到回合制，或打开「即时战慢速」。'] as [string, string]] : []),
+          ['选冠词', '名词怪先选 {1} der {2} die {3} das，选对它的护甲就降一档。复数一律 die。要你写冠词的题不用先选。'],
+          ['出招', '每回合直接出一道题。想用别的招就按它的键：{Q} 铭刻，{E} 齐鸣，{F} 终结技，{R} {G} {T} {Y} 技能，{H} 药片。打字时先按 {Esc}。'],
+          ['挨打', '答对，它这一下就落空；答错才挨打。'],
+          ['答题', '{1} {2} {3} 选，打字按 {Enter} 交。卡住了按 {W} 用纸条，{Z} 看中文，{V} 再听，{S} 跟读。'],
+          ['连斩', '离开篝火后连着打赢，每场经验金币 +1%，最多 +20%。回篝火把金币存下。'],
+          ...(s.level >= 81 ? [['即时战', '怪会读条出招，读条时答对它就落空。不想赶时间，就在设置里关掉。'] as [string, string]] : []),
         ],
       },
       {
-        title: '学习与复习',
+        title: '学习',
         items: [
-          ['新词', '第一次见先出一道选择题教你，同时显示整个词、中文和发音；2 级起这一场最后一下一定要写一次它。会的词点「我认识它」直接叫名，写对就永久斩杀。'],
-          ['归名', '一个词就是一只怪。一般打败它 3 次（认、用、写），最后一下默写带冠词的全名，它才变回原样。第一场就写对、没答错也没用提示，打 2 次就够。'],
-          ['复习', '到期的词攒到篝火守火人的「抽查和复习（N）」里，用例句挖空打字填回（每次换一句），战斗里不插题。一次写对的词 2 天、7 天、30 天各复习一次，30 天那次不给句子、看中文写，三次都对就毕业；答错过的词间隔更密。'],
-          ['遗忘之物', '头上有「!」的怪是复习答错或太久没复习的词，会刷到你附近，经验和掉落同普通怪。'],
-          ['影子', '半透明的怪是还没到期的词：给金币和经验，但不推进归名。'],
-          ['规律书', '面板顶上的「规律」页（余烬营地的告示牌也能打开）：一本按语法体系排的书，上篇词法、下篇句法，每条有一句话规律、为什么、形象地记和常见坑；打开先看到「我的语法」：最近答错、弱项和新点亮的条目。每条标 ○ 还没考 / ◐ 在练 / ● 掌握，能搜索，能「练 5 道」（算进对错，不给奖励）。另有发音一栏。例词点一下能听；战斗里语法题、复数、变位答错或选错相，点「📜 看规律」直接跳到那一条。'],
-          ['变音字母', '点 ä ö ü ß 按钮，或写 ae oe ue ss，大小写也不算错。'],
+          ['新词', '第一次见先教再考。本来就会的，点「我认识它」直接写，写对就永久斩杀。'],
+          ['归名', '一个词就是一只怪。一般打赢 3 次，最后写出带冠词的全名，它就变回原样。'],
+          ['复习', '到期的词由守火人来问：2 天、7 天、30 天各一次，都对就毕业。'],
+          ['带「!」的怪', '复习答错，或者太久没复习的词。'],
+          ['半透明的怪', '还没到期的词：给金币和经验，不算进度。'],
+          ['语法', '一本语法书，每条能练 5 道。战斗里答错了，点「看语法」就翻到那一条。'],
+          ['ä ö ü ß', '点按钮，或写 ae oe ue ss。大小写不算错。'],
         ],
       },
       {
         title: '倒下了',
-        items: [['回响', '学习进度永远不丢。金币和这一级的经验留在打倒你的那个词上，回去打败它就能捡回；再倒下一次，上一份回响就散了。']],
+        items: [['回响', '学过的词不会丢。金币和这一级的经验留在打倒你的怪身上，打败它就捡回；再倒下一次就没了。']],
       },
     ];
     const keys: Array<[string[], string]> = [
+      [['空格', 'Enter'], '打最近的怪；没怪就去下一站'],
+      [['1–9'], '打头上标着这个数字的怪'],
+      [['↑↓←→', 'WASD'], '往那个方向走'],
+      [['Tab'], '选下一个按钮，再按 Enter'],
       [['M'], '大地图'],
-      [['P'], '收起 / 展开场景面板'],
-      [['1–9'], '打场景里第几只怪'],
-      [['空格', 'Enter'], '「去哪」：去主线或下一个没学完的格子'],
-      [['↑↓←→', 'WASD'], '往那个方向的出口走'],
-      [['F', 'R', 'Q', 'E…'], '按场景面板按钮上标的字母（篝火、NPC、信……）'],
-      [['Tab'], '在面板按钮之间切换，Enter 按下'],
-      [['C'], '角色与装备'],
-      ...(talents ? [[['T'], '技能与天赋'] as [string[], string]] : []),
-      [['J'], '任务（学习主线）'],
-      [['B', 'N'], '图鉴'],
-      [['G'], '语法书（语法树、搜索：按 / 跳到搜索框）'],
-      [['H'], '这页帮助'],
-      [['Esc'], '关闭面板'],
+      [['P'], '收起 / 展开右边的面板'],
+      [['C'], '角色'],
+      ...(talents ? [[['T'], '技能'] as [string[], string]] : []),
+      [['J'], '任务'],
+      [['B'], '图鉴'],
+      [['G'], '语法'],
+      [['H'], '帮助'],
+      [['Esc'], '关闭'],
+    ];
+    // 固定字母 (1.0.108, src/game/panelKeys.ts): the same letter in every town.
+    const townKeys: Array<[string[], string]> = [
+      [[THING_KEY.fire], '篝火休息'],
+      [[THING_KEY.keeper], '守火人（复习）'],
+      [[THING_KEY.examiner], '考官'],
+      [[THING_KEY.shop], '商人'],
+      [[THING_KEY.people], '导师和这里的人'],
+      [[THING_KEY.today], '今天'],
+      [[THING_KEY.mail], '信'],
+      [[THING_KEY.ai], 'AI 对话'],
+      [[THING_KEY.rift], '裂隙'],
+      [[THING_KEY.gram], '语法秘境'],
+      [[THING_KEY.event], '这里的事（「?」）'],
+      [[THING_KEY.way], '门、去另一区'],
     ];
     const battleKeys: Array<[string[], string]> = [
+      [['1', '2', '3'], '选冠词、选答案'],
+      [['Enter'], '交卷、继续'],
       [['A'], '攻击'],
       [['Q'], '铭刻'],
       [['E'], '齐鸣'],
       [['F'], '终结技'],
       [['R', 'G', 'T', 'Y'], '技能'],
       [['H'], '药片'],
-      [['Tab'], '换目标'],
-      [['1', '2', '3'], '选答案'],
-      [['Enter'], '交卷 / 跳过等待'],
-      [['Esc'], '打字时换招'],
-      [['W'], '低语'],
+      [['W'], '纸条'],
       [['Z'], '看中文'],
       [['V'], '再听'],
       [['S'], '跟读'],
+      [['Tab'], '换目标'],
+      [['Esc'], '离开输入框；再按两下撤退'],
     ];
     const keyList = (title: string, rows: Array<[string[], string]>) =>
       h('div.hp-keys', h('div.hp-keys-title', title), ...rows.map(([ks, d]) => h('div.hp-key', h('span.hp-caps', ...ks.map((k) => h('kbd.key', k))), h('span', d))));
@@ -2997,7 +2962,7 @@ export class Panels {
     for (const g of groups) {
       cards.append(h('section.hp-card', h('h3', g.title), ...g.items.map(([k, v]) => h('div.hp-item', h('b', k), rich(v)))));
     }
-    wrap.append(cards, h('section.hp-card.hp-shortcuts', h('h3', '快捷键'), keyList('地图上', keys), keyList('战斗里', battleKeys)), h('p.small.muted', `1–${CONFIG.releaseCap} 级已开放。当前 ${s.level} 级，等级上限 ${levelCapFor(s.flags)}（过突破试炼再往上）。`));
+    wrap.append(cards, h('section.hp-card.hp-shortcuts', h('h3', '快捷键'), keyList('地图上', keys), keyList('在营地', townKeys), keyList('战斗里', battleKeys)), h('p.small.muted', `当前 ${s.level} 级，上限 ${levelCapFor(s.flags)} 级${levelCapFor(s.flags) < CONFIG.releaseCap ? '，过了突破试炼再往上' : ''}。`));
     return wrap;
   }
 }
