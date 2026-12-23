@@ -183,6 +183,7 @@ body.bright #battle.bt input.bt-in:focus, .bt-in:focus { border-bottom-color: va
 .bt-note2, .bt-rule, .bt-def { font-size: 15px; line-height: 24px; color: var(--p-3); }
 .bt-zh > span { margin-left: 16px; }
 .bt-letters { font: 700 18px/26px var(--mono); letter-spacing: 1px; color: var(--p-2); }
+.bt-letters > span { margin-left: 16px; font: 400 17px/1 var(--sans); letter-spacing: 0; }
 .bt-msg { font-size: 16px; line-height: 25px; color: var(--p-ink); font-weight: 700; }
 .bt-why { font-size: 17px; line-height: 25px; color: var(--p-2); user-select: text; }
 .bt-mine { font: 500 17px/28px var(--mono); color: var(--p-3); user-select: text; }
@@ -227,11 +228,14 @@ body.bright #battle.bt input.bt-in:focus, .bt-in:focus { border-bottom-color: va
 .bt-body.tight .bt-zh { font-size: 17px; line-height: 24px; }
 .bt-body.tight .bt-why, .bt-body.tight .bt-mine { font-size: 15px; line-height: 21px; }
 .bt-body.tight .bt-note2 { line-height: 20px; }
-.bt-body.tight .bt-opts { margin-top: 6px; gap: 6px 10px; padding-bottom: 2px; }
+.bt-body.tight .bt-opts { margin-top: 4px; gap: 6px 10px; padding-bottom: 2px; }
 .bt-body.tight .bt-opt { min-height: 36px; padding-top: 3px; padding-bottom: 3px; }
 .bt-body.tight .bt-opts.long .rest { display: none; }
 .bt-body.tight .bt-own { margin-top: 2px; }
 .bt-body.tight .bt-boxes, .bt-body.tight .bt-mates { margin-top: 2px; row-gap: 2px; }
+.bt-body.tight .bt-boxes.done label { gap: 0; }
+.bt-body.tight .bt-boxes.done b { font-size: 20px; }
+.bt-body.tight .bt-boxes.done s { margin-top: 0; }
 
 /* the row of keys */
 .bt-foot { flex: none; height: 66px; position: relative; display: flex; justify-content: center; align-items: center; gap: 26px; padding: 0 18px 8px; white-space: nowrap; }
@@ -258,6 +262,11 @@ body.bright #battle.bt input.bt-in:focus, .bt-in:focus { border-bottom-color: va
   .bt-keys, .bt-side { gap: 7px; }
   .bt-foot { gap: 14px; }
   .bt-key { padding: 0 9px; gap: 7px; }
+}
+@media (max-width: 1080px) {
+  .bt-keys, .bt-side { gap: 5px; }
+  .bt-foot { gap: 10px; }
+  .bt-key { padding: 0 6px; gap: 5px; font-size: 14px; }
 }
 
 /* ======================================================================================================

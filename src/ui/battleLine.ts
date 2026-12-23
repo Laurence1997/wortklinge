@@ -79,6 +79,9 @@ const text = (s: string): LinePart[] => (s ? [{ k: 'text', s }] : []);
 /** The big line of a question. */
 export function askLine(q: Question): AskLine {
   const sz = splitSentenceZh(q);
+  // 德语释义: the definition is the clue, so it stands under the sentence like a Chinese line, not in the small task line.
+  const def = q.defDe ? ` · 释义：${q.defDe}` : '';
+  if (def && !sz.zh && sz.prompt.endsWith(def)) (sz.prompt = sz.prompt.slice(0, -def.length)), (sz.zh = q.defDe!);
   const [first, ...extra] = sz.prompt.split('\n');
   const base = q.item ? 'none' : q.echo?.say ? 'say' : q.options ? 'options' : q.boxes?.length ? 'boxes' : 'line';
   const make = (parts: LinePart[], under: string[], task = first): AskLine => {

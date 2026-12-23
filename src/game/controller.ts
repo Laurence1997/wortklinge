@@ -138,7 +138,7 @@ const HILDE = '守火人 Hilde';
 const GRETA = '导师 Greta';
 const MIRA = '商人 Mira';
 /** 「今天」 card › 差一点. */
-const GOAL_ICON: Record<GoalKind, PxIcon> = { boss: 'boss', tier: 'gear', level: 'level', unlock: 'lock', gem: 'gem', set: 'shield' };
+const GOAL_ICON: Record<GoalKind, PxIcon> = { boss: 'boss', tier: 'shield', level: 'level', unlock: 'lock', gem: 'gem', set: 'shield' };
 
 type DuelRun = { d: DuelScene; turns: number; targets: Word[]; used: Set<string>; leaked: Set<string>; known: string[]; clean: number; gramShown: Set<string>; grammar?: string[]; prefer?: string[]; voice?: boolean; onIdle?: () => void; cues?: string[]; goal?: DuelGoal | null; goalN?: number };
 
@@ -2405,7 +2405,7 @@ export class Controller {
       ...(bag.length ? [{ icon: 'mail' as const, label: `读信（${bag.length}）`, act: () => this.panels.showLetter(bag[0]) }] : []),
       ...(embers ? [{ icon: 'ember' as const, label: `火种（${embers}）`, act: () => this.useEmber() }] : []),
       ...(camp ? [{ icon: 'due' as const, label: `复习（${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp}）`, act: () => this.openCamp() }] : []),
-      ...(trades ? [{ icon: 'gear' as const, label: free ? '碎片换档（免费）' : `碎片换档（${ti.cost} 片）`, act: () => this.shardTrade() }] : []),
+      ...(trades ? [{ icon: 'shield' as const, label: free ? '碎片换档（免费）' : `碎片换档（${ti.cost} 片）`, act: () => this.shardTrade() }] : []),
       ...(s.level >= GEM.from ? [{ icon: 'gem' as const, label: '言石', act: () => this.gemMenu() }] : []),
       // 快速通道 不硬锁: from the camp bonfire, straight to the region the test placed you in.
       ...(region === 1 && s.placement && regionFor(s.placement.level) > 1 ? [{ icon: 'map' as const, label: `传送到第 ${regionFor(s.placement.level)} 区（定级）`, act: () => this.travel(regionFor(s.placement!.level) as RegionId) }] : []),

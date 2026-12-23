@@ -23,6 +23,12 @@ describe('the line a question becomes', () => {
     expect(a.under[0]).toBe('我喝茶。');
   });
 
+  it('a German definition stands where the Chinese line would, not in the task', () => {
+    const a = askLine(q({ prompt: '句中默写：看释义，打出空里的词 · 释义：heißes Getränk', focus: 'Ich trinke ___.', answer: 'Tee', defDe: 'heißes Getränk', zhHidden: '我喝茶。', clozeZh: '我喝茶。' }));
+    expect(a.task).toBe('句中默写：看释义，打出空里的词');
+    expect(a.under).toEqual(['heißes Getränk']);
+  });
+
   it('puts the article where it belongs, and never colours the question', () => {
     const a = askLine(q({ type: 'article', prompt: '选冠词', focus: 'Wasser', options: ['der', 'die', 'das'], answer: 'das' }));
     expect(str(a.parts)).toBe('[ ] Wasser');

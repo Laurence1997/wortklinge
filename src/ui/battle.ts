@@ -3,11 +3,12 @@ import { battleBackdropURL, SH, SW } from './battleStage';
 import { normalize } from '../core/grading';
 import { castFx, comboFx, critFx, dodgeFx, elementColor, eliteBanner, eliteCoreBreak, eliteFinaleFx, foeAttackFx, foeAttackOf, hpGhost, kick as fxKick, shatterFx, type FxKind } from './battleFx';
 import { askLine, doneLine, ems, fitLine, gapParts, gapWidth, LINE_STEPS, whyNotes, type DonePart, type LinePart } from './battleLine';
+import { coloured, lineEl, mineEl, type LineOpts } from './lineEl';
 import { SCENE_BY_ID } from '../data/world';
 import { noteFoePoint } from './rewardFx';
 import { monsterArt, monsterIcon, heroIcon } from './icons';
 import { genderHint } from '../core/genderRules';
-import { colourLine, genderOfText, nounParts, type Piece } from '../core/nounPhrase';
+import { genderOfText, nounParts } from '../core/nounPhrase';
 import type { Word } from '../core/types';
 import { DEFAULT_LOOK } from '../core/look';
 import { ELITE_RULES } from '../core/eliteRules';
@@ -76,18 +77,6 @@ function nameStanceTip(s: Parameters<typeof nameStanceWhy>[0], b: Battle): strin
 const mmhGap = (line: string) => line.replace(/\s*…\s*mmh\s*…\s*/g, ' ___ ').replace(/\s+([.,!?])/g, '$1').trim();
 /** Two German sentences are the same one (blanks, case and punctuation aside). */
 const bareDe = (x: string) => x.toLowerCase().replace(/mmh/g, ' ').replace(/[^a-zäöüß]+/g, ' ').trim();
-
-/** Text cut by nounParts, the coloured pieces in their own element; `at` underlines the one letter that was off. */
-const coloured = (cut: Piece[], at?: [number, number]): Array<HTMLElement | string> => {
-  let n = 0;
-  return cut.map((x) => {
-    const a = n;
-    n += x.s.length;
-    const from = at ? Math.max(0, at[0] - a) : 0, to = at ? at[1] - a : 0;
-    const inner = at && at[0] < n && to > from ? [x.s.slice(0, from), h('u', x.s.slice(from, to)), x.s.slice(to)] : [x.s];
-    return x.g ? h(`span.g-${x.g}`, ...inner) : inner.length > 1 ? h('span', ...inner) : x.s;
-  });
-};
 
 /** A right answer goes on by itself: the Enter meant to skip it may land in the next question's blank. For this long an
  *  empty blank is not sent (1.0.108); after that an empty Enter still means 「不会」. */
@@ -1420,25 +1409,8 @@ export class BattleUI {
   }
 
   /** The big line. `gap` builds a blank. */
-  private line(parts: Array<LinePart | DonePart>, fs: number, o: { gap?: (i: number) => HTMLElement; word?: Word; tail?: HTMLElement | string; plural?: boolean; whole?: boolean } = {}): HTMLElement {
-    let i = 0;
-    const el = h('div.bt-line');
-    el.style.fontSize = `${fs}px`;
-    // 冠词颜色 (1.0.108): once answered, the noun and its own article carry its gender's colour.
-    const cuts = colourLine(
-      parts.map((p) => ({ s: p.s, done: p.k === 'ok' || p.k === 'fix' || (p.k === 'mark' && this.phase === 'result'), stop: p.k === 'hint' || p.k === 'sound' || p.k === 'chip' })),
-      o.word,
-      o.plural,
-      o.whole,
-    );
-    parts.forEach((p, n) => {
-      if (p.k === 'text') el.append(...coloured(cuts[n]));
-      else if (p.k === 'gap') el.append(o.gap ? o.gap(i++) : h('span.bt-slot'));
-      else if (p.k === 'sound') el.append(this.sound());
-      else el.append(h(`span.p-${p.k}`, ...coloured(cuts[n], 'at' in p ? p.at : undefined)));
-    });
-    if (o.tail) el.append(o.tail);
-    return el;
+  private line(parts: Array<LinePart | DonePart>, fs: number, o: LineOpts = {}): HTMLElement {
+    return lineEl(parts, fs, { done: this.phase === 'result', sound: () => this.sound(), ...o });
   }
 
   /** A word with its article in its colour (初见, 斩杀). */
@@ -1560,10 +1532,12 @@ export class BattleUI {
       line.classList.toggle('sub', !!teach);
       body.push(line);
     }
-    under.forEach((x, i) => body.push(h(i ? 'div.bt-note2' : 'div.bt-zh', x)));
-    // 德语释义 (1.0.12): first letter + letter count, and the Chinese clue — a tap away.
-    if (q.defHint || q.formHint) body.push(h('div.bt-letters', q.defHint ?? q.formHint!));
-    if (q.zhHidden && !teach) body.push(h('div.bt-zh', this.qZhOpen ? q.zhHidden : this.zhLink()));
+    // 德语释义 (1.0.12): first letter + letter count, and the Chinese clue — a tap away, at the end of the last of these rows.
+    const letters = q.defHint ?? q.formHint ?? '';
+    const link = q.zhHidden && !teach && !this.qZhOpen ? this.zhLink() : '';
+    under.forEach((x, i) => body.push(h(i ? 'div.bt-note2' : 'div.bt-zh', x, !i && !letters && link ? h('span', link) : '')));
+    if (letters) body.push(h('div.bt-letters', letters, link ? h('span', link) : ''));
+    if (q.zhHidden && !teach && (this.qZhOpen || !(letters || under.length))) body.push(h('div.bt-zh', link || q.zhHidden));
 
     // 告示怪 / 语境题: the answer's own row.
     if (ask.mode === 'say') body.push(this.sayRow(q));
@@ -1691,7 +1665,7 @@ export class BattleUI {
       body.push(h('div.bt-own', h('span.own', ...coloured(nounParts(this.typed[0].trim(), word, '', q.type === 'plural')))));
     }
     for (const x of why) body.push(h('div.bt-why', x));
-    if (d.mine.length) body.push(h('div.bt-mine', '你写的：', ...d.mine.map((p) => (p.k === 'bad' ? h('s', ...(p.at ? [p.s.slice(0, p.at[0]), h('u', p.s.slice(p.at[0], p.at[1])), p.s.slice(p.at[1])] : [p.s])) : p.s))));
+    if (d.mine.length) body.push(mineEl(d.mine));
     else if (!r.correct && !q.options && !this.typed.some((x) => x.trim())) body.push(h('div.bt-mine', '你没写'));
     return { task: ask.task, chips: again && !asWord && !d.parts.length ? [again] : [], body };
   }
