@@ -112,7 +112,7 @@ export function renderHud(s: GameState, place?: string): void {
             chip('sparkle', String(s.daily.newCount), `今日新词 ${s.daily.newCount}`),
             chip('due', String(p.due), `待复习 ${p.due}`),
           ),
-      h('button.hud-min', { onclick: toggleHudMin, title: min ? '展开状态栏' : '收起状态栏（只留等级、生命和经验）' }, min ? '+' : '–'),
+      h('button.hud-min', { onclick: toggleHudMin, title: min ? '展开状态栏' : '收起状态栏' }, min ? '+' : '–'),
     ),
     min
       ? ''
@@ -146,7 +146,7 @@ function tripRow(s: GameState): HTMLElement | string {
   const bonus = Math.round(runBonus(s) * 100);
   return h(
     'div.hud-trip',
-    { title: '这一趟：上次在篝火休息后连着打赢的场数。每场经验金币 +1%（最多 +20%），答错也疼一点点。回篝火休息就存下金币、连斩从头算；死了，没存的金币留在回响上。' },
+    { title: '休息后连着打赢：每场收获 +1%，最多 +20%，答错也更疼一点。回篝火休息就把金币存下' },
     h('span', wins >= RUN.showFrom ? `这一趟 ${wins} 连斩 · +${bonus}%` : '这一趟'),
     loose ? h('span.gold', `未存 ${loose} 金币`) : '',
   );

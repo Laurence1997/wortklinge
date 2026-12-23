@@ -885,11 +885,10 @@ export class NodeNav {
   private progressLine(sc: SceneDef): HTMLElement {
     const pr = sceneProgress(this.s, sc);
     const st = sceneState(pr);
-    const side = sc.region <= 3 ? '支线 · ' : '';
     const must = mainTaskOfScene(sc.id);
     return h(
       'div.small.muted',
-      st === 'done' ? `${side}这格的词都打过了（${pr.total} 个）${side ? ' ✓' : ''}` : `${side}这格的词：打过 ${pr.met} / ${pr.total}`,
+      st === 'done' ? `${pr.total} 个词都打过了 ✓` : `打过 ${pr.met} / ${pr.total} 个词`,
       must ? h('span.gold', ` · 主线「${must.zh.split('：')[0]}」${isDone(this.s, must) ? ' ✓' : ''}`) : '',
     );
   }

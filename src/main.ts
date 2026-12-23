@@ -196,9 +196,9 @@ function chooseSave(c: SaveConflict): Promise<GameState | null> {
         h(
           'div.panel.login',
           h('h2', '两边都有新进度'),
-          h('p', '这台电脑上有还没上传的进度（比如离线时玩的），云端也有这台电脑没见过的进度（比如在别的电脑上玩的）。存档只能留一份，请选：'),
+          h('p', '这台电脑和云端各有一份对方没有的进度。只能留一份，请选：'),
           h('ul', side('这台电脑', c.local), side('云端', c.remote)),
-          h('p.small.muted', '没选中的那份会另存一个备份在这个浏览器里，不会直接删掉。'),
+          h('p.small.muted', '没选中的那份会在这个浏览器里留个备份。'),
           h('div.row', h('button.btn.primary', { onclick: pick('local') }, '用这台电脑的'), h('button.btn', { onclick: pick('remote') }, '用云端的')),
         ),
       ),

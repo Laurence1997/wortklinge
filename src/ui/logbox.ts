@@ -17,7 +17,7 @@ export function mountLogBox(): { setVisible: (v: boolean) => void } {
   const logBox = h('div.game-log');
   const chatLog = h('div.game-log.chat-lines');
   const note = h('div.chat-status');
-  const input = h('input', { maxLength: CHAT.maxLen, placeholder: '按 / 说话，Enter 发送；@名字 叫冒险者（AI）。不会保存，只有在线的人看得到' }) as HTMLInputElement;
+  const input = h('input', { maxLength: CHAT.maxLen, placeholder: '按 / 说话，@名字 叫冒险者（AI）' }) as HTMLInputElement;
   input.addEventListener('keydown', async (e) => {
     e.stopPropagation();
     if (e.key === 'Escape') return input.blur();
@@ -93,7 +93,7 @@ export function mountLogBox(): { setVisible: (v: boolean) => void } {
     tChat.textContent = unread ? `聊天 (${unread})` : '聊天';
     online.textContent = social.ready ? `当前在线 ${social.online} 人` : chatJoined() ? '聊天连接中…' : '';
     // 1.0.26 (Lucas 12-03「只有我一个人，为啥显示 2」): hover shows who is counted (one per account, 隐身 not counted).
-    online.title = social.ready ? `在线：${onlineNames().join('、') || '—'}（按账号算；5 分钟没操作或页面在后台就不算在线）` : '';
+    online.title = social.ready ? `在线：${onlineNames().join('、') || '—'}` : '';
     logBox.hidden = collapsed || tab !== 'log';
     chatPane.hidden = collapsed || tab !== 'chat';
     if (!logBox.hidden) drawLog();

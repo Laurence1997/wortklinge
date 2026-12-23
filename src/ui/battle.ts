@@ -17,12 +17,12 @@ import { CHARM, equippedCharms } from '../core/charms';
 import { listenRate } from '../core/listening';
 import { bestHeard, lineLeaks, plateZh, castMs, gcdMs, realtimeOn, voiceOpen } from '../core/combat';
 import { bookEntryOfQuestion } from '../core/combat';
-import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stanceFirst, stancesFor, phaseRight, phaseShown, teachPhase, autoPhase, readTarget, readRecall, readShown, phaseWrongWhy, stanceRuleNote, nameStanceWhy, shieldUp } from '../core/combat';
+import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stanceFirst, stancesFor, phaseRight, phaseShown, teachPhase, autoPhase, readTarget, readRecall, readShown, phaseWrongWhy, stanceZh, stanceRuleNote, nameStanceWhy, shieldUp } from '../core/combat';
 import { articleSlip, clarity, shadowOk } from '../core/shadow';
 import { has } from '../core/unlocks';
 import { CONFIG } from '../core/config';
 import type { Stance } from '../core/cloze';
-import { isRetired, STAGE_ZH } from '../core/srs';
+import { isRetired } from '../core/srs';
 import { maxHp } from '../core/state';
 import type { Move } from '../core/types';
 import { FAMILIES } from '../data/families';
@@ -62,13 +62,13 @@ const MOVE_INFO: Partial<Record<Move, { key: string; zh: string; tip: string }>>
   attack: { key: 'A', zh: '攻击', tip: '普通题' },
   sentence: { key: 'F', zh: '终结技', tip: '看中文写整句，破甲' },
   inscribe: { key: 'Q', zh: '铭刻', tip: '题难一级，答对 ×1.5，答错丢 1 资源' },
-  chorus: { key: 'E', zh: '齐鸣', tip: '这一题打同相的整群' },
+  chorus: { key: 'E', zh: '齐鸣', tip: '一题打中所有同冠词的怪' },
 };
 
 /** 试玩 #45/#52: the stance hint when the line gives no article to copy (the stance is the name's der/die/das). */
 function nameStanceTip(s: Parameters<typeof nameStanceWhy>[0], b: Battle): string {
   const r = nameStanceWhy(s, b);
-  if (r.why === 'closed') return `这句的空要用${r.c === 'dat' ? '第三格' : '第四格'}，${r.c === 'dat' ? CONFIG.phase.datFrom : CONFIG.phase.accFrom} 级才学到：先按名字选 der / die / das`;
+  if (r.why === 'closed') return `这句的空要用${r.c === 'dat' ? '第三格' : '第四格'}，${r.c === 'dat' ? CONFIG.phase.datFrom : CONFIG.phase.accFrom} 级才学到，先按名字选`;
   return '';
 }
 
@@ -209,7 +209,7 @@ export class BattleUI {
     if (this.phase !== 'answer' || !this.question?.echo?.say || this.echoBusy || isRecording()) return;
     const ok = await startRecording();
     if (!ok) {
-      this.echoMsg = '用不了麦克风（在地址栏左边允许麦克风），这题改成听辨';
+      this.echoMsg = '用不了麦克风，这题改成听';
       this.echoListen();
     } else this.echoMsg = '在听……松开就判';
     this.render();
@@ -221,7 +221,7 @@ export class BattleUI {
     const q = this.question;
     if (!q?.echo || this.phase !== 'answer') return;
     if (!wave) {
-      this.echoMsg = '太短了，按住读完整个词再松开';
+      this.echoMsg = '太短了，读完整个词再松开';
       this.render();
       return;
     }
@@ -240,14 +240,14 @@ export class BattleUI {
       if (v === 'tie') {
         this.echoTries += 1;
         if (this.echoTries > ECHO_RETRIES) {
-          this.echoMsg = `还是没听清（听到 /${r.heard}/），这题改成听辨`;
+          this.echoMsg = `还是没听清，这题改成听`;
           this.echoListen();
-        } else this.echoMsg = `没听清（听到 /${r.heard}/），再读一次`;
+        } else this.echoMsg = `没听清，再读一次`;
       } else {
         // 读错不罚 (2026-11-23): no turn spent; show what it sounded like, play the model and the recording, then listen.
         notePron(this.ctrl.state, t.cat, false);
         this.ctrl.persist();
-        this.echoMsg = `听起来像 ${t.partner}（${t.zhP}），不扣血。${PRON_TIP[t.cat]}。先听示范，再听你的录音`;
+        this.echoMsg = `听起来像 ${t.partner}（${t.zhP}），不扣血。${PRON_TIP[t.cat]}`;
         this.ctrl.speak(t.target);
         window.setTimeout(() => playRecording(wave), 1300);
         window.setTimeout(() => {
@@ -258,7 +258,7 @@ export class BattleUI {
         }, 3200);
       }
     } catch (e) {
-      this.echoMsg = `发音模型出错了（${(e as Error).message}），这题改成听辨`;
+      this.echoMsg = '发音功能出错了，这题改成听';
       this.echoListen();
     }
     this.echoBusy = false;
@@ -309,7 +309,7 @@ export class BattleUI {
     const parts = el.words.map((_, i) => ['认', '用', '写'][i] ?? String(i + 1)).join(' · ');
     // 精英 2.0 画面: a rule elite says its rule in the banner (name in the title, its short line in the subtitle).
     const rule = el.rule ? ELITE_RULES[el.rule] : null;
-    const title = `◈ ${rule ? rule.zh : el.review ? '复习精英' : '场景精英'}${scene ? ` · ${scene}` : ''}`;
+    const title = `◈ ${rule ? rule.zh : el.review ? '复习精英' : '精英'}${scene ? ` · ${scene}` : ''}`;
     const sub = `${rule ? `${rule.short} · ` : ''}${el.words.length} 段：${parts}`;
     eliteBanner(st, title, sub, !!this.ctrl.state.settings.lessMotion, rule ? 2600 : 1700);
   }
@@ -482,7 +482,7 @@ export class BattleUI {
     if (this.phase !== 'choose' && this.phase !== 'answer') return;
     const r = this.ctrl.useTablet();
     if (!r) return;
-    logLine(`吃了一片药：生命 +${r.heal}（不占回合）`, 'good');
+    logLine(`吃了一片药：生命 +${r.heal}`, 'good');
     if (this.question) this.renderedQ = this.question; // keep what was typed so far
     this.render();
     const st = $('battle').querySelector<HTMLElement>('.b-stage');
@@ -675,11 +675,11 @@ export class BattleUI {
     const heard = await listenOnce({ hold: true });
     if (this.phase !== 'result' || this.shadowText !== text) return;
     if (heard === null) this.shadowMsg = '';
-    else if (!heard.length) this.shadowMsg = '没听清，可以再读一次（不扣任何东西）';
+    else if (!heard.length) this.shadowMsg = '没听清，可以再读一次';
     else {
       const r = this.ctrl.shadowed(text, heard);
       const c = clarity(text, heard, lastConfidence);
-      this.shadowMsg = r.ok ? `读得像！清晰度 ${c}${r.xp ? `，经验 +${r.xp}` : ''}` : `听到的是「${heard[0]}」，清晰度 ${c}，差一点，可以再读一次`;
+      this.shadowMsg = r.ok ? `读得像！清晰度 ${c}${r.xp ? `，经验 +${r.xp}` : ''}` : `听到的是「${heard[0]}」，差一点，可以再读一次`;
     }
     this.render();
   }
@@ -700,7 +700,7 @@ export class BattleUI {
     const fresh = readTarget(s, b);
     // 护盾精英: the stance is the key to its shield, so it is still picked by hand.
     if (shieldUp(b) && !b.phase) {
-      this.readMsg = '它有护盾：先选相，再读';
+      this.readMsg = '它有护盾：先选冠词，再读';
       this.render();
       return;
     }
@@ -711,21 +711,21 @@ export class BattleUI {
     this.render();
     const heard = await listenOnce({ hold: true });
     if (this.phase !== from || this.ctrl.battle !== b) return;
-    const retry = '：再说一次，或者正常出手（不耗回合）';
+    const retry = '，再说一次，或者直接答题';
     if (heard === null) this.readMsg = '';
     else if (!heard.length) this.readMsg = `没听清${retry}`;
     else if (!shadowOk(target, heard)) {
       const slip = articleSlip(target, heard);
       this.readMsg =
         slip === null
-          ? `听到的是「${heard[0]}」，清晰度 ${clarity(target, heard, lastConfidence)}${retry}`
+          ? `听到的是「${heard[0]}」${retry}`
           : slip
             ? `冠词读错了：你读的是 ${slip}${retry}`
             : `没听清冠词${retry}`;
     } else {
       this.readMsg = '';
       const c = clarity(target, heard, lastConfidence);
-      logLine(fresh ? `读音攻击：「${target}」读对了，清晰度 ${c}，必中` : `读音攻击：说对了「${target}」，清晰度 ${c}，算一次低语（弱一击）`, 'good');
+      logLine(fresh ? `读音攻击：「${target}」读对了，清晰度 ${c}，必中` : `读音攻击：说对了「${target}」，清晰度 ${c}，算一次弱击`, 'good');
       // Saying the noun with its article picks the stance, as writing it does (1.0.108).
       if (needsPhase(b) && !b.phase && b.word.art) (b.phase = phaseShown(b) ?? undefined), (b.phaseAuto = false);
       this.choose(fresh ? 'attack' : 'whisper');
@@ -780,7 +780,7 @@ export class BattleUI {
    *  death and does not leave all their gold on an echo. Any key or click resumes it. */
   private awayReason(): string {
     if (typeof document !== 'undefined' && typeof document.hasFocus === 'function' && !document.hasFocus()) return '窗口不在前台，暂停中';
-    if (this.idleHits >= 1 && this.lastInput < this.castStart) return '没动静，暂停中：按任意键继续';
+    if (this.idleHits >= 1 && this.lastInput < this.castStart) return '暂停中，按任意键继续';
     return '';
   }
 
@@ -812,7 +812,7 @@ export class BattleUI {
       this.held = { move: this.move, q: this.question, b: target, kept: keepInputs($('battle')), asked: true };
       this.question = null;
       this.phase = 'choose';
-      this.stanceMsg = '它出手后换了一句话，格变了：重新选相，再接着答刚才那题';
+      this.stanceMsg = '它换了一句话：重新选冠词，再接着答';
     }
     for (const l of target.log.slice(from)) logLine(`  ${l.text}`, l.tone === 'good' ? 'good' : l.tone === 'bad' ? 'bad' : l.tone === 'crit' ? 'gold' : 'info');
     if (this.ctrl.fightOver()) {
@@ -843,7 +843,7 @@ export class BattleUI {
     const heard = await listenOnce({ hold: true });
     if (this.question !== q || this.phase !== 'answer') return;
     if (!heard?.length) {
-      this.voiceMsg = heard === null ? '' : '没听清，再说一次，或者直接打字';
+      this.voiceMsg = heard === null ? '' : '没听清，再说一次或者打字';
       this.render();
       return;
     }
@@ -1176,7 +1176,7 @@ export class BattleUI {
     const b = this.b;
     if (this.phase === 'result' || this.held || this.stop() === 'direct') return '';
     const key = (k: string) => (this.phase === 'answer' && !this.question?.options ? `先按 Esc 再按 ${k}` : `按 ${k}`);
-    if (this.ctrl.state.flags.teachSkills && !b.tutorial) return h('div.bt-tip', `新招：${key('Q')} 铭刻，换成难一级的题，答对伤害 ×1.5。卡住时用提示（打字时按 ?），但这题不算会写`);
+    if (this.ctrl.state.flags.teachSkills && !b.tutorial) return h('div.bt-tip', `新招：${key('Q')} 铭刻，题难一级，伤害 ×1.5。卡住了用 W 提示`);
     if (b.teachFin) return h('div.bt-tip', `言灵已满：${key('F')} 放终结技，看中文写整句`);
     return '';
   }
@@ -1498,7 +1498,7 @@ export class BattleUI {
     const chips: HTMLElement[] = [];
     if (q.inscribed) chips.push(h('b', '铭刻 ×1.5'));
     if (q.chorus) chips.push(h('b', '齐鸣'));
-    if (q.whispered) chips.push(h('b', '低语 · 不算会写'));
+    if (q.whispered) chips.push(h('b', '用了提示 · 不算会写'));
     if (b.fx.swap && this.move !== 'skill')
       chips.push(
         h('button.bt-link', {
@@ -1593,7 +1593,7 @@ export class BattleUI {
   }
 
   private zhLink(): HTMLElement {
-    return h('button.bt-link', { type: 'button', tabindex: -1, title: '看中文不花任何代价', onclick: () => { this.qZhOpen = true; this.render(); } }, '看中文');
+    return h('button.bt-link', { type: 'button', tabindex: -1, onclick: () => { this.qZhOpen = true; this.render(); } }, '看中文');
   }
 
   private optionRow(q: Question): HTMLElement {
@@ -1667,7 +1667,7 @@ export class BattleUI {
     }
     if (q.echo) under.push(`${q.echo.target}（${q.echo.zhT}） · ${q.echo.partner}（${q.echo.zhP}）`);
     // What the stance did, when it was not simply right (that shows on the stage as 弱点).
-    if (r.phase === 'wrong') why.unshift(`${b.phase ? `${b.phase} 相被抵抗` : '没选相，被抵抗'}：${phaseWrongWhy(b)}`);
+    if (r.phase === 'wrong') why.unshift(`${b.phase ? `${b.phase} 选错了` : `没选${stanceZh(b)}`}：${phaseWrongWhy(b)}`);
     // 词性规律 (2026-11-28): the rule this noun falls under, after a stance that missed its gender.
     if ((r.phase === 'wrong' || r.phase === 'soft') && stanceRuleNote(b)) why.push(stanceRuleNote(b));
     if (r.readRight) why.push('读懂了它：连击 +1');
@@ -1760,17 +1760,17 @@ export class BattleUI {
         const slot = this.stanceLine();
         const list = stancesFor(s.level, b);
         const task = shieldUp(b)
-          ? '护盾：先选相，选对这一下破盾，选错打不进去'
+          ? '护盾：选对冠词才打得进去'
           : b.perfekt
-            ? '先选相：这句完成时用 haben 还是 sein？'
+            ? '这句完成时用 haben 还是 sein？'
             : slot
-              ? '先选相：空里的名词，这句要哪个定冠词？'
-              : '先选相：它是 der、die 还是 das？';
+              ? '空里的名词，这句用哪个冠词？'
+              : '它是 der、die 还是 das？';
         const why = b.perfekt
-          ? s.level <= 22 ? '移动和变化（fahren、kommen、aufstehen）多用 sein，其余用 haben。23 级前选错不罚' : ''
+          ? s.level <= 22 ? '移动和变化多用 sein（fahren、aufstehen），其余用 haben' : ''
           : slot
-            ? s.level < CONFIG.phase.datFrom + 5 ? '按这句的格选；空里是 ein、kein 也按定冠词选' : ''
-            : nameStanceTip(s, b) || (s.level <= 5 ? '选对护甲降一档；6 级前选错不罚' : '');
+            ? s.level < CONFIG.phase.datFrom + 5 ? '按第几格选；空里是 ein、kein 也选定冠词' : ''
+            : nameStanceTip(s, b) || (s.level <= 5 ? '选对了护甲降一档' : '');
         const big = slot ? this.line(gapParts(slot), size(slot.replace(/_{3,}/g, '      '))) : this.line([{ k: 'text', s: meaning }], size(meaning));
         return {
           task,
@@ -1786,13 +1786,13 @@ export class BattleUI {
       case 'cut': {
         const de = b.pluralMon && b.word.pl ? `die ${b.word.pl}` : fullForm(b.word);
         return {
-          task: b.cutPend ? '写对了：一下打死，明天再写对就斩杀' : '你已经会写它了：一下斩杀，经验和掉落照拿',
+          task: b.cutPend ? '写对了：一下打死，明天再写对就斩杀' : '你已经会写它了：一下斩杀',
           body: [this.wordLine(de, b.word, 44, speaker(() => this.ctrl.speak(de))), h('div.bt-zh', b.word.zh), h('div.bt-opts', opt('Enter', b.cutPend ? '打死它' : '斩杀', '', () => this.cut(), true)), msg],
         };
       }
       case 'direct':
         return {
-          task: b.presumed ? '入学测试推定你会它' : b.challengeDirect ? '挑战怪：认识就直接写，写对一下打死' : '认识它吗？',
+          task: b.presumed ? '入学测试跳过了它：写一次看看' : b.challengeDirect ? '挑战怪：认识它吗？' : '认识它吗？',
           body: [
             this.line([{ k: 'text', s: meaning }], size(meaning)),
             h('div.bt-opts', opt('K', '认识，直接写', b.challengeDirect ? '写对一下打死，写错不罚' : '写对就斩杀，写错不罚', () => this.directName()), opt('A', '不认识，先学它', '', () => this.choose('attack'), true)),
@@ -1802,7 +1802,7 @@ export class BattleUI {
         const rt = readTarget(s, b)!;
         const rs = readShown(b, rt);
         return {
-          task: '新词：读出来就是必中的一击',
+          task: '新词：读对了必中',
           body: [
             this.wordLine(rs, b.word, 44, speaker(() => this.ctrl.speak(rs))),
             h('div.bt-zh', `${meaning}${rs !== rt ? '　要连冠词一起读' : ''}`),
@@ -1853,7 +1853,7 @@ export class BattleUI {
     el.dataset.fs = '28';
     el.style.fontSize = '28px';
     return {
-      task: `${c.kind === 'slang' ? '俚语' : '短句'}：打出整句就生效，每场一次（Esc 回到题目）`,
+      task: `${c.kind === 'slang' ? '俚语' : '短句'}：打出整句就生效，每场一次`,
       body: [this.line([{ k: 'text', s: c.zh }], Math.min(40, fitLine(ems(c.zh), 0, paperSize().text, 60))), h('div.bt-zh', `${c.fx}${s.level < CHARM.bonusFrom ? ' · 占一回合' : ' · 不占回合'}`), h('div.bt-own', el)],
     };
   }
@@ -1870,7 +1870,7 @@ export class BattleUI {
     const done = this.phase === 'result';
     const rule = this.rulePage();
     if (done && q && r && !r.correct && !q.item) {
-      foot.append(h('div.bt-keys', this.key('Enter', this.ctrl.fightOver() ? '继续' : '我看懂了，继续', { on: true }, () => this.continue()), rule ? this.key('G', '看这条规律', {}, () => this.openRule()) : ''));
+      foot.append(h('div.bt-keys', this.key('Enter', this.ctrl.fightOver() ? '继续' : '我看懂了，继续', { on: true }, () => this.continue()), rule ? this.key('G', '看语法', {}, () => this.openRule()) : ''));
     } else {
       // The moves: a key cap and a name, what it does on hover. One move only (low levels) needs no row.
       const now = this.held?.move ?? (this.phase === 'choose' ? null : this.move === 'whisper' ? 'attack' : this.move);
@@ -1900,15 +1900,15 @@ export class BattleUI {
       if (!b.tutorial)
         for (const c of equippedCharms(s, carriesShout(s))) {
           const used = (b.fx.charm?.used ?? []).includes(c.id);
-          side.append(this.key('', `${c.kind === 'slang' ? '俚语' : '短句'} ${c.zh}`, { on: this.charmId === c.id, off: done || used, cls: 'charm', tip: `${c.zh}：${c.fx}${c.kind === 'slang' ? `（只对${(c as { when?: string }).when}）` : ''}。打出整句生效，每场一次；${s.level < CHARM.bonusFrom ? '占一回合（33 级起不占回合）' : '不占回合'}${used ? '。这场用过了' : ''}` }, () => this.openCharm(c.id)));
+          side.append(this.key('', `${c.kind === 'slang' ? '俚语' : '短句'} ${c.zh}`, { on: this.charmId === c.id, off: done || used, cls: 'charm', tip: `${c.zh}：${c.fx}${c.kind === 'slang' ? `（只对${(c as { when?: string }).when}）` : ''}。打出整句生效，每场一次${s.level < CHARM.bonusFrom ? '，占一回合' : ''}${used ? '。这场用过了' : ''}` }, () => this.openCharm(c.id)));
         }
       const voice = this.voiceKey();
       if (voice) side.append(voice);
       if (has(s.level, 'whisper') && b.tutorial !== 'loss' && !(b.verify && !b.verifyDone))
-        side.append(this.key('W', '提示', { cls: 'hint', n: itemCount(s, 'hint'), off: this.phase !== 'answer' || !canHint(s, b, this.move, q), tip: '低语：用一张纸条给一个提示（选择题去掉一个错选项，打字题给首字母）。这题不算会写、不回资源、护甲按低一档算，这个词下次要先不带提示答对' }, () => this.hint()));
+        side.append(this.key('W', '提示', { cls: 'hint', n: itemCount(s, 'hint'), off: this.phase !== 'answer' || !canHint(s, b, this.move, q), tip: '用一张提示纸条：选择题去掉一个错的，打字题给首字母。这题不算会写' }, () => this.hint()));
       if (itemsOpen(s) && !b.tutorial)
         side.append(this.key('H', '药片', { n: itemCount(s, 'tablet'), off: done || itemCount(s, 'tablet') <= 0 || s.hp >= maxHp(s), tip: `药片：回 ${tabletHeal(s)} 生命，不占回合` }, () => this.tablet()));
-      if (done && rule) side.append(this.key('G', '看规律', { cls: 'live' }, () => this.openRule()));
+      if (done && rule) side.append(this.key('G', '看语法', { cls: 'live' }, () => this.openRule()));
       foot.append(keys, side);
     }
     const rep = done && q ? this.reportable(q) : null;
@@ -1920,10 +1920,10 @@ export class BattleUI {
   private voiceKey(): HTMLElement | null {
     if (!canListen()) return null;
     const s = this.ctrl.state, q = this.question;
-    const make = (zh: string, tip: string, act: () => void, live = false) => this.holdBtn(`button.bt-key${live ? '.live' : ''}`, { type: 'button', tabindex: '-1', title: `${tip}。按住 S 或按住按钮说，松开结束` }, act, h('kbd', 'S'), h('span', listening() ? '在听' : zh));
-    if (this.phase === 'answer' && q && voiceOpen(s, this.b, q)) return make('说出来', '说出答案，松开就交（算「认得」，不算「会写」）', () => void this.voiceAnswer());
-    if (this.shadowReady()) return make('跟读', '把整句读一遍，读得像多拿经验，读不好不扣任何东西', () => void this.shadow(), true);
-    if (this.phase === 'answer' && this.readable()) return make('说出它', `凭记忆说出「${this.shortMeaning(this.b)}」的德语，算一次低语（弱一击），说错不耗回合`, () => void this.readAttack());
+    const make = (zh: string, tip: string, act: () => void, live = false) => this.holdBtn(`button.bt-key${live ? '.live' : ''}`, { type: 'button', tabindex: '-1', title: `${tip}。按住 S 说，松开就交` }, act, h('kbd', 'S'), h('span', listening() ? '在听' : zh));
+    if (this.phase === 'answer' && q && voiceOpen(s, this.b, q)) return make('说出来', '说出答案，算「认得」，不算「会写」', () => void this.voiceAnswer());
+    if (this.shadowReady()) return make('跟读', '把整句读一遍，读得像多给经验，读不好不扣', () => void this.shadow(), true);
+    if (this.phase === 'answer' && this.readable()) return make('说出它', `凭记忆说出「${this.shortMeaning(this.b)}」的德语，算一次弱击，说错不罚`, () => void this.readAttack());
     return null;
   }
 
@@ -2004,7 +2004,7 @@ export class BattleUI {
     const name = letter
       ? h('span.nm', letter.title)
       : defOnly
-        ? h('span.nm.def', { title: `${dv!.def}\n点一下看中文，不花任何代价`, onclick: (e: Event) => { e.stopPropagation(); this.zhOpen.add(w.id); this.render(); } }, single ? dv!.def : clipDef(dv!.def, 26))
+        ? h('span.nm.def', { title: `${dv!.def}\n点一下看中文`, onclick: (e: Event) => { e.stopPropagation(); this.zhOpen.add(w.id); this.render(); } }, single ? dv!.def : clipDef(dv!.def, 26))
         : h(`span.nm${(hide || w.erode) && !pb.phrase ? '.garble' : ''}`, nameGlyph(pb, hide));
     const tags = this.tagsOf(pb);
     const st: string[] = [];
@@ -2020,8 +2020,8 @@ export class BattleUI {
       ? h('div.st-hp.cast', { title: charging ? '读条结束前答对就打断' : '读条结束前答对就躲开这一下' }, h(`i#rt-cast${charging ? '.charge' : ''}`, { style: `width:${Math.round((100 * this.castLeft()) / (this.castLen || 1))}%` }), h('b#rt-cast-label', `${(this.castLeft() / 1000).toFixed(1)} 秒`))
       : '';
     // 战斗面板减负 (游戏性评估 2026-12-09): kind, level, stage and armor are results, not choices — on hover.
-    const armor = m.broken > 0 ? `破甲还剩 ${m.broken} 下` : `护甲 ${Math.round(effArmor(this.ctrl.state, pb, 0) * 100)}%（选对相、答难题能降）`;
-    const kind = letter ? `${KIND_ZH[letter.kind]} · Lv ${m.lvl}` : `${FAMILIES[w.family].zh} · Lv ${m.lvl} · ${pb.presumed && pb.stage === 0 ? '推定会' : STAGE_ZH[pb.stage]}`;
+    const armor = m.broken > 0 ? `破甲还剩 ${m.broken} 下` : `护甲 ${Math.round(effArmor(this.ctrl.state, pb, 0) * 100)}%`;
+    const kind = letter ? `${KIND_ZH[letter.kind]} · Lv ${m.lvl}` : `${FAMILIES[w.family].zh} · Lv ${m.lvl} · ${pb.presumed && pb.stage === 0 ? '测试跳过' : `归名 ${pb.stage}/3`}`;
     const title = [kind, armor, ...tags.map((t) => (t.tip ? `${t.zh}：${t.tip}` : t.zh)), single ? '' : '点它选为目标（Tab 换下一只）'].filter(Boolean).join('\n');
     this.plate(f, 'foe', m.hp, m.maxHp, [name, tags[0] ? h(`span.tg${tags[0].hot ? '.hot' : ''}`, tags[0].zh) : ''], sub, title, cast);
   }
@@ -2045,19 +2045,19 @@ export class BattleUI {
     const el = pb.elite;
     if (pb.intent.kind === 'charge' && !pb.outcome) out.push({ zh: '蓄力 · 答对打断', hot: true });
     if (pb.cutReady && !pb.outcome) out.push({ zh: pb.cutPend ? '一下打死' : '可斩杀', hot: true });
-    if (shieldUp(pb)) out.push({ zh: '护盾 · 选对相才破', tip: ELITE_RULES.shield.tip, hot: true });
+    if (shieldUp(pb)) out.push({ zh: '护盾 · 选对冠词才破', tip: ELITE_RULES.shield.tip, hot: true });
     if (el) out.push({ zh: `◈ ${el.rule ? `${ELITE_RULES[el.rule].zh} ` : '精英 '}${el.seg + 1}/${el.words.length}${pb.eliteCombo === 'due' ? ' · 三词合击' : ''}`, tip: el.rule ? ELITE_RULES[el.rule].tip : undefined });
     if (pb.verify && !pb.verifyDone) out.push(pb.verify === 'recheck' ? { zh: '抽查 · 写对永久斩杀' } : { zh: '待验证 · 写对就斩杀' });
-    if (pb.curse) out.push(pb.curse === 'forget' ? { zh: '诅咒 · 遗忘', tip: '这场不能低语，也没有中文提示；答对一道难题就能破咒' } : { zh: '诅咒 · 沉默', tip: '这场不能读出来和跟读；答对一道难题就能破咒' });
+    if (pb.curse) out.push(pb.curse === 'forget' ? { zh: '诅咒 · 遗忘', tip: '没有提示和中文，答对一道难题就破' } : { zh: '诅咒 · 沉默', tip: '不能读出来和跟读，答对一道难题就破' });
     if (pb.isEcho) out.push({ zh: '带着你的回响', tip: '打败它，拿回上次掉的金币和经验' });
     if (pb.phrase) out.push({ zh: `残句 ${pb.phraseStep ?? 0}/3` });
     if (pb.saying && !pb.sayingDone) out.push({ zh: '接句怪' });
-    if (pb.rusty) out.push({ zh: '锈名', tip: '久拖的遗忘之物' });
+    if (pb.rusty) out.push({ zh: '锈名', tip: '过期很久的词' });
     if (pb.letterMon) out.push({ zh: '只考这段短文' });
-    if (pb.stage === 2 && pb.kind === 'due' && !pb.verify) out.push({ zh: '可归名', tip: '最后一下默写全名，名字就叫回来了' });
-    if (pb.presumed) out.push({ zh: '推定会', tip: '入学测试推定你会这个词：叫出它的名字就算确认' });
-    if (pb.pluralMon) out.push({ zh: '一律 die', tip: isRetired(s.words[pb.word.id]) ? '复数怪：单数已斩杀，这只只考复数' : '复数怪：复数的冠词都是 die' });
-    if (!pb.letterMon && !pb.phrase && !pb.rusty && !pb.presumed && !el) out.push(pb.kind === 'due' ? { zh: '遗忘之物', tip: '到时间该复习的词' } : pb.kind === 'new' ? { zh: '新' } : { zh: '影子', tip: '还没到复习时间，打它不算复习' });
+    if (pb.stage === 2 && pb.kind === 'due' && !pb.verify) out.push({ zh: '可归名', tip: '最后一下写出全名，名字就叫回来了' });
+    if (pb.presumed) out.push({ zh: '测试跳过', tip: '入学测试跳过的词，写对一次就斩杀' });
+    if (pb.pluralMon) out.push({ zh: '一律 die', tip: isRetired(s.words[pb.word.id]) ? '单数已斩杀，这只考复数' : '复数的冠词都是 die' });
+    if (!pb.letterMon && !pb.phrase && !pb.rusty && !pb.presumed && !el) out.push(pb.kind === 'due' ? { zh: '该复习了' } : pb.kind === 'new' ? { zh: '新' } : { zh: '没到期', tip: '还没到复习时间，打它不算复习' });
     return out;
   }
 

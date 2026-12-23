@@ -236,7 +236,7 @@ describe('复习伙伴', () => {
     b.qIndex = 1;
     const q = reviewQuestion(s, d.id, makeRng(1))!;
     expect(q.review).toBe(d.id);
-    expect(q.prompt).toContain('复习伙伴');
+    expect(q.prompt).toContain('陪你');
     for (let i = 0; i < 4; i++) expect(makeQuestion(s, b, 'attack', makeRng(i)).partner).toBeUndefined();
   });
 });

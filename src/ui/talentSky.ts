@@ -65,7 +65,7 @@ export function skillCards(st: GameState, save: () => void): HTMLElement {
   }
   wrap.append(
     h('div.sk-head', h('h3', '出战栏'), h('span.sk-count', `${lo.length} / ${n || 2} 格`),
-      h('span.small.muted', st.level < POOL_FROM ? `${POOL_FROM} 级打完第 1 区首领后，导师 Greta 送你墨水风暴和稳住。` : '战斗里按 R / G / T / Y 放；短句和俚语在喊话栏，不占按键。')),
+      h('span.small.muted', st.level < POOL_FROM ? `${POOL_FROM} 级打完第 1 区首领后，导师 Greta 送你墨水风暴和稳住。` : '战斗里按 R / G / T / Y 放。短句和俚语不占按键。')),
     bar,
   );
 
@@ -243,7 +243,7 @@ export function talentSky(st: GameState, save: () => void): HTMLElement {
   const pts = talentPoints(st);
   const used = spent(st);
   wrap.append(
-    h('div.sk-head', h('h3', '天赋星图'), h('span.sk-count', `剩 ${Math.max(0, pts - used)} 点`), h('span.small.muted', `已用 ${used} / ${pts}。每支从最下面点起，点满 3 / 6 / 9 / 12 点依次开上一排，最上面的大星是大天赋。`)),
+    h('div.sk-head', h('h3', '天赋星图'), h('span.sk-count', `剩 ${Math.max(0, pts - used)} 点`), h('span.small.muted', `已用 ${used} / ${pts}。从最下面点起，每点满 3 点开上一排。`)),
     h('div.tsky-box', svg),
     card,
   );

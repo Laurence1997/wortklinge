@@ -311,7 +311,8 @@ export function watchOfflineChip(down: () => boolean): void {
     }
     chip ??= document.body.appendChild(Object.assign(document.createElement('div'), { className: 'offline-chip' }));
     chip.hidden = false;
-    chip.textContent = '离线中 · 进度存在这台电脑，联网后自动同步 · AI、聊天、排行榜、跟读要联网';
+    chip.textContent = '离线中 · 进度先存在这台电脑，联网后自动同步';
+    chip.title = 'AI、聊天、排行榜和跟读要联网';
   };
   draw();
   window.addEventListener('online', draw);

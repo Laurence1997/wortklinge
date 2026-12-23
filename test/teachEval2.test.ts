@@ -67,8 +67,8 @@ describe('复习句轮换 (教学评估 4)', () => {
     const s = game(50);
     for (const w of many.slice(0, 5)) reviewing(s, w.id);
     const id = many[0].id;
-    expect(reviewQuestion(s, id, makeRng(1))!.prompt).toContain('复习伙伴');
-    expect(reviewQuestion(s, id, makeRng(1), { noPartner: true })!.prompt).not.toContain('复习伙伴');
+    expect(reviewQuestion(s, id, makeRng(1))!.prompt).toContain('陪你');
+    expect(reviewQuestion(s, id, makeRng(1), { noPartner: true })!.prompt).not.toContain('陪你');
   });
 });
 

@@ -23,9 +23,9 @@ const COLOR: Record<DungeonKind, string> = { ablaut: '#d9822b', prep: '#3f8fd2',
 /** 语法掌握度 (Lucas 2026-12-10 选 11): the 语法书 entry each tower trains (its dot on the tower). */
 const DUNGEON_ENTRY: Record<DungeonKind, string> = { ablaut: 'ablaut', prep: 'p5', wordfam: 'wordfam' };
 const WHAT: Record<DungeonKind, string> = {
-  ablaut: '强变化动词的元音变化：现在时 du / er 的形式和完成时，81 级起加过去式层。打通一族后，野外也会考这一族的变音。',
-  prep: '动词搭哪个介词、介词后面用第几格。锁链怪两道锁：先打介词，再打格。',
-  wordfam: '同根、近义、形近的词放在一起练：两句只差这个词，选哪句用哪个。同组有 2 个词归名就开一层；答混只标「易混」，不退进度。',
+  ablaut: '强变化动词的元音变化：du / er 的形式和完成时，81 级起加过去式。',
+  prep: '动词搭哪个介词，后面用第几格。先写介词，再写格。',
+  wordfam: '容易混的词放在一起练：两句只差这个词，选哪句用哪个。',
 };
 
 /** Tower outline (24×24, stroke = currentColor). */
@@ -81,7 +81,7 @@ export function gramMap(st: GameState, enter: (kind: DungeonKind, f: Floor) => v
     root.append(h('p.small.muted.gm-what', WHAT[kind]));
     const floors = floorsOf(kind, st);
     if (!floors.length) {
-      root.append(h('p.muted', kind === 'wordfam' ? '还没有层：同组里有 2 个词归名，就会开出一层。' : '这里暂时没有可打的层。'));
+      root.append(h('p.muted', kind === 'wordfam' ? '还没有层：同一组里归名 2 个词就开一层。' : '这里暂时没有可打的层。'));
       return;
     }
     const done = new Set(cleared(st, kind));

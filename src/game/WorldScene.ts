@@ -770,7 +770,7 @@ export class WorldScene extends Phaser.Scene {
     const p = this.ctrl.state.words[w.id];
     if (!p || w.erode) return garbled(w.id);
     const name = mapPlate(w, this.ctrl.state.settings, 16);
-    return p.placed && !p.retired ? `推定会·${name}` : name; // 快速通道
+    return p.placed && !p.retired ? `测试跳过·${name}` : name; // 快速通道
   }
 
   /** The monster under this point of the map (its figure or its plate), the one in front when two overlap. */

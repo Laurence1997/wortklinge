@@ -117,7 +117,7 @@ function talkBody(
   wrap.append(
     h(
       "p.small.muted",
-      `${run.lines.length} 句 · 写错了会给参考写法，这句待会儿再来，不扣血、不限时。写得更完整、更有礼貌，结果更好。`,
+      `${run.lines.length} 句 · 写错不罚，会给参考写法。写得更完整、更有礼貌，结果更好。`,
     ),
   );
   const l = run.last;

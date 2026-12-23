@@ -54,7 +54,7 @@ export const GENDER_PAGES: Page[] = [
       { head: '记名词永远连冠词一起记', body: '背 der Tisch，不背 Tisch。打字题也要带冠词。', ex: ['der Tisch|桌子', 'die Lampe|灯', 'das Buch|书'] },
       { head: '先看词尾，再看是不是复合词，最后看意思', body: '① 词尾最稳：-ung 一定是 die，-chen 一定是 das。② 复合词跟最后一个词：die Tür + der Schlüssel = der Türschlüssel。③ 有些词按意思就能猜：星期、月份、季节、方向、天气多是 der（der Montag、der Mai、der Sommer、der Norden、der Regen）；酒多是 der（der Wein，例外 das Bier）；金属多是 das（das Gold）；动词原形当名词一律 das（das Essen）。三样都对不上的，就是要硬记的那一批。', ex: ['die Zeitung|报纸', 'das Mädchen|女孩', 'der Türschlüssel|门钥匙', 'der Montag|星期一', 'der Wein|葡萄酒', 'das Bier|啤酒', 'das Gold|金', 'das Essen|饭'] },
       { head: '复数一律 die', body: '不管单数是什么，复数的定冠词都是 die（第三格 den）。', ex: ['der Tisch → die Tische', 'das Kind → die Kinder', 'die Frau → die Frauen'] },
-      { head: '战斗里会提醒你', body: '选错相、冠词写错，或者第一次见到一个新名词时，如果这个词归哪条规律，反馈里会顺带写出来；是例外也会告诉你。不归任何规律的词不显示。' },
+      { head: '战斗里会提醒你', body: '冠词选错、写错，或者第一次见到一个新名词时，如果这个词归哪条规律，反馈里会顺带写出来；是例外也会告诉你。不归任何规律的词不显示。' },
     ],
   },
   {
@@ -471,7 +471,7 @@ function treeEls(s: GameState, entries: Entry[], go: (id: string) => void): HTML
   );
   return [
     h('h3', '语法树'),
-    h('p.small.muted', '全部语法按章节（竖）和级别（横）排开，点一条直接打开。圆点：实心 = 掌握，半个 = 在练，空心 = 还没考。不知道叫什么时，左上角搜索框中文、德语、术语都能搜（按 / 跳过去）。'),
+    h('p.small.muted', '点一条直接打开。圆点：实心 = 掌握，半个 = 在练，空心 = 还没考。'),
     h('div.rb-tree', head, ...rows),
   ];
 }
@@ -481,7 +481,7 @@ function homeEls(s: GameState, go: (id: string) => void): HTMLElement[] {
   const c = bookCounts(s);
   const out: HTMLElement[] = [
     h('h3', '我的语法'),
-    h('p.rb-intro', h('span.rb-mark.master'), ` 掌握 ${c.master} 条　`, h('span.rb-mark.practice'), ` 在练 ${c.practice} 条　`, h('span.rb-mark.todo'), ` 还没考 ${c.todo} 条。`, h('br'), `「掌握」= 这条的题至少答过 ${BOOK_CFG.masterN} 道、正确率够高；只在书里讲、战斗不出题的条目最多到「在练」。`),
+    h('p.rb-intro', h('span.rb-mark.master'), ` 掌握 ${c.master} 条　`, h('span.rb-mark.practice'), ` 在练 ${c.practice} 条　`, h('span.rb-mark.todo'), ` 还没考 ${c.todo} 条。`, h('br'), `「掌握」= 至少答过 ${BOOK_CFG.masterN} 道、正确率够高。`),
   ];
   out.push(bandCard(s, go));
   const groups = homeGroups(s);
@@ -490,7 +490,7 @@ function homeEls(s: GameState, go: (id: string) => void): HTMLElement[] {
   if (trial)
     groups.unshift({
       head: '突破试炼要补',
-      sub: `上次 ${trial.stage} 突破试炼（语法 ${trial.t.g[0]} / ${trial.t.g[1]}${trial.t.pass ? '，已过' : ''}）列出来、现在还没掌握的条目。`,
+      sub: `上次 ${trial.stage} 突破试炼（语法 ${trial.t.g[0]} / ${trial.t.g[1]}${trial.t.pass ? '，已过' : ''}）里还没掌握的。`,
       rows: trial.ids.map((id) => ({ id, note: '' })),
     });
   for (const g of groups) {
@@ -508,7 +508,7 @@ function homeEls(s: GameState, go: (id: string) => void): HTMLElement[] {
       ),
     );
   }
-  if (!groups.length) out.push(h('div.rb-card', h('b', '还没有要你回头看的'), h('div', '战斗里答错的语法、答得差的语法、新点亮的条目都会出现在这里。左边目录随时能翻。')));
+  if (!groups.length) out.push(h('div.rb-card', h('b', '还没有要你回头看的'), h('div', '答错的、答得差的、新开的语法会出现在这里。')));
   return out;
 }
 
@@ -518,7 +518,7 @@ function bandCard(s: GameState, go: (id: string) => void): HTMLElement {
   return h(
     'div.rb-card.rb-bands',
     h('b', '一段全部掌握：称号和书的颜色'),
-    h('div.small.muted', '一段里战斗会考的条目全部「掌握」，就拿这一段的称号，肩旁的书换成这一段的颜色（只是外观，拿到就一直留着）。'),
+    h('div.small.muted', '一段的语法全部掌握，就拿这一段的称号，肩旁的书换成这一段的颜色。'),
     ...BAND_ORDER.map((st) => {
       const p = bandProgress(s, st);
       const head = [h(`span.rb-band-sw.${st}`), h('b', ` ${st}`), ` 掌握 ${p.master} / ${p.total}`];
@@ -567,7 +567,7 @@ function entryEls(e: Entry, s: GameState, go: (id: string) => void, posOf: (x: E
     const lv = b.lv !== undefined && b.lv !== e.lv ? ` · ${b.lv} 级起考` : '';
     out.push(h('details.rb-board', h('summary', pxIcon('sign'), `规则怪谈：${b.title}${lv}${seen.includes(b.sys) ? '（战斗里见过）' : ''}`), ...b.lines.map((l) => h('div', l))));
   }
-  if (canPractice(e)) out.push(h('div.row.rb-practice', h('button.btn.primary', { onclick: practise }, pxIcon('word'), `练 ${PRACTICE_N} 道`), h('span.small.muted', '题从你见过的词里出。算进这条的对错和语法弱项，不给经验和金币。')));
+  if (canPractice(e)) out.push(h('div.row.rb-practice', h('button.btn.primary', { onclick: practise }, pxIcon('word'), `练 ${PRACTICE_N} 道`), h('span.small.muted', '题从你见过的词里出，算进对错，不给奖励。')));
   const see = (e.see ?? []).map((id) => entryById(id)).filter((x): x is Entry => !!x);
   if (see.length) out.push(h('div.rb-see', h('span.small.muted', '相关：'), ...see.map((x) => h('button.btn.small.ghost', { onclick: () => go(x.id) }, `→ ${x.tab}（${posOf(x)}）`))));
   const all = allEntries();
@@ -586,7 +586,7 @@ function entryEls(e: Entry, s: GameState, go: (id: string) => void, posOf: (x: E
 function practiceEl(ctx: RulesCtx, e: Entry, back: () => void, again: () => void): HTMLElement {
   const s = ctx.state;
   const tasks = practiceTasks(s, e);
-  if (!tasks.length) return h('div.rb-pr', h('h3', `${e.tab} · 练习`), h('p', '现在还出不了这条的题：你见过的词里没有合适的句子。多打几只怪再来。'), h('button.btn.small', { onclick: back }, '← 回到这一条'));
+  if (!tasks.length) return h('div.rb-pr', h('h3', `${e.tab} · 练习`), h('p', '你见过的词里还没有合适的句子，多打几只怪再来。'), h('button.btn.small', { onclick: back }, '← 回到这一条'));
   let right = 0;
   return quizEl({
     tasks,

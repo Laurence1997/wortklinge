@@ -16,7 +16,7 @@ export interface Rule {
 export const RULES: Rule[] = [
   { id: 'verben', de: 'Heute nur Verben.', zh: '今天只有动词怪。', mult: 1.2 },
   { id: 'siezen', de: 'Bitte siezen!', zh: '请用 Sie：每两场之间站台的守夜人会问你一句，用 du 回答这次加成就作废。', mult: 1.3 },
-  { id: 'keineHilfe', de: 'Keine Hilfe.', zh: '不能求助：用了低语，这次加成作废。', mult: 1.5 },
+  { id: 'keineHilfe', de: 'Keine Hilfe.', zh: '不能求助：用了提示，这次加成作废。', mult: 1.5 },
   { id: 'schnell', de: 'Schnell!', zh: '快：每题 10 秒内答，超时这次加成作废。', mult: 1.5 },
 ];
 

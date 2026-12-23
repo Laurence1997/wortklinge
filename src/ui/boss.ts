@@ -372,7 +372,7 @@ export class BossUI {
       'div.small.boss-tally',
       h('b', '这一战的语法：'),
       rows.map(([id, [r, n]]) => `${tabOf(id)} ${r < n ? '✗' : '✓'} 对 ${r}/${n}`).join(' · '),
-      wrong ? h('div.muted', '答错的条目记进了语法书「我的语法 · 最近答错」，可以去那里看规则、练 5 道。') : '',
+      wrong ? h('div.muted', '答错的记进了语法页的「最近答错」，每条能练 5 道。') : '',
     );
   }
 }

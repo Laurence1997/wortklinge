@@ -5,7 +5,7 @@ import type { GameState } from './state';
 import type { SceneDef } from '../data/world';
 import { WORD_BY_ID } from '../data/words';
 import { isPlaced } from './placement';
-import { erodeOpen, groupOf, halfOrBetter, secondBatchOpen } from './erosion';
+import { erodeOpen } from './erosion';
 import { has, UNLOCK } from './unlocks';
 import { eligible } from './spawn';
 
@@ -41,10 +41,7 @@ export function sceneState(pr: SceneProgress): 'new' | 'part' | 'done' {
 export function lockedReason(s: GameState, sc: SceneDef): string {
   const ids = sc.erodeSeg && sc.eroded?.length && erodeOpen(s, sc.erodeSeg) ? sc.eroded : sc.words ?? [];
   let lv = 0;
-  let batch = 0;
-  let erode = 0;
-  let other = 0;
-  let halfNeed = 0;
+  let later = 0;
   for (const id of ids) {
     const w = WORD_BY_ID[id];
     if (!w || w.family === 'truhe' || w.tutorial) continue;
@@ -52,19 +49,8 @@ export function lockedReason(s: GameState, sc: SceneDef): string {
     if (p && (!isPlaced(p) || p.retired)) continue;
     if (eligible(s, w)) continue;
     if (!has(s.level, 'typing') && !w.art) lv++;
-    else if (w.erode && !erodeOpen(s, w.erode)) erode++;
-    else if (w.batch === 2 && !secondBatchOpen(s, w)) {
-      batch++;
-      const g = groupOf(w);
-      halfNeed = Math.max(halfNeed, Math.ceil(g.length / 2) - g.filter((x) => halfOrBetter(s.words[x.id])).length);
-    } else other++;
+    else later++; // the second half of a scene, a 蚀变 word, …: they come back by themselves
   }
-  const n = lv + batch + erode + other;
-  if (!n) return '';
-  const parts: string[] = [];
-  if (lv) parts.push(`${lv} 个要 ${UNLOCK.typing} 级（1 级只打名词）`);
-  if (batch) parts.push(`${batch} 个第二批要这格再有 ${Math.max(1, halfNeed)} 个词到半名（打到期回来的那一击）`);
-  if (erode) parts.push(`${erode} 个要等蚀变开放`);
-  if (other) parts.push(`${other} 个要先打过前面的词`);
-  return `这格现在没有能刷的新词，还有 ${n} 个没开：${parts.join('；')}`;
+  // 界面减法版 7: what to do, not why in the game's own terms. Only the level is worth naming, since it is about to come.
+  return lv ? `这里的新词打完了，到 ${UNLOCK.typing} 级再来` : later ? '这里的新词打完了，先去下一格' : '';
 }
