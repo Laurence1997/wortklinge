@@ -402,12 +402,23 @@ export function addXp(s: GameState, amount: number): LevelUpResult {
 
 const KEY = 'wortklinge.save.v1';
 
-/** Stores a save without restamping savedAt (used when adopting the cloud copy). */
-export function saveRaw(s: GameState): void {
+/** Stores a save without restamping savedAt (used when adopting the cloud copy). False when the browser would not. */
+export function saveRaw(s: GameState): boolean {
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
+    return true;
   } catch {
-    /* ignore */
+    return false;
+  }
+}
+
+/** The save slot as it stands, whoever it belongs to (null = empty or unreadable). */
+export function slotRaw(): Partial<GameState> | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    return v && typeof v === 'object' ? v : null;
+  } catch {
+    return null;
   }
 }
 
@@ -466,12 +477,19 @@ export function load(): GameState | null {
   }
 }
 
-export function clearSave(): void {
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    /* ignore */
-  }
+/** Puts an imported save in place of the current one (already confirmed by the player). It belongs to the account logged
+ *  in here; when it comes from another account, phone answers given before now are not its own (flags.phoneFrom). After
+ *  this the page saves nothing any more: on the way out it used to write the old progress right back over the import
+ *  (1.0.107). The caller reloads the page, and the fresh start uploads the import. False when the browser is out of
+ *  room: then nothing changed. */
+export function replaceSave(next: GameState, owner: string | null): boolean {
+  if (blocked) return false;
+  if (owner && next.owner && next.owner !== owner) next.flags.phoneFrom = Date.now();
+  if (owner) next.owner = owner;
+  next.savedAt = Date.now();
+  if (!saveRaw(next)) return false;
+  blockSaves();
+  return true;
 }
 
 /** Word-list generation of new saves (6000 词导入 = 1). */

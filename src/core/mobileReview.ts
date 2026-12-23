@@ -103,13 +103,22 @@ export function mobileSeq(s: GameState): number {
   return Number.isFinite(v) ? v : 0;
 }
 
+/** Phone answers from before this time are not this character's (1.0.107): they were given on an earlier character of the
+ *  account, or before another account's save was imported (flags.phoneFrom). A new character starts with mobileSeq 0, so
+ *  without this every old row was folded into it. */
+export function phoneFrom(s: GameState): number {
+  return Math.max(Number(s.createdAt) || 0, Number(s.flags.phoneFrom) || 0);
+}
+
 /** Was this word still waiting for the phone at `t`? Rows for words done meanwhile on the computer are skipped. */
 export function stillOpen(s: GameState, id: string, t: number): boolean {
   return phoneKind(s, id, t) !== null;
 }
 
-/** Fold one answer into the save at the time it was given. Returns null when the word was no longer open. */
+/** Fold one answer into the save at the time it was given. Returns null when the word was no longer open (or the answer
+ *  is not this character's). */
 export function applyReviewEvent(s: GameState, ev: ReviewEvent): FoldReport['lines'][number] & { xp: number; levels: number[] } | null {
+  if (ev.at < phoneFrom(s)) return null;
   if (ev.word === SET_MARK) {
     notePhoneSet(s, ev.at);
     return null;
@@ -172,6 +181,10 @@ export function foldReviews(s: GameState, events: ReviewEvent[]): FoldReport {
   const rep: FoldReport = { applied: 0, skipped: 0, previewed: 0, right: 0, wrong: 0, xp: 0, levels: [], embers: 0, sets: 0, lines: [] };
   const todo = events.filter((e) => e.id > seq).sort((a, b) => a.id - b.id);
   for (const ev of todo) {
+    if (ev.at < phoneFrom(s)) {
+      rep.skipped++;
+      continue;
+    }
     if (ev.word === SET_MARK) {
       rep.sets++;
       if (notePhoneSet(s, ev.at)) rep.embers++;

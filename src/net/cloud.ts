@@ -31,6 +31,8 @@ export type SyncStatus = 'off' | 'syncing' | 'ok' | 'offline';
 export const cloud = {
   session: null as Session | null,
   profile: null as Profile | null,
+  /** The server answered whether this account has a profile row. While false, `profile: null` only means "not read yet". */
+  profileKnown: false,
   status: 'off' as SyncStatus,
   lastSync: 0,
   onChange: () => {},
@@ -71,14 +73,14 @@ export function playUid(): string | null {
 }
 
 /** 联网后安全合并: what this browser last agreed with the cloud on. `saved` = savedAt of the save both sides had;
- *  `pushing` = savedAt of recent uploads whose answer never came (they may have arrived). */
-interface Seen {
+ *  `pushing` = savedAt of recent uploads whose answer never came: they may have arrived, or still arrive later. */
+export interface Seen {
   uid: string;
   saved: number;
   pushing: number[];
 }
 const SEEN = 'wortklinge.cloudSeen';
-function readSeen(id: string): Seen | null {
+export function readSeen(id: string): Seen | null {
   try {
     const v = JSON.parse(localStorage.getItem(SEEN) ?? 'null') as Seen | null;
     return v && v.uid === id && typeof v.saved === 'number' ? { ...v, pushing: Array.isArray(v.pushing) ? v.pushing : [] } : null;
@@ -86,7 +88,7 @@ function readSeen(id: string): Seen | null {
     return null;
   }
 }
-function writeSeen(v: Seen): void {
+export function writeSeen(v: Seen): void {
   try {
     localStorage.setItem(SEEN, JSON.stringify(v));
   } catch {
@@ -95,7 +97,12 @@ function writeSeen(v: Seen): void {
 }
 function notePushing(id: string, at: number): void {
   const v = readSeen(id) ?? { uid: id, saved: 0, pushing: [] };
-  writeSeen({ ...v, pushing: [...v.pushing.filter((x) => x !== at), at].slice(-5) });
+  writeSeen({ ...v, pushing: [...v.pushing.filter((x) => x !== at), at].slice(-20) });
+}
+/** Both sides hold the save of `at` now. Older uploads without an answer stay on the list: one that arrives late is still
+ *  this browser's own, not somebody else's progress. */
+function noteSynced(id: string, at: number): void {
+  writeSeen({ uid: id, saved: at, pushing: (readSeen(id)?.pushing ?? []).filter((x) => x !== at) });
 }
 
 /** Both this computer and the cloud moved on since they last agreed (offline play here, play somewhere else there). */
@@ -128,7 +135,7 @@ export async function resolveConflict(keep: 'local' | 'remote'): Promise<GameSta
   cloudLocked = false;
   bootSynced = true;
   if (keep === 'remote') {
-    writeSeen({ uid: id, saved: c.remote.savedAt ?? 0, pushing: [] });
+    noteSynced(id, c.remote.savedAt ?? 0);
     return c.remote;
   }
   // lastRemoteAt is the row as read at boot, so the upload's own check lets this one through.
@@ -153,7 +160,7 @@ export async function initCloud(): Promise<void> {
     sb.auth.onAuthStateChange((e, session) => {
       if (e === 'PASSWORD_RECOVERY') recovering = true;
       cloud.session = session;
-      if (!session) cloud.profile = null;
+      if (!session) forgetProfile();
       changed();
     });
     if (cloud.session) await loadProfile();
@@ -220,12 +227,13 @@ export async function signUp(code: string, email: string, password: string): Pro
   return null;
 }
 
-/** Old invited accounts started with a fixed password; until it is changed the game asks for a new one. */
-/** Login isn't finished until the player has a nickname (skipped when offline: profile unknown). */
+/** Login isn't finished until the player has a nickname. Asked only when the server said there is none: a failed read
+ *  (offline, a server error) used to send players with a nickname to this step (1.0.107). */
 export function needsNickname(): boolean {
-  return !!cloud.session && !cloud.profile && cloud.status !== 'offline';
+  return !!cloud.session && cloud.profileKnown && !cloud.profile;
 }
 
+/** Old invited accounts started with a fixed password; until it is changed the game asks for a new one. */
 export function mustChangePassword(): boolean {
   return !!cloud.session && (recovering || !cloud.session.user.user_metadata?.pw_changed);
 }
@@ -264,16 +272,30 @@ export async function resetWithCode(email: string, token: string, password: stri
 export async function signOut(): Promise<void> {
   await sb.auth.signOut();
   cloud.session = null;
-  cloud.profile = null;
+  forgetProfile();
   cloud.status = 'off';
   changed();
 }
 
-async function loadProfile(): Promise<void> {
+function forgetProfile(): void {
+  cloud.profile = null;
+  cloud.profileKnown = false;
+}
+
+/** Reads the profile. Never throws: when it can't be read the game goes on without it, and the next upload that gets
+ *  through reads it again. */
+export async function loadProfile(): Promise<void> {
   const id = uid();
+  forgetProfile();
   if (!id) return;
-  const { data } = await withTimeout(sb.from('profiles').select('nickname, level, cls, named').eq('id', id).maybeSingle());
-  cloud.profile = (data as Profile | null) ?? null;
+  try {
+    const { data, error } = await withTimeout(sb.from('profiles').select('nickname, level, cls, named').eq('id', id).maybeSingle());
+    if (error || uid() !== id) return;
+    cloud.profile = (data as Profile | null) ?? null;
+    cloud.profileKnown = true;
+  } catch {
+    /* no answer: not known yet */
+  }
 }
 
 /** Sets the nickname (shown on the leaderboard instead of the email). Returns an error in Chinese or null. */
@@ -286,6 +308,7 @@ export async function setNickname(s: GameState | null, nickname: string): Promis
   const { error } = await sb.from('profiles').upsert(row);
   if (error) return error.code === '23505' ? '这个昵称已经有人用了' : `保存失败：${error.message}`;
   cloud.profile = { nickname: name, level: row.level, cls: row.cls, named: row.named };
+  cloud.profileKnown = true;
   changed();
   return null;
 }
@@ -341,10 +364,10 @@ export async function syncOnBoot(local: GameState | null): Promise<GameState | n
     }
     if (remote && (!mine || (remote.savedAt ?? 0) > (mine.savedAt ?? 0))) {
       bootAt = remote.savedAt ?? 0;
-      writeSeen({ uid: id, saved: remote.savedAt ?? 0, pushing: [] });
+      noteSynced(id, remote.savedAt ?? 0);
       return { ...remote, owner: id };
     }
-    if (remote && mine && (remote.savedAt ?? 0) === (mine.savedAt ?? 0)) writeSeen({ uid: id, saved: remote.savedAt ?? 0, pushing: [] });
+    if (remote && mine && (remote.savedAt ?? 0) === (mine.savedAt ?? 0)) noteSynced(id, remote.savedAt ?? 0);
     if (mine) {
       mine.owner = id;
       bootAt = mine.savedAt ?? 0;
@@ -359,8 +382,12 @@ export async function syncOnBoot(local: GameState | null): Promise<GameState | n
   }
 }
 
-/** Uploads the save and refreshes the leaderboard row. Failures are silent; the next push retries. */
 let cloudLocked = false;
+/** Uploads are stopped here until the page is reloaded: the cloud holds progress this page has not seen, or a save it
+ *  can't read. */
+export function cloudHeld(): boolean {
+  return cloudLocked;
+}
 /** The cloud row was read at this start (or there is none). Until then nothing goes up: an offline start uploads only
  *  after a fresh start online has compared the two (电脑版离线, 1.0.100). */
 let bootSynced = false;
@@ -382,32 +409,67 @@ async function notNewerThanBoot(id: string): Promise<boolean> {
   }
 }
 
-export async function push(s: GameState): Promise<boolean> {
+let running: Promise<boolean> | null = null;
+let waiting: { s: GameState; done: Promise<boolean> } | null = null;
+/** Uploads the save and refreshes the leaderboard row. Failures are silent; the next push retries. One upload at a time
+ *  (1.0.107): a call while one runs waits for it, then the newest save goes up once for everyone who waited. Two at once
+ *  made the second take the first one's write for somebody else's progress, and uploads stopped until a reload. */
+export function push(s: GameState): Promise<boolean> {
+  if (waiting) {
+    waiting.s = s;
+    return waiting.done;
+  }
+  if (!running) return start(s);
+  const w = { s } as { s: GameState; done: Promise<boolean> };
+  w.done = (async () => {
+    while (running) await running;
+    waiting = null;
+    return start(w.s);
+  })();
+  waiting = w;
+  return w.done;
+}
+function start(s: GameState): Promise<boolean> {
+  const p: Promise<boolean> = upload(s).finally(() => {
+    if (running === p) running = null;
+  });
+  running = p;
+  return p;
+}
+
+async function upload(s: GameState): Promise<boolean> {
   const id = uid();
   if (!id || cloudLocked || !bootSynced || savesBlocked()) return false;
+  if (s.owner && s.owner !== id) return false; // somebody else logged in meanwhile: a save only goes up to its own account
   try {
     // 审查 A1 ②: someone else (another tab or computer) wrote a newer save since we last synced: stop and say so.
     const head = await withTimeout(sb.from('saves').select('updated_at').eq('user_id', id).maybeSingle());
+    if (head.error) throw head.error; // not known what is there: don't write over it blindly
     const remoteAt = (head.data as { updated_at?: string } | null)?.updated_at ?? null;
-    const moved = remoteAt && (lastRemoteAt ? Date.parse(remoteAt) !== Date.parse(lastRemoteAt) : Date.parse(remoteAt) > (s.savedAt ?? 0));
-    if (!head.error && moved && !(await notNewerThanBoot(id))) {
+    const at0 = remoteAt ? Date.parse(remoteAt) : 0;
+    const moved = remoteAt && (lastRemoteAt ? at0 !== Date.parse(lastRemoteAt) : at0 > (s.savedAt ?? 0));
+    // An earlier upload of this browser that got no answer in time may have arrived after all: that is not a conflict.
+    if (moved && !readSeen(id)?.pushing.includes(at0) && !(await notNewerThanBoot(id))) {
       cloudLocked = true;
       cloud.status = 'offline';
       changed();
       window.dispatchEvent(new CustomEvent('wk-cloud-conflict'));
       return false;
     }
-    const at = new Date(s.savedAt ?? Date.now()).toISOString();
-    const savedAt = s.savedAt ?? 0;
+    const savedAt = (s.savedAt ??= Date.now());
+    const at = new Date(savedAt).toISOString();
     notePushing(id, savedAt);
-    const { error } = await withTimeout(sb.from('saves').upsert({ user_id: id, data: s, version: s.version, updated_at: at }), 10000);
+    // 30 s: a big save on a slow line needs more than the 10 s it had before.
+    const { error } = await withTimeout(sb.from('saves').upsert({ user_id: id, data: s, version: s.version, updated_at: at }), 30_000);
     if (error) throw error;
     lastRemoteAt = at;
-    writeSeen({ uid: id, saved: savedAt, pushing: [] });
+    noteSynced(id, savedAt);
+    if (!cloud.profileKnown) await loadProfile();
     if (cloud.profile) {
       const stats = { level: s.level, cls: s.cls, named: namedCount(s), updated_at: at };
-      await sb.from('profiles').update(stats).eq('id', id);
       Object.assign(cloud.profile, stats);
+      // The save is up; the leaderboard row alone neither fails the upload nor holds up the next one.
+      await withTimeout(sb.from('profiles').update(stats).eq('id', id)).catch(() => undefined);
     }
     cloud.status = 'ok';
     cloud.lastSync = Date.now();

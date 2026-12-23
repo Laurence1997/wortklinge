@@ -20,6 +20,7 @@ import { studyTotals } from '../core/studyLog';
 import { AI_TUTOR, aiGrade, knownWords } from '../net/aiTutor';
 import { gradeLines } from '../core/aiVerdict';
 import { cloud, flushPlay, initCloud, notePlayMinute, sb, signOut } from '../net/cloud';
+import { sendQueue, type Pending } from '../net/phoneQueue';
 import { addReview, reviewsSince } from '../net/reviewLog';
 import { loginView } from '../ui/account';
 import { clear, h, umlautButtons } from '../ui/dom';
@@ -34,11 +35,6 @@ const app = document.getElementById('m-app')!;
 const rng = Math.random;
 
 // ---- answers not yet in review_log (offline): kept on the phone and sent later --------------------------------
-interface Pending {
-  word: string;
-  result: ReviewResult;
-  at: number;
-}
 const QKEY = 'wk-m-queue';
 // ---- 没网也能打开 (1.0.49, Lucas 2026-12-04 选 8) ---------------------------------------------------------------
 // The last account and save read online are kept on the phone (account id + nickname in localStorage, the save in the
@@ -118,15 +114,7 @@ async function flushQueue(): Promise<void> {
   if (flushing) return;
   flushing = true;
   try {
-    let q = readQueue();
-    let sent = 0;
-    while (q.length) {
-      const id = await addReview(q[0].word, q[0].result, q[0].at);
-      if (id === null) break; // offline: try again later; 'rejected' (refused by the server) is dropped
-      q = q.slice(1);
-      writeQueue(q);
-      sent++;
-    }
+    const sent = await sendQueue({ read: readQueue, write: writeQueue }, (p) => addReview(p.word, p.result, p.at));
     // 1.0.49: minutes studied offline are credited by the server from these answers' times (SQL 0014; before it runs
     // the call just fails).
     if (sent) void Promise.resolve(sb.rpc('play_offline')).catch(() => undefined);

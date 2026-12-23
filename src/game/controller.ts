@@ -5,7 +5,7 @@ import { loadArticlesB1, loadArticlesB2, loadArticlesC1 } from '../data/articles
 import { revealLines, SYSTEM_TYPOS } from '../data/reveal17';
 import { WEBER18 } from '../data/weber18';
 import { LETTER_BY_ID, readLetter } from '../core/letters';
-import { notePlayMinute, push as pushCloud } from '../net/cloud';
+import { notePlayMinute, playUid } from '../net/cloud';
 import { loadPassages } from '../data/passages';
 import { carriesShout } from '../core/skillPool';
 import { track } from '../net/social';
@@ -60,7 +60,6 @@ import {
   addXp,
   gearTier,
   type Affinity,
-  clearSave,
   dayKey,
   exportJson,
   checkImport,
@@ -68,6 +67,7 @@ import {
   maxHp,
   newGame,
   now,
+  replaceSave,
   rollDay,
   save,
   todayLog,
@@ -4446,14 +4446,7 @@ export class Controller {
     if (!r.ok) return toast(r.why);
     // A plain confirm guards an irreversible overwrite (审查 A4).
     if (!window.confirm(importPrompt(r.s, this.state))) return;
-    save(r.s, true);
-    void pushCloud(r.s);
-    location.reload();
-  }
-
-  resetSave(): void {
-    if (!window.confirm('删除存档后无法恢复（除非你导出过）。确定吗？')) return;
-    clearSave();
+    if (!replaceSave(r.s, playUid())) return toast('没导入成：这个浏览器的存储空间不够。当前存档没有变。', 'bad');
     location.reload();
   }
 

@@ -11,6 +11,7 @@ const T0 = Date.now();
 describe('1.0.48 手机复习页', () => {
   it('folded phone answers count in the day they were given (学习记录, 今日答对)', () => {
     const s = newGame('T', 'student', T0);
+    s.createdAt = T0 - 60 * DAY; // older than the answers below (1.0.107: earlier ones are another character's)
     s.level = 30;
     s.log = {};
     const [a, b] = WORDS.filter((x) => x.art).slice(0, 2);

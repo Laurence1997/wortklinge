@@ -13,14 +13,19 @@ interface Row {
 
 const toEvent = (r: Row): ReviewEvent => ({ id: Number(r.id), word: r.word, result: r.result, at: Date.parse(r.at) });
 
-/** Rows after `seq`, oldest first. null = could not read (offline, table missing): try again later. */
-export async function reviewsSince(seq: number, limit = 1000): Promise<ReviewEvent[] | null> {
+/** All rows after `seq`, oldest first. null = could not read (offline, table missing): try again later. The server gives
+ *  at most 1000 at a time, so it is read page by page: the phone's newest answers are the last rows (1.0.107). */
+export async function reviewsSince(seq: number, page = 1000): Promise<ReviewEvent[] | null> {
   const id = cloud.session?.user.id;
   if (!id) return null;
+  const all: ReviewEvent[] = [];
   try {
-    const { data, error } = await sb.from('review_log').select('id, word, result, at').eq('user_id', id).gt('id', seq).order('id').limit(limit);
-    if (error) return null;
-    return (data as Row[]).map(toEvent);
+    for (let from = seq; ; from = all[all.length - 1].id) {
+      const { data, error } = await sb.from('review_log').select('id, word, result, at').eq('user_id', id).gt('id', from).order('id').limit(page);
+      if (error) return null;
+      all.push(...(data as Row[]).map(toEvent));
+      if ((data as Row[]).length < page) return all;
+    }
   } catch {
     return null;
   }

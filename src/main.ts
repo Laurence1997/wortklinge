@@ -8,10 +8,11 @@ void document.fonts?.load('700 9px "JetBrains Mono"');
 import './ui/style.css';
 import './ui/ui2.css'; // UI 2.0 地图信息栏和像素皮肤 (1.0.81): its own sheet, loaded after style.css
 import './ui/ui7.css'; // UI 到 7 分 (1.0.90): battle strip, title, panels, feel, pixel headings
-import { checkImport, importPrompt, load, markSaved, newGame, save, saveRaw, savesBlocked, setSaveHook } from './core/state';
+import { checkImport, importPrompt, markSaved, newGame, replaceSave, save, saveRaw, savesBlocked, setSaveHook, type GameState } from './core/state';
 import { mobileSeq } from './core/mobileReview';
 import { reviewsSince } from './net/reviewLog';
 import { bootConflict, cloud, cloudDown, initCloud, mustChangePassword, needsNickname, playUid, push, resolveConflict, schedulePush, serverReachable, setNickname, startOfflinePlay, storedUid, syncOnBoot, type SaveConflict } from './net/cloud';
+import { takeLocal } from './net/keptSaves';
 import { installRow, startOffline, watchOfflineChip } from './net/offline';
 import { loginView } from './ui/account';
 import { $ } from './ui/dom';
@@ -52,7 +53,7 @@ function boot(state: ReturnType<typeof newGame>) {
   // 留存改版 (1.0.59): the 「今天」 card once a game day, after the phone's answers are folded in.
   const firstFold = cloud.session ? watchPhone(ctrl) : Promise.resolve();
   void firstFold.then(() => window.setTimeout(() => ctrl.todayCard(true), 1200));
-  if (cloud.session && !mustChangePassword() && (!cloud.profile || !state.look)) window.setTimeout(() => ctrl.panels.show('account'), 2500);
+  if (cloud.session && !mustChangePassword() && !state.look) window.setTimeout(() => ctrl.panels.show('account'), 2500);
   new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
@@ -73,6 +74,7 @@ function watchPhone(ctrl: Controller): Promise<void> {
   let busy = false;
   const check = async () => {
     if (busy || savesBlocked() || document.visibilityState === 'hidden') return;
+    if (ctrl.state.owner && ctrl.state.owner !== cloud.session?.user.id) return; // another account logged in: not its answers
     busy = true;
     try {
       const rows = await reviewsSince(mobileSeq(ctrl.state));
@@ -101,7 +103,8 @@ function watchUpdates() {
       const c = wk();
       if (!c) return;
       c.persist();
-      if (cloud.session) await push(c.state);
+      // Don't hold the reload for a slow line: what did not get up in time goes up after it.
+      if (cloud.session) await Promise.race([push(c.state), new Promise((done) => window.setTimeout(done, 8000))]);
     },
   });
 }
@@ -115,9 +118,10 @@ async function start() {
   // 电脑版离线 (1.0.100): no network and the login can't be renewed → play the local save of the account last logged in.
   if (!cloud.session && hasStoredLogin() && (await offlineStart(claimed))) return;
   if (!cloud.session || mustChangePassword() || needsNickname()) return loginOnly();
+  const id = cloud.session.user.id;
   await (claimed ?? claimTab());
   setTip('正在读取存档…');
-  const local = load();
+  const local = await takeLocal(id);
   let existing = await syncOnBoot(local);
   if (bootConflict) existing = await chooseSave(bootConflict);
   if (existing && existing !== local) saveRaw(existing); // adopt the newer cloud save as-is
@@ -137,10 +141,10 @@ async function offlineStart(claimed: Promise<void> | null): Promise<boolean> {
   const id = storedUid();
   if (!id) return false;
   if (navigator.onLine && (await serverReachable())) return false; // online: a dead login goes to the login page
-  const local = load();
-  if (!local || (local.owner && local.owner !== id)) return false;
-  startOfflinePlay(id);
   await (claimed ?? claimTab());
+  const local = await takeLocal(id);
+  if (!local) return false;
+  startOfflinePlay(id);
   local.owner = id;
   markSaved(local);
   afterOfflineStart();
@@ -171,7 +175,7 @@ function afterOfflineStart(): void {
 }
 
 /** 联网后安全合并: both sides moved on since they last agreed. Nothing goes up until the player picks one. */
-function chooseSave(c: SaveConflict): Promise<ReturnType<typeof load>> {
+function chooseSave(c: SaveConflict): Promise<GameState | null> {
   hideLoading();
   const el = $('title');
   el.hidden = false;
@@ -219,7 +223,7 @@ function loginOnly() {
   loginView(inner, () => location.reload());
 }
 
-function title(existing: ReturnType<typeof load>) {
+function title(existing: GameState | null) {
 // Lucas 11-26: the title greets you by your character's name; the account nickname (排行榜) only when there is no save.
 const sync = !cloud.session ? '离线模式：进度存在这台电脑，联网后自动同步' : `云存档${cloud.status === 'offline' ? '暂时连不上，先存本地，联网后自动同步' : '已同步'}`;
 const account = h('div.title-account', h('p.small', `已登录 ${existing?.name ?? cloud.profile?.nickname ?? cloud.session?.user.email ?? ''} · ${sync}`), installRow());
@@ -248,8 +252,7 @@ showTitle({
     const r = checkImport(text);
     if (!r.ok) return toast(r.why);
     if (!window.confirm(importPrompt(r.s, existing))) return;
-    save(r.s, true);
-    void push(r.s);
+    if (!replaceSave(r.s, playUid())) return toast('没导入成：这个浏览器的存储空间不够。当前存档没有变。', 'bad');
     location.reload();
   },
 });

@@ -11,6 +11,7 @@ const base = { firstSeen: 0, lastSeen: 0, relapse: 0, correct: 1, wrong: 0, read
 
 function game() {
   const s = newGame('T', 'x', T0);
+  s.createdAt = T0 - 60 * DAY; // older than the answers below (1.0.107: earlier ones are another character's)
   s.level = 30;
   s.timeOffset = T0 - Date.now();
   return s;
