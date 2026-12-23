@@ -45,6 +45,37 @@ export function finOf(p: Person, form: string): Fin[] {
   return forms.get(`${p} ${form.toLowerCase()}`) ?? [];
 }
 
+let analyses: Map<string, Set<string>> | null = null;
+/** Everything a verb form can be: «er:pres», «wir:past», «ich:k2», inf, pp, zu (aufzustehen), imp. Empty = not known. */
+export function formsOf(form: string): Set<string> {
+  if (!analyses) {
+    analyses = new Map();
+    const add = (f: string, what: string) => (analyses!.get(f) ?? analyses!.set(f, new Set()).get(f)!).add(what);
+    for (const [inf, c] of Object.entries(CONJ)) {
+      const front = (f: string) => f.split(' ')[0].toLowerCase();
+      for (const [q, f] of Object.entries(c.forms) as Array<[Person, string]>) {
+        for (const x of [f, ...(c.alt?.[q] ?? [])]) add(front(x), `${q}:pres`);
+        for (const x of praetForms(inf, q)) add(front(x), `${q}:past`);
+      }
+      add(inf, 'inf');
+      // komm, komme · nimm, lies (du nimmst, liest) — not fahr from fährst
+      const particle = c.forms.ich.split(' ').slice(1).join('');
+      const base = inf.slice(particle.length).trim();
+      const stem = base.replace(/(?<=[lr])n$|en$/, '');
+      add(stem, 'imp');
+      add(`${stem}e`, 'imp');
+      const du = front(c.forms.du).replace(/(?<=[sßxz])t$|st$/, '');
+      if (!/[äöü]/.test(du) || /[äöü]/.test(stem)) add(du, 'imp');
+      const pp = LEX_PAST[inf]?.split('|')[2];
+      if (pp) add(pp, 'pp');
+      if (particle && base) add(`${particle}zu${base}`, 'zu');
+    }
+    for (const [st] of Object.entries(K2_STEMS)) for (const [q, e] of Object.entries(K2_END) as Array<[Person, string]>) add(st + e, `${q}:k2`);
+    for (const e of Object.values(PERFEKT)) if (e.pp) add(e.pp, 'pp');
+  }
+  return analyses.get(form.toLowerCase()) ?? new Set();
+}
+
 function isParticiple(t: string): boolean {
   if (!participles) {
     participles = new Set([...Object.values(LEX_PAST).map((r) => r.split('|')[2]), ...Object.values(PERFEKT).map((e) => e.pp)].filter(Boolean));

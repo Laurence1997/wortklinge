@@ -20,7 +20,7 @@ import { SUFFIX_GENDER, WORD_FAMILIES } from '../../data/grammar/wordFamilies';
 import { CONFIG } from '../config';
 import { LEX_REL } from '../../data/lexicon';
 import { WORD_BY_ID } from '../../data/words';
-import { EXAMPLES, parse } from '../cloze';
+import { contrastPair, formIn, slotsOf, type RelKind } from './contrast';
 import type { GramTask } from './task';
 import { normalize } from '../grading';
 import { praetForms, praetFull, strongOf } from './praet';
@@ -88,9 +88,9 @@ export function floorsOf(kind: DungeonKind, s: GameState): Floor[] {
 // ---- 词族秘境 relation layers (游戏设计 四, 2026-11-25; data: relations.tsv from the word-list thread) ----------
 // 同根层 (anmachen / ausmachen / aufmachen / zumachen), 近义层 (billig / günstig), 形近层 (liegen / legen). A layer opens
 // once 2 or more of its words are 归名 (审查修订: ≥2, not all). Only words of the same part of speech share a layer,
-// and only those with an example sentence fight in it (the question is always a two-sentence contrast).
+// and only those with an example sentence fight in it (the question is a two-sentence contrast, ./contrast.ts).
 
-export type RelKind = 'root' | 'syn' | 'look';
+export type { RelKind };
 export const REL_ZH: Record<RelKind, string> = { root: '同根层', syn: '近义层', look: '形近层' };
 
 const known = (s: GameState, id: string) => {
@@ -122,52 +122,47 @@ export function relGroups(): Array<{ kind: RelKind; base: string; ids: string[] 
   return (groupsCache = out);
 }
 
-/** The relation layers open to this player: 2+ members 归名 with an example sentence. Uncleared first, at most 15. */
+/** The relation layers open to this player: 2+ members 归名, with a pair of sentences that has one right order.
+ *  Uncleared first, at most 15. */
 export function relFloors(s: GameState): Floor[] {
   const done = new Set(cleared(s, 'wordfam'));
+  const idOf = (g: { kind: RelKind; base: string }) => `${g.kind}:${g.base}`;
+  const all = relGroups();
   const out: Floor[] = [];
-  for (const g of relGroups()) {
-    const ids = g.ids.filter((id) => known(s, id) && EXAMPLES_OF(WORD_BY_ID[id]).length);
-    if (ids.length < 2) continue;
-    const id = `${g.kind}:${g.base}`;
+  for (const g of [...all.filter((x) => !done.has(idOf(x))), ...all.filter((x) => done.has(idOf(x)))]) {
+    if (out.length === 15) break;
+    const ids = g.ids.filter((id) => known(s, id) && slotsOf(WORD_BY_ID[id]).length);
+    if (ids.length < 2 || !ids.some((id) => contrastPair(g.kind, WORD_BY_ID[id], ids.filter((x) => x !== id), () => 0))) continue;
     const names = ids.slice(0, 4).map((x) => WORD_BY_ID[x].de).join(' / ');
-    out.push({ id, label: `${REL_ZH[g.kind]} · ${g.kind === 'root' ? `${WORD_BY_ID[g.base].de} 家：` : ''}${names}${ids.length > 4 ? ' …' : ''}`, words: ids });
+    out.push({ id: idOf(g), label: `${REL_ZH[g.kind]} · ${g.kind === 'root' ? `${WORD_BY_ID[g.base].de} 家：` : ''}${names}${ids.length > 4 ? ' …' : ''}`, words: ids });
   }
-  out.sort((a, b) => Number(done.has(a.id)) - Number(done.has(b.id)));
-  return out.slice(0, 15);
+  return out;
 }
 
-/** 「这句该用哪个」: two sentences that differ only in this word — which form goes where. */
+/** 「这句该用哪个」: two sentences of two related words — which form goes where. null when these words have no pair of
+ *  sentences with one right order (then the monster asks its usual question). */
 export function contrastTask(s: GameState, w: Word, floor: string, rng: Rng): GramTask | null {
   const [kind, base] = floor.split(':') as [RelKind, string];
   const g = relGroups().find((x) => x.kind === kind && x.base === base);
   if (!g) return null;
-  const others = g.ids.filter((id) => id !== w.id && known(s, id) && EXAMPLES_OF(WORD_BY_ID[id]).length);
-  const mine = (EXAMPLES_OF(w));
-  if (!others.length || !mine.length) return null;
-  const o = WORD_BY_ID[pick(rng, others)];
-  const theirs = EXAMPLES_OF(o);
-  const a = pick(rng, mine);
-  const b = pick(rng, theirs);
-  if (!a || !b || a.blank.toLowerCase() === b.blank.toLowerCase()) return null;
-  const answer = `① ${a.blank} · ② ${b.blank}`;
+  const pair = contrastPair(kind, w, g.ids.filter((id) => id !== w.id && known(s, id)), rng);
+  if (!pair) return null;
+  const { a, o, b } = pair;
+  const answer = `① ${a.blank.trim()} · ② ${b.blank.trim()}`;
+  const name = (x: Word) => `${x.art ? `${x.art} ` : ''}${x.de}：${x.zh}`;
   return {
     sys: 'wordfam',
     prompt: `${REL_ZH[kind]}：这两句该用哪个？（${w.de} / ${o.de}）`,
-    focus: `① ${a.before}___${a.after}\n② ${b.before}___${b.after}`,
+    focus: `① ${a.before}___${a.after}（${a.zh}）\n② ${b.before}___${b.after}（${b.zh}）`,
     answer,
-    options: shuffle(rng, [answer, `① ${b.blank} · ② ${a.blank}`]),
+    options: shuffle(rng, [answer, `① ${formIn(o, b, a)} · ② ${formIn(w, a, b)}`]),
     tier: 0,
-    rule: `${w.art ? `${w.art} ` : ''}${w.de}：${w.zh}；${o.art ? `${o.art} ` : ''}${o.de}：${o.zh}。① ${a.zh} ② ${b.zh}`,
-    full: `${a.before}${a.blank}${a.after}`,
+    rule: `${name(w)}；${name(o)}。`,
+    full: `${a.before}${a.blank}${a.after} ${b.before}${b.blank}${b.after}`,
     zh: a.zh,
     wordId: w.id,
     mix: o.id,
   };
-}
-
-function EXAMPLES_OF(w: Word) {
-  return (EXAMPLES[w.id] ?? []).map(parse).filter((x): x is NonNullable<typeof x> => !!x && !!x.blank.trim());
 }
 
 /** The monsters of one run of this floor (shuffled, at most GRAM_DUNGEON.fights). */
