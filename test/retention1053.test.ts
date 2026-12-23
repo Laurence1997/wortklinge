@@ -78,6 +78,7 @@ describe('火种 (1.0.53)', () => {
   it('folding phone rows: answers earn no ember, a set mark does', () => {
     const T0 = Date.now();
     const s = newGame('T', 'x', T0);
+    s.createdAt = T0 - 60 * DAY; // older than the answers below (1.0.107: earlier ones are another character's)
     s.level = 30;
     const ws = WORDS.filter((x) => x.art).slice(0, 10);
     for (const w of ws) s.words[w.id] = { stage: 3, due: T0 - DAY, ivl: CONFIG.srs.cleanLadder[0], fix: 0, ctx: 0, firstSeen: 0, lastSeen: 0, relapse: 0, correct: 3, wrong: 0, read: 1, write: 2 } as never;

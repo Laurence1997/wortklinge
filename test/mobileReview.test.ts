@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
-import { foldReviews, mobileSeq, type ReviewEvent } from '../src/core/mobileReview';
+import { applyReviewEvent, foldReviews, mobileSeq, SET_MARK, type ReviewEvent } from '../src/core/mobileReview';
 import { placeWords } from '../src/core/placement';
 import { CONFIG, DAY } from '../src/core/config';
 import { WORDS } from '../src/data/words';
@@ -10,6 +10,7 @@ const L = CONFIG.srs.cleanLadder;
 
 function setup() {
   const s = newGame('T', 'student', T0);
+  s.createdAt = T0 - 60 * DAY; // older than the answers below (1.0.107: earlier ones are another character's)
   s.level = 30;
   const [a, b, c] = WORDS.filter((x) => x.art).slice(0, 3);
   // three 归名 words on the clean 2/7/30 ladder, first review due a day ago
@@ -69,5 +70,46 @@ describe('手机复习页: phone answers folded into the save (游戏设计 三)
     expect(r.skipped).toBe(1);
     expect(mobileSeq(s)).toBe(9);
     expect(s.timeOffset).toBe(123);
+  });
+
+  it('1.0.107: a new character takes nothing from the rows of the one before it, but counts its own', () => {
+    const old = T0 - 5 * DAY;
+    const s = newGame('Neu', 'student', T0 - DAY);
+    s.level = 30;
+    const [a, b, c] = WORDS.filter((x) => x.art).slice(0, 3);
+    for (const w of [a, b]) s.words[w.id] = { stage: 3, due: old - DAY, ivl: L[0], fix: 0, ctx: 0, firstSeen: 0, lastSeen: 0, relapse: 0, correct: 3, wrong: 0, read: 1, write: 2 } as never;
+    const before = JSON.stringify(s.words);
+    const rows: ReviewEvent[] = [
+      { id: 1, word: a.id, result: 'clean', at: old },
+      { id: 2, word: c.id, result: 'preview', at: old },
+      { id: 3, word: SET_MARK, result: 'preview', at: old },
+    ];
+    const r = foldReviews(s, rows);
+    expect(r).toMatchObject({ applied: 0, previewed: 0, sets: 0, embers: 0, xp: 0, skipped: 3 });
+    expect(JSON.stringify(s.words)).toBe(before);
+    expect(s.post?.embers ?? 0).toBe(0);
+    expect(mobileSeq(s)).toBe(3); // passed over for good
+    // the phone lays its own waiting answers over the save with applyReviewEvent: same rule
+    expect(applyReviewEvent(s, { id: 4, word: a.id, result: 'clean', at: old })).toBeNull();
+    expect(JSON.stringify(s.words)).toBe(before);
+    const own = foldReviews(s, [
+      { id: 5, word: b.id, result: 'clean', at: T0 },
+      { id: 6, word: c.id, result: 'preview', at: T0 },
+      { id: 7, word: SET_MARK, result: 'preview', at: T0 },
+    ]);
+    expect(own).toMatchObject({ applied: 1, previewed: 1, sets: 1, embers: 1 });
+  });
+
+  it("1.0.107: after importing another account's save only answers given since then count", () => {
+    const { s, a } = setup();
+    s.flags.phoneFrom = T0 - 3600_000;
+    expect(foldReviews(s, [{ id: 1, word: a.id, result: 'clean', at: T0 - 2 * 3600_000 }]).applied).toBe(0);
+    expect(foldReviews(s, [{ id: 2, word: a.id, result: 'clean', at: T0 }]).applied).toBe(1);
+  });
+
+  it('1.0.107: a save without a creation date (very old) folds as before', () => {
+    const { s, a } = setup();
+    delete (s as { createdAt?: number }).createdAt;
+    expect(foldReviews(s, [{ id: 1, word: a.id, result: 'clean', at: T0 }]).applied).toBe(1);
   });
 });

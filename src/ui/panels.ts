@@ -53,7 +53,7 @@ import { DEF_LANG_ZH, defDe, defHintLine, defLangOf, defTier, hidesZh, letterHin
 import { recordAnswer, reviewedByWriting } from '../core/srs';
 import { onlineNicks, track } from '../net/social';
 import { BOARD, cefrName, cefrStat, localBoard, type BoardKind } from '../core/board';
-import { cloud, leaderboard, mustChangePassword, push, setNickname, signOut, type BoardRow } from '../net/cloud';
+import { cloud, cloudHeld, leaderboard, loadProfile, mustChangePassword, push, setNickname, signOut, type BoardRow } from '../net/cloud';
 import { loginView } from './account';
 import { toast } from './feedback';
 import { ACHIEVEMENTS, NOTES } from '../data/achievements';
@@ -2443,6 +2443,11 @@ export class Panels {
     const wrap = h('div');
     if (!cloud.session || mustChangePassword()) {
       loginView(wrap, () => {
+        // Another account than the one being played: start over with its own save (this one is put aside, net/keptSaves.ts).
+        if (s.owner && cloud.session?.user.id !== s.owner) {
+          this.ctrl.persist();
+          return location.reload();
+        }
         void push(s);
         this.render();
       });
@@ -2451,6 +2456,11 @@ export class Panels {
     if (!s.look) {
       const pick = lookPicker();
       wrap.append(h('h3', '选一个外观'), h('p.small.muted', '你在地图上的样子。之后在篝火旁可以免费改。'), pick.el, h('button.btn.primary', { onclick: () => { this.ctrl.setLook(pick.value()); this.render(); } }, '就这样'));
+      return wrap;
+    }
+    if (!cloud.profile && !cloud.profileKnown) {
+      const again = h('button.btn', { onclick: async () => { again.disabled = true; again.textContent = '正在读…'; await loadProfile(); this.render(); } }, '再试一次') as HTMLButtonElement;
+      wrap.append(h('h3', '排行榜'), h('p.small.muted', '现在读不到你的昵称和排行榜，可能是网络或服务器的问题。游戏照常玩，连上后会自动再读。'), again);
       return wrap;
     }
     if (!cloud.profile) {
@@ -2706,8 +2716,8 @@ export class Panels {
           h('button.btn.primary', { onclick: () => this.ctrl.exportSave() }, '导出存档'),
           h('button.btn', { onclick: () => file.click() }, '导入存档'),
           file,
-          h('button.btn.ghost', { onclick: () => this.ctrl.resetSave() }, '删除存档，重新开始'),
         ),
+        h('p.small.muted', { style: 'margin:8px 0 0' }, '想从头开始：刷新页面，在标题页点「开始一个新角色」。'),
       ),
     );
     return wrap;
@@ -2857,11 +2867,17 @@ export class Panels {
     const s = this.ctrl.state;
     if (!cloud.session) return '';
     const st = { off: '未同步', syncing: '同步中…', ok: `已同步${cloud.lastSync ? `（${new Date(cloud.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}）` : ''}`, offline: '连不上服务器，先存在本地，联网后自动同步' }[cloud.status];
+    const line = cloudHeld() ? '云端有这个页面没见过（或读不出来）的进度，先不上传，免得盖掉它。请刷新页面' : st;
+    // An upload may take up to half a minute on a slow line (1.0.107): the button says what it is waiting for.
+    const upload = (tag: string, label: string, then: () => unknown) => {
+      const b = h(tag, { onclick: async () => { b.disabled = true; b.textContent = '正在上传存档…'; this.ctrl.persist(); await push(s); await then(); } }, label) as HTMLButtonElement;
+      return b;
+    };
     return group(
       '账号',
       h('p.small', `已登录：${cloud.session.user.email ?? ''}${cloud.profile ? ` · 昵称 ${cloud.profile.nickname}` : ''}`),
-      h('p.small.muted', `云存档：${st}`),
-      h('div.row', h('button.btn', { onclick: async () => { this.ctrl.persist(); await push(s); this.render(); } }, '立即同步'), h('button.btn.ghost', { onclick: async () => { this.ctrl.persist(); await push(s); await signOut(); location.reload(); } }, '退出登录')),
+      h('p.small.muted', `云存档：${line}`),
+      h('div.row', upload('button.btn', '立即同步', () => this.render()), upload('button.btn.ghost', '退出登录', async () => { await signOut(); location.reload(); })),
     );
   }
 
