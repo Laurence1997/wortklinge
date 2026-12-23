@@ -8,9 +8,10 @@
 import { caseOf, clozeWhy } from './cloze';
 import { normalize } from './grading';
 import { sepParts } from './gram/a1';
-import { praetFull, strongOf } from './gram/praet';
+import { praetForms, strongOf } from './gram/praet';
 import type { Word } from './types';
 import { CONJ, PERSONS, PERSON_LABEL, type Person } from '../data/verbs';
+import { pastOf } from '../data/past';
 import { PERFEKT } from '../data/perfekt';
 import { WORDS, genderOf } from '../data/words';
 
@@ -374,8 +375,10 @@ function verbForms(inf: string, de: string, part: string, apart: boolean): Map<s
     addB(ich, { t: 'imp' });
     if (c.strong && /i/.test(du) && !/i/.test(ich)) addB(du.replace(/s?t$/, ''), { t: 'imp' });
   }
-  for (const p of PERSONS) addB(praetFull(base, p)?.split(' ')[0], { t: 'praet', p });
-  const pp = PERFEKT[de]?.pp ?? PERFEKT[inf]?.pp ?? (part && PERFEKT[base]?.pp ? part + PERFEKT[base].pp : undefined);
+  // The verb's own past when the list has it (hängte auf is not hing), else the one of the verb behind the prefix.
+  const known = pastOf(inf);
+  for (const p of PERSONS) for (const f of praetForms(known ? inf : base, p)) addB(f.split(' ')[0], { t: 'praet', p });
+  const pp = PERFEKT[de]?.pp ?? PERFEKT[inf]?.pp ?? known?.pp?.replace(/ /g, '') ?? (part && PERFEKT[base]?.pp ? part + PERFEKT[base].pp : undefined);
   add(pp, { t: 'pp' });
   return m;
 }
@@ -435,7 +438,7 @@ function verbSlip(w: Word, answer: string, input: string): Slip | null {
   const xTags = forms.get(X.n);
   const base = part ? inf.slice(P.length) : inf;
   const c = CONJ[inf] ?? CONJ[base];
-  const strong = !!(c?.strong || c?.pastStrong || strongOf(base));
+  const strong = !!(c?.strong || c?.pastStrong || pastOf(inf)?.pp || strongOf(base));
   const ORDER: Tense[] = apart ? ['pres', 'praet', 'imp'] : ['pres', 'praet', 'pp', 'zuinf', 'inf', 'imp'];
   const pick = (tags: VTag[] | undefined): Tense | null => ORDER.find((t) => tags?.some((x) => x.t === t)) ?? null;
   const aT = pick(aTags);

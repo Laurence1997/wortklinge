@@ -34,9 +34,10 @@ export { plateZh };
 import { canTarget, collocOf, gradeSplit, combatSkills, MULT, POOL, splitOf, type PoolId, type SplitTask } from './skillPool';
 import { SAYING_CFG, SAYINGS } from '../data/sayings';
 import { expectedSentence, gradeSentence, nextPattern, PATTERNS, sentenceTags, type Pattern } from './sentence';
+import { pastOf } from '../data/past';
 import { PERFEKT, perfektFull, perfektParts } from '../data/perfekt';
 import { EXAMPLES, caseOf, clozeWhy, maskZh, pronounClozes, slotArticle, type Case, type Stance, clozeOptions, exampleSplits, gradeCloze, gradeWholeSentence, hasExamples, makeCloze, parse, showsWord, twoBlank, voiceLine, wholeSentence, type ClozeMode } from './cloze';
-import { CONJ, PERSONS, PERSON_LABEL, type Person } from '../data/verbs';
+import { CONJ, PERSONS, PERSON_LABEL, askable, subjectOf, type Person } from '../data/verbs';
 import { QTYPES, type QKey } from '../data/questionTypes';
 import { critRunNeeded, litStars, rank, resMax, STAR_BONUS, wrongHitShare } from './classes';
 import { gradeStorm, stormForms, type StormForm } from './storm';
@@ -49,7 +50,7 @@ import { notePrep, prepBlankTask, PREP_CFG } from './gram/prepBlank';
 import { dungeonTask } from './gram/dungeons';
 import { hasMirror, mirrorTask, MIRROR } from './gram/mirror';
 import { partnerOf } from './gram/partner';
-import { praetFull } from './gram/praet';
+import { praetForms } from './gram/praet';
 import { formSlip, typedSlip, type Slip } from './formSlip';
 import { nounHint, sepTwoBlank } from './reviewCloze';
 import { articleOfWord, ARTICLE_B2_CFG, contextLine, regionArticleFor } from './gram/articleB2';
@@ -1370,11 +1371,11 @@ export function formHint(w: Word, answer: string, shown = ''): string {
     const inf = w.de.replace(/^sich /, '');
     const k = (x: string) => normalize(x).split(' ')[0];
     let form = '按句子变位';
-    const pp = PERFEKT[w.de]?.pp ?? PERFEKT[inf]?.pp;
+    const pp = PERFEKT[w.de]?.pp ?? PERFEKT[inf]?.pp ?? pastOf(inf)?.pp;
     const present = CONJ[inf] ? Object.values(CONJ[inf].forms).map(k) : [];
     if (first === normalize(inf) || toks.join('') === normalize(inf).replace(/ /g, '')) form = '原形（不定式）';
     else if (pp && first === normalize(pp)) form = '完成时分词（Partizip II）';
-    else if (PERSONS.some((p) => { const f = praetFull(inf, p); return !!f && k(f) === first; })) form = '过去式';
+    else if (PERSONS.some((p) => praetForms(inf, p).some((f) => k(f) === first))) form = '过去式';
     else if (present.includes(first)) form = '现在时变位';
     else if (/^(ge|.+ge).+(t|en)$/.test(first) && !normalize(inf).startsWith('ge')) form = '完成时分词（Partizip II）';
     return `动词 · ${answer.includes('…') ? '可分动词，两个空（变位的动词 … 前缀）· ' : ''}${form} · ${letter(first)}`;
@@ -1640,8 +1641,8 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     const c = CONJ[w.de];
     // Strong verbs: ask the forms that change (du, er) more often.
     const pool: Person[] = c.strong ? ['du', 'du', 'er', 'er', 'ich', 'wir', 'ihr', 'sie'] : ['ich', 'du', 'er', 'wir', 'ihr', 'sie'];
-    const person = pick(rng, pool);
-    return { type: 'conj', prompt: `写出变位：${PERSON_LABEL[person]} ___（${w.de}）`, focus: `${person === 'er' ? 'er' : person === 'sie' ? 'sie' : person} … (${w.de})`, answer: c.forms[person], person, alts: c.alt?.[person] };
+    const person = pick(rng, askable(w.de, pool));
+    return { type: 'conj', prompt: `写出变位：${PERSON_LABEL[person]} ___（${w.de}）`, focus: `${subjectOf(w.de, person)} … (${w.de})`, answer: c.forms[person], person, alts: c.alt?.[person] };
   };
   const plural = (): Question => ({ type: 'plural', prompt: '写出复数（带 die）', focus: `${fullForm(w)} → die …`, answer: w.pl! });
   // 终结技 (0.4): read the Chinese, write the whole sentence with this monster's noun.

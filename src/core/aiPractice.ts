@@ -8,6 +8,7 @@ import type { Word } from './types';
 import { fullForm, WORDS } from '../data/words';
 import { CONJ } from '../data/verbs';
 import { STRONG_VERBS } from '../data/grammar/strongVerbs';
+import { LEX_PAST } from '../data/lexicon';
 
 // 三角度体检 3 (12-10): the rule check let word salad through («ziehen ziehen ziehen», «Zimmer und Problem gut»).
 // A sentence now needs enough different words, a finite verb, and a subject (pronoun / article / a noun) — or «!»
@@ -24,11 +25,12 @@ function finiteSet(): Set<string> {
     const stem = wir.replace(/e?n$/, '');
     if (stem.length >= 2) for (const e of ['te', 'test', 'ten', 'tet', 'ete', 'etest', 'eten', 'etet']) set.add(stem + e);
   }
-  for (const v of STRONG_VERBS) {
-    const p = v.praet.toLowerCase();
-    for (const e of ['', 'st', 'en', 't', 'est']) set.add(p + e);
-    set.add(v.er.toLowerCase());
+  // Irregular past forms of every verb of the list (verstand, riss, brachte), not only of the base verbs.
+  for (const row of [...Object.values(LEX_PAST), ...STRONG_VERBS.map((v) => v.praet)]) {
+    const p = row.split('|')[0].split(' ')[0].toLowerCase();
+    for (const e of ['', 'st', 'en', 'n', 't', 'est', 'et']) set.add(p + e);
   }
+  for (const v of STRONG_VERBS) set.add(v.er.toLowerCase());
   return (FINITE = set);
 }
 const SUBJ = new Set('ich du er sie es wir ihr man das dies dieser diese dieses der die den dem des ein eine einen einem einer eines kein keine keinen keinem keiner mein meine meinen meinem meiner dein deine deinen deinem sein seine seinen seinem ihre ihren ihrem unser unsere euer eure jemand niemand alle viele wer was mir mich dir dich uns euch ihm ihn'.split(' '));

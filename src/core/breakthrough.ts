@@ -7,7 +7,7 @@
 
 import { EXAMPLES, caseClozes, clozeOptions, makeCloze, pronounClozes } from './cloze';
 import { gradeTyped, normalize } from './grading';
-import { CONJ, PERSON_LABEL, type Person } from '../data/verbs';
+import { CONJ, PERSON_LABEL, askable, subjectOf, type Person } from '../data/verbs';
 import { PERFEKT, perfektParts } from '../data/perfekt';
 import { shuffle, type Rng } from './rng';
 import type { GameState } from './state';
@@ -205,11 +205,12 @@ export function grammarQs(s: GameState, rng: Rng, maxRegion = 3, avoid: Set<stri
     used.add(w.id);
     const c = CONJ[w.de];
     const pool: Person[] = strong ? ['du', 'er'] : ['du', 'er', 'wir', 'ihr'];
-    const person = pool[Math.floor(rng() * pool.length)];
+    const can = askable(w.de, pool);
+    const person = can[Math.floor(rng() * can.length)];
     const hint = strong
       ? `${w.de} 是变化动词，du 和 er 要变词干：du ${c.forms.du}，er ${c.forms.er}。`
       : `规则动词：去掉 -en，du 加 -st，er 加 -t，wir 用原形，ihr 加 -t（${c.forms.du} / ${c.forms.er}）。`;
-    out.push({ part: 'grammar', word: w, prompt: `${PERSON_LABEL[person]} ___（${w.de}）`, answer: c.forms[person], blanks: [c.forms[person]], full: `${person === 'er' ? 'er' : person === 'sie' ? 'sie' : person} ${c.forms[person]}`, hint, zh: w.zh, entry: strong ? 'ablaut' : 'present' });
+    out.push({ part: 'grammar', word: w, prompt: `${PERSON_LABEL[person]} ___（${w.de}）`, answer: c.forms[person], blanks: [c.forms[person]], alts: c.alt?.[person] ? [c.forms[person], ...c.alt[person]!] : undefined, full: `${subjectOf(w.de, person)} ${c.forms[person]}`, hint, zh: w.zh, entry: strong ? 'ablaut' : 'present' });
   };
   conjQ(false);
   conjQ(true);

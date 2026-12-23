@@ -12,7 +12,7 @@ import { wordCue } from './dedef';
 import { CONJ, PERSONS, type Person } from '../data/verbs';
 import { WORDS } from '../data/words';
 import { PERFEKT } from '../data/perfekt';
-import { STRONG_VERBS } from '../data/grammar/strongVerbs';
+import { pastOf, secondPast, weakEnd, weakPraet } from '../data/past';
 
 /** XP for the first entry of the day, as a share of the XP to the next level. */
 export const JOURNAL_XP_SHARE = 0.04;
@@ -147,9 +147,6 @@ export function findUse(text: string, w: Word): string[] | null {
 }
 
 const INSEP = /^(be|ver|er|ent|zer|emp|miss|ge|hinter|ueber|unter|wider)/;
-/** One or more verb prefixes in front of a strong verb (vor+be+reiten is still caught by its weak Perfekt). */
-const STRONG_PREFIX = /^(be|ver|er|ent|zer|emp|miss|ge|hinter|ueber|unter|wider|ab|an|auf|aus|bei|dar|durch|ein|empor|entgegen|fern|fest|fort|frei|her|heraus|herein|herum|hin|hinaus|hinein|los|mit|nach|nieder|um|vor|voran|vorbei|weg|weiter|wieder|zu|zurueck|zusammen|raus|rein|rum|statt|teil|kennen|spazieren|kaputt|sicher|fertig|offen|bereit|hoch|nahe?)+$/;
-
 /** A verb in any form a learner writes: present (split or joined: rufe … an, anrufe), imperative, zu-infinitive,
  *  Partizip II and Präteritum (also split: zog … aus). Loose on purpose: it only checks that the word is there. */
 function usesVerb(ts: string[], inf: string, c: (typeof CONJ)[string]): number[] | null {
@@ -166,31 +163,17 @@ function usesVerb(ts: string[], inf: string, c: (typeof CONJ)[string]): number[]
   // werden → wir, wissen → weiß would make unrelated words count. sein / werden: sei / werde are stem forms already.
   if (/e/.test(stem) && /i/.test(du) && base !== 'sein' && base !== 'werden')
     for (const f of [du.replace(/st$/, ''), du.replace(/t$/, '')]) if (f !== du && f.length > 2) stems.add(f);
-  // Präteritum.
-  // A strong verb only through a real prefix (verstehen ← stehen), and not when the word's own Perfekt says it is
-  // weak (bereiten is not reiten, beantragen not tragen, schalten not halten, handhaben not haben).
-  const knownPp = PERFEKT[inf]?.pp;
-  const sv = STRONG_VERBS.filter((v) => {
-    const kv = k(v.inf);
-    if (!base.endsWith(kv)) return false;
-    if (base === kv) return true;
-    if (!STRONG_PREFIX.test(base.slice(0, base.length - kv.length))) return false;
-    // The word list marks strong compounds (verstehen, bekommen); a mixed verb (verbringen, nachdenken) may be unmarked.
-    if (!c.strong && !c.pastStrong && !(/te$/.test(v.praet) && v.inf !== 'haben')) return false;
-    return !knownPp || /t$/.test(knownPp) === /t$/.test(v.pp);
-  }).sort((a, b) => b.inf.length - a.inf.length)[0];
-  const pre = sv ? base.slice(0, base.length - k(sv.inf).length) : '';
-  let praet = '';
-  if (sv) praet = pre + k(sv.praet);
-  else if (!c.strong && !c.pastStrong) praet = /[td]$/.test(stem) ? `${stem}ete` : `${stem}te`;
-  const past = praet ? [praet, `${praet}st`, `${praet}n`, `${praet}en`, `${praet}t`, `${praet}est`, `${praet}et`] : [];
-  for (const f of past) stems.add(f);
-  // Partizip II.
+  // Präteritum and Partizip II: the word list's own forms (1.0.110; bereiten is not reiten, beantragen not tragen), else
+  // the regular ones. A second right form counts too (sandte / sendete, gehängt / gehangen).
+  const past = pastOf(inf);
+  const other = secondPast(inf);
+  for (const st of [past?.praet ?? weakPraet(base), other?.praet]) if (st) for (const e of ['', 'st', 'n', 'en', 't', 'est', 'et']) stems.add(k(st) + e);
   const pps = new Set<string>();
-  const known = knownPp;
-  if (known) pps.add(k(known).replace(/\s+/g, ''));
-  if (sv) pps.add(pre && !INSEP.test(pre) ? pre + k(sv.pp) : pre ? pre + k(sv.pp).replace(/^ge/, '') : k(sv.pp));
-  else if (!c.strong && !c.pastStrong) pps.add(INSEP.test(base) || base.endsWith('ieren') ? `${stem}t` : `ge${stem}${/[td]$/.test(stem) ? 'et' : 't'}`);
+  for (const pp of [PERFEKT[inf]?.pp, past?.pp, other?.pp]) if (pp) pps.add(k(pp).replace(/\s+/g, ''));
+  if (!past?.pp) {
+    pps.add(`ge${stem}${weakEnd(base)}`);
+    if (INSEP.test(base) || base.endsWith('ieren')) pps.add(`${stem}${weakEnd(base)}`);
+  }
   const glue = particle.replace(/\s+/g, '');
   const joined = (f: string) => (glue ? glue + f : f);
   const singles = new Set<string>([word.replace(/\s+/g, ''), `${glue}zu${base}`]);
