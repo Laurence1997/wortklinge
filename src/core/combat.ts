@@ -27,7 +27,7 @@ import { B2_CFG, B2_MON, b2Task, rollB2Mon, type B2Mon } from './b2mons';
 import { pickRwKind, rwMonLine, type RwKind } from './gram/rewrite';
 import { echoOptions, echoTask, notePron, PRON_MON, pronMonOk, type EchoTask } from './pron';
 import { count } from './items';
-import { fullForm, genderOf, hasArticleQuestion, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
+import { fullForm, genderOf, hasArticleQuestion, objForms, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
 import { LEX_REL } from '../data/lexicon';
 import { defDe, defHintLine, defHintsFor, defTier, hidesZh, plateMeaning, plateZh, slotMeaning, synonymsOf } from './dedef';
 export { plateZh };
@@ -2334,7 +2334,9 @@ export function gradeQuestion(s: GameState, b: Battle, q: Question, input: strin
   }
   if (q.pool === 'split' && q.split) {
     const ok = gradeSplit(q.split, input);
-    return { ok, notes: ok ? [] : [`正确答案：${q.answer}`], correct: q.answer! };
+    // Ich rege auf: cut right, but the verb never goes without its mich.
+    const whole = !!q.split.sich && !normalize(input).split(' ').includes(q.split.sich);
+    return { ok, notes: !ok ? [`正确答案：${q.answer}`] : whole ? [`完整说法：${q.answer}`] : [], correct: q.answer! };
   }
   if (q.pool === 'colloc') {
     const ok = input.trim().toLowerCase() === q.answer!.toLowerCase();
@@ -3854,12 +3856,15 @@ const DEF_ART: Record<'m' | 'f' | 'n', Record<Case, string>> = {
 };
 const CASE_ZH: Record<Case, string> = { nom: '第一格', acc: '第四格', dat: '第三格' };
 
-/** The noun with the definite article in each case, or null when the noun declines in ways this can't ask
- *  safely (n-declension masculines like der Kollege, der Student). */
+/** Not masculine, but they change too: dem Herzen, der Vorsitzenden. */
+const CHAIN_OUT = new Set(['Herz', 'Angehörige', 'Geliebte', 'Vorgesetzte', 'Vorsitzende']);
+
+/** The noun with the definite article in each case, or null when the noun itself changes too (der Kollege, den Kollegen):
+ *  this asks for the article. */
 export function chainForms(w: Word): Record<Case, string> | null {
   const g = genderOf(w);
   if (!w.art || !g || g === 'pl' || w.de.includes(' ')) return null;
-  if (g === 'm' && /(e|ent|ant|ist|oge|at)$/.test(w.de)) return null;
+  if (CHAIN_OUT.has(w.de) || objForms(w).join() !== w.de) return null;
   const t = DEF_ART[g as 'm' | 'f' | 'n'];
   return { nom: `${t.nom} ${w.de}`, acc: `${t.acc} ${w.de}`, dat: `${t.dat} ${w.de}` };
 }

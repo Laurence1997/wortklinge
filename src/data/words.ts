@@ -109,12 +109,33 @@ export function genderOf(w: Word): 'm' | 'f' | 'n' | 'pl' | null {
   return w.art === 'der' ? 'm' : w.art === 'die' ? 'f' : 'n';
 }
 
+/** Masculine nouns with a plural in -(e)n that all the same stay as they are in the singular (den Motor, den See). */
+const STRONG = new Set(
+  ('Autor Bundesstaat Diktator Direktor Doktor Dorn Dämon Fakt Faktor Generator Inspektor Investor Konsul Mast Mentor Moderator Motor Muskel ' +
+    'Pastor Professor Prototyp Reaktor Rektor Schmerz See Sektor Senator Senior Sensor Sponsor Staat Traktor Tumor Vetter').split(' '),
+);
+/** The ones that change in another way than into their plural, and the ones that go either way (Duden: den Spatz / den Spatzen). */
+const OBJ_FORMS: Record<string, string[]> = {
+  Herr: ['Herrn'], Glaube: ['Glauben'],
+  Bauer: ['Bauern', 'Bauer'], Nachbar: ['Nachbarn', 'Nachbar'], Depp: ['Deppen', 'Depp'], Fels: ['Fels', 'Felsen'], Magnet: ['Magnet', 'Magneten'], Papagei: ['Papagei', 'Papageien'],
+  Spatz: ['Spatz', 'Spatzen'], Typ: ['Typ', 'Typen'], Untertan: ['Untertan', 'Untertanen'],
+};
+
+/** A noun behind den / dem / einen …, singular, the form to show first. Most stay (den Tisch); der Student, der Name, der
+ *  Bekannte take -(e)n (语法书 nDecl): every masculine noun with a plural in -(e)n was read by hand (1.0.109). */
+export function objForms(w: Word): string[] {
+  if (w.art !== 'der') return [w.de];
+  if (OBJ_FORMS[w.de]) return OBJ_FORMS[w.de];
+  return w.pl && (w.pl === `${w.de}n` || w.pl === `${w.de}en`) && !STRONG.has(w.de) ? [w.pl] : [w.de];
+}
+
 /** Words you can be asked der/die/das about (plural-only nouns answer "die"). */
 /** 词性标签 for questions that show Chinese and ask for German (是 = Ja / sein, 工作 = Arbeit / arbeiten). */
 export function posTag(w: Word): string {
   if (w.pos === 'name') {
     // Languages (Deutsch, Chinesisch) and countries share the 'name' pos; tell them apart by the Chinese (…语).
     if (/语$/.test(w.zh)) return '语言名·不带冠词';
+    if (w.cat !== 'place') return '名词·不带冠词'; // Jura, Aids
     return w.art ? '地名·带冠词' : '地名·不带冠词'; // countries and cities (Berlin) alike
   }
   return { n: w.art ? '名词·带冠词' : '名词', v: '动词', adj: '形容词·副词', phr: '日常用语', num: '数词', q: '疑问词' }[w.pos];

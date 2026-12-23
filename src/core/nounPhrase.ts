@@ -3,7 +3,7 @@
  *  form fits the noun and nothing but adjectives stands between them (「ein Glas Wein」: only Wein is blue); in doubt the
  *  noun is coloured alone. Text in, text out; tested in test/nounPhrase.test.ts, also on every example sentence. */
 import { PERFEKT } from '../data/perfekt';
-import { genderOf, WORDS } from '../data/words';
+import { genderOf, objForms, WORDS } from '../data/words';
 import { normalize } from './grading';
 import type { Word } from './types';
 
@@ -39,8 +39,8 @@ const isDet = (k: string): boolean => fits(k, 'm') || fits(k, 'f') || fits(k, 'n
 const SINGULAR = new RegExp(`^(dem|des|im|am|ins|ans|zum|zur|vom|beim|aufs|fuers|durchs|ums|uebers|ein(e|en|em|er|es)?|(${OWN}|ihr|jed|${THIS})(em|es))$`);
 const DATIVE = /^(mit|von|bei|aus|nach|zu|seit)$/;
 
-/** der Kunde, den Kunden: a masculine noun whose other forms all look like its plural (not der Staat, der Motor, der See). */
-const weak = (w: Word, de: string, pl: string): boolean => w.art === 'der' && (pl === `${de}n` || pl === `${de}en`) && !/(or|el|staat|see|schmerz|fakt|dorn|mast|vetter|konsul|daemon)$/.test(de);
+/** der Kunde, den Kunden: a masculine noun whose other singular forms look like its plural (not der Staat, der Motor). */
+const weak = (w: Word, pl: string): boolean => w.art === 'der' && objForms(w).some((x) => keyOf(x) === pl);
 
 /** The gender a noun form shows behind this article ('' = none), or null when it is not this noun or not its article. */
 function genderBy(t: string, det: string, w: Word, afterDative = false): Gender | null {
@@ -52,7 +52,7 @@ function genderBy(t: string, det: string, w: Word, afterDative = false): Gender 
   if (g === 'pl') return !det || fits(det, 'pl') ? 'pl' : null;
   if (!det) return t === de || !many ? g : 'pl';
   if (many && t !== de) {
-    if (one && fits(det, g) && (SINGULAR.test(det) || (!afterDative && det.endsWith('en') && weak(w, de, pl)))) return g;
+    if (one && fits(det, g) && (SINGULAR.test(det) || (!afterDative && det.endsWith('en') && weak(w, pl)))) return g;
     return fits(det, 'pl') ? 'pl' : null;
   }
   if (fits(det, g)) return g;
