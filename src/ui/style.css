@@ -217,6 +217,7 @@ label.toggle { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
 .item.buy { justify-content: flex-start; }
 .item.buy .acts { flex-wrap: wrap; }
 .item.shopc .acts { flex-direction: column; align-items: stretch; }
+.item.shopc .item-name .small.muted { display: block; }
 .panel select { background: #140a0d; color: inherit; border: 1px solid #3a2026; padding: 3px 6px; margin-left: 6px; }
 .talent-row { display: grid; gap: 6px; margin-bottom: 10px; }
 .slot.dim { opacity: 0.75; }

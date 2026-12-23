@@ -4586,7 +4586,7 @@ export class Controller {
     // Esc closes a panel even while its text box has focus (先不教 Esc / 先不写 Esc / 放弃 Esc), but not mid-IME.
     if (e.key === 'Escape' && this.panels.open && !e.isComposing && e.keyCode !== 229) {
       e.preventDefault();
-      this.panels.close();
+      this.panels.leave();
       return;
     }
     // 语法树 (考纲对照, Lucas 2026-12-10): 「/」 in the grammar book jumps to its search box.

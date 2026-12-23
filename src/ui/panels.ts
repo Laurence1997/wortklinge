@@ -128,6 +128,15 @@ export class Panels {
     $('modal').hidden = false;
   }
 
+  /** Esc, and the examiner's 「离开 Esc」: leaving a round of 筛选 shows its small summary first, in the same panel. */
+  leave(): void {
+    const run = this.open === 'screen' ? this.screen : null;
+    if (run && !run.over && (run.cut.length || run.skipped || run.wrong)) {
+      run.over = true;
+      this.render();
+    } else this.close();
+  }
+
   close(): void {
     hideTip();
     const wasChest = this.open === 'chest';
@@ -246,18 +255,10 @@ export class Panels {
       return;
     }
     if (this.open === 'screen' && this.screen) {
-      const run = this.screen;
-      const leave = () => {
-        // Leaving shows the small summary first (in the examiner's panel, not a popup).
-        if (!run.over && (run.cut.length || run.skipped || run.wrong)) {
-          run.over = true;
-          this.render();
-        } else this.close();
-      };
       // 1.0.46: the rules sit behind 「?」 (like the 1.0.45 board); the prompt and the input are the main area.
       const q = h(`button.btn.tiny.lb-q.scr-q${this.screenHelp ? '.on' : ''}`, { title: '规则', onclick: () => { this.screenHelp = !this.screenHelp; this.render(); } }, '?');
       panel.classList.add('screen-panel');
-      panel.append(h('h2', h('span.scr-title', '筛选 · 考官', q), h('button.btn.ghost', { onclick: leave }, '离开 Esc')), this.screenBody());
+      panel.append(h('h2', h('span.scr-title', '筛选 · 考官', q), h('button.btn.ghost', { onclick: () => this.leave() }, '离开 Esc')), this.screenBody());
       clear(el).append(panel);
       el.onclick = null;
       window.setTimeout(() => (el.querySelector('input.duel, button.duel-next') as HTMLElement | null)?.focus(), 0);
@@ -1534,7 +1535,7 @@ export class Panels {
       const far = o.region > (this.ctrl.state.region ?? 1);
       wrap.append(
         h('h3', o.gained.length ? `测完了：从 ${o.level} 级起步，进第 ${o.region} 区「${rz}」。` : top < 0 ? '测完了：从头开始最合适。' : `测完了：测出 ${levelFor(top)} 级，你现在的等级已经够了。`),
-        h('p', `写对 ${o.retired} 个，直接斩杀。` + (o.half ? `差一点的 ${o.half} 个，野外再写对一次就归名。` : '')),
+        o.retired || o.half ? h('p', [o.retired ? `写对 ${o.retired} 个，直接斩杀。` : '', o.half ? `差一点的 ${o.half} 个，野外再写对一次就归名。` : ''].join('')) : '',
         o.gaps ? h('p', `没写出来的 ${o.gaps} 个会作为复习怪跟着你，经验照拿。`) : '',
         o.placed ? h('p', `没考到的 ${o.placed} 个先算你会，守火人以后会抽着问。想快点问完，就找考官筛选。`) : '',
         // 1.0.12 (#94): the 入学礼 and a button straight to the entry region.
@@ -1578,12 +1579,15 @@ export class Panels {
           : '';
     const go = (v: string) => {
       this.ctrl.placeAnswer(run, v);
-      pl.hold = run.last?.res !== 'ok' && !run.last?.other && !run.over;
+      const wrong = run.last?.res !== 'ok' && !run.last?.other;
+      if (run.over && !wrong) return finish();
+      pl.hold = wrong && !run.over;
       this.render();
     };
     const skip = () => {
       this.ctrl.placeAnswer(run, '', true);
       pl.hold = false;
+      if (run.over) return finish();
       this.render();
     };
     const box = answerBox({ hint: wordHint(w), send: go });
@@ -1771,6 +1775,7 @@ export class Panels {
 
     if (run.over) {
       const lines: Array<HTMLElement | string> = [];
+      let exam = false;
       if (run.scope === 'placed') lines.push(h('p', `测试跳过的词还剩 ${screenPool(s, 'placed').length} 个没确认。`));
       const regions = run.scope === 'all' ? Array.from({ length: Math.max(3, s.region ?? 1) }, (_, i) => i + 1) : [run.scope === 'placed' ? (s.region ?? 1) : Number(run.scope)];
       for (const r of regions) {
@@ -1778,9 +1783,9 @@ export class Panels {
         lines.push(h('p', `第 ${r} 区：归名 ${x.learned} 个，还剩 ${x.left} 个要学（共 ${x.total} 个）。`));
         // A region more than half retired → the placement test can move you up.
         if (x.left * 2 < x.total && this.ctrl.canPlaceNow())
-          lines.push(h('div.row', h('button.btn.primary', { onclick: () => { this.close(); this.ctrl.openPlacement(true); } }, `第 ${r} 区的词你大多会了，去分级考核 →`)));
+          exam = !!lines.push(h('div.row', h('button.btn.primary', { onclick: () => { this.close(); this.ctrl.openPlacement(true); } }, `第 ${r} 区的词你大多会了，去分级考核 →`)));
       }
-      wrap.append(last ? h('div.qs-last', last) : '', h('h3', `这次斩杀 ${run.cut.length} 个词。${run.current ? '' : `${scopeZh}这一轮问完了。`}`), b.today ? h('p', `还有 ${b.today} 个，明天再写对一次就斩杀。`) : '', ...lines, h('div.row', h('button.btn', { onclick: () => this.close() }, '离开')));
+      wrap.append(last ? h('div.qs-last', last) : '', h('h3', `这次斩杀 ${run.cut.length} 个词。${run.current ? '' : `${scopeZh}这一轮问完了。`}`), b.today ? h('p', `还有 ${b.today} 个，明天再写对一次就斩杀。`) : '', ...lines, h('div.row', exam ? h('button.btn', { onclick: () => this.close() }, '离开') : nextKey('离开 ↵', () => this.close())));
       return wrap;
     }
 
@@ -1921,7 +1926,7 @@ export class Panels {
     const wishAffix = h('select', { onchange: (e: Event) => { shop.wish.affix = ((e.target as HTMLSelectElement).value || undefined) as AffixKey | undefined; this.ctrl.persist(); } }) as HTMLSelectElement;
     wishAffix.append(h('option', { value: '' }, '任意词条'));
     for (const k of Object.keys(AFFIX_ZH) as AffixKey[]) wishAffix.append(h('option', { value: k, selected: shop.wish.affix === k }, AFFIX_ZH[k](0).replace(/[+\-]?0(\.0)?%?/, '').trim() || k));
-    wrap.append(h('div.hud-row.small', h('span.muted', '心愿单（刷新时出现的概率约 ×3）：'), wishSlot, wishAffix));
+    wrap.append(h('div.hud-row.small', { style: 'justify-content:flex-start;align-items:center' }, h('span.muted', '心愿单（刷新时出现的概率约 ×3）：'), wishSlot, wishAffix));
 
     if (this.shopMsg) wrap.append(h(`div.feedback.${this.shopMsg.tone}`, this.shopMsg.text));
 
@@ -1944,7 +1949,7 @@ export class Panels {
       cons.append(
         h(
           'div.item.buy',
-          h('div', h('b', `${c.zh}（${c.de}）`), h('div.small', c.use), h('div.small', `价格 ${full} 金币 · 现有 ${itemCount(s, k)} / ${itemCap(s, k)}`)),
+          h('div', h('b', `${c.zh}（${c.de}）`), h('div.small', c.use), h('div.small', `现有 ${itemCount(s, k)} / ${itemCap(s, k)}`)),
           h('div.acts', h('button.btn', { onclick: () => buyIt() }, `买 ${full}`), h('button.btn.ghost', { onclick: () => this.toggleSay(key) }, `用德语说 ${saidPrice(full)}`)),
           this.saying === key ? this.sayBox(`${endZh(pat.show)}东西：${c.de}`, '买 ↵', (t) => buyIt(t)) : null,
         ),
@@ -1970,7 +1975,7 @@ export class Panels {
       shelf.append(
         h(
           `div.item.shopc.${it.quality}`,
-          h('div', this.itemBody(it), h('div.small', `价格 ${p} 金币`)),
+          h('div', this.itemBody(it)),
           h('div.acts', h('button.btn', { disabled: s.gold < p, onclick: () => buyIt(null) }, `买 ${p}`), h('button.btn.ghost', { onclick: () => this.toggleSay(key) }, `用德语说 ${saidPrice(p)}`)),
         ),
       );
