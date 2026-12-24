@@ -308,6 +308,9 @@ const LIKE_DEN = /^(den|(dies|jen|welch|solch|kein|mein|dein|sein|ihr|unser|unsr
  *  als Heiden: one as well.) */
 const SHORT_BEFORE = /(^|\s)(([Ii]m|[Aa]m|[Zz]um|[Zz]ur|[Bb]eim|[Vv]om|[Ii]ns|[Aa]ns|[Aa]ufs|[Ff]ürs|[Uu]ms)(\s+[a-zäöüß]+en)*|(bezeichne|betrachte|seh|sieh)[a-z]*\s.*(mich|dich|sich|ihn)\s(\S+\s)?als)$/;
 
+/** dem, einem, des, zur …: one, even where the plural has the same letters (des Streiks, die Streiks). */
+const ONE_DET = /(e[ms]|^(im|am|zum|zur|beim|vom|ins|ans|aufs|fürs|ums))$/i;
+
 /** Whether a slot holds this noun in the plural (den Bäumen, der Erfindungen, mit den Löwen). */
 export function pluralSlot(w: Word, p: { before: string; blank: string; after: string }): boolean {
   if (w.plOnly) return true;
@@ -322,7 +325,7 @@ export function pluralSlot(w: Word, p: { before: string; blank: string; after: s
   // die / eine Bekannte is one woman, der Bekannte one man; Bekannte, zwei Bekannte, gute Bekannte are many.
   if (adj && head === w.de) return !LIKE_DIE.test(det) && !LIKE_DER.test(det) && !/^(eine|jeder?)$/i.test(det);
   if (!pluralsOf(w).some((pl) => head === pl || head === `${pl}n`)) return false;
-  if (SHORT_BEFORE.test(before) || /em$/i.test(det)) return false;
+  if (SHORT_BEFORE.test(before) || ONE_DET.test(det)) return false;
   if (head !== w.de && !adj && !objForms(w).includes(head)) return true;
   if (head !== w.de) {
     // den Studenten, dem Kollegen, einer Bekannten: the ending of the singular is the plural's as well.

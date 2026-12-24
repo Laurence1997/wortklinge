@@ -141,6 +141,17 @@ export function slotIn(w: Word, full: string | undefined): Slot | null {
   return (EXAMPLES[w.id] ?? []).map(parse).find((p) => !!p && flat(p.before + p.blank + p.after) === want) ?? null;
 }
 
+/** The noun as an answer used it (das Laptop, den Vorsitzenden): its colour follows what was written, not the article we
+ *  show first. `full` = the whole sentence when one of its gaps was asked. */
+export function asUsed(w: Word, typed: string, full?: string): Word {
+  if (!w.art2?.length || likeAdjective(w)) return w; // der / die Bekannte: the form itself shows it
+  const got = normalize(typed);
+  const p = slotIn(w, full);
+  if (p) return slotAlts(w, p).find((x) => x.g && normalize(x.blank) === got)?.w ?? w;
+  const art = articlesOf(w).find((a) => normalize(`${a} ${w.de}`) === got);
+  return art ? { ...w, art, art2: undefined } : w;
+}
+
 // ---- any sentence --------------------------------------------------------------------------------------------------
 
 /** im Safe = in dem Safe. */

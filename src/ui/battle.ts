@@ -10,6 +10,7 @@ import { monsterArt, monsterIcon, heroIcon } from './icons';
 import { HeroActor, heroPlay, moveMs } from './heroActor';
 import { genderHint } from '../core/genderRules';
 import { genderOfText, nounParts } from '../core/nounPhrase';
+import { asUsed } from '../core/slotAlt';
 import type { Word } from '../core/types';
 import { DEFAULT_LOOK } from '../core/look';
 import { ELITE_RULES } from '../core/eliteRules';
@@ -1646,6 +1647,8 @@ export class BattleUI {
     const word = q.review ? WORD_BY_ID[q.review] : q.partner ? WORD_BY_ID[q.partner] : b.word;
     const d = doneLine(q, ask, r.correct, this.typed, right);
     const shown = d.parts.map((p) => p.s).join('');
+    // das Laptop is green though we show der Laptop first.
+    const used = word && r.correct ? asUsed(word, d.parts.find((p) => p.k === 'ok')?.s ?? this.typed[0] ?? '', q.full ?? q.gram?.full) : word;
     const why = whyNotes(q, r.verdict.notes, shown);
     let under = [...ask.under];
     // A Chinese (or one-word) question whose line became the German answer keeps its text under it.
@@ -1678,12 +1681,12 @@ export class BattleUI {
     const again = say ? speaker(() => this.ctrl.speak(say)) : '';
     if (mates) body.push(mates);
     if (asWord) body.push(this.wordLine(asWord, word, 44, again));
-    else if (d.parts.length) body.push(this.line(d.parts, fs, { word, tail: again, plural: q.type === 'plural', whole: ask.mode === 'line' }));
+    else if (d.parts.length) body.push(this.line(d.parts, fs, { word: used, tail: again, plural: q.type === 'plural', whole: ask.mode === 'line' }));
     under.forEach((x, i) => body.push(h(i ? 'div.bt-note2' : 'div.bt-zh', x)));
     if (ask.mode === 'options') body.push(this.optionRow(q));
     else if (ask.mode === 'boxes') body.push(this.stormRow(q));
     else if (ask.mode === 'line' && r.correct && this.typed[0]?.trim()) {
-      body.push(h('div.bt-own', h('span.own', ...coloured(nounParts(this.typed[0].trim(), word, '', q.type === 'plural')))));
+      body.push(h('div.bt-own', h('span.own', ...coloured(nounParts(this.typed[0].trim(), used, '', q.type === 'plural')))));
     }
     for (const x of why) body.push(h('div.bt-why', x));
     if (d.mine.length) body.push(mineEl(d.mine));

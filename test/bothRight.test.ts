@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { articlesOf, bothArticles, bothPlurals, ENDING_ONLY, gendersOf, likeAdjective, pluralsOf, variantsOf } from '../src/core/bothRight';
 import { caseArticles } from '../src/core/breakthrough';
-import { EXAMPLES, parse, slotCase } from '../src/core/cloze';
+import { EXAMPLES, parse, pluralSlot, slotCase } from '../src/core/cloze';
 import { affinityMatch, gradeQuestion, phasePair, phaseRight, startBattle, type Battle, type Question } from '../src/core/combat';
 import { formSlip, typedSlip } from '../src/core/formSlip';
 import { gradeMoechte, gradeTyped, normalize } from '../src/core/grading';
@@ -11,11 +11,11 @@ import { genderHint, ruleStats, GENDER_RULES } from '../src/core/genderRules';
 import { GRAM_CFG } from '../src/core/gram/hook';
 import { gradeGram, type GramTask } from '../src/core/gram/task';
 import { checkJournal, findUse } from '../src/core/journal';
-import { nounParts } from '../src/core/nounPhrase';
+import { colourLine, nounParts } from '../src/core/nounPhrase';
 import { pluralInSlot } from '../src/core/reviewCloze';
 import { makeRng } from '../src/core/rng';
 import { gradeSentence } from '../src/core/sentence';
-import { otherWording, slotAlts } from '../src/core/slotAlt';
+import { asUsed, otherWording, slotAlts } from '../src/core/slotAlt';
 import { STAR_IDS, starPool } from '../src/core/stars';
 import { gradeStorm, stormForms } from '../src/core/storm';
 import { gradeLink, gradeSlot } from '../src/core/writing';
@@ -330,6 +330,25 @@ describe('the other judges', () => {
     expect(colour('der Laptop')).toBe('m');
     expect(colour('das Laptop')).toBe('n');
     expect(colour('den Laptop')).toBe('m');
+  });
+
+  it('every noun of two genders wears the colour of the article that was written', () => {
+    const G = { der: 'm', die: 'f', das: 'n' } as const;
+    for (const w of WORDS.filter((x) => x.art2 || likeAdjective(x))) {
+      for (const a of articlesOf(w)) expect(nounParts(`${a} ${w.de}`, asUsed(w, `${a} ${w.de}`)).find((x) => x.g)?.g, `${a} ${w.de}`).toBe(G[a]);
+      for (const p of (EXAMPLES[w.id] ?? []).map(parse)) {
+        if (!p) continue;
+        const full = p.before + p.blank + p.after;
+        const colour = (blank: string) =>
+          colourLine([{ s: p.before, done: false }, { s: blank, done: true }, { s: p.after, done: false }], asUsed(w, blank, full)).flat().find((x) => x.g)?.g;
+        for (const x of slotAlts(w, p)) if (x.g) expect(colour(x.blank), `${p.before}{${x.blank}}${p.after}`).toBe(x.g);
+        if (likeAdjective(w) && pluralSlot(w, p)) expect(colour(p.blank), full).toBe('pl');
+      }
+    }
+    const said = (line: string, w: string) => colourLine(line.split(/[{}]/).map((s, i) => ({ s, done: i === 1 })), noun(w)).flat().find((x) => x.g)?.g;
+    expect(said('Sie wurde zur {Vorsitzenden} ernannt.', 'Vorsitzende')).toBe('f');
+    expect(said('Er ist {ein Bekannter} von mir.', 'Bekannte')).toBe('m');
+    expect(said('Nur {Erwachsene} dürfen rein.', 'Erwachsene')).toBe('pl');
   });
 
   it('a noun of two genders still shows its own object form', () => {

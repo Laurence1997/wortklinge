@@ -53,6 +53,8 @@ describe('the case of a slot', () => {
       ['Vorsitzende', 'Sie wurde zur {Vorsitzenden} ernannt.'],
       ['Vorsitzende', '{Die Vorsitzende} spricht.'],
       ['Vorgesetzte', 'Ich spreche mit {meinem Vorgesetzten}.'],
+      ['Streik', 'Die Geschäfte waren wegen {des Streiks} geschlossen.'],
+      ['Team', 'Ich bin der Leiter {dieses Teams}.'],
     ];
     const more: Array<[string, string]> = [
       ['Kollege', 'Viele {Kollegen} sind krank.'],
