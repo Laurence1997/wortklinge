@@ -510,7 +510,7 @@ export class BattleUI {
   private send(): void {
     const q = this.question;
     if (!q || this.phase !== 'answer') return;
-    const v = this.boxes.map((x) => (written(x) ? x.value : ''));
+    const v = this.boxes.map(textOf);
     if (q.boxes?.length) return this.submit(v.join('|'), v);
     if (q.write === 'slot' && q.slot) {
       // The frame is on the paper: only the blank is typed. Writing the whole sentence into it counts too.
@@ -1946,6 +1946,7 @@ export class BattleUI {
   private foot(): HTMLElement {
     const s = this.ctrl.state, b = this.b, q = this.question, r = this.report;
     const foot = h('div.bt-foot');
+    if (this.reading) return foot; // no move until the sentence on the paper is settled
     const done = this.phase === 'result';
     const rule = this.rulePage();
     if (done && q && r && !q.item && (!r.correct || this.corrected())) {
@@ -2316,6 +2317,12 @@ interface Sheet {
 
 /** Something of the player's own stands in this box. */
 const written = (x: Box): boolean => x.value.trim() !== (x.dataset.start ?? '');
+/** What the player wrote in it; '' while only the given opening stands there. That opening typed once more counts once. */
+const textOf = (x: Box): string => {
+  if (!written(x)) return '';
+  const start = x.dataset.start ?? '';
+  return start && x.value.trim().toLowerCase().startsWith(`${start} ${start} `.toLowerCase()) ? x.value.trim().slice(start.length + 1) : x.value;
+};
 
 /** Options that are sentences stand one under the other (one long meaning among short ones does not). */
 const longOptions = (q: Question): boolean => {
