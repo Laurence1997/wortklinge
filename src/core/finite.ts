@@ -305,3 +305,11 @@ export const ORDER_ZH: Record<OrderSlip['rule'], string> = {
   after: '从句放在前面时，后面的主句先说动词',
   last: 'weil / dass / wenn 这类从句里，变位动词放最后',
 };
+
+/** The first sure slip of a text in words, for answers that count all the same; null = none found. */
+export function slipZh(text: string): string | null {
+  const p = personSlips(text)[0];
+  if (p) return `${p.bad}，${p.who} 后面是 ${p.right || '另一个形式'}`;
+  const o = orderSlips(text)[0];
+  return o ? `语序「${o.bad}」：${ORDER_ZH[o.rule]}` : null;
+}

@@ -36,8 +36,10 @@ export interface Settings {
   tts: boolean;
   music: number;
   sfx: number;
-  /** Show the Chinese meaning of monster lines without clicking. */
+  /** Show the Chinese meaning of monster lines without clicking (also of what people say in a talk). */
   autoZh: boolean;
+  /** 先听后看 (1.0.115): from A2 on, what people say in a talk is heard before it can be read. Absent = on. */
+  hearFirst?: boolean;
   /** 开箱动画 (0.6.x): chests open with a short animation (any key skips). */
   chestAnim: boolean;
   /** 发音训练 (2026-11-23): read 回音怪 pairs aloud with the in-browser phoneme model (opt-in, ~635 MB). */

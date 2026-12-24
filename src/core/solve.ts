@@ -2,9 +2,10 @@
 // Rules only (no AI apart from the persuasion itself). The save keeps `s.solve` (optional; absent = nothing yet).
 //
 // 麻烦事: choose 说 (a short rule-judged talk), 读 (read a text, then walk to the scene it means and press
-// 「就是这儿」) or 打 (win 3 fights in its scene). Tiers: best (talk with every better phrasing, or read without the
-// Chinese and right on the first try), good (talk right but plain, or found after a wrong scene / with the Chinese),
-// low (fought through). A language mistake only shows the model answer and the line comes again later.
+// 「就是这儿」) or 打 (win 3 fights in its scene). Tiers: best (every line said the way people say it, or read without the
+// Chinese and right on the first try), good (understood, but too short, the wrong du / Sie or a sure slip, or found after
+// a wrong scene / with the Chinese), low (fought through). Every line with the grammar of the region adds a little XP. An
+// answer that misses the point only shows a model answer, and the line comes again later.
 // 线索: a notice with a `goal`, once its monster is beaten, makes every field scene of that region offer
 // 「在这儿找」; first try right = iron chest, later = gold.
 // 说服对象上地图: persuaded (AI, 21+) = full effect; paid = half effect (discount 10 % / 5 %, soup 50 % / 25 %, a
@@ -26,7 +27,9 @@ import { NOTICES, type Notice } from "../data/grammar/notices";
 import { SCENE_BY_ID, SCENES } from "../data/world";
 import { hourGold } from "./classes";
 import { CONFIG, xpToNext } from "./config";
+import { slipZh } from "./finite";
 import { normalize } from "./grading";
+import { readings } from "./spoken";
 import { addXp, maxHp, now, type GameState, type LevelUpResult } from "./state";
 
 export type Tier = "best" | "good" | "low";
@@ -34,6 +37,8 @@ export type Tier = "best" | "good" | "low";
 export const SOLVE = {
   /** XP per tier, as a share of the current level. */
   xp: { best: 0.04, good: 0.03, low: 0.02 } as Record<Tier, number>,
+  /** On top, for each line answered with the grammar of the region. */
+  plusXp: 0.005,
   errandXp: { best: 0.05, good: 0.04 },
   clueXp: 0.02,
   /** Gold, in kills of the current level. */
@@ -190,41 +195,96 @@ export function noteWins(
 
 // ---- 说: the rule-judged talk -----------------------------------------------------------------------
 
-export interface TalkRun {
-  lines: SolveLine[];
-  /** Indices still to answer (a missed line goes to the back). */
-  queue: number[];
-  /** Line index → answered with the better phrasing. */
-  best: Record<number, boolean>;
-  right: number;
-  miss: number;
-  last?: { ok: boolean; best: boolean; input: string; line: SolveLine };
+/** One answer: did the point come across, was it said the way people say it, with the region's grammar, and what to
+ *  tell the player about it (a sure slip, the wrong du / Sie). */
+export interface TalkAnswer {
+  ok: boolean;
+  best: boolean;
+  plus: boolean;
+  note: string | null;
+  input: string;
+  line: SolveLine;
 }
 
-export function startTalk(lines: SolveLine[]): TalkRun {
-  return { lines, queue: lines.map((_, i) => i), best: {}, right: 0, miss: 0 };
+export interface TalkRun {
+  lines: SolveLine[];
+  /** How you address them; null = both are fine. */
+  you: "du" | "Sie" | null;
+  /** Indices still to answer (a missed line goes to the back). */
+  queue: number[];
+  /** Line index → its answer that counted. */
+  said: Record<number, TalkAnswer>;
+  /** Every answer so far, for the talk on the page. */
+  log: TalkAnswer[];
+}
+
+const DU_LINE = /\b(du|dich|dir|dein\w*)\b/i;
+
+/** du with children, friends and people your age (the intro says so), Sie with everyone else. */
+export function youWith(t: Trouble | Errand): TalkRun["you"] {
+  if (/用 du/.test(t.intro)) return "du";
+  return t.talk.some((l) => DU_LINE.test(l.de)) ? null : "Sie";
+}
+
+export function startTalk(t: Trouble | Errand): TalkRun {
+  return {
+    lines: t.talk,
+    you: youWith(t),
+    queue: t.talk.map((_, i) => i),
+    said: {},
+    log: [],
+  };
 }
 
 export function talkLine(run: TalkRun): SolveLine | null {
   return run.queue.length ? run.lines[run.queue[0]] : null;
 }
 
-export function answerTalk(run: TalkRun, input: string): void {
-  const i = run.queue[0];
-  if (i === undefined) return;
-  const line = run.lines[i];
+/** One word that is a whole answer. */
+const WHOLE =
+  /^(gern|gerne|natuerlich|klar|selbstverstaendlich|sicher|genau|bitte|danke|dafuer|dagegen|stimmt|unbedingt|glueckwunsch|doch)$/;
+/** „Geh …“, „Nimm …“ to someone you say Sie to („Mach ich“ is no order). */
+const DU_ORDER =
+  /^(geh|komm|nimm|warte|lies|ruf|frag|schau|mach|hol|bring|trink|probier|stell|leg|haeng|sprich) (?!ich\b)/;
+
+/** The wrong du / Sie, in words. */
+function wrongYou(run: TalkRun, input: string, v: string): string | null {
+  if (run.you === "Sie" && (DU_LINE.test(v) || DU_ORDER.test(v)))
+    return "和不熟的大人说话用 Sie";
+  if (run.you === "du" && /\b\w+en Sie\b|\bIhnen\b|^\s*Sie (sollten|müssen|müssten|können|könnten|dürfen)\b/.test(input))
+    return "和熟人、同龄人、孩子说话用 du";
+  return null;
+}
+
+export function judgeLine(
+  run: TalkRun,
+  line: SolveLine,
+  input: string,
+): TalkAnswer {
   const v = normalize(input);
-  const ok = !!v && line.ok.some((re) => re.test(v));
-  const best = ok && (!line.best || line.best.some((re) => re.test(v)));
-  run.last = { ok, best, input, line };
-  run.queue.shift();
-  if (ok) {
-    run.right += 1;
-    run.best[i] = best;
-  } else {
-    run.miss += 1;
-    run.queue.push(i); // 语言错不罚: the line comes again
-  }
+  const seen = readings(v);
+  const hit = (res?: RegExp[]) =>
+    !!v && !!res?.some((re) => seen.some((x) => re.test(x)));
+  const ok = hit(line.ok);
+  const note = ok ? (slipZh(input) ?? wrongYou(run, input, v)) : null;
+  const whole = line.best ? hit(line.best) : v.includes(" ") || WHOLE.test(v);
+  return {
+    ok,
+    best: ok && whole && !note,
+    plus: ok && !note && hit(line.plus),
+    note,
+    input,
+    line,
+  };
+}
+
+export function answerTalk(run: TalkRun, input: string): void {
+  const i = run.queue.shift();
+  if (i === undefined) return;
+  const a = judgeLine(run, run.lines[i], input);
+  run.log.push(a);
+  if (a.ok) run.said[i] = a;
+  else run.queue.push(i); // 语言错不罚: the line comes again
 }
 
 export function talkOver(run: TalkRun): boolean {
@@ -232,12 +292,12 @@ export function talkOver(run: TalkRun): boolean {
 }
 
 export function talkTier(run: TalkRun): Tier {
-  return run.lines.every((_, i) => run.best[i]) ? "best" : "good";
+  return run.lines.every((_, i) => run.said[i]?.best) ? "best" : "good";
 }
 
-/** Lines answered plainly, with their better way (shown at the end). */
-export function missedBest(run: TalkRun): SolveLine[] {
-  return run.lines.filter((l, i) => !run.best[i] && l.bestModel);
+/** How many lines used the grammar of the region. */
+export function talkPlus(run: TalkRun): number {
+  return Object.values(run.said).filter((a) => a.plus).length;
 }
 
 // ---- 办事: the form -----------------------------------------------------------------------------------
@@ -435,8 +495,14 @@ function xpShare(s: GameState, share: number): number {
   return Math.max(1, Math.round(xpToNext(s.level) * share));
 }
 
-/** Pay a finished trouble / errand / clue and record it. Chest, consumable and gear are handed out by the caller. */
-export function finishSolve(s: GameState, id: string, tier: Tier): SolveReward {
+/** Pay a finished trouble / errand / clue and record it (`plus` = lines with the grammar of the region). Chest,
+ *  consumable and gear are handed out by the caller. */
+export function finishSolve(
+  s: GameState,
+  id: string,
+  tier: Tier,
+  plus = 0,
+): SolveReward {
   const sv = solveSave(s);
   sv.done[id] = { t: now(s), tier };
   if (sv.go) delete sv.go[id];
@@ -455,7 +521,7 @@ export function finishSolve(s: GameState, id: string, tier: Tier): SolveReward {
   }
   if (ERRAND_BY_ID[id]) {
     const t = tier === "best" ? "best" : "good";
-    const xp = xpShare(s, SOLVE.errandXp[t]);
+    const xp = xpShare(s, SOLVE.errandXp[t] + plus * SOLVE.plusXp);
     return {
       xp,
       gold: 0,
@@ -463,7 +529,7 @@ export function finishSolve(s: GameState, id: string, tier: Tier): SolveReward {
       levelUp: addXp(s, xp),
     };
   }
-  const xp = xpShare(s, SOLVE.xp[tier]);
+  const xp = xpShare(s, SOLVE.xp[tier] + plus * SOLVE.plusXp);
   if (tier === "best")
     return {
       xp,

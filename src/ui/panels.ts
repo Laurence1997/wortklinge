@@ -232,10 +232,12 @@ export class Panels {
         solveBody(v, {
           render: () => this.render(),
           close: () => this.close(),
-          speak: (de) => this.ctrl.speak(de),
-          finish: (id, tier) => {
+          level: this.ctrl.state.level,
+          settings: this.ctrl.state.settings,
+          speak: (de, onEnd) => this.ctrl.speak(de, undefined, onEnd),
+          finish: (id, tier, plus) => {
             this.close();
-            this.ctrl.solveFinish(id, tier);
+            this.ctrl.solveFinish(id, tier, plus);
           },
           go: (id, zh) => {
             this.close();

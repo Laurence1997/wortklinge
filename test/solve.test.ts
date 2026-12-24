@@ -23,6 +23,7 @@ import {
   CLUE_PREFIX,
   finishSolve,
   grantFavor,
+  judgeLine,
   noteWins,
   servicesIn,
   serviceReadyIn,
@@ -34,6 +35,7 @@ import {
   startTalk,
   takeSoup,
   talkOver,
+  talkPlus,
   talkTier,
   troublesIn,
   tryGoal,
@@ -166,28 +168,23 @@ describe("用德语解决问题 · 数据", () => {
     }
   });
 
-  it("every model answer passes its line; every better answer passes ok and best; the plain model is not best", () => {
-    for (const [id, l] of allLines) {
-      const m = normalize(l.model);
-      expect(
-        l.ok.some((re) => re.test(m)),
-        `${id}: ${l.model}`,
-      ).toBe(true);
-      if (l.bestModel) {
-        const b = normalize(l.bestModel);
-        expect(
-          l.ok.some((re) => re.test(b)),
-          `${id} ok: ${l.bestModel}`,
-        ).toBe(true);
-        expect(
-          l.best!.some((re) => re.test(b)),
-          `${id} best: ${l.bestModel}`,
-        ).toBe(true);
-        if (l.bestModel !== l.model)
-          expect(
-            l.best!.some((re) => re.test(m)),
-            `${id} plain is best: ${l.model}`,
-          ).toBe(false);
+  it("every model answer is one people would give (best); the one with the region's grammar is best and plus", () => {
+    for (const t of [...TROUBLES, ...ERRANDS]) {
+      const run = startTalk(t);
+      for (const l of t.talk) {
+        const m = judgeLine(run, l, l.model);
+        expect(m, `${t.id}: ${l.model} (${m.note})`).toMatchObject({
+          ok: true,
+          best: true,
+        });
+        expect(!!l.plus, `${t.id}: ${l.model}`).toBe(!!l.plusModel);
+        if (!l.plusModel) continue;
+        const p = judgeLine(run, l, l.plusModel);
+        expect(p, `${t.id}: ${l.plusModel} (${p.note})`).toMatchObject({
+          ok: true,
+          best: true,
+          plus: true,
+        });
       }
     }
   });
@@ -202,21 +199,56 @@ describe("用德语解决问题 · 数据", () => {
 });
 
 describe("用德语解决问题 · 规则", () => {
-  it("talk: a miss comes again and does not lower the tier; plain answers give 中档", () => {
+  it("talk: a miss comes again and does not lower the tier; one-word answers give 中档", () => {
     const t = TROUBLES.find((x) => x.id === "t3-zug")!;
-    const run = startTalk(t.talk);
-    answerTalk(run, "Ich weiß nicht"); // miss
+    const run = startTalk(t);
+    answerTalk(run, "Ich weiß es"); // miss
     expect(run.queue).toEqual([1, 2, 0]);
     answerTalk(run, "Nehmen Sie den Bus.");
     answerTalk(run, "Um Viertel nach zehn.");
     answerTalk(run, "Der Zug fällt heute aus.");
     expect(talkOver(run)).toBe(true);
+    expect(run.log).toHaveLength(4);
     expect(talkTier(run)).toBe("best");
-    const run2 = startTalk(t.talk);
+    const run2 = startTalk(t);
     answerTalk(run2, "Nein, er fährt nicht.");
     answerTalk(run2, "Bus.");
     answerTalk(run2, "10:15");
     expect(talkTier(run2)).toBe("good");
+  });
+
+  it("the grammar of the region is extra XP, never a condition", () => {
+    const s = newGame("T", "student");
+    s.level = 45;
+    const t = TROUBLES.find((x) => x.id === "t5-apotheke")!;
+    const plain = startTalk(t);
+    answerTalk(plain, "Ja, die Apotheke am Kurpark hat Notdienst.");
+    answerTalk(plain, "Nein, gar nicht weit.");
+    answerTalk(plain, "Trinken Sie viel Tee.");
+    expect([talkTier(plain), talkPlus(plain)]).toEqual(["best", 0]);
+    const rich = startTalk(t);
+    answerTalk(rich, "Ja, die Apotheke am Kurpark hat Notdienst.");
+    answerTalk(rich, "Nein, sie ist näher als der Bahnhof.");
+    answerTalk(rich, "Deshalb sollten Sie viel trinken.");
+    expect([talkTier(rich), talkPlus(rich)]).toEqual(["best", 2]);
+    const a = finishSolve({ ...s }, t.id, "best", 0).xp;
+    s.solve = undefined;
+    expect(finishSolve(s, t.id, "best", 2).xp).toBeGreaterThan(a);
+  });
+
+  it("understood with a slip: it counts, the slip is named, and it is not the best tier", () => {
+    const say = (id: string, i: number, text: string) => {
+      const t = [...TROUBLES, ...ERRANDS].find((x) => x.id === id)!;
+      return judgeLine(startTalk(t), t.talk[i], text);
+    };
+    expect(say("t1-paket", 0, "Nein, ich wohnt nicht hier.")).toMatchObject({ ok: true, best: false });
+    expect(say("t1-paket", 0, "Nein, ich wohnt nicht hier.").note).toContain("wohne");
+    // du to a stranger, Sie to a child
+    expect(say("t3-tasche", 1, "Geh zum Fundbüro.").note).toContain("Sie");
+    expect(say("t3-tasche", 1, "Du musst zum Fundbüro gehen.").best).toBe(false);
+    expect(say("t3-fieber", 2, "Sie sollten ins Krankenhaus gehen.").note).toContain("du");
+    expect(say("t3-fieber", 2, "Geh ins Krankenhaus.")).toMatchObject({ best: true, note: null });
+    expect(say("t20-feuer", 0, "Natürlich kenne ich dich noch!")).toMatchObject({ best: true });
   });
 
   it("read: walking to the goal first time is best, after a wrong scene good", () => {

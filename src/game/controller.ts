@@ -3215,7 +3215,7 @@ export class Controller {
     const go = s.solve?.go?.[id];
     const fight = s.solve?.fight?.[id];
     const choices: Choice[] = [
-      { icon: 'word', label: '写：用德语回他的话', act: () => this.panels.showSolve({ kind: 'talk', t, run: startTalk(t.talk), hold: false }) },
+      { icon: 'word', label: '写：用德语回他的话', act: () => this.panels.showSolve({ kind: 'talk', t, run: startTalk(t), hold: false }) },
       { icon: 'note', label: go ? `读：再看一遍${t.doc.kind}（已经在找了）` : `读：看${t.doc.kind}，自己去找地方`, act: () => this.panels.showSolve({ kind: 'read', t, zh: !!go?.zh }) },
       { icon: 'sword', label: fight !== undefined ? `打：在这一格打赢 ${SOLVE.fightN} 只（已赢 ${fight}）` : `打：在这一格打赢 ${SOLVE.fightN} 只怪（奖励最少）`, act: () => this.solveFight(id) },
       { label: '先不管', act: () => undefined },
@@ -3262,11 +3262,11 @@ export class Controller {
     }
   }
 
-  /** Pay a finished 麻烦事 / 办事 / 线索. */
-  solveFinish(id: string, tier: Tier): void {
+  /** Pay a finished 麻烦事 / 办事 / 线索 (`plus` = lines said with the grammar of the region). */
+  solveFinish(id: string, tier: Tier, plus = 0): void {
     const s = this.state;
     if (s.solve?.done[id]) return;
-    const r = finishSolve(s, id, tier);
+    const r = finishSolve(s, id, tier, plus);
     window.setTimeout(() => this.dailySpecialTick('solve'), 1200);
     const e = ERRAND_BY_ID[id];
     const t = TROUBLE_BY_ID[id];

@@ -7,7 +7,7 @@ import { usesDu, weberQuestions } from '../data/weber';
 import { identifyQuestion } from './identify';
 import { boss3Questions, makeBoard, refreshTimeQuestion, type Board } from '../data/boss3';
 import { CONFIG, levelGapMult } from './config';
-import { ORDER_ZH, orderSlips, personSlips } from './finite';
+import { slipZh } from './finite';
 import { LATER_BOSS } from '../data/bossesLater';
 import { normalize } from './grading';
 import { pick, shuffle, type Rng } from './rng';
@@ -194,9 +194,8 @@ export function judgeBoss(q: BossQuestion, input: string): { ok: boolean; note: 
   let note: string | null = (tip ? tip[1] : graded?.note) ?? null;
   if (!ok) for (const [re, msg] of q.traps ?? []) if (hit(re)) note = msg;
   if (ok && !note) {
-    const p = personSlips(input)[0], o = orderSlips(input)[0];
-    if (p) note = `听懂了，算对。小错：${p.bad}，${p.who} 后面是 ${p.right || '另一个形式'}。`;
-    else if (o) note = `听懂了，算对。语序小错「${o.bad}」：${ORDER_ZH[o.rule]}。`;
+    const slip = slipZh(input);
+    if (slip) note = `听懂了，算对。小错：${slip}。`;
   }
   return { ok, note };
 }
