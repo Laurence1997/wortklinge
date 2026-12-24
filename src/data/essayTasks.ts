@@ -9,12 +9,10 @@ export const KIND_ZH: Record<EssayKind, string> = {
   zettel: '便条', nachricht: '短消息', mail: '邮件', forum: '论坛发言', beschwerde: '投诉信', brief: '正式信', leserbrief: '读者来信', rezension: '评论', rede: '讲话稿',
 };
 
-export interface EssayTask {
-  id: string;
+/** What is to be written: here and in the writing part of a 突破试炼. */
+export interface EssayAsk {
   kind: EssayKind;
-  /** The levels it is asked at, and how long the text should be about (words). */
-  from: number;
-  to: number;
+  /** How long the text should be, about. */
   words: number;
   /** Whom it is written to, with who that is: Lena（室友）. Absent for a forum. */
   who?: string;
@@ -22,6 +20,13 @@ export interface EssayTask {
   formal?: boolean;
   zh: string;
   points: string[];
+}
+
+export interface EssayTask extends EssayAsk {
+  id: string;
+  /** The levels it is asked at. */
+  from: number;
+  to: number;
   /** Words of the same situations in the word list: the words to practise are drawn from their scenes. */
   topic: string[];
 }

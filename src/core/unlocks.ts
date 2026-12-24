@@ -142,7 +142,7 @@ const GRAM_UNLOCK_TEXT: Record<number, string[]> = {
     'AI 批改造句（要登录）：在篝火边用一个词写一句，写对算复习',
     'AI 对话（要登录）：找挂「AI」牌子的冒险者用德语聊天，用对的词算复习',
   ],
-  20: ['小作文（AI 批改，要登录）：在篝火边用 3 个词写 3–5 句'],
+  20: ['小作文（AI 批改，要登录）：在篝火边写便条和短消息，批改后自己改一遍'],
   12: ['可分动词：Ich stehe um sieben Uhr auf.'],
   14: ['命令式：Geben Sie mir bitte …'],
   15: ['第三格代词 mir / dir：helfen、gefallen、schmecken、gehören', '告示怪、信件怪：身上贴着告示或信，读懂才打得中'],
@@ -193,6 +193,11 @@ GRAM_UNLOCK_TEXT[21] = [...(GRAM_UNLOCK_TEXT[21] ?? []), '说服（AI 对话，�
 GRAM_UNLOCK_TEXT[34] = [...(GRAM_UNLOCK_TEXT[34] ?? []), '耳机：第 6 件装备，听力题伤害更高', '听段怪：先播一段话，不给文字，听懂了回答问题'];
 GRAM_UNLOCK_TEXT[91] = [...(GRAM_UNLOCK_TEXT[91] ?? []), '盲听：它说一句话不给文字，写出缺的词'];
 GRAM_UNLOCK_TEXT[62] = [...(GRAM_UNLOCK_TEXT[62] ?? []), '言石：在篝火用碎片合成，每颗刻一条学过的语法，镶进紫装或橙装'];
+// 小作文分文体 (1.0.115): the kinds of text grow with the level, see data/essayTasks.ts.
+GRAM_UNLOCK_TEXT[31] = [...(GRAM_UNLOCK_TEXT[31] ?? []), '小作文新文体：邮件，约 40 词'];
+GRAM_UNLOCK_TEXT[81] = [...(GRAM_UNLOCK_TEXT[81] ?? []), '小作文新文体：论坛发言，约 80 词，说看法和理由'];
+GRAM_UNLOCK_TEXT[101] = [...(GRAM_UNLOCK_TEXT[101] ?? []), '小作文新文体：投诉信和正式信，约 100 词'];
+GRAM_UNLOCK_TEXT[141] = [...(GRAM_UNLOCK_TEXT[141] ?? []), '小作文新文体：读者来信和讲话稿，约 150 词'];
 // 改写题 (Lucas 2026-12-10 选 14): the 改写怪 from 13, one more kind at each of these levels.
 GRAM_UNLOCK_TEXT[13] = [...(GRAM_UNLOCK_TEXT[13] ?? []), '改写怪：按要求改写它的话，整句写出来（Heute gehe ich …）'];
 GRAM_UNLOCK_TEXT[17] = [...(GRAM_UNLOCK_TEXT[17] ?? []), '改写怪新题「加情态动词」：Ich schwimme gut. + können → Ich kann gut schwimmen.'];

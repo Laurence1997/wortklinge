@@ -7,7 +7,7 @@ import { targetsUsed } from '../core/gram/writeTag';
 import { wordCount } from '../core/gram/trialReport';
 import type { GameState } from '../core/state';
 import type { Word } from '../core/types';
-import { ESSAY_BY_ID, KIND_ZH, phrasesFor, type EssayTask } from '../data/essayTasks';
+import { ESSAY_BY_ID, KIND_ZH, phrasesFor, type EssayAsk, type EssayTask } from '../data/essayTasks';
 import type { EntryDef } from '../data/rulesBookDefs';
 import type { EssayGrade } from '../net/aiTutor';
 import { h } from './dom';
@@ -61,9 +61,7 @@ export const newEssayPage = (task: EssayTask, words: Word[], targets: EntryDef[]
 const names = (es: EntryDef[]) => es.map((e) => `「${e.tab}」`).join('、');
 
 /** The situation, whom it is for, and the points (ticked once the AI has read the text). */
-function taskEl(p: EssayPage): HTMLElement {
-  const t = p.task;
-  const got = p.said?.points;
+export function askEl(t: EssayAsk, got?: boolean[]): HTMLElement {
   return h(
     'div.es-task',
     h('p', t.zh),
@@ -73,19 +71,21 @@ function taskEl(p: EssayPage): HTMLElement {
 }
 
 /** What the AI and the rules say about the text as a whole. */
+export function saidEl(t: EssayAsk, text: string, said?: EssayGrade, grammar = ''): HTMLElement | '' {
+  const rows = [
+    ['语气', [...formNotes(t, text), said?.tone ?? ''].filter(Boolean).join(' ')],
+    ['条理', said?.flow ?? ''],
+    ['语法', grammar],
+  ].filter(([, x]) => x);
+  return rows.length ? h('div.es-verdict', ...rows.map(([k, x]) => h('div', h('b', k), x))) : '';
+}
 function verdictEl(p: EssayPage): HTMLElement | '' {
   const { used, missed } = targetsUsed(p.text, p.targets);
-  const rows: Array<[string, string]> = [
-    ['语气', [...formNotes(p.task, p.text), p.said?.tone ?? ''].filter(Boolean).join(' ')],
-    ['条理', p.said?.flow ?? ''],
-    ['语法', [used.length ? `用上了${names(used)}。` : '', missed.length ? `没看到${names(missed)}。` : ''].join('')],
-  ];
-  const full = rows.filter(([, x]) => x);
-  return full.length ? h('div.es-verdict', ...full.map(([k, x]) => h('div', h('b', k), x))) : '';
+  return saidEl(p.task, p.text, p.said, [used.length ? `用上了${names(used)}。` : '', missed.length ? `没看到${names(missed)}。` : ''].join(''));
 }
 
 /** A text with some of its places marked: the mistakes, numbered like the list under it, or what was put right. */
-function markedText(text: string, marks: Mark[], fixed = false): HTMLElement {
+export function markedText(text: string, marks: Mark[], fixed = false): HTMLElement {
   const el = h('div.es-text');
   let at = 0;
   marks.forEach((m, i) => {
@@ -97,25 +97,25 @@ function markedText(text: string, marks: Mark[], fixed = false): HTMLElement {
   return el;
 }
 
-/** Each mistake with its reason; the right form comes at a click. */
-function marksEl(p: EssayPage): HTMLElement {
+/** Each mistake with its reason; the right form comes at a click, unless it is among the opened ones. */
+export function marksEl(marks: Mark[], opened: Set<number>, repairs: Repair[] = []): HTMLElement {
   const row = (m: Mark, i: number): HTMLElement => {
-    const li = h(p.repairs[i] === 'ok' ? 'li.ok' : 'li');
+    const li = h(repairs[i] === 'ok' ? 'li.ok' : 'li');
     const draw = () => {
-      const open = p.opened.has(i);
+      const open = opened.has(i);
       li.replaceChildren(
         ...[
           m.bad ? h('b', `「${m.bad}」`) : '',
           m.why,
           open ? h('span.es-fix', `改成「${m.fix}」`) : '',
-          m.fix && !open ? h('button.btn.ghost.tiny', { type: 'button', onclick: () => (p.opened.add(i), draw()) }, '看改法') : '',
+          m.fix && !open ? h('button.btn.ghost.tiny', { type: 'button', onclick: () => (opened.add(i), draw()) }, '看改法') : '',
         ].filter(Boolean),
       );
     };
     draw();
     return li;
   };
-  return h('ol.es-marks', ...p.marks.map(row));
+  return h('ol.es-marks', ...marks.map(row));
 }
 
 /** What became of each marked place. */
@@ -149,7 +149,7 @@ const keptEl = (kept: NonNullable<EssaySave['kept']>) =>
   }));
 
 export function essayPage(p: EssayPage, state: GameState, tag: (w: Word) => HTMLElement, acts: EssayActs): HTMLElement {
-  const wrap = h('div.essay', taskEl(p));
+  const wrap = h('div.essay', askEl(p.task, p.said?.points));
   if (p.busy) {
     wrap.append(h('div.es-text', p.text), h('p.muted', 'AI 在看……可以先放着，看完会告诉你。'));
     return wrap;
@@ -172,7 +172,7 @@ export function essayPage(p: EssayPage, state: GameState, tag: (w: Word) => HTML
       verdictEl(p),
       h(
         'div.es-mend',
-        h('div', markedText(p.sent, p.marks), marksEl(p)),
+        h('div', markedText(p.sent, p.marks), marksEl(p.marks, p.opened, p.repairs)),
         h('div', box.el, err, more, phrases.el, h('p.small.muted', '自己改，改完再交。这一遍不问 AI，只对标出来的地方。')),
       ),
     );

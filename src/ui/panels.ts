@@ -1,13 +1,13 @@
 import { monsterCanvas, wordArt } from '../game/monsterArt';
 import { pxIcon, sayButton, type PxIcon } from './pixelIcons';
-import { aiEssay, AI_TUTOR, knownWords, type AiGrade } from '../net/aiTutor';
+import { aiEssay, AI_TUTOR, knownWords, type EssayGrade } from '../net/aiTutor';
 import { entryBrief, rulesBoard, type RulesKind } from './rulesBoard';
 import { ENTRY_DEFS as BOOK_DEFS } from '../data/rulesBookDefs';
 import { loadPron, MODEL_MB, pronForget, pronStatus } from './phoneme';
 import { heroIcon, icon, SLOT_TILE, portrait } from './icons';
 import { DEFAULT_LOOK } from '../core/look';
 import { CONFIG, xpToNext } from '../core/config';
-import { levelCapFor } from '../core/stages';
+import { levelCapFor, STAGE_DEF, type Stage } from '../core/stages';
 import { studySeries, studyTotals } from '../core/studyLog';
 import { AFFIX_ZH, itemScore, LEGENDARY, mainStatText, QUALITY_ZH, requiredLevel, SLOT_ZH } from '../core/loot';
 import { cutStatus, gapZh, kindOf, stageOf } from '../core/srs';
@@ -44,7 +44,7 @@ import { canCheck, chapterOf, chapterTasks, currentItem, currentTask, isDone, pl
 import { MAIN_CHAPTERS, type MainTask } from '../data/mainline';
 import { gramPageFor } from './rulesGrammar';
 import { STATE_ZH, bookState, entryForSys, weakEntries } from '../core/gram/bookStat';
-import { bandRange as trialBand, TRIAL_WRITE, trialReport, wordCount, writingPasses } from '../core/gram/trialReport';
+import { bandRange as trialBand, TRIAL_WRITE, trialReport, wordCount, writingLacks } from '../core/gram/trialReport';
 import { BAND_COLOR_ZH, BAND_TITLE, bandProgress } from '../core/gram/bands';
 import { noteWriting } from '../core/gram/writeTag';
 import { entryById } from './rulesBook';
@@ -79,8 +79,10 @@ import { solveBody, solveTitle, type SolveView } from './solveUi';
 import { replyBox } from './replyBox';
 import { HEAR_FIRST } from './saidLine';
 import { talkPage, type TalkPage } from './talkPage';
-import { essayPage, type EssayActs, type EssayPage } from './essayPage';
-import { KIND_ZH } from '../data/essayTasks';
+import { askEl, essayPage, markedText, marksEl, saidEl, type EssayActs, type EssayPage } from './essayPage';
+import { essayLine, marksOf, sameText, tooShort } from '../core/essay';
+import { wholeNote } from '../core/whole';
+import { KIND_ZH, type EssayAsk } from '../data/essayTasks';
 import { regionSolveList, shopFactor } from '../core/solve';
 
 export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'talk' | 'essay' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today';
@@ -308,7 +310,7 @@ export class Panels {
       clear(el).append(panel);
       el.onclick = null;
       // 1.0.12 试玩 26: only a text box gets the focus; a choice is picked with 1–4 or a click, never by a stray Enter.
-      window.setTimeout(() => (el.querySelector('input.exam') as HTMLElement | null)?.focus(), 0);
+      window.setTimeout(() => (el.querySelector('input.exam, textarea.exam, button.duel-next') as HTMLElement | null)?.focus({ preventScroll: true }), 0);
       return;
     }
     if (this.open === 'ask' && this.asking) {
@@ -889,7 +891,7 @@ export class Panels {
   /** 1.0.12 试玩 26: the current choice question's options, for the 1–4 keys. */
   private examPick: ((v: string) => void) | null = null;
   /** 语法补全 A: the optional AI writing on the trial's result page. */
-  private examWriting: { text: string; busy?: boolean; err?: string; result?: AiGrade; tagged?: string[] } | null = null;
+  private examWriting: { text: string; busy?: boolean; err?: string; result?: EssayGrade; tagged?: string[] } | null = null;
   private examOpts: string[] = [];
 
   /** 突破试炼: 1–4 answer a choice question (the buttons are labelled 1. 2. 3. 4.). */
@@ -957,53 +959,88 @@ export class Panels {
     );
   }
 
-  /** 语法补全 A: one piece of writing for the AI 小作文 grader; it reports, it never decides the pass. */
+  /** 语法补全 A: one piece of writing for the AI 小作文 grader; it reports, it never decides the pass. 1.0.115: a reader and
+   *  points to cover like any 小作文, and what was marked can be put right and handed in again. */
   private trialWriting(e: Exam): HTMLElement {
     const s = this.ctrl.state;
     const st = this.examWriting!;
     const stage = e.stage ?? 'A1';
-    const w = TRIAL_WRITE[stage];
-    const back = () => ((this.examWriting = null), this.render());
-    const wrap = h('div.trial-write', h('h3', `写一段 · ${stage}（AI 批改，不算过关）`), h('p', w.task));
+    const ask = TRIAL_WRITE[stage];
+    const back = () => {
+      e.draft = st.text;
+      this.examWriting = null;
+      this.render();
+    };
+    const wrap = h('div.essay', h('h3', `写一段 · ${stage}（AI 批改，不算过关）`), askEl(ask, st.result?.points));
     if (st.result) {
       const r = st.result;
+      const marks = marksOf(st.text, r.errors);
+      const lacks = writingLacks(stage, st.text, r);
       wrap.append(
-        h('p', `${wordCount(st.text)} 词，要约 ${w.words} 词；AI 改了 ${r.errors?.length ?? 0} 处。${e.write ? '达到这一段的要求。' : '还要练：太短，或者错得多。'}`),
-        ...(r.errors ?? []).slice(0, 6).map((x) => h('div.small', `「${x.bad}」${x.fix ? ` →「${x.fix}」` : ''}${x.why ? `：${x.why}` : ''}`)),
-        r.better ? h('p.small.muted', `改好的：${r.better}`) : '',
+        h('p', h('b', lacks.length ? `还要练：${lacks.join('、')}。` : '达到这一段的要求。'), ` ${wordCount(st.text)} 词，标出 ${marks.length} 处错。`),
+        saidEl(ask, st.text, r),
+        markedText(st.text, marks),
+        marks.length ? marksEl(marks, new Set(marks.keys())) : '',
         st.tagged?.length ? h('p.small', `记进语法书：${st.tagged.map((id) => entryById(id)?.tab ?? id).join('、')}。`) : '',
-        h('div.row', h('button.btn.primary', { onclick: back }, '回到结果')),
+        h('div.row.talk-go', nextKey('回到结果 ↵', back), h('button.btn', { onclick: () => ((st.result = undefined), this.render()) }, '改一改再交')),
       );
+      if (r.better) wrap.append(h('div.small.muted', marks.length ? 'AI 改好的全文' : '更自然的写法'), markedText(r.better, marksOf(r.better, marks.map((m) => ({ bad: m.fix }))), true));
       return wrap;
     }
-    const essay = this.stageEssay();
-    const ta = h('textarea.trial-ta', { rows: 8, spellcheck: 'false', placeholder: '用德语写在这里……' }) as HTMLTextAreaElement;
-    ta.value = st.text;
-    const count = h('span.small.muted', `${wordCount(st.text)} / 约 ${w.words} 词`);
-    ta.addEventListener('input', () => ((st.text = ta.value), (count.textContent = `${wordCount(ta.value)} / 约 ${w.words} 词`)));
-    const send = h('button.btn.primary', { disabled: !!st.busy }, st.busy ? '批改中……' : st.err ? '再试一次' : '交给 AI 批改') as HTMLButtonElement;
-    send.onclick = () => {
-      const text = ta.value.trim();
-      if (!text || !essay || st.busy) return;
-      st.text = text;
+    if (st.busy) {
+      wrap.append(h('div.es-text', st.text), h('p.muted', 'AI 在看……'));
+      return wrap;
+    }
+    const essay = this.stageEssay(stage);
+    const send = (text: string) => {
+      st.text = text.trim();
+      st.err = tooShort(ask, st.text) ?? undefined;
+      if (st.err || !essay) return this.render();
       st.busy = true;
-      st.err = undefined;
       this.render();
-      void essay(text, `突破试炼 ${stage} 写作：${w.task}`).then((r) => {
+      void essay(st.text, ask).then((r) => {
         st.busy = false;
         if ('error' in r) st.err = `AI 没回应（${r.error}）。可以再试，或者不写了。`;
         else {
           st.result = r;
           st.tagged = noteWriting(s, r.errors);
-          e.write = writingPasses(stage, text, r) ? 1 : 0;
+          e.write = writingLacks(stage, st.text, r).length ? 0 : 1;
           this.ctrl.persist();
         }
         if (this.open === 'exam' && this.examWriting === st) this.render();
       });
     };
-    wrap.append(ta, h('div.row', { style: 'gap:8px;align-items:center;margin-top:6px' }, send, h('button.btn.ghost', { onclick: back }, '不写了'), count), st.err ? h('p.small', st.err) : '');
-    if (!st.busy) window.setTimeout(() => ta.focus(), 0);
+    const box = replyBox({ state: s, multi: true, lines: 18, onEsc: back, onSend: send, send: st.err ? '再交一次 Ctrl+↵' : '交给 AI 批改 Ctrl+↵' });
+    box.input.value = st.text;
+    box.input.placeholder = '（Enter 换行，Ctrl + Enter 交）';
+    const count = h('span.small.muted.es-count');
+    const drawCount = () => (count.textContent = `${wordCount(box.input.value)} / 约 ${ask.words} 词`);
+    drawCount();
+    box.input.addEventListener('input', () => ((st.text = box.input.value), drawCount()));
+    wrap.append(box.el, st.err ? h('div.feedback.no', st.err) : '', h('div.row.es-more', count, h('button.btn.ghost', { onclick: back }, '先不写了 Esc')));
+    window.setTimeout(() => box.input.focus({ preventScroll: true }), 0);
     return wrap;
+  }
+
+  /** What the last answer was worth, over the next question. */
+  private examSaid(l: NonNullable<Exam['last']>): HTMLElement {
+    const { q, ok } = l;
+    const fb = h(`div.feedback.${l.open ? 'shaky' : ok ? 'ok' : 'no'}`, h('b', l.open ? '这句判不准，不算对也不算错，换一题。' : ok ? (l.fix ? '对，有一处小错。' : '对') : '不对'));
+    const note = (...x: Array<string | HTMLElement>) => fb.append(h('span.note', ...x));
+    if (q.whole) {
+      // A sentence: the player's own, what is off in it, and ours (it need not be word for word the same).
+      const clean = ok && !l.notes?.length;
+      if (!clean) note(`你写的：${l.input.trim()}`);
+      for (const x of l.notes ?? []) note(x);
+      if (ok && l.fix) note('改好的：', h('b', l.fix));
+      else if (!clean || !sameText(l.input, q.answer)) note(clean ? '原句：' : '参考：', h('b', q.answer));
+      return fb;
+    }
+    if (!ok) note(h('b', q.part === 'write' ? nounEl(q.word) : q.full ?? q.answer));
+    if (!ok && q.hint) note(q.hint);
+    if (!ok && q.alts && q.alts.length > 1) note(`这里填 ${q.alts.slice(0, 2).join(' 或 ')} 都对。`);
+    if (q.say) note(`听到的是：${q.say}`);
+    return fb;
   }
 
   private speakExam() {
@@ -1016,31 +1053,23 @@ export class Panels {
     const wrap = h('div');
     const parts = examParts(e).map((p) => `${PART_ZH[p]} ${e.right[p]} / ${BREAK.perPart}`).join(' · ');
     wrap.append(h('p.small.muted', `每部分对 ${BREAK.pass} 题算过。${parts}`));
-    if (e.last) {
-      const l = e.last;
-      const fb = h(`div.feedback.${l.ok ? 'ok' : 'no'}`, h('b', l.ok ? '对' : '不对'));
-      if (!l.ok) fb.append(h('span.note', h('b', l.q.part === 'write' ? nounEl(l.q.word) : l.q.full ?? l.q.answer)));
-      if (!l.ok && l.q.hint) fb.append(h('span.note', l.q.hint));
-      if (!l.ok && l.q.alts && l.q.alts.length > 1) fb.append(h('span.note', `这里填 ${l.q.alts.slice(0, 2).join(' 或 ')} 都对。`));
-      if (l.q.say) fb.append(h('span.note', `听到的是：${l.q.say}`));
-      wrap.append(fb);
-    }
+    if (e.over && this.examWriting) return this.trialWriting(e);
+    if (e.last) wrap.append(this.examSaid(e.last));
     if (e.over) {
-      if (this.examWriting) return this.trialWriting(e);
       const ok = examPassed(e);
-      const essay = this.stageEssay();
+      const essay = this.stageEssay(e.stage ?? 'A1');
       wrap.append(
         h('h3', ok ? (e.grammarOnly ? '语法补考通过。' : `${e.stage ?? 'A1'} 突破试炼通过。`) : '这次没过。'),
         h('p', ok ? '考官盖了章：等级上限往上走了，存着的经验接着算。' : `每部分要对 ${BREAK.pass} 题。不罚，随时再考，题目会换。`),
         this.trialReportEl(e),
         e.write !== undefined
-          ? h('p.small', `写作：${e.write ? '达到这一段的要求' : '还要练（太短，或者错得多）'}。只是参考，不算过关。`)
+          ? h('p.small', `写作：${e.write ? '达到这一段的要求' : '还要练'}。只是参考，不算过关。`)
           : '',
         h(
           'div.row',
           { style: 'gap:8px' },
           h('button.btn.primary', { onclick: () => this.close() }, '离开'),
-          essay && e.write === undefined && e.gram?.length ? h('button.btn', { onclick: () => ((this.examWriting = { text: '' }), this.render()) }, '写一段（AI 批改，不算过关）') : '',
+          essay && !e.write && e.gram?.length ? h('button.btn', { onclick: () => ((this.examWriting = { text: e.draft ?? '' }), this.render()) }, e.draft ? '接着写那一段' : '写一段（AI 批改，不算过关）') : '',
         ),
       );
       return wrap;
@@ -1094,6 +1123,14 @@ export class Panels {
       this.examPick = go;
       this.examOpts = q.options;
       wrap.append(row);
+      return wrap;
+    }
+    if (q.whole) {
+      const { conj, tense, all } = q.whole;
+      const box = replyBox({ state: this.ctrl.state, onSend: go, onEsc: () => this.close(), send: '写 ↵' });
+      box.input.classList.add('exam');
+      box.input.placeholder = '写整句（Enter 交）';
+      wrap.append(h('p', `把这句话写成德语${conj ? '，要用 ' : ''}`, conj ? h('b', conj) : '', '。'), h('div.focus', { style: 'font-size:24px;margin:10px 0' }, q.prompt), h('p', wholeNote({ tense, cues: all })), box.el);
       return wrap;
     }
     const input = h('input.exam', { type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: hasArticleQuestion(q.word) ? 'der / die / das + 名词' : '写出德语' }) as HTMLInputElement;
@@ -2875,10 +2912,10 @@ export class Panels {
   // ---- 怎么玩 (1.0.42): grouped cards, left-aligned, keys drawn as keycaps ----
 
   /** 突破试炼的写作段 (语法补全 A): the AI 小作文 grader, when this player can use it. */
-  private stageEssay(): ((text: string, task: string) => ReturnType<typeof aiEssay>) | undefined {
+  private stageEssay(stage: Stage): ((text: string, ask: EssayAsk) => ReturnType<typeof aiEssay>) | undefined {
     const s = this.ctrl.state;
     if (!s.owner || s.level < AI_TUTOR.essay) return undefined;
-    return (text, task) => aiEssay(text, [], task, s.level, knownWords(s));
+    return (text, ask) => aiEssay(text, [], `突破试炼 ${stage} 写作：${essayLine(ask)}`, STAGE_DEF[stage].cap, knownWords(s), ask.points);
   }
 
   private help(): HTMLElement {

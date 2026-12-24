@@ -8,7 +8,7 @@ import { normalize } from './grading';
 import { usesWord } from './journal';
 import { now, type GameState } from './state';
 import type { Word } from './types';
-import { ESSAY_BY_ID, ESSAY_TASKS, KIND_ZH, type EssayTask } from '../data/essayTasks';
+import { ESSAY_BY_ID, ESSAY_TASKS, KIND_ZH, type EssayAsk, type EssayTask } from '../data/essayTasks';
 import { WORDS } from '../data/words';
 
 export const ESSAY = {
@@ -62,17 +62,17 @@ export function essayWords(s: GameState, t: EssayTask, rng: () => number): Word[
 }
 
 /** How the reader is addressed; empty where nobody is. */
-export const sayTo = (t: EssayTask): '' | 'du' | 'ihr' | 'Sie' => (t.kind === 'rede' ? 'ihr' : t.formal === undefined ? '' : t.formal ? 'Sie' : 'du');
+export const sayTo = (t: EssayAsk): '' | 'du' | 'ihr' | 'Sie' => (t.kind === 'rede' ? 'ihr' : t.formal === undefined ? '' : t.formal ? 'Sie' : 'du');
 
-const reader = (t: EssayTask): string => (t.who ? `写给${/^[A-Z]/.test(t.who) ? ' ' : ''}${t.who}` : '');
+const reader = (t: EssayAsk): string => (t.who ? `写给${/^[A-Z]/.test(t.who) ? ' ' : ''}${t.who}` : '');
 /** Whom, how and how long, for the page and the AI: 写给 Lena（室友），用 du，约 25 词. */
-export const essayFrame = (t: EssayTask): string => [reader(t), sayTo(t) && `用 ${sayTo(t)}`, `约 ${t.words} 词`].filter(Boolean).join('，');
+export const essayFrame = (t: EssayAsk): string => [reader(t), sayTo(t) && `用 ${sayTo(t)}`, `约 ${t.words} 词`].filter(Boolean).join('，');
 
 /** The task in one line, for the AI (its function from before 1.0.115 cuts it at 200 letters). */
-export const essayLine = (t: EssayTask): string => `${KIND_ZH[t.kind]}，${essayFrame(t)}。${t.zh}要点：${t.points.join('；')}。`;
+export const essayLine = (t: EssayAsk): string => `${KIND_ZH[t.kind]}，${essayFrame(t)}。${t.zh}要点：${t.points.join('；')}。`;
 
 /** Too short to be handed in, or null. */
-export function tooShort(t: EssayTask, text: string): string | null {
+export function tooShort(t: EssayAsk, text: string): string | null {
   const n = wordCount(text);
   return n < t.words * ESSAY.minShare ? `还短：现在 ${n} 个词，这题要写 ${t.words} 个词左右。每个要点都写到再交。` : null;
 }
@@ -85,7 +85,7 @@ const DU = /(?<![A-Za-zÄÖÜäöüß])(du|dich|dir|dein(e|en|em|er|es)?|euch|eu
 const SIE = /(?<=[a-zäöüß0-9,] )(Sie|Ihnen|Ihre?[nmrs]?)(?![A-Za-zÄÖÜäöüß])/;
 
 /** What a rule can say about the form of a letter: greeting, last line, du or Sie. */
-export function formNotes(t: EssayTask, text: string): string[] {
+export function formNotes(t: EssayAsk, text: string): string[] {
   const out: string[] = [];
   if (t.who && t.kind !== 'rede') {
     if (!HELLO.test(text)) out.push('开头没有称呼。');
@@ -147,15 +147,30 @@ export function marksOf(text: string, errors: ReadonlyArray<{ bad?: string; fix?
   return marks.sort((a, b) => (a.at?.[0] ?? 1e9) - (b.at?.[0] ?? 1e9));
 }
 
-/** What became of a marked place in the second version. */
-export function repaired(first: string, second: string, m: Mark): Repair {
+/** What became of the marked places in the second version. A mistake marked twice has to be put right twice. */
+export function repairsOf(first: string, second: string, marks: Mark[]): Repair[] {
   const a = toks(first), b = toks(second);
-  const bad = toks(m.bad), fix = toks(m.fix);
-  if (fix.length && runs(b, fix).length > runs(a, fix).length) return 'ok';
-  const had = runs(a, bad).length;
-  // Not found in the first version either: all that can be said is whether anything was changed.
-  if (!had) return first.trim() === second.trim() ? 'same' : 'changed';
-  return runs(b, bad).length < had ? 'changed' : 'same';
+  const n = (t: Tok[], part: string) => runs(t, toks(part)).length;
+  // How many right forms are new and how many wrong ones are gone, less those already counted for a mark.
+  const left = new Map<string, number>();
+  const take = (key: string, all: number): boolean => {
+    const x = left.get(key) ?? all;
+    left.set(key, x - 1);
+    return x > 0;
+  };
+  return marks.map((m) => {
+    const bad = `- ${normalize(m.bad)}`, fix = `+ ${normalize(m.fix)}`;
+    const had = n(a, m.bad);
+    if (take(fix, n(b, m.fix) - n(a, m.fix))) {
+      take(bad, had - n(b, m.bad));
+      return 'ok';
+    }
+    // Not found in the first version either: all that can be said is whether anything was changed.
+    if (!had) return first.trim() === second.trim() ? 'same' : 'changed';
+    if (!take(bad, had - n(b, m.bad))) return 'same';
+    // den Hund → Hund: nothing new, only the wrong word is gone.
+    return n(toks(m.bad), m.fix) && n(b, m.fix) >= n(a, m.fix) ? 'ok' : 'changed';
+  });
 }
 
 /** Enough of the marked places dealt with: half of them. */

@@ -8,7 +8,7 @@
 
 import { cutMain, otherFronts } from './clauses';
 import { EXAMPLES, parse, PREPS } from './cloze';
-import { cuesOf, TENSE_ZH, type Cue, type Cues } from './cues';
+import { cuesOf, type Cue, type Cues } from './cues';
 import { finiteSet } from './finite';
 import { chunks, readClause } from './order';
 import { pick, type Rng } from './rng';
@@ -28,7 +28,7 @@ export interface Whole {
   cues: string[];
   /** All of them, for a hint. */
   all: string[];
-  /** 用完成时: what the Chinese does not tell. */
+  /** 用完成时 · 主句用过去式，从句用过去完成时: what the Chinese does not tell. */
   tense?: string;
   /** The connector to use. */
   conj?: string;
@@ -44,7 +44,7 @@ export interface WholeCtx {
   seen: (answer: string) => boolean;
   rng: Rng;
   /** 突破试炼: all words are given, the asked one too (nobody can know which of two synonyms is meant), and there is no
-   *  sentence rather than one that is too long or has grammar from beyond this level. */
+   *  sentence rather than one that is too long, has grammar from beyond this level or a word from outside the list. */
   exam?: boolean;
 }
 
@@ -81,13 +81,15 @@ function ahead(l: Line, c: Cues, level: number): number {
   const conj = CONJ.find(([, x]) => new RegExp(`(^ |, )${x} `).test(s));
   return (
     before(15, / (dem|einem|meinem|deinem|seinem|ihrem|unserem|mir|dir|ihm|ihnen|im|am|zum|zur|beim|vom) /.test(s)) +
-    before(21, c.tense === 'perf') +
+    before(21, c.tenses.includes('perf')) +
     before(55, / (würde|könnte|hätte|wäre|müsste|dürfte)/.test(s)) +
     before(63, /, ((in|mit|auf|an|zu|von|für) )?(der|die|das|den|dem|denen|deren|dessen|wo|was) (?!.*\?)/.test(s)) +
-    before(65, c.tense === 'passive') +
+    before(65, c.tenses.includes('passive')) +
     before(67, / zu [a-zäöüß]+en[ ,.]| (um|ohne|statt) .* [a-zäöüß]*zu[a-zäöüß]+en[ .]/.test(s)) +
-    before(71, c.tense === 'plusq') +
-    before(81, c.tense === 'praet' || / (des|eines|meines|deines|seines|ihres|unseres) /.test(s)) +
+    before(71, c.tenses.includes('plusq')) +
+    before(81, c.tenses.some((x) => /^(praet|passPast|passPerf)$/.test(x)) || / (des|eines|meines|deines|seines|ihres|unseres) /.test(s)) +
+    // Er sagte, er habe …: reported speech.
+    before(121, /, (?:dass )?.*\b(sei|seien|habe|könne|müsse|solle|dürfe|wolle|werde|wisse|gebe|komme|gehe)\b/.test(s) && !/, (?:\S+ )*ich /.test(s) && /\b(sag|mein|erzähl|behaupt|glaub|dacht|bericht|erklär|antwort|schrieb|fragt|hieß|wusst)/.test(s)) +
     (conj ? before(conj[0], true) : 0)
   );
 }
@@ -150,7 +152,7 @@ function given(c: Cues, w: Word, ctx: WholeCtx, skip: string): { cues: string[];
 /** A sentence that is asked for as it stands (a frame, a template), with the words given beside it. */
 export function asWhole(answer: string, zh: string, w: Word, ctx: WholeCtx): Whole {
   const c = cuesOf(answer);
-  return { kind: ctx.level < WHOLE.full ? 'short' : 'zh', zh, answer, ...given(c, w, ctx, ''), tense: c.tense ? TENSE_ZH[c.tense] : undefined };
+  return { kind: ctx.level < WHOLE.full ? 'short' : 'zh', zh, answer, ...given(c, w, ctx, ''), tense: c.tenseZh };
 }
 
 /** One of the word's sentences for this kind of task, or null when it has none that fits. */
@@ -179,11 +181,11 @@ export function pickWhole(w: Word, kind: WholeKind, ctx: WholeCtx): Whole | null
       const c = cuesOf(l.answer);
       return { l, c, n: strain(l, c, ctx) };
     })
-    .filter((x) => !ctx.exam || !ahead(x.l, x.c, ctx.level));
+    .filter((x) => !ctx.exam || (!ahead(x.l, x.c, ctx.level) && x.c.cues.every((q) => q.small || q.w)));
   if (!scored.length) return null;
   const least = Math.min(...scored.map((x) => x.n));
   const { l, c } = pick(ctx.rng, scored.filter((x) => x.n <= least + 1));
-  return { kind, zh: l.zh, answer: l.answer, ...given(c, w, ctx, l.front ?? l.conj ?? ''), tense: c.tense ? TENSE_ZH[c.tense] : undefined, conj: l.conj, front: l.front };
+  return { kind, zh: l.zh, answer: l.answer, ...given(c, w, ctx, l.front ?? l.conj ?? ''), tense: c.tenseZh, conj: l.conj, front: l.front };
 }
 
 const KINDS: WholeKind[] = ['conj', 'front', 'zh'];

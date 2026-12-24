@@ -31,10 +31,19 @@ describe('关键词: a sentence as dictionary words', () => {
     expect(cues('Qualitativ hochwertiges Obst ist teuer.')).toBe('qualitativ · hochwertig · das Obst · teuer · sein');
   });
   it('the tense the Chinese does not tell', () => {
-    expect(cuesOf('Ich habe gestern eine Pizza gegessen.').tense).toBe('perf');
-    expect(cuesOf('Die Kinder spielten im Garten.').tense).toBe('praet');
-    expect(cuesOf('In unserer Straße wird ein neues Haus gebaut.').tense).toBe('passive');
-    expect(cuesOf('Ich spiele im Garten.').tense).toBeNull();
+    const zh = (de: string) => cuesOf(de).tenseZh;
+    expect(zh('Ich habe gestern eine Pizza gegessen.')).toBe('用完成时');
+    expect(zh('Die Kinder spielten im Garten.')).toBe('用过去式');
+    expect(zh('In unserer Straße wird ein neues Haus gebaut.')).toBe('用被动');
+    expect(zh('In unserer Straße wurde ein neues Haus gebaut.')).toBe('用被动的过去式');
+    expect(zh('Ich spiele im Garten.')).toBeUndefined();
+    // Two clauses, two tenses: which half is meant is said too, in words that hold when the player turns them round.
+    expect(zh('Die Untersuchung ergab, dass der Mann an einem Herzinfarkt gestorben war.')).toBe('主句用过去式，从句用过去完成时');
+    expect(zh('Nachdem wir gegessen hatten, gingen wir spazieren.')).toBe('主句用过去式，从句用过去完成时');
+    expect(zh('Ich glaube, dass er schon gegangen ist.')).toBe('从句用完成时');
+    expect(zh('Wir haben lange gewartet, aber der Bus ist nicht gekommen.')).toBe('用完成时');
+    expect(zh('Ich habe angerufen, aber niemand geht ans Telefon.')).toBe('前半句用完成时');
+    expect(zh('Der Film, den wir gestern gesehen haben, ist gut.')).toBe('从句用完成时');
   });
 });
 

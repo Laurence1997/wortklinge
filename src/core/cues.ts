@@ -31,12 +31,14 @@ export interface Cue {
 }
 
 /** The tense that the Chinese alone does not tell apart. */
-export type Tense = 'perf' | 'praet' | 'plusq' | 'passive';
-export const TENSE_ZH: Record<Tense, string> = { perf: '用完成时', praet: '用过去式', plusq: '用过去完成时', passive: '用被动' };
+export type Tense = 'perf' | 'praet' | 'plusq' | 'passive' | 'passPast' | 'passPerf';
+const TENSE_ZH: Record<Tense, string> = { perf: '完成时', praet: '过去式', plusq: '过去完成时', passive: '被动', passPast: '被动的过去式', passPerf: '被动的完成时' };
 
 export interface Cues {
   cues: Cue[];
-  tense: Tense | null;
+  tenses: Tense[];
+  /** 用完成时 · 主句用过去式，从句用过去完成时: said beside the Chinese. */
+  tenseZh?: string;
 }
 
 type Form = 'fin' | 'past' | 'pp' | 'inf' | 'imp' | '';
@@ -181,6 +183,35 @@ export function nounForms(token: string): Entry[] {
   return part ? [part] : list;
 }
 
+/** The first word of a side clause. The relative der / die / das is told by its verb, which stands last. */
+const SIDE = /^(weil|dass|wenn|ob|obwohl|damit|als|bevor|nachdem|waehrend|seit|seitdem|bis|sobald|falls|sofern|soweit|solange|da|sodass|indem|wer|was|wo|wohin|woher|wie|warum|wann|wieso|wem|wen|wessen|welche[rsnm]?|deren|dessen|denen)$/i;
+const MODAL = /^(kann|kannst|koennen|koennt|muss|musst|muessen|muesst|will|willst|wollen|wollt|soll|sollst|sollen|sollt|darf|darfst|duerfen|duerft|mag|magst|moegen|konnte|musste|wollte|sollte|durfte|mochte|moechte|koennte|muesste|duerfte|wuerde|haette|waere)(n|st|t|est|en|et)?$/;
+/** Is this word the conjugated verb of a clause (ist, hat, kann, geht, ging)? */
+const isFinite = (t: string): boolean =>
+  SEIN.has(t) || HABEN.has(t) || WAR.has(t) || HATTE.has(t) || (WERDEN.has(t) && t !== 'werden') || MODAL.test(t) || (lookup().get(t) ?? []).some((e) => e.form === 'fin' || e.form === 'past');
+
+/** Which tense goes where. One clause has one; the Chinese of a sentence with two does not tell which half is meant.
+ *  Clauses without a tense don't count (um … zu kaufen, Oh!, Äpfel, Birnen). */
+function tenseZh(ts: string[], clause: number[], tense: Array<Tense | undefined>): string | undefined {
+  const parts: Array<{ ws: string[]; tense?: Tense }> = [];
+  ts.forEach((t, i) => (parts[clause[i]] ??= { ws: [], tense: tense[clause[i]] }).ws.push(t));
+  const real = parts.filter((p) => p.tense || (p.ws.some(isFinite) && p.ws[p.ws.length - 2] !== 'zu'));
+  const side = real.map((p, i) => {
+    const [a = '', b = ''] = PREPS.has(p.ws[0]) && !SIDE.test(p.ws[0]) ? p.ws.slice(1) : p.ws;
+    // Als er kam, ging sie: the first one is a side clause when the next one opens with its verb.
+    if (p === parts[0]) return SIDE.test(a) && isFinite(real[i + 1]?.ws[0] ?? '');
+    return SIDE.test(a) || (/^(der|die|das|den|dem)$/.test(a) && !isFinite(b) && isFinite(p.ws[p.ws.length - 1]));
+  });
+  const names = (l: typeof real) => [...new Set(l.flatMap((p) => (p.tense ? [TENSE_ZH[p.tense]] : [])))];
+  const all = names(real);
+  if (!all.length) return undefined;
+  if (all.length === 1 && real.every((p) => p.tense)) return `用${all[0]}`;
+  const [main, sub] = [false, true].map((x) => names(real.filter((_, i) => side[i] === x)));
+  if (side.includes(true) && main.length < 2 && sub.length < 2) return [main.length && `主句用${main[0]}`, sub.length && `从句用${sub[0]}`].filter(Boolean).join('，');
+  if (real.length === 2 && !side.includes(true)) return real.flatMap((p, i) => (p.tense ? [`${i ? '后' : '前'}半句用${TENSE_ZH[p.tense]}`] : [])).join('，');
+  return `用${all.join('和')}`;
+}
+
 const kept = new Map<string, Cues>();
 
 /** The words of one sentence in dictionary form, clause by clause, the verb last in each. */
@@ -203,7 +234,7 @@ export function cuesOf(sentence: string): Cues {
   const last = (i: number) => i === n - 1 || clause[i + 1] !== clause[i];
   const taken = new Array<boolean>(n).fill(false);
   const out: Array<Cue & { i: number }> = [];
-  let tense: Tense | null = null;
+  const tense: Array<Tense | undefined> = [];
   const give = (i: number, de: string, more: Partial<Cue> = {}) => out.push({ de, clause: clause[i], i, ...more });
   /** ich … mich, du … dir, sich: the verb of this clause is said of oneself. */
   const oneself = (i: number) => {
@@ -226,15 +257,17 @@ export function cuesOf(sentence: string): Cues {
   for (let i = 0; i < n; i++) {
     if (cap(i) && !opens(i)) continue;
     const pp = verbs(i, ['pp']).filter((e) => !e.particle);
-    if (!pp.length) continue;
-    const near = (s: Set<string>) => ts.findIndex((t, j) => j !== i && !taken[j] && clause[j] === clause[i] && s.has(t));
+    if (!pp.length || ts[i - 1] === 'zu') continue; // das Schiff zu verlassen haben
+    // ist dem Aufruf gefolgt und wird … spenden: the helper behind the participle belongs to it only without «und» between.
+    const near = (s: Set<string>) => ts.findIndex((t, j) => j !== i && !taken[j] && clause[j] === clause[i] && s.has(t) && !(j > i && ts.slice(i, j).some((x) => /^(und|oder)$/.test(x))));
     const by = pp.find((e) => (pastOf(e.w.de)?.aux ?? [PERFEKT[e.w.de]?.aux === 'sein' ? 'ist' : 'hat']).includes('ist'));
-    const helper: Array<[number, Tense]> = [[near(WERDEN), 'passive'], [near(HABEN), 'perf'], [near(HATTE), 'plusq'], ...(by ? ([[near(SEIN), 'perf'], [near(WAR), 'plusq']] as Array<[number, Tense]>) : ts.includes('worden') ? ([[near(SEIN), 'passive']] as Array<[number, Tense]>) : [])];
+    const helper: Array<[number, Tense]> = [[near(WERDEN), ts.some((t, j) => clause[j] === clause[i] && /^wurde/.test(t)) ? 'passPast' : 'passive'], [near(HABEN), 'perf'], [near(HATTE), 'plusq'], ...(by ? ([[near(SEIN), 'perf'], [near(WAR), 'plusq']] as Array<[number, Tense]>) : ts.includes('worden') ? ([[near(SEIN), 'passPerf']] as Array<[number, Tense]>) : [])];
     const h = helper.find(([j]) => j >= 0);
     // hat geöffnet, but ist geöffnet (a state) and das gebrauchte Auto stay adjectives; gehört, bekommt … may be the present.
-    if (!h || !(last(i) || taken[i + 1] || h[0] === i + 1 || ts[i + 1] === 'worden' || /^(und|als|wie)$/.test(ts[i + 1]) || PREPS.has(ts[i + 1]) || MELT[ts[i + 1]])) continue;
+    if (!h || !(last(i) || taken[i + 1] || h[0] === i + 1 || (ts[i + 1] === 'zu' && h[0] === i + 2) || ts[i + 1] === 'worden' || /^(und|als|wie)$/.test(ts[i + 1]) || PREPS.has(ts[i + 1]) || MELT[ts[i + 1]])) continue;
     taken[i] = taken[h[0]] = true;
-    tense ??= h[1];
+    // Er wird es übersehen: the participle looks like the infinitive, and wird … may be the future.
+    if (h[1] !== 'passive' || !pp.some((e) => k(e.w.de) === ts[i])) tense[clause[i]] ??= h[1];
     verb(i, (h[1] === 'perf' && SEIN.has(ts[h[0]]) && by) || pp[0]);
   }
   // rufe … an: the verb and what stands apart from it at the end of the clause.
@@ -247,7 +280,7 @@ export function cuesOf(sentence: string): Cues {
       if (j < 0) continue;
       taken[i] = true;
       parts.forEach((_, y) => (taken[j + y] = true));
-      if (e.form === 'past' && !verbs(i, ['fin']).some((x) => x.w === e.w)) tense ??= 'praet';
+      if (e.form === 'past' && !verbs(i, ['fin']).some((x) => x.w === e.w)) tense[clause[i]] ??= 'praet';
       verb(i, e);
       break;
     }
@@ -264,7 +297,7 @@ export function cuesOf(sentence: string): Cues {
         const es = ts.findIndex((x, j) => clause[j] === clause[i] && x === 'es');
         if (g >= 0 && es >= 0 && Math.abs(g - es) <= 1) {
           taken[g] = taken[es] = true;
-          if (ts[g] === 'gab') tense ??= 'praet';
+          if (ts[g] === 'gab') tense[clause[i]] ??= 'praet';
           give(g, 'es gibt', { w: (m.get('geben') ?? []).find((e) => e.w.pos === 'v')?.w, verb: true });
           continue;
         }
@@ -283,7 +316,8 @@ export function cuesOf(sentence: string): Cues {
         continue;
       }
       const k2 = Object.keys(K2).find((x) => t.startsWith(x) && /^(|st|n|t)$/.test(t.slice(x.length)));
-      if (k2 && !/^(soll|woll)/.test(t)) {
+      // gingen: said of yesterday far more often than of what might be.
+      if (k2 && !/^(soll|woll|gingen$)/.test(t)) {
         const w = (m.get(k(K2[k2])) ?? []).find((e) => e.w.pos === 'v')?.w;
         give(i, `${raw[i].toLowerCase().replace(/(st|n|t)$/, '')}`, { w, verb: true });
         continue;
@@ -343,7 +377,14 @@ export function cuesOf(sentence: string): Cues {
     if (others.length && !(v && v.form === 'fin' && !out.some((c) => c.verb && c.clause === clause[i]) && i <= 2 && !others.some((e) => e.w.pos !== 'adj'))) give(i, others[0].w.de, { w: others[0].w });
     else if (adj && !(v && (v.form === 'fin' || v.form === 'past') && !out.some((c) => c.verb && c.clause === clause[i]) && !/^[A-ZÄÖÜ]/.test(raw[i + 1] ?? ''))) give(i, adj.w.de, { w: adj.w });
     else if (v) {
-      if (v === past && !/^(war|hatte|konnte|musste|wollte|sollte|durfte|wurde|mochte)/.test(t)) tense ??= 'praet';
+      // mit übersetzten Clips, schnell behoben: a participle, when the clause has its verb elsewhere or no subject for it.
+      const other = ts.some((x, j) => j !== i && clause[j] === clause[i] && isFinite(x) && !taken[j]) || out.some((c) => c.verb && c.clause === clause[i]);
+      const part = v === past && (other && /^[A-ZÄÖÜ]/.test(raw[i + 1] ?? '') ? formsOf(raw[i].replace(/e[nrsm]?$/, '')).find((e) => e.form === 'pp') : last(i) && /^(und|aber|oder|sondern)$/.test(ts[clause.indexOf(clause[i])]) ? vs.find((e) => e.form === 'pp') : undefined);
+      if (part) {
+        give(i, raw[i].toLowerCase().replace(/(t)e[nrsm]?$/, '$1'), { w: part.w });
+        continue;
+      }
+      if (v === past && !/^(war|hatte|konnte|musste|wollte|sollte|durfte|wurde|mochte)/.test(t)) tense[clause[i]] ??= 'praet';
       verb(i, v);
     } else if (vs.length) give(i, raw[i].toLowerCase(), { w: vs[0].w });
     else give(i, cap(i) ? first(raw[i], raw[i + 1] ?? '') : raw[i].toLowerCase());
@@ -353,7 +394,7 @@ export function cuesOf(sentence: string): Cues {
     .sort((a, b) => a.clause - b.clause || Number(!!a.verb) - Number(!!b.verb) || (a.verb ? b.i - a.i : a.i - b.i))
     .filter((c, i, l) => l.findIndex((x) => x.de === c.de && x.clause === c.clause) === i)
     .map(({ i: _i, ...c }) => c);
-  const res = { cues, tense };
+  const res = { cues, tenses: tense.filter((x): x is Tense => !!x), tenseZh: tenseZh(ts, clause, tense) };
   if (kept.size > 2000) kept.clear();
   kept.set(sentence, res);
   return res;

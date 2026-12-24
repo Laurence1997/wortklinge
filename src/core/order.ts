@@ -401,6 +401,11 @@ export function readClause(cs: string[], first = true, asks = false): Clause | n
     else {
       // Das ist …, Ihr müsst …: the verb stands in the first block already.
       if (low(0).length > 1 && !cap(words(cs[0]).pop()!) && finite(low(0).pop()!) && /^(das|dies|ihr|die|der|den)$/.test(f0)) v = 0;
+      // Das heiße Bad brachte …, Die verletzte Katze ist …: an adjective that looks like a verb, the verb comes behind the noun.
+      if (v === 0 && attributive(low(0).pop()!) && cap(cs[1])) {
+        const n = cs.findIndex((x, i) => i > 0 && !cap(x));
+        if (n > 1 && low(n).length === 1 && finite(low(n)[0]) && !(n === cs.length - 1 && formsOf(low(n)[0]).has('pp'))) v = n;
+      }
       for (let i = 1; v < 0 && i < cs.length; i++)
         if (low(i).length === 1 && !cap(words(cs[i])[0]) && finite(low(i)[0]) && !(DET.test(low(i)[0]) || PREPS.has(low(i)[0]))) {
           v = i;

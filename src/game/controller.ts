@@ -79,7 +79,7 @@ import { noteEliteWin, noteFieldWin, type ElitePick } from '../core/elite';
 import { ELITE_RULES } from '../core/eliteRules';
 import type { Item, Move, Quality, Slot, Word, ZoneId } from '../core/types';
 import { has, UNLOCK, UNLOCK_TEXT, unlockHead } from '../core/unlocks';
-import { draftOf, essayLine, essayWords, essayXp, keepEssay, marksOf, pickEssay, repaired, reworked, tooShort, wordsUsed } from '../core/essay';
+import { draftOf, essayLine, essayWords, essayXp, keepEssay, marksOf, pickEssay, repairsOf, reworked, tooShort, wordsUsed } from '../core/essay';
 import { checkJournal, isMistake, JOURNAL_KEEP, JOURNAL_WORDS, JOURNAL_XP_SHARE, journalWords, usesWord, type JournalEntry } from '../core/journal';
 import { BOSS } from '../data/boss';
 import { BOSS2 } from '../data/boss2';
@@ -144,6 +144,9 @@ const READ_MS = 12_000;
 const within = <T>(ms: number, p: Promise<T>): Promise<T | null> => Promise.race([p, new Promise<null>((done) => window.setTimeout(() => done(null), ms))]);
 
 const SYS = '系统';
+/** 突破试炼: what the examiner says before it. */
+const trialRules = (stage: Stage) =>
+  `【${stage} 突破试炼】「写」是 ${BREAK.perPart - BREAK.sentences} 个词和 ${BREAK.sentences} 句${stage === 'A1' ? '短句' : '整句'}，句子意思一样、德语没错就算对。每部分对 ${BREAK.pass} 题算过，没过随时再考`;
 const HILDE = '守火人 Hilde';
 const GRETA = '导师 Greta';
 const MIRA = '商人 Mira';
@@ -2515,7 +2518,7 @@ export class Controller {
   private breakExam() {
     say([
       { who: '考官', text: `「Die Prüfung A1. Hören, Lesen, Schreiben, Grammatik.」听、读、写、语法，各八题。${this.state.level >= BREAK.from ? '只考你见过的词。' : '你还没到 30 级，这次从整个 A1 词表里抽；过了，到 30 级不用再考。'}` },
-      { who: SYS, text: `【A1 突破试炼】每部分对 ${BREAK.pass} 题算过，没过随时再考` },
+      { who: SYS, text: trialRules('A1') },
     ], () => this.panels.showExam(startExam(this.state, Math.random)));
   }
 
@@ -2531,13 +2534,14 @@ export class Controller {
     const q = e.qs[e.at];
     answerExam(e, input);
     const l = e.last;
-    if (l?.ok && q?.word && q.part === 'write') reviewedByWriting(this.state, q.word);
+    if (l?.ok && q?.part === 'write' && (!q.whole || usesWord(input, q.word))) reviewedByWriting(this.state, q.word);
     // 语法补全 A: the grammar part counts on its 语法书 entry (and the system's own statistics), like practice.
     if (l && q?.part === 'grammar' && q.entry) {
       noteBook(this.state, q.entry, l.ok);
       if (q.sys && GRAM_LV[q.sys] !== undefined) noteGramStat(this.state, q.sys, l.ok);
     }
-    if (l && q) logLine(`突破试炼（${PART_ZH[q.part]}）：${l.ok ? '✓' : `✗ 正确：${q.part === 'write' ? fullForm(q.word) : q.full ?? q.answer}`}`, l.ok ? 'good' : 'bad');
+    const right = q?.whole ? q.answer : q?.part === 'write' ? fullForm(q.word) : q?.full ?? q?.answer;
+    if (l && q) logLine(`突破试炼（${PART_ZH[q.part]}）：${l.open ? `判不准，换一题。原句：${right}` : l.ok ? '✓' : `✗ 正确：${right}`}`, l.open ? 'info' : l.ok ? 'good' : 'bad');
   }
 
   /** Called when the exam panel closes after the last question. */
@@ -3574,7 +3578,7 @@ export class Controller {
         check: () => {
           p.err = tooShort(p.task, p.text) ?? '';
           if (p.err) return this.showEssay(p);
-          p.repairs = p.marks.map((m) => repaired(p.sent, p.text, m));
+          p.repairs = repairsOf(p.sent, p.text, p.marks);
           this.essayDone(p);
           this.showEssay(p);
         },
@@ -4382,7 +4386,7 @@ export class Controller {
   private stageExam(stage: Stage) {
     say([
       { who: '考官', text: `「Die Prüfung ${stage}. Hören, Lesen, Schreiben, Grammatik.」听、读、写、语法，各八题。` },
-      { who: SYS, text: `【${stage} 突破试炼】每部分对 ${BREAK.pass} 题算过，没过随时再考` },
+      { who: SYS, text: trialRules(stage) },
     ], () => this.panels.showExam(startExam(this.state, Math.random, stage)));
   }
 

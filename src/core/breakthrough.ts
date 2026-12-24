@@ -79,6 +79,8 @@ export interface Exam {
   gram?: TrialAnswer[];
   /** The optional AI writing after the trial: 1 passed, 0 not (absent = not written). Never decides the pass. */
   write?: 0 | 1;
+  /** That text, put down without handing it in. */
+  draft?: string;
 }
 
 /** Only words you met; taken early (提前考, Lucas 2026-11-25) or with under 40 met, the whole stage's list. */
