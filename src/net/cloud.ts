@@ -170,11 +170,18 @@ export function onAnswer(f: () => void): () => void {
   listeners.add(f);
   return () => void listeners.delete(f);
 }
+/** A time limit for one request. Phones before iOS 16 have no AbortSignal.timeout. */
+export function limit(ms: number): AbortSignal {
+  if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+  const c = new AbortController();
+  setTimeout(() => c.abort(), ms);
+  return c.signal;
+}
 /** Every request to the server goes through here. The renewal of a login is dropped after 10 s, and the library sends it
  *  again: one sent into a dead network would hold up everything that needs the login, also once the network is back. */
 async function ask(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const renewal = /\/auth\/v1\/token\?grant_type=refresh_token/.test(String(input));
-  const r = await fetch(input, renewal ? { ...init, signal: AbortSignal.timeout(10_000) } : init);
+  const r = await fetch(input, renewal ? { ...init, signal: limit(10_000) } : init);
   if (r.status < 500) {
     up = true;
     for (const f of [...listeners]) f();
@@ -186,7 +193,7 @@ async function ask(input: RequestInfo | URL, init?: RequestInit): Promise<Respon
 export async function serverReachable(ms = 6000): Promise<boolean> {
   try {
     // Dropped when its time is up: a few requests left open would use up the browser's connections to the server.
-    const r = await withTimeout(ask(`${SUPABASE_URL}/auth/v1/health`, { headers: { apikey: SUPABASE_KEY }, signal: AbortSignal.timeout(ms) }), ms);
+    const r = await withTimeout(ask(`${SUPABASE_URL}/auth/v1/health`, { headers: { apikey: SUPABASE_KEY }, signal: limit(ms) }), ms);
     if (r.ok) return true;
   } catch {
     /* no answer */

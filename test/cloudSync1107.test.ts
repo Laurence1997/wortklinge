@@ -380,6 +380,7 @@ describe('没网时打开 (1.0.110)', () => {
 describe('连着 Wi-Fi 但上不了网 (1.0.112)', () => {
   const T = Date.now() - 600_000;
   const TOKEN = 'sb-xmttluclhrjhgokemnso-auth-token';
+  const RealSignal = AbortSignal;
   let asked: string[] = [];
   /** Every request from now on: never answered, refused at once, or answered after `ms`. */
   const network = (how: 'silent' | 'refused' | number) =>
@@ -541,9 +542,14 @@ describe('连着 Wi-Fi 但上不了网 (1.0.112)', () => {
       if (/grant_type=refresh_token/.test(String(input))) limit = init?.signal;
       return new Promise<Response>(() => {});
     });
+    vi.stubGlobal('AbortSignal', Object.assign(class {}, { timeout: undefined })); // a phone before iOS 16
     void p.cloud.sb.auth.refreshSession();
     await vi.advanceTimersByTimeAsync(100);
+    vi.stubGlobal('AbortSignal', RealSignal);
     expect(limit).toBeInstanceOf(AbortSignal);
+    expect((limit as AbortSignal).aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect((limit as AbortSignal).aborted).toBe(true);
   });
 
   it('AI is told at once that there is no network, and asked again when there is', async () => {

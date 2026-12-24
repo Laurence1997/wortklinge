@@ -1,7 +1,7 @@
 // 手机复习页 ↔ 游戏 (游戏设计 三「手机复习页」): rows in public.review_log (migration 0008). The phone only inserts;
 // the game only reads (and folds them into the save, src/core/mobileReview.ts). Nobody updates or deletes here.
 
-import { cloud, sb } from './cloud';
+import { cloud, limit, sb } from './cloud';
 import type { ReviewEvent, ReviewResult } from '../core/mobileReview';
 
 interface Row {
@@ -22,7 +22,7 @@ export async function reviewsSince(seq: number, page = 1000): Promise<ReviewEven
   try {
     for (let from = seq; ; from = all[all.length - 1].id) {
       // Given up after 10 s: Wi-Fi without internet answers nothing at all, and this would wait for minutes.
-      const { data, error } = await sb.from('review_log').select('id, word, result, at').eq('user_id', id).gt('id', from).order('id').limit(page).abortSignal(AbortSignal.timeout(10_000));
+      const { data, error } = await sb.from('review_log').select('id, word, result, at').eq('user_id', id).gt('id', from).order('id').limit(page).abortSignal(limit(10_000));
       if (error) return null;
       all.push(...(data as Row[]).map(toEvent));
       if ((data as Row[]).length < page) return all;
