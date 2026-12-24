@@ -74,7 +74,8 @@ const Q: BossQuestion[] = [
     zh: '问你在哪里换的车（用完成时）',
     accept: [],
     grade: gradePerfekt,
-    model: 'Ich bin in Gleisdorf umgestiegen.',
+    model: 'Ja, ich bin in Gleisdorf umgestiegen.',
+    models: ['Ja, ich bin in Gleisdorf umgestiegen.', 'Ich bin in Gleisdorf umgestiegen.'],
   },
 ];
 

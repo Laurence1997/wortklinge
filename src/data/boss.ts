@@ -11,6 +11,9 @@ export interface BossQuestion {
   accept: RegExp[];
   /** Model answer shown after a miss. */
   model: string;
+  /** One model answer per variant of `ask`, where no single sentence answers them all («Worüber freust du dich?» and
+   *  «Worauf freust du dich?» need different ones). `model` is then the first of them. */
+  models?: string[];
   /** Region 2: the price tag or count shown on screen. */
   visual?: string;
   /** Region 3: a grader instead of patterns (Perfekt answers about yourself). */
@@ -20,6 +23,9 @@ export interface BossQuestion {
   /** Answers that are right but less usual: accepted, with the note shown and no damage. */
   tips?: Array<[RegExp, string]>;
 }
+
+/** The model answer that fits the variant the boss just said. */
+export const modelFor = (q: BossQuestion, asked: string): string => q.models?.[q.ask.indexOf(asked)] ?? q.model;
 
 const WORD = "[a-z]+";
 /** An age: digits, or the number as a word. */
@@ -34,6 +40,7 @@ export const BOSS_QUESTIONS: BossQuestion[] = [
     zh: '打招呼',
     accept: [/^((einen )?(schoenen )?guten (tag|morgen|abend)|tag|hallo|hallihallo|hi|hey|moin|servus|gruezi|gruess (gott|dich|sie))( |$)/],
     model: 'Guten Tag!',
+    models: ['Guten Tag!', 'Hallo!', 'Guten Abend!'],
   },
   {
     id: 'name',
@@ -71,6 +78,7 @@ export const BOSS_QUESTIONS: BossQuestion[] = [
       /^(ein bisschen|ein wenig)/,
     ],
     model: 'Ich spreche Chinesisch und ein bisschen Deutsch.',
+    models: ['Ich spreche Chinesisch und ein bisschen Deutsch.', 'Ja, ich spreche ein bisschen Deutsch.', 'Ja, ich spreche Englisch.'],
     traps: [[/^ich sprechen /, 'ich 后面是 spreche：Ich spreche …'], [/^(ja|nein)$/, '说一整句：Ja, ich spreche ein bisschen Deutsch.']],
   },
   {
@@ -84,6 +92,7 @@ export const BOSS_QUESTIONS: BossQuestion[] = [
       new RegExp(`^(von beruf|zurzeit|im moment|noch) bin ich ${WORD}`),
     ],
     model: 'Ich bin Student. / Ich bin Studentin.',
+    models: ['Ich bin Student. / Ich bin Studentin.', 'Ich bin Student. / Ich bin Studentin.', 'Ich lerne Deutsch.'],
     traps: [[/^ich bin ein (student|lehrer|arzt|koch|ingenieur)/, '说职业不加 ein：Ich bin Student.']],
   },
   {
@@ -126,6 +135,7 @@ export const BOSS_QUESTIONS: BossQuestion[] = [
     zh: '问你好不好',
     accept: [/(gut|super|toll|es geht|geht so|schlecht|muede|krank|okay|ok|prima|bestens|wunderbar|alles klar|kann nicht klagen|so lala|perfekt|zufrieden|besser)/],
     model: 'Gut, danke! Und Ihnen?',
+    models: ['Gut, danke! Und Ihnen?', 'Gut, danke! Und dir?'],
   },
 ];
 

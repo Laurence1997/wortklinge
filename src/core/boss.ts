@@ -1,6 +1,6 @@
 // Boss fight: a timed conversation. Each answer in a full sentence lands a hit.
 
-import { BOSS_QUESTIONS, type BossQuestion } from '../data/boss';
+import { BOSS_QUESTIONS, modelFor, type BossQuestion } from '../data/boss';
 import { boss2Questions } from '../data/boss2';
 import { LINA_NAME_Q, linaQuestions } from '../data/lina';
 import { usesDu, weberQuestions } from '../data/weber';
@@ -208,7 +208,7 @@ export function answerBoss(s: GameState, f: BossFight, input: string, rng: Rng, 
   let note = judged.note;
   // 1.0.12 试玩 55: a timeout is said once, in the header (the UI writes 「时间到了」), not again as a note.
   if (timedOut) note = null;
-  const model = q.model.replace('{name}', s.name || 'Lucas');
+  const model = modelFor(q, f.asked).replace('{name}', s.name || 'Lucas');
   let damageTaken = 0;
   let healed = false;
   if (f.which === 6) {

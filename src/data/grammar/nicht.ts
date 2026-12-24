@@ -33,7 +33,7 @@ export const NICHT_ITEMS: NegItem[] = [
   n(['Schlüssel', 'Tisch'], 'Der Schlüssel liegt auf dem Tisch.', 'Der Schlüssel liegt nicht auf dem Tisch.', '钥匙不在桌子上。', ['Der Schlüssel liegt auf dem Tisch nicht.', 'Der Schlüssel nicht liegt auf dem Tisch.']),
   n(['Schwester'], 'Meine Schwester ist zu Hause.', 'Meine Schwester ist nicht zu Hause.', '我姐姐不在家。', ['Meine Schwester ist zu Hause nicht.', 'Meine Schwester nicht ist zu Hause.']),
   n(['Büro', 'Chef'], 'Der Chef ist im Büro.', 'Der Chef ist nicht im Büro.', '老板不在办公室。', ['Der Chef ist im Büro nicht.', 'Der Chef nicht ist im Büro.']),
-  n(['Bruder'], 'Mein Bruder wohnt hier.', 'Mein Bruder wohnt nicht hier.', '我哥哥不住这儿。', ['Mein Bruder nicht wohnt hier.', 'Nicht mein Bruder wohnt hier.'], ['Mein Bruder wohnt hier nicht.']),
+  n(['Bruder'], 'Mein Bruder wohnt hier.', 'Mein Bruder wohnt nicht hier.', '我哥哥不住这儿。', ['Mein Bruder nicht wohnt hier.', 'Mein Bruder hier nicht wohnt.'], ['Mein Bruder wohnt hier nicht.']),
   // in front of a prepositional object
   n(['warten', 'Bus'], 'Ich warte auf den Bus.', 'Ich warte nicht auf den Bus.', '我不是在等公交车。', ['Ich warte auf den nicht Bus.', 'Ich nicht warte auf den Bus.']),
   n(['interessieren', 'Fußball'], 'Ich interessiere mich für Fußball.', 'Ich interessiere mich nicht für Fußball.', '我对足球不感兴趣。', ['Ich nicht interessiere mich für Fußball.', 'Ich interessiere nicht mich für Fußball.']),

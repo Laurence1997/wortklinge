@@ -34,9 +34,9 @@ const POOL: BossQuestion[] = [
   { id: 'beruf', ask: ['Was sind Sie von Beruf?', 'Was machen Sie beruflich?'], zh: '问你的职业（Ich bin … / Ich arbeite als …）', accept: [any('(ich bin|ich arbeite( [a-z]+)? (als|bei|in|im)|ich studiere|ich lerne|ich mache|ich gehe noch|von beruf bin ich) [a-z ]+')], model: 'Ich bin Student.' },
   { id: 'telefon', ask: ['Wie ist Ihre Telefonnummer?', 'Und Ihre Handynummer?'], zh: '问你的电话号码（数字写成单词）', accept: [any('(meine (telefon|handy)nummer ist )?(null|eins|zwei|drei|vier|fuenf|sechs|sieben|acht|neun|zwo)( (null|eins|zwei|drei|vier|fuenf|sechs|sieben|acht|neun|zwo))+')], model: 'Meine Telefonnummer ist null eins fünf sieben …', traps: [[/\d/, '数字要写成单词：null eins fünf …']] },
   { id: 'alter', ask: ['Wie alt sind Sie?'], zh: '问你几岁（数字写成单词）', accept: [any('(ich bin )?(schon |erst )?[a-z]*(zehn|elf|zwoelf|zig|ssig)( jahre( alt)?)?')], model: 'Ich bin dreiundzwanzig Jahre alt.', traps: [[/\d/, '数字要写成单词：dreiundzwanzig']] },
-  { id: 'geboren', ask: ['Wann sind Sie geboren?', 'Wann haben Sie Geburtstag?'], zh: '问你的生日', accept: [any('ich bin (am|im) [a-z ]+ geboren'), any('(ich habe |mein geburtstag ist )?(am|im) [a-z ]+( geburtstag)?')], model: 'Ich bin im Mai geboren.' },
+  { id: 'geboren', ask: ['Wann sind Sie geboren?', 'Wann haben Sie Geburtstag?'], zh: '问你的生日', accept: [any('ich bin (am|im) [a-z ]+ geboren'), any('(ich habe |mein geburtstag ist )?(am|im) [a-z ]+( geburtstag)?')], model: 'Ich bin im Mai geboren.', models: ['Ich bin im Mai geboren.', 'Ich habe im Mai Geburtstag.'] },
   { id: 'sprachen', ask: ['Welche Sprachen sprechen Sie?'], zh: '问你会说哪些语言（Ich spreche …）', accept: [any('ich spreche [a-z ]+')], model: 'Ich spreche Chinesisch und ein bisschen Deutsch.' },
-  { id: 'seit', ask: ['Seit wann sind Sie hier?', 'Seit wann wohnen Sie in Deutschland?'], zh: '问你从什么时候起在这里（Seit …）', accept: [any('((ich (bin|wohne|lebe)|wir (sind|wohnen|leben)) (hier |jetzt |schon |in deutschland |erst )*)?(schon |erst )?seit [a-z ]+')], model: 'Ich bin seit einem Jahr hier.' },
+  { id: 'seit', ask: ['Seit wann sind Sie hier?', 'Seit wann wohnen Sie in Deutschland?'], zh: '问你从什么时候起在这里（Seit …）', accept: [any('((ich (bin|wohne|lebe)|wir (sind|wohnen|leben)) (hier |jetzt |schon |in deutschland |erst )*)?(schon |erst )?seit [a-z ]+')], model: 'Ich bin seit einem Jahr hier.', models: ['Ich bin seit einem Jahr hier.', 'Ich wohne seit einem Jahr in Deutschland.'] },
   { id: 'verheiratet', ask: ['Sind Sie verheiratet?'], zh: '问你结婚了没有', accept: [any('(ja|nein)( ich bin (nicht )?(verheiratet|ledig|single))?'), any('ich bin (nicht )?(verheiratet|ledig|single)')], model: 'Nein, ich bin ledig.' },
   { id: 'kinder', ask: ['Haben Sie Kinder?'], zh: '问你有没有孩子', accept: [any('(ja|nein)( ich habe (keine kinder|ein kind|[a-z]+ kinder))?'), any('ich habe (keine kinder|ein kind|[a-z]+ kinder)')], model: 'Nein, ich habe keine Kinder.' },
   { id: 'bleiben', ask: ['Wie lange bleiben Sie?', 'Wie lange bleiben Sie in Gleisdorf?'], zh: '问你待多久（Ich bleibe …）', accept: [any('(ich bleibe )?([a-z]+ )*(tag|tage|woche|wochen|monat|monate|jahr|jahre|lange)( hier)?')], model: 'Ich bleibe zwei Wochen.' },
@@ -44,7 +44,7 @@ const POOL: BossQuestion[] = [
   { id: 'gekommen', ask: ['Wann sind Sie nach Gleisdorf gekommen?'], zh: '问你什么时候来的（完成时）', accept: [], grade: gradePerfekt, model: 'Ich bin gestern gekommen.' },
   { id: 'vorher', ask: ['Wo haben Sie vorher gewohnt?'], zh: '问你以前住在哪里（完成时）', accept: [], grade: gradePerfekt, model: 'Ich habe in Brotmarkt gewohnt.' },
   { id: 'gestern', ask: ['Was haben Sie gestern gemacht?'], zh: '问你昨天做了什么（完成时）', accept: [], grade: gradePerfekt, model: 'Ich habe Deutsch gelernt.' },
-  { id: 'zug', ask: ['Sind Sie mit dem Zug gekommen?', 'Wie sind Sie hierhergekommen?'], zh: '问你怎么来的（完成时）', accept: [], grade: gradePerfekt, model: 'Ich bin mit dem Bus gekommen.' },
+  { id: 'zug', ask: ['Sind Sie mit dem Zug gekommen?', 'Wie sind Sie hierhergekommen?'], zh: '问你怎么来的（完成时）', accept: [], grade: gradePerfekt, model: 'Nein, ich bin mit dem Bus gekommen.', models: ['Nein, ich bin mit dem Bus gekommen.', 'Ich bin mit dem Bus gekommen.'] },
 ];
 
 export const WEBER_POOL = POOL;

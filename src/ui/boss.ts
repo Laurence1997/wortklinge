@@ -6,7 +6,7 @@ import type { Board } from '../data/boss3';
 import { maxHp } from '../core/state';
 import { VOICE } from '../core/combat';
 import { canListen, listenOnce, listening } from './listen';
-import { BOSS as BOSS1 } from '../data/boss';
+import { BOSS as BOSS1, modelFor } from '../data/boss';
 import { BOSS2 } from '../data/boss2';
 import { BOSS3, boardText } from '../data/boss3';
 import { LINA } from '../data/lina';
@@ -316,7 +316,7 @@ export class BossUI {
     );
     let box: HTMLInputElement | null = null;
     if (!this.waiting) {
-      const input = (box = h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: /^ich /i.test(f.current.model) ? 'Ich …' : '…' }) as HTMLInputElement);
+      const input = (box = h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: /^ich /i.test(modelFor(f.current, f.asked)) ? 'Ich …' : '…' }) as HTMLInputElement);
       input.style.cssText = 'flex:1 1 300px;background:#000;color:#fff;border:1px solid var(--line-hi);padding:9px 10px;font-size:20px;font-family:var(--mono)';
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {

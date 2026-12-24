@@ -22,6 +22,8 @@ import { BOSS2, boss2Questions } from '../../src/data/boss2';
 import { BOSS3, boss3Questions, makeBoard } from '../../src/data/boss3';
 import { LINA, LINA_NAME_Q, linaQuestions } from '../../src/data/lina';
 import { WEBER, WEBER_POOL } from '../../src/data/weber';
+import { LATER_BOSS } from '../../src/data/bossesLater';
+import { ESSAY_TASKS, phrasesFor } from '../../src/data/essayTasks';
 import { PHRASES } from '../../src/data/families';
 import { RULES } from '../../src/data/dungeon';
 import { CONJ, PERSONS } from '../../src/data/verbs';
@@ -126,6 +128,7 @@ for (const s of SAYINGS) add('saying', s.id, `${s.a} ${s.b}`, 'src/data/sayings.
 const bossQ = (who: string, q: BossQuestion, src: string) => {
   q.ask.forEach((a, i) => add('boss', `${who}:${q.id}:ask${i}`, a, src, q.zh));
   if (q.model) add('boss', `${who}:${q.id}:model`, q.model.replace(/\{name\}/g, 'Lea'), src, q.zh);
+  q.models?.forEach((m, i) => { if (m !== q.model) add('boss', `${who}:${q.id}:model${i}`, m.replace(/\{name\}/g, 'Lea'), src, q.zh); });
 };
 BOSS_QUESTIONS.forEach((q) => bossQ('b1', q, 'src/data/boss.ts'));
 for (let seed = 1; seed <= 40; seed++) boss2Questions(makeRng(seed), seed === 1).forEach((q) => bossQ('b2', q, 'src/data/boss2.ts'));
@@ -136,6 +139,20 @@ for (let seed = 1; seed <= 40; seed++) {
 for (let seed = 1; seed <= 20; seed++) linaQuestions(makeRng(seed)).forEach((q) => bossQ('lina', q, 'src/data/lina.ts'));
 WEBER_POOL.forEach((q) => bossQ('weber', q, 'src/data/weber.ts'));
 bossQ('lina', LINA_NAME_Q, 'src/data/lina.ts');
+// The bosses from region 4 on make their questions anew for every fight: forty fights each, every sentence once.
+const said = new Set<string>();
+for (const b of Object.values(LATER_BOSS))
+  for (let seed = 1; seed <= 40; seed++)
+    for (const q of b!.questions(makeRng(seed)))
+      for (const t of [...q.ask, q.model ?? '', ...(q.models ?? [])].map((x) => x.replace(/\{name\}/g, 'Lea'))) {
+        if (!t || said.has(t)) continue;
+        said.add(t);
+        add('boss', `r${b!.region}:${q.id}:${sentenceHash(t)}`, t, b!.region > 12 ? 'src/data/bossesB2.ts' : 'src/data/bossesLater.ts', q.zh);
+      }
+
+// 7b. 小作文的常用句 (1.0.115): they come out of a function, so the walk at the bottom does not see them.
+const openers = ESSAY_TASKS.flatMap((t) => phrasesFor(t).flatMap(([de]) => (/ \/ \S+ /.test(de) ? de.split(' / ') : [de])));
+for (const de of new Set(openers)) add('essay', de, de, 'src/data/essayTasks.ts');
 
 /** German inside 「…」 in Chinese story lines. */
 const quoted = (s: string) => [...s.matchAll(/「([^」]+)」/g)].map((m) => m[1]).filter((x) => !CJK.test(x));
@@ -184,7 +201,10 @@ for (const [k, b] of Object.entries(RW_BANKS))
     add('gram', `rw:${k}:${i}:src`, it.src, 'src/data/grammar/rewrites.ts', it.zh);
     [it.ans, ...(it.alts ?? [])].forEach((a, j) => add('gram', `rw:${k}:${i}:${j}`, a, 'src/data/grammar/rewrites.ts', it.zh));
   });
-REWRITES.forEach((r, i) => add('gram', `rw:nominal:${i}`, r.b2, 'src/data/grammar/rewrites.ts', r.zh));
+REWRITES.forEach((r, i) => {
+  add('gram', `rw:nominal:${i}:src`, r.a2, 'src/data/grammar/rewrites.ts', r.zh);
+  add('gram', `rw:nominal:${i}`, r.b2, 'src/data/grammar/rewrites.ts', r.zh);
+});
 
 // 9. Anything else in src/data: walk every exported value and take German-looking strings, so a new data file
 //    is never silently skipped. Strings already collected above are not repeated.
