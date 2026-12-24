@@ -2,6 +2,7 @@
 // Lucas 2026-12-10 按推荐): a separable verb whose prefix stands apart in the sentence gets the prefix blanked too,
 // and the hint under a noun blank says what the blank really holds (with an article or not, a number, plural).
 
+import { gendersOf, pluralsOf } from './bothRight';
 import type { Cloze } from './cloze';
 import { CONTRACTED, DET_GENDERS, contractionBefore, detBase, sepParticle } from './formSlip';
 import { normalize } from './grading';
@@ -41,14 +42,14 @@ export function pluralInSlot(w: Word, answer: string): boolean {
   const t = answer.trim().split(/\s+/);
   const noun = normalize(t[t.length - 1]).replace(/ /g, '');
   const sg = normalize(w.de).replace(/ /g, '');
-  const pl = w.pl ? normalize(w.pl).replace(/ /g, '') : '';
-  if (pl && pl !== sg) return noun === pl || noun === `${pl}n`;
-  if (!pl || t.length < 2) return false;
+  const pls = pluralsOf(w).map((x) => normalize(x).replace(/ /g, ''));
+  if (pls.some((pl) => pl !== sg && (noun === pl || noun === `${pl}n`))) return true;
+  if (!pls.includes(sg) || t.length < 2) return false;
   const first = t[0];
   if (NUMBER.test(first) || QUANT.test(first) || /^(alle|beide)n?$/i.test(first)) return true;
   const base = detBase(normalize(first).replace(/ /g, ''));
   const g = genderOf(w);
-  return !!base && !!g && g !== 'pl' && !DET_GENDERS[base]?.includes(g) && !!DET_GENDERS[base]?.includes('pl');
+  return !!base && !!g && g !== 'pl' && !gendersOf(w).some((x) => DET_GENDERS[base]?.includes(x)) && !!DET_GENDERS[base]?.includes('pl');
 }
 
 /** The hint line under a noun blank (提示照实写): what the blank holds and the noun's first letter as written there.

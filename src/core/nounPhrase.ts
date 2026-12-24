@@ -4,6 +4,7 @@
  *  noun is coloured alone. Text in, text out; tested in test/nounPhrase.test.ts, also on every example sentence. */
 import { PERFEKT } from '../data/perfekt';
 import { genderOf, objForms, WORDS } from '../data/words';
+import { pluralsOf, variantsOf } from './bothRight';
 import { normalize } from './grading';
 import type { Word } from './types';
 
@@ -42,8 +43,17 @@ const DATIVE = /^(mit|von|bei|aus|nach|zu|seit)$/;
 /** der Kunde, den Kunden: a masculine noun whose other singular forms look like its plural (not der Staat, der Motor). */
 const weak = (w: Word, pl: string): boolean => w.art === 'der' && objForms(w).some((x) => keyOf(x) === pl);
 
-/** The gender a noun form shows behind this article ('' = none), or null when it is not this noun or not its article. */
+/** The gender a noun form shows behind this article ('' = none), or null when it is not this noun or not its article.
+ *  das Laptop is green as der Laptop is blue: the article in the sentence decides (两种都对, 1.0.111). */
 function genderBy(t: string, det: string, w: Word, afterDative = false): Gender | null {
+  for (const x of [w, ...variantsOf(w)]) {
+    const g = genderOne(t, det, x, afterDative);
+    if (g) return g;
+  }
+  return null;
+}
+
+function genderOne(t: string, det: string, w: Word, afterDative: boolean): Gender | null {
   const g = genderOf(w) as Gender;
   const de = keyOf(w.de), pl = w.pl ? keyOf(w.pl) : '';
   const one = t === de || t === `${de}s` || t === `${de}es` || t === `${de}n` || t === `${de}en`;
@@ -150,7 +160,7 @@ export function nounParts(text: string, w: Word | undefined, inSentence = '', pl
   for (let i = toks.length - 1; i >= 0; i--) {
     const run = runAt(toks, i, w);
     if (!run) continue;
-    if (plural && !(w.pl && [keyOf(w.pl), `${keyOf(w.pl)}n`].includes(toks[i].key))) return plain;
+    if (plural && !pluralsOf(w).some((x) => [keyOf(x), `${keyOf(x)}n`].includes(toks[i].key))) return plain;
     return cutAt(text, ...span(toks, run), plural ? 'pl' : run.g);
   }
   if (toks.length === 1 && isDet(toks[0].key) && inSentence) {

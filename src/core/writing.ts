@@ -6,7 +6,9 @@
 //           the frame, article and case right. Answers = frame × your nouns of that kind: listable, but you choose.
 //   连句  — two short sentences and a joining word (und / oder / aber / denn; later weil / dass / wenn) → one sentence.
 
+import { pluralsOf } from './bothRight';
 import { normalize } from './grading';
+import { otherWording } from './slotAlt';
 import { parse, EXAMPLES } from './cloze';
 import { pick, shuffle, type Rng } from './rng';
 import { chunks, goodOrders } from './order';
@@ -116,7 +118,7 @@ export function gradeSlot(input: string, t: SlotTask, nouns: Word[], recent: str
   const n = key(input);
   // Which noun did they mean? The one whose bare form appears in the answer (longest first: Kleingeld before Geld).
   const byLen = [...nouns].sort((a, b) => b.de.length - a.de.length);
-  const used = byLen.find((x) => ` ${n} `.includes(` ${key(x.de)} `) || ` ${n} `.includes(` ${key(x.pl ?? '#')} `));
+  const used = byLen.find((x) => ` ${n} `.includes(` ${key(x.de)} `) || pluralsOf(x).some((pl) => ` ${n} `.includes(` ${key(pl)} `)));
   // 2026-11-25 (Lucas, 游戏设计 rev 219): the sentence must use this monster's own word (plural and case forms
   // count); another noun, however right, does not hit.
   const own = nouns.find((x) => x.id === ownId);
@@ -135,11 +137,11 @@ export function linkTask(w: Word, rng: Rng, subOpen: boolean): LinkRow | null {
   const open = LINKS.filter((r) => subOpen || !SUB_LINKS.includes(r.conj));
   if (!open.length) return null;
   const conj = w.pos === 'v' && CONJ[w.de] ? Object.values(CONJ[w.de].forms) : [];
-  const forms = [w.de, w.pl && w.pl !== '-' ? w.pl : '', ...conj].filter(Boolean).map(key);
+  const forms = [w.de, ...pluralsOf(w), ...conj].map(key);
   const mine = open.filter((r) => forms.some((f) => ` ${key(r.a)} ${key(r.b)} `.includes(` ${f} `)));
   return mine.length ? pick(rng, mine) : null;
 }
 
 export function gradeLink(input: string, r: LinkRow): boolean {
-  return key(input) === key(r.answer);
+  return key(input) === key(r.answer) || !!otherWording(r.answer, input);
 }

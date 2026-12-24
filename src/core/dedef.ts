@@ -4,6 +4,7 @@
 
 import { LEX_DEF_DE, LEX_REL } from '../data/lexicon';
 import { fullForm, hasArticleQuestion, WORD_BY_ID } from '../data/words';
+import { articlesOf, pluralsOf } from './bothRight';
 import { gradeTyped, normalize } from './grading';
 import type { Settings } from './state';
 import type { Word } from './types';
@@ -155,7 +156,7 @@ export function synonymHit(q: SynQuestion, w: Word, input: string): Word | null 
     const lead = normalize(q.answer).split(' ').slice(0, -1).join(' ');
     return (
       syns.find((x) => {
-        const forms = [x.de, fullForm(x), ...(x.pl && x.pl !== '-' ? [x.pl] : [])].map(normalize);
+        const forms = [x.de, ...articlesOf(x).map((a) => `${a} ${x.de}`), fullForm(x), ...pluralsOf(x)].map(normalize);
         return forms.some((f) => nIn === f || (lead && nIn === `${lead} ${f}`));
       }) ?? null
     );

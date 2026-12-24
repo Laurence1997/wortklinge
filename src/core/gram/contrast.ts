@@ -4,6 +4,7 @@
 // with the same Chinese in the same form (den Abfall / den Müll) have two right orders and are left out.
 
 import { WORD_BY_ID } from '../../data/words';
+import { gendersOf } from '../bothRight';
 import { zhSenses } from '../dedef';
 import { EXAMPLES, parse, pluralSlot, slotCase } from '../cloze';
 import { shuffle, type Rng } from '../rng';
@@ -37,7 +38,7 @@ function casesOf(det: string, g: G): Set<string> {
   return new Set((row?.[g] ?? '').split(' ').filter(Boolean));
 }
 
-const genderIn = (w: Word, p: Slot): G | null => (pluralSlot(w, p) ? 'pl' : w.art === 'der' ? 'm' : w.art === 'die' ? 'f' : w.art === 'das' ? 'n' : null);
+const genderIn = (w: Word, p: Slot): G | null => (pluralSlot(w, p) ? 'pl' : gendersOf(w)[0] ?? null);
 const lastWord = (s: string) => (s.trim().split(/\s+/).pop() ?? '').toLowerCase().replace(/^[„"(]+/, '');
 
 /** Whether the noun phrase of (w, p) could stand in the slot of (o, q); true where it can't be told. */

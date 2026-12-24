@@ -334,7 +334,7 @@ export function slotArticle(w: Word, n: number): string | null {
   return (STANCES as readonly string[]).includes(first) || (KEIN_STANCES as readonly string[]).includes(first) ? first : null;
 }
 
-const PREPS = new Set(['in', 'an', 'auf', 'mit', 'zu', 'von', 'bei', 'aus', 'nach', 'für', 'durch', 'um', 'ohne', 'gegen', 'neben', 'über', 'unter', 'vor', 'hinter', 'zwischen', 'im', 'am', 'zum', 'zur', 'vom', 'beim']);
+export const PREPS = new Set(['in', 'an', 'auf', 'mit', 'zu', 'von', 'bei', 'aus', 'nach', 'für', 'durch', 'um', 'ohne', 'gegen', 'neben', 'über', 'unter', 'vor', 'hinter', 'zwischen', 'im', 'am', 'zum', 'zur', 'vom', 'beim']);
 
 /** 突破试炼 · 语法 (0.6.x): example sentences of this noun whose slot is article + noun in the accusative or dative
  *  (by the 格位姿态 table), with only the article blanked: Ich fahre mit ___ Bus. (dem)

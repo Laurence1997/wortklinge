@@ -16,7 +16,7 @@ import { fillGems, gemSum } from './gems';
 import { dictMain, PHONES_PER_TIER } from './loot';
 import { itemTier } from './state';
 import { addGearKill, gear, gearRegion, shardRegion, affinityOf, affixTotal, attack, engraved, critChance, gearPen, maxHp, now, wearsLegend, type GameState } from './state';
-import type { Element, Intent, Move, Word, WordProgress } from './types';
+import type { Article, Element, Intent, Move, Word, WordProgress } from './types';
 import { gradeCombo, gradeCompose } from './aiPractice';
 import { ELITE_SHIELD_MULT, type EliteRule } from './eliteRules';
 import { clozeModeAt, noteCloze } from './adaptive';
@@ -41,6 +41,8 @@ import { CONJ, PERSONS, PERSON_LABEL, askable, subjectOf, type Person } from '..
 import { QTYPES, type QKey } from '../data/questionTypes';
 import { critRunNeeded, litStars, rank, resMax, STAR_BONUS, wrongHitShare } from './classes';
 import { gradeStorm, stormForms, type StormForm } from './storm';
+import { articlesOf, bothArticles, bothPlurals, gendersOf, variantsOf } from './bothRight';
+import { otherWording, slotAlts, slotIn, type SlotAlt } from './slotAlt';
 import { gradeGram, gramKey, type GramTask } from './gram/task';
 import { gramFor, GRAM_LV } from './gram/hook';
 import { noteGram } from './gram/pickGram';
@@ -97,8 +99,10 @@ export interface Question {
   chain?: boolean;
   /** 即时战: a cast bar ran out (no answer; the monsters act in full). */
   tick?: boolean;
-  /** conj questions: other accepted forms. */
+  /** Other right answers: a verb's second form, a noun's second article or plural (两种都对, 1.0.111). */
   alts?: string[];
+  /** 终极技能: the same for each of its two blanks. */
+  ultAlts?: string[][];
   /** storm questions: the long word to write. */
   word?: Word;
   /** conj questions: which person to conjugate for. */
@@ -1056,7 +1060,8 @@ export function phaseOf(b: Battle): Stance | null {
 export function phasePair(b: Battle): Stance[] {
   const ph = phaseOf(b);
   if (!ph) return [];
-  if (b.perfekt || b.pluralMon || !b.intent?.caseArt) return [ph];
+  if (b.perfekt || b.pluralMon) return [ph];
+  if (!b.intent?.caseArt) return [ph, ...(b.word.art2 ?? [])]; // der / das Laptop: both
   const g = genderOf(b.word);
   const c = phaseCase(b);
   if (!g) return [ph];
@@ -1066,7 +1071,10 @@ export function phasePair(b: Battle): Stance[] {
     dat: { m: ['dem', 'einem', 'keinem'], f: ['der', 'einer', 'keiner'], n: ['dem', 'einem', 'keinem'], pl: ['den', 'keinen'] },
   };
   const pair = T[c][g];
-  return pair.includes(ph) ? pair : [ph];
+  // Ich habe ___ Laptop: den / einen, and das / ein with its other article.
+  const p = b.word.art2 ? slotIn(b.word, b.intent.full) : null;
+  const more = (p ? slotAlts(b.word, p) : []).flatMap((x) => (x.g && x.c && x.c !== 'gen' ? T[x.c][x.g] : []));
+  return [...(pair.includes(ph) ? pair : [ph]), ...more.filter((x) => !pair.includes(x))];
 }
 
 /** Masculine: der/ein is only nominative. */
@@ -1097,12 +1105,13 @@ export function phaseWrongWhy(b: Battle): string {
   // Neuter/feminine forms look the same in nom and acc, so only a form that shows its case names it.
   const why = [ph.startsWith('kein') ? '否定 kein' : ph.startsWith('ein') ? '不定冠词' : '定冠词', ...(c === 'acc' ? ['第四格'] : c === 'dat' ? ['第三格'] : [])].join('，');
   const pair = phasePair(b);
+  const arts = articlesOf(b.word).join(' / '), own = articlesOf(b.word).includes(b.phase as Article);
   if (pair.length > 1) {
     const cz = c === 'acc' ? '第四格' : c === 'dat' ? '第三格' : g2(b) ? '第一格' : '';
     // Neuter/feminine nom and acc look the same: no case named (docs 0.6.x).
-    return `${b.phase === b.word.art ? '没错，' : ''}${b.word.de} 是 ${b.word.art} 词，${cz ? `但这句的空要${cz}：` : '这句的空填 '}${pair[0]}${ph !== pair[0] ? `（句中是 ${ph}，按定冠词选）` : ''}`;
+    return `${own ? '没错，' : ''}${b.word.de} 是 ${arts} 词，${cz ? `但这句的空要${cz}：` : '这句的空填 '}${pair[0]}${ph !== pair[0] ? `（句中是 ${ph}，按定冠词选）` : ''}`;
   }
-  return `${b.phase === b.word.art ? '没错，' : ''}${b.word.de} 是 ${b.word.art} 词，但这句的空要填 ${ph}（${why}）`;
+  return `${own ? '没错，' : ''}${b.word.de} 是 ${arts} 词，但这句的空要填 ${ph}（${why}）`;
 }
 
 /** The case the right stance stands for (nom when it comes from the name alone). */
@@ -1224,7 +1233,7 @@ export function genderSlip(w: Word, art: string | undefined): boolean {
   const g = genderOf(w);
   const set = art ? ART_GENDERS[art.toLowerCase()] : undefined;
   if (!g || g === 'pl' || !set) return false;
-  return !set.includes(g as 'm' | 'f' | 'n');
+  return !gendersOf(w).some((x) => set.includes(x));
 }
 
 /** The article a typed answer put in front of the noun, when the answer holds the noun (umlaut folds, any case). */
@@ -1286,7 +1295,7 @@ export function shownDe(b: Battle): string {
 export function affinityMatch(s: GameState, b: Battle): boolean {
   const aff = affinityOf(s);
   if (!aff || !b.word.art || !b.phase || !phaseRight(b)) return false;
-  return (b.pluralMon ? 'die' : b.word.art) === aff;
+  return b.pluralMon ? aff === 'die' : articlesOf(b.word).includes(aff as Article);
 }
 
 export function effArmor(s: GameState, b: Battle, tier: 0 | 1 | 2, factor = 1): number {
@@ -1598,6 +1607,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     focus: w.de,
     options: ['der', 'die', 'das'],
     answer: w.art!,
+    alts: w.art2,
   });
   // 词性三相 (0.5): the stance is the article question now, so the old one only survives in scripted tutorials.
   const article = (): Question => (needsPhase(b) ? pickDe() : articleQ());
@@ -1639,6 +1649,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     focus: w.de,
     options: ['der', 'die', 'das'],
     answer: w.art!,
+    alts: w.art2,
   });
   const conj = (): Question => {
     const c = CONJ[w.de];
@@ -1647,7 +1658,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     const person = pick(rng, askable(w.de, pool));
     return { type: 'conj', prompt: `写出变位：${PERSON_LABEL[person]} ___（${w.de}）`, focus: `${subjectOf(w.de, person)} … (${w.de})`, answer: c.forms[person], person, alts: c.alt?.[person] };
   };
-  const plural = (): Question => ({ type: 'plural', prompt: '写出复数（带 die）', focus: `${fullForm(w)} → die …`, answer: w.pl! });
+  const plural = (): Question => ({ type: 'plural', prompt: '写出复数（带 die）', focus: `${fullForm(w)} → die …`, answer: w.pl!, alts: w.pl2 });
   // 终结技 (0.4): read the Chinese, write the whole sentence with this monster's noun.
   const sentenceQ = (): Question | null => {
     const pat = sentencePattern(s, b);
@@ -1687,7 +1698,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     const id = ((skillId as PoolId) && POOL[skillId as PoolId] ? skillId : combatSkills(s).find((x) => poolReady(s, b, x)) ?? 'storm') as PoolId;
     const sk = POOL[id];
     if (id === 'steady') {
-      if (isNoun && rng() < 0.5) return { type: 'steady', pool: id, prompt: '稳住：选对它的冠词。答对，接下来 2 次答错不扣血、不断连击（答错只保 1 次）', focus: zhWithPos(w), options: ['der', 'die', 'das'], answer: w.art! };
+      if (isNoun && rng() < 0.5) return { type: 'steady', pool: id, prompt: '稳住：选对它的冠词。答对，接下来 2 次答错不扣血、不断连击（答错只保 1 次）', focus: zhWithPos(w), options: ['der', 'die', 'das'], answer: w.art!, alts: w.art2 };
       const opts = shuffle(rng, [w.zh, ...distractors(rng, w, 'zh', 2)]);
       return { type: 'steady', pool: id, prompt: '稳住：选出它的意思。答对，接下来 2 次答错不扣血、不断连击（答错只保 1 次）', focus: fullForm(w), options: opts, answer: w.zh };
     }
@@ -1804,6 +1815,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
           frame: `${P.lead} ___ und ___${end}`,
           pattern: pat,
           ult: [objOf(w), objOf(mate)],
+          ultAlts: [w, mate].map((x) => variantsOf(x).map(objOf)),
           answer: `${P.lead} ${objOf(w)} und ${objOf(mate)}${end}`,
         };
         return dedefSentence(s, uq, [w, mate], zhAll);
@@ -1816,7 +1828,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
       // own gloss cannot be found in the sentence the Chinese would hand over the answer: the next finisher instead.
       const masked = two ? dedefTwo(s, two.zh, [w, two.mate]) : null;
       if (two && masked)
-        return dedefSentence(s, { type: 'sentence', prompt: '终极技能 · 句型填空：两个空都填对 ×3，对一个 ×1.5', focus: masked.focus, frame: two.frame, ult: two.blanks, answer: two.full }, masked.words, two.zh);
+        return dedefSentence(s, { type: 'sentence', prompt: '终极技能 · 句型填空：两个空都填对 ×3，对一个 ×1.5', focus: masked.focus, frame: two.frame, ult: two.blanks, ultAlts: two.blanks.map((x) => clozeAlts({ type: 'cloze', prompt: '', focus: '', answer: x, full: two.full }, w).map((a) => a.blank)), answer: two.full }, masked.words, two.zh);
     }
     if (fin && fin.pattern && UND.includes(fin.pattern) && has(s.level, 'und')) {
       const mate = mates.find((o) => o !== b && !o.outcome && !!o.word.art && o.word.id !== w.id && sentenceTags(o.word).includes(fin.pattern!));
@@ -2314,7 +2326,7 @@ function ruleNote(w: Word | undefined): string[] {
 /** 词性规律 after a wrong (or not yet punished) stance: only when the pick missed the noun's own der/die/das, so a
  *  right gender in the wrong case is not lectured about gender. Not for 复数怪 or Perfekt. */
 export function stanceRuleNote(b: Battle): string {
-  if (b.pluralMon || b.perfekt || !b.word.art || b.phase === b.word.art) return '';
+  if (b.pluralMon || b.perfekt || !b.word.art || articlesOf(b.word).includes(b.phase as Article)) return '';
   return genderHint(b.word)?.text ?? '';
 }
 
@@ -2326,6 +2338,12 @@ function clozeSpelling(q: Question, input: string): string[] {
   if (normalize(input).replace(/ /g, '') === normalize(ans).replace(/ /g, '')) return spellingNotes(input, ans, { sentenceStart: start });
   const last = (x: string) => x.trim().split(/\s+/).pop() ?? '';
   return normalize(last(input)) === normalize(last(ans)) ? spellingNotes(last(input), last(ans)) : [];
+}
+
+/** The other right fillings of a fill-in, when it blanks the noun as its example sentence has it. */
+function clozeAlts(q: Question, w: Word): SlotAlt[] {
+  const p = w.art2 || w.pl2 ? slotIn(w, q.full) : null;
+  return p && normalize(p.blank) === normalize(q.answer ?? '') ? slotAlts(w, p) : [];
 }
 
 export function gradeQuestion(s: GameState, b: Battle, q: Question, input: string): Verdict & { word?: Word; slip?: Slip } {
@@ -2354,8 +2372,9 @@ export function gradeQuestion(s: GameState, b: Battle, q: Question, input: strin
     case 'callout':
     case 'pickDe':
     case 'pickZh': {
-      const ok = input === q.answer;
-      return { ok, notes: ok ? [] : [`正确答案：${q.type === 'article' ? fullForm(b.word) : q.answer}`, ...(q.type === 'article' ? ruleNote(b.word) : [])], correct: q.answer! };
+      const also = !!q.alts?.includes(input);
+      const ok = input === q.answer || also;
+      return { ok, notes: also ? [bothArticles(b.word)] : ok ? [] : [`正确答案：${q.type === 'article' ? fullForm(b.word) : q.answer}`, ...(q.type === 'article' ? ruleNote(b.word) : [])], correct: q.answer! };
     }
     case 'typed': {
       const tw = q.review ? WORD_BY_ID[q.review] : b.word;
@@ -2375,7 +2394,7 @@ export function gradeQuestion(s: GameState, b: Battle, q: Question, input: strin
     }
     case 'steady': {
       if (!q.options && q.answer && !q.item) return gradeTyped(input, b.word, !!q.withArticle);
-      const ok = !q.options || input === q.answer;
+      const ok = !q.options || input === q.answer || !!q.alts?.includes(input);
       return { ok, notes: ok ? [] : [`正确答案：${q.answer}（这次只挡一半）`], correct: q.answer! };
     }
     case 'cloze': {
@@ -2399,6 +2418,9 @@ export function gradeQuestion(s: GameState, b: Battle, q: Question, input: strin
       }
       const cw = q.review ? WORD_BY_ID[q.review] : q.partner ? WORD_BY_ID[q.partner] : b.word;
       const ok = q.pat ? gradePat(input, q.answer!, q.full!) : gradeCloze(input, q.answer!, cw, q.clozeZh);
+      // 两种都对 (1.0.111): ein Laptop where the sentence has einen Laptop, die Risikos where it has die Risiken.
+      const other = ok || q.pat ? null : clozeAlts(q, cw).find((x) => gradeCloze(input, x.blank, x.w, q.clozeZh));
+      if (other) return { ok: true, notes: [q.full!, `你写的也对。原句是 ${q.answer}（${other.g ? bothArticles(cw) : bothPlurals(cw)}）`], correct: q.answer! };
       if (ok) return { ok, notes: [q.full!, ...(q.pat ? [] : clozeSpelling(q, input))], correct: q.answer! };
       // 语境复习三档判分 (手机复习页教学评估 1, 1.0.83): the right word with its form off is a slip — the caller counts it
       // as 勉强通过 (shaky); the lines say what was off, in place of the case note.
@@ -2409,7 +2431,8 @@ export function gradeQuestion(s: GameState, b: Battle, q: Question, input: strin
     case 'saying': {
       const x = q.say!;
       // The second half alone, or the whole sentence typed out, both count.
-      const ok = sayKey(input) === sayKey(x.b) || sayKey(input) === sayKey(`${x.a} ${x.b}`);
+      const all = `${x.a} ${x.b}`;
+      const ok = sayKey(input) === sayKey(x.b) || sayKey(input) === sayKey(all) || !!otherWording(all, `${x.a} ${input}`) || !!otherWording(all, input);
       return { ok, notes: ok ? [`${x.a} ${x.b} —— ${x.zh}`] : [`正确答案：${x.a} ${x.b}（${x.zh}）`], correct: x.b };
     }
     case 'sentence': {
@@ -2425,7 +2448,7 @@ export function gradeQuestion(s: GameState, b: Battle, q: Question, input: strin
       if (q.ult) {
         // 终极技能: the two blanks come joined with |, each graded on its own (Bitte/gern ignored like sentences).
         const parts = input.split('|');
-        const hits = q.ult.map((a, i) => sayKey(parts[i] ?? '') === sayKey(a));
+        const hits = q.ult.map((a, i) => [a, ...(q.ultAlts?.[i] ?? [])].some((x) => sayKey(parts[i] ?? '') === sayKey(x)));
         const n = hits.filter(Boolean).length;
         b.ultHits = n;
         return { ok: n > 0, notes: n === 2 ? [q.answer!] : [`正确答案：${q.answer}`], correct: q.answer!, word: n === 2 ? b.word : undefined };
@@ -2448,6 +2471,8 @@ export function gradeQuestion(s: GameState, b: Battle, q: Question, input: strin
       }
       // 1.0.11 试玩: key words in order; sehr, gern/gerne and the like may be added or left out.
       const g = gradeWholeSentence(input, q.answer!, b.word, q.focus);
+      const also = g.ok ? null : otherWording(q.answer!, input);
+      if (also) return { ok: true, notes: [`你写的也对。原句：${q.answer}（${also}）`], correct: input.trim(), word: b.word };
       return { ok: g.ok, notes: g.ok ? (g.exact ? [] : [`原句：${q.answer}`]) : [`正确答案：${q.answer}`], correct: g.ok ? input.trim() : q.answer!, word: g.ok ? b.word : undefined };
     }
     case 'skill': {
@@ -2467,7 +2492,7 @@ export function gradeQuestion(s: GameState, b: Battle, q: Question, input: strin
       for (const a of q.alts ?? []) {
         if (r.ok) break;
         const ra = gradeTyped(v, { ...fake, de: a }, false);
-        if (ra.ok) r = { ...ra, notes: [`也对；更常见的是 ${q.answer}`] };
+        if (ra.ok) r = { ...ra, notes: [q.type === 'plural' ? `复数 die ${[q.answer, ...q.alts!].join(' / ')} 都对` : `也对；更常见的是 ${q.answer}`, ...ra.notes] };
       }
       return { ...r, correct: q.type === 'conj' ? `${q.person === 'er' ? 'er' : q.person === 'sie' ? 'sie' : q.person} ${q.answer}` : `die ${q.answer}` };
     }
@@ -2732,7 +2757,7 @@ export function resolveTurn(
   // 题型跟准确率走: plain example clozes on the target count toward the step up / down.
   if (q.type === 'cloze' && !q.write && !q.review && !q.partner && !q.dict && !q.gram) noteCloze(s, ok);
   // 点名 that names another monster in the pack hits that one for half damage (and counts as wrong).
-  const stray = q.type === 'callout' && !ok ? alive0.find((x) => x !== b && x.word.art === input) ?? null : null;
+  const stray = q.type === 'callout' && !ok ? alive0.find((x) => x !== b && articlesOf(x.word).includes(input as Article)) ?? null : null;
   const clozeTyped = q.type === 'cloze' && q.clozeMode !== 'pick';
   // 墨水风暴 with every form right counts as written (rev 234: it can be the 归名 blow).
   const stormAll = q.type === 'storm' && !!q.forms && verdict.word?.id === b.word.id;

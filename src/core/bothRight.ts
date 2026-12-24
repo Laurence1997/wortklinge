@@ -24,6 +24,10 @@ export function bothArticles(w: Pick<Word, 'art' | 'art2' | 'de' | 'cat'>): stri
 /** What to say when one of two right plurals was used: 「复数 die Risiken / Risikos 都对」. */
 export const bothPlurals = (w: Pick<Word, 'pl' | 'pl2'>): string => (w.pl2?.length ? `复数 die ${pluralsOf(w).join(' / ')} 都对` : '');
 
+/** The noun with each of its other right forms alone (das Laptop; die Risikos), for judges that know one article and one
+ *  plural. */
+export const variantsOf = (w: Word): Word[] => [...(w.art2 ?? []).map((art) => ({ ...w, art, art2: undefined })), ...(w.pl2 ?? []).map((pl) => ({ ...w, pl, pl2: undefined }))];
+
 /** Adjectives that never stand without an ending: the list writes them with -e, like a dictionary, and an answer may
  *  carry any ending (der letzte, ein letzter, am letzten). */
 export const ENDING_ONLY = new Set(['andere', 'letzte', 'nächste', 'meiste', 'obere', 'innere', 'mittlere', 'vordere', 'mindeste', 'vorletzte']);

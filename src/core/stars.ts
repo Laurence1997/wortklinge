@@ -16,6 +16,7 @@ import { CONJ, askable, subjectOf, type Person } from '../data/verbs';
 import { PERFEKT, perfektFull, perfektParts } from '../data/perfekt';
 import { WORD_BY_ID } from '../data/words';
 import { entryForSys, noteBook } from './gram/bookStat';
+import { bothArticles, bothPlurals, pluralsOf } from './bothRight';
 import { caseArticles } from './breakthrough';
 import { GRAM_LV, gramTaskOf, tooLate } from './gram/hook';
 import { noteGram } from './gram/pickGram';
@@ -76,11 +77,11 @@ const GEN: Record<string, (s: GameState, rng: Rng) => GramTask[]> = {
   article: (s) =>
     met(s)
       .filter((w) => w.art && w.pos === 'n')
-      .map((w) => ({ sys: 'article' as const, prompt: '选冠词', focus: `${w.de}（${w.zh}）`, options: ['der', 'die', 'das'], answer: w.art!, tier: 0 as const, rule: `${w.art} ${w.de}`, wordId: w.id })),
+      .map((w) => ({ sys: 'article' as const, prompt: '选冠词', focus: `${w.de}（${w.zh}）`, options: ['der', 'die', 'das'], answer: w.art!, alts: w.art2, altNote: bothArticles(w), tier: 0 as const, rule: w.art2 ? bothArticles(w) : `${w.art} ${w.de}`, wordId: w.id })),
   plural: (s) =>
     met(s)
       .filter((w) => w.art && w.pl && w.pl !== '-' && !w.plOnly)
-      .map((w) => ({ sys: 'wordform' as const, prompt: '写出复数（可带 die）', focus: `${w.art} ${w.de} → die …`, answer: w.pl!, alts: [`die ${w.pl}`], tier: 1 as const, rule: `复数：die ${w.pl}`, wordId: w.id })),
+      .map((w) => ({ sys: 'wordform' as const, prompt: '写出复数（可带 die）', focus: `${w.art} ${w.de} → die …`, answer: w.pl!, alts: pluralsOf(w).flatMap((x) => [x, `die ${x}`]), altNote: bothPlurals(w), tier: 1 as const, rule: `复数：die ${pluralsOf(w).join(' / ')}`, wordId: w.id })),
   present: (s, rng) => fromWords(s, (w) => conjTask(w, rng, false)),
   irregular: (s, rng) => fromWords(s, (w) => conjTask(w, rng, true)),
   perfekt: (s) =>

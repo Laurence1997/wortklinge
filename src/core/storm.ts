@@ -9,8 +9,10 @@
 // Two forms before Lv21, three from Lv21.
 
 import { CONFIG } from './config';
+import { gendersOf, pluralsOf, variantsOf } from './bothRight';
 import { gradeTyped, normalize, reflForm } from './grading';
 import { EXAMPLES, parse } from './cloze';
+import { slotAlts } from './slotAlt';
 import { CONJ } from '../data/verbs';
 import { PERFEKT } from '../data/perfekt';
 import { fullForm, genderOf, objForms } from '../data/words';
@@ -37,13 +39,15 @@ export function datPlural(pl: string): string {
   return /e[lr]?$/.test(pl) ? `${pl}n` : pl;
 }
 
+const altsIf = (alts: string[]): Pick<StormForm, 'alts'> => (alts.length ? { alts } : {});
+
 function examplePhrases(w: Word): StormForm[] {
   const out: StormForm[] = [];
   for (const line of EXAMPLES[w.id] ?? []) {
     const p = parse(line);
     if (!p) continue;
     if (normalize(p.blank) === normalize(w.de)) continue;
-    out.push({ label: `例句里的说法：${`${p.before}___${p.after}`.replace(/\s+/g, ' ').trim()}`, answer: p.blank });
+    out.push({ label: `例句里的说法：${`${p.before}___${p.after}`.replace(/\s+/g, ' ').trim()}`, answer: p.blank, ...altsIf(slotAlts(w, p).map((a) => a.blank)) });
   }
   return out;
 }
@@ -56,7 +60,14 @@ function objForm(frame: string, note: string, art: string, w: Word): StormForm {
   const pl = genderOf(w) === 'pl';
   const [form, ...more] = pl ? [art === 'den' ? datPlural(w.de) : w.de] : objForms(w);
   const label = `${frame} ___（${note}${!pl && form !== w.de ? '，名词也变' : ''}）`;
-  return { label, answer: `${art} ${form}`, ...(more.length ? { alts: more.map((x) => `${art} ${x}`) } : {}) };
+  return { label, answer: `${art} ${form}`, ...altsIf(more.map((x) => `${art} ${x}`)) };
+}
+
+/** The same box with the noun's other article as well (mit dem Laptop; mit der / mit dem Cola). */
+function eachArticle(w: Word, frame: string, note: string, arts: Record<'m' | 'f' | 'n' | 'pl', string>): StormForm {
+  const f = objForm(frame, note, arts[(genderOf(w) ?? 'n') as 'm'], w);
+  const more = variantsOf(w).filter((x) => x.art !== w.art).map((x) => objForm(frame, note, arts[gendersOf(x)[0]], x)).flatMap((x) => [x.answer, ...(x.alts ?? [])]);
+  return { ...f, ...altsIf([...(f.alts ?? []), ...more.filter((x) => x !== f.answer)]) };
 }
 
 /** A verb form. Verbs with sich count with or without it, as everywhere in the game: «sich freuen» shows freut sich,
@@ -80,9 +91,9 @@ export function stormForms(level: number, w: Word, conjOpen: boolean): StormForm
     const plOpen = level >= UNLOCK.plural;
     const datOpen = level >= CONFIG.phase.datFrom;
     const accOpen = level >= CONFIG.phase.accFrom;
-    if (hasPl && plOpen) out.push({ label: '复数，带 die', answer: `die ${w.pl}` });
-    else if (datOpen) out.push(objForm('mit', '第三格', DEF.dat[g], w));
-    if (accOpen && (g === 'm' || out.length < want) && w.id !== 'jude') out.push(objForm('Ich suche', '第四格', DEF.acc[g], w)); // „Ich suche den Juden“: never
+    if (hasPl && plOpen) out.push({ label: '复数，带 die', answer: `die ${w.pl}`, ...altsIf(pluralsOf(w).slice(1).map((x) => `die ${x}`)) });
+    else if (datOpen) out.push(eachArticle(w, 'mit', '第三格', DEF.dat));
+    if (accOpen && (g === 'm' || out.length < want) && w.id !== 'jude') out.push(eachArticle(w, 'Ich suche', '第四格', DEF.acc)); // „Ich suche den Juden“: never
   } else if (w.pos === 'v' && CONJ[w.de]) {
     const { forms: { er, du }, alt } = CONJ[w.de];
     out.push(verbForm('原形', w.de, reflForm(w).replace(/[()]/g, ''), w));
@@ -107,7 +118,7 @@ export function stormForms(level: number, w: Word, conjOpen: boolean): StormForm
   out.forEach(add);
   examplePhrases(w).forEach(add);
   // Nouns: the negation with kein (open since Lv5) fits any noun, countable or not; place names have none (keine Schweiz).
-  if (w.art && w.pos !== 'name') add(objForm('Ich habe', '否定：没有，用 kein', KEIN_ACC[(genderOf(w) ?? 'n') as 'm' | 'f' | 'n' | 'pl'], w));
+  if (w.art && w.pos !== 'name') add(eachArticle(w, 'Ich habe', '否定：没有，用 kein', KEIN_ACC));
   return res;
 }
 

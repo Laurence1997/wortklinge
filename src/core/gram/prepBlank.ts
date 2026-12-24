@@ -3,6 +3,7 @@
 // mit dem). Verb monster: only verbs of the 动介搭配 list; the preposition (+ article) after it (warte ___ Bus →
 // auf den, denke ___ dich → an). Answers are typed; contractions and written-out forms both count (prepGrade.ts).
 
+import { pluralsOf } from '../bothRight';
 import { EXAMPLES, parse } from '../cloze';
 import { genderOf } from '../../data/words';
 import { PREP_VERBS, type PrepVerb } from '../../data/grammar/prepVerbs';
@@ -134,7 +135,7 @@ function nounSlots(w: Word): PrepSlot[] {
     const rest = hasDet ? blank.slice(1) : blank;
     if (!rest.length) continue;
     const head = rest[rest.length - 1];
-    const plural = !!w.pl && w.pl !== '-' && (n(head) === n(w.pl) || n(head) === n(`${w.pl}n`)) && n(head) !== n(w.de);
+    const plural = pluralsOf(w).some((pl) => n(head) === n(pl) || n(head) === n(`${pl}n`)) && n(head) !== n(w.de);
     const g: Gender | null = plural ? 'pl' : g0;
     let cat = catOf(prep, w.de, contraction);
     if (!cat) continue;

@@ -5,6 +5,7 @@
 // with their place) is not asked at all.
 
 import { WORDS } from '../data/words';
+import { pluralsOf } from './bothRight';
 import { finOf, formsOf } from './gram/weil';
 
 // Words that lean on the next word: kept in one chunk with it (am Abend, einen Tee, mit Butter, sehr kalt).
@@ -155,7 +156,7 @@ function belongs(a: string, b: string, from: boolean, share: boolean): boolean {
 /** in den Bergen (place, plural Dat.) against in den Park (goal). */
 let datPl: Set<string> | null = null;
 function datPlural(noun: string): boolean {
-  if (!datPl) datPl = new Set(WORDS.filter((w) => w.pos === 'n' && w.pl).map((w) => (/[ns]$/.test(w.pl!) ? w.pl! : `${w.pl}n`)));
+  if (!datPl) datPl = new Set(WORDS.filter((w) => w.pos === 'n').flatMap(pluralsOf).map((pl) => (/[ns]$/.test(pl) ? pl : `${pl}n`)));
   return datPl.has(noun);
 }
 

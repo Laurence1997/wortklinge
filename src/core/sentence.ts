@@ -2,6 +2,7 @@
 // with the article its case needs. Each noun carries 0–2 sentence patterns (data: SENTENCE_TAGS);
 // the first sentence in a fight uses the first pattern, the second the second, then the move greys out.
 
+import { variantsOf } from './bothRight';
 import { gradeNehme, normalize, type SentenceVerdict } from './grading';
 import { genderOf } from '../data/words';
 import { SENTENCE_TAGS, type Pattern } from '../data/sentenceTags';
@@ -62,7 +63,14 @@ const key = (v: string) =>
     .filter((t) => t && t !== 'bitte' && t !== 'gern' && t !== 'gerne')
     .join(' ');
 
+/** 两种都对 (1.0.111): Ich habe einen / ein Laptop, Ich nehme zwei Pizzen / Pizzas. */
 export function gradeSentence(input: string, w: Word, p: Pattern): SentenceVerdict & { plural?: boolean } {
+  const v = gradeOne(input, w, p);
+  const other = v.ok ? undefined : variantsOf(w).map((x) => gradeOne(input, x, p)).find((x) => x.ok);
+  return other ? { ...other, word: w } : v;
+}
+
+function gradeOne(input: string, w: Word, p: Pattern): SentenceVerdict & { plural?: boolean } {
   const correct = expectedSentence(w, p);
   // 第 2 区「Ich nehme」keeps its plural form: Ich nehme zwei Äpfel.
   if (p === 'nehme') {
