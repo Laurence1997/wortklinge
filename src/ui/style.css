@@ -560,7 +560,7 @@ body.bright .hud-stats > div { background: rgba(120, 80, 30, .07); }
 .essay > .es-more, .es-mend .es-more { margin-top: 6px; }
 #modal .panel:has(.es-mend) { width: min(1180px, 100%); }
 .es-mend { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-.es-mend .es-marks { margin-top: 10px; }
+.es-mend .es-marks { margin-bottom: 10px; }
 @media (max-width: 900px) { .es-mend { grid-template-columns: minmax(0, 1fr); } }
 .es-count { min-width: 96px; }
 .es-phrases { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 4px 16px; line-height: 1.6; }

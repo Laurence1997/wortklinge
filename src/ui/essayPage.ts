@@ -172,7 +172,8 @@ export function essayPage(p: EssayPage, state: GameState, tag: (w: Word) => HTML
       verdictEl(p),
       h(
         'div.es-mend',
-        h('div', markedText(p.sent, p.marks), marksEl(p.marks, p.opened, p.repairs)),
+        // The reasons first: under a long letter they would be out of sight.
+        h('div', marksEl(p.marks, p.opened, p.repairs), markedText(p.sent, p.marks)),
         h('div', box.el, err, more, phrases.el, h('p.small.muted', '自己改，改完再交。这一遍不问 AI，只对标出来的地方。')),
       ),
     );

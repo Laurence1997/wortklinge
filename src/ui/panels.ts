@@ -979,8 +979,8 @@ export class Panels {
       wrap.append(
         h('p', h('b', lacks.length ? `还要练：${lacks.join('、')}。` : '达到这一段的要求。'), ` ${wordCount(st.text)} 词，标出 ${marks.length} 处错。`),
         saidEl(ask, st.text, r),
-        markedText(st.text, marks),
         marks.length ? marksEl(marks, new Set(marks.keys())) : '',
+        markedText(st.text, marks),
         st.tagged?.length ? h('p.small', `记进语法书：${st.tagged.map((id) => entryById(id)?.tab ?? id).join('、')}。`) : '',
         h('div.row.talk-go', nextKey('回到结果 ↵', back), h('button.btn', { onclick: () => ((st.result = undefined), this.render()) }, '改一改再交')),
       );
@@ -2958,6 +2958,7 @@ export class Panels {
           ['带「!」的怪', '复习答错，或者太久没复习的词。'],
           ['半透明的怪', '还没到期的词：给金币和经验，不算进度。'],
           ['语法', '一本语法书，每条能练 5 道。战斗里答错了，点「看语法」就翻到那一条。'],
+          ...(s.level >= AI_TUTOR.essay ? [['小作文', '在篝火边写便条、邮件、论坛发言，等级越高越长。AI 先只标出错在哪，你自己改一遍，再看改法。'] as [string, string]] : []),
           ['ä ö ü ß', '点按钮，或写 ae oe ue ss。大小写不算错。'],
         ],
       },
