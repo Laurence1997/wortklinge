@@ -7,6 +7,7 @@ import { coloured, lineEl, mineEl, type LineOpts } from './lineEl';
 import { SCENE_BY_ID } from '../data/world';
 import { noteFoePoint } from './rewardFx';
 import { monsterArt, monsterIcon, heroIcon } from './icons';
+import { HeroActor, heroPlay, moveMs } from './heroActor';
 import { genderHint } from '../core/genderRules';
 import { genderOfText, nounParts } from '../core/nounPhrase';
 import type { Word } from '../core/types';
@@ -1104,6 +1105,7 @@ export class BattleUI {
     this.renderedQ = q;
     const stg = this.stage();
     const board = this.board();
+    const stood = this.standing(stg);
     el.className = ['bt', stg.classList.contains('lit') ? 'lit' : '', stg.classList.contains('calm') ? 'calm' : '', board ? 'boarded' : '', momentOpen() ? 'moment' : ''].filter(Boolean).join(' ');
     this.fit();
     const over = h('div.bt-over', this.corner(), board ?? this.bubble(), this.tip());
@@ -1119,8 +1121,26 @@ export class BattleUI {
     this.fitGaps();
     this.squeeze();
     this.syncAway();
+    this.glide(stg, stood);
     if (top) paper.querySelector('.bt-body')!.scrollTop = top;
     if (!this.away && (this.charmId || this.phase === 'answer')) window.setTimeout(() => (again ? again() : this.focusBox()), 0);
+  }
+
+  /** Where the two sides stand now (null while the stage is not up yet). */
+  private standing(st: HTMLElement): number[] | null {
+    if (st.parentNode !== $('battle') || this.ctrl.state.settings.lessMotion) return null;
+    return ['.st-me', '.st-foes'].map((s) => st.querySelector(s)!.getBoundingClientRect().left);
+  }
+
+  /** A board of text sends both sides to the edges and calls them back: they walk there (until 1.0.111 they jumped). It
+   *  starts with the next picture, so whatever is measured right after a render finds them where they will stand. */
+  private glide(st: HTMLElement, was: number[] | null): void {
+    if (!was) return;
+    ['.st-me', '.st-foes'].forEach((s, i) => {
+      const el = st.querySelector<HTMLElement>(s)!;
+      const dx = was[i]! - el.getBoundingClientRect().left;
+      if (Math.abs(dx) > 8) requestAnimationFrame(() => el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }));
+    });
   }
 
   /** Whole-pixel sizes: a figure is 16 × N px high and the backdrop a whole multiple of 320 × 80, so no art pixel is ever
@@ -1136,6 +1156,7 @@ export class BattleUI {
     set('--st-h', st);
     set('--foe-h', px(n > 3 ? 0.27 : n > 2 ? 0.32 : n > 1 ? 0.36 : 0.48));
     set('--me-h', px(0.36));
+    el.style.setProperty('--mv', String(Math.round((parseFloat(el.style.getPropertyValue('--foe-h')) / 96) * 100) / 100));
     set('--back-w', SW * k);
     set('--back-h', SH * k);
   }
@@ -1914,8 +1935,9 @@ export class BattleUI {
     const bright = !last && !!this.ctrl.scene?.bright;
     const calm = !!s.settings.lessMotion;
     const el = this.b.elite;
-    // One that fell with this answer still stands while the answer shows: the blow, and its moment, need it.
-    const down = (pb: Battle) => !!pb.outcome && !(this.phase === 'result' && !!this.report?.kills.includes(pb));
+    // One that fell with this answer still stands while the answer shows: the blow, and its moment, need it. A fight you
+    // lost has not felled anyone: whoever won stays as it is (until 1.0.111 it faded away as beaten).
+    const down = (pb: Battle) => !!pb.outcome && pb.outcome !== 'lose' && !(this.phase === 'result' && !!this.report?.kills.includes(pb));
     // Kept across re-renders while nothing on it changes, so a hit animation is not cut off by the next render.
     const key = [bright, calm, JSON.stringify(s.look ?? ''), el ? `el${el.seg}:${shieldUp(this.b)}:${this.b.eliteCombo ?? ''}` : '', ...pack.map((pb) => `${pb.word.id}:${!!pb.letterMon}:${down(pb)}:${pb === this.b}`)].join('|');
     if (this.stageEl && key === this.stageKey) return this.stageEl;
@@ -1927,9 +1949,8 @@ export class BattleUI {
     back.src = battleBackdropURL(s.region ?? 1, bright);
     st.append(back, h('div.st-fx'));
     st.dataset.n = String(Math.min(4, pack.length));
-    const hero = heroIcon(s.look ?? DEFAULT_LOOK, 4);
-    hero.className = 'st-fig';
-    st.append(h('div.st-me', hero));
+    const hero = new HeroActor(s.look ?? DEFAULT_LOOK, document.body.classList.contains('bright'), calm);
+    st.append(h('div.st-me', hero.el));
     const foes = h('div.st-foes');
     pack.forEach((pb, i) => {
       const dead = down(pb);
@@ -1967,7 +1988,7 @@ export class BattleUI {
 
   private foePlate(f: HTMLElement, pb: Battle): void {
     const m = pb.monster, w = pb.word;
-    if (f.classList.contains('dead')) return this.plate(f, 'foe', 0, m.maxHp, [h('span.nm', pb.pluralMon && w.pl ? `die ${w.pl}` : fullForm(w))], [], '已打散');
+    if (f.classList.contains('dead')) return this.plate(f, 'foe', 0, m.maxHp, [h('span.nm', pb.pluralMon && w.pl ? `die ${w.pl}` : fullForm(w))], [], pb.outcome === 'fled' ? '跑掉了' : '已打散');
     const target = pb === this.b;
     const letter = pb.letterMon && pb.notice ? noticeById(pb.notice.id) : undefined;
     const hide = this.phase === 'answer' && asksMeaning(this.question);
@@ -2094,8 +2115,9 @@ export class BattleUI {
     window.setTimeout(() => n.remove(), 1100);
   }
 
-  /** 打击感: the monster flashes and shakes with the damage number, the hero lunges; its hit back shakes the hero. The
-   *  stage says how the answer went (hit, weak point, resisted, missed), so the paper needs no red or green words. */
+  /** 打击感: the hero strikes or casts, the monster flashes and shakes with the damage number; its hit back throws the
+   *  hero back. The stage says how the answer went (hit, weak point, resisted, missed), so the paper needs no red or
+   *  green words. */
   private hitFx(r: TurnReport | null, target: Battle, intent?: Battle['intent'], hpBefore?: number): void {
     const st = $('battle').querySelector<HTMLElement>('.b-stage');
     if (!r || !st) return;
@@ -2114,8 +2136,8 @@ export class BattleUI {
       : q?.type === 'saying' || q?.skillId === 'slang' ? 'shout' : q?.pool === 'split' || q?.pool === 'colloc' || q?.pool === 'seal' || q?.pool === 'dictate' ? q.pool : 'attack';
     const color = elementColor(r.element);
     const travel = calm || q?.tick || (!r.correct && kind === 'attack') ? 0 : castFx(st, me, foe, kind, r.correct, color, target.word.de ?? '');
+    if (!q?.tick) heroPlay(me, kind === 'attack' ? 'strike' : 'cast');
     if (r.correct && r.playerDamage > 0) {
-      if (kind === 'attack') kick(me, 'lunge');
       const note = r.crit ? (r.newSpell ? '初识暴击' : '暴击') : r.phase === 'right' ? '弱点' : r.phase === 'wrong' ? '抵抗' : '';
       window.setTimeout(() => {
         kick(foe, r.crit ? 'hit-crit' : 'hit');
@@ -2124,10 +2146,13 @@ export class BattleUI {
       }, travel);
     } else if (!r.correct && !q?.item) {
       this.num(foe, '落空', '.miss');
-      if (!calm) dodgeFx(foe);
+      if (!calm) window.setTimeout(() => dodgeFx(foe), kind === 'attack' && !q?.tick ? 110 : 0);
     }
     // 即时战: answered inside its cast, so the blow went past you.
-    if (this.rtOn && r.parried) this.num(me, '躲开', '.miss');
+    if (this.rtOn && r.parried) {
+      this.num(me, '躲开', '.miss');
+      window.setTimeout(() => heroPlay(me, 'dodge'), moveMs('strike'));
+    }
     for (const k of r.kills) {
       const body = st.querySelectorAll<HTMLElement>('.st-foe')[this.stagePack.indexOf(k)];
       if (!body) continue;
@@ -2148,12 +2173,14 @@ export class BattleUI {
         }
       }, travel + 260);
     }
+    if (r.kills.length && s.hp > 0 && this.ctrl.fightOver()) window.setTimeout(() => heroPlay(me, 'cheer'), travel + 520);
     if (r.monsterDamage > 0) {
       const style = foeAttackOf(intent, target.word.id);
       window.setTimeout(() => {
         const land = calm ? 0 : foeAttackFx(st, me, foe, style, dark);
         window.setTimeout(() => {
           kick(me, 'hurt');
+          heroPlay(me, s.hp > 0 ? 'hurt' : 'down');
           kick(st, 'flash');
           this.num(me, `−${r.monsterDamage}`, '.hurt');
           const hpBar = $('battle').querySelector<HTMLElement>('.st-me .st-hp');

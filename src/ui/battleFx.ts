@@ -40,12 +40,17 @@ function spawn(stage: HTMLElement, cls: string, x: number, y: number, ms: number
 }
 const later = (ms: number, f: () => void) => window.setTimeout(f, ms);
 /** One-shot animation classes on a figure or the stage: only one plays at a time, so the newest always shows. */
-export const ONE_SHOT = ['hit', 'hit-crit', 'strike', 'lunge', 'hurt', 'pulled', 'dodge', 'spit', 'roar', 'stop', 'quake', 'flash'];
+export const ONE_SHOT = ['hit', 'hit-crit', 'strike', 'hurt', 'pulled', 'dodge', 'spit', 'roar', 'stop', 'quake', 'flash'];
+const played = new WeakMap<HTMLElement, number>();
 export function kick(el: HTMLElement | null | undefined, cls: string): void {
   if (!el) return;
+  window.clearTimeout(played.get(el));
   el.classList.remove(...ONE_SHOT, cls);
   void el.offsetWidth;
   el.classList.add(cls);
+  // The class goes once it has played: while it is on, the figure's idle movement is off (until 1.0.111 a monster that
+  // had been hit once stood still for the rest of the fight).
+  played.set(el, window.setTimeout(() => el.classList.remove(cls), 700));
 }
 
 /** Where the hero's book is (the bright square on the right of the hero icon). */
@@ -105,15 +110,17 @@ export function castFx(stage: HTMLElement, me: HTMLElement | null, foe: HTMLElem
       return 0;
     default:
       // 普攻: a page-edge slash across the foe in the element's colour.
-      later(110, () => spawn(stage, 'fx-slash', f.x, f.y, 380, { c: color, len: `${Math.max(60, f.w * 1.2)}px` }));
-      return 120;
+      // The hero leans back first (heroActor.ts 'strike'): the slash comes with the push.
+      later(150, () => spawn(stage, 'fx-slash', f.x, f.y, 380, { c: color, len: `${Math.max(60, f.w * 1.2)}px` }));
+      return 160;
   }
 }
 
 /** 暴击: a short hit-stop on the foe, a crossing white flash. */
 export function critFx(stage: HTMLElement, foe: HTMLElement | null, color: string): void {
   const f = box(stage, foe);
-  kick(foe, 'stop');
+  // On top of 'hit-crit', which holds its first picture as long as the stop lasts and then shakes.
+  foe?.classList.add('stop');
   later(110, () => foe?.classList.remove('stop'));
   spawn(stage, 'fx-cross', f.x, f.y, 420, { c: color, len: `${Math.max(90, f.w * 1.6)}px` });
 }
