@@ -338,3 +338,40 @@ describe('手机记录', () => {
     expect(await p.log.reviewsSince(25, 10)).toEqual([]);
   });
 });
+
+describe('没网时打开 (1.0.110)', () => {
+  const T = Date.now() - 600_000;
+  afterEach(() => {
+    vi.stubGlobal('fetch', server);
+    vi.stubGlobal('navigator', undefined);
+  });
+
+  it('plays the save of this computer at once instead of trying until the time limit', async () => {
+    const p = await page();
+    const mine = character(p.state, 'Anna', A, 9, T);
+    srv.saves.set(A, row(character(p.state, 'Anna', A, 12, T + 60_000)));
+    let tries = 0;
+    vi.stubGlobal('navigator', { onLine: false });
+    vi.stubGlobal('fetch', async () => {
+      tries++;
+      throw new TypeError('Failed to fetch');
+    });
+    const t0 = Date.now();
+    const got = await p.cloud.syncOnBoot(mine);
+    expect(got?.level).toBe(9);
+    expect(Date.now() - t0).toBeLessThan(1000);
+    expect(tries).toBe(1);
+    expect(p.cloud.cloudDown()).toBe(true); // nothing goes up until a start online has compared the two
+    expect(await p.cloud.push(mine)).toBe(false);
+  });
+
+  it('a browser that only thinks it is offline still reads the cloud', async () => {
+    const p = await page();
+    const mine = character(p.state, 'Anna', A, 9, T);
+    srv.saves.set(A, row(character(p.state, 'Anna', A, 12, T + 60_000)));
+    vi.stubGlobal('navigator', { onLine: false });
+    const got = await p.cloud.syncOnBoot(mine);
+    expect(got?.level).toBe(12);
+    expect(p.cloud.cloudDown()).toBe(false);
+  });
+});

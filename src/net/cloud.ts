@@ -152,10 +152,18 @@ export function namedCount(s: GameState): number {
   return Object.values(s.words).filter((p) => p.stage === 3).length;
 }
 
+/** No network at all (1.0.110): the browser says so, and a request really fails, which it does at once. The client library
+ *  would go on trying until the time limit of every read, 5 s each, although the save to play is right here. */
+async function noNetwork(): Promise<boolean> {
+  return typeof navigator !== 'undefined' && navigator.onLine === false && !(await serverReachable());
+}
+
 /** Reads the session (including one arriving from a magic link) and the profile. */
 export async function initCloud(): Promise<void> {
+  const off = await noNetwork();
   try {
-    const { data } = await withTimeout(sb.auth.getSession());
+    // Offline a login that is still valid is read from this browser; one that has run out can't be renewed now.
+    const { data } = await withTimeout(sb.auth.getSession(), off ? 500 : 5000);
     cloud.session = data.session;
     sb.auth.onAuthStateChange((e, session) => {
       if (e === 'PASSWORD_RECOVERY') recovering = true;
@@ -163,7 +171,7 @@ export async function initCloud(): Promise<void> {
       if (!session) forgetProfile();
       changed();
     });
-    if (cloud.session) await loadProfile();
+    if (cloud.session && !off) await loadProfile();
   } catch {
     cloud.status = 'offline';
   }
@@ -322,6 +330,7 @@ export async function syncOnBoot(local: GameState | null): Promise<GameState | n
   if (!id) return local;
   cloud.status = 'syncing';
   try {
+    if (await noNetwork()) throw new Error('offline');
     const { data, error } = await withTimeout(sb.from('saves').select('data, updated_at').eq('user_id', id).maybeSingle());
     if (error) throw error;
     lastRemoteAt = (data as { updated_at?: string } | null)?.updated_at ?? null;
