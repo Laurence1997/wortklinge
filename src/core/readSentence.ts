@@ -9,8 +9,8 @@
 
 import { sentenceShape } from './aiPractice';
 import { gendersOf } from './bothRight';
-import { cutMain, ways } from './clauses';
-import { clozeWhy, OPTIONAL, zhNamesDet } from './cloze';
+import { big, cutMain, ways } from './clauses';
+import { OPTIONAL, PREPS, zhNamesDet } from './cloze';
 import { formsOf, isWord, nounForms, type Entry } from './cues';
 import { finiteSet, ORDER_ZH, orderSlips, personSlips } from './finite';
 import { levenshtein, normalize } from './grading';
@@ -64,7 +64,12 @@ function detOf(t: string): Det | null {
   const ein = /^(k?ein|mein|dein|sein|ihr|unser|euer|eur)(e|en|em|er|es)?$/.exec(d);
   return ein ? { ends: EIN, stem: ein[1].replace(/^eur$/, 'euer'), end: ein[2] ?? '' } : null;
 }
+const CASE_ZH = ['第一格', '第四格', '第三格', '第二格'];
+const GENDER_ZH: Record<G, string> = { m: '阳性', f: '阴性', n: '中性', pl: '复数' };
+const ONE_CASE = /^(mit|nach|bei|seit|von|zu|aus|gegenüber|für|gegen|ohne|um|durch)$/;
 const casesOf = (d: Det, gs: G[]): number[] => [...new Set(gs.flatMap((g) => [0, 1, 2, 3].filter((c) => d.ends[g][c] === d.end)))];
+/** The article of this family for a gender and case: den, meinen, eure. */
+const inflect = (d: Det, g: G, c: number) => (d.ends === DER ? '' : d.stem === 'euer' && d.ends[g][c] ? 'eur' : d.stem) + d.ends[g][c];
 const gendersIn = (noun: string): G[] => [...new Set(nounForms(noun).flatMap((e): G[] => (e.plural || e.w.plOnly ? ['pl'] : gendersOf(e.w))))];
 /** Ich lese das / ein Buch, der / dieser Satz for 这个句子: the same for the Chinese that stands there? */
 function sameDet(a: string, b: string, zh: string): boolean {
@@ -324,14 +329,29 @@ class Compared {
     }
     const cb = casesOf(db, gb);
     if (!casesOf(da, ga).some((c) => cb.includes(c))) {
-      const e = nounForms(A[ni].t)[0];
-      const line = `${A.slice(0, o.i).map((x) => x.t).join(' ')} ___ ${A.slice(ni + 1).map((x) => x.t).join(' ')}`;
-      const why = e && !e.plural ? clozeWhy(`${a.t} ${A[ni].t}`, e.w, `${b.t} ${A[ni].t}`, line) : [];
-      this.slip(`n${ni}`, why[0] || `${A[ni].t} 前面这里用 ${a.t}`, ni);
+      // Ich lese den Buch: das Buch, although ours says ein Buch.
+      const own = sameDet(da.stem, db.stem, this.zh) && !(ga[0] === 'pl' && db.ends === EIN);
+      const det = own ? inflect(db, ga[0], casesOf(da, ga)[0]) : a.t.toLowerCase();
+      this.words[at] = det;
+      this.slip(`n${ni}`, this.caseNote(o.i, ni, det), ni);
     } else if (da.stem !== db.stem) {
       if (sameDet(da.stem, db.stem, this.zh)) this.words[at] = b.t;
       else this.open = true;
     }
+  }
+
+  /** Why this article: mit 后面总是第三格：mit dem Bus. */
+  private caseNote(i: number, ni: number, det: string): string {
+    const { A } = this;
+    const noun = A[ni].t, gs = gendersIn(noun);
+    const np = [det, ...A.slice(i + 1, ni + 1).map((x) => x.t)].join(' '), is = `${noun} 是${gs.map((g) => GENDER_ZH[g]).join('或')}`;
+    const cases = casesOf(detOf(A[i].t)!, gs);
+    const prep = PREPS.has(A[i - 1]?.t.toLowerCase()) ? A[i - 1].t.toLowerCase() : '';
+    if (prep) {
+      const c = CASE_ZH[cases.find((x) => x > 0) ?? cases[0]];
+      return `${prep} ${ONE_CASE.test(prep) ? '后面总是用' : '在这里接'}${c}：${melted(`${prep} ${np}`, this.answer)}`;
+    }
+    return cases.length === 1 ? `这里用${CASE_ZH[cases[0]]}：${np}（${is}）` : `${is}，这里用 ${np}`;
   }
 
   /** Another form of the same word. */
@@ -377,8 +397,8 @@ class Compared {
 
   /** The player's sentence without its slips. */
   get fix(): string {
-    const s = this.words.filter(Boolean).join(' ').replace(/[,;:.!?]*$/, '');
-    return tidy(s, `${this.answer} ${this.input}`) + (/[.!?]$/.exec(this.answer.trim())?.[0] ?? '');
+    const s = melted(this.words.filter(Boolean).join(' ').replace(/[,;:.!?]*$/, ''), `${this.answer} ${this.input}`);
+    return big(s) + (/[.!?]$/.exec(this.answer.trim())?.[0] ?? '');
   }
 
   /** Less than half of what the sentence says is there. */
@@ -389,12 +409,12 @@ class Compared {
 }
 
 const MELTED = [['im', 'in dem'], ['ins', 'in das'], ['am', 'an dem'], ['ans', 'an das'], ['zum', 'zu dem'], ['zur', 'zu der'], ['beim', 'bei dem'], ['vom', 'von dem'], ['aufs', 'auf das'], ['ums', 'um das'], ['fürs', 'für das']];
-/** im again for in dem, when one of the two texts had it; the first letter big. */
-function tidy(s: string, seen: string): string {
+/** im again for in dem, when one of the two texts had it. */
+function melted(s: string, seen: string): string {
   let out = s;
   for (const [short, full] of MELTED)
-    if (new RegExp(`(^|\\s)${short}(?=\\s|$)`, 'i').test(seen)) out = out.replace(new RegExp(`(^|\\s)${full}(?=\\s)`, 'gi'), (x, lead: string) => lead + (/^[A-Z]/.test(x.trim()) ? short[0].toUpperCase() + short.slice(1) : short));
-  return out ? out[0].toUpperCase() + out.slice(1) : out;
+    if (new RegExp(`(^|\\s)${short}(?=\\s|$)`, 'i').test(seen)) out = out.replace(new RegExp(`(^|\\s)${full}(?=\\s)`, 'gi'), (x, lead: string) => lead + (/^[A-Z]/.test(x.trim()) ? big(short) : short));
+  return out;
 }
 
 /** weil, um … zu: is it there? */
