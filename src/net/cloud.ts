@@ -213,12 +213,17 @@ const SILENT = 2000;
 const PATIENT = 6000;
 let reach: Promise<boolean> | null = null;
 let reached: boolean | null = null;
+/** Is there a save to go on with on this device: here, one of this login in the game's slot. The phone page keeps its
+ *  own copy and says so in `initCloud`. */
+let copyHere = (): boolean => {
+  const id = storedUid();
+  const slot = id ? slotRaw() : null;
+  return !!slot && (!slot.owner || slot.owner === id);
+};
 /** Is the server there at this start of the game? Asked once, at the same time as the first read. */
 export function bootReach(): Promise<boolean> {
   return (reach ??= new Promise((settle) => {
-    const id = storedUid();
-    const slot = id ? slotRaw() : null;
-    const patient = !slot || (!!slot.owner && slot.owner !== id) || justReconnected();
+    const patient = !copyHere() || justReconnected();
     const done = (yes: boolean) => {
       if (reached !== null) return;
       reached = yes;
@@ -259,9 +264,11 @@ function listenAuth(): void {
   });
 }
 
-/** Reads the session (including one arriving from a magic link) and the profile. `game`: this is the game itself, which
- *  can be played from the save on this computer, so it doesn't wait for a server that isn't there. */
-export async function initCloud(game = false): Promise<void> {
+/** Reads the session (including one arriving from a magic link) and the profile. `game`: this page can go on with a save
+ *  on this device (the game, 手机复习页 1.0.113), so it doesn't wait for a server that isn't there. `copy`: whether that
+ *  save is there, for a page that keeps it somewhere else than the game does. */
+export async function initCloud(game = false, copy?: boolean): Promise<void> {
+  if (copy !== undefined) copyHere = () => copy;
   const off = saysOffline() && !(await (game ? bootReach() : serverReachable()));
   try {
     const login = () => sb.auth.getSession();
@@ -494,6 +501,18 @@ let lastRemoteAt: string | null = null;
  *  this browser finishing its last upload as this tab opened, 审核 1.0.9 L4) is already inside this page's progress. */
 let bootAt = 0;
 
+/** The login, once the server answers after a start without it. in: there is a session now. out: the server turned it
+ *  down, or somebody else is logged in. later: no answer after all. */
+export async function loginBack(id: string): Promise<'in' | 'out' | 'later'> {
+  const session = await withTimeout(sb.auth.getSession(), 8000).then((r) => r.data.session, () => null);
+  if (!session) return storedUid() ? 'later' : 'out'; // turned down: it is gone from here
+  if (session.user.id !== id) return 'out';
+  cloud.session = session;
+  listenAuth();
+  if (!cloud.profileKnown) await loadProfile();
+  return 'in';
+}
+
 /** The server answers after a start without it (1.0.112). `from` = savedAt of the save this page started from.
  *  · synced: the cloud still holds what this browser last agreed on with it, so nobody played anywhere else. This page
  *    goes on as if it had started online: uploads may begin, no reload.
@@ -503,12 +522,8 @@ export async function catchUp(from: number): Promise<'synced' | 'moved' | 'later
   const id = playUid();
   if (!id || savesBlocked()) return 'later';
   try {
-    const { data: login } = await withTimeout(sb.auth.getSession(), 8000);
-    if (!login.session) return storedUid() ? 'later' : 'moved'; // the server turned the login down: it is gone from here
-    if (login.session.user.id !== id) return 'moved';
-    cloud.session = login.session;
-    listenAuth();
-    if (!cloud.profileKnown) await loadProfile();
+    const login = await loginBack(id);
+    if (login !== 'in') return login === 'out' ? 'moved' : 'later';
     if (needsNickname() || mustChangePassword()) return 'moved';
     const { data, error } = await withTimeout(sb.from('saves').select('updated_at, saved:data->savedAt').eq('user_id', id).maybeSingle());
     if (error || savesBlocked()) return 'later';

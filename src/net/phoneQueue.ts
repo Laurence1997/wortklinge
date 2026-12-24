@@ -18,6 +18,14 @@ export interface QueueStore {
 
 const same = (a: Pending, b: Pending) => a.at === b.at && a.word === b.word && a.result === b.result;
 
+/** The server writes an answer from the future down at its own time (SQL 0015), so one from a phone whose clock runs a
+ *  little ahead comes back that much older. */
+export const AHEAD = 60_000;
+/** The list without the answers the server has: an upload can arrive although its reply got lost on the way (1.0.113). */
+export function notArrived(q: Pending[], rows: Pending[]): Pending[] {
+  return q.filter((p) => !rows.some((r) => r.word === p.word && r.result === p.result && r.at <= p.at && p.at - r.at < AHEAD));
+}
+
 /** The list without this one answer (its first copy only). */
 export function without(q: Pending[], sent: Pending): Pending[] {
   const i = q.findIndex((p) => same(p, sent));

@@ -20,9 +20,9 @@ import { emberProgress, inbox, nextLetter, POST, postOpen } from '../core/post';
 import { studyTotals } from '../core/studyLog';
 import { AI_TUTOR, aiGrade, knownWords } from '../net/aiTutor';
 import { gradeLines } from '../core/aiVerdict';
-import { cloud, flushPlay, initCloud, notePlayMinute, sb, signOut } from '../net/cloud';
-import { sendQueue, type Pending } from '../net/phoneQueue';
-import { addReview, reviewsSince } from '../net/reviewLog';
+import { bootReach, cloud, flushPlay, initCloud, limit, loadProfile, loginBack, notePlayMinute, onAnswer, sb, serverReachable, signOut, storedUid } from '../net/cloud';
+import { AHEAD, notArrived, sendQueue, type Pending } from '../net/phoneQueue';
+import { addReview, answersFrom, reviewsSince } from '../net/reviewLog';
 import { loginView } from '../ui/account';
 import { clear, h, umlautButtons } from '../ui/dom';
 import { fullForm, hasArticleQuestion, WORD_BY_ID, zhWithPos } from '../data/words';
@@ -37,11 +37,16 @@ const rng = Math.random;
 
 // ---- answers not yet in review_log (offline): kept on the phone and sent later --------------------------------
 const QKEY = 'wk-m-queue';
-// ---- 没网也能打开 (1.0.49, Lucas 2026-12-04 选 8) ---------------------------------------------------------------
+// ---- 没网也能打开 (1.0.49, Lucas 2026-12-04 选 8; 1.0.113, Lucas 2026-12-24「修手机」) ------------------------------
 // The last account and save read online are kept on the phone (account id + nickname in localStorage, the save in the
-// Cache API: it can be a few MB). Without network the page opens on that copy; answers go to the queue as before.
+// Cache API: it can be a few MB). When the server gives no answer the page opens on that copy; answers go to the queue
+// as before, and once the server answers `catchUp` puts the fresh save in its place.
 const LKEY = 'wk-m-last';
+/** The progress on the screen is that copy. */
 let offline = false;
+/** The server gave no answer the last time. (`navigator.onLine` can't tell: a phone with a signal but no internet counts
+ *  as online.) */
+let cut = false;
 function lastAccount(): { uid: string; nick: string } | null {
   try {
     const v = JSON.parse(localStorage.getItem(LKEY) ?? 'null');
@@ -53,17 +58,27 @@ function lastAccount(): { uid: string; nick: string } | null {
 function uidNow(): string {
   return cloud.session?.user.id ?? (offline ? lastAccount()?.uid ?? '' : '');
 }
+/** This account's nickname (without the server: as it was the last time), or the address it logs in with. */
+function nickNow(): string {
+  const last = lastAccount();
+  return cloud.profile?.nickname || (last?.uid === uidNow() && last.nick) || cloud.session?.user.email || '';
+}
 const SAVE_URL = '/m/__last-save';
 async function keepSave(raw: unknown, rows: ReviewEvent[]): Promise<void> {
   try {
-    localStorage.setItem(LKEY, JSON.stringify({ uid: cloud.session!.user.id, nick: cloud.profile?.nickname ?? cloud.session!.user.email ?? '' }));
+    localStorage.setItem(LKEY, JSON.stringify({ uid: cloud.session!.user.id, nick: nickNow() }));
     const c = await caches.open('wk-m-data');
     await c.put(SAVE_URL, new Response(JSON.stringify({ uid: cloud.session!.user.id, raw, rows })));
   } catch {
     /* no cache: the page just needs network next time */
   }
 }
-async function lastSave(): Promise<{ raw: unknown; rows: ReviewEvent[] } | null> {
+interface Kept {
+  uid: string;
+  raw: unknown;
+  rows: ReviewEvent[];
+}
+async function lastSave(): Promise<Kept | null> {
   try {
     const hit = await (await caches.open('wk-m-data')).match(SAVE_URL);
     const v = hit ? await hit.json() : null;
@@ -110,19 +125,29 @@ function markComposed(id: string): void {
   }
 }
 
-let flushing = false;
-async function flushQueue(): Promise<void> {
-  if (flushing) return;
-  flushing = true;
-  try {
-    const sent = await sendQueue({ read: readQueue, write: writeQueue }, (p) => addReview(p.word, p.result, p.at));
-    // 1.0.49: minutes studied offline are credited by the server from these answers' times (SQL 0014; before it runs
-    // the call just fails).
-    if (sent) void Promise.resolve(sb.rpc('play_offline')).catch(() => undefined);
-  } finally {
-    flushing = false;
+let flushing: Promise<void> | null = null;
+/** An answer waiting here may have arrived all the same, its reply lost on the way (or the page closed before it came):
+ *  the server is asked what it has before it goes up again. Also the first time on this page. */
+let unsure = true;
+async function sendAnswers(): Promise<void> {
+  const waiting = readQueue();
+  if (!waiting.length) return;
+  const there = unsure ? await answersFrom(Math.min(...waiting.map((p) => p.at)) - AHEAD) : [];
+  if (!there) return void (cut = true);
+  const left = () => notArrived(readQueue(), there);
+  writeQueue(left());
+  const sent = await sendQueue({ read: left, write: writeQueue }, (p) => addReview(p.word, p.result, p.at));
+  unsure = cut = left().length > 0;
+  // 1.0.49: minutes studied offline are credited by the server from these answers' times (SQL 0014; before it runs
+  // the call just fails).
+  if (sent) void Promise.resolve(sb.rpc('play_offline')).catch(() => undefined);
+}
+function flushQueue(): Promise<void> {
+  drawSync();
+  return (flushing ??= sendAnswers().finally(() => {
+    flushing = null;
     drawSync();
-  }
+  }));
 }
 
 // ---- state ------------------------------------------------------------------------------------------------------
@@ -130,8 +155,8 @@ let s: GameState | null = null;
 const syncLine = h('p.m-sync');
 function drawSync(): void {
   const n = readQueue().length;
-  syncLine.textContent = offline
-    ? `现在没有网络，用的是上次联网时的进度${n ? `；有 ${n} 题存在手机上，联网后会自动补传` : ''}。`
+  syncLine.textContent = offline && cut
+    ? `现在连不上网，用的是上次联网时的进度${n ? `；有 ${n} 题存在手机上，联网后会自动补传` : ''}。`
     : n
       ? `有 ${n} 题还没传上去（没网），联网后会自动补传。`
       : '答过的题都已经传上去了，电脑上的游戏几分钟内会并入。';
@@ -152,37 +177,84 @@ function buildState(raw: { lexicon?: number } | undefined, rows: ReviewEvent[]):
   return st;
 }
 
-/** No network: the copy from the last time online (answers given since then are in the queue and laid over it). */
-async function loadOffline(): Promise<string | null> {
-  const kept = await lastSave();
-  if (!kept) return '没有网络，这台手机上也还没有存过进度。联网打开一次以后，没网时也能用。';
-  offline = true;
-  return finishLoad(buildState(kept.raw as { lexicon?: number }, kept.rows), kept.rows);
-}
-
-function finishLoad(st: string | GameState, rows: ReviewEvent[]): string | null {
+/** Go on with this save: the answers still on this phone are laid over it. A string = why it can't be used. */
+function take(raw: unknown, rows: ReviewEvent[]): string | null {
+  const st = buildState(raw as { lexicon?: number } | undefined, rows);
   if (typeof st === 'string') return st;
-  // Answers still on this phone: same rules, ids after everything the server has.
+  writeQueue(notArrived(readQueue(), rows));
+  // Same rules, ids after everything the server has.
   const top = Math.max(mobileSeq(st), ...rows.map((r) => r.id));
   readQueue().forEach((p, i) => applyReviewEvent(st, { id: top + 1 + i, ...p }));
   s = st;
   return null;
 }
 
-async function loadSave(): Promise<string | null> {
-  const id = cloud.session!.user.id;
+/** The save and the answers the computer has not folded yet, as the server has them now. A string = why they can't be
+ *  used; null = no answer within `ms`. */
+async function readCloud(ms: number): Promise<{ raw: unknown; rows: ReviewEvent[] } | string | null> {
+  const id = cloud.session?.user.id;
+  if (!id) return null;
   try {
-    const { data, error } = await sb.from('saves').select('data').eq('user_id', id).maybeSingle();
-    if (error) return navigator.onLine ? '读不到云存档，请检查网络后刷新。' : loadOffline();
+    const { data, error } = await sb.from('saves').select('data').eq('user_id', id).abortSignal(limit(ms)).maybeSingle();
+    if (error) return null;
     const raw = (data as { data?: { lexicon?: number } } | null)?.data;
     const st = buildState(raw, []);
     if (typeof st === 'string') return st;
     const rows = await reviewsSince(mobileSeq(st));
-    if (rows === null) return navigator.onLine ? '读不到手机复习记录。可能是网络问题，也可能服务器还没更新（review_log 表），请稍后再试。' : loadOffline();
+    if (!rows) return null;
     void keepSave(raw, rows);
-    return finishLoad(buildState(raw, rows), rows);
+    return { raw, rows };
   } catch {
-    return loadOffline();
+    return null;
+  }
+}
+
+/** No progress to show, and why. `waiting`: only the server is missing, so the page goes on by itself once it answers. */
+function stuck(why: string, waiting = false): void {
+  offline = false;
+  clear(app).append(header(), h(waiting ? 'main#m-blank.m-main' : 'main.m-main', h('div.m-card.m-no', why), h('button.m-btn', { onclick: () => location.reload() }, '刷新')));
+}
+
+/** Once the server answers again: the login if it had run out, the answers kept here, and on the home screen the fresh
+ *  save in place of the copy (in a round it waits: the round goes on with the save it began with). Asked every 10 s
+ *  while anything waits, and at once when the phone is picked up or gets network. */
+let catching = false;
+/** Answers given on this page so far: a save read while one came in is a step behind, and is read again. */
+let given = 0;
+async function catchUp(answered = false): Promise<void> {
+  if (catching || document.visibilityState === 'hidden' || !navigator.onLine) return;
+  const at = (id: string) => !!document.getElementById(id);
+  if (!offline && !at('m-blank') && !readQueue().length) return;
+  catching = true;
+  try {
+    if (cut && !answered && !(await serverReachable())) return;
+    if (!cloud.session) {
+      const login = await loginBack(uidNow() || storedUid() || '');
+      if (login === 'out' && atHome) location.reload(); // turned down: the login page
+      if (login !== 'in') return;
+    }
+    cut = false;
+    await flushQueue();
+    const wanted = () => at('m-blank') || (offline && at('m-home') && !document.activeElement?.matches('select, [type=time]')); // not while the reminder's time is being picked
+    if (cut || !wanted()) return;
+    const n = given;
+    const [got] = await Promise.all([readCloud(30_000), cloud.profileKnown ? undefined : loadProfile()]);
+    if (!got) return void (cut = true);
+    if (!wanted() || given !== n) return; // a round has begun meanwhile
+    const why = typeof got === 'string' ? got : take(got.raw, got.rows);
+    if (why) return stuck(why);
+    offline = false;
+    // Only the numbers change: what was opened on the page stays open, and the page doesn't jump.
+    const opened = [...app.querySelectorAll('details')].map((d) => d.open);
+    const y = window.scrollY;
+    home(homeNote);
+    app.querySelectorAll('details').forEach((d, i) => (d.open = !!opened[i]));
+    window.scrollTo(0, y);
+  } catch {
+    cut = true;
+  } finally {
+    catching = false;
+    drawSync();
   }
 }
 
@@ -278,10 +350,11 @@ function keys(input: HTMLInputElement | HTMLTextAreaElement): HTMLElement {
 // ---- 时长 (1.0.48, Lucas 2026-12-04 选 7): same rule as the computer. A minute counts while the page is in front and
 // was touched or typed in within 2 minutes; the server (play_tick) caps it at the real time, so the computer and the
 // phone open at once never count twice. It goes into 今日时长 / 总时长 / 连续天数; the save is still never written.
+// Without the server the answers' times are credited later (play_offline), so those minutes don't count here as well.
 let lastInput = 0;
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, () => (lastInput = Date.now()), { passive: true, capture: true });
 window.setInterval(() => {
-  if (cloud.session && document.visibilityState === 'visible' && Date.now() - lastInput < 120_000) notePlayMinute();
+  if (cloud.session && !cut && document.visibilityState === 'visible' && Date.now() - lastInput < 120_000) notePlayMinute();
 }, 60_000);
 // Phones close pages without warning: report what was counted as soon as the page goes to the background.
 document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && void flushPlay());
@@ -289,11 +362,11 @@ window.addEventListener('pagehide', () => void flushPlay());
 
 // ---- screens ----------------------------------------------------------------------------------------------------
 function header(): HTMLElement {
-  const nick = cloud.profile?.nickname ?? cloud.session?.user.email ?? lastAccount()?.nick ?? '';
+  const nick = nickNow();
   return h(
     'header.m-head',
     h('div', h('b', '失语纪元'), h('small', ' · 手机复习')),
-    h('button.m-link', { onclick: async () => { await signOut(); location.reload(); } }, `${nick} · 退出`),
+    h('button.m-link', { onclick: async () => { await signOut(); location.reload(); } }, nick ? `${nick} · 退出` : '退出'),
   );
 }
 
@@ -445,7 +518,7 @@ function iosReminderBox(): HTMLElement {
     'div',
     h('p', h('b', '每天提醒我'), h('span.m-muted', '：在 iPhone 日历里加一个每天重复的提醒，不用装 App、不发推送。')),
     h('div.m-row', pick, link),
-    h('p.m-muted', '点「加到日历」，在弹出的页面里点「添加」。不想要了在日历里删掉这个日程。也可以在「提醒事项」里新建一个每天重复的提醒，URL 填 wortklinge.myreverielab.com/m，点提醒就回到这里。'),
+    h('p.m-muted', '点「加到日历」，在弹出的页面里点「添加」。不想要了在日历里删掉这个日程。也可以在「提醒事项」里新建一个每天重复的提醒，URL 填 wortklinge.myreverielab.com/m/，点提醒就回到这里。'),
   );
 }
 
@@ -477,8 +550,10 @@ function planSet(st: GameState): { ids: string[]; recall: string[]; preview: str
   return { ids, recall, preview, busy };
 }
 
+let homeNote = '';
 function home(note = ''): void {
   atHome = true;
+  homeNote = note;
   if (!s) return;
   const t = now(s);
   const open = phoneOpenWords(s, t).length;
@@ -503,9 +578,10 @@ function home(note = ''): void {
   clear(app).append(
     header(),
     h(
-      'main.m-main',
+      'main#m-home.m-main',
       note ? h('div.m-card.m-ok', note) : '',
       h('div.m-card', h('div.m-big', `${s.name} · ${s.level} 级`), h('p', `今天该复习 ${open} 个${placed ? ` · 入学测试判会、等抽查 ${placed} 个` : ''}`)),
+      offline ? syncLine : '', // the numbers may be old: say so where they are
       empty
         ? h('p.m-muted', '现在没有能复习、回想或预习的词。去电脑上打几只怪，学到的词就会出现在这里。')
         : h('button.m-btn.m-primary.m-main-btn', { onclick: () => startRound(true) }, h('b', done ? `再来一组（今天已做 ${done} 组）` : '今天这一组'), h('small', `${parts.join(' · ')} · 约 ${mins} 分钟`)),
@@ -544,11 +620,12 @@ function home(note = ''): void {
           h('p', '这里不改存档，只记下你的答案，电脑上的游戏打开时会自动并入；答过的题也算进学习记录和今天答对，在这里学习的时间算进时长。'),
         ),
       ),
-      syncLine,
+      offline ? '' : syncLine,
     ),
   );
   drawInstall();
   drawSync();
+  if (offline && !cut) void catchUp(); // back from a round, and the server answers again
 }
 
 /** 火种和信 (1.0.59): what the computer's bonfire holds for you; 1.0.67 adds the nearest goal (差一点). */
@@ -1078,16 +1155,17 @@ function compose(r: Round, q: Question, tries: number, lines: HTMLElement[] = []
   box.value = draft;
   const msg = h('p.m-hint');
   let busy = false;
+  let left = false; // 跳过造句 while the AI was still at it: its answer comes too late
   const send = async () => {
     if (busy) return;
     const text = box.value.trim();
     const pre = gradeCompose(text, w);
     if (!pre.ok) return void (msg.textContent = pre.notes.join('；') || '再看看这句。');
     msg.textContent = 'AI 批改中…';
-    // 1.0.48: while the AI grades, 跳过造句 is off too (a tap there used to record the word twice and skip the next one).
-    busy = btn.disabled = skip.disabled = true;
+    busy = btn.disabled = true;
     const g = await aiGrade(text, w, ct.task, s!.level, knownWords(s!));
-    busy = btn.disabled = skip.disabled = false;
+    if (left) return;
+    busy = btn.disabled = false;
     if ('error' in g) {
       const why = g.error === 'quota' ? '今天的 AI 次数用完了' : g.error === 'login' ? '登录过期了' : 'AI 暂时不可用';
       return composed(r, w.id, 'clean', [h('b', `✓ 复习 · ${fullForm(w)}`), h('p.m-muted', `${why}，这题按填空算。`)]);
@@ -1099,7 +1177,9 @@ function compose(r: Round, q: Question, tries: number, lines: HTMLElement[] = []
     compose(r, q, tries + 1, [h('p', `你写的：${text}`), ...out, h('p.m-muted', '改一改再交一次。')], text, shift);
   };
   const btn = h('button.m-btn.m-primary', { onclick: () => void send() }, tries ? '再交一次' : '交给 AI 批改') as HTMLButtonElement;
-  const skip = h('button.m-btn', { onclick: () => !busy && composed(r, w.id, 'clean', [h('b', `✓ 复习 · ${fullForm(w)}`), h('p.m-muted', '跳过造句，按填空算。')]) }, '跳过造句') as HTMLButtonElement;
+  // 跳过造句 works while the AI grades too (1.0.113: with a dead network that could take minutes). The word is recorded
+  // once, here; 1.0.48: it used to be recorded twice and the next one was skipped.
+  const skip = h('button.m-btn', { onclick: () => { if (left) return; left = true; composed(r, w.id, 'clean', [h('b', `✓ 复习 · ${fullForm(w)}`), h('p.m-muted', '跳过造句，按填空算。')]); } }, '跳过造句');
   clear(app).append(
     header(),
     h(
@@ -1136,6 +1216,7 @@ function composed(r: Round, id: string, result: ReviewResult, lines: Array<HTMLE
 
 /** One answer that counts: laid over the save here at once, queued for review_log (the computer folds it in). */
 function saveAnswer(id: string, result: ReviewResult) {
+  given++;
   const at = now(s!);
   const res = applyReviewEvent(s!, { id: Number.MAX_SAFE_INTEGER, word: id, result, at } as ReviewEvent);
   writeQueue([...readQueue(), { word: id, result, at }]);
@@ -1389,7 +1470,7 @@ function drillSummary(d: Drill): void {
 /** 新版本自动刷新 (1.0.30): on the home screen (or the login / loading screen), never in a round. Answers are kept
  *  one by one in the queue, so only the round in progress would be lost. */
 let atHome = true;
-watchVersion({ current: VERSION, when: '回到首页时', safe: () => atHome, save: () => flushQueue() });
+watchVersion({ current: VERSION, when: '回到首页时', again: '网太慢，这次没换过来。点「现在刷新」再试，或者下次打开时自动换上。', safe: () => atHome, save: () => flushQueue() });
 
 function registerWorker(): void {
   if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http') || location.hostname === 'localhost') return;
@@ -1406,36 +1487,32 @@ function registerWorker(): void {
 async function boot(): Promise<void> {
   app.textContent = '正在连接…';
   registerWorker();
-  await initCloud();
-  if (!cloud.session && !navigator.onLine && lastAccount()) {
-    const err = await loadOffline();
-    if (err) {
-      clear(app).append(h('main.m-main', h('div.m-card.m-no', err), h('button.m-btn', { onclick: () => location.reload() }, '刷新')));
-      return;
-    }
-    home();
-    // Back online: reload on the home screen to sign in again and send the queue.
-    window.addEventListener('online', () => atHome && location.reload());
-    return;
-  }
-  if (!cloud.session) {
+  const kept = await lastSave();
+  await initCloud(true, !!kept && kept.uid === storedUid());
+  // Still stored without a session: it has run out and the server didn't renew it (yet). Turned down, it is gone.
+  const id = cloud.session?.user.id ?? storedUid();
+  const copy = kept && (id ? kept.uid === id : !navigator.onLine) ? kept : null;
+  if (!id && !copy) {
     const box = h('div.m-card');
     clear(app).append(h('header.m-head', h('div', h('b', '失语纪元'), h('small', ' · 手机复习'))), h('main.m-main', h('p', '用游戏的账号登录。'), box));
     loginView(box, () => location.reload());
     return;
   }
   app.textContent = '正在读取存档…';
-  const err = await loadSave();
-  if (err) {
-    clear(app).append(header(), h('main.m-main', h('div.m-card.m-no', err), h('button.m-btn', { onclick: () => location.reload() }, '刷新')));
-    return;
-  }
-  home();
-  void flushQueue();
-  window.addEventListener('online', () => {
-    if (offline && atHome) return location.reload(); // opened offline: read the fresh save
+  const got = cloud.session && (await bootReach()) ? await readCloud(copy ? 8000 : 30_000) : null;
+  cut = !got;
+  offline = !got && !!copy;
+  const use = got ?? copy ?? '连不上网，这台手机上也还没有存过进度。连上以后这里会自己继续；打开过一次以后，没网时也能用。';
+  const why = typeof use === 'string' ? use : take(use.raw, use.rows);
+  if (why) stuck(why, !got);
+  else {
+    home();
     void flushQueue();
-  });
+  }
+  window.setInterval(() => void catchUp(), 10_000);
+  window.addEventListener('online', () => void catchUp());
+  document.addEventListener('visibilitychange', () => void catchUp());
+  onAnswer(() => cut && void catchUp(true));
 }
 
 void boot();

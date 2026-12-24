@@ -105,7 +105,8 @@ export const OFFLINE_AI = '现在没联网，AI 功能联网后才能用；其�
 async function call<T>(body: Record<string, unknown>): Promise<T | { error: string }> {
   if (await outOfReach()) return { error: 'offline' };
   try {
-    const { data, error } = await sb.functions.invoke('ai-tutor', { body });
+    // Given up after a minute (1.0.113): when the network dies in the middle, nothing would ever come back.
+    const { data, error } = await sb.functions.invoke('ai-tutor', { body, timeout: 60_000 });
     if (error) {
       const status = (error as { context?: { status?: number } }).context?.status;
       // 502 = the model is unavailable (out of credit or down): the game says so and goes on without AI.
