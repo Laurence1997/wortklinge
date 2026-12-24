@@ -97,7 +97,8 @@ export const BOOK_TEXT_MORE: Record<string, BookText> = {
           ['früher', '以前（现在不是了）', 'Früher habe ich in Köln gewohnt.'],
           ['damals', '那时候', 'Damals gab es noch kein Internet.'],
           ['bisher', '到现在为止', 'Bisher hat alles gut geklappt.'],
-          ['inzwischen', '过了一阵，现在已经', 'Inzwischen spricht sie gut Deutsch.'],
+          ['neulich', '前几天、不久前', 'Neulich habe ich deine Schwester getroffen.'],
+          ['inzwischen · mittlerweile', '过了一阵，现在已经', 'Inzwischen spricht sie gut Deutsch.'],
           ['vorher', '在这之前', 'Ruf mich bitte vorher an.'],
           ['nachher', '等一会儿', 'Bis nachher!'],
           ['bald', '不久', 'Wir sehen uns bald.'],
@@ -208,8 +209,8 @@ export const BOOK_TEXT_MORE: Record<string, BookText> = {
       {
         later: true,
         head: '绝不：auf keinen Fall、keineswegs',
-        body: 'auf keinen Fall 是「无论如何都不」，keineswegs 是书面语的「一点也不」。',
-        ex: ['Das mache ich auf keinen Fall.|这个我绝对不做。', 'Das ist keineswegs sicher.|这一点也不确定。'],
+        body: 'auf keinen Fall 是「无论如何都不」，反过来 auf jeden Fall 是「无论如何都要、一定」。keineswegs 是书面语的「一点也不」。',
+        ex: ['Das mache ich auf keinen Fall.|这个我绝对不做。', 'Ich komme auf jeden Fall.|我一定来。', 'Das ist keineswegs sicher.|这一点也不确定。'],
       },
     ],
   },
@@ -333,6 +334,7 @@ export const BOOK_TEXT_MORE: Record<string, BookText> = {
         head: 'vorausgesetzt、unter der Bedingung：前提是',
         body: '后面跟 dass 从句，动词到最后。',
         ex: ['Wir fahren am Samstag, vorausgesetzt, dass alle gesund sind.|我们周六出发，前提是大家都没生病。', 'Ich helfe dir unter der Bedingung, dass du pünktlich bist.|我帮你，条件是你要准时。'],
+        exc: '「只有……才」说 nur, wenn：Ich komme nur, wenn du auch kommst.（只有你去，我才去。）',
       },
       {
         head: 'es sei denn：除非',
@@ -510,6 +512,18 @@ export const EXTRA_ITEMS_MORE: Record<string, Item[]> = {
       body: 'Prozent 后面直接跟东西，或者跟第二格，自己不变。一半是 die Hälfte，三分之一是 ein Drittel。',
       ex: ['Heute gibt es zwanzig Prozent Rabatt.|今天打八折。', 'Zehn Prozent der Kunden zahlen bar.|百分之十的顾客付现金。', 'Die Hälfte der Gäste ist schon da.|客人到了一半。', 'Ein Drittel meines Gehalts geht für die Miete weg.|我工资的三分之一花在房租上。'],
     },
+    {
+      head: '大约、至少、最多',
+      body: '这些词直接放在数字前面，后面的数字和单位都不变。',
+      table: [
+        ['中文', '德语', '例子'],
+        ['大约', 'ungefähr · etwa · circa', 'Das dauert ungefähr zehn Minuten.'],
+        ['至少', 'mindestens', 'Du brauchst mindestens zwei Stunden.'],
+        ['最多', 'höchstens', 'Das kostet höchstens zwanzig Euro.'],
+        ['将近', 'fast · knapp', 'Wir warten schon fast eine Stunde.'],
+        ['……多', 'über · mehr als', 'In dem Haus wohnen über hundert Leute.'],
+      ],
+    },
   ],
   adj: [
     {
@@ -549,6 +563,14 @@ export const EXTRA_ITEMS_MORE: Record<string, Item[]> = {
   ],
 
   // ---- 二 代词 ----------------------------------------------------------------------------------------------------
+  man: [
+    {
+      later: true,
+      head: '别人、别的：jemand anders、etwas anderes',
+      body: '「别人」是 jemand anders，「别的东西」是 etwas anderes，「没别的」是 nichts anderes。anderes 平常小写，这点和 etwas Gutes 不同。',
+      ex: ['Frag bitte jemand anders.|请你问问别人。', 'Ich möchte heute etwas anderes essen.|我今天想吃点别的。'],
+    },
+  ],
   mirror: [
     {
       head: '一直用 mir、dir 的几个：sich etwas merken',
@@ -670,7 +692,7 @@ export const EXTRA_ITEMS_MORE: Record<string, Item[]> = {
   ],
   nomPrep: [
     {
-      head: '另外五个：dank、laut、gemäß、anlässlich、anstelle',
+      head: '另外六个：dank、laut、gemäß、anlässlich、anstelle、einschließlich',
       table: [
         ['介词', '意思', '后面用第几格'],
         ['dank', '多亏', '第二格，也用第三格'],
@@ -678,8 +700,9 @@ export const EXTRA_ITEMS_MORE: Record<string, Item[]> = {
         ['gemäß', '按照', '第三格'],
         ['anlässlich', '值……之际', '第二格'],
         ['anstelle', '代替', '第二格'],
+        ['einschließlich · inklusive', '包括', '第二格'],
       ],
-      ex: ['Dank deiner Hilfe habe ich die Prüfung bestanden.|多亏你帮忙，我考过了。', 'Laut Wetterbericht regnet es morgen.|天气预报说明天下雨。', 'Gemäß Ihrem Wunsch schicken wir die Unterlagen per Post.|按您的要求，我们把材料寄过去。', 'Anlässlich des Jubiläums gibt es ein Fest.|值周年之际，要办一场庆祝会。', 'Anstelle des Chefs kommt heute Frau Weber.|今天韦伯女士代替老板来。'],
+      ex: ['Dank deiner Hilfe habe ich die Prüfung bestanden.|多亏你帮忙，我考过了。', 'Laut Wetterbericht regnet es morgen.|天气预报说明天下雨。', 'Gemäß Ihrem Wunsch schicken wir die Unterlagen per Post.|按您的要求，我们把材料寄过去。', 'Anlässlich des Jubiläums gibt es ein Fest.|值周年之际，要办一场庆祝会。', 'Anstelle des Chefs kommt heute Frau Weber.|今天韦伯女士代替老板来。', 'Die Miete beträgt 700 Euro einschließlich Nebenkosten.|房租七百欧元，包括杂费。'],
       exc: 'dank 只说好的原因，坏的用 wegen。laut 后面的名词常常不带冠词：laut Vertrag（按合同）。',
     },
   ],
@@ -691,6 +714,11 @@ export const EXTRA_ITEMS_MORE: Record<string, Item[]> = {
       body: '德语的逗号看结构，不看停顿。主句和从句之间一定有逗号；从句插在中间，两头都要。um … zu、ohne … zu、statt … zu 前面也要。aber、sondern、denn 前面要，und、oder 前面一般不要。',
       ex: ['Ich weiß, dass du müde bist.|我知道你累了。', 'Der Mann, der dort steht, ist mein Chef.|站在那儿的男人是我老板。', 'Ich gehe nach Hause, um zu schlafen.|我回家睡觉。', 'Ich bin müde, aber ich komme mit.|我累了，不过我还是一起去。', 'Ich koche und er deckt den Tisch.|我做饭，他摆桌子。'],
       exc: '放在句首的时间、地点后面不加逗号，这点和英语不同：Am Montag gehe ich zum Arzt.',
+    },
+    {
+      head: 'das 还是 dass',
+      body: '听起来一样，写法不同。能换成 dieses 或 welches 的写 das，换不了的写 dass。das 指一样东西，dass 引出一整件事，后面的动词到最后。',
+      ex: ['Ich glaube, dass er kommt.|我觉得他会来。', 'Das Buch, das ich gerade lese, ist spannend.|我正在看的这本书很精彩。', 'Ich weiß, dass das stimmt.|我知道这是对的。'],
     },
   ],
   connAdv: [
@@ -719,6 +747,11 @@ export const EXTRA_ITEMS_MORE: Record<string, Item[]> = {
       head: 'dennoch、selbst wenn',
       body: 'dennoch 等于 trotzdem，书面语多，放句首时动词紧跟。selbst wenn 等于 auch wenn，是「即使」，引从句，动词到最后。',
       ex: ['Er war sehr müde. Dennoch arbeitete er weiter.|他很累，但还是继续工作。', 'Selbst wenn es regnet, findet das Fest statt.|即使下雨，活动也照常办。'],
+    },
+    {
+      head: 'egal, ob … / egal, was …：不管',
+      body: 'egal 后面跟 ob 或者疑问词（was、wie、wann、wer），动词到最后。这半句不占第一位，后面的主句照常先说主语再说动词。',
+      ex: ['Egal, ob es regnet oder schneit, ich fahre mit dem Rad.|不管下雨还是下雪，我都骑车去。', 'Egal, was ich koche, die Kinder essen es nicht.|不管我做什么菜，孩子都不吃。', 'Egal, wie spät es ist, du kannst mich immer anrufen.|不管多晚，你都可以给我打电话。'],
     },
   ],
 };

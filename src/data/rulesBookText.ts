@@ -963,7 +963,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
     "items": [
       {
         "head": "指人：der Deutsche、ein Deutscher",
-        "body": "常见的有：der Deutsche、der Bekannte（熟人）、der Verwandte（亲戚）、der Erwachsene（成年人）、der Angestellte（职员）、der Kranke（病人）、der Jugendliche（青少年）。",
+        "body": "常见的有：der Deutsche、der Bekannte（熟人）、der Verwandte（亲戚）、der Erwachsene（成年人）、der Angestellte（职员）、der Beamte（公务员，女的是 die Beamtin）、der Kranke（病人）、der Jugendliche（青少年）。",
         "ex": [
           "Mein Nachbar ist Deutscher.|我邻居是德国人。",
           "Viele Deutsche fahren im Sommer nach Italien.|很多德国人夏天去意大利。",
@@ -2467,6 +2467,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
           "Das wäre schön.|那就太好了。",
           "Ich hätte gern mehr Zeit.|我真希望有更多时间。"
         ],
+        "exc": "另外几个也这样变：müssen → müsste，dürfen → dürfte，mögen → möchte。brauchen 口语里常说 bräuchte：Ich bräuchte mal deine Hilfe.（我想请你帮个忙。）",
         "table": [
           [
             "",
@@ -4088,7 +4089,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
     ]
   },
   "p1": {
-    "intro": "这七个后面不管什么情况都用第三格，最好整串背下来：aus – bei – mit – nach – seit – von – zu（再加 gegenüber）。",
+    "intro": "这七个后面不管什么情况都用第三格，最好整串背下来：aus – bei – mit – nach – seit – von – zu（再加 gegenüber 和 außer）。",
     "one": "aus bei mit nach seit von zu，后面永远第三格，跟动作方向无关。",
     "why": "第三格的基本意思是「在某处、跟着谁、从哪儿来」：静止的，或者从源头出发的。aus、von（从……来）、bei、mit（在……那里、和……一起）、seit（从那时起一直在）都是这个意思，所以一律第三格。zu 和 nach 虽然是「去」，但它们只指出终点、不说「进到里面去」，从古德语起就跟第三格，记成两个例外：zu 和 nach 是「去」，还是第三格。别拿双向介词「去哪里 = 第四格」那一套去套它们。顺口溜照样有用：aus-bei-mit-nach-seit-von-zu，念顺了就不会忘。",
     "pic": "把这七个想成一支小队，队服背后都印着大大的「3」。不管走到哪儿，衣服都不换。",
@@ -4877,7 +4878,8 @@ export const BOOK_TEXT: Record<string, BookText> = {
         "ex": [
           "Bist du schon fertig? – Nein, noch nicht.|你好了吗？——还没。",
           "Hast du noch Hunger? – Nein, nicht mehr.|你还饿吗？——不饿了。"
-        ]
+        ],
+        "exc": "immer noch 就是 noch，口气更重：Es regnet immer noch.（还在下雨。）"
       },
       {
         "head": "schon、erst 和 nur",
@@ -5892,7 +5894,8 @@ export const BOOK_TEXT: Record<string, BookText> = {
           "Kennst du Berlin?|你熟悉柏林吗？",
           "Kennen Sie das Restaurant am Markt?|您知道市场边上那家饭店吗？",
           "Das Buch kenne ich, aber ich habe es nicht gelesen.|这本书我知道，但我没读过。"
-        ]
+        ],
+        "exc": "第一次认识一个人，说 kennenlernen：Wir haben uns im Deutschkurs kennengelernt.（我们是在德语课上认识的。）"
       },
       {
         "head": "wissen：一件事",
@@ -6223,6 +6226,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
           "In was für einer Wohnung wohnt ihr?|你们住什么样的房子？",
           "Was für Musik hörst du gern?|你喜欢听什么音乐？"
         ],
+        "exc": "感叹也这样说：Was für ein schöner Tag!（今天天气真好！）",
         "table": [
           [
             "问法",

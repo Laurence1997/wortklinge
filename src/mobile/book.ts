@@ -2,7 +2,7 @@
 // pages, read-only, laid out for a phone: contents → entry, with the computer's search (src/ui/bookSearch.ts). Same
 // content as the 规律 panel; grey entries are not asked in battles yet but always open.
 import { CHAPTERS, allEntries, boardsOf, entryById, lvLabel, type Entry } from '../ui/rulesBook';
-import { TEACH_MAX, bookNames, isAbout, markHits, searchBook, type BookHit } from '../ui/bookSearch';
+import { TEACH_MAX, bookNames, isAbout, markHits, searchBook, soundHits, type BookHit } from '../ui/bookSearch';
 import { STATE_MARK, STATE_ZH, bookCounts, bookState, homeGroups } from '../core/gram/bookStat';
 import { PRACTICE_N, canPractice, practiceTasks as bookTasks } from '../core/gram/bookPractice';
 import { SOUND_PAGES, cellGerman, type Item, type Page } from '../ui/rulesBoard';
@@ -79,10 +79,12 @@ function toc(ctx: BookCtx): void {
       const teach = hits.filter((x) => x.teaches);
       const rest = hits.filter((x) => !x.teaches);
       const rows = (xs: BookHit[]) => xs.map((x) => row(x.e, x));
-      if (!hits.length) list.append(h('p.m-muted', '语法书里没有。这里只搜语法，查单词请用首页的「查词」。'));
+      const sounds = soundHits(at.q, SOUND_PAGES);
+      if (!hits.length && !sounds.length) list.append(h('p.m-muted', '语法书里没有。这里只搜语法，查单词请用首页的「查词」。'));
       list.append(...rows(teach.slice(0, TEACH_MAX)));
       if (teach.length > TEACH_MAX) list.append(h('details.m-book-more', h('summary', `还有 ${teach.length - TEACH_MAX} 条也讲到`), ...rows(teach.slice(TEACH_MAX))));
       if (rest.length) list.append(h('details.m-book-more', { open: !teach.length }, h('summary', `只在例句或说明里出现（${rest.length} 条）`), ...rows(rest)));
+      list.append(...sounds.map((p) => h('button.m-book-it', { onclick: () => sound(ctx, p.id) }, h('span', p.title), h('small', '发音'))));
       return;
     }
     let part = '';

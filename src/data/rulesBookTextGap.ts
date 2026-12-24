@@ -137,13 +137,14 @@ export const BOOK_TEXT_GAP: Record<string, BookText> = {
     ],
     items: [
       {
-        head: '四个词',
+        head: '五个词',
         table: [
           ['', '意思', '例子', '后面的形容词'],
           ['manche', '有些（一部分）', 'Manche Leute frühstücken nicht.', 'manche alten Häuser'],
           ['ein paar', '几个', 'Ich treffe ein paar Freunde.', 'ein paar neue Bücher'],
           ['wenige', '很少几个', 'Nur wenige Studenten sind gekommen.', 'wenige neue Bücher'],
           ['irgendwelche', '随便哪些、有没有什么', 'Hast du irgendwelche Fragen?', 'irgendwelche alten Sachen'],
+          ['die meisten', '大多数', 'Die meisten Leute fahren mit dem Bus.', 'die meisten neuen Bücher'],
         ],
       },
       {
@@ -708,6 +709,11 @@ export const EXTRA_ITEMS_GAP: Record<string, Item[]> = {
     },
   ],
   p1: [
+    {
+      head: 'außer：除了',
+      body: '也跟第三格。「除了……都」和「除了……还」都用它，说「还」的时候后面加 auch 或 noch。',
+      ex: ['Außer mir war niemand da.|除了我，没人在。', 'Außer Deutsch spricht sie auch Spanisch.|除了德语，她还会说西班牙语。'],
+    },
     {
       later: true,
       head: 'vor Freude、aus Angst：情绪当原因',

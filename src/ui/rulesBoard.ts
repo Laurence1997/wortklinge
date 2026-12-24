@@ -7,7 +7,7 @@ import { pxIcon } from './pixelIcons';
 import { speak } from '../game/audio';
 import { ruleById, ruleStats } from '../core/genderRules';
 import { CHAPTERS, allEntries, boardsOf, entryById, lvLabel, type Entry } from './rulesBook';
-import { TEACH_MAX, bookNames, isAbout, markHits, searchBook, type BookHit } from './bookSearch';
+import { TEACH_MAX, bookNames, isAbout, markHits, searchBook, soundHits, type BookHit } from './bookSearch';
 import type { GameState } from '../core/state';
 import { BOOK_CFG, STATE_ZH, bookCounts, bookState, homeGroups, markRead, unreadLit } from '../core/gram/bookStat';
 import { PRACTICE_N, canPractice, notePractice, practiceTasks } from '../core/gram/bookPractice';
@@ -44,6 +44,8 @@ export interface Page {
   tab: string;
   title: string;
   intro?: string;
+  /** Pronunciation pages: what finds them in the search (soundHits). */
+  names?: string[];
   items: Item[];
 }
 
@@ -206,6 +208,7 @@ export const GENDER_PAGES: Page[] = [
 export const SOUND_PAGES: Page[] = [
   {
     id: 's1',
+    names: ['发音', '读音', '怎么读', 'Aussprache', 'Phonetik', '字母', '字母表', 'Alphabet', '元音', '长音', '短音', '长短音', 'Vokal', 'Vokale', 'lange Vokale', 'kurze Vokale'],
     tab: '元音长短',
     title: '元音读长还是读短',
     intro: '德语元音分长短，长短不同就是不同的词。基本看元音后面跟几个辅音。',
@@ -222,6 +225,7 @@ export const SOUND_PAGES: Page[] = [
   },
   {
     id: 's2',
+    names: ['变音', '变音字母', 'Umlaut', 'Umlaute', 'ä', 'ö', 'ü', 'ä ö ü'],
     tab: 'ä ö ü',
     title: '变音字母 ä、ö、ü',
     intro: '打字时写不出来可以用 ae、oe、ue，但读音一定要分清，换一个字母就是另一个词（schon / schön，Mutter / Mütter）。',
@@ -235,6 +239,7 @@ export const SOUND_PAGES: Page[] = [
   },
   {
     id: 's3',
+    names: ['双元音', 'Diphthong', 'Diphthonge', 'ei', 'ie', 'ei ie', 'eu', 'äu', 'au', 'ai'],
     tab: 'ei ie eu',
     title: '双元音和 ei / ie',
     intro: 'ei 和 ie 最容易搞反。口诀：读第二个字母的英语字母名。ei 读 i 的名字「爱」，ie 读 e 的名字「伊」。',
@@ -248,6 +253,7 @@ export const SOUND_PAGES: Page[] = [
   },
   {
     id: 's4',
+    names: ['ch', 'ich-Laut', 'ach-Laut', 'chs'],
     tab: 'ch',
     title: 'ch 的两种读法',
     intro: 'ch 不读汉语的「吃」。看它前面是什么元音。',
@@ -262,6 +268,7 @@ export const SOUND_PAGES: Page[] = [
   },
   {
     id: 's5',
+    names: ['s', 'ß', 'sch', 'sp', 'st', 'tsch', 'Eszett'],
     tab: 's sp st sch',
     title: 's、ß、sch、sp、st',
     items: [
@@ -276,6 +283,7 @@ export const SOUND_PAGES: Page[] = [
   },
   {
     id: 's6',
+    names: ['z', 'v', 'w', 'j', 'qu', 'pf', '辅音', 'Konsonant', 'Konsonanten'],
     tab: 'z v w j',
     title: '和英语、拼音不一样的辅音',
     intro: '中国学生最容易按英语或拼音读错的几个字母。',
@@ -294,6 +302,7 @@ export const SOUND_PAGES: Page[] = [
   },
   {
     id: 's7',
+    names: ['r', '小舌音'],
     tab: 'r',
     title: 'r 的读法',
     items: [
@@ -304,6 +313,7 @@ export const SOUND_PAGES: Page[] = [
   },
   {
     id: 's8',
+    names: ['词尾', '词尾发音', 'Auslautverhärtung', '清化'],
     tab: '词尾',
     title: '词尾的读法',
     items: [
@@ -318,6 +328,7 @@ export const SOUND_PAGES: Page[] = [
   },
   {
     id: 's9',
+    names: ['重音', 'Betonung', 'Wortakzent', 'Akzent'],
     tab: '重音',
     title: '重音落在哪',
     intro: '重音读错，德国人常常听不懂，比个别音读错影响大。',
@@ -408,10 +419,12 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
         const btn = (x: BookHit) => itemBtn(x.e, `${posOf(x.e)} ${x.e.tab}`, x);
         const teach = hits.filter((x) => x.teaches);
         const rest = hits.filter((x) => !x.teaches);
-        if (!hits.length) tocList.append(h('p.small.muted', '语法书里没有。这里只搜语法，查单词请到「图鉴」。'));
+        const sounds = soundHits(query, SOUND_PAGES);
+        if (!hits.length && !sounds.length) tocList.append(h('p.small.muted', '语法书里没有。这里只搜语法，查单词请到「图鉴」。'));
         tocList.append(...teach.slice(0, TEACH_MAX).map(btn));
         if (teach.length > TEACH_MAX) tocList.append(h('details.rb-more', h('summary', `还有 ${teach.length - TEACH_MAX} 条也讲到`), ...teach.slice(TEACH_MAX).map(btn)));
         if (rest.length) tocList.append(h('details.rb-more', { open: !teach.length }, h('summary', `只在例句或说明里出现（${rest.length} 条）`), ...rest.map(btn)));
+        for (const p of sounds) tocList.append(h('button.rb-it', { onclick: () => ((kind = 'sound'), (pageId = p.id), render()) }, h('span', `发音 · ${p.title}`), h('span.rb-tag', '发音')));
         return;
       }
       const shownCh = openCh ?? e?.ch ?? null;

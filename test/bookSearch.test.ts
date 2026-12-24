@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { BOOK_INDEX } from '../src/data/rulesBookIndex';
-import { bookNames, foldDe, isAbout, searchBook, searchEntries } from '../src/ui/bookSearch';
+import { bookNames, foldDe, isAbout, searchBook, searchEntries, soundHits } from '../src/ui/bookSearch';
 import { allEntries, boardsOf, entryById } from '../src/ui/rulesBook';
-import { cellGerman } from '../src/ui/rulesBoard';
+import { SOUND_PAGES, cellGerman } from '../src/ui/rulesBoard';
+// Queries written down the way they come to mind, before looking at the results («als和wenn的区别», «去德国», «Verneinung»).
+import typed from './fixtures/book-queries.txt?raw';
 
 // 语法书补全和搜索 (1.0.114). What people type = the entries, one of which must be among the first three: the names in Chinese
 // and German course books, the small words everybody looks up, and queries typed carelessly.
@@ -274,21 +276,34 @@ Ich warte auf dich = p5
 -ung = g1
 ver- = g8
 `;
-const ROWS = FIND.trim()
-  .split('\n')
-  .map((l) => l.split(' = '))
-  .map(([q, ids]) => ({ q, ids: ids.split(' ') }));
+const rowsOf = (text: string) =>
+  text
+    .trim()
+    .split('\n')
+    .map((l) => l.split(' = '))
+    .map(([q, ids]) => ({ q, ids: ids.split(' ') }));
+const ROWS = rowsOf(FIND);
+/** The queries whose entries are not among the first three. */
+function missed(rows: typeof ROWS): string[] {
+  const bad: string[] = [];
+  for (const { q, ids } of rows) {
+    for (const id of ids) expect(entryById(id), `${q} → ${id}`).toBeTruthy();
+    const top = searchEntries(q).slice(0, 3).map((e) => e.id);
+    if (!ids.some((id) => top.includes(id))) bad.push(`${q}: ${top.join(', ')} (want ${ids.join(' / ')})`);
+  }
+  return bad;
+}
 
 describe('语法书搜索', () => {
   it('every name and word finds its entry among the first three', () => {
     expect(ROWS.length).toBeGreaterThan(250);
-    const bad: string[] = [];
-    for (const { q, ids } of ROWS) {
-      for (const id of ids) expect(entryById(id), `${q} → ${id}`).toBeTruthy();
-      const top = searchEntries(q).slice(0, 3).map((e) => e.id);
-      if (!ids.some((id) => top.includes(id))) bad.push(`${q}: ${top.join(', ')} (want ${ids.join(' / ')})`);
-    }
-    expect(bad).toEqual([]);
+    expect(missed(ROWS)).toEqual([]);
+  });
+
+  it('so do the queries people type without knowing the name', () => {
+    const rows = rowsOf(typed);
+    expect(rows.length).toBeGreaterThan(700);
+    expect(missed(rows)).toEqual([]);
   });
 
   it('every entry is found by its title, its tab and each of its course-book names', () => {
@@ -331,6 +346,52 @@ describe('语法书搜索', () => {
     expect(new Set(ids('Dativ helfen'))).toEqual(new Set(ids('helfen Dativ')));
     expect(ids('')).toEqual([]);
     expect(ids('Waschmaschinenfilter')).toEqual([]);
+  });
+
+  it('leaves out the words around the question, cuts long words and puts typing mistakes right', () => {
+    const first = (q: string) => searchEntries(q)[0]?.id;
+    for (const q of ['als和wenn的区别', '什么时候用als还是wenn', 'als oder wenn', 'Unterschied zwischen als und wenn']) expect(first(q), q).toBe('alsWenn');
+    expect(first('lassen怎么用')).toBe('lassen');
+    expect(first('Reflexivverben')).toBe('mirror');
+    expect(first('Konjuktiv')).toBe('k2');
+    expect(first('trenbare Verben')).toBe('sep');
+    // Part of a longer query is a phrase the book has as a name.
+    expect(first('um zu lernen')).toBe('zuInf');
+    expect(first('in oder nach Deutschland')).toBe('p4');
+    // A word cut out of a longer one is not what was asked for.
+    expect(first('名词性物主代词')).toBe('einer');
+  });
+
+  it('a verb form leads to the page that explains it, and says which verb it is', () => {
+    const top = (q: string) => searchBook(q).slice(0, 1).map((x) => [x.e.id, x.where])[0];
+    expect(top('trank')).toEqual(['praet', 'trank：trinken 的过去式（trinken · trank · getrunken）']);
+    expect(top('aßen')).toEqual(['praet', 'aßen：essen 的过去式（essen · aß · gegessen）']);
+    expect(top('gekommen')?.[0]).toBe('perfekt');
+    expect(top('hilft')?.[0]).toBe('ablaut');
+    expect(top('rufe an')).toEqual(['sep', 'rufe an：可分动词 anrufen（anrufen · rief an · angerufen）']);
+    expect(top('hat getrunken')).toEqual(['perfekt', 'hat getrunken：trinken 的完成时']);
+    expect(top('wurde operiert')?.[0]).toBe('passive');
+    expect(top('ist geschlossen')).toEqual(['passive', 'ist geschlossen：schließen 的状态被动']);
+    // A word the book teaches under that very name stays first.
+    expect(top('gefallen')?.[0]).toBe('c3');
+    expect(top('wäre')?.[0]).toBe('k2');
+  });
+
+  it('finds the pronunciation pages, too', () => {
+    const ids = (q: string) => soundHits(q, SOUND_PAGES).map((p) => p.id);
+    expect(ids('重音')).toEqual(['s9']);
+    expect(ids('ch怎么读')).toEqual(['s4']);
+    expect(ids('Aussprache')).toEqual(['s1']);
+    expect(ids('Umlaut')).toEqual(['s2']);
+    expect(ids('Dativ')).toEqual([]);
+    expect(ids('')).toEqual([]);
+    for (const p of SOUND_PAGES) expect(p.names?.length, p.id).toBeGreaterThan(0);
+  });
+
+  it('a row of the long table counts only with every word in it', () => {
+    const combo = (q: string) => searchBook(q).find((x) => x.e.id === 'comboTable');
+    expect(combo('warten auf')?.teaches).toBe(true);
+    expect(combo('wegen dem Wetter')).toBeUndefined();
   });
 
   it('says where the word was found, and the names a course book uses', () => {
