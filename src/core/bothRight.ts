@@ -13,11 +13,16 @@ const GENDER: Record<Article, 'm' | 'f' | 'n'> = { der: 'm', die: 'f', das: 'n' 
 /** Every gender a noun can have in the singular, the one we show first. */
 export const gendersOf = (w: Pick<Word, 'art' | 'art2'>): Array<'m' | 'f' | 'n'> => articlesOf(w).map((a) => GENDER[a]);
 
+/** der / die Bekannte, Verletzte: an adjective used as a noun, with an adjective's endings (ein Bekannter, zwei Bekannte).
+ *  der Beamte too, though the woman is die Beamtin. */
+export const likeAdjective = (w: Pick<Word, 'art' | 'art2' | 'cat' | 'de'>): boolean =>
+  w.cat === 'person' && w.de.endsWith('e') && articlesOf(w).includes('der') && (articlesOf(w).includes('die') || w.de.toLowerCase().endsWith('beamte'));
+
 /** What to say when one of two right articles was used (or missed): 「der / das Laptop 两种都对」. */
 export function bothArticles(w: Pick<Word, 'art' | 'art2' | 'de' | 'cat'>): string {
   if (!w.art2?.length) return '';
   // der / die Bekannte: not a choice of taste, it says who is meant.
-  if (w.cat === 'person' && w.art === 'der' && w.art2[0] === 'die') return `说男的用 der ${w.de}，说女的用 die ${w.de}`;
+  if (likeAdjective(w)) return `说男的用 der ${w.de}，说女的用 die ${w.de}`;
   return `${articlesOf(w).join(' / ')} ${w.de} 都对`;
 }
 
@@ -30,7 +35,7 @@ export const variantsOf = (w: Word): Word[] => [...(w.art2 ?? []).map((art) => (
 
 /** Adjectives that never stand without an ending: the list writes them with -e, like a dictionary, and an answer may
  *  carry any ending (der letzte, ein letzter, am letzten). */
-export const ENDING_ONLY = new Set(['andere', 'letzte', 'nächste', 'meiste', 'obere', 'innere', 'mittlere', 'vordere', 'mindeste', 'vorletzte']);
+export const ENDING_ONLY = new Set(['andere', 'letzte', 'nächste', 'meiste', 'obere', 'innere', 'mittlere', 'vordere', 'mindeste', 'vorletzte', 'linke']);
 
 /** Is `typed` (normalized) such an adjective, or an ordinal number (zweite), with another ending or bare? */
 export function anyEnding(typed: string, w: Pick<Word, 'de' | 'pos'>, norm: (x: string) => string): boolean {

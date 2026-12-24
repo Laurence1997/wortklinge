@@ -2,6 +2,7 @@
 // Lv1–5 pick from three, Lv6–10 type the dictionary form, Lv11+ type the form the sentence needs
 // (den Tee, zwei Äpfel, nimmst). Only the blank is graded.
 
+import { likeAdjective, pluralsOf } from './bothRight';
 import { levenshtein, normalize } from './grading';
 import { pick, shuffle, type Rng } from './rng';
 import type { Word } from './types';
@@ -295,20 +296,47 @@ function isNoun(x: string): boolean {
 }
 
 /** Prepositions and verbs behind which «den Löwen» is the dative plural, not the accusative singular of a -(e)n noun. */
-const DAT_BEFORE = /\b(von|mit|bei|aus|zu|nach|seit|außer|gegenüber)$/i;
-const DAT_VERBS = /\b(zugeschaut|zugesehen|geholfen|gedankt|applaudiert(en)?|gefolgt|gefallen)\b/i;
+const DAT_BEFORE = /\b(von|mit|bei|aus|zu|nach|seit|außer|gegenüber|(von|mit|bei|aus|zu|zwischen|gegenüber)\s+(\S+\s+){1,3}und|(fürchte|flieh|floh|flüchte|warn|schütz|versteck|angst|furcht|respekt)[a-z]*\s(.*\s)?vor)$/i;
+const DAT_VERBS =
+  /\b(zugeschaut|zugesehen|(ge)?h[eio]lf(en?|s?t)|half(en)?|(ge)?dank(en?|t|ten?)|applaudiert(en)?|(ge)?folg(en?|t|ten?)|gef(allen|ällt|iel|ielen)|gehorch(en?|t|ten?)|vertrau(en?|t|ten?)|gratulier(en?|t|ten?)|schade(n|t|te|ten)|begegne(n|t|te|ten))(?![a-zäöüß])/i;
+
+/** What stands in front of a noun: die / diese / keine / meine … and der / dieser / keiner / meiner … */
+const LIKE_DIE = /^(die|(dies|jen|welch|solch|kein|mein|dein|sein|ihr|unser|unsr|eur|all|beid)e)$/i;
+const LIKE_DER = /^(der|(dies|jen|welch|solch|kein|mein|dein|sein|ihr|unser|unsr|eur|all|beid)er)$/i;
+const LIKE_DEN = /^(den|(dies|jen|welch|solch|kein|mein|dein|sein|ihr|unser|unsr|eur|all|beid)en)$/i;
+/** im Namen, zum Kollegen, beim besten Willen: the article is in a word before the gap, and it is one. (Er bezeichnet sich
+ *  als Heiden: one as well.) */
+const SHORT_BEFORE = /(^|\s)(([Ii]m|[Aa]m|[Zz]um|[Zz]ur|[Bb]eim|[Vv]om|[Ii]ns|[Aa]ns|[Aa]ufs|[Ff]ürs|[Uu]ms)(\s+[a-zäöüß]+en)*|(bezeichne|betrachte|seh|sieh)[a-z]*\s.*(mich|dich|sich|ihn)\s(\S+\s)?als)$/;
 
 /** Whether a slot holds this noun in the plural (den Bäumen, der Erfindungen, mit den Löwen). */
 export function pluralSlot(w: Word, p: { before: string; blank: string; after: string }): boolean {
   if (w.plOnly) return true;
-  const head = p.blank.trim().split(/\s+/).pop() ?? '';
-  if (!w.pl || w.pl === '-' || (head !== w.pl && head !== `${w.pl}n`)) return false;
-  if (head !== w.de && !objForms(w).includes(head)) return true;
+  const toks = p.blank.trim().split(/\s+/);
+  const head = toks[toks.length - 1] ?? '';
+  const det = toks.length > 1 ? toks[0] : '';
+  const before = p.before.trim();
+  // A dative verb counts in its own clause only (Sie half mir, meinen Koffer zu packen).
+  const clause = `${p.before.split(/[,;:.!?]/).pop()} ${p.after.split(/[,;:.!?]/)[0]}`;
+  const dative = () => /[ns]$/.test(head) && (DAT_BEFORE.test(before) || DAT_VERBS.test(clause));
+  const adj = likeAdjective(w);
+  // die / eine Bekannte is one woman, der Bekannte one man; Bekannte, zwei Bekannte, gute Bekannte are many.
+  if (adj && head === w.de) return !LIKE_DIE.test(det) && !LIKE_DER.test(det) && !/^(eine|jeder?)$/i.test(det);
+  if (!pluralsOf(w).some((pl) => head === pl || head === `${pl}n`)) return false;
+  if (SHORT_BEFORE.test(before) || /em$/i.test(det)) return false;
+  if (head !== w.de && !adj && !objForms(w).includes(head)) return true;
+  if (head !== w.de) {
+    // den Studenten, dem Kollegen, einer Bekannten: the ending of the singular is the plural's as well.
+    if (LIKE_DIE.test(det)) return true;
+    if (LIKE_DER.test(det)) return !adj || nounBefore(p.before);
+    if (LIKE_DEN.test(det)) return dative();
+    return !/es$/i.test(det) && !/^(ein|jed)(en|er)$/i.test(det);
+  }
+  // The same letters in both (der Lehrer, das Zimmer): only a word in front that no singular has shows the plural, den
+  // where the words around it want a dative, der right behind another noun (die Mehrheit der Anwohner).
+  if (w.art !== 'die' && LIKE_DIE.test(det)) return true;
   if (w.art !== 'der') return false;
-  // The same letters in the singular: den Löwen is plural only where the words around it want a dative, der Anwohner only
-  // right behind another noun (die Mehrheit der Anwohner).
-  if (/^der\b/i.test(p.blank)) return head === w.de && nounBefore(p.before);
-  return /^(k?ein|d)en\b/i.test(p.blank) && (DAT_BEFORE.test(p.before.trim()) || DAT_VERBS.test(`${p.before} ${p.after}`));
+  if (LIKE_DER.test(det)) return nounBefore(p.before);
+  return LIKE_DEN.test(det) && dative();
 }
 
 /** 1.0.110: the case of an example's slot, read from the whole sentence and not from the article alone: der / einer on a
@@ -411,7 +439,7 @@ export function voiceLine(w: Word, n: number, ok?: (i: number) => boolean): { li
 
 /** Whether German text shows this word (or its plural / a compound with it) outside the blank. */
 export function showsWord(w: Word, text: string): boolean {
-  const forms = [w.de, w.pl].filter((x): x is string => !!x).map((x) => key(x)).filter((x) => !x.includes(' '));
+  const forms = [w.de, ...pluralsOf(w)].map((x) => key(x)).filter((x) => !x.includes(' '));
   return key(text)
     .split(/[^a-z]+/)
     .some((t) => forms.some((f) => (f.length >= 4 ? t.includes(f) : t === f)));

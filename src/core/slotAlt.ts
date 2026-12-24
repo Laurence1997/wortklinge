@@ -2,7 +2,7 @@
 // with «Die Risikos». A noun with a second article or plural (core/bothRight.ts) gives the other fillings of its slot,
 // each declined like the one that stands there. What a fill-in, a stance or a finisher asks for, these count as well.
 import { WORDS } from '../data/words';
-import { articlesOf, bothArticles, bothPlurals, gendersOf, pluralsOf } from './bothRight';
+import { articlesOf, bothArticles, bothPlurals, gendersOf, likeAdjective, pluralsOf } from './bothRight';
 import { EXAMPLES, parse, pluralSlot, PREPS, type Case } from './cloze';
 import { normalize } from './grading';
 import type { Word } from './types';
@@ -51,9 +51,6 @@ const adjEnd = (d: Det, g: G, c: Kase): string => {
   if (d.kind === 'none' || (d.kind === 'ein' && !EIN[c][g])) return BARE[c][g];
   return c === 'nom' || (c === 'acc' && g !== 'm') ? 'e' : 'en';
 };
-
-/** der / die Bekannte, Verletzte: an adjective used as a noun, with an adjective's endings (ein Bekannter). */
-const likeAdjective = (w: Word): boolean => w.art === 'der' && !!w.art2?.includes('die') && w.cat === 'person' && w.de.endsWith('e');
 
 /** The slot's words in another gender or case, or null when they are not article + adjectives + this noun, singular. */
 function declined(w: Word, blank: string): ((g: G, c: Kase) => string) | null {
@@ -109,7 +106,7 @@ export function slotAlts(w: Word, p: Slot): SlotAlt[] {
   const blank = p.blank.trim();
   const toks = blank.split(/\s+/);
   const noun = toks[toks.length - 1];
-  const make = w.art2?.length ? declined(w, blank) : null;
+  const make = w.art2?.length && !pluralSlot(w, p) ? declined(w, blank) : null; // bei den Angehörigen: many, no gender
   if (make) {
     const all = gendersOf(w);
     const here = all.flatMap((g) => KASES.filter((c) => make(g, c) === blank).map((c) => ({ g, c })));

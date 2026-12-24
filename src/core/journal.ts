@@ -5,7 +5,7 @@
 //   · ich / du / er + a verb form of another person (ich wohnst, du wohnt).
 // Anything it can't judge it leaves alone. Saving the entry gives a little XP once per day.
 
-import { gendersOf, pluralsOf } from './bothRight';
+import { gendersOf, likeAdjective, pluralsOf } from './bothRight';
 import { normalize } from './grading';
 import type { Word } from './types';
 import type { Settings } from './state';
@@ -133,8 +133,9 @@ export function findUse(text: string, w: Word): string[] | null {
     if (p) return p;
   }
   if (w.art || /^[A-ZÄÖÜ]/.test(w.de)) {
-    // Genitive and weak-noun endings: des Mannes, den Studenten, des Namens, dem Kinde.
-    return one((t) => t.startsWith(bare) && /^(s|es|n|en|ns|ens|e)$/.test(t.slice(bare.length)) && bare.length >= 3);
+    // Genitive and weak-noun endings: des Mannes, den Studenten, des Namens, dem Kinde; ein Bekannter.
+    const end = likeAdjective(w) ? /^[nr]$/ : /^(s|es|n|en|ns|ens|e)$/;
+    return one((t) => t.startsWith(bare) && end.test(t.slice(bare.length)) && bare.length >= 3);
   }
   if (w.pos === 'adj' || COMPARE[bare]) {
     // Any case ending (schöne, schönen, teure, dunkle), comparative or superlative; Armee is not a form of arm.

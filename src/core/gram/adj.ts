@@ -5,6 +5,7 @@
 import type { Word } from '../types';
 import type { GramTask } from './task';
 import type { Many } from './auto';
+import { ENDING_ONLY } from '../bothRight';
 import { WORDS } from '../../data/words';
 import { ADJ_ZH } from './adjList';
 import { baseAdj, exampleLines } from './lines';
@@ -40,8 +41,11 @@ function detOf(x: string): { indef: boolean; end: string } | null {
   return e ? { indef: true, end: e[2] ?? '' } : null;
 }
 
+/** These never stand without an ending, so no form without one is shown: letzt-, erst-, ander-. */
+const BOUND = new Set([...[...ENDING_ONLY].map((x) => x.replace(/e$/, '')), 'unter', 'hinter', 'äußer', 'beid', 'erst', 'zweit', 'dritt', 'viert', 'fünft', 'sechst', 'siebt', 'acht', 'neunt', 'zehnt']);
+
 interface Adj {
-  /** What is shown to put the ending on: klein, größer, best-. */
+  /** What is shown to put the ending on: klein, größer, best-, letzt-. */
   show: string;
   zh: string;
 }
@@ -52,7 +56,7 @@ function adjOf(stem: string): Adj | null {
     stems = new Map();
     const add = (de: string, zh: string) => {
       const st = de === 'hoch' ? 'hoh' : /el$/.test(de) ? `${de.slice(0, -2)}l` : /[ae]uer$/.test(de) ? `${de.slice(0, -2)}r` : de.replace(/e$/, '');
-      if (!stems!.has(st)) stems!.set(st, { show: de, zh });
+      if (!stems!.has(st)) stems!.set(st, { show: BOUND.has(st) ? `${st}-` : de, zh });
     };
     for (const [de, zh] of Object.entries(ADJ_ZH)) add(de, zh);
     for (const w of WORDS) if (w.pos === 'adj' && /^[a-zäöüß]{3,}$/.test(w.de)) add(w.de, w.zh.split(/[；;]/)[0]);
@@ -88,7 +92,7 @@ export const adjAll: Many = (w: Word, level) => {
       if (!cases.every((c) => adjEnding(det.indef, c, x.g) === m![4]) || !caseOpen(x.c, level)) continue;
       const start = at + m[2].length + 1;
       const change = adj.show === 'hoch' ? '；hoch 加词尾时变成 hoh-' : /^[a-zäöüß]+$/.test(adj.show) && !adj.show.startsWith(m[3]) ? `；${adj.show} 加词尾时丢掉 e（${m[3]}-）` : '';
-      (x.w.id === w.id || (w.pos === 'adj' && [adj.show, `${adj.show}e`].includes(w.de)) ? own : other).push({
+      (x.w.id === w.id || (w.pos === 'adj' && [adj.show, m[3], `${m[3]}e`].includes(w.de)) ? own : other).push({
         sys: 'adj',
         prompt: `形容词词尾：把 ${adj.show}（${adj.zh}）加上正确的词尾填进去 · ${zh}`,
         focus: `${de.slice(0, start)}___${de.slice(start + form.length)}（${adj.show}${nounNote(x, m[5], w)}）`,

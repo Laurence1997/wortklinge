@@ -2220,9 +2220,9 @@ export function sayLineFor(w: Word, rng: Rng): SayLine | undefined {
   return ex.length ? pick(rng, ex) : undefined;
 }
 
-/** 残句 (0.5): the short sayings no word monster carries — they drop only from sentence monsters. */
+/** 残句 (0.5): the short sayings no word monster carries, and the ones marked `gold`; never none. */
 export function phraseCards(): typeof SAYINGS {
-  return SAYINGS.filter((x) => !WORDS.some((w) => hasWord(x.b, w)));
+  return SAYINGS.filter((x) => x.gold || !WORDS.some((w) => hasWord(x.b, w)));
 }
 
 /** The stand-in word of a 残句 (never enters the wordbook: ids start with say_). */

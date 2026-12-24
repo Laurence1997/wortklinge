@@ -3,7 +3,7 @@
 // and the hint under a noun blank says what the blank really holds (with an article or not, a number, plural).
 
 import { gendersOf, pluralsOf } from './bothRight';
-import type { Cloze } from './cloze';
+import { pluralSlot, type Cloze } from './cloze';
 import { CONTRACTED, DET_GENDERS, contractionBefore, detBase, sepParticle } from './formSlip';
 import { normalize } from './grading';
 import type { Word } from './types';
@@ -36,15 +36,14 @@ export function sepTwoBlank(w: Word, c: Cloze): Cloze {
 const NUMBER = /^(\d+([.,]\d+)?|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|zwanzig|dreißig|hundert|tausend|beide[n]?)$/i;
 const QUANT = /^(viele[n]?|wenige[n]?|einige[n]?|mehrere[n]?|paar|manche[n]?|etliche[n]?|sämtliche[n]?)$/i;
 
-/** Whether the noun in the blank is a plural: its plural form (Stühle, Stühlen), or for a noun whose plural looks like
- *  the singular (Fenster), a number before it or an article that cannot be its gender (die Fenster). */
-export function pluralInSlot(w: Word, answer: string): boolean {
+/** Whether the noun in the blank is a plural: its plural form (Stühle, Stühlen; einen Kollegen is one, 1.0.111), or for a
+ *  noun whose plural looks like the singular (Fenster), a number before it or an article that cannot be its gender (die
+ *  Fenster). `shown`: the sentence with the blank. */
+export function pluralInSlot(w: Word, answer: string, shown = ''): boolean {
   const t = answer.trim().split(/\s+/);
-  const noun = normalize(t[t.length - 1]).replace(/ /g, '');
-  const sg = normalize(w.de).replace(/ /g, '');
-  const pls = pluralsOf(w).map((x) => normalize(x).replace(/ /g, ''));
-  if (pls.some((pl) => pl !== sg && (noun === pl || noun === `${pl}n`))) return true;
-  if (!pls.includes(sg) || t.length < 2) return false;
+  const [before = '', after = ''] = shown.split('\n')[0].split('___');
+  if (pluralsOf(w).some((pl) => pluralSlot({ ...w, pl }, { before, blank: answer, after }))) return true;
+  if (!pluralsOf(w).includes(w.de) || t.length < 2 || normalize(t[t.length - 1]) !== normalize(w.de)) return false;
   const first = t[0];
   if (NUMBER.test(first) || QUANT.test(first) || /^(alle|beide)n?$/i.test(first)) return true;
   const base = detBase(normalize(first).replace(/ /g, ''));
@@ -80,7 +79,7 @@ export function nounHint(w: Word, answer: string, shown = ''): string {
   // A number or 「viele」 alone does not decline; an article or an adjective does.
   if ((what === '带数词' || what === '带数量词') && !more) declines = false;
   const parts = ['名词', declines && what !== '连前面的词一起写' ? `${what}，按句子变格` : what];
-  if (pluralInSlot(w, answer)) parts.push('复数');
+  if (pluralInSlot(w, answer, shown)) parts.push('复数');
   parts.push(`名词首字母 ${noun.charAt(0)}`);
   return parts.join(' · ');
 }

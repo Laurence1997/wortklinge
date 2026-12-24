@@ -88,7 +88,7 @@ NUMBERS = {
 CORRECTIONS = {'China': {'冠词': '', '复数': '', '卡片': 'China'}}
 # Word ids are what saves know a word by: they never change, even where the list now writes the word another way
 # (1.0.111: letzt → letzte, thai → thailändisch …). A lemma renamed later goes in here with the id it had.
-KEEP_ID = {'andere': 'ander', 'letzte': 'letzt', 'nächste': 'naechst', 'meiste': 'meist', 'obere': 'ober', 'innere': 'innerer',
+KEEP_ID = {'andere': 'ander', 'letzte': 'letzt', 'nächste': 'naechst', 'meiste': 'meist', 'obere': 'ober', 'innere': 'innerer', 'linke': 'link',
            'jugendlich': 'jugendliche', 'angestellt': 'angestellte', 'thailändisch': 'thai', 'im Nachhinein': 'nachhinein', 'Asiat': 'asiate'}
 ORDINALS = {'erste': '1.', 'zweite': '2.', 'dritte': '3.', 'vierte': '4.', 'fünfte': '5.', 'sechste': '6.', 'siebte': '7.', 'achte': '8.'}
 

@@ -6184,7 +6184,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
             "Den blauen."
           ],
           [
-            "Was for einen Pullover suchst du?",
+            "Was für einen Pullover suchst du?",
             "Einen warmen."
           ]
         ]
