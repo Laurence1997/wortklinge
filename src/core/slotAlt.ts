@@ -156,7 +156,8 @@ export function asUsed(w: Word, typed: string, full?: string): Word {
 
 /** im Safe = in dem Safe. */
 const SHORT: Record<string, string> = { im: 'in dem', ins: 'in das', am: 'an dem', ans: 'an das', zum: 'zu dem', zur: 'zu der', beim: 'bei dem', vom: 'von dem', aufs: 'auf das', ums: 'um das', fürs: 'für das', fuers: 'fuer das', übers: 'über das', uebers: 'ueber das', durchs: 'durch das' };
-const long = (text: string) => text.replace(/[A-Za-zÄÖÜäöüß]+/g, (x) => (SHORT[x.toLowerCase()] ? (/^[A-Z]/.test(x) ? SHORT[x.toLowerCase()].replace(/^./, (c) => c.toUpperCase()) : SHORT[x.toLowerCase()]) : x));
+/** im → in dem, zur → zu der … in a whole sentence. */
+export const long = (text: string) => text.replace(/[A-Za-zÄÖÜäöüß]+/g, (x) => (SHORT[x.toLowerCase()] ? (/^[A-Z]/.test(x) ? SHORT[x.toLowerCase()].replace(/^./, (c) => c.toUpperCase()) : SHORT[x.toLowerCase()]) : x));
 const same = (x: string) => long(normalize(x));
 
 let nouns: Map<string, Word[]> | null = null;

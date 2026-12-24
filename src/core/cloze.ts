@@ -141,7 +141,7 @@ export function gradeCloze(input: string, answer: string, w?: Word, zh?: string)
   if (key(input) === key(answer)) return true;
   // 0.6.x: when the Chinese does not say which determiner (一个 / 这 / 我的 / 没有), any article of the right case
   // and gender counts, as in the A1 exam (den or einen, dem or einem).
-  if (!w || zh === undefined || ZH_DET.test(zh.replace(ZH_NOT_DET, ''))) return false;
+  if (!w || zh === undefined || zhNamesDet(zh)) return false;
   const alts = sameCaseArticles(answer, w);
   const [idet, ...irest] = input.trim().split(/\s+/);
   const rest = answer.trim().split(/\s+/).slice(1);
@@ -154,6 +154,9 @@ export function gradeCloze(input: string, answer: string, w?: Word, zh?: string)
 const ZH_NOT_DET = /[这那](?:就|也|可|真|才|都)?是|[这那](?:里|儿|么|样)/g; // not 这不是: that one asks for kein
 /** Chinese that names the determiner: 一个/一杯…, 这/那, 我的…, 没有. */
 const ZH_DET = /[一两][个位只张本件杯块条把台辆间双份种家盒瓶袋根片口所部盏碗套首封]|喝杯|这|那|[我你他她它您]们?的|没有/;
+
+/** Does the Chinese say which determiner is meant (一杯, 这, 我的), so den and einen are not the same? */
+export const zhNamesDet = (zh: string): boolean => ZH_DET.test(zh.replace(ZH_NOT_DET, ''));
 
 const CASE_ARTS: Record<Case, Record<'m' | 'f' | 'n' | 'pl', string[]>> = {
   nom: { m: ['der', 'ein', 'kein'], f: ['die', 'eine', 'keine'], n: ['das', 'ein', 'kein'], pl: ['die', 'keine'] },
@@ -192,7 +195,7 @@ export function wholeSentence(w: Word, rng: Rng): { zh: string; answer: string }
 }
 
 /** Words a whole sentence keeps its meaning without (intensifiers, ja, bitte). gern stays a key word; gerne = gern. */
-const OPTIONAL = new Set(['sehr', 'wirklich', 'echt', 'ganz', 'ziemlich', 'total', 'ja', 'bitte']);
+export const OPTIONAL = new Set(['sehr', 'wirklich', 'echt', 'ganz', 'ziemlich', 'total', 'ja', 'bitte']);
 let sameZh: Map<string, string[]> | null = null;
 /** Every example sentence with this Chinese (the data sometimes words one Chinese line two ways). */
 function sentencesWithZh(zh: string): string[] {

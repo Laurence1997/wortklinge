@@ -10,7 +10,7 @@ import { normalize } from './grading';
 import { praetForms } from './gram/praet';
 import { findUse } from './journal';
 import type { Word } from './types';
-import { pastOf, secondPast } from '../data/past';
+import { pastOf, ppOf, secondPast } from '../data/past';
 import { PERFEKT } from '../data/perfekt';
 import { CONJ, PERSONS } from '../data/verbs';
 import { fullForm, objForms, WORDS } from '../data/words';
@@ -39,7 +39,7 @@ export interface Cues {
 }
 
 type Form = 'fin' | 'past' | 'pp' | 'inf' | 'imp' | '';
-interface Entry {
+export interface Entry {
   w: Word;
   form: Form;
   /** What stands apart from this form: rufe … an. */
@@ -103,8 +103,7 @@ function lookup(): Map<string, Entry[]> {
       both(stem, 'imp');
       put(inf, { w, form: 'inf', particle: '' });
       if (glue) put(`${glue}zu${base}`, { w, form: 'inf', particle: '' });
-      const pp = pastOf(inf)?.pp ?? PERFEKT[inf]?.pp;
-      for (const x of [pp, secondPast(inf)?.pp]) if (x) put(x, { w, form: 'pp', particle: '' });
+      for (const x of [ppOf(inf), PERFEKT[inf]?.pp, secondPast(inf)?.pp]) if (x) put(x, { w, form: 'pp', particle: '' });
       continue;
     }
     if (inf.includes(' ')) continue;
@@ -141,13 +140,37 @@ function adjective(token: string): Entry | null {
 }
 
 /** Jobangebot, Vorschule: not in the list, but its last part is, and that part has the article. */
-function compound(noun: string): string | null {
+function lastPart(noun: string): Entry | null {
   for (let i = 2; i <= noun.length - 4; i++) {
     const tail = noun[i].toUpperCase() + noun.slice(i + 1);
     const e = (lookup().get(k(tail)) ?? []).find((x) => x.w.art && (x.plural ? x.plural === tail : x.w.de === tail));
-    if (e) return `${e.plural ? 'die' : e.w.art} ${noun}`;
+    if (e) return e;
   }
   return null;
+}
+function compound(noun: string): string | null {
+  const e = lastPart(noun);
+  return e ? `${e.plural ? 'die' : e.w.art} ${noun}` : null;
+}
+
+/** What a written word can be: every word of the list it is a form of (fahre, Männern, schönen), the adjective last. */
+export function formsOf(token: string): Entry[] {
+  const list = lookup().get(k(token)) ?? [];
+  const a = adjective(token);
+  return a && !list.some((e) => e.w === a.w) ? [...list, a] : list;
+}
+
+/** Is it a word at all, one of the list or one of the little ones (nach, dem, jeder)? What is not may be a typo. */
+export const isWord = (token: string): boolean => {
+  const t = k(token);
+  return SILENT.has(t) || PREPS.has(t) || !!MELT[t] || LITTLE.some(([re]) => re.test(t)) || formsOf(token).length > 0;
+};
+
+/** The same for a noun, compounds by their last part (Jobangebot → Angebot). */
+export function nounForms(token: string): Entry[] {
+  const list = (lookup().get(k(token)) ?? []).filter((e) => e.w.art);
+  const part = list.length || !/^[A-ZÄÖÜ]/.test(token) ? null : lastPart(token);
+  return part ? [part] : list;
 }
 
 const kept = new Map<string, Cues>();
