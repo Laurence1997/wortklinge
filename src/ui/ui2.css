@@ -74,6 +74,7 @@ body.bright #hud .hud-chip b.combo { color: #b8662a; }
 @media (max-width: 1180px) {
   #hud .hud-strip { flex-wrap: wrap; row-gap: 3px; }
   #hud .hud-stats { order: 5; width: 100%; }
+  #hud .hud-sub { flex-wrap: wrap; row-gap: 2px; } /* 1.0.110: the 主线 line takes a row of its own instead of being cut */
   #hud { max-width: 380px; }
 }
 
