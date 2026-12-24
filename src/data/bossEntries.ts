@@ -20,7 +20,7 @@ export const BOSS_ENTRY: Record<string, Record<string, string>> = {
   14: { chart: 'p5', wenn: 'subClause', zwar: 'concess', bar: 'passAlt', zu: 'passAlt', gen: 'p6' },
   15: { rewrite: 'nominal', green: 'nominal', subj: 'modalSubj', hinher: 'hinHer' },
   16: { ki: 'k1', part: 'longAttr', nominal: 'nominal' },
-  17: { kii: 'k2Past', alsob: 'k2', sofern: 'b2Conj', contrast: 'b2Conj', indem: 'b2Conj' },
+  17: { kii: 'k2Past', alsob: 'alsOb', sofern: 'b2Conj', contrast: 'contrast', indem: 'b2Conj' },
   18: { charge: 'concess', sides: 'concess' },
   19: { nominal: 'nominal' },
   20: { concede: 'concess', appeal: 'imp' },

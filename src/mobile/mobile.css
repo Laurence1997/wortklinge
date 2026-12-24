@@ -88,6 +88,12 @@ a { color: var(--red); }
 .m-book-it small { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .m-book-it.off span { color: var(--muted); }
 .m-book .m-card p { margin: 6px 0 0; }
+/* 语法书搜索 (1.0.114): where a result was found, the folded rest, the words marked in an opened entry. */
+.m-book-groups { display: flex; flex-direction: column; gap: 12px; }
+.m-book-groups[hidden], .m-book-groups:empty { display: none; }
+.m-book-it .m-where { display: block; white-space: normal; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.m-book-more > summary { padding: 12px 4px; color: var(--muted); }
+.m-book .rb-hit { background: rgba(242, 194, 48, .5); color: inherit; border-radius: 2px; }
 .m-book details summary { cursor: pointer; font-weight: 600; }
 .m-tag { display: inline-block; font-size: 12px; padding: 0 6px; margin-right: 6px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
 .m-ex { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

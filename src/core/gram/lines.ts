@@ -820,13 +820,13 @@ const NOM_PREP: Spec = {
   altNote: (a) => `对。原句用的是 ${a}。`,
 };
 
-// 141 hin / her: her = 朝说话人, hin = 离开说话人. Only directional compounds (herein / hinaus, herkommen / hingehen).
+// 53 hin / her: her = 朝说话人, hin = 离开说话人. Only directional compounds (herein / hinaus, herkommen / hingehen).
 const HIN_HER: Spec = {
   sys: 'hinHer',
   re: /\b([Hh]er|[Hh]in)(?:ein|aus|auf|unter|über|ab|kommen|komm|kommt|kam|gekommen|gehen|geh|geht|ging|gegangen|fahren|fährt|fuhr|gefahren|bringen|bringt|gebracht|setzen|legen|gelegt|gesetzt)(?![a-zäöüß])/,
   group: 1,
-  prompt: 'hin 还是 her？',
-  rule: 'her = 朝说话人这边来（Komm herein! 进来！），hin = 从说话人这边去（Geh hinaus! 出去！）。口语里常缩成 rein、raus、rauf、runter。',
+  prompt: 'hin、her 和 rein、raus：哪个对？',
+  rule: 'her = 朝说话人这边来（Komm herein! 进来！），hin = 从说话人这边去（Geh hinaus! 出去！）。口语里两个都缩成 rein（进）、raus（出）、rauf（上）、runter（下）。',
   // Directional only: a motion verb in the sentence, and not the fixed frames (aus einem Impuls heraus, er ist hinüber).
   skip: (m, de) =>
     /^her(ein|aus)?ge(stellt|geben)/i.test(m[0]) ||
@@ -837,7 +837,7 @@ const HIN_HER: Spec = {
   options: (a) => (a[0] === 'H' ? ['Hin', 'Her'] : ['hin', 'her']),
 };
 
-// 161 第二虚拟式过去时: hätte / wäre + 第二分词; als ob + 第二虚拟式.
+// 101 第二虚拟式过去时: hätte / wäre + 第二分词. 126 als ob + 第二虚拟式 (its own entry since 1.0.114).
 const K2_PAST_PAIR: Record<string, string> = { hätte: 'wäre', wäre: 'hätte', hätten: 'wären', wären: 'hätten', hättest: 'wärst', wärst: 'hättest', Hätte: 'Wäre', Wäre: 'Hätte' };
 const K2_PAST: Spec = {
   sys: 'k2Past',
@@ -849,11 +849,11 @@ const K2_PAST: Spec = {
   options: (a) => [a, K2_PAST_PAIR[a]],
 };
 const ALS_OB: Spec = {
-  sys: 'k2Past',
+  sys: 'alsOb',
   re: /\bals (?:ob|wenn)\b[^.!?]*?\b(wäre|wären|hätte|hätten|würde|würden|könnte|könnten)\b[.!?,]/,
   group: 1,
-  prompt: 'als ob（好像）后面用第二虚拟式：填动词',
-  rule: 'als ob / als wenn = 好像（其实不是），后面用第二虚拟式，动词放末尾（Er tut so, als ob er nichts wüsste.）。',
+  prompt: '好像：als ob + 第二虚拟式',
+  rule: 'als ob / als wenn = 好像（其实不是），后面用第二虚拟式，动词放末尾（Er tut so, als ob er nichts wüsste.）；省掉 ob，动词就紧跟在 als 后面（als wüsste er nichts）。',
   hint: (a) => K2_BASE[a],
 };
 
@@ -1033,6 +1033,8 @@ export const LINE_TEXT = {
   relWas: REL_WAS,
   nomAdj: NOM_ADJ,
   ohneZu: OHNE_ZU,
+  hinHer: HIN_HER,
+  alsOb: ALS_OB,
 } satisfies Record<string, { prompt: string; rule: string }>;
 
 export const LINE_GENS: Partial<Record<GramSys, Gen>> = {
@@ -1066,7 +1068,8 @@ export const LINE_GENS: Partial<Record<GramSys, Gen>> = {
   passAlt: one(SEIN_ZU, LASSEN_SICH, BAR),
   nomPrep: one(NOM_PREP),
   hinHer: one(HIN_HER),
-  k2Past: one(K2_PAST, ALS_OB),
+  k2Past: one(K2_PAST),
+  alsOb: one(ALS_OB),
   b2Conj: one(B2_CONJ),
   concess: (w, rng) => pickOne(rng, concessTask(w)),
   v2: (w, rng) => pickOne(rng, orderTask(w, 'v2', '时间、地点放句首：选语序正确的一句', '陈述句里变位动词永远站第二位：heute、am Montag、dann 放句首占了第一位，动词紧跟，主语退到动词后面（Heute gehe ich …）。', v2Wrong)),
@@ -1112,8 +1115,10 @@ export const LINE_LV: Partial<Record<GramSys, number>> = {
   fvg: 125,
   passAlt: 131,
   nomPrep: 135,
-  hinHer: 141,
+  // 1.0.114 (Lucas 2026-12-24): rein, raus, runter are heard every day, so not at 141 any more.
+  hinHer: 53,
   k2Past: 101,
+  alsOb: 126,
   b2Conj: 165,
   concess: 105,
   // 1.0.78 语法到 B2
@@ -1131,7 +1136,7 @@ export const LINE_LV: Partial<Record<GramSys, number>> = {
 
 /** For tests and the dev panel: every task one system can make on one word. */
 export function allLineTasks(w: Word, sys: GramSys): GramTask[] {
-  const specs: Record<string, Spec[]> = { twoway: [TWOWAY], woher: [WOHER], posVerb: [POS_VERB], negAdv: [NEG_ADV], k2: [K2], future: [FUTURE], relative: [RELATIVE], passive: [PASSIVE], zuInf: [ZU_INF, CONNECTOR], alsWenn: [ALS_WENN], plq: [PLQ], nachdem: [NACHDEM], lassen: [LASSEN], passPast: [PASS_PAST], genitive: [GENITIVE], genPrep: [GEN_PREP], nDecl: [N_DECL], nomAdj: [NOM_ADJ], tempClause: [TEMP_CLAUSE], compare: [COMP, SUP], indirect: [OB], k1: [K1], fvg: [FVG], passAlt: [SEIN_ZU, LASSEN_SICH, BAR], nomPrep: [NOM_PREP], hinHer: [HIN_HER], k2Past: [K2_PAST, ALS_OB], b2Conj: [B2_CONJ], adjPrep: [ADJ_PREP_SPEC], sodass: [SODASS], ohneZu: [OHNE_ZU], relWas: [REL_WAS], irgend: [IRGEND], modalPerf: [MODAL_PERF] };
+  const specs: Record<string, Spec[]> = { twoway: [TWOWAY], woher: [WOHER], posVerb: [POS_VERB], negAdv: [NEG_ADV], k2: [K2], future: [FUTURE], relative: [RELATIVE], passive: [PASSIVE], zuInf: [ZU_INF, CONNECTOR], alsWenn: [ALS_WENN], plq: [PLQ], nachdem: [NACHDEM], lassen: [LASSEN], passPast: [PASS_PAST], genitive: [GENITIVE], genPrep: [GEN_PREP], nDecl: [N_DECL], nomAdj: [NOM_ADJ], tempClause: [TEMP_CLAUSE], compare: [COMP, SUP], indirect: [OB], k1: [K1], fvg: [FVG], passAlt: [SEIN_ZU, LASSEN_SICH, BAR], nomPrep: [NOM_PREP], hinHer: [HIN_HER], k2Past: [K2_PAST], alsOb: [ALS_OB], b2Conj: [B2_CONJ], adjPrep: [ADJ_PREP_SPEC], sodass: [SODASS], ohneZu: [OHNE_ZU], relWas: [REL_WAS], irgend: [IRGEND], modalPerf: [MODAL_PERF] };
   const out = (specs[sys] ?? []).flatMap((sp) => build(w, sp));
   if (sys === 'compare') out.push(...alsWieTask(w));
   if (sys === 'dblConj') out.push(...dblConjTask(w));

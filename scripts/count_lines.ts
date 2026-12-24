@@ -3,7 +3,7 @@
 import { allLineTasks, LINE_LV } from '../src/core/gram/lines';
 import { WORDS } from '../src/data/words';
 
-const want = process.argv.slice(2).length ? process.argv.slice(2) : ['k1', 'fvg', 'passAlt', 'nomPrep', 'hinHer', 'k2Past', 'b2Conj', 'concess'];
+const want = process.argv.slice(2).length ? process.argv.slice(2) : ['k1', 'fvg', 'passAlt', 'nomPrep', 'hinHer', 'k2Past', 'alsOb', 'b2Conj', 'concess'];
 for (const sys of want) {
   const seen = new Set<string>();
   const hosts = new Set<string>();

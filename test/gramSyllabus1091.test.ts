@@ -99,7 +99,7 @@ describe('考纲对照 5：语序题打字排句', () => {
   });
 });
 
-import { searchEntries } from '../src/ui/rulesBook';
+import { searchEntries } from '../src/ui/bookSearch';
 describe('语法树和搜索', () => {
   it('finds pages by Chinese, German or the Latin name, title hits first', () => {
     expect(searchEntries('Dativ').slice(0, 8).map((e) => e.id)).toEqual(expect.arrayContaining(['c3']));

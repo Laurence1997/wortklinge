@@ -108,7 +108,7 @@ export const LINE_MORE_SYSTEMS = Object.keys(LINE_MORE) as LineMoreSys[];
 export function lineMoreTask(sys: LineMoreSys, it: GapItem, text: { prompt: string; rule: string }, wordId?: string): GramTask {
   return {
     sys,
-    prompt: `${text.prompt}${it.hint ? `（${it.hint}）` : ''} · ${it.zh}`,
+    prompt: it.focus ? `${text.prompt}${it.hint ? `（${it.hint}）` : ''} · ${it.zh}` : text.prompt,
     focus: it.focus ?? it.zh,
     answer: it.ans,
     alts: it.alts,

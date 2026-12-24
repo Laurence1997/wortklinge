@@ -6,7 +6,8 @@ import { h, umlautButtons } from './dom';
 import { pxIcon } from './pixelIcons';
 import { speak } from '../game/audio';
 import { ruleById, ruleStats } from '../core/genderRules';
-import { CHAPTERS, allEntries, boardsOf, entryById, lvLabel, searchEntries, type Entry } from './rulesBook';
+import { CHAPTERS, allEntries, boardsOf, entryById, lvLabel, type Entry } from './rulesBook';
+import { TEACH_MAX, bookNames, isAbout, markHits, searchBook, type BookHit } from './bookSearch';
 import type { GameState } from '../core/state';
 import { BOOK_CFG, STATE_ZH, bookCounts, bookState, homeGroups, markRead, unreadLit } from '../core/gram/bookStat';
 import { PRACTICE_N, canPractice, notePractice, practiceTasks } from '../core/gram/bookPractice';
@@ -34,6 +35,8 @@ export interface Item {
   later?: boolean;
   /** 语法补全 9 (时态总览): an entry id per table body row; the row's first cell jumps there. */
   go?: string[];
+  /** 固定搭配总表 (1.0.114): one group of a long list; closed until it is opened (or the search finds something in it). */
+  fold?: boolean;
 }
 
 export interface Page {
@@ -348,9 +351,10 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
   let openCh: number | null = null;
   let query = '';
   let practising = false;
-  const go = (id: string) => ((pageId = id), (openCh = null), (practising = false), render());
+  /** `found` = the query the entry was opened from: its words are marked and the page opens at the best line. */
+  const go = (id: string, found = '') => ((pageId = id), (openCh = null), (practising = false), render(found));
   const posOf = (x: Entry) => `${CH_NUM[x.ch]}·${ENTRIES.filter((y) => y.ch === x.ch).indexOf(x) + 1}`;
-  const render = () => {
+  const render = (found = '') => {
     start.kind = kind;
     const c = bookCounts(s);
     const kinds = h(
@@ -384,12 +388,12 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
       start.page = e.id;
     } else start.page = undefined;
     const unread = new Set(unreadLit(s).map((x) => x.id));
-    const itemBtn = (x: Entry, label: string) => {
+    const itemBtn = (x: Entry, label: string, hit?: BookHit) => {
       const st = bookState(x, s);
       return h(
         `button.rb-it${e && x.id === e.id ? '.cur' : ''}${st === 'todo' ? '.off' : ''}`,
-        { title: `${STATE_ZH[st]}${st === 'todo' ? ` · ${x.lv} 级起点亮，现在也能看` : ''}`, onclick: () => go(x.id) },
-        h('span', h(`span.rb-mark.${st}`, { title: STATE_ZH[st] }), ` ${label}`, unread.has(x.id) ? h('span.rb-dot', { title: '新点亮，还没看过' }) : ''),
+        { title: `${STATE_ZH[st]}${st === 'todo' ? ` · ${x.lv} 级起点亮，现在也能看` : ''}`, onclick: () => go(x.id, hit ? query : '') },
+        h('span', h(`span.rb-mark.${st}`, { title: STATE_ZH[st] }), ` ${label}`, unread.has(x.id) ? h('span.rb-dot', { title: '新点亮，还没看过' }) : '', hit?.where && hit.where !== x.tab ? h('small.rb-where', hit.where) : ''),
         h('span.rb-tag', `${x.cefr}·${x.lv}`),
       );
     };
@@ -398,10 +402,16 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
     const tocList = h('div.rb-toc-list');
     const drawToc = () => {
       tocList.replaceChildren();
-      const q = query.trim().toLowerCase();
-      if (q) {
-        const hits = searchEntries(q, ENTRIES);
-        tocList.append(hits.length ? h('div', ...hits.map((x) => itemBtn(x, `${posOf(x)} ${x.tab}`))) : h('p.small.muted', '没找到。换个词试试，德语或中文都可以。'));
+      if (query.trim()) {
+        // 1.0.114 (语法书补全和搜索): the pages that teach the word first, the ones that only use it folded below.
+        const hits = searchBook(query);
+        const btn = (x: BookHit) => itemBtn(x.e, `${posOf(x.e)} ${x.e.tab}`, x);
+        const teach = hits.filter((x) => x.teaches);
+        const rest = hits.filter((x) => !x.teaches);
+        if (!hits.length) tocList.append(h('p.small.muted', '语法书里没有。这里只搜语法，查单词请到「图鉴」。'));
+        tocList.append(...teach.slice(0, TEACH_MAX).map(btn));
+        if (teach.length > TEACH_MAX) tocList.append(h('details.rb-more', h('summary', `还有 ${teach.length - TEACH_MAX} 条也讲到`), ...teach.slice(TEACH_MAX).map(btn)));
+        if (rest.length) tocList.append(h('details.rb-more', { open: !teach.length }, h('summary', `只在例句或说明里出现（${rest.length} 条）`), ...rest.map(btn)));
         return;
       }
       const shownCh = openCh ?? e?.ch ?? null;
@@ -425,6 +435,7 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
       }
     };
     search.addEventListener('input', () => ((query = search.value), drawToc()));
+    search.addEventListener('keydown', (ev) => ev.key === 'Enter' && tocList.querySelector<HTMLButtonElement>('.rb-it')?.click());
     drawToc();
     const tree = pageId === TREE;
     const toc = h(
@@ -440,6 +451,8 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
     else main.append(...entryEls(e, s, go, posOf, () => ((practising = true), render())));
     wrap.replaceChildren(kinds, h('div.rb-book', toc, main));
     main.scrollTop = 0;
+    const line = e && found ? markHits(main, found) : null;
+    if (line && !isAbout(e!, found)) main.scrollTop = line.getBoundingClientRect().top - main.getBoundingClientRect().top - main.clientHeight / 4;
   };
   render();
   return wrap;
@@ -554,6 +567,8 @@ function entryEls(e: Entry, s: GameState, go: (id: string) => void, posOf: (x: E
       h(`span.rb-lv.rb-st.${st}`, { title: stat ? `这条的题对 ${stat[0]} / ${stat[1]}` : '' }, h(`span.rb-mark.${st}`), ` ${STATE_ZH[st]}${stat ? ` · 对 ${stat[0]}/${stat[1]}` : ''}`),
     ),
   );
+  const names = bookNames(e);
+  if (names.length) out.push(h('div.rb-aka', `课本里叫：${names.join('、')}`));
   if (e.intro) out.push(h('p.rb-intro', e.intro));
   if (e.one) out.push(h('div.rb-one', e.one));
   if (e.why) out.push(h('div.rb-card.rb-why', h('b', '为什么'), h('div', e.why)));
@@ -680,8 +695,8 @@ export function entryBrief(id: string): HTMLElement | null {
 }
 
 function itemEl(it: Item, go?: (id: string) => void): HTMLElement {
-  const el = h('div.rb-item');
-  const head = h('div.rb-head', h('b', it.head));
+  const el = h(it.fold ? 'details.rb-item' : 'div.rb-item');
+  const head = h(it.fold ? 'summary.rb-head' : 'div.rb-head', h('b', it.head));
   if (it.rule) {
     const r = ruleById(it.rule);
     if (r) {
@@ -709,8 +724,18 @@ function tableEl(rows: string[][], links?: string[], go?: (id: string) => void):
   return h(
     'table.rb-table',
     h('thead', h('tr', ...head.map((c) => h('th', c)))),
-    h('tbody', ...body.map((r, k) => h('tr', ...r.map((c, i) => (i === 0 ? first(c, k) : h('td', h('button.rb-cell', { title: '点一下听读音', onclick: () => speak(c.replace(/\(.*?\)/g, ''), true, 0.8) }, c))))))),
+    h('tbody', ...body.map((r, k) => h('tr', ...r.map((c, i) => (i === 0 ? first(c, k) : cellEl(c)))))),
   );
+}
+const cellEl = (c: string) => {
+  const said = cellGerman(c);
+  return h('td', said ? h('button.rb-cell', { title: '点一下听读音', onclick: () => speak(said, true, 0.8) }, c) : c);
+};
+
+/** The German of a table cell, to be read aloud («auf + 四格» → «auf»); '' = the cell is only Chinese, plain text. */
+export function cellGerman(c: string): string {
+  const de = c.replace(/（.*?）|\(.*?\)/g, ' ').replace(/[\u3400-\u9fff、，。：；「」？！+·]+/g, ', ');
+  return /[A-Za-zÀ-ÿ]/.test(de) ? de.replace(/(\s*,\s*)+/g, ', ').replace(/^[\s,]+|[\s,]+$/g, '') : '';
 }
 
 /** "der Tag|天" → a play button saying «der Tag». Arrows and pluses are read part by part. */
