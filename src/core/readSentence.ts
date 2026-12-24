@@ -449,7 +449,7 @@ export function readSentence(input: string, t: Task): Reading {
   }
   const shape = sentenceShape(text, Math.min(3, cut(t.answer).length));
   if (shape) return { read: 'wrong', notes: [shape] };
-  if (best.half) return { read: 'wrong', notes: ['只写了一部分，中文里还有别的意思'] };
+  if (best.half) return { read: 'wrong', notes: ['中文里的意思没写全'] };
   const sure = checkJournal(text, t.w ? [t.w] : []).filter(isMistake).map((h) => h.text);
   if (sure.length >= 3) return { read: 'wrong', notes: sure.slice(0, 3) };
   return done({ read: 'ask', notes: sure });
