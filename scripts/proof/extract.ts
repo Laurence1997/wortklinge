@@ -30,6 +30,7 @@ import { makeRng } from '../../src/core/rng';
 import { GAP_BANKS } from '../../src/data/grammar/gaps';
 import { IMP_FORMS } from '../../src/data/grammar/gaps2';
 import { LINE_MORE } from '../../src/data/grammar/more';
+import { NICHT_ITEMS } from '../../src/data/grammar/nicht';
 import { DOCH_ITEMS, WFRAGE_ITEMS } from '../../src/data/grammar/basics';
 import { KEIN_EX, MODAL_EX, PRAET_MODAL_EX, SEP_EX } from '../../src/data/grammar/a1';
 import { fillGap } from '../../src/core/gram/gaps';
@@ -165,6 +166,9 @@ for (const [sys, b] of Object.entries(GAP_BANKS))
 IMP_FORMS.items.forEach((it, i) => add('gram', `impForm:${i}`, it.focus ? fillGap(it.focus, it.ans) : it.ans, 'src/data/grammar/gaps2.ts', it.zh));
 for (const [sys, xs] of Object.entries(LINE_MORE))
   xs.forEach((it, i) => add('gram', `more:${sys}:${i}`, it.focus ? fillGap(it.focus, it.ans) : it.ans, 'src/data/grammar/more.ts', it.zh));
+NICHT_ITEMS.forEach((it, i) =>
+  [it.yes, it.no, ...(it.also ?? [])].forEach((x, j) => add('gram', `nicht:${i}:${j}`, x, 'src/data/grammar/nicht.ts', j ? it.zh : undefined)),
+);
 DOCH_ITEMS.forEach(([, q, r, a, zh], i) => add('gram', `doch:${i}`, `${q} ${r.replace('___', a)}`, 'src/data/grammar/basics.ts', zh));
 WFRAGE_ITEMS.forEach(([, q, r, a, zh], i) => add('gram', `wfrage:${i}`, `${q.replace('___', a)} ${r}`, 'src/data/grammar/basics.ts', zh));
 // 自动出的题只问真句子 (1.0.110): the hand-written sentences behind kein, konnte / musste, the modal and the separable verbs.

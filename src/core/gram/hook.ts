@@ -11,7 +11,10 @@ import type { GramSys, GramTask } from './task';
 import { LINE_GENS, LINE_LV, LINE_TEXT } from './lines';
 import { impTask, modalTask, sepTask } from './a1';
 import { datPronTask, nichtTask, timePrepTask } from './a1b';
+import { nichtAll, nichtHandAll } from './nicht';
+import { impAll } from './impIn';
 import { praetSeinTask, praetTask } from './praet';
+import { praetAll } from './praetIn';
 import { adjAll } from './adj';
 import { keinAll, meinAll } from './realDet';
 import { ablautFieldTask } from './dungeons';
@@ -21,6 +24,7 @@ import { datPronAll, mirrorAll, praetModalAll, praetSeinAll, sepAll, timePrepAll
 import { daWoAll, dieserAll, dochAll, manAll, wfrageAll, wissenAll } from './basics';
 import { gramBlocked } from './block';
 import { gramWeight } from './pickGram';
+import { pastOf } from '../../data/past';
 import { WORD_BY_ID } from '../../data/words';
 import { GAP_LV, GAP_SYSTEMS, LINE_MORE_SYSTEMS, gapTaskOn, impFormTask, lineMoreTaskOn } from './gaps';
 
@@ -88,23 +92,33 @@ const mix =
     }
     for (const a of autos) xs.push(...a(w, s.level));
     const ok = xs.filter((t) => !gramBlocked(t) && !tooLate(t, s.level));
-    return ok.length ? ok[Math.floor(rng() * ok.length)] : null;
+    if (!ok.length) return null;
+    const t = ok[Math.floor(rng() * ok.length)];
+    // Ja / Nein / Doch and wer / wen / wem / was keep their order; everywhere else the right answer has no fixed place.
+    return t.options && t.sys !== 'doch' && t.sys !== 'wfrage' ? { ...t, options: shuffle(rng, [...t.options]) } : t;
   };
+
+const IMP_FORM = mix((_s, w, rng) => impFormTask(w, rng), impAll);
+const IMP_ASK = mix((_s, w) => impTask(w));
+const PRAET_IN = mix(null, praetAll);
+const PRAET_FORM = mix((_s, w, rng) => praetTask(w, rng));
 
 const GENS: Partial<Record<GramSys, Gen>> = {
   kein: mix(null, keinAll),
-  nicht: mix((_s, w, rng) => nichtTask(w, rng)),
+  nicht: mix((_s, w, rng) => nichtTask(w, rng), nichtAll, nichtHandAll),
   mein: mix(null, meinAll),
   modal: mix((_s, w, rng) => modalTask(w, rng)),
   timePrep: mix((_s, w, rng) => timePrepTask(w, rng), timePrepAll),
   sep: mix((_s, w, rng) => sepTask(w, rng), sepAll),
-  // A1–B1 考纲对照 1: three in four ask the form itself (Komm! / Kommt! / Kommen Sie!), the rest the old Sie request.
-  imp: mix((_s, w, rng) => (rng() < 0.75 ? impFormTask(w, rng) : null) ?? impTask(w)),
+  // The form of the verb (Komm! / Kommt! / Kommen Sie!), by hand and in the word's own sentences (1.0.115). «Geben Sie mir
+  // bitte einen Tee.» asks for the noun's accusative: only where there is nothing else, and one time in four.
+  imp: (s, w, rng) => IMP_FORM(s, w, rng) ?? (rng() < 0.25 ? IMP_ASK(s, w, rng) : null),
   datPron: mix((_s, w, rng) => datPronTask(w, rng), datPronAll),
   praetSein: mix((_s, w, rng) => praetSeinTask(w, rng), praetSeinAll),
   praetModal: mix(null, praetModalAll),
   adj: mix(null, adjAll),
-  praet: mix((_s, w, rng) => praetTask(w, rng)),
+  // In a sentence; the form alone now and then, and only of an irregular verb (1.0.115).
+  praet: (s, w, rng) => PRAET_IN(s, w, rng) ?? (rng() < 0.3 && pastOf(w.de)?.pp ? PRAET_FORM(s, w, rng) : null),
   ablaut: mix((s, w, rng) => ablautFieldTask(s, w, rng)),
   mirror: mix((s, w, rng) => mirrorTask(w, rng, s.level), mirrorAll),
   man: mix(null, manAll),

@@ -3,7 +3,8 @@
 // are wrong for a reason the entry teaches, every item hangs on the words in `keys`.
 //   · GAP_MORE: more items for the hand-written banks of gaps.ts (appended there);
 //   · LINE_MORE: hand-written items for grammars that were found only in example sentences (plq, lassen, irgend, relWas,
-//     nomAdj, ohneZu, and since 1.0.114 hinHer, alsOb): asked next to the found ones, with the same prompt and rule.
+//     nomAdj, ohneZu, since 1.0.114 hinHer, alsOb, since 1.0.115 posVerb, compare, adjPrep, woher): asked next to the
+//     found ones, with the same prompt and rule (or a prompt of their own).
 
 import type { GapItem } from './gaps';
 
@@ -12,6 +13,13 @@ const t = (keys: string[], zh: string, focus: string, ans: string, hint: string,
 const s = (keys: string[], zh: string, ans: string, wrong: string[]): GapItem => ({ keys, zh, ans, wrong });
 /** nomAdj without etwas / nichts in front (der Kranke, ein Bekannter): the ending is the adjective's, not always -es. */
 const like = (x: GapItem): GapItem => ({ ...x, prompt: '形容词变名词：大写，词尾照形容词变' });
+/** posVerb: how the thing is put, or how it is (hängen, setzen, stecken next to stellen, legen). */
+const put = (x: GapItem): GapItem => ({ ...x, prompt: '放：竖着 stellen，平着 legen，挂 hängen，让人坐下 setzen，塞进去 stecken' });
+const is = (x: GapItem): GapItem => ({ ...x, prompt: '在：立着 stehen，平放着 liegen，挂着 hängen，坐着 sitzen，插着 stecken' });
+/** compare, in front of a noun: the degree and the adjective's ending. */
+const most = (x: GapItem): GapItem => ({ ...x, prompt: '名词前面的最高级：形容词 + (e)st + 词尾' });
+const more = (x: GapItem): GapItem => ({ ...x, prompt: '名词前面的比较级：形容词 + er + 词尾' });
+const home = (x: GapItem): GapItem => ({ ...x, prompt: '回家 nach Hause，在家 zu Hause' });
 
 export const GAP_MORE: Record<string, GapItem[]> = {
   subConj: [
@@ -165,7 +173,7 @@ export const GAP_MORE: Record<string, GapItem[]> = {
   ],
 };
 
-export type LineMoreSys = 'plq' | 'lassen' | 'irgend' | 'relWas' | 'nomAdj' | 'ohneZu' | 'hinHer' | 'alsOb';
+export type LineMoreSys = 'plq' | 'lassen' | 'irgend' | 'relWas' | 'nomAdj' | 'ohneZu' | 'hinHer' | 'alsOb' | 'posVerb' | 'compare' | 'adjPrep' | 'woher';
 
 /** Prompt and rule are the found questions' own (lines.ts), so a player sees one grammar, not two. */
 export const LINE_MORE: Record<LineMoreSys, GapItem[]> = {
@@ -304,5 +312,112 @@ export const LINE_MORE: Record<LineMoreSys, GapItem[]> = {
     t(['bleiben', 'Zeit'], '时间好像停住了。', 'Es war, als ob die Zeit stehen geblieben ___.', 'wäre', 'sein'),
     c(['schlafen'], '他睡得像个婴儿。', 'Er schläft ___ ein Baby.', 'wie', ['als ob', 'als wäre']),
     c(['scheinen'], '他好像病了。（我猜是真的）', 'Er ___ krank zu sein.', 'scheint', ['tut', 'klingt']),
+  ],
+  // 1.0.115: 170 questions asked where a thing is, four where it is put
+  posVerb: [
+    c(['Flasche', 'Tisch'], '我把瓶子放到桌上。', 'Ich ___ die Flasche auf den Tisch.', 'stelle', ['stehe', 'liege']),
+    c(['Buch', 'Regal'], '她把书放到书架上。', 'Sie ___ das Buch ins Regal.', 'stellt', ['steht', 'liegt']),
+    c(['Handy', 'legen'], '你把手机放到哪儿去？', 'Wohin ___ du dein Handy?', 'legst', ['liegst', 'stehst']),
+    c(['Kind', 'Bett'], '爸爸把孩子放到床上。', 'Der Vater ___ das Kind ins Bett.', 'legt', ['liegt', 'steht']),
+    c(['Jacke', 'Stuhl'], '我把外套放到椅子上。', 'Ich ___ meine Jacke auf den Stuhl.', 'lege', ['liege', 'stehe']),
+    c(['Blume', 'Vase'], '他把花插到花瓶里。', 'Er ___ die Blumen in die Vase.', 'stellt', ['steht', 'liegt']),
+    c(['Teller'], '你把盘子摆到桌上，好吗？', '___ du bitte die Teller auf den Tisch?', 'Stellst', ['Stehst', 'Liegst']),
+    c(['Milch', 'Kühlschrank'], '请把牛奶放进冰箱！', '___ bitte die Milch in den Kühlschrank!', 'Stell', ['Steh', 'Lieg']),
+    c(['Zeitung', 'Sofa'], '请把报纸放到沙发上！', '___ bitte die Zeitung aufs Sofa!', 'Leg', ['Lieg', 'Steh']),
+    c(['Fahrrad', 'Keller'], '我们把自行车放到地下室去。', 'Wir ___ die Fahrräder in den Keller.', 'stellen', ['stehen', 'liegen']),
+    c(['Schlüssel', 'legen'], '我把钥匙放到桌上了。', 'Ich habe den Schlüssel auf den Tisch ___.', 'gelegt', ['gelegen', 'gestanden']),
+    c(['Tasche', 'stellen'], '你把包放到哪儿了？', 'Wohin hast du die Tasche ___?', 'gestellt', ['gestanden', 'gelegen']),
+    c(['Auto', 'stehen'], '车整夜都停在街上。', 'Das Auto hat die ganze Nacht auf der Straße ___.', 'gestanden', ['gestellt', 'gelegt']),
+    c(['Brief', 'liegen'], '那封信在桌上放了三天。', 'Der Brief hat drei Tage auf dem Tisch ___.', 'gelegen', ['gelegt', 'gestellt']),
+    put(c(['Bild', 'Wand'], '我把画挂到墙上。', 'Ich ___ das Bild an die Wand.', 'hänge', ['stelle', 'lege'])),
+    put(c(['Mantel', 'hängen'], '你可以把大衣挂到衣柜里。', 'Du kannst deinen Mantel in den Schrank ___.', 'hängen', ['setzen', 'stellen'])),
+    put(c(['Schloss', 'stecken'], '他把钥匙插进锁里。', 'Er ___ den Schlüssel ins Schloss.', 'steckt', ['stellt', 'setzt'])),
+    put(c(['Geld', 'stecken'], '我把钱塞进口袋里。', 'Ich ___ das Geld in die Tasche.', 'stecke', ['stelle', 'setze'])),
+    put(c(['Baby', 'setzen'], '她让宝宝坐到椅子上。', 'Sie ___ das Baby auf den Stuhl.', 'setzt', ['hängt', 'steckt'])),
+    put(c(['Briefkasten', 'Brief'], '把信投进信箱吧！', '___ den Brief in den Briefkasten!', 'Steck', ['Stell', 'Setz'])),
+    put(c(['Topf', 'Herd'], '我把锅放到灶上。', 'Ich ___ den Topf auf den Herd.', 'stelle', ['hänge', 'stecke'])),
+    put(c(['Decke', 'Bett'], '他把毯子铺到床上。', 'Er ___ die Decke aufs Bett.', 'legt', ['stellt', 'steckt'])),
+    is(c(['Bild', 'hängen'], '那幅画挂在墙上。', 'Das Bild ___ an der Wand.', 'hängt', ['stellt', 'legt'])),
+    is(c(['Tür', 'stecken'], '钥匙还插在门上。', 'Der Schlüssel ___ noch in der Tür.', 'steckt', ['sitzt', 'legt'])),
+    is(c(['Schrank', 'Mantel'], '大衣挂在衣柜里。', 'Der Mantel ___ im Schrank.', 'hängt', ['sitzt', 'stellt'])),
+  ],
+  compare: [
+    most(t(['Restaurant', 'gut'], '这是城里最好的餐馆。', 'Das ist das ___ Restaurant der Stadt.', 'beste', 'gut')),
+    most(t(['Berg', 'hoch'], '楚格峰是德国最高的山。', 'Die Zugspitze ist der ___ Berg Deutschlands.', 'höchste', 'hoch')),
+    most(t(['Stadt', 'groß'], '柏林是德国最大的城市。', 'Berlin ist die ___ Stadt Deutschlands.', 'größte', 'groß')),
+    most(t(['kurz', 'Bahnhof'], '去火车站哪条路最近？', 'Welcher ist der ___ Weg zum Bahnhof?', 'kürzeste', 'kurz')),
+    most(t(['Freund', 'gut'], '他是我最好的朋友。', 'Er ist mein ___ Freund.', 'bester', 'gut')),
+    most(t(['Freundin'], '她是我最好的朋友。（女）', 'Sie ist meine ___ Freundin.', 'beste', 'gut')),
+    most(t(['Tag', 'schön'], '那是我这辈子最美好的一天。', 'Das war der ___ Tag meines Lebens.', 'schönste', 'schön')),
+    most(t(['Bruder', 'alt'], '我最大的哥哥住在汉堡。', 'Mein ___ Bruder wohnt in Hamburg.', 'ältester', 'alt')),
+    most(t(['Zimmer', 'billig'], '我们要最便宜的房间。', 'Wir nehmen das ___ Zimmer.', 'billigste', 'billig')),
+    most(t(['Monat', 'Februar'], '二月是最短的月份。', 'Der Februar ist der ___ Monat.', 'kürzeste', 'kurz')),
+    most(t(['Zug', 'früh'], '我们坐最早的那班火车。', 'Wir nehmen den ___ Zug.', 'frühesten', 'früh')),
+    most(t(['Fehler', 'häufig'], '这是最常见的错误。', 'Das ist der ___ Fehler.', 'häufigste', 'häufig')),
+    most(t(['Frage', 'schwierig'], '最难的问题放在最后。', 'Die ___ Frage kommt am Schluss.', 'schwierigste', 'schwierig')),
+    most(t(['Fluss', 'lang'], '伏尔加河是欧洲最长的河。', 'Die Wolga ist der ___ Fluss Europas.', 'längste', 'lang')),
+    most(t(['Mensch', 'viel'], '大多数人住在城市里。', 'Die ___ Menschen leben in der Stadt.', 'meisten', 'viel')),
+    most(t(['Haltestelle', 'nah'], '最近的车站在哪儿？', 'Wo ist die ___ Haltestelle?', 'nächste', 'nah')),
+    most(t(['Film', 'langweilig'], '这是我看过的最无聊的电影。', 'Das ist der ___ Film, den ich je gesehen habe.', 'langweiligste', 'langweilig')),
+    most(t(['Preis', 'niedrig'], '最低的价格我们是在网上找到的。', 'Den ___ Preis haben wir im Internet gefunden.', 'niedrigsten', 'niedrig')),
+    more(t(['Wohnung', 'groß'], '我们在找大一点的房子。', 'Wir suchen eine ___ Wohnung.', 'größere', 'groß')),
+    more(t(['Schuh', 'billig'], '您有便宜一点的鞋吗？', 'Haben Sie ___ Schuhe?', 'billigere', 'billig')),
+    more(t(['Auto', 'schnell'], '他买了一辆更快的车。', 'Er hat ein ___ Auto gekauft.', 'schnelleres', 'schnell')),
+    more(t(['Job', 'gut'], '她找到了一份更好的工作。', 'Sie hat einen ___ Job gefunden.', 'besseren', 'gut')),
+    more(t(['Schwester', 'jung'], '我妹妹还在上学。', 'Meine ___ Schwester geht noch zur Schule.', 'jüngere', 'jung')),
+    more(t(['Bruder', 'Arzt'], '我哥哥是医生。', 'Mein ___ Bruder ist Arzt.', 'älterer', 'alt')),
+    more(t(['Kleid', 'Größe'], '这条裙子有大一号的吗？', 'Haben Sie das Kleid in einer ___ Größe?', 'größeren', 'groß')),
+    more(t(['kennen', 'kurz'], '我知道一条近一点的路。', 'Ich kenne einen ___ Weg.', 'kürzeren', 'kurz')),
+    more(t(['Lösung', 'einfach'], '我们需要一个更简单的办法。', 'Wir brauchen eine ___ Lösung.', 'einfachere', 'einfach')),
+  ],
+  adjPrep: [
+    c(['zufrieden', 'Arbeit'], '我对我的工作很满意。', 'Ich bin sehr zufrieden ___ meiner Arbeit.', 'mit', ['von', 'über', 'auf']),
+    c(['zufrieden', 'Lehrer'], '老师对你的进步很满意。', 'Der Lehrer ist ___ deinen Fortschritten zufrieden.', 'mit', ['von', 'für', 'an']),
+    c(['fertig', 'Hausaufgabe'], '你作业做完了吗？', 'Bist du ___ den Hausaufgaben fertig?', 'mit', ['von', 'an', 'auf']),
+    c(['böse'], '你还在生我的气吗？', 'Bist du noch böse ___ mich?', 'auf', ['an', 'gegen', 'für']),
+    c(['verheiratet'], '她跟一个意大利人结了婚。', 'Sie ist ___ einem Italiener verheiratet.', 'mit', ['an', 'zu', 'bei']),
+    c(['befreundet', 'Jahr'], '我跟他是多年的朋友。', 'Ich bin seit Jahren ___ ihm befreundet.', 'mit', ['zu', 'bei', 'an']),
+    c(['einverstanden', 'Plan'], '你同意这个计划吗？', 'Bist du ___ dem Plan einverstanden?', 'mit', ['bei', 'zu', 'an']),
+    c(['wichtig', 'Gesundheit'], '睡眠对健康很重要。', 'Schlaf ist wichtig ___ die Gesundheit.', 'für', ['an', 'auf', 'gegen']),
+    c(['schlecht', 'Zahn', 'Zucker'], '糖吃多了对牙齿不好。', 'Zu viel Zucker ist schlecht ___ die Zähne.', 'für', ['an', 'auf', 'gegen']),
+    c(['nett', 'Kollege'], '我的同事们对我很好。', 'Meine Kollegen sind sehr nett ___ mir.', 'zu', ['für', 'an', 'auf']),
+    c(['freundlich'], '她对谁都很友好。', 'Sie ist freundlich ___ allen.', 'zu', ['für', 'an', 'auf']),
+    c(['froh', 'Hilfe'], '有你帮忙我很高兴。', 'Ich bin froh ___ deine Hilfe.', 'über', ['auf', 'für', 'an']),
+    c(['traurig', 'Nachricht'], '这个消息让他很难过。', 'Er ist traurig ___ die Nachricht.', 'über', ['auf', 'an', 'gegen']),
+    c(['enttäuscht', 'Hotel'], '我们对这家酒店很失望。', 'Wir sind ___ dem Hotel enttäuscht.', 'von', ['an', 'auf', 'zu']),
+    c(['begeistert', 'Film'], '孩子们特别喜欢这部电影。', 'Die Kinder sind ___ dem Film begeistert.', 'von', ['an', 'auf', 'zu']),
+    c(['weit', 'Bahnhof'], '酒店离火车站不远。', 'Das Hotel ist nicht weit ___ Bahnhof.', 'vom', ['am', 'zum', 'beim']),
+    c(['gut', 'Mathematik'], '她数学很好。', 'Sie ist sehr gut ___ Mathematik.', 'in', ['an', 'auf', 'mit']),
+    c(['verliebt', 'Nachbarin'], '他爱上了他的女邻居。', 'Er ist ___ seine Nachbarin verliebt.', 'in', ['an', 'auf', 'mit']),
+    c(['gespannt', 'Antwort'], '我很想知道你怎么回答。', 'Ich bin gespannt ___ deine Antwort.', 'auf', ['an', 'für', 'gegen']),
+    c(['neugierig', 'Geschenk'], '孩子们对礼物很好奇。', 'Die Kinder sind neugierig ___ die Geschenke.', 'auf', ['an', 'für', 'gegen']),
+    c(['dankbar'], '我很感谢你的帮助。', 'Ich bin dir sehr dankbar ___ deine Hilfe.', 'für', ['über', 'auf', 'an']),
+    c(['allergisch'], '我对坚果过敏。', 'Ich bin allergisch ___ Nüsse.', 'gegen', ['von', 'für', 'an']),
+    c(['Unfall'], '这场事故不怪你。', 'Du bist nicht schuld ___ dem Unfall.', 'an', ['für', 'auf', 'von']),
+    c(['Wetter', 'gewöhnen'], '这种天气我已经习惯了。', 'Ich bin ___ das Wetter gewöhnt.', 'an', ['auf', 'für', 'über']),
+    c(['eifersüchtig'], '她嫉妒他的前女友。', 'Sie ist eifersüchtig ___ seine Ex-Freundin.', 'auf', ['an', 'gegen', 'für']),
+    c(['Erfahrung'], '您带过孩子吗，有经验吗？', 'Haben Sie Erfahrung ___ Kindern?', 'mit', ['an', 'von', 'für']),
+    c(['Problem', 'Computer'], '我的电脑出了点问题。', 'Ich habe Probleme ___ meinem Computer.', 'mit', ['an', 'auf', 'zu']),
+    c(['Antwort', 'Frage'], '你知道这个问题的答案吗？', 'Weißt du die Antwort ___ diese Frage?', 'auf', ['an', 'für', 'über']),
+  ],
+  woher: [
+    home(c(['fahren', 'Arbeit'], '下班后我直接回家。', 'Nach der Arbeit fahre ich direkt ___.', 'nach Hause', ['zu Hause', 'im Haus'])),
+    home(c(['bleiben', 'Regen'], '下雨天我待在家里。', 'Bei Regen bleibe ich ___.', 'zu Hause', ['nach Hause', 'zum Haus'])),
+    home(c(['arbeiten'], '我今天在家上班。', 'Heute arbeite ich ___.', 'zu Hause', ['nach Hause', 'zum Haus'])),
+    home(c(['krank', 'Kind'], '孩子病了，今天在家。', 'Das Kind ist krank und heute ___.', 'zu Hause', ['nach Hause', 'ins Haus'])),
+    home(c(['gehen', 'spät'], '很晚了，我回家了。', 'Es ist spät, ich gehe jetzt ___.', 'nach Hause', ['zu Hause', 'im Haus'])),
+    home(c(['kommen', 'heute'], '你今天几点回家？', 'Wann kommst du heute ___?', 'nach Hause', ['zu Hause', 'im Haus'])),
+    home(c(['vergessen', 'Handy'], '我把手机忘在家里了。', 'Ich habe mein Handy ___ vergessen.', 'zu Hause', ['nach Hause', 'ins Haus'])),
+    home(c(['bringen', 'Taxi'], '出租车把我们送回家。', 'Das Taxi bringt uns ___.', 'nach Hause', ['zu Hause', 'im Haus'])),
+    c(['Oma', 'Sonntag'], '周日我们去奶奶家。', 'Am Sonntag fahren wir ___ Oma.', 'zu', ['bei', 'nach']),
+    c(['Oma', 'Wochenende'], '周末我们在奶奶家。', 'Am Wochenende sind wir ___ Oma.', 'bei', ['zu', 'nach']),
+    c(['Freund', 'übernachten'], '我昨天在一个朋友家过的夜。', 'Ich habe gestern ___ einem Freund übernachtet.', 'bei', ['zu', 'nach']),
+    c(['Freundin'], '她刚从一个女朋友那儿回来。', 'Sie kommt gerade ___ einer Freundin.', 'von', ['aus', 'bei']),
+    c(['fliegen', 'Sommer'], '夏天我们飞去土耳其。', 'Im Sommer fliegen wir ___ Türkei.', 'in die', ['nach', 'zur']),
+    c(['Urlaub'], '夏天我们飞去西班牙度假。', 'Im Sommer fliegen wir ___ Spanien.', 'nach', ['in', 'zu']),
+    c(['Schweiz'], '她是瑞士人。', 'Sie kommt ___ Schweiz.', 'aus der', ['von der', 'aus']),
+    c(['Meer'], '周末我们去海边。', 'Am Wochenende fahren wir ___ Meer.', 'ans', ['nach', 'ins']),
+    c(['Kino', 'Abend'], '今晚我们去看电影。', 'Heute Abend gehen wir ___ Kino.', 'ins', ['nach', 'im']),
+    c(['Supermarkt'], '我刚从超市出来。', 'Ich komme gerade ___ Supermarkt.', 'aus dem', ['von', 'bei dem']),
   ],
 };

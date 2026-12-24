@@ -53,6 +53,8 @@ interface Spec {
   group: number;
   prompt: string;
   rule: string;
+  /** The task line for this very answer, where one line can't fit them all. */
+  ask?: (ans: string) => string;
   /** Skip a match (false positives the regex can't rule out). */
   skip?: (m: RegExpExecArray, de: string) => boolean;
   /** Choice options for this answer (must contain it); none = typed. */
@@ -91,7 +93,7 @@ function build(w: Word, sp: Spec): GramTask[] {
     }
     out.push({
       sys: sp.sys,
-      prompt: `${sp.prompt}${hint ? `（${hint}）` : ''} · ${zh}`,
+      prompt: `${sp.ask?.(ans) ?? sp.prompt}${hint ? `（${hint}）` : ''} · ${zh}`,
       focus: `${de.slice(0, at)}___${de.slice(at + ans.length)}`,
       answer: ans,
       ...altsOf(sp, ans, m, de),
@@ -995,7 +997,8 @@ const MODAL_PERF: Spec = {
   sys: 'modalPerf',
   re: /\b(hätte|hätten|hättest|hättet|habe|hat|haben|hast|habt) (?:[^,.!?]* )?[a-zäöüß]{2,}en (müssen|können|sollen|dürfen|wollen)\b/,
   group: 2,
-  prompt: '情态动词的完成时：选 sollen 还是 gesollt',
+  prompt: '情态动词的完成时：选原形还是 ge- 的分词',
+  ask: (a) => `情态动词的完成时：选 ${a} 还是 ${MODAL_PP[a]}`,
   rule: '情态动词前面还有一个动词时，完成时用两个原形：Ich habe arbeiten müssen. Du hättest anrufen sollen.（不说 gemusst / gesollt）。从句里 hätte / habe 放到两个原形前面：…, dass ich hätte anrufen sollen.',
   skip: (m) => /\bzu [a-zäöüß]+en (müssen|können|sollen|dürfen|wollen)$/.test(m[0]),
   options: (a) => [a, MODAL_PP[a]],
@@ -1041,6 +1044,10 @@ export const LINE_TEXT = {
   ohneZu: OHNE_ZU,
   hinHer: HIN_HER,
   alsOb: ALS_OB,
+  posVerb: POS_VERB,
+  compare: { prompt: SUP.prompt, rule: '比较级：形容词 + er（größer als），最高级：am … -sten；放在名词前面时后面还要加形容词词尾：eine größere Wohnung, das beste Restaurant。a / o / u 常变音，gut → besser → best-，viel → mehr → meist-，hoch → höher → höchst-，nah → näher → nächst-。' },
+  adjPrep: ADJ_PREP_SPEC,
+  woher: { prompt: WOHER.prompt, rule: '去哪里：zum / zur、nach（城市和没有冠词的国家）、in die（Schweiz、Türkei）、ins Kino、ans Meer；在哪里：beim、bei；从哪里来：vom、von、aus。回家 nach Hause，在家 zu Hause。人用 zu / bei / von：zu Oma, bei Oma, von Oma。' },
 } satisfies Record<string, { prompt: string; rule: string }>;
 
 export const LINE_GENS: Partial<Record<GramSys, Gen>> = {
