@@ -21,7 +21,8 @@ export async function reviewsSince(seq: number, page = 1000): Promise<ReviewEven
   const all: ReviewEvent[] = [];
   try {
     for (let from = seq; ; from = all[all.length - 1].id) {
-      const { data, error } = await sb.from('review_log').select('id, word, result, at').eq('user_id', id).gt('id', from).order('id').limit(page);
+      // Given up after 10 s: Wi-Fi without internet answers nothing at all, and this would wait for minutes.
+      const { data, error } = await sb.from('review_log').select('id, word, result, at').eq('user_id', id).gt('id', from).order('id').limit(page).abortSignal(AbortSignal.timeout(10_000));
       if (error) return null;
       all.push(...(data as Row[]).map(toEvent));
       if ((data as Row[]).length < page) return all;

@@ -2,7 +2,7 @@
 // Logged-in players only; the function holds the model keys and the daily cap. Offline or over the cap → null,
 // and the game keeps its own rule-based grading.
 
-import { sb } from './cloud';
+import { outOfReach, sb } from './cloud';
 import { CONJ, PERSONS } from '../data/verbs';
 import type { Word } from '../core/types';
 import type { GameState } from '../core/state';
@@ -103,7 +103,7 @@ export function knownWords(s: GameState, max = 500): string[] {
 export const OFFLINE_AI = '现在没联网，AI 功能联网后才能用；其他玩法照常。';
 
 async function call<T>(body: Record<string, unknown>): Promise<T | { error: string }> {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return { error: 'offline' };
+  if (await outOfReach()) return { error: 'offline' };
   try {
     const { data, error } = await sb.functions.invoke('ai-tutor', { body });
     if (error) {

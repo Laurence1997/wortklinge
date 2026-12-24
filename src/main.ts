@@ -10,7 +10,7 @@ import './ui/stage.css'; // 界面减法版 (1.0.108): the fight, 归名 and the
 import { checkImport, importPrompt, markSaved, newGame, replaceSave, save, saveRaw, savesBlocked, setSaveHook, type GameState } from './core/state';
 import { mobileSeq } from './core/mobileReview';
 import { reviewsSince } from './net/reviewLog';
-import { bootConflict, cloud, cloudDown, initCloud, mustChangePassword, needsNickname, playUid, push, resolveConflict, schedulePush, serverReachable, setNickname, startOfflinePlay, storedUid, syncOnBoot, type SaveConflict } from './net/cloud';
+import { answering, bootConflict, bootReach, catchUp, cloud, cloudDown, initCloud, mustChangePassword, needsNickname, onAnswer, playUid, push, resolveConflict, schedulePush, serverReachable, setNickname, startOfflinePlay, storedUid, syncOnBoot, type SaveConflict } from './net/cloud';
 import { takeLocal } from './net/keptSaves';
 import { installRow, startOffline, watchOfflineChip } from './net/offline';
 import { loginView } from './ui/account';
@@ -48,12 +48,11 @@ function boot(state: ReturnType<typeof newGame>) {
   if (state.level >= 30) void loadPassages(); // 听段 from 34: its own chunk, fetched once the player is close
   (window as unknown as { wk: Controller }).wk = ctrl; // handy for debugging in the console
   const logBox = mountLogBox();
-  joinWorld(() => ({ level: ctrl.state.level, hidden: !!ctrl.state.settings.hideBoard }));
   initAdvChat(() => ctrl.state);
   window.setInterval(() => logBox.setVisible($('title').hidden), 1000);
   // 留存改版 (1.0.59): the 「今天」 card once a game day, after the phone's answers are folded in.
-  const firstFold = cloud.session ? watchPhone(ctrl) : Promise.resolve();
-  void firstFold.then(() => window.setTimeout(() => ctrl.todayCard(true), 1200));
+  const folded = goOnline(ctrl);
+  void (cloudDown() ? Promise.resolve() : folded).then(() => window.setTimeout(() => ctrl.todayCard(true), 1200));
   if (cloud.session && !mustChangePassword() && !state.look) window.setTimeout(() => ctrl.panels.show('account'), 2500);
   new Phaser.Game({
     type: Phaser.AUTO,
@@ -70,10 +69,20 @@ function boot(state: ReturnType<typeof newGame>) {
   });
 }
 
+/** What a running game does only while logged in: the world channel, and the phone's answers. After a start without
+ *  network it is called again once the login is there (1.0.112). */
+function goOnline(ctrl: Controller): Promise<void> {
+  if (!cloud.session) return Promise.resolve();
+  joinWorld(() => ({ level: ctrl.state.level, hidden: !!ctrl.state.settings.hideBoard }));
+  return watchPhone(ctrl);
+}
+
+let foldPhone: (() => Promise<void>) | null = null;
 /** 手机复习页 (游戏设计 三): fold the phone's answers into the save on start, when the window comes back, every 5 min. */
 function watchPhone(ctrl: Controller): Promise<void> {
+  if (foldPhone) return foldPhone();
   let busy = false;
-  const check = async () => {
+  const check = (foldPhone = async () => {
     if (busy || savesBlocked() || document.visibilityState === 'hidden') return;
     if (ctrl.state.owner && ctrl.state.owner !== cloud.session?.user.id) return; // another account logged in: not its answers
     busy = true;
@@ -83,7 +92,7 @@ function watchPhone(ctrl: Controller): Promise<void> {
     } finally {
       busy = false;
     }
-  };
+  });
   window.setInterval(check, 5 * 60_000);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void check());
   return new Promise((done) => window.setTimeout(() => void check().finally(done), 2500));
@@ -115,7 +124,7 @@ async function start() {
   const claimed = hasStoredLogin() ? claimTab() : null;
   if (!dev) watchUpdates();
   setTip('正在连接云存档…');
-  await initCloud();
+  await initCloud(true);
   // 电脑版离线 (1.0.100): no network and the login can't be renewed → play the local save of the account last logged in.
   if (!cloud.session && hasStoredLogin() && (await offlineStart(claimed))) return;
   if (!cloud.session || mustChangePassword() || needsNickname()) return loginOnly();
@@ -127,52 +136,87 @@ async function start() {
   if (bootConflict) existing = await chooseSave(bootConflict);
   if (existing && existing !== local) saveRaw(existing); // adopt the newer cloud save as-is
   if (existing) markSaved(existing); // unchanged since loading: no restamp (审查 A1)
+  startUploads();
+  title(existing);
+  afterOfflineStart(existing);
+}
+
+/** The running game, once there is one. */
+const game = () => (window as unknown as { wk?: Controller }).wk;
+
+let uploading = false;
+/** From here on saves go up: every 30 s, and when the page is put away. */
+function startUploads(): void {
+  if (uploading) return;
+  uploading = true;
   setSaveHook(schedulePush);
   window.addEventListener('wk-cloud-conflict', () => toast('这个角色在别的页面或电脑上有更新的进度，这里先不再上传。请刷新页面载入最新进度。', 'bad'));
   document.addEventListener('visibilitychange', () => {
-    const wk = (window as unknown as { wk?: Controller }).wk;
+    const wk = game();
     if (document.visibilityState === 'hidden' && wk) void push(wk.state);
   });
-  afterOfflineStart();
-  title(existing);
 }
 
 /** 电脑版离线: start from the local save when the login server can't be reached. False = go on as usual. */
 async function offlineStart(claimed: Promise<void> | null): Promise<boolean> {
   const id = storedUid();
   if (!id) return false;
-  if (navigator.onLine && (await serverReachable())) return false; // online: a dead login goes to the login page
+  if (navigator.onLine && (await bootReach())) return false; // online: a dead login goes to the login page
   await (claimed ?? claimTab());
   const local = await takeLocal(id);
   if (!local) return false;
   startOfflinePlay(id);
   local.owner = id;
   markSaved(local);
-  afterOfflineStart();
   title(local);
+  afterOfflineStart(local);
   return true;
 }
 
-/** While the cloud is out of reach: the 离线中 note, and a safe reload once the network is back. */
-function afterOfflineStart(): void {
-  watchOfflineChip(cloudDown);
+/** While the cloud is out of reach: the 离线中 note, and back in step once the server answers. Where nobody played
+ *  anywhere else meanwhile that happens right here (1.0.112): the start doesn't wait long for a slow network, so it must
+ *  cost nothing when it was one. Otherwise a reload at a safe moment, so the fresh start compares this computer's
+ *  progress with the cloud before anything goes up. */
+function afterOfflineStart(started: GameState | null): void {
+  const drawChip = watchOfflineChip(cloudDown);
   if (!cloudDown()) return;
-  let asked = false;
-  const check = async () => {
-    if (asked || !navigator.onLine || !(await serverReachable())) return;
-    asked = true;
-    const wk = () => (window as unknown as { wk?: Controller }).wk;
+  const from = started?.savedAt ?? 0;
+  let busy = false;
+  let since = 0; // the server answers since then, but the login or the save doesn't come
+  let tick = 0;
+  const check = async (answered = false) => {
+    if (busy || !navigator.onLine) return;
+    busy = true;
+    if (!answered && !(await serverReachable())) return void ((busy = false), (since = 0));
+    drawStatus('连上了，正在核对云存档…');
+    const r = started ? await catchUp(from) : 'moved';
+    drawStatus();
+    since ||= Date.now();
+    if (r === 'later' && Date.now() - since < (game() ? 180_000 : 20_000)) return void (busy = false);
+    stop();
+    window.clearInterval(timer);
+    if (r === 'synced') return synced();
     reloadWhenCalm({
-      when: '打完这场战斗后',
-      safe: () => {
-        const c = wk();
-        return !c || (!c.uiBlocking() && !c.gramRun);
-      },
-      save: () => wk()?.persist(),
+      when: game() ? '打完这场战斗后' : '马上',
+      calm: game() ? undefined : 0, // on the title page there is nothing to lose, and the newer save should come first
+      safe: () => !game() || (!game()!.uiBlocking() && !game()!.gramRun),
+      save: () => game()?.persist(),
     });
   };
+  const synced = () => {
+    startUploads();
+    drawChip();
+    const wk = game();
+    if (!wk) return void (started && push(started));
+    wk.persist();
+    void push(wk.state).then((ok) => ok && toast('已联网，进度同步好了'));
+    void goOnline(wk);
+  };
+  const stop = onAnswer(() => void check(true));
   window.addEventListener('online', () => void check());
-  window.setInterval(() => void check(), 30_000);
+  // Every 5 s on the title page, where the newest progress matters most; every 15 s in the game.
+  const timer = window.setInterval(() => (!game() || ++tick % 3 === 0) && void check(), 5000);
+  if (answering()) void check(true); // the network was only slow: its answer came while the title page was being drawn
 }
 
 /** 联网后安全合并: both sides moved on since they last agreed. Nothing goes up until the player picks one. */
@@ -209,16 +253,24 @@ function loginOnly() {
   loginView(inner, () => location.reload());
 }
 
+/** Writes the title page's status line again (the network came back while it was open); `now` = what is going on. */
+let drawStatus: (now?: string) => void = () => {};
 function title(existing: GameState | null) {
   const nick = cloud.profile?.nickname;
   // The big button carries the character's name (Lucas 11-26); who is logged in only matters while there is no character.
-  const status = !cloud.session
-    ? '离线：进度先存在这台电脑'
-    : cloud.status === 'offline'
-      ? '云存档连不上，先存在这台电脑'
-      : existing
-        ? '云存档已同步'
-        : `已登录 ${nick ?? cloud.session.user.email ?? ''}`;
+  const status = h('span');
+  drawStatus = (now) => {
+    status.textContent =
+      now ??
+      (!cloud.session
+        ? '离线：进度先存在这台电脑'
+        : cloud.status === 'offline'
+          ? '云存档连不上，先存在这台电脑'
+          : existing
+            ? '云存档已同步'
+            : `已登录 ${nick ?? cloud.session.user.email ?? ''}`);
+  };
+  drawStatus();
   hideLoading();
   // 1.0.70 标题曲: starts with the first click or key on the title page.
   titleMusic(existing?.settings.music ?? 0.5, existing?.settings.sfx ?? 0.7);

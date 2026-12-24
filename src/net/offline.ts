@@ -164,7 +164,9 @@ async function fill(): Promise<void> {
     }
   } catch (e) {
     console.warn('[离线包] 没下载完', e);
-    offline.state = navigator.onLine ? 'error' : offline.state === 'ready' || offlineReady() ? 'ready' : 'error';
+    // A pack that is complete for some version stays good until the next one is: the game still opens without network.
+    // (Wi-Fi without internet used to say 「离线包没下完」 here, 1.0.112.)
+    offline.state = offlineReady() ? 'ready' : 'error';
     // Online: try again by itself (what arrived stays, only the rest is fetched). Offline: the 'online' event does it.
     if (navigator.onLine && retries < MAX_RETRIES) {
       retries++;
@@ -277,8 +279,9 @@ export function installRow(): HTMLElement {
 // ---- 离线中 ------------------------------------------------------------------------------------------------------
 
 let chip: HTMLElement | null = null;
-/** The note at the top while offline. `down()` = the cloud can't be reached (offline start or a failed sync). */
-export function watchOfflineChip(down: () => boolean): void {
+/** The note at the top while offline. `down()` = the cloud can't be reached (offline start or a failed sync). Returns how
+ *  to draw it again at once. */
+export function watchOfflineChip(down: () => boolean): () => void {
   const draw = () => {
     const off = !navigator.onLine || down();
     if (!off) {
@@ -294,6 +297,7 @@ export function watchOfflineChip(down: () => boolean): void {
   window.addEventListener('online', draw);
   window.addEventListener('offline', draw);
   window.setInterval(draw, 5000);
+  return draw;
 }
 
 /** Is there network right now? (navigator.onLine is false only when the computer has no network at all.) */

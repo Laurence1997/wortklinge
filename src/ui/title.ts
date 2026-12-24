@@ -89,8 +89,8 @@ function goButton(label: string, act: () => void, me?: GameState): HTMLElement {
 }
 
 export function showTitle(opts: {
-  /** Whether the save is up to date, or who is logged in: one short phrase. */
-  status: string;
+  /** Whether the save is up to date, or who is logged in: one short phrase, rewritten in place when it changes. */
+  status: HTMLElement;
   /** The install / offline entry (net/offline.ts). */
   install: HTMLElement;
   existing: GameState | null;

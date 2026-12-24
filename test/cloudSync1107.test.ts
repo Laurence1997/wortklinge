@@ -375,3 +375,183 @@ describe('没网时打开 (1.0.110)', () => {
     expect(p.cloud.cloudDown()).toBe(false);
   });
 });
+
+// Wi-Fi without internet: the browser says it is online, and requests hang or fail. (Before 1.0.112: up to 17 s.)
+describe('连着 Wi-Fi 但上不了网 (1.0.112)', () => {
+  const T = Date.now() - 600_000;
+  const TOKEN = 'sb-xmttluclhrjhgokemnso-auth-token';
+  let asked: string[] = [];
+  /** Every request from now on: never answered, refused at once, or answered after `ms`. */
+  const network = (how: 'silent' | 'refused' | number) =>
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      asked.push(new URL(String(input)).pathname.split('/').pop()!);
+      if (how === 'silent') return new Promise<Response>(() => {});
+      if (how === 'refused') throw new TypeError('Failed to fetch');
+      await wait(how);
+      return server(input, init);
+    });
+  /** The start of the game up to the title page: the save it opens with, and how long that took. */
+  const open = async (p: Awaited<ReturnType<typeof page>>) => {
+    let ms: number | null = null;
+    const t0 = Date.now();
+    const got = (async () => {
+      await p.cloud.initCloud(true);
+      const s = await p.cloud.syncOnBoot(await p.kept.takeLocal(A));
+      ms = Date.now() - t0;
+      return s;
+    })();
+    for (let i = 0; i < 200 && ms === null; i++) await vi.advanceTimersByTimeAsync(100);
+    return { save: await got, ms: ms! };
+  };
+  /** Anna, level 9, on this computer; `there` is what the cloud holds. */
+  const anna = async (there: { level: number; at: number }, seen: number | null = T, pushing: number[] = []) => {
+    const p = await page();
+    store.set(TOKEN, JSON.stringify({ user: { id: A } }));
+    p.state.saveRaw(character(p.state, 'Anna', A, 9, T));
+    srv.saves.set(A, row(character(p.state, 'Anna', A, there.level, there.at)));
+    if (seen !== null) p.cloud.writeSeen({ uid: A, saved: seen, pushing });
+    asked = [];
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    return p;
+  };
+  beforeEach(() => vi.stubGlobal('navigator', { onLine: true }));
+  afterEach(() => {
+    vi.stubGlobal('fetch', server);
+    vi.stubGlobal('navigator', undefined);
+  });
+
+  it('no answer at all: the save of this computer after 2 s', async () => {
+    const p = await anna({ level: 9, at: T });
+    network('silent');
+    const { save, ms } = await open(p);
+    expect(save?.level).toBe(9);
+    expect(ms).toBeGreaterThanOrEqual(2000);
+    expect(ms).toBeLessThan(2300);
+    expect(p.cloud.cloudDown()).toBe(true);
+    expect(await p.cloud.push(save!)).toBe(false);
+  });
+
+  it('refused twice: at once, and nothing more is asked', async () => {
+    const p = await anna({ level: 9, at: T });
+    network('refused');
+    const { save, ms } = await open(p);
+    expect(save?.level).toBe(9);
+    expect(ms).toBeLessThan(700);
+    expect(asked).not.toContain('saves');
+  });
+
+  it('with nothing to play here it waits longer', async () => {
+    const p = await anna({ level: 9, at: T });
+    store.delete(KEY);
+    network('silent');
+    const { save, ms } = await open(p);
+    expect(save).toBeNull();
+    expect(ms).toBeGreaterThan(4900);
+    expect(ms).toBeLessThan(6300);
+  });
+
+  it('a slow network that answers is waited for: the newer save in the cloud wins', async () => {
+    const p = await anna({ level: 12, at: T + 60_000 });
+    network(1500);
+    const { save } = await open(p);
+    expect(save?.level).toBe(12);
+    expect(p.cloud.cloudDown()).toBe(false);
+  });
+
+  it('one refused request is no dead network', async () => {
+    const p = await anna({ level: 12, at: T + 60_000 });
+    let n = 0;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (++n <= 2) throw new TypeError('Failed to fetch'); // the question itself and the first read
+      return server(input, init);
+    });
+    const { save } = await open(p);
+    expect(save?.level).toBe(12);
+  });
+
+  /** The start without an answer, then the network works. */
+  const back = async (p: Awaited<ReturnType<typeof page>>) => {
+    network('silent');
+    const { save } = await open(p);
+    vi.stubGlobal('fetch', server);
+    srv.uploads = 0;
+    return save!;
+  };
+
+  it('the network was only slow: in step right here, and uploads go on from there', async () => {
+    const p = await anna({ level: 9, at: T });
+    const s = await back(p);
+    s.level = 10; // played on meanwhile
+    s.savedAt = T + 5000;
+    expect(await p.cloud.catchUp(T)).toBe('synced');
+    expect(p.cloud.cloudDown()).toBe(false);
+    const sent = p.cloud.push(s);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(await sent).toBe(true);
+    expect(srv.saves.get(A)!.data.level).toBe(10);
+    expect(conflicts).toEqual([]);
+  });
+
+  it('progress of this computer that never went up, over what the two last agreed on: in step', async () => {
+    const p = await anna({ level: 8, at: T - 9000 }, T - 9000);
+    await back(p);
+    expect(await p.cloud.catchUp(T)).toBe('synced');
+  });
+
+  it('the cloud holds an upload of this browser whose answer got lost: in step', async () => {
+    const p = await anna({ level: 8, at: T - 3000 }, T - 9000, [T - 3000]);
+    await back(p);
+    expect(await p.cloud.catchUp(T)).toBe('synced');
+  });
+
+  it('somebody played on another computer: nothing goes up, a fresh start compares the two', async () => {
+    const p = await anna({ level: 12, at: T + 60_000 });
+    const s = await back(p);
+    s.savedAt = T + 90_000;
+    expect(await p.cloud.catchUp(T)).toBe('moved');
+    expect(p.cloud.cloudDown()).toBe(true);
+    expect(await p.cloud.push(s)).toBe(false);
+    expect(srv.uploads).toBe(0);
+    expect(srv.saves.get(A)!.data.level).toBe(12);
+  });
+
+  it('older progress of another computer, never seen here, is not taken for our own either', async () => {
+    const p = await anna({ level: 7, at: T - 5000 }, T - 9000);
+    await back(p);
+    expect(await p.cloud.catchUp(T)).toBe('moved');
+  });
+
+  it('still no answer: later; a newer tab playing here: hands off', async () => {
+    const p = await anna({ level: 9, at: T });
+    await back(p);
+    srv.headStatus = 500;
+    const r = p.cloud.catchUp(T);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await r).toBe('later');
+    srv.headStatus = 200;
+    p.state.blockSaves();
+    expect(await p.cloud.catchUp(T)).toBe('later');
+    expect(p.cloud.cloudDown()).toBe(true);
+  });
+
+  it('the renewal of a login gives up by itself: one left hanging would hold up the login once the network is back', async () => {
+    const p = await anna({ level: 9, at: T });
+    let limit: unknown;
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      if (/grant_type=refresh_token/.test(String(input))) limit = init?.signal;
+      return new Promise<Response>(() => {});
+    });
+    void p.cloud.sb.auth.refreshSession();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(limit).toBeInstanceOf(AbortSignal);
+  });
+
+  it('AI is told at once that there is no network, and asked again when there is', async () => {
+    const p = await anna({ level: 9, at: T });
+    await back(p);
+    network('refused');
+    expect(await p.cloud.outOfReach()).toBe(true);
+    vi.stubGlobal('fetch', server);
+    expect(await p.cloud.outOfReach()).toBe(false);
+  });
+});

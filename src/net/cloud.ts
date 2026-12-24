@@ -3,7 +3,8 @@
 // Only the publishable (anon) key lives here; row-level security limits each player to their own save.
 
 import { createClient, type Session } from '@supabase/supabase-js';
-import { LEXICON, migrate, savesBlocked, type GameState } from '../core/state';
+import { LEXICON, migrate, savesBlocked, slotRaw, type GameState } from '../core/state';
+import { justReconnected } from './updateCheck';
 
 // The one place the project's address and public key live.
 export const SUPABASE_URL = 'https://xmttluclhrjhgokemnso.supabase.co';
@@ -17,6 +18,7 @@ const SITE = typeof location !== 'undefined' && location.protocol.startsWith('ht
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  global: { fetch: ask },
 });
 
 export interface Profile {
@@ -152,26 +154,115 @@ export function namedCount(s: GameState): number {
   return Object.values(s.words).filter((p) => p.stage === 3).length;
 }
 
-/** No network at all (1.0.110): the browser says so, and a request really fails, which it does at once. The client library
- *  would go on trying until the time limit of every read, 5 s each, although the save to play is right here. */
-async function noNetwork(): Promise<boolean> {
-  return typeof navigator !== 'undefined' && navigator.onLine === false && !(await serverReachable());
+// ---- 连不连得上 (1.0.110, 1.0.112) -------------------------------------------------------------------------------
+// The client library goes on trying until the time limit of every read, 5 s each, although the save to play is right
+// here. So the start asks once whether the server is there, and gives its reads up as soon as the answer is no.
+// `navigator.onLine` can't tell: Wi-Fi without internet (a hotel's login page not filled in, a router whose line is
+// down) counts as online and answers nothing.
+
+const saysOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+/** Did the last request to the server get an answer? null = not known yet. */
+let up: boolean | null = null;
+export const answering = () => up === true;
+const listeners = new Set<() => void>();
+/** Calls `f` at every answer from the server, whatever was asked. Returns how to stop it. */
+export function onAnswer(f: () => void): () => void {
+  listeners.add(f);
+  return () => void listeners.delete(f);
+}
+/** Every request to the server goes through here. The renewal of a login is dropped after 10 s, and the library sends it
+ *  again: one sent into a dead network would hold up everything that needs the login, also once the network is back. */
+async function ask(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const renewal = /\/auth\/v1\/token\?grant_type=refresh_token/.test(String(input));
+  const r = await fetch(input, renewal ? { ...init, signal: AbortSignal.timeout(10_000) } : init);
+  if (r.status < 500) {
+    up = true;
+    for (const f of [...listeners]) f();
+  }
+  return r;
 }
 
-/** Reads the session (including one arriving from a magic link) and the profile. */
-export async function initCloud(): Promise<void> {
-  const off = await noNetwork();
+/** Can this browser reach the login server at all? (Blocked networks never show up in the server logs.) */
+export async function serverReachable(ms = 6000): Promise<boolean> {
   try {
+    // Dropped when its time is up: a few requests left open would use up the browser's connections to the server.
+    const r = await withTimeout(ask(`${SUPABASE_URL}/auth/v1/health`, { headers: { apikey: SUPABASE_KEY }, signal: AbortSignal.timeout(ms) }), ms);
+    if (r.ok) return true;
+  } catch {
+    /* no answer */
+  }
+  up = false;
+  return false;
+}
+/** For a request without a time limit of its own (AI): the server gave no answer the last time, and still doesn't. */
+export async function outOfReach(): Promise<boolean> {
+  return saysOffline() || ((up === false || cloud.status === 'offline') && !(await serverReachable(3000)));
+}
+
+/** How long the start waits for any answer at all: SILENT when there is a save to play here (if the network was only
+ *  slow, `catchUp` puts it right). PATIENT when there is nothing to play, and right after the reload that follows the
+ *  network's return, so that a slow network gets to compare the saves too. */
+const SILENT = 2000;
+const PATIENT = 6000;
+let reach: Promise<boolean> | null = null;
+let reached: boolean | null = null;
+/** Is the server there at this start of the game? Asked once, at the same time as the first read. */
+export function bootReach(): Promise<boolean> {
+  return (reach ??= new Promise((settle) => {
+    const id = storedUid();
+    const slot = id ? slotRaw() : null;
+    const patient = !slot || (!!slot.owner && slot.owner !== id) || justReconnected();
+    const done = (yes: boolean) => {
+      if (reached !== null) return;
+      reached = yes;
+      stop();
+      clearTimeout(timer);
+      settle(yes);
+    };
+    const stop = onAnswer(() => done(true));
+    const timer = setTimeout(() => done(false), patient ? PATIENT : SILENT);
+    void (async () => {
+      // A request that fails at once: no network, or one that lets nothing through. It goes out again, in case the
+      // network was just changing; not when the browser itself says there is none (1.0.110).
+      for (let left = patient ? 3 : 1, gap = 400; !(await serverReachable()); left--, gap *= 2) {
+        if (!left || saysOffline() || reached !== null) return done(false);
+        await new Promise((r) => setTimeout(r, gap));
+      }
+      done(true);
+    })();
+  }));
+}
+/** A read of the start: goes out at once, and is given up when the server turns out not to be there. */
+async function bootRead<T>(read: () => PromiseLike<T>): Promise<T> {
+  // Known already, or about to be: then no read goes out for nothing.
+  if ((reached !== null || saysOffline()) && !(await bootReach())) throw new Error('offline');
+  const gone = bootReach().then((yes) => (yes ? new Promise<never>(() => {}) : Promise.reject(new Error('offline'))));
+  return withTimeout(Promise.race([read(), gone]));
+}
+
+let listening = false;
+function listenAuth(): void {
+  if (listening) return;
+  listening = true;
+  sb.auth.onAuthStateChange((e, session) => {
+    if (e === 'PASSWORD_RECOVERY') recovering = true;
+    cloud.session = session;
+    if (!session) forgetProfile();
+    changed();
+  });
+}
+
+/** Reads the session (including one arriving from a magic link) and the profile. `game`: this is the game itself, which
+ *  can be played from the save on this computer, so it doesn't wait for a server that isn't there. */
+export async function initCloud(game = false): Promise<void> {
+  const off = saysOffline() && !(await (game ? bootReach() : serverReachable()));
+  try {
+    const login = () => sb.auth.getSession();
     // Offline a login that is still valid is read from this browser; one that has run out can't be renewed now.
-    const { data } = await withTimeout(sb.auth.getSession(), off ? 500 : 5000);
+    const { data } = await (off ? withTimeout(login(), 500) : game ? bootRead(login) : withTimeout(login()));
     cloud.session = data.session;
-    sb.auth.onAuthStateChange((e, session) => {
-      if (e === 'PASSWORD_RECOVERY') recovering = true;
-      cloud.session = session;
-      if (!session) forgetProfile();
-      changed();
-    });
-    if (cloud.session && !off) await loadProfile();
+    listenAuth();
+    if (cloud.session && !off) await loadProfile(game);
   } catch {
     cloud.status = 'offline';
   }
@@ -187,16 +278,6 @@ const ERR_ZH: Record<string, string> = {
 };
 const NET_ZH = '连不上登录服务器。请检查网络后再试；在国内的话，可能需要换个网络或开加速器。';
 const zh = (m: string) => ERR_ZH[m] ?? (/fetch|network|timeout|load failed/i.test(m) ? NET_ZH : m);
-
-/** Can this browser reach the login server at all? (Blocked networks never show up in the server logs.) */
-export async function serverReachable(): Promise<boolean> {
-  try {
-    const r = await withTimeout(fetch(`${SUPABASE_URL}/auth/v1/health`, { headers: { apikey: SUPABASE_KEY } }), 6000);
-    return r.ok;
-  } catch {
-    return false;
-  }
-}
 
 export async function signIn(email: string, password: string): Promise<string | null> {
   let res;
@@ -292,12 +373,13 @@ function forgetProfile(): void {
 
 /** Reads the profile. Never throws: when it can't be read the game goes on without it, and the next upload that gets
  *  through reads it again. */
-export async function loadProfile(): Promise<void> {
+export async function loadProfile(boot = false): Promise<void> {
   const id = uid();
   forgetProfile();
   if (!id) return;
   try {
-    const { data, error } = await withTimeout(sb.from('profiles').select('nickname, level, cls, named').eq('id', id).maybeSingle());
+    const read = () => sb.from('profiles').select('nickname, level, cls, named').eq('id', id).maybeSingle();
+    const { data, error } = await (boot ? bootRead(read) : withTimeout(read()));
     if (error || uid() !== id) return;
     cloud.profile = (data as Profile | null) ?? null;
     cloud.profileKnown = true;
@@ -330,8 +412,7 @@ export async function syncOnBoot(local: GameState | null): Promise<GameState | n
   if (!id) return local;
   cloud.status = 'syncing';
   try {
-    if (await noNetwork()) throw new Error('offline');
-    const { data, error } = await withTimeout(sb.from('saves').select('data, updated_at').eq('user_id', id).maybeSingle());
+    const { data, error } = await bootRead(() => sb.from('saves').select('data, updated_at').eq('user_id', id).maybeSingle());
     if (error) throw error;
     lastRemoteAt = (data as { updated_at?: string } | null)?.updated_at ?? null;
     bootSynced = true;
@@ -405,6 +486,41 @@ let lastRemoteAt: string | null = null;
 /** savedAt of the save this page started from: a cloud row written later but holding no newer save (the older tab of
  *  this browser finishing its last upload as this tab opened, 审核 1.0.9 L4) is already inside this page's progress. */
 let bootAt = 0;
+
+/** The server answers after a start without it (1.0.112). `from` = savedAt of the save this page started from.
+ *  · synced: the cloud still holds what this browser last agreed on with it, so nobody played anywhere else. This page
+ *    goes on as if it had started online: uploads may begin, no reload.
+ *  · moved: it holds something else, or this login needs a step first: a fresh start sorts that out.
+ *  · later: no answer after all. */
+export async function catchUp(from: number): Promise<'synced' | 'moved' | 'later'> {
+  const id = playUid();
+  if (!id || savesBlocked()) return 'later';
+  try {
+    const { data: login } = await withTimeout(sb.auth.getSession(), 8000);
+    if (!login.session) return storedUid() ? 'later' : 'moved'; // the server turned the login down: it is gone from here
+    if (login.session.user.id !== id) return 'moved';
+    cloud.session = login.session;
+    listenAuth();
+    if (!cloud.profileKnown) await loadProfile();
+    if (needsNickname() || mustChangePassword()) return 'moved';
+    const { data, error } = await withTimeout(sb.from('saves').select('updated_at, saved:data->savedAt').eq('user_id', id).maybeSingle());
+    if (error || savesBlocked()) return 'later';
+    const row = data as { updated_at?: string; saved?: unknown } | null;
+    const at = Number(row?.saved ?? NaN);
+    const seen = readSeen(id);
+    if (at !== from && !(at < from && (at === seen?.saved || seen?.pushing.includes(at)))) return 'moved';
+    lastRemoteAt = row?.updated_at ?? null;
+    bootAt = from;
+    bootSynced = true;
+    offlineUid = null;
+    cloud.status = 'ok';
+    cloud.lastSync = Date.now();
+    changed();
+    return 'synced';
+  } catch {
+    return 'later';
+  }
+}
 
 /** Was the cloud row last written with a save no newer than the one this page started from? */
 async function notNewerThanBoot(id: string): Promise<boolean> {
