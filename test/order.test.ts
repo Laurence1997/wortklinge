@@ -40,6 +40,33 @@ describe('排句：别的语序也对', () => {
     not('Gib mir bitte eine Decke.', 'Gib eine Decke mir bitte.');
   });
 
+  it('1.0.115: orders no teacher would let stand are not «also right»', () => {
+    const not = (a: string, b: string) => expect([b, gradeOrder(b, a)]).toEqual([b, false]);
+    not('Ich habe morgen einen Termin beim Arzt.', 'Ich habe einen Termin morgen beim Arzt.');
+    not('Wir fahren nächste Woche in den Urlaub.', 'Wir fahren in den Urlaub nächste Woche.');
+    not('Er wurde zu drei Jahren Haft verurteilt.', 'Er wurde Haft zu drei Jahren verurteilt.');
+    not('Sie war eine große und schlanke Blondine.', 'Sie war schlanke Blondine und eine große.');
+    not('Der Film spielt in der Berliner Unterwelt der Zwanzigerjahre.', 'Der Film spielt Unterwelt der Zwanzigerjahre in der Berliner.');
+    not('Ich gehe normalerweise um neun ins Bett.', 'Ich gehe um neun normalerweise ins Bett.');
+    not('Das ist für uns heute das wichtigste Ziel.', 'Das ist das wichtigste Ziel für uns heute.');
+    not('Heute kochen meine Eltern gemeinsam.', 'Heute kochen gemeinsam meine Eltern.');
+    not('Du hättest vor anderthalb Stunden anfangen sollen.', 'Du hättest Stunden vor anderthalb anfangen sollen.');
+    not('Er wartet jeden Morgen auf den Bus.', 'Er wartet auf den Bus jeden Morgen.');
+  });
+
+  it('1.0.115: an adjective and its preposition stand either way round, side by side', () => {
+    const same = (a: string, b: string) => expect([b, gradeOrder(b, a)]).toEqual([b, true]);
+    same('Sie ist mit der Korrektur der Übungen fertig.', 'Sie ist fertig mit der Korrektur der Übungen.');
+    same('Viele Länder sind von der Landwirtschaft abhängig.', 'Viele Länder sind abhängig von der Landwirtschaft.');
+    same('Wir sind sehr stolz auf unsere Mannschaft.', 'Wir sind auf unsere Mannschaft sehr stolz.');
+    expect(gradeOrder('Wer ist verantwortlich hier für die Reparaturen?', 'Wer ist hier für die Reparaturen verantwortlich?')).toBe(false);
+    expect(gradeOrder('Die Farbe passt zu deinem Kleid gut.', 'Die Farbe passt gut zu deinem Kleid.')).toBe(false);
+  });
+
+  it('a sentence whose part may belong to the noun or to the verb is not asked', () => {
+    for (const s of ['Ich repariere gern den Schaden am Fahrrad.', 'Kennst du das Café am Bahnhof?', 'Ich suche ein Buch über Spanien im Mittelalter.']) expect([s, goodOrders(s)]).toEqual([s, null]);
+  });
+
   it('a sentence whose particles change the meaning with their place is not asked', () => {
     for (const s of ['Ich habe schon das Buch gelesen.', 'Du kannst das Ticket nur einmal am Tag benutzen.', 'Wir müssen auch sein Alter berücksichtigen.', 'Er ist nicht mein Bruder. Er ist mein Vetter.']) expect([s, goodOrders(s)]).toEqual([s, null]);
   });
@@ -113,8 +140,9 @@ describe('语序题打字', () => {
   it('accepts the other right orders of the rest, typed alone or as the whole sentence', () => {
     const right = 'Ich möchte heute Abend Pizza essen.';
     const t = typedOrder({ ...base, answer: right, options: [right, 'Ich möchte essen heute Abend Pizza.'], full: right }, () => 0.3)!;
-    for (const a of ['heute Abend Pizza essen', 'Pizza heute Abend essen', right, 'Ich möchte Pizza heute Abend essen.']) expect([a, gradeGram(t, a).ok]).toEqual([a, true]);
-    for (const a of ['heute Abend essen Pizza', 'Abend heute Pizza essen']) expect([a, gradeGram(t, a).ok]).toEqual([a, false]);
+    for (const a of ['heute Abend Pizza essen', right]) expect([a, gradeGram(t, a).ok]).toEqual([a, true]);
+    // 1.0.115: time stands in front of a new thing (Pizza), not behind it.
+    for (const a of ['heute Abend essen Pizza', 'Abend heute Pizza essen', 'Pizza heute Abend essen', 'Ich möchte Pizza heute Abend essen.']) expect([a, gradeGram(t, a).ok]).toEqual([a, false]);
     expect(gradeGram(t, right).notes.join()).not.toContain('你的语序也对');
   });
   it('双宾语 keeps the pronoun in front', () => {

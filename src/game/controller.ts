@@ -78,7 +78,7 @@ import { noteEliteWin, noteFieldWin, type ElitePick } from '../core/elite';
 import { ELITE_RULES } from '../core/eliteRules';
 import type { Item, Move, Quality, Slot, Word, ZoneId } from '../core/types';
 import { has, UNLOCK, UNLOCK_TEXT, unlockHead } from '../core/unlocks';
-import { checkJournal, JOURNAL_KEEP, JOURNAL_WORDS, JOURNAL_XP_SHARE, journalWords, usesWord, type JournalEntry } from '../core/journal';
+import { checkJournal, isMistake, JOURNAL_KEEP, JOURNAL_WORDS, JOURNAL_XP_SHARE, journalWords, usesWord, type JournalEntry } from '../core/journal';
 import { BOSS } from '../data/boss';
 import { BOSS2 } from '../data/boss2';
 import { BOSS3 } from '../data/boss3';
@@ -378,7 +378,7 @@ export class Controller {
     const e: JournalEntry = { day: today, words: words.map((w) => w.id), text: text.trim() };
     s.journal = [...(s.journal ?? []), e].slice(-JOURNAL_KEEP);
     // 写对就算复习 (rev 51): a given word the entry uses without a flagged problem counts as reviewed.
-    const hints = checkJournal(text, words).filter((x) => x.kind === 'article' || x.kind === 'verb');
+    const hints = checkJournal(text, words).filter(isMistake);
     const bare = (w: Word) => w.de.replace(/^(der|die|das|sich) /i, '');
     for (const w of words) if (usesWord(text, w) && !hints.some((x) => x.text.includes(bare(w)))) reviewedByWriting(s, w);
     const xp = first ? Math.max(1, Math.round(xpToNext(s.level) * JOURNAL_XP_SHARE)) : 0;
