@@ -462,7 +462,7 @@ Ungar: person hair=k stache=k top=W prop=flagrWg
 Mexikaner: person hat=y:cowboy stache=k top=r prop=flaggWr
 Inder: person hat=turban top=y skin=3 beard=k
 Araber: person hat=W:scarf top=W:robe skin=2 beard=k
-Asiate: person hair=k top=W
+Asiat: person hair=k top=W
 Europäer: person hair=b top=u prop=flagu
 Berliner: person hair=b top=k prop=flagWrW
 Pariser: person hat=k:beret top=k:stripe stripe=W
@@ -860,7 +860,7 @@ Homepage: doc kind=screen sign=home sc=r bg=W
 Datei: doc kind=screen sign=book sc=y bg=W
 Datenbank: doc kind=screen sign=chart sc=g bg=k
 Passwort: doc kind=screen sign=lock sc=y bg=k
-Pin: doc kind=screen dev=phone sign=lock sc=k bg=W
+PIN: doc kind=screen dev=phone sign=lock sc=k bg=W
 Code: doc kind=screen sign=para sc=G bg=k
 Hotline: doc kind=screen dev=phone sign=phone sc=g bg=W
 Videospiel: doc kind=screen sign=star sc=y bg=v

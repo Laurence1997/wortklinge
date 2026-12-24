@@ -181,9 +181,9 @@ lassen	1	Lass mich in Ruhe!	让我静一静！	自写	让；允许	jemanden in R
 lassen	2	Du kannst dir Zeit lassen.	你可以慢慢来。	Tatoeba #7764893 · Yorwba	留下；保持	sich Zeit lassen
 lassen	3	Kannst du das Fenster offen lassen?	你能让窗户开着吗？	Luna 写	留下；保持	etwas offen lassen
 lassen	4	Ich kann dich das nicht machen lassen.	我不能让你做这件事。	Tatoeba #2043501 · Manfredo	让某人做某事	jemanden etwas machen lassen
-ander	1	Hast du das in einer anderen Farbe?	这个有别的颜色吗？	自写	别的；其他的	
-ander	2	Hast du noch eine andere Idee?	你还有别的主意吗？	Luna 写	别的；其他的	
-ander	3	Wir nehmen heute einen anderen Weg.	我们今天走另一条路。	Luna 写	别的；其他的	
+andere	1	Hast du das in einer anderen Farbe?	这个有别的颜色吗？	自写	别的；其他的	
+andere	2	Hast du noch eine andere Idee?	你还有别的主意吗？	Luna 写	别的；其他的	
+andere	3	Wir nehmen heute einen anderen Weg.	我们今天走另一条路。	Luna 写	别的；其他的	
 immer	1	Er kommt immer zu spät.	他总是迟到。	自写	总是；一直	
 immer	3	Sie ist immer für mich da.	她总是在我身边支持我。	Luna 写	总是；一直	
 immer	4	Junge Leute sind immer voller Energie.	年轻人总是精力充沛。	Tatoeba #10168442 · Yorwba		
@@ -917,9 +917,9 @@ fast	3	Wir haben fast eine Stunde gewartet.	我们差不多等了一个小时。
 holen	2	Soll ich die Polizei holen?	要我去叫警察吗？	Tatoeba #2023363 · Pfirsichbaeumchen	叫来；请来	die Polizei holen
 holen	3	Ich hole noch schnell meine Jacke.	我再去拿一下我的外套。	Luna 写	去拿；取来	
 holen	4	Ich hole noch schnell Milch aus dem Kühlschrank.	我去冰箱里拿点牛奶，很快就回来。	Luna 写	去拿；取来	etwas aus + Dat. holen
-letzt	1	Letzte Woche war ich krank und konnte nicht arbeiten.	上周我病了，没法上班。	自写	最近的	letzte Woche
-letzt	2	Was hast du in letzter Zeit getan?	你最近做了什么？	Tatoeba #2938919 · Pfirsichbaeumchen	最近的	in letzter Zeit
-letzt	3	Letzten Freitag hatte ich frei.	上周五我休息。	Luna 写	最近的	letzten Freitag
+letzte	1	Letzte Woche war ich krank und konnte nicht arbeiten.	上周我病了，没法上班。	自写	最近的	letzte Woche
+letzte	2	Was hast du in letzter Zeit getan?	你最近做了什么？	Tatoeba #2938919 · Pfirsichbaeumchen	最近的	in letzter Zeit
+letzte	3	Letzten Freitag hatte ich frei.	上周五我休息。	Luna 写	最近的	letzten Freitag
 hallo	1	Hallo, ich bin die neue Nachbarin aus dem dritten Stock.	你好，我是三楼新搬来的邻居。	自写	你好；喂	
 hallo	2	Hallo, was macht ihr da?	嗨，你们在那儿做什么？	Tatoeba #10967065 · Yorwba	你好；喂	
 hallo	3	Ich sagte meiner Nachbarin freundlich hallo.	我友好地跟邻居打了声招呼。	Luna 写	你好；喂	jemandem hallo sagen
@@ -1364,9 +1364,9 @@ Milch	3	Ich mag Milch und Brot.	我喜欢牛奶和面包。	Tatoeba #873950 · E
 laut	1	Die Musik ist mir zu laut, kannst du sie leiser machen?	音乐太吵了，你能调小点吗？	自写	大声的；响亮的	
 laut	2	Er sprach sehr laut.	他说话声音很大。	Tatoeba #1924371 · Zaghawa	大声的；响亮的	
 laut	3	Bitte seid nicht so laut!	请你们别这么吵！	Luna 写	大声的；响亮的	
-meist	1	Die meisten Geschäfte haben am Sonntag geschlossen.	大多数商店周日不营业。	自写	大多数的	
-meist	2	Die meisten Teilnehmer waren Frauen.	大多数参与者都是女性。	Tatoeba #10140327 · Yorwba	大多数的	
-meist	3	Meine Kollegen arbeiten meist von zu Hause.	我的同事通常在家办公。	Luna 写	通常；大多	
+meiste	1	Die meisten Geschäfte haben am Sonntag geschlossen.	大多数商店周日不营业。	自写	大多数的	
+meiste	2	Die meisten Teilnehmer waren Frauen.	大多数参与者都是女性。	Tatoeba #10140327 · Yorwba	大多数的	
+meiste	3	Die meisten Kollegen arbeiten freitags von zu Hause.	大多数同事周五在家办公。	自写	大多数的	
 ankommen	1	Wann kommt der Zug in München an?	火车几点到慕尼黑？	自写	到达	ankommen in + Dat.
 ankommen	3	Der Brief ist heute angekommen.	信今天到了。	Luna 写	到达	
 ankommen	4	Wann kommst du bei uns an?	你什么时候到我们这里？	动介搭配表	到达	ankommen bei + Dat.
@@ -1648,9 +1648,9 @@ trotzdem	3	Ich bin müde und koche trotzdem.	我很累，但还是做饭。	Luna
 Ding	1	Wie heißt das Ding auf Deutsch?	这个东西德语叫什么？	自写	东西；事物	
 Ding	2	Man kann nicht zwei Dinge auf einmal tun.	人不能同时做两件事。	Tatoeba #1272674 · Esperantostern	东西；事物	
 Ding	3	Ich suche noch ein paar Dinge.	我还在找几样东西。	Luna 写	东西；事物	
-nächst	1	Wir steigen an der nächsten Haltestelle aus.	我们在下一站下车。	自写	下一个；最近的	
-nächst	2	Nächste Woche besuchen wir Oma.	下周我们去看奶奶。	Luna 写	下一个；最近的	
-nächst	3	Am nächsten Tag regnete es.	第二天下雨了。	Luna 写	下一个；最近的	
+nächste	1	Wir steigen an der nächsten Haltestelle aus.	我们在下一站下车。	自写	下一个；最近的	
+nächste	2	Nächste Woche besuchen wir Oma.	下周我们去看奶奶。	Luna 写	下一个；最近的	
+nächste	3	Am nächsten Tag regnete es.	第二天下雨了。	Luna 写	下一个；最近的	
 fallen	1	Mir ist das Handy auf den Boden gefallen.	我的手机掉到地上了。	自写	掉落；跌倒	auf + Akk. fallen
 fallen	2	Das Glas ist vom Tisch gefallen.	玻璃杯从桌上掉下来了。	Luna 写	掉落；跌倒	von + Dat. fallen
 fallen	3	Im Herbst fallen die Blätter von den Bäumen.	秋天树叶会从树上落下来。	Luna 写	掉落；跌倒	von + Dat. fallen
@@ -4723,9 +4723,9 @@ seitdem	3	Seitdem sind zehn Jahre vergangen.	从那以后已经过去十年了�
 China	1	Ich telefoniere jeden Sonntag mit meinen Eltern in China.	我每个周日都和在中国的父母通电话。	自写	中国	in + Dat.
 China	2	Ich habe sechs Monate in China gewohnt.	我在中国住了六个月。	Tatoeba #2101030 · Vortarulo	中国	in + Dat.
 China	3	Vor zwei Jahren bin ich nach China gegangen.	两年前我去了中国。	Tatoeba #880708 · Esperantostern	中国	nach + Dat.
-innerer	1	Er wirkt ruhig, aber er hat eine große innere Unruhe.	他看起来很平静，但内心非常不安。	自写	内心的	
-innerer	2	Auf die inneren Werte kommt es an.	内在的品质才是重要的。	Tatoeba #10760750 · Yorwba	内在的	
-innerer	3	Er lebt in großer innerer Bedrängnis.	他生活在巨大的内心困苦之中。	Tatoeba #8553668 · mraz		
+innere	1	Er wirkt ruhig, aber er hat eine große innere Unruhe.	他看起来很平静，但内心非常不安。	自写	内心的	
+innere	2	Auf die inneren Werte kommt es an.	内在的品质才是重要的。	Tatoeba #10760750 · Yorwba	内在的	
+innere	3	Er lebt in großer innerer Bedrängnis.	他生活在巨大的内心困苦之中。	Tatoeba #8553668 · mraz		
 Vorsicht	1	Vorsicht, der Boden ist nass, du könntest ausrutschen!	小心，地上湿，你可能会滑倒！	自写	小心；谨慎	
 Vorsicht	2	Vorsicht, die Tasse ist noch heiß!	小心，这个杯子还烫！	Luna 写	小心；谨慎	
 Vorsicht	3	Mit etwas Vorsicht geht das schon.	稍微小心一点就没问题。	Luna 写	小心；谨慎	mit + Dat.
@@ -5398,10 +5398,10 @@ diskutieren	1	Wir haben stundenlang darüber diskutiert, wohin wir in den Urlaub
 diskutieren	2	Wir diskutieren über das Problem.	我们在讨论这个问题。	动介搭配表	讨论	über + Akk.
 diskutieren	3	Es freute mich, mit ihr zu diskutieren.	我很高兴能和她讨论。	Tatoeba #4971650 · Esperantostern	讨论	mit + Dat.
 diskutieren	4	Wir diskutierten das Problem die ganze Nacht.	我们整晚都在讨论这个问题。	Tatoeba #596097 · samueldora	讨论	Akk.
-ober	1	Die Gläser stehen im oberen Fach, ganz rechts.	杯子在上层格子里，最右边。	自写	上面的；上部的	im oberen Fach
-ober	2	Dein oberster Knopf ist offen.	你最上面的扣子没扣好。	Tatoeba #8857934 · Pfirsichbaeumchen	上面的；上部的	oberster Knopf
-ober	3	Im oberen Stock wohnt meine Schwester.	我姐姐住在楼上。	Luna 写	上面的；上部的	im oberen Stock
-ober	4	Ich komme an nichts im oberen Regal heran.	我够不着上层架子上的任何东西。	Tatoeba #1967555 · Pfirsichbaeumchen		
+obere	1	Die Gläser stehen im oberen Fach, ganz rechts.	杯子在上层格子里，最右边。	自写	上面的；上部的	im oberen Fach
+obere	2	Dein oberster Knopf ist offen.	你最上面的扣子没扣好。	Tatoeba #8857934 · Pfirsichbaeumchen	上面的；上部的	oberster Knopf
+obere	3	Im oberen Stock wohnt meine Schwester.	我姐姐住在楼上。	Luna 写	上面的；上部的	im oberen Stock
+obere	4	Ich komme an nichts im oberen Regal heran.	我够不着上层架子上的任何东西。	Tatoeba #1967555 · Pfirsichbaeumchen		
 Strand	1	Den ganzen Tag lagen wir am Strand und haben gelesen.	我们整天躺在沙滩上看书。	自写	海滩	am Strand
 Strand	2	Wie komme ich von hier zum Strand?	从这里怎么去海滩？	Tatoeba #8879323 · Pfirsichbaeumchen	海滩	zum Strand
 Strand	3	Es waren nur wenige Leute am Strand.	海滩上只有很少的人。	Tatoeba #910850 · Sudajaengi		
@@ -5958,11 +5958,11 @@ Geburt	3	Seit der Geburt schläft das Baby viel.	宝宝出生后一直睡得很�
 Führung	1	Um elf Uhr gibt es eine kostenlose Führung durch das Museum.	十一点有免费的博物馆导览。	自写	导览	eine Führung durch + Akk.
 Führung	2	Jemand muss die Führung übernehmen.	必须有人来接手领导工作。	Tatoeba #3742390 · freddy1	领导	die Führung übernehmen
 Führung	3	Wann ist die nächste Führung?	下一场导览是什么时候？	Tatoeba #6104244 · wolfgangth		
-jugendliche	1	Für jugendliche Besucher unter achtzehn gibt es einen günstigeren Preis.	十八岁以下的青少年游客票价更便宜。	自写	青少年的	
-jugendliche	2	Viele {jugendliche} Fans warten schon vor der Halle.	很多年轻的粉丝已经在大厅外等着了。	自写	青少年的	
-jugendliche	3	Der Laden hat vor allem {jugendliche} Kunden.	这家店的顾客主要是年轻人。	自写	青少年的	
-jugendliche	4	Die {jugendliche} Sängerin hat den Wettbewerb gewonnen.	那位年轻的女歌手赢得了比赛。	自写	青少年的	
-jugendliche	5	Sie hat immer eine strahlend jugendliche Haut.	她的皮肤总是光彩照人，显得很年轻。	Tatoeba #1206432 · Esperantostern	年轻的；有青春活力的	
+jugendlich	1	Für jugendliche Besucher unter achtzehn gibt es einen günstigeren Preis.	十八岁以下的青少年游客票价更便宜。	自写	青少年的	
+jugendlich	2	Viele {jugendliche} Fans warten schon vor der Halle.	很多年轻的粉丝已经在大厅外等着了。	自写	青少年的	
+jugendlich	3	Der Laden hat vor allem {jugendliche} Kunden.	这家店的顾客主要是年轻人。	自写	青少年的	
+jugendlich	4	Die {jugendliche} Sängerin hat den Wettbewerb gewonnen.	那位年轻的女歌手赢得了比赛。	自写	青少年的	
+jugendlich	5	Sie hat immer eine strahlend jugendliche Haut.	她的皮肤总是光彩照人，显得很年轻。	Tatoeba #1206432 · Esperantostern	年轻的；有青春活力的	
 Quatsch	1	Red keinen Quatsch, du hast doch gar keine Ahnung!	别胡说了，你根本不懂！	自写	胡说；废话	Quatsch reden
 Quatsch	2	Hör auf mit dem Quatsch!	别再胡闹了！	Tatoeba #8619038 · manese	胡说；废话	mit etwas aufhören
 Quatsch	3	Das ist doch Quatsch!	这简直是胡扯！	Tatoeba #12109806 · Pfirsichbaeumchen		
@@ -7623,9 +7623,9 @@ Handlung	3	Das war eine unbedachte Handlung.	那是一个欠考虑的行为。	T
 verhandeln	1	Bei gebrauchten Möbeln kann man oft über den Preis verhandeln.	买二手家具通常可以讲价。	自写	谈判	über + Akk.
 verhandeln	2	Wir können mit dem Besitzer verhandeln.	我们可以和房主谈判。	Tatoeba #12406827 · Waldelfe	谈判	verhandeln mit + Dat.
 verhandeln	3	Wir verhandeln über den Preis.	我们就价格进行谈判。	动介搭配表	谈判	verhandeln über + Akk.
-schweizer	1	Zum Abendessen gab es Raclette mit Schweizer Käse und Kartoffeln.	晚饭吃的是拉克莱特：融化的瑞士奶酪配土豆。	自写		
-schweizer	2	Schweizer Käse hat Löcher.	瑞士奶酪有孔。	Tatoeba #1607170 · al_ex_an_der	瑞士的	
-schweizer	3	Schweizer Banken sind sehr verschwiegen.	瑞士银行非常守口如瓶。	Tatoeba #11142658 · Pfirsichbaeumchen		
+Schweizer	1	Zum Abendessen gab es Raclette mit Schweizer Käse und Kartoffeln.	晚饭吃的是拉克莱特：融化的瑞士奶酪配土豆。	自写		
+Schweizer	2	Schweizer Käse hat Löcher.	瑞士奶酪有孔。	Tatoeba #1607170 · al_ex_an_der	瑞士的	
+Schweizer	3	Schweizer Banken sind sehr verschwiegen.	瑞士银行非常守口如瓶。	Tatoeba #11142658 · Pfirsichbaeumchen		
 intensiv	1	Vor der Prüfung habe ich zwei Wochen lang intensiv gelernt.	考试前我集中学习了两个星期。	自写	密集的；深入的	
 intensiv	2	Er lebte nur kurz, aber sehr intensiv.	他生命虽短暂，却活得非常充实。	Tatoeba #2010742 · al_ex_an_der	强烈的	
 intensiv	3	Der arktische Sommer ist kurz, aber intensiv.	北极的夏天短暂，但很强烈。	Tatoeba #13835496 · mhr		
@@ -8912,8 +8912,8 @@ erleiden	3	Die Firma erlitt enormen Schaden.	公司遭受了巨大的损失。	T
 verlobt	1	Die beiden sind seit Weihnachten verlobt und wollen im Sommer heiraten.	他俩从圣诞节起就订婚了，打算夏天结婚。	自写	已订婚的	mit + Dat. verlobt sein
 verlobt	2	Sie ist mit ihm verlobt.	她和他订婚了。	Tatoeba #910964 · Esperantostern	已订婚的	mit + Dat. verlobt sein
 verlobt	3	Ich bin mit ihr verlobt.	我和她订婚了。	Tatoeba #1041975 · al_ex_an_der		
-angestellte	1	Als angestellte Ärztin verdient sie weniger als ihre Kollegen mit eigener Praxis.	作为受雇医生，她比自己开诊所的同行挣得少。	自写	受雇的	angestellte Ärztin
-angestellte	2	Sie arbeitet als Angestellte an einer Grundschule.	她在一所小学当职员。	Luna 写	受雇的；职员	als Angestellte arbeiten
+angestellt	1	Als angestellte Ärztin verdient sie weniger als ihre Kollegen mit eigener Praxis.	作为受雇医生，她比自己开诊所的同行挣得少。	自写	受雇的	angestellte Ärztin
+angestellt	2	Sie arbeitet als Angestellte an einer Grundschule.	她在一所小学当职员。	Luna 写	受雇的；职员	als Angestellte arbeiten
 unendlich	1	Die Warteschlange am Bürgeramt schien heute unendlich lang zu sein.	今天市民局的队伍好像长得没有尽头。	自写	极其；无比	unendlich lang
 unendlich	2	Es gibt unendlich viel zu lernen.	有无穷无尽的东西可以学习。	Tatoeba #12968089 · mhr	无穷的；无限的	unendlich viel
 unendlich	3	Ich habe dich noch immer unendlich lieb.	我依然非常爱你。	Tatoeba #12696198 · Waldelfe	极其；无比	unendlich lieb
@@ -20343,8 +20343,8 @@ Barriere	1	Die Simultanübersetzung beseitigte sprachliche Barrieren.	同声传�
 Barriere	2	Ein freundliches Gespräch kann Barrieren überwinden, es ist einen Versuch wert.	一次友好的谈话可以克服障碍，值得一试。	Tatoeba #1471627 · Alois		
 Kameramann	1	Welcher Nationalität ist dieser Kameramann da drüben?	那边那位摄影师是哪国人？	Tatoeba #2074497 · Espi		
 Delegation	1	Ich kenne niemanden von der deutschen Delegation.	我不认识德国代表团的任何人。	Tatoeba #6167211 · Pfirsichbaeumchen		
-Asiate	1	Asiaten essen viel Reis.	亚洲人吃很多米饭。	Tatoeba #3555106 · Pfirsichbaeumchen		
-Asiate	2	Etwa die Hälfte der Weltbevölkerung sind Asiaten.	世界人口大约一半是亚洲人。	Tatoeba #7115268 · Pfirsichbaeumchen		
+Asiat	1	Asiaten essen viel Reis.	亚洲人吃很多米饭。	Tatoeba #3555106 · Pfirsichbaeumchen		
+Asiat	2	Etwa die Hälfte der Weltbevölkerung sind Asiaten.	世界人口大约一半是亚洲人。	Tatoeba #7115268 · Pfirsichbaeumchen		
 überfällig	1	Seine Beförderung war längst überfällig.	他的晋升早就该来了。	Tatoeba #2739134 · raggione		
 überfällig	2	Die Reformen waren überfällig.	改革早就该进行了。	Tatoeba #1243226 · PeterR		
 Papagei	1	Papageien können menschliche Stimmen nachahmen.	鹦鹉会模仿人的声音。	Tatoeba #10148000 · Yorwba		
@@ -20569,8 +20569,8 @@ hinhören	2	Ich höre hin, aber ich kann nichts hören.	我仔细听，但什么
 überspringen	1	Du kannst die Filmsequenzen in diesem Spiel nicht überspringen.	在这个游戏里你不能跳过过场动画。	Tatoeba #6218299 · Naina		
 Wanze	1	Eine Wanze klettert auf dem Fenster.	一只臭虫在窗户上爬。	Tatoeba #7637342 · maaster		
 Wanze	2	Die Wanzen haben überwintert.	臭虫过冬了。	Tatoeba #13089913 · Adelpa		
-nachhinein	1	Im {Nachhinein} betrachtet, war es ein Fehler.	事后看来，那是个错误。	Tatoeba #12659557 · Waldelfe（正写法已改）		
-nachhinein	2	Ich tue manchmal Dinge, die ich im {Nachhinein} nicht erklären kann.	我有时会做一些事后自己也解释不了的事。	Tatoeba #12815021 · Waldelfe（正写法已改）		
+im Nachhinein	1	Im Nachhinein betrachtet, war es ein Fehler.	事后看来，那是个错误。	Tatoeba #12659557 · Waldelfe（正写法已改）		
+im Nachhinein	2	Ich tue manchmal Dinge, die ich im Nachhinein nicht erklären kann.	我有时会做一些事后自己也解释不了的事。	Tatoeba #12815021 · Waldelfe（正写法已改）		
 Marsch	1	Das Blasorchester spielte drei Märsche.	管乐队演奏了三首进行曲。	Tatoeba #673539 · samueldora		
 Marsch	2	Er war erschöpft von seinem langen Marsch.	他因长途行军而筋疲力尽。	Tatoeba #782120 · Hans_Adler		
 Sizilien	1	Der Ätna ist ein Vulkan auf Sizilien.	埃特纳火山是西西里岛上的一座火山。	Tatoeba #3461757 · Pfirsichbaeumchen		

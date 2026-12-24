@@ -73,7 +73,7 @@
 72	über		via|oberhalb	
 73	tun	Tat|wehtun|Zutat|Untertan	machen	
 74	lassen	verlassen|hinterlassen|zulassen|überlassen|entlassen|Anlass|loslassen|einlassen		
-75	ander	anders|anderweitig|andermal		
+75	andere	anders|anderweitig|andermal		
 76	immer		stets|jederzeit	
 77	ganz	ergänzen|gänzlich	gesamt	
 78	wieder		nochmal|erneut|nochmals|wiederum	weder|Wiener|wider
@@ -252,7 +252,7 @@
 251	Sache	Tatsache|verursachen|Ursache|hauptsächlich|Hauptsache|sachlich	Angelegenheit|Gegenstand	Suche|sacht
 252	Land	landen|Deutschland|Ausländer|Ausland|Landschaft|Griechenland|Bundesland|Schottland	Staat|Nation	
 253	setzen	Gesetz|Einsatz|einsetzen|ersetzen|Übersetzung|übersetzen|besetzen|versetzen	platzieren	sitzen
-254	nah	nächst|Nähe|näher|zunächst|nähern|nahezu		
+254	nah	nächste|Nähe|näher|zunächst|nähern|nahezu		
 255	schaffen	wissenschaftlich|verschaffen|erschaffen|Landschaft|beschaffen|abschaffen|anschaffen	hinkriegen|kreieren|hinbekommen	
 256	schreiben	unterschreiben|Unterschrift|beschreiben|Schrift|Vorschrift|Schreibtisch|krankschreiben|aufschreiben	tippen|verfassen	schreien|schreiten
 257	Woche	Wochenende|Mittwoch|wöchentlich|wochenlang|Flitterwochen		Wache
@@ -306,7 +306,7 @@
 305	Wort	Passwort|Stichwort|wörtlich|Sprichwort|Wörterbuch|befürworten	Ausdruck	
 306	fast		quasi|nahezu	
 307	holen	abholen|wiederholen|erholen|wiederholt|rausholen|einholen|überholen|zurückholen		
-308	letzt	letztlich|letztens|vorletzte	ultimativ	
+308	letzte	letztlich|letztens|vorletzte	ultimativ	
 309	hallo		moin|servus	Halle
 310	raus		hinaus	
 311	schwer	schwierig|Schwierigkeit|beschweren|Schwerpunkt|erschweren|Schwerkraft	schwierig	
@@ -348,7 +348,7 @@
 347	gerne		gern	Genre
 348	frei	Freiheit|befreien|freiwillig|Freizeit|freilassen|freigeben|Befreiung|freilich	beliebig	
 349	allein		alleine	
-350	anders	ander|anderweitig|andermal		
+350	anders	andere|anderweitig|andermal		
 351	scheinen	erscheinen|anscheinend|Schein|Anschein|Scheinwerfer	wirken|leuchten	scheiden
 352	solcher			
 353	ach			
@@ -446,7 +446,7 @@
 445	ernst	ernsthaft	ernsthaft|seriös	einst
 446	Milch			
 447	laut	lauten|Lautsprecher|läuten|lautlos		
-448	meist	meistens|zumeist		
+448	meiste	meistens|zumeist		
 449	ankommen	kommen|bekommen|willkommen|Ankunft|vollkommen|Unterkunft|zurückkommen|herkommen	erreichen|eintreffen|hinkommen	
 450	früh	Frühstück|früher|Frühling|Frühjahr|frühzeitig		
 451	Dorf	Dorfbewohner		
@@ -532,7 +532,7 @@
 531	Ahnung	ahnen	Vorstellung|Intuition|Gespür	
 532	trotzdem		dennoch	
 533	Ding		Zeug	
-534	nächst	nah|Nähe|näher|zunächst|nähern|nahezu	folgend|kommend	
+534	nächste	nah|Nähe|näher|zunächst|nähern|nahezu	folgend|kommend	
 535	fallen	Fall|Unfall|gefallen|zufällig|Zufall|auffallen|einfallen|Vorfall	stürzen	füllen|falten|faulen
 536	nachdem			
 537	erkennen	kennen|anerkennen|Anerkennung|erkennbar|wiedererkennen|bekannt|kennenlernen|Bekannte	identifizieren|einsehen|wiedererkennen|durchschauen	ernennen
@@ -1000,7 +1000,7 @@
 999	Position	positionieren	Platz|Lage|Stellung	
 1000	fort		weg	
 1001	Gold	golden		
-1002	näher	nah|nächst|Nähe|zunächst|nähern|nahezu	heran	
+1002	näher	nah|nächste|Nähe|zunächst|nähern|nahezu	heran	
 1003	Prozent			
 1004	ausziehen	ziehen|Kontoauszug|Zug|Beziehung|einziehen|umziehen|anziehen|beziehen	ablegen	
 1005	Sieg	siegen|siegreich|Sieger|besiegen	Triumph	
@@ -1255,7 +1255,7 @@
 1254	Samstag	Samstagabend		
 1255	einstellen	stellen|Stelle|bestellen|vorstellen|Vorstellung|herstellen|darstellen|feststellen	anstellen	
 1256	Semester			
-1257	zunächst	nah|nächst|Nähe|näher|nähern|nahezu	zuerst|erstmal	
+1257	zunächst	nah|nächste|Nähe|näher|nähern|nahezu	zuerst|erstmal	
 1258	scharf	entschärfen|schärfen|verschärfen|Scharfschütze	spitz	Schaf
 1259	regnen	Regen|aufgeregt|aufregen|aufregend|Regenschirm|erregen|Aufregung|anregen		rennen
 1260	Rente	Rentner	Ruhestand|Pension	
@@ -1273,7 +1273,7 @@
 1272	Gemeinde	Gemeinderat	Gemeinschaft|Kommune	
 1273	heutig			heftig
 1274	reagieren	Reaktion		regieren
-1275	folgend	folgen|Folge|verfolgen|zufolge|Nachfolger|Verfolgung|erfolgen|befolgen	nächst	
+1275	folgend	folgen|Folge|verfolgen|zufolge|Nachfolger|Verfolgung|erfolgen|befolgen	nächste	
 1276	Wiedersehen	sehen|Gesicht|ansehen|aussehen|fernsehen|absehen|Vorsicht|Sicht		
 1277	herzlich	Herz|Herzinfarkt|Herzschlag	liebevoll	herrlich
 1278	herausfinden	finden|befinden|empfinden|stattfinden|erfinden|rausfinden|auffinden|Fund	ermitteln|rausfinden|erraten	
@@ -1521,7 +1521,7 @@
 1520	Sport	sportlich|Sportler|Sportart		
 1521	seitdem		seither	
 1522	China	chinesisch		
-1523	innerer		intern	
+1523	innere		intern	
 1524	Vorsicht	sehen|vorsichtig|Gesicht|ansehen|aussehen|fernsehen|Wiedersehen|absehen	Achtung	
 1525	Betrieb	treiben|übertreiben|vertreiben|betreiben|Antrieb|auftreiben|antreiben|Treibstoff	Unternehmen|Firma	
 1526	Hut		Mütze|Kappe	
@@ -1745,7 +1745,7 @@
 1744	aufregen	Regen|regnen|aufgeregt|aufregend|Regenschirm|erregen|Aufregung|anregen	ärgern|erschrecken|erregen|verärgern|beunruhigen	auflegen
 1745	Osten			Ostern
 1746	diskutieren		besprechen	
-1747	ober	Oberfläche|oberhalb|Oberschenkel		
+1747	obere	Oberfläche|oberhalb|Oberschenkel		
 1748	Strand		Küste|Ufer	Stand|Strang
 1749	übergeben	geben|aufgeben|ergeben|Ergebnis|Aufgabe|vergeben|ausgeben|abgeben	abgeben	überleben|übergehen
 1750	gestehen	stehen|Geständnis|eingestehen|verstehen|bestehen|Stand|ständig|bestätigen	zugeben|bekennen	
@@ -1791,7 +1791,7 @@
 1790	erstmal		zuerst|zunächst	
 1791	entspannen		chillen	
 1792	Trick		Masche	
-1793	Jugend	jung|jugendliche|Jugendamt|Jungfrau		
+1793	Jugend	jung|jugendlich|Jugendamt|Jungfrau		
 1794	lediglich	ledig	nur|bloß	
 1795	unbekannt	kennen|bekannt|erkennen|kennenlernen|Bekannte|Kenntnis|anerkennen|Erkenntnis	fremd|anonym	
 1796	Knie			
@@ -1815,7 +1815,7 @@
 1814	Kreuz	kreuzen|Kreuzfahrt|Kreuzzug|Kreuzung		
 1815	Unterkunft	kommen|bekommen|ankommen|willkommen|Ankunft|vollkommen|zurückkommen|herkommen	Quartier	
 1816	Signal			
-1817	Schweiz	schweizer		Schwein|Schweiß
+1817	Schweiz	Schweizer		Schwein|Schweiß
 1818	voraus		vorab	
 1819	garantieren		versichern	
 1820	Papier	Altpapier|Toilettenpapier|Papierkram	Blatt	
@@ -1928,7 +1928,7 @@
 1927	unabhängig	hängen|Zusammenhang|Vorhang|Anhänger|abhängig|rumhängen|abhängen|aufhängen	selbstständig	
 1928	Geburt	Geburtstag		
 1929	Führung	führen|Führerschein|durchführen|ausführen|Führer|einführen|Anführer|aufführen	Leitung	
-1930	jugendliche	Jugend|Jugendamt		
+1930	jugendlich	Jugend|Jugendamt		
 1931	Quatsch	quatschen	Dummheit	
 1932	Blatt		Seite|Papier|Zettel	
 1933	Erkältung	kalt|Kälte|erkältet|eiskalt|Kaltmiete	Schnupfen	
@@ -1937,7 +1937,7 @@
 1936	auffallen	fallen|Fall|Unfall|gefallen|zufällig|Zufall|einfallen|Vorfall		auffüllen
 1937	tauschen	umtauschen|austauschen|Austausch|eintauschen|vertauscht	austauschen	tauchen|täuschen
 1938	eintreten	treten|auftreten|vertreten|Eintritt|betreten|antreten|beitreten|zurücktreten	eingehen|betreten	
-1939	meistens	meist|zumeist	üblicherweise|zumeist	
+1939	meistens	meiste|zumeist	üblicherweise|zumeist	
 1940	Reifen			reiten|reisen|reißen|reiben|reimen
 1941	vorgehen	gehen|ausgehen|Vergangenheit|Eingang|Ausgang|Gang|umgehen|angehen		vorgeben|vorsehen
 1942	Umgebung	geben|aufgeben|ergeben|Ergebnis|Aufgabe|vergeben|ausgeben|abgeben	Nähe|Umwelt|Nachbarschaft|Umfeld|Umkreis	
@@ -2480,7 +2480,7 @@
 2479	Befehl	befehlen|Haftbefehl	Anordnung	
 2480	Handlung	handeln|behandeln|Handel|Behandlung|Verhandlung|verhandeln|Händler|aushandeln	Tat|Aktion|Akt	
 2481	verhandeln	handeln|behandeln|Handel|Behandlung|Verhandlung|Handlung|Händler|aushandeln	vermitteln|aushandeln	verwandeln
-2482	schweizer	Schweiz		
+2482	Schweizer	Schweiz		
 2483	intensiv		stark|heftig	
 2484	irgendjemand		irgendwer	
 2485	heil	heilig|heilen|Heilmittel|Unheil	intakt	
@@ -2825,7 +2825,7 @@
 2824	quasi		fast|nahezu	
 2825	ablenken	lenken|Ablenkung|Lenkrad	stören	
 2826	unmittelbar	Mittel|ermitteln|Lebensmittel|Mittelalter|Heilmittel|Schmerzmittel|Nahrungsmittel	direkt	
-2827	Oberfläche	ober|Fläche|oberflächlich		
+2827	Oberfläche	obere|Fläche|oberflächlich		
 2828	Drama	dramatisch	Schauspiel	
 2829	Dunkelheit	dunkel	Finsternis	
 2830	Schaf	Schäfer		scharf|Schlaf|Schal|Scham
@@ -2893,7 +2893,7 @@
 2892	Stille	still|Stillstand	Ruhe	Stelle
 2893	Zwang	zwingen|zwangsläufig|bezwingen|erzwingen	Notwendigkeit	
 2894	Erhalt	erhalten|halten		
-2895	intern	Internat	innerer	
+2895	intern	Internat	innere	
 2896	Mitternacht	Mitte|Nacht		
 2897	erschrecken	Schrecken|schrecklich|erschrocken|abschrecken	aufregen	
 2898	platzen	Platz		
@@ -2909,7 +2909,7 @@
 2908	Schokolade			
 2909	erleiden	leiden		
 2910	verlobt	loben|Lob|verloben		
-2911	angestellte	stellen|Stelle|bestellen|vorstellen|einstellen|Vorstellung|herstellen|darstellen		
+2911	angestellt	stellen|Stelle|bestellen|vorstellen|einstellen|Vorstellung|herstellen|darstellen		
 2912	unendlich	enden|Ende|beenden|vollenden	ewig|endlos|unbegrenzt|grenzenlos	
 2913	jenseits		außerhalb	
 2914	widerlich		übel|eklig|ekelhaft	
@@ -3554,7 +3554,7 @@
 3553	unverständlich	verstehen|selbstverständlich|Verstand|Verständnis|verständlich|verständigen|missverstehen	unklar	
 3554	Zitat			Zutat
 3555	Pfeil			
-3556	letztlich	letzt|letztens|vorletzte	schließlich|letztendlich	
+3556	letztlich	letzte|letztens|vorletzte	schließlich|letztendlich	
 3557	Disziplin		Sportart	
 3558	Reiter	reiten|bereiten		Retter
 3559	Platte	Festplatte	Teller	
@@ -3664,7 +3664,7 @@
 3663	mitspielen	spielen|Spiel|Spieler|Schauspieler|Schauspielerin|Spielplatz|Spielzeug|abspielen	beteiligen	
 3664	ersticken			
 3665	abstellen	stellen|Stelle|bestellen|vorstellen|einstellen|Vorstellung|herstellen|darstellen	ausmachen|ausschalten|abschalten	
-3666	nähern	nah|annähernd|nächst|Nähe|näher|zunächst|nahezu		nähen|nähren
+3666	nähern	nah|annähernd|nächste|Nähe|näher|zunächst|nahezu		nähen|nähren
 3667	gesetzlich	Gesetz|Grundgesetz	rechtlich	
 3668	Sprecher	sprechen|versprechen|Gespräch|Sprache|besprechen|Anspruch|aussprechen|entsprechen	Redner	
 3669	einbauen	bauen|Bau|Gebäude|aufbauen|Umbau|Aufbau|umbauen|Baustelle	anbringen|installieren	
@@ -3725,7 +3725,7 @@
 3724	fesseln		binden|faszinieren	
 3725	Zettel	Strafzettel	Blatt|Notiz	
 3726	ausruhen	Ruhe|ruhen	ruhen|rasten	ausrufen
-3727	nahezu	nah|nächst|Nähe|näher|zunächst|nähern	fast|quasi	
+3727	nahezu	nah|nächste|Nähe|näher|zunächst|nähern	fast|quasi	
 3728	aufrecht	recht|richtig|rechts|rechtzeitig|Unrecht|gerecht|zurecht|rechtfertigen		
 3729	unterrichten	richten|Unterricht|Richtung|Richter|berichten|Einrichtung|einrichten|ausrichten	lehren	
 3730	Puls		Herzschlag	
@@ -3733,7 +3733,7 @@
 3732	Festival			
 3733	Bundesrepublik	Bund|Republik		
 3734	Lügner	lügen|Lüge|belügen|anlügen|verlogen	Betrüger	
-3735	kommend	kommen|bekommen|ankommen|willkommen|Ankunft|vollkommen|Unterkunft|zurückkommen	nächst|morgig	
+3735	kommend	kommen|bekommen|ankommen|willkommen|Ankunft|vollkommen|Unterkunft|zurückkommen	nächste|morgig	
 3736	Kooperation		Zusammenarbeit	
 3737	psychologisch	Psychologie	psychisch|mental	
 3738	leugnen		bestreiten	
@@ -4551,7 +4551,7 @@
 4550	befestigen	fest|festhalten|festlegen|Festung|Festplatte|Festland	anstecken|schnallen|verankern	
 4551	Siegel	besiegeln	Stempel	Spiegel|Sieger|siegen
 4552	Mühle	Müller		
-4553	asiatisch	Asien|Asiate		
+4553	asiatisch	Asien|Asiat		
 4554	konfrontieren			
 4555	Kontinent		Festland	
 4556	hinweisen	weisen|Hinweis|beweisen|Ausweis|Weise|Überweisung|Beweis|überweisen	aufzeigen	
@@ -4725,7 +4725,7 @@
 4724	wiederherstellen	stellen|herstellen	rekonstruieren	
 4725	Campus			
 4726	Strahlung	strahlen|strahlend|ausstrahlen		
-4727	Asien	asiatisch|Asiate		Alien
+4727	Asien	asiatisch|Asiat		Alien
 4728	erstaunt	staunen|erstaunlich	überrascht	
 4729	Vorurteil	Urteil|beurteilen|verurteilen|urteilen|Verurteilung		
 4730	hinsichtlich	Sicht|offensichtlich|Hinsicht|Rücksicht|Übersicht|Sichtweise|besichtigen|Zuversicht	bezüglich|betreffend	
@@ -4971,7 +4971,7 @@
 4970	Kandidat	Kandidatin	Bewerber|Interessent	
 4971	abwenden	wenden|verwenden|notwendig|Wende|anwenden|verwandt|verschwenden|Anwendung		
 4972	ciao		tschüss	
-4973	letztens	letzt|letztlich|vorletzte	neulich|kürzlich	
+4973	letztens	letzte|letztlich|vorletzte	neulich|kürzlich	
 4974	donnern		krachen	
 4975	Fokus		Schwerpunkt	
 4976	ermutigen	Mut|vermuten|mutig|demütigen|Demütigung	motivieren	
@@ -5937,7 +5937,7 @@
 5936	Anfrage	anfragen|fragen	Befragung	
 5937	strahlend	strahlen|Strahlung|ausstrahlen	sonnig|leuchtend	
 5938	turnen	Turnhalle		tarnen
-5939	ultimativ		letzt|endgültig	
+5939	ultimativ		letzte|endgültig	
 5940	Klippe			Klappe
 5941	Perücke			
 5942	Senf			
@@ -6232,7 +6232,7 @@
 6231	Vase			
 6232	hinziehen	ziehen|Zug|Beziehung|ausziehen|einziehen|umziehen|anziehen|beziehen		
 6233	seitlich	Seite|gegenseitig|andererseits|beseitigen|Webseite|beiseite|Rückseite|einerseits		
-6234	oberhalb	ober|halb	über	
+6234	oberhalb	obere|halb	über	
 6235	Bote		Kurier	
 6236	Karre		Karren	Karte
 6237	zutrauen	trauen|vertrauen|vertraut|Misstrauen|anvertrauen	zuschreiben	
@@ -7055,7 +7055,7 @@
 7054	beladen	laden|einladen|Einladung|aufladen|Ladegerät|Ladung|Ladenschluss|hochladen		
 7055	Einfall	einfallen|fallen	Idee|Gedanke|Invasion	
 7056	zügeln		zurückhalten	
-7057	thai			
+7057	thailändisch			
 7058	Abflug	fliegen|Flug|Flugzeug|Flieger|auffliegen|Fluggesellschaft|Anflug		
 7059	bereithalten	bereit|halten	bereitstellen	
 7060	mangelnd	mangeln|Mangel		
@@ -7200,7 +7200,7 @@
 7199	Kosmos		Universum|Weltraum|Weltall	
 7200	rhythmisch	Rhythmus		
 7201	besiegeln	Siegel		besiegen
-7202	Oberschenkel	ober|Schenkel	Schenkel	
+7202	Oberschenkel	obere|Schenkel	Schenkel	
 7203	brasilianisch	Brasilien		
 7204	entsorgen	Sorge|sorgen	wegwerfen|beseitigen	
 7205	Pose			
@@ -7291,7 +7291,7 @@
 7290	Heu			
 7291	fortan			
 7292	Nachtschicht	Nacht|Schicht		
-7293	anderweitig	ander|weit	anderswo	
+7293	anderweitig	andere|weit	anderswo	
 7294	Dozent			
 7295	Adrenalin			
 7296	tüchtig	Tugend	fähig|kompetent	
@@ -7397,7 +7397,7 @@
 7396	Barriere		Hindernis	
 7397	Kameramann	Kamera|Mann	Fotograf	
 7398	Delegation			
-7399	Asiate	Asien|asiatisch		
+7399	Asiat	Asien|asiatisch		
 7400	überfällig	fällig		
 7401	Papagei			
 7402	stattlich	Staat|staatlich|Staatsangehörigkeit|Staatsbürgerschaft|Staatsanwalt|Staatsbürger|Staatssekretär|Staatsanwaltschaft	kräftig	
@@ -7438,7 +7438,7 @@
 7437	hergeben	geben|aufgeben|ergeben|Ergebnis|Aufgabe|vergeben|ausgeben|abgeben	herausgeben	
 7438	Sanktion			
 7439	Nachhilfe			
-7440	vorletzte	letzt|letztlich|letztens		Verletzte
+7440	vorletzte	letzte|letztlich|letztens		Verletzte
 7441	Radius			
 7442	Derby			
 7443	Orbit			
@@ -7462,7 +7462,7 @@
 7461	Taste	tasten|Tastatur	Knopf	Tasse|Tante
 7462	erläutern		kommentieren|darlegen	
 7463	Scheich			
-7464	zumeist	meist|meistens	meistens	
+7464	zumeist	meiste|meistens	meistens	
 7465	einsatzbereit	Einsatz|bereit		
 7466	niesen			
 7467	auswerten	Auswertung	analysieren	
@@ -7518,7 +7518,7 @@
 7517	Zebra			
 7518	einweisen	weisen|beweisen|Ausweis|Weise|Überweisung|Hinweis|Beweis|überweisen		einweihen|einreisen
 7519	Absolvent	absolvieren		
-7520	andermal	ander|anders|anderweitig		
+7520	andermal	andere|anders|anderweitig		
 7521	Romanze		Liebesgeschichte	
 7522	Cockpit			
 7523	kränken	krank|Krankenhaus|Krankenwagen|Krankheit|Krankenversicherung|Krankenschwester|Krankenkasse|Kranke	verletzen|beleidigen	
@@ -7540,7 +7540,7 @@
 7539	hinhören	hören|gehören|aufhören|zuhören|anhören|Angehörige|Anhörung|Kopfhörer		
 7540	überspringen	springen|Sprung|Vorsprung|Springer|einspringen|entspringen	auslassen	
 7541	Wanze			Wange|Wanne
-7542	nachhinein			
+7542	im Nachhinein			
 7543	Marsch		Wanderung	
 7544	Sizilien			
 7545	Innovation		Erfindung	

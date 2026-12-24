@@ -1,5 +1,6 @@
 // Rule-based grading. No AI: every verdict is reproducible and explainable.
 
+import { anyEnding, articlesOf, bothArticles, gendersOf, pluralsOf } from './bothRight';
 import type { Word } from './types';
 
 /** Lowercase, umlauts → ae/oe/ue/ss, drop punctuation, collapse spaces. */
@@ -145,6 +146,12 @@ export function gradeTyped(input: string, w: Word, withArticle: boolean): Verdic
     notes.push(...spellingNotes(input, expected, { firstFree: true }));
     return { ok: true, notes, correct: expected };
   }
+  // 两种都对 (1.0.111): das Laptop is as right as der Laptop, letzter as letzte.
+  if (withArticle && w.art2?.some((a) => sameText(nIn, normalize(`${a} ${w.de}`), true))) {
+    const typed = `${nIn.split(' ')[0]} ${w.de}`;
+    return { ok: true, notes: [bothArticles(w), ...spellingNotes(input, typed, { firstFree: true })], correct: expected };
+  }
+  if (anyEnding(nIn, w, normalize)) return { ok: true, notes: [`词典里写 ${w.de}，词尾跟着后面的名词变`], correct: expected };
 
   // Diagnose the common mistakes so the player knows what to fix.
   if (withArticle && w.art) {
@@ -153,9 +160,9 @@ export function gradeTyped(input: string, w: Word, withArticle: boolean): Verdic
     const restIn = parts.slice(1).join(' ');
     const nDe = normalize(w.de);
     if (nIn === nDe) notes.push(`要带冠词：${expected}`);
-    else if (ARTICLES.includes(first) && first !== w.art && restIn === nDe)
-      notes.push(`冠词错了：是 ${w.art}，不是 ${first}`);
-    else if (ARTICLES.includes(first) && first === w.art && levenshtein(restIn, nDe) === 1)
+    else if (ARTICLES.includes(first) && !articlesOf(w).includes(first as 'der') && restIn === nDe)
+      notes.push(`冠词错了：是 ${articlesOf(w).join(' / ')}，不是 ${first}`);
+    else if (articlesOf(w).includes(first as 'der') && levenshtein(restIn, nDe) === 1)
       notes.push('冠词对了，拼写差一个字母');
   } else if (levenshtein(nIn, nExp) === 1) {
     notes.push('差一个字母');
@@ -198,7 +205,9 @@ export function gradeMoechte(input: string, known: Word[]): SentenceVerdict {
       correct: 'Ich möchte einen Tee.',
     };
   }
-  const g = noun.art === 'der' ? 'm' : noun.art === 'die' ? 'f' : 'n';
+  // Either article will do for der / das Joghurt (einen / ein); the answer shown keeps the one the player used.
+  const [g0, ...more] = gendersOf(noun);
+  const g = more.find((x) => INDEF[x] === art) ?? g0 ?? 'n';
   const want = INDEF[g];
   const correct = `Ich möchte ${want} ${noun.de}.`;
   const notes: string[] = [];
@@ -241,12 +250,13 @@ export function gradeNehme(input: string, known: Word[]): SentenceVerdict & { pl
   if (verb !== 'nehme') return { ok: false, notes: [`ich 后面是 nehme（ich nehme, du nimmst, er nimmt）`], correct: example };
   const numIdx = NUM_WORDS.indexOf(first);
   if (numIdx >= 0) {
-    const pl = known.find((w) => w.pl && w.pl !== '-' && normalize(w.pl) === nounIn);
+    const pl = known.find((w) => pluralsOf(w).some((x) => normalize(x) === nounIn));
     const sg = known.find((w) => normalize(w.de) === nounIn);
     if (pl) {
-      const correct = `Ich nehme ${NUM_DE[numIdx]} ${pl.pl}.`;
+      const typed = pluralsOf(pl).find((x) => normalize(x) === nounIn)!;
+      const correct = `Ich nehme ${NUM_DE[numIdx]} ${typed}.`;
       const raw = stripPunct(input);
-      return { ok: true, notes: raw.includes(pl.pl!) ? [] : [`正确拼法：${correct}`], correct, word: pl, plural: true };
+      return { ok: true, notes: raw.includes(typed) ? [] : [`正确拼法：${correct}`], correct, word: pl, plural: true };
     }
     if (sg) {
       const hasPl = sg.pl && sg.pl !== '-';
