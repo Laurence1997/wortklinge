@@ -98,7 +98,7 @@ export const BOOK_TEXT_B2: Record<string, BookText> = {
     why: 'werden 本义是「变成」：Es wird kalt.（天变冷了）。「变成」引申出「将要」，就成了将来时：Ich werde kommen.。「变成被做的状态」就是被动：Das Haus wird gebaut.。所以判断 werden 是哪种用法，不看 werden 本身，看句尾那个词：原形是将来，分词是被动，名词形容词是变成。第二虚拟式 würde 也是从 werden 来的。',
     pic: '把 werden 想成一个转换插头，插上什么就变成什么电器：插原形是将来，插分词是被动，插形容词是「变成」。',
     pit: [
-      '✗ Ich werde müde gewesen.（想说「我累了」）→ ✓ Ich werde müde. / Ich bin müde geworden.：变成的完成时用 geworden。',
+      '✗ Ich habe müde geworden.（想说「我变累了」）→ ✓ Ich bin müde geworden.：「变成」的完成时用 sein + geworden。',
       '✗ Das Haus ist gebaut geworden. → ✓ Das Haus ist gebaut worden.：被动的完成时用 worden，不是 geworden。',
       '✗ Morgen ich werde arbeiten. → ✓ Morgen werde ich arbeiten.：werden 变位也站第二位。',
     ],

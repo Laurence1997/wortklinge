@@ -101,7 +101,7 @@ export const BOARDS: Partial<Record<GramSys, Board>> = {
   esPlace: { title: '规则怪谈 · Es freut mich, dass …', lines: ['真正的主语是后面的从句或 zu 不定式时，句首放 es 占位：Es ist wichtig, pünktlich zu sein.', '从句放到句首，es 就去掉：Dass du kommst, freut mich.'] },
   mittelfeld: { title: '规则怪谈 · 中间怎么排', lines: ['代词最前：Ich gebe es dir.', '然后大致是 时间 – 原因 – 方式 – 地点：Ich fahre morgen mit dem Zug nach Berlin.', '否定整句的 nicht 往后放，在句尾动词和地点、方式前面。'] },
   particles: { title: '规则怪谈 · mal、doch、ja、denn', lines: ['mal 让请求变轻：Komm mal her!', 'doch 劝或「明明」：Komm doch mit! / Das weißt du doch!', 'ja 惊讶或「你也知道」：Das ist ja toll!；denn 问句里表示好奇：Was ist denn los?'] },
-  quantDet: { title: '规则怪谈 · 有些、几个、很少', lines: ['manche 有些；ein paar 几个（paar 小写、不变）；wenige 很少几个；irgendwelche 随便哪些。', 'manche 后面形容词 -en（manche alten Häuser），wenige 后面 -e（wenige neue Bücher）。'], shows: /\b(manche|Manche|ein paar|irgendwelche)\b/ },
+  quantDet: { title: '规则怪谈 · 有些、几个、很少', lines: ['manche 有些；ein paar 几个（paar 小写、不变）；wenige 很少几个；irgendwelche 随便哪些。', '后面的形容词：wenige 后面 -e（wenige neue Bücher）；manche 后面 -en 或 -e 都对，书里先教 -en（manche alten Häuser）。'], shows: /\b(manche|Manche|ein paar|irgendwelche)\b/ },
   // 考纲对照 第三版 (Lucas 2026-12-10「补」)
   timeSpan: { title: '规则怪谈 · 两年前、一周后', lines: ['往回数 vor（vor zwei Jahren），往后数 in（in einer Woche），都接第三格，复数加 -n。', '一直持续到现在 seit（seit drei Jahren）；打算多久 für（für zwei Wochen）；从……起 ab；某件事之后 nach。'], shows: /\b(vor|seit|in) (einem|einer|zwei|drei|vier|fünf|zehn) (Jahr|Jahren|Monat|Monaten|Woche|Wochen|Tag|Tagen|Minuten|Stunde)\b/ },
   werden3: { title: '规则怪谈 · werden 身兼三职', lines: ['+ 名词 / 形容词 = 变成：Es wird kalt.', '+ 原形 = 将来：Ich werde kommen.', '+ 分词 = 被动：Das Haus wird gebaut.（看句尾）'], shows: /\b(werde|wirst|wird|werden|werdet)\b/ },

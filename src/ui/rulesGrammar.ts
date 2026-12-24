@@ -172,7 +172,39 @@ export const GRAMMAR_PAGES: GramPage[] = [
     title: 'wegen、trotz、während：后面用第二格',
     lv: 91,
     items: [
-      { head: '常见', body: 'wegen 因为、trotz 尽管、während 在…期间、statt 代替、innerhalb 之内。书面用第二格，口语里 wegen / trotz 也常听到第三格。', ex: ['wegen des Regens|因为下雨', 'trotz der Kälte|尽管很冷', 'während der Arbeit|工作期间', 'innerhalb einer Woche|一周之内'] },
+      {
+        head: '最常用的六个',
+        body: '书面用第二格。口语里 wegen、trotz、während、statt 后面也常听到第三格（wegen dem Regen）。',
+        table: [
+          ['介词', '意思', '后面是句子时换成'],
+          ['wegen', '因为', 'weil'],
+          ['trotz', '尽管', 'obwohl'],
+          ['während', '在……期间', 'während'],
+          ['statt · anstatt', '代替、而不是', 'statt … zu'],
+          ['innerhalb', '在……之内', '—'],
+          ['außerhalb', '在……之外', '—'],
+        ],
+        ex: [
+          'Wegen des Regens bleiben wir zu Hause.|因为下雨，我们待在家里。',
+          'Trotz der Kälte geht er schwimmen.|天这么冷，他还是去游泳。',
+          'Während des Films darf man nicht telefonieren.|电影放映期间不能打电话。',
+          'Statt eines Autos kaufe ich ein Fahrrad.|我不买汽车，买自行车。',
+          'Innerhalb einer Woche bekommen Sie eine Antwort.|一周之内您会收到答复。',
+          'Außerhalb der Öffnungszeiten ist niemand da.|营业时间以外没有人在。',
+        ],
+      },
+      {
+        head: '没有冠词时：innerhalb von zwei Wochen',
+        body: '后面直接是数字，或者是不带冠词的复数，第二格看不出来，就改用 von + 第三格。',
+        ex: ['Bitte antworten Sie innerhalb von zwei Wochen.|请在两周之内答复。', 'Innerhalb von drei Tagen war alles fertig.|三天之内全弄好了。'],
+        exc: 'wegen 后面的名词不带冠词时，日常直接说：wegen Regen（因为下雨）。',
+      },
+      {
+        head: '「因为我」：meinetwegen、wegen mir',
+        body: '说「因为我、因为你」，书面用 meinetwegen、deinetwegen，口语说 wegen mir、wegen dir。',
+        ex: ['Bist du nur wegen mir gekommen?|你是专门因为我才来的吗？'],
+        exc: 'meinetwegen 还有一个意思，「我没意见」：Meinetwegen können wir gehen.（要走就走，我没意见。）',
+      },
     ],
   },
 ];

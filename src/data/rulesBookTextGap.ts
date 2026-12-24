@@ -128,11 +128,11 @@ export const BOOK_TEXT_GAP: Record<string, BookText> = {
   quantDet: {
     intro: '「有些人」「几个朋友」「很少有人」「随便什么问题」：德语用 manche、ein paar、wenige、irgendwelche。它们都站在复数名词前面，像冠词一样用。',
     one: 'manche 有些；ein paar 几个；wenige 很少几个；irgendwelche 随便哪些。',
-    why: '这几个词回答的是「多少」：全部是 alle，一部分是 manche，少量是 ein paar（中性、口语）和 wenige（强调少），不确定是哪些用 irgendwelche。manche 和 irgendwelche 本身像 die 一样带词尾（manchen Tagen、mit irgendwelchen Leuten），后面的形容词就用 -en；ein paar 永远不变，wenige 后面的形容词自己带词尾（wenige neue Bücher），跟 viele 一样。',
+    why: '这几个词回答的是「多少」：全部是 alle，一部分是 manche，少量是 ein paar（中性、口语）和 wenige（强调少），不确定是哪些用 irgendwelche。manche 和 irgendwelche 本身像 die 一样带词尾（an manchen Tagen、mit irgendwelchen Leuten）。后面的形容词加 -en 或者 -e，两种都对（manche alten Häuser、manche alte Häuser），书里先教 -en。ein paar 永远不变，wenige 后面的形容词自己带词尾（wenige neue Bücher），跟 viele 一样。',
     pic: '一盆苹果：alle 是整盆，manche 是挑出来的一部分，ein paar 是随手抓几个，wenige 是盆底剩下的几个，irgendwelche 是闭着眼随便拿。',
     pit: [
       '✗ ein Paar Freunde → ✓ ein paar Freunde：大写的 ein Paar 是「一双、一对」（ein Paar Schuhe）。',
-      '✗ manche neue Häuser → ✓ manche neuen Häuser：manche 已经带了词尾，形容词用 -en。',
+      '✗ mit manche Leute → ✓ mit manchen Leuten：mit 要第三格，manche 跟着变成 manchen。',
       '✗ Hast du manche Fragen? → ✓ Hast du irgendwelche Fragen?：问「有没有什么」用 irgendwelche。',
     ],
     items: [
@@ -489,7 +489,6 @@ export const BOOK_TEXT_GAP: Record<string, BookText> = {
           ['liegen', 'lag', 'läge', 'Das läge an dir.'],
         ],
       },
-      { head: 'als ob 和 als', body: '「好像」可以说 als ob + 动词放最后，也可以说 als + 动词紧跟：两句意思一样。', ex: ['Er tut so, als ob er alles wüsste.|他装得好像什么都知道。', 'Er tut so, als wüsste er alles.|他装得好像什么都知道。'] },
       { head: '口语里多用 würde', later: true, body: '口语里 würde kommen 比 käme 常用，两个都对。gäbe、wüsste、ginge 口语里也很常见：Das ginge auch.（这样也行）' },
     ],
   },
@@ -642,7 +641,7 @@ export const EXTRA_ITEMS_GAP: Record<string, Item[]> = {
         ['完成时', 'Man hat das Haus gebaut.', 'Das Haus ist gebaut worden.'],
         ['过去完成时', 'Man hatte das Haus gebaut.', 'Das Haus war gebaut worden.'],
       ],
-      ex: ['Mein Fahrrad ist gestohlen worden.|我的自行车被偷了。', 'Er ist Arzt geworden.|他成了医生。（变成，不是被动）'],
+      ex: ['Mein Fahrrad ist gestohlen worden.|我的自行车被偷了。', 'Die Rechnung ist schon bezahlt worden.|账单已经付了。', 'Er ist Arzt geworden.|他成了医生。（变成，不是被动）'],
     },
   ],
   connAdv: [
@@ -704,9 +703,10 @@ export const EXTRA_ITEMS_GAP: Record<string, Item[]> = {
   ],
   p1: [
     {
-      head: 'vor + 情绪：……得',
-      body: 'vor 加不带冠词的名词，说一种情绪或感觉让人不由自主地怎样：vor Freude weinen（高兴得哭了）、vor Angst zittern（吓得发抖）。这里一律第三格。',
-      ex: ['Sie weinte vor Freude.|她高兴得哭了。', 'Er zitterte vor Kälte.|他冷得发抖。'],
+      later: true,
+      head: 'vor Freude、aus Angst：情绪当原因',
+      body: 'vor 说身体忍不住的反应：vor Freude weinen（高兴得哭了）、vor Kälte zittern（冷得发抖）。aus 说一个人为什么主动去做一件事：aus Angst lügen（因为害怕而撒谎）、aus Liebe helfen（因为爱而帮忙）。两个后面都是第三格，名词不带冠词。',
+      ex: ['Sie weinte vor Freude.|她高兴得哭了。', 'Er zitterte vor Kälte.|他冷得发抖。', 'Aus Angst vor der Prüfung lernte er die ganze Nacht.|因为怕考试，他学了一整夜。'],
     },
   ],
   c0: [

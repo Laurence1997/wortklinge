@@ -663,6 +663,13 @@ export const BOOK_TEXT: Record<string, BookText> = {
             "der alten Frau",
             "dem alten Haus",
             "den alten Leuten"
+          ],
+          [
+            "第二格",
+            "des alten Mannes",
+            "der alten Frau",
+            "des alten Hauses",
+            "der alten Leute"
           ]
         ]
       },
@@ -703,6 +710,13 @@ export const BOOK_TEXT: Record<string, BookText> = {
             "einer guten Idee",
             "einem guten Bier",
             "meinen guten Freunden"
+          ],
+          [
+            "第二格",
+            "eines guten Weins",
+            "einer guten Idee",
+            "eines guten Biers",
+            "meiner guten Freunde"
           ]
         ]
       },
@@ -743,6 +757,13 @@ export const BOOK_TEXT: Record<string, BookText> = {
             "kalter Milch",
             "frischem Brot",
             "alten Freunden"
+          ],
+          [
+            "第二格",
+            "heißen Tees",
+            "kalter Milch",
+            "frischen Brotes",
+            "alter Freunde"
           ]
         ]
       }
@@ -2206,7 +2227,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
   "ablaut": {
     "intro": "有些动词在 du 和 er 这两个人称换元音，其他人称照常。",
     "one": "换元音的动词只在 du 和 er / sie / es 换，其他人称不变。",
-    "why": "这些都是德语里最老、最常用的动词，换元音是很早以前留下来的。现在时只有 du 和 er 两个人称换，而且只有三种换法：a → ä（fahren、schlafen、tragen）、e → i（geben、nehmen、helfen）、e → ie（sehen、lesen）。从原形看不出换不换（gehen、kommen 就不换），要跟着词记，但有一条很有用的提醒：现在时换元音的动词，过去式和分词也一定是强变化。看到 du fährst，就知道 fuhr、gefahren 也要单独记。",
+    "why": "这些都是德语里最老、最常用的动词，换元音是很早以前留下来的。现在时只有 du 和 er 两个人称换，主要有三种换法：a → ä（fahren、schlafen、tragen；laufen 的 au → äu 也算这一种）、e → i（geben、nehmen、helfen）、e → ie（sehen、lesen）。从原形看不出换不换（gehen、kommen 就不换），要跟着词记，但有一条很有用的提醒：现在时换元音的动词，过去式和分词几乎都是强变化。看到 du fährst，就知道 fuhr、gefahren 也要单独记。例外很少，比如 backen：过去式现在一般说 backte。",
     "pic": "变位表里只有 du 和 er 两行涂了颜色，只有这两行换元音。",
     "pit": [
       "✗ Er fahrt nach Hause. → ✓ Er fährt nach Hause.：a → ä，er 要变音。",
@@ -2601,7 +2622,8 @@ export const BOOK_TEXT: Record<string, BookText> = {
           "Heute geschlossen.|今天不营业。",
           "Das Geschäft ist jetzt geschlossen.|商店现在关着门。",
           "Der Tisch ist reserviert.|这张桌子有人订了。",
-          "Die Rechnung ist schon bezahlt.|账单已经付过了。"
+          "Die Rechnung ist schon bezahlt.|账单已经付过了。",
+          "Als ich kam, war das Geschäft schon geschlossen.|我到的时候，商店已经关门了。"
         ],
         "table": [
           [
@@ -2662,15 +2684,6 @@ export const BOOK_TEXT: Record<string, BookText> = {
             "wurden"
           ]
         ]
-      },
-      {
-        "head": "完成时被动：ist … worden",
-        "body": "完成时用 sein，分词用 worden，不是 geworden。",
-        "ex": [
-          "Mein Fahrrad ist gestohlen worden.|我的自行车被偷了。",
-          "Die Rechnung ist schon bezahlt worden.|账单已经付了。"
-        ],
-        "exc": "werden 单用（变成）的完成时才是 geworden：Er ist Arzt geworden."
       }
     ]
   },
@@ -3506,14 +3519,6 @@ export const BOOK_TEXT: Record<string, BookText> = {
           "Wenn ich das gewusst hätte, wäre ich nicht gekommen.|早知道这样，我就不来了。",
           "Wenn der Bus pünktlich gewesen wäre, hätte ich den Zug noch bekommen.|要是公交准点，我就赶上火车了。",
           "Ohne deine Hilfe hätte ich das nicht geschafft.|没有你帮忙，我做不成这事。"
-        ]
-      },
-      {
-        "head": "als ob：好像",
-        "body": "als ob 后面用第二虚拟式，动词放最后。说过去的事用 hätte / wäre + 分词。",
-        "ex": [
-          "Er tut so, als ob er nichts wüsste.|他装得好像什么都不知道。",
-          "Sie sah aus, als ob sie nicht geschlafen hätte.|她看起来像一夜没睡。"
         ]
       }
     ]
@@ -4418,7 +4423,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
   "nicht": {
     "intro": "nicht 的位置不固定，但有规律。",
     "one": "否定整句，nicht 往后放；只否定一个词，就放那个词前面。",
-    "why": "nicht 有两种用法。否定整句时，它尽量往后靠，但不出句框：停在句尾动词、形容词、地点前面。只想否定某一个词，就把 nicht 放在这个词前面，后面常跟 sondern 说出对的。汉语的「不」总在动词前，德语的 nicht 却常跑到宾语后面。",
+    "why": "nicht 有两种用法。否定整句时，它尽量往后靠，但不出句框：停在句尾动词、形容词、地点、带介词的宾语前面。只想否定某一个词，就把 nicht 放在这个词前面，后面常跟 sondern 说出对的。汉语的「不」总在动词前，德语的 nicht 却常跑到宾语后面。",
     "pic": "nicht 一路往句尾走，碰到句尾动词、形容词或地点，就停在它们前面。",
     "pit": [
       "✗ Ich nicht komme. → ✓ Ich komme nicht.：nicht 不能放在变位动词前面。",
@@ -4442,8 +4447,11 @@ export const BOOK_TEXT: Record<string, BookText> = {
           "Ich habe ihn nicht gesehen.|我没看见他。",
           "Er ruft heute nicht an.|他今天不打电话来。",
           "Das Essen ist nicht scharf.|这菜不辣。",
-          "Wir fahren heute nicht nach Hause.|我们今天不回家。"
+          "Wir fahren heute nicht nach Hause.|我们今天不回家。",
+          "Ich warte nicht auf den Bus.|我不是在等公交车。",
+          "Er kommt nicht oft zu spät.|他不常迟到。"
         ],
+        "exc": "heute、morgen 这类时间词在 nicht 前面：Ich komme heute nicht.",
         "table": [
           [
             "停在……前面",
@@ -4464,6 +4472,14 @@ export const BOOK_TEXT: Record<string, BookText> = {
           [
             "地点、方向",
             "Er wohnt nicht in Berlin."
+          ],
+          [
+            "带介词的宾语",
+            "Ich warte nicht auf den Bus."
+          ],
+          [
+            "gern、oft、immer",
+            "Ich tanze nicht gern."
           ]
         ]
       },

@@ -10,9 +10,10 @@ import { askLevel } from '../src/core/gram/trialReport';
 import { GAP_SYSTEMS as ALL_GAP, allGapTasks, gapTask, gapTaskOn } from '../src/core/gram/gaps';
 import { GAP2_BANKS } from '../src/data/grammar/gaps2';
 import { GAP3_BANKS } from '../src/data/grammar/gaps3';
+import { GAP4_BANKS } from '../src/data/grammar/gaps4';
 
 // The twelve of 1.0.84; the A1 banks of 1.0.91 have their own test (gramSyllabus1091).
-const GAP_SYSTEMS = ALL_GAP.filter((s) => !(s in GAP2_BANKS) && !(s in GAP3_BANKS));
+const GAP_SYSTEMS = ALL_GAP.filter((s) => !(s in GAP2_BANKS) && !(s in GAP3_BANKS) && !(s in GAP4_BANKS));
 import { GAP_BANKS } from '../src/data/grammar/gaps';
 import { EXTRA_ITEMS_GAP, EXTRA_PIT } from '../src/data/rulesBookTextGap';
 
@@ -110,7 +111,7 @@ describe('语法补全 9：结构', () => {
     expect(CHAPTERS.map((c) => c.title)).toEqual(['名词、冠词和形容词', '代词', '动词', '构词', '副词和小词', '格由谁决定', '介词', '语序和从句']);
     expect(CHAPTERS.map((c) => c.part)).toEqual(['词法', '词法', '词法', '词法', '词法', '句法', '句法', '句法']);
     const ids = (n: number) => ENTRY_DEFS.filter((e) => e.ch === n).map((e) => e.id);
-    expect(ids(5)).toEqual(['adverbs', 'negAdv', 'particles', 'hinHer']);
+    expect(ids(5)).toEqual(['adverbs', 'timeAdv', 'degree', 'negAdv', 'negWord', 'particles', 'hinHer']);
     expect(ids(3)[0]).toBe('tenses');
     expect(ids(6)[0]).toBe('parts');
     expect(ids(4)).not.toContain('hinHer');
@@ -128,6 +129,6 @@ describe('语法补全 9：结构', () => {
     const it = entryById('tenses')!.items.find((x) => x.go)!;
     expect(it.go!.length).toBe(it.table!.length - 1);
     for (const id of it.go!) expect(entryById(id), id).toBeTruthy();
-    expect(allEntries().length).toBe(117);
+    expect(allEntries().length).toBe(126);
   });
 });

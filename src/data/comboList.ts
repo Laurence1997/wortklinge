@@ -27,8 +27,9 @@ function verbGroups(): Item[] {
   const at = (v: PrepVerb) => (LEVELS.includes(v.ref) ? LEVELS.indexOf(v.ref) : LEVELS.length);
   const groups = new Map<string, PrepVerb[]>();
   for (const v of rows) groups.set(`${v.prep} + ${CASE_ZH[v.kasus]}`, [...(groups.get(`${v.prep} + ${CASE_ZH[v.kasus]}`) ?? []), v]);
-  const big = [...groups].filter(([, xs]) => xs.length > 3 || xs[0].prep === 'auf');
-  const small = [...groups].filter((g) => !big.includes(g));
+  const all = [...groups];
+  const big = all.filter(([, xs]) => xs.length > 3);
+  const small = all.filter((g) => !big.includes(g));
   const sorted = (xs: PrepVerb[]) => [...xs].sort((a, b) => at(a) - at(b) || a.order - b.order).map(verbRow);
   return [...big.map(([k, xs]) => group(`动词：${k}`, sorted(xs))), group(`动词：${small.map(([k]) => k.split(' ')[0]).join('、')}`, small.flatMap(([, xs]) => sorted(xs)))];
 }

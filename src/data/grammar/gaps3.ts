@@ -249,7 +249,7 @@ export const GAP3_BANKS: Record<Gap3Sys, Bank3> = {
   quantDet: {
     lv: 41,
     prompt: 'manche、ein paar、wenige、irgendwelche：按中文选',
-    rule: 'manche = 有些（不是全部）：Manche Leute …；ein paar = 几个（小写 paar，不变）：ein paar Freunde；wenige = 很少几个；irgendwelche = 随便什么、不管哪些。manche / wenige 后面的形容词照 die 和无冠词的规则变：manche alten Häuser、wenige neue Bücher。',
+    rule: 'manche = 有些（不是全部）：Manche Leute …；ein paar = 几个（小写 paar，不变）：ein paar Freunde；wenige = 很少几个；irgendwelche = 随便什么、不管哪些。后面的形容词：wenige 后面加 -e（wenige neue Bücher）；manche 后面加 -en 或 -e 都对，书里先教 -en（manche alten Häuser）。',
     items: [
       c(['Leute'], '有些人早上不吃早饭。', '___ Leute frühstücken morgens nicht.', 'Manche', ['Wenige', 'Irgendwelche']),
       c(['Freund'], '周末我和几个朋友见面。', 'Am Wochenende treffe ich ___ Freunde.', 'ein paar', ['manche', 'irgendwelche']),
@@ -261,7 +261,7 @@ export const GAP3_BANKS: Record<Gap3Sys, Bank3> = {
       c(['Problem'], '如果有什么问题，就给我打电话。', 'Wenn es ___ Probleme gibt, ruf mich an.', 'irgendwelche', ['manche', 'wenige']),
       c(['Euro'], '这只要几欧元。', 'Das kostet nur ___ Euro.', 'ein paar', ['manche', 'irgendwelche']),
       c(['Kollege'], '有些同事每天在家工作。', '___ Kollegen arbeiten jeden Tag von zu Hause.', 'Manche', ['Irgendwelche', 'Wenige']),
-      c(['Haus'], '这里有些老房子很漂亮。', 'Manche ___ Häuser hier sind sehr schön.', 'alten', ['alte', 'alter']),
+      c(['Haus'], '这里有些老房子很漂亮。', 'Manche ___ Häuser hier sind sehr schön.', 'alten', ['alter', 'altes']),
       c(['Buch'], '图书馆里新书很少。', 'In der Bibliothek gibt es wenige ___ Bücher.', 'neue', ['neuen', 'neuer']),
       c(['Foto'], '我给你看几张照片。', 'Ich zeige dir ___ Fotos.', 'ein paar', ['manche', 'irgendwelche']),
       c(['Mensch'], '很少有人知道这个地方。', 'Nur ___ Menschen kennen diesen Ort.', 'wenige', ['manche', 'irgendwelche']),

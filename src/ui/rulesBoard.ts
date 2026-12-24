@@ -104,7 +104,7 @@ export const GENDER_PAGES: Page[] = [
       { head: '动词原形当名词', body: '任何动词原形大写就成了名词，一律 das。', ex: ['das Essen|饭', 'das Leben|生活', 'das Schwimmen|游泳', 'das Lesen|阅读'], exc: '本来就是名词、碰巧像动词的不算：der Laden、der Schaden、der Regen。' },
       { later: true, head: 'Ge- 开头的集合名词', mean: 'Ge- 把很多同类东西合成一个整体，或表示一个动作的结果：Berg 山 → Gebirge（山脉），bauen → Gebäude（建筑），trinken → Getränk（饮料）。', body: '把一堆东西说成一个整体的 Ge- 词常是 das，尤其是 Ge-…-e。', ex: ['das Gebäude|建筑', 'das Gemüse|蔬菜', 'das Gebirge|山脉', 'das Getränk|饮料'], exc: '这条例外很多，只当提示：die Geschichte、der Gedanke、die Gefahr、der Geschmack。' },
       { later: true, head: '-nis', mean: '动词或形容词变来，表示结果、状态或地方：ergeben → Ergebnis（结果），erlauben → Erlaubnis（许可），geheim → Geheimnis（秘密）。', body: '大约三分之二是 das。', ex: ['das Ergebnis|结果', 'das Zeugnis|成绩单', 'das Geheimnis|秘密'], exc: '不少是 die：die Erlaubnis、die Kenntnis、die Erkenntnis、die Wildnis。' },
-      { later: true, head: '-o（多是外来词的缩写）', mean: '多是长词的缩写或意大利语、西班牙语借词：Auto ← Automobil，Foto ← Fotografie，Kino ← Kinematograph；跟着原词的词性走。', body: '大约七成是 das。', ex: ['das Auto|汽车', 'das Büro|办公室', 'das Kino|电影院', 'das Foto|照片', 'das Radio|收音机'], exc: 'der Euro、der Zoo、der Kakao、der Espresso；die Disco、die Demo、die Info（原词是阴性）。' },
+      { later: true, head: '-o（多是外来词的缩写）', mean: '多是长词的缩写，或者意大利语、西班牙语来的词：Auto ← Automobil，Foto ← Fotografie，Kino ← Kinematograph。', body: '大约七成是 das，缩写也多半是 das，不看原词（die Fotografie，可是 das Foto）。少数跟原词走：die Demo、die Disco、die Info。', ex: ['das Auto|汽车', 'das Büro|办公室', 'das Kino|电影院', 'das Foto|照片', 'das Radio|收音机'], exc: 'der Euro、der Zoo、der Kakao、der Espresso。' },
     ],
   },
   {
@@ -150,7 +150,7 @@ export const GENDER_PAGES: Page[] = [
     items: [
       { head: '最后一个词决定一切', ex: ['das Haus + die Tür = die Haustür', 'die Hand + der Schuh = der Handschuh', 'die Kinder + der Garten = der Kindergarten', 'die Stadt + der Plan = der Stadtplan'] },
       { head: '中间加的 -s-、-n- 不影响', body: '拼起来时常多一个连接音，冠词照样看最后一个词。', ex: ['die Geburt + der Tag = der Geburtstag', 'die Sonne + die Brille = die Sonnenbrille', 'das Schwein + das Fleisch = das Schweinefleisch'] },
-      { head: '缩写跟原词走', ex: ['die Uni ← die Universität', 'das Labor ← das Laboratorium', 'die Kita ← die Kindertagesstätte', 'der Pkw ← der Personenkraftwagen'] },
+      { head: '缩写跟原词走', ex: ['die Uni ← die Universität', 'das Labor ← das Laboratorium', 'die Kita ← die Kindertagesstätte', 'der Pkw ← der Personenkraftwagen'], exc: 'das Foto 和 das Kino 不跟：原词是 die Fotografie、der Kinematograph。' },
       { head: '少数例外', exc: '最常见的两个：der Mittwoch（虽然最后是 die Woche，星期都是 der）、die Antwort（虽然最后是 das Wort）。der Teil 和 das Teil 意思不同（见「同一个词，冠词不同，意思不同」页）。' },
     ],
   },

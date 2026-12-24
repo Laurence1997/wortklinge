@@ -461,5 +461,263 @@ export const BOOK_TEXT_MORE: Record<string, BookText> = {
   },
 };
 
-/** 语法书补全 4: items for entries that were too thin, added after the entry's own. */
-export const EXTRA_ITEMS_MORE: Record<string, Item[]> = {};
+/** 语法书补全 4 (the 13 thin places of 语法书检查 2026-12-24, plus 逗号 and 百分之几, plus the words the three old B2 entries
+ *  lacked): items for entries that were there already, added after the entry's own. p6, adj, passive and the emotion item of
+ *  p1 were changed where they stand. */
+export const EXTRA_ITEMS_MORE: Record<string, Item[]> = {
+  // ---- 一 名词、冠词和形容词 ------------------------------------------------------------------------------------------
+  articleUse: [
+    {
+      head: 'Klavier spielen、Auto fahren：和动词合成一件事，不用冠词',
+      body: '名词和动词合起来说一项活动，说的不是哪一架钢琴、哪一辆车，所以不加冠词。运动、乐器、语言都这样。',
+      ex: ['Sie spielt gut Klavier.|她钢琴弹得好。', 'Ich fahre nicht gern Auto.|我不喜欢开车。', 'Er spielt jeden Samstag Fußball.|他每周六踢足球。'],
+    },
+    {
+      head: '河、湖、海、街、季节和月份：要加 der',
+      body: '这些名字和城市相反，前面一直带着冠词。',
+      ex: ['Köln liegt am Rhein.|科隆在莱茵河边。', 'Im Sommer fahren wir an die Nordsee.|夏天我们去北海边。', 'Die Goethestraße ist gleich um die Ecke.|歌德街拐个弯就到。', 'Der August war sehr heiß.|八月非常热。'],
+    },
+    {
+      head: '「这样的」：so ein、solche',
+      body: '单数说 so ein、so eine，复数说 solche。',
+      ex: ['So ein Fahrrad möchte ich auch.|这样的自行车我也想要一辆。', 'Solche Fehler macht jeder.|这样的错谁都会犯。'],
+    },
+  ],
+  g6: [
+    {
+      head: '前半个是动词或形容词',
+      body: '动词去掉 -en，形容词不加词尾，直接贴上去。冠词还是看最后一个词。',
+      ex: ['waschen + die Maschine = die Waschmaschine|洗衣机', 'schlafen + das Zimmer = das Schlafzimmer|卧室', 'rot + der Wein = der Rotwein|红葡萄酒', 'groß + die Stadt = die Großstadt|大城市'],
+    },
+    {
+      head: '拼出来是形容词：eiskalt、dunkelblau',
+      body: '最后一个词是形容词，整个词就是形容词，小写。前半个常是「像……一样」。',
+      table: [
+        ['德语', '拆开', '意思'],
+        ['eiskalt', 'Eis + kalt', '冰凉的'],
+        ['zuckersüß', 'Zucker + süß', '甜得像糖'],
+        ['blitzschnell', 'Blitz + schnell', '快得像闪电'],
+        ['dunkelblau', 'dunkel + blau', '深蓝色的'],
+        ['hellgrün', 'hell + grün', '浅绿色的'],
+      ],
+      ex: ['Das Wasser ist eiskalt.|水冰凉。', 'Ich nehme die dunkelblaue Jacke.|我要那件深蓝色的夹克。'],
+    },
+  ],
+  measure: [
+    {
+      head: '百分之几、一半、三分之一',
+      body: 'Prozent 后面直接跟东西，或者跟第二格，自己不变。一半是 die Hälfte，三分之一是 ein Drittel。',
+      ex: ['Heute gibt es zwanzig Prozent Rabatt.|今天打八折。', 'Zehn Prozent der Kunden zahlen bar.|百分之十的顾客付现金。', 'Die Hälfte der Gäste ist schon da.|客人到了一半。', 'Ein Drittel meines Gehalts geht für die Miete weg.|我工资的三分之一花在房租上。'],
+    },
+  ],
+  adj: [
+    {
+      head: '两个形容词，词尾一样',
+      body: '名词前面有两个形容词，两个都加同样的词尾。',
+      ex: ['Er hat ein kleines rotes Auto.|他有一辆红色的小车。', 'Ich suche eine helle, ruhige Wohnung.|我在找一套明亮安静的房子。', 'Sie kommt mit ihrem neuen deutschen Freund.|她和新交的德国男朋友一起来。'],
+      exc: 'sehr、ganz、besonders 是副词，不加词尾：ein sehr schönes Zimmer。',
+    },
+    {
+      head: '从来不加词尾的：rosa、lila、Berliner',
+      body: 'rosa（粉色）和 lila（紫色）永远不变。城市名加 -er 当形容词用，也不变，而且大写。',
+      ex: ['Sie trägt ein rosa Kleid.|她穿着一条粉色的连衣裙。', 'Der Kölner Dom ist sehr hoch.|科隆大教堂很高。', 'Ich lese eine Berliner Zeitung.|我看一份柏林的报纸。'],
+    },
+  ],
+  compare: [
+    {
+      head: '好得多、更好、好一点',
+      body: '比较级前面加 viel 是「……得多」，加 noch 是「更、还要」，加 etwas 或 ein bisschen 是「……一点」。不用 sehr。',
+      ex: ['Die neue Wohnung ist viel heller als die alte.|新房子比老房子亮得多。', 'Dein Kuchen ist noch besser als meiner.|你的蛋糕比我的还好。', 'Können Sie bitte etwas langsamer sprechen?|您能说慢一点吗？'],
+    },
+    {
+      head: '比我想的……：als 后面接句子',
+      body: 'als 和 wie 后面也能接一个从句：前面加逗号，动词到最后。',
+      ex: ['Die Prüfung war leichter, als ich dachte.|考试比我想的容易。', 'Das Hotel war nicht so schön, wie es auf den Fotos aussah.|酒店没有照片上看着那么好。'],
+    },
+    {
+      head: '……之一：einer der besten',
+      body: 'einer（阳性）、eine（阴性）、eins（中性）后面跟 der + 最高级 + 复数名词，用第二格，最高级的词尾是 -en。',
+      ex: ['Das ist einer der schönsten Parks in Berlin.|这是柏林最美的公园之一。', 'Sie ist eine der besten Ärztinnen hier.|她是这里最好的医生之一。'],
+    },
+    {
+      head: '两倍大、一半贵、不一样',
+      body: '说几倍用 so … wie：doppelt so（两倍）、dreimal so（三倍）、halb so（一半）。anders（不一样）后面用 als。',
+      ex: ['Die Wohnung ist doppelt so groß wie die alte.|这套房子有老房子两个大。', 'Hier ist die Miete nur halb so hoch wie in München.|这儿的房租只有慕尼黑的一半。', 'Das Leben hier ist anders als in China.|这儿的生活和中国不一样。'],
+      exc: '中文「大一倍」就是 doppelt so groß，不是 zweimal größer。',
+    },
+  ],
+
+  // ---- 二 代词 ----------------------------------------------------------------------------------------------------
+  mirror: [
+    {
+      head: '一直用 mir、dir 的几个：sich etwas merken',
+      body: '这几个动词自己总带着一个第四格的东西，所以「自己」一直是第三格。',
+      table: [
+        ['动词', '意思', '例子'],
+        ['sich etwas merken', '记住', 'Namen kann ich mir schlecht merken.'],
+        ['sich etwas wünschen', '想要、许愿', 'Was wünschst du dir?'],
+        ['sich etwas leisten', '买得起', 'Das kann ich mir nicht leisten.'],
+        ['sich etwas überlegen', '考虑', 'Ich überlege es mir.'],
+        ['sich etwas ansehen', '好好看看', 'Ich sehe mir die Wohnung an.'],
+        ['sich Sorgen machen', '担心', 'Mach dir keine Sorgen!'],
+      ],
+      exc: 'sich vorstellen 有两个：Ich stelle mich vor.（我介绍一下自己。）Ich stelle mir das vor.（我想象一下那个样子。）',
+    },
+    {
+      head: '反身代词放哪里',
+      body: '尽量往前靠。一般紧跟在变位动词后面；主语是代词又在动词后面时，先主语，再反身代词；从句里跟在主语后面。',
+      ex: ['Ich freue mich auf das Wochenende.|我盼着周末。', 'Heute fühle ich mich besser.|今天我感觉好些了。', 'Ich habe mich sehr gefreut.|我很高兴。', 'Sie sagt, dass sie sich auf die Ferien freut.|她说她盼着放假。'],
+      exc: '带反身代词的动词，完成时一律用 haben：Ich habe mich beeilt.',
+    },
+  ],
+  relative: [
+    {
+      later: true,
+      head: '介词 + dessen、deren：靠他的帮助',
+      body: 'dessen、deren 是「他的、她的、他们的」，前面可以再加介词。它们自己不变，后面的名词不带冠词。',
+      ex: ['Das ist der Nachbar, mit dessen Hilfe ich die Wohnung gefunden habe.|这就是帮我找到房子的那位邻居。', 'Die Familie, in deren Haus wir wohnen, lebt jetzt in Spanien.|我们住的是这家人的房子，他们现在住在西班牙。'],
+    },
+    {
+      later: true,
+      head: 'derjenige, der …：……的那个人',
+      body: '规定和通知里用来说「凡是……的人」。前一半 der- 照冠词变，后一半 -jenige 照形容词变。口语直接说 wer 或者 der。',
+      ex: ['Derjenige, der zuletzt geht, macht das Licht aus.|最后走的人关灯。', 'Diejenigen, die noch nicht bezahlt haben, melden sich bitte im Büro.|还没付钱的人，请到办公室来一下。'],
+    },
+  ],
+  relWas: [
+    {
+      head: 'worauf、worüber：动词还带着介词',
+      body: '前面是 alles、etwas、nichts、das 或者一整句话，从句的动词又带介词，就用 wo(r) + 介词。',
+      ex: ['Es gibt nichts, worauf ich mich mehr freue.|没有什么比这个更让我盼望。', 'Das ist etwas, worüber ich noch nie nachgedacht habe.|这是我从来没想过的事。', 'Sie hat die Prüfung bestanden, worüber wir uns alle freuen.|她考过了，我们都很高兴。'],
+      exc: '前面是一个具体的名词，还是用介词 + 关系代词：das Thema, über das wir sprechen。',
+    },
+    {
+      later: true,
+      head: 'wen …, der …；wem …, der …',
+      body: '说「谁……谁就……」时，wer 也要按格变，看它在自己那半句里做什么：宾语用 wen，第三格用 wem。两半的格不一样，后面的 der 就不能省。',
+      ex: ['Wen das interessiert, der kann mich gern fragen.|谁对这个感兴趣，可以来问我。', 'Wem das Essen nicht schmeckt, der muss es nicht essen.|谁觉得不好吃，可以不吃。'],
+    },
+  ],
+
+  // ---- 三 动词 ----------------------------------------------------------------------------------------------------
+  passive: [
+    {
+      head: '被谁：von；通过什么：durch',
+      body: 'von 后面是动手的人，或者直接造成结果的东西。durch 后面是手段、经过、原因，书面语多。',
+      ex: ['Der Brief wurde von meiner Chefin geschrieben.|这封信是我老板写的。', 'Das Haus wurde durch ein Feuer zerstört.|房子被一场大火毁了。'],
+    },
+    {
+      later: true,
+      head: 'bekommen + 分词：收到的人当主语',
+      body: '想从收东西的人那边说，就用 bekommen + 过去分词，口语里也说 kriegen。',
+      ex: ['Ich habe das Fahrrad geschenkt bekommen.|这辆自行车是别人送我的。', 'Wir bekommen das Essen nach Hause geliefert.|饭菜会送到我们家。'],
+    },
+  ],
+  k1: [
+    {
+      head: '人、时间、地点跟着换',
+      body: '说话的人换了，ich、mein、hier、heute 这些词也要换成你现在的角度。',
+      table: [
+        ['他当时说', '你转述'],
+        ['„Ich bin krank.“', 'Er sagte, er sei krank.'],
+        ['„Mein Auto steht hier.“', 'Er sagte, sein Auto stehe dort.'],
+        ['„Ich komme morgen.“', 'Er sagte, er komme am nächsten Tag.'],
+        ['„Ich war gestern beim Arzt.“', 'Er sagte, er sei am Tag davor beim Arzt gewesen.'],
+      ],
+      exc: '当天就转述，morgen 还是明天，不用换：Er sagt, er komme morgen.',
+    },
+    {
+      head: '转述问题和请求',
+      body: '「是不是」的问题用 ob，有疑问词的照用疑问词，动词都到最后。请求和命令用 sollen。',
+      ex: ['Er fragte, ob ich Zeit hätte.|他问我有没有时间。', 'Sie fragte, wo der Bahnhof sei.|她问火车站在哪儿。', 'Der Arzt sagte, ich solle mehr schlafen.|医生说我该多睡觉。'],
+    },
+  ],
+
+  // ---- 五 副词和小词 ------------------------------------------------------------------------------------------------
+  particles: [
+    {
+      later: true,
+      head: 'ruhig、bloß、etwa：放心，千万，难道',
+      body: 'ruhig 让人放心，是「尽管……」；bloß 是警告「千万别」，在问句里是「到底」；etwa 用在问句里，是「该不会……吧」。',
+      ex: ['Du kannst ruhig du sagen.|你尽管说「du」。', 'Fass das bloß nicht an!|千万别碰！', 'Wo ist bloß mein Schlüssel?|我的钥匙到底在哪儿？', 'Hast du das etwa vergessen?|你该不会忘了吧？'],
+      exc: 'etwa 放在数字前是「大约」：etwa zehn Euro。',
+    },
+    {
+      later: true,
+      head: 'vielleicht、eh、sowieso：可真是，反正',
+      body: 'vielleicht 用在感叹句里是「可真是」，不是「也许」。eh 和 sowieso 都是「反正」，eh 更口语。',
+      ex: ['Das ist vielleicht ein Wetter!|这叫什么天气！', 'Das ist eh egal.|反正无所谓。', 'Ich fahre sowieso in die Stadt.|反正我也要进城。'],
+    },
+  ],
+
+  // ---- 七 介词 ----------------------------------------------------------------------------------------------------
+  timePrep: [
+    {
+      head: '八点左右、两点之间、整个周末',
+      table: [
+        ['说法', '意思', '例子'],
+        ['gegen acht', '八点左右', 'Ich komme gegen acht.'],
+        ['zwischen acht und zehn', '八点到十点之间', 'Rufen Sie zwischen acht und zehn an.'],
+        ['über Nacht', '过一夜', 'Sie bleibt über Nacht.'],
+        ['übers Wochenende', '整个周末', 'Übers Wochenende fahren wir weg.'],
+        ['beim Essen', '吃饭的时候', 'Beim Essen redet er nicht.'],
+        ['zu Weihnachten', '圣诞节', 'Zu Weihnachten besuche ich meine Eltern.'],
+      ],
+      ex: ['Ich komme gegen acht.|我八点左右到。', 'Übers Wochenende fahren wir weg.|我们整个周末都出门。'],
+      exc: 'um acht 是八点整，gegen acht 是八点左右。南方多说 an Weihnachten，北方多说 zu Weihnachten，两种都对。',
+    },
+  ],
+  nomPrep: [
+    {
+      head: '另外五个：dank、laut、gemäß、anlässlich、anstelle',
+      table: [
+        ['介词', '意思', '后面用第几格'],
+        ['dank', '多亏', '第二格，也用第三格'],
+        ['laut', '据……说', '第二格，也用第三格'],
+        ['gemäß', '按照', '第三格'],
+        ['anlässlich', '值……之际', '第二格'],
+        ['anstelle', '代替', '第二格'],
+      ],
+      ex: ['Dank deiner Hilfe habe ich die Prüfung bestanden.|多亏你帮忙，我考过了。', 'Laut Wetterbericht regnet es morgen.|天气预报说明天下雨。', 'Gemäß Ihrem Wunsch schicken wir die Unterlagen per Post.|按您的要求，我们把材料寄过去。', 'Anlässlich des Jubiläums gibt es ein Fest.|值周年之际，要办一场庆祝会。', 'Anstelle des Chefs kommt heute Frau Weber.|今天韦伯女士代替老板来。'],
+      exc: 'dank 只说好的原因，坏的用 wegen。laut 后面的名词常常不带冠词：laut Vertrag（按合同）。',
+    },
+  ],
+
+  // ---- 八 语序和从句 ------------------------------------------------------------------------------------------------
+  subClause: [
+    {
+      head: '逗号放哪里',
+      body: '德语的逗号看结构，不看停顿。主句和从句之间一定有逗号；从句插在中间，两头都要。um … zu、ohne … zu、statt … zu 前面也要。aber、sondern、denn 前面要，und、oder 前面一般不要。',
+      ex: ['Ich weiß, dass du müde bist.|我知道你累了。', 'Der Mann, der dort steht, ist mein Chef.|站在那儿的男人是我老板。', 'Ich gehe nach Hause, um zu schlafen.|我回家睡觉。', 'Ich bin müde, aber ich komme mit.|我累了，不过我还是一起去。', 'Ich koche und er deckt den Tisch.|我做饭，他摆桌子。'],
+      exc: '放在句首的时间、地点后面不加逗号，这点和英语不同：Am Montag gehe ich zum Arzt.',
+    },
+  ],
+  connAdv: [
+    {
+      head: '另外几个：darum、daher、also、zudem',
+      table: [
+        ['副词', '意思', '哪里用'],
+        ['darum', '所以', '口语'],
+        ['daher', '所以、因此', '写邮件、写文章'],
+        ['also', '那么、所以', '口语，常用来接着往下说'],
+        ['zudem', '另外、而且', '书面，等于 außerdem'],
+      ],
+      ex: ['Ich war krank, darum bin ich nicht gekommen.|我病了，所以没来。', 'Die Straße ist gesperrt, daher fährt der Bus eine andere Strecke.|路封了，所以公交车改道。', 'Es ist schon spät, also gehen wir.|已经很晚了，那我们走吧。', 'Das Zimmer ist klein. Zudem ist es laut.|房间很小，而且还吵。'],
+    },
+  ],
+  sodass: [
+    {
+      later: true,
+      head: 'folglich、somit、infolgedessen：书面的「因此」',
+      body: '这三个是副词，不引从句：放句首时动词紧跟在后面。平时说话用 deshalb、also 就够了。',
+      ex: ['Ihr Zug ist ausgefallen, folglich kam sie zu spät.|她的火车取消了，她因此迟到了。', 'Die Firma hat mehr verkauft. Somit gibt es neue Stellen.|公司卖得多了，于是有了新岗位。', 'Es hat tagelang geregnet. Infolgedessen standen viele Keller unter Wasser.|连下了好几天雨，很多地下室因此进了水。'],
+    },
+  ],
+  concess: [
+    {
+      head: 'dennoch、selbst wenn',
+      body: 'dennoch 等于 trotzdem，书面语多，放句首时动词紧跟。selbst wenn 等于 auch wenn，是「即使」，引从句，动词到最后。',
+      ex: ['Er war sehr müde. Dennoch arbeitete er weiter.|他很累，但还是继续工作。', 'Selbst wenn es regnet, findet das Fest statt.|即使下雨，活动也照常办。'],
+    },
+  ],
+};
