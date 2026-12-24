@@ -162,6 +162,8 @@ function sticks(a: string, b: string): boolean {
   if (/^Uhr$/.test(l) && /^(morgens|abends|früh|nachts|mittags|nachmittags|vormittags)$/.test(f)) return true;
   if (cap(l) && cap(f) && words(b).length === 1 && (TIME_NOUN.test(l) || /^(Punkten?|Toren?|Metern?|Grad|Prozent)$/.test(l)) && words(a).some((x) => NUM.test(x)) && !TIME_NOUN.test(f)) return true;
   if (/^(Nummer|Grad|Stück|Spur|Tick|Prozent|Stunde|Stunden|Minuten)$/.test(l) && /^(zu|mehr|weniger|größer|kleiner|länger|kürzer|später|früher|wärmer|kälter|älter|jünger)$/.test(f)) return true;
+  if (/^\d+$/.test(f) && /^(Jahr|Jahre|Jahren|Kapitel|Gleis|Seite)$/.test(l)) return true; // im Jahr 1096
+  if (/^(fast|beinahe|nahezu|etwa|ungefähr|rund|circa|genau|gar|ganz)$/.test(low) && (DET.test(f) || NUM.test(f))) return true;
   // in Marias + Stimme · mit all + den Ziegen · zu den besten + der Welt · so gut + gelaunt · bis spät + am Abend
   if (cap(l) && /s$/.test(l) && !nounOf(l) && cap(f) && nounOf(f)) return true;
   if (low === 'all' || (low === 'voller' && cap(f))) return true;

@@ -233,6 +233,9 @@ export function gradeMoechte(input: string, known: Word[]): SentenceVerdict {
 const NUM_WORDS = ['zwei', 'drei', 'vier', 'fuenf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwoelf'];
 const NUM_DE = ['zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'];
 
+/** Drinks and ices are ordered in the singular behind a number. */
+const ORDERED = /(bier|kaffee|tee|wasser|cola|saft|wein|milch|espresso|cappuccino|limo|limonade|schorle|eis|kakao|schnaps|sekt|whisky|wodka)$/i;
+
 /**
  * Region 2 sentence: "Ich nehme zwei Äpfel." (number + plural) or "Ich nehme einen Apfel."
  * A plural sentence counts as fresh (no repeat penalty for the noun).
@@ -262,6 +265,8 @@ export function gradeNehme(input: string, known: Word[]): SentenceVerdict & { pl
       const hasPl = sg.pl && sg.pl !== '-';
       const correct = hasPl ? `Ich nehme ${NUM_DE[numIdx]} ${sg.pl}.` : `Ich nehme ${INDEF[sg.art === 'der' ? 'm' : sg.art === 'die' ? 'f' : 'n']} ${sg.de}.`;
       if (sg.pl === sg.de) return { ok: true, notes: [], correct, word: sg, plural: true }; // der Kuchen → zwei Kuchen
+      // Ordering, one says zwei Bier, zwei Kaffee, drei Eis (Duden); zwei Biere counts as well.
+      if (ORDERED.test(sg.de)) return { ok: true, notes: hasPl ? [`点单这样说就对。复数 ${sg.pl} 也行，多指几种不同的`] : [], correct: `Ich nehme ${NUM_DE[numIdx]} ${sg.de}.`, word: sg, plural: true };
       return { ok: false, notes: [hasPl ? `数字后面要用复数：${sg.de} → ${sg.pl}` : `${sg.de} 不可数，没有复数：说 ${correct.replace('Ich nehme ', '').replace('.', '')}`], correct, word: sg };
     }
     return { ok: false, notes: [`「${nounIn.split(' ')[0]}」还不是你叫得出的言灵：只能用见过的名词`], correct: example };

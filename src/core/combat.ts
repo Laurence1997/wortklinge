@@ -2438,7 +2438,7 @@ export function gradeQuestion(s: GameState, b: Battle, q: Question, input: strin
     case 'sentence': {
       if (q.write === 'link' && q.link) {
         const ok = gradeLink(input, q.link);
-        return { ok, notes: ok ? [] : [`正确答案：${q.answer}`], correct: q.answer!, word: ok ? b.word : undefined };
+        return { ok, notes: !ok ? [`正确答案：${q.answer}`] : ownOrder(input, q.answer!) ? [] : [`这样连也对。参考写法：${q.answer}`], correct: ok ? input.trim() : q.answer!, word: ok ? b.word : undefined };
       }
       if (q.prompt97) {
         const g = q.ultGrade ?? 'fail';

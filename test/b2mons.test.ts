@@ -32,7 +32,7 @@ describe('B2 怪种', () => {
     }
   });
 
-  it('改写怪: key words decide, the model answer always passes', () => {
+  it('改写怪: the model answer always passes, the wrong case or the verb in third place never', () => {
     for (const r of REWRITES) {
       const t = rewriteTask(() => REWRITES.indexOf(r) / REWRITES.length + 1e-9);
       expect(t.answer).toBe(r.b2);
@@ -42,6 +42,10 @@ describe('B2 怪种', () => {
     const t = rewriteTask(() => 0);
     expect(gradeGram(t, 'Aufgrund des starken Regens fällt das Konzert aus.').ok).toBe(true);
     expect(gradeGram(t, 'wegen Regens').ok).toBe(false);
+    const nach = REWRITES.findIndex((r) => /^Nach seiner Ankunft/.test(r.b2));
+    const n = rewriteTask(() => nach / REWRITES.length + 1e-9);
+    expect(gradeGram(n, 'Er rief nach seiner Ankunft sofort an.').ok).toBe(true);
+    for (const x of ['Nach seine Ankunft rief er sofort an.', 'Nach seiner Ankunft er rief sofort an.', 'Nach seine Ankunft er rief sofort an.']) expect([x, gradeGram(n, x).ok]).toEqual([x, false]);
   });
 
   it('时间线怪 and 三语域怪 are choice questions with one right answer', () => {
