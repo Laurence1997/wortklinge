@@ -76,16 +76,19 @@ interface Seg {
 }
 interface Doc {
   e: Entry;
-  names: Set<string>;
+  /** A query that is exactly one of these lands here first. The entry's own names (title, course books) count 20 more
+   *  than the words it teaches. */
+  names: Map<string, number>;
   segs: Seg[];
 }
 
 const seg = (kind: Kind, text: string): Seg => ({ kind, text, low: lower(text), words: tokens(text).filter((t) => !isZh(t)).map(foldDe) });
 
 function docOf(e: Entry): Doc {
-  const ix = BOOK_INDEX[e.id] ?? {};
-  const names = [...(ix.de ?? []), ...(ix.zh ?? []), ...(ix.w ?? [])];
-  const segs: Seg[] = [seg('title', e.title), seg('title', e.tab), ...names.map((x) => seg('name', x))];
+  const { de = [], zh = [], w = [] } = BOOK_INDEX[e.id] ?? {};
+  const names = new Map(w.map((x) => [keyOf(x), 0]));
+  for (const x of [e.title, e.tab, ...de, ...zh]) names.set(keyOf(x), 20);
+  const segs: Seg[] = [seg('title', e.title), seg('title', e.tab), ...[...de, ...zh, ...w].map((x) => seg('name', x))];
   const add = (kind: Kind, ...xs: Array<string | undefined>) => xs.forEach((x) => x && segs.push(seg(kind, x)));
   add('one', e.one);
   add('note', e.intro, e.why, e.pic);
@@ -100,29 +103,35 @@ function docOf(e: Entry): Doc {
     }
   }
   for (const b of boardsOf(e)) add('board', b.title, ...b.lines);
-  return { e, names: new Set([...names, e.title, e.tab].map(keyOf)), segs };
+  return { e, names, segs };
 }
 
 let DOCS: Doc[] | null = null;
 const docs = () => (DOCS ??= allEntries().map(docOf));
 
 /** A query word: itself, and what counts as the same word (each alternative a list of words that must all be there). */
+interface Alt {
+  words: string[];
+  f: number;
+  whole?: boolean;
+}
 interface Term {
-  raw: string;
-  alts: Array<{ words: string[]; f: number }>;
+  alts: Alt[];
 }
 function termOf(raw: string): Term {
   const key = foldDe(raw);
-  const alts = [{ words: [key], f: 1 }];
-  for (const g of SAME) if (g.some((x) => keyOf(x) === key)) for (const x of g) if (keyOf(x) !== key) alts.push({ words: tokens(x).map(foldDe), f: 0.8 });
+  const alts: Alt[] = [{ words: [key], f: 1 }];
+  // An abbreviation nobody typed counts as a whole word only (Genitiv = gen, but not genug).
+  for (const g of SAME) if (g.some((x) => keyOf(x) === key)) for (const x of g) if (keyOf(x) !== key) alts.push({ words: tokens(x).map(foldDe), f: 0.8, whole: !isZh(x) && x.length <= 3 });
   if (/^\d+$/.test(raw) && NUM_WORD[+raw]) alts.push({ words: [foldDe(NUM_WORD[+raw])], f: 0.9 });
-  return { raw, alts };
+  return { alts };
 }
 
 /** How well one word fits a segment: 1 whole word, less for a beginning; 0 = not there. */
-function wordIn(w: string, s: Seg, loose: boolean): number {
+function wordIn(w: string, s: Seg, loose: boolean, whole = false): number {
   if (isZh(w)) return s.low.includes(w) ? 1 : 0;
   if (s.words.includes(w)) return 1;
+  if (whole) return 0;
   const named = s.kind === 'name' || s.kind === 'title';
   if (w.length >= 3 && s.words.some((x) => x.startsWith(w))) return named ? 0.6 : 0.3;
   // Präpositionen for a page named «Präposition …», Adverbien for «Adverb»
@@ -134,7 +143,7 @@ function wordIn(w: string, s: Seg, loose: boolean): number {
   if (b.length >= 3 && bare.some((x) => x.startsWith(b))) return 0.2;
   return b.length >= 3 && bare.some((x) => x.includes(b)) ? 0.1 : 0;
 }
-const termIn = (t: Term, s: Seg, loose: boolean) => Math.max(...t.alts.map((a) => a.f * Math.min(...a.words.map((w) => wordIn(w, s, loose)))));
+const termIn = (t: Term, s: Seg, loose: boolean) => Math.max(...t.alts.map((a) => a.f * Math.min(...a.words.map((w) => wordIn(w, s, loose, a.whole)))));
 
 export interface BookHit {
   e: Entry;
@@ -177,7 +186,8 @@ function scan(terms: Term[], key: string, loose: boolean): Array<BookHit & { sco
     const cover = best.filter((b) => b.v > 0).length / terms.length;
     if (!cover) return [];
     const spread = (best.reduce((a, b) => a + b.v, 0) / terms.length) * 0.6;
-    const score = (names.has(key) ? EXACT : 0) + Math.max(line.v, spread) + Math.min(n, 12) * 0.8;
+    // Equally good: the entry learnt first comes first (bei: 三格介词 before 条件).
+    const score = (names.has(key) ? EXACT + names.get(key)! : 0) + Math.max(line.v, spread) + Math.min(n, 12) * 0.8 - e.lv * 0.05;
     const teaches = names.has(key) || (cover === 1 && best.every((b) => TEACHES.has(b.kind)));
     return [{ e, teaches, where: line.seg ? clip(line.seg.text, terms) : '', score, cover }];
   });

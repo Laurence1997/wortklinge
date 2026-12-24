@@ -197,16 +197,16 @@ function sound(ctx: BookCtx, id?: string): void {
   );
 }
 
-/** A table cell: a tap reads its German; a cell that is only Chinese is plain text. */
-function cellEl(ctx: BookCtx, c: string): HTMLElement {
+/** A table cell: a tap reads its German; a cell that is only Chinese is plain text. A sentence may take several lines. */
+function cellEl(ctx: BookCtx, c: string, tag = 'td'): HTMLElement {
   const said = cellGerman(c);
-  return said ? h('td', { onclick: () => ctx.say(said) }, c) : h('td', c);
+  return h(c.length > 24 ? `${tag}.m-td-long` : tag, said ? { onclick: () => ctx.say(said) } : {}, c);
 }
 
 function itemEl(ctx: BookCtx, it: Item): HTMLElement {
   const el = it.fold ? h('details.m-card.m-book-item', h('summary', it.head)) : h('div.m-card.m-book-item', h('b', it.head));
-  // 时态总览 (语法补全 9): a linked row's first cell opens that entry.
-  const rowHead = (c: string, id?: string) => (id && entryById(id) ? h('th', { onclick: () => entry(ctx, id) }, `${c} →`) : h('th', c));
+  // 时态总览 (语法补全 9): a linked row's first cell opens that entry. In a folded list (固定搭配总表) it is read aloud.
+  const rowHead = (c: string, id?: string) => (id && entryById(id) ? h('th', { onclick: () => entry(ctx, id) }, `${c} →`) : it.fold ? cellEl(ctx, c, 'th') : h('th', c));
   if (it.mean) el.append(h('p', h('span.m-tag', '意思'), it.mean));
   if (it.body) el.append(h('p', it.body));
   if (it.table) {
@@ -215,7 +215,7 @@ function itemEl(ctx: BookCtx, it: Item): HTMLElement {
       h(
         'div.m-table-wrap',
         h(
-          'table.m-table',
+          `table.m-table${it.fold ? '.m-stack' : ''}`,
           h('thead', h('tr', ...head.map((c) => h('th', c)))),
           h('tbody', ...body.map((r, j) => h('tr', ...r.map((c, k) => (k === 0 ? rowHead(c, it.go?.[j]) : cellEl(ctx, c)))))),
         ),

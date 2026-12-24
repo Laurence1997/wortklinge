@@ -707,19 +707,20 @@ function itemEl(it: Item, go?: (id: string) => void): HTMLElement {
   el.append(head);
   if (it.mean) el.append(h('div.rb-mean', h('span.rb-mean-tag', '意思'), it.mean));
   if (it.body) el.append(h('div.rb-body', it.body));
-  if (it.table) el.append(tableEl(it.table, go ? it.go : undefined, go));
+  if (it.table) el.append(tableEl(it.table, go ? it.go : undefined, go, it.fold));
   if (it.ex?.length) el.append(h('div.rb-ex', ...it.ex.map(exEl)));
   if (it.exc) el.append(h('div.rb-exc', h('span.rb-exc-tag', '例外'), it.exc));
   return el;
 }
 
-function tableEl(rows: string[][], links?: string[], go?: (id: string) => void): HTMLElement {
+function tableEl(rows: string[][], links?: string[], go?: (id: string) => void, list = false): HTMLElement {
   const [head, ...body] = rows;
-  // 时态总览 (语法补全 9): the first cell of a linked row opens that entry.
+  // 时态总览 (语法补全 9): the first cell of a linked row opens that entry. In a folded list (固定搭配总表) it is read aloud.
   const first = (c: string, k: number) => {
     const id = links?.[k];
     const x = id ? entryById(id) : undefined;
-    return x && go ? h('th', h('button.rb-cell.rb-go', { title: `打开「${x.tab}」`, onclick: () => go(x.id) }, `${c} →`)) : h('th', c);
+    if (x && go) return h('th', h('button.rb-cell.rb-go', { title: `打开「${x.tab}」`, onclick: () => go(x.id) }, `${c} →`));
+    return list ? cellEl(c, 'th') : h('th', c);
   };
   return h(
     'table.rb-table',
@@ -727,14 +728,20 @@ function tableEl(rows: string[][], links?: string[], go?: (id: string) => void):
     h('tbody', ...body.map((r, k) => h('tr', ...r.map((c, i) => (i === 0 ? first(c, k) : cellEl(c)))))),
   );
 }
-const cellEl = (c: string) => {
+const cellEl = (c: string, tag = 'td') => {
   const said = cellGerman(c);
-  return h('td', said ? h('button.rb-cell', { title: '点一下听读音', onclick: () => speak(said, true, 0.8) }, c) : c);
+  return h(tag, said ? h('button.rb-cell', { title: '点一下听读音', onclick: () => speak(said, true, 0.8) }, c) : c);
 };
 
-/** The German of a table cell, to be read aloud («auf + 四格» → «auf»); '' = the cell is only Chinese, plain text. */
+/** The German of a table cell, to be read aloud («auf + 四格» → «auf», «jdn./etw. bitten um + A» → «jemanden oder etwas
+ *  bitten um»); '' = the cell is only Chinese, plain text. */
 export function cellGerman(c: string): string {
-  const de = c.replace(/（.*?）|\(.*?\)/g, ' ').replace(/[\u3400-\u9fff、，。：；「」？！+·]+/g, ', ');
+  const de = c
+    .replace(/ \+ [ADGN]$/, '')
+    .replace('jdn./etw.', 'jemanden oder etwas')
+    .replace('jdm.', 'jemandem')
+    .replace(/（.*?）|\(.*?\)/g, ' ')
+    .replace(/[\u3400-\u9fff、，。：；「」？！+·]+/g, ', ');
   return /[A-Za-zÀ-ÿ]/.test(de) ? de.replace(/(\s*,\s*)+/g, ', ').replace(/^[\s,]+|[\s,]+$/g, '') : '';
 }
 

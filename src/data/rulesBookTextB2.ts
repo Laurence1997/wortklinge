@@ -115,7 +115,7 @@ export const BOOK_TEXT_B2: Record<string, BookText> = {
       },
       {
         head: 'geworden 还是 worden',
-        body: '「变成」的完成时用 geworden；被动的完成时用 worden（去掉 ge-）。',
+        body: '「变成」的完成时用 geworden；被动的完成时用 worden（去掉 ge-）。过去式两种都是 wurde：Es wurde dunkel.（天黑了。）',
         ex: ['Sie ist Lehrerin geworden.|她当上了老师。', 'Der Brief ist gestern geschickt worden.|信昨天已经寄出了。'],
       },
     ],
@@ -303,7 +303,7 @@ export const BOOK_TEXT_B2: Record<string, BookText> = {
           'Statt zu lernen, spielt er den ganzen Tag.|他不学习，整天玩。',
           'Er hat mir geholfen, ohne dass ich ihn gefragt habe.|我没开口他就帮了我。',
         ],
-        exc: '可分动词 zu 夹在中间：ohne anzurufen、statt aufzuräumen。',
+        exc: '可分动词 zu 夹在中间：ohne anzurufen、statt aufzuräumen。statt 也可以说成 anstatt，意思一样。',
       },
     ],
   },

@@ -70,6 +70,7 @@ export const BOOK_TEXT_MORE: Record<string, BookText> = {
           ['有时候', 'manchmal · ab und zu'],
           ['很少', 'selten'],
           ['从不', 'nie'],
+          ['一年一次', 'einmal im Jahr'],
           ['一天三次', 'dreimal am Tag'],
           ['每周两次', 'zweimal pro Woche · zweimal in der Woche'],
           ['每十分钟', 'alle zehn Minuten'],
@@ -84,7 +85,7 @@ export const BOOK_TEXT_MORE: Record<string, BookText> = {
       },
       {
         head: '先……然后……最后',
-        body: '讲一件事的经过，就靠 zuerst、dann、danach、zum Schluss。每个词都能放句首，动词紧跟在后面。',
+        body: '讲一件事的经过，就靠 zuerst、dann、danach、zum Schluss（书面也写 schließlich）。每个词都能放句首，动词紧跟在后面。',
         ex: ['Zuerst dusche ich, dann frühstücke ich.|我先洗澡，然后吃早饭。', 'Danach fahre ich zur Arbeit.|之后我去上班。', 'Zum Schluss haben wir noch ein Foto gemacht.|最后我们还拍了一张照片。'],
         exc: '「终于」是 endlich，等了很久才用：Endlich ist Wochenende!（终于到周末了！）',
       },
@@ -451,7 +452,7 @@ export const BOOK_TEXT_MORE: Record<string, BookText> = {
   // ---- 七 介词 ----------------------------------------------------------------------------------------------------
   comboTable: {
     intro: '哪个词配哪个介词，多半没有道理可讲，只能连着背。这里按介词排，点开一组看。想查某个词，直接在搜索框里打那个词。',
-    one: 'A = 第四格，D = 第三格，G = 第二格；背的时候连介词带格一起背。',
+    one: 'A = 第四格，D = 第三格，G = 第二格，N = 第一格；jdn. = jemanden（某人，第四格），jdm. = jemandem（某人，第三格），etw. = etwas（某物）。',
     why: '有几条线索能省一点力气。mit、von、nach、zu、bei、aus 永远是第三格，für、um、gegen、durch 永远是第四格，这两类只要记介词。要连格一起记的是 an、auf、in、über、vor：配动词时，auf 和 über 几乎都是第四格（例外 bestehen auf、basieren auf），vor 总是第三格，an 和 in 两种都有。',
     pit: [
       '✗ Ich warte für den Bus. → ✓ Ich warte auf den Bus.：别照英语 wait for 选介词。',

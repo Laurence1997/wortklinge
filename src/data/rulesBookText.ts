@@ -1255,6 +1255,10 @@ export const BOOK_TEXT: Record<string, BookText> = {
             "坐下"
           ],
           [
+            "sich waschen",
+            "洗漱"
+          ],
+          [
             "sich anziehen",
             "穿衣服"
           ],
@@ -1360,6 +1364,16 @@ export const BOOK_TEXT: Record<string, BookText> = {
             "wovon"
           ],
           [
+            "zu",
+            "dazu",
+            "wozu"
+          ],
+          [
+            "durch",
+            "dadurch",
+            "wodurch"
+          ],
+          [
             "auf",
             "darauf",
             "worauf"
@@ -1373,6 +1387,11 @@ export const BOOK_TEXT: Record<string, BookText> = {
             "über",
             "darüber",
             "worüber"
+          ],
+          [
+            "um",
+            "darum",
+            "worum"
           ]
         ]
       },
@@ -2017,6 +2036,15 @@ export const BOOK_TEXT: Record<string, BookText> = {
           "Mach bitte das Fenster zu.|请把窗户关上。",
           "Sag mal, hast du heute Zeit?|哎，你今天有空吗？",
           "Kommen Sie doch mit!|您也一起来吧。"
+        ]
+      },
+      {
+        "head": "「咱们……吧」：Lass uns …、Gehen wir!",
+        "body": "叫对方一起做，说 Lass uns …，后面的原形放最后；对几个人说 Lasst uns …。也可以把动词放句首，后面跟 wir。",
+        "ex": [
+          "Lass uns was essen gehen!|咱们去吃点东西吧。",
+          "Lass uns morgen weitermachen.|咱们明天接着做吧。",
+          "Gehen wir!|走吧！"
         ]
       }
     ]
@@ -3505,7 +3533,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
       },
       {
         "head": "后悔、怪别人、差一点",
-        "body": "带情态动词时，两个原形放最后：hätte … sagen sollen。",
+        "body": "带情态动词时，两个原形放最后：hätte … sagen sollen。说「差一点」，用 fast 或 beinahe 开头。",
         "ex": [
           "Ich hätte früher aufstehen sollen.|我本该早点起的。",
           "Das hättest du mir sagen müssen.|这事你早该告诉我。",
@@ -4176,7 +4204,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
       },
       {
         "head": "说方法和根据：mithilfe、anhand",
-        "body": "mithilfe：靠什么、靠谁帮忙做成。anhand：拿着材料、例子来看、来判断。",
+        "body": "mithilfe：靠什么、靠谁帮忙做成。anhand：拿着材料、例子来看、来判断。公文和说明书里还有 mittels，意思和 mithilfe 一样，也接第二格。",
         "ex": [
           "Mithilfe einer App habe ich die Wohnung gefunden.|借助一个应用，我找到了房子。",
           "Anhand der Unterlagen prüfen wir Ihren Antrag.|我们根据材料审核您的申请。"
@@ -4282,7 +4310,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
       },
       {
         "head": "hierher、dorthin 和 hingehen",
-        "body": "hin 和 her 还能跟地点词连在一起：hierher 到这儿来，dorthin 到那儿去。也能当可分动词的前缀：hingehen 去那儿，herkommen 过来。",
+        "body": "hin 和 her 还能跟地点词连在一起：hierher 到这儿来，dorthin 或 dahin 到那儿去。也能当可分动词的前缀：hingehen 去那儿，herkommen 过来。",
         "ex": [
           "Wie komme ich dorthin?|我怎么去那儿？",
           "Komm mal hierher!|到这儿来一下！",
@@ -4580,7 +4608,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
           ],
           [
             "从句连词",
-            "weil, dass, wenn, ob, als",
+            "weil, dass, wenn, ob, als, obwohl",
             "放句尾"
           ]
         ]
@@ -4808,11 +4836,13 @@ export const BOOK_TEXT: Record<string, BookText> = {
     "items": [
       {
         "head": "动词、形容词：noch nicht / nicht mehr",
+        "body": "「从来没有过」是 noch nie。",
         "ex": [
           "Der Bus ist noch nicht da.|公交车还没来。",
           "Ich habe noch nicht gegessen.|我还没吃饭。",
           "Ich rauche nicht mehr.|我不抽烟了。",
-          "Er wohnt nicht mehr hier.|他不住这儿了。"
+          "Er wohnt nicht mehr hier.|他不住这儿了。",
+          "Ich war noch nie in Berlin.|我从来没去过柏林。"
         ]
       },
       {
@@ -5787,6 +5817,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
           "Ist hier noch ein Platz frei? – Nein, leider ist keiner mehr frei.|这儿还有空位吗？——没有了，一个都没了。",
           "Wem gehört der Schlüssel? – Das ist meiner.|这钥匙是谁的？——是我的。",
           "Ist das dein Handy? – Nein, das ist nicht meins.|这是你的手机吗？——不是，不是我的。",
+          "Ist das deins oder meins?|这是你的还是我的？",
           "Ich habe keine Tasche dabei. Kannst du mir deine leihen?|我没带包。能把你的借我用一下吗？"
         ],
         "exc": "keiner 单独用也可以指「没人」：Es ist keiner da. = Es ist niemand da.",
@@ -5849,7 +5880,8 @@ export const BOOK_TEXT: Record<string, BookText> = {
     "pit": [
       "✗ Kennst du, wo der Bahnhof ist? → ✓ Weißt du, wo der Bahnhof ist?：后面是一句话（火车站在哪儿），要用 wissen。",
       "✗ Ich weiß Herrn Müller. → ✓ Ich kenne Herrn Müller.：后面是一个人，要用 kennen。",
-      "✗ Er weißt das nicht. → ✓ Er weiß das nicht.：wissen 单数不规则，ich 和 er 都是 weiß，不加 -t。"
+      "✗ Er weißt das nicht. → ✓ Er weiß das nicht.：wissen 单数不规则，ich 和 er 都是 weiß，不加 -t。",
+      "✗ Ich kenne schwimmen. → ✓ Ich kann schwimmen.：会做一件事，用 können。"
     ],
     "items": [
       {
@@ -5984,6 +6016,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
         "body": "seit：从过去开始，到现在还在继续，动词用现在时。英语说 I have lived here for two years，德语要用 seit，不能用 für。für：打算持续多久，多用在计划里。seit 接第三格，für 接第四格。",
         "ex": [
           "Ich wohne seit zwei Jahren in Köln.|我在科隆住了两年了（现在还住）。",
+          "Seit wann lernst du Deutsch?|你什么时候开始学德语的？",
           "Ich lerne seit März Deutsch.|我从三月开始学德语，一直学到现在。",
           "Ich fahre für drei Wochen nach China.|我回中国待三周。"
         ],

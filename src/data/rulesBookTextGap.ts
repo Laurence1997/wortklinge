@@ -229,6 +229,12 @@ export const BOOK_TEXT_GAP: Record<string, BookText> = {
         body: '形容词「直的」：eine gerade Linie。「偏偏、正好」：Warum gerade ich?（为什么偏偏是我？）',
         ex: ['eine gerade Linie|一条直线', 'Warum gerade heute?|为什么偏偏是今天？'],
       },
+      {
+        head: 'dabei sein：手头正忙着',
+        later: true,
+        body: '说手头正在忙一件事，也可以用 dabei sein，后面接 zu + 原形。',
+        ex: ['Ich bin gerade dabei, die Küche aufzuräumen.|我正在收拾厨房。'],
+      },
     ],
   },
   measure: {

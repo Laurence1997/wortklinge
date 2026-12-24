@@ -99,10 +99,28 @@ a { color: var(--red); }
 .m-ex { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .m-ex-w { display: inline-flex; flex-direction: column; align-items: flex-start; font: inherit; font-size: 16px; color: var(--fg); background: var(--btn); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; text-align: left; }
 .m-ex-w small { font-size: 12px; color: var(--muted); }
-.m-table-wrap { overflow-x: auto; margin-top: 8px; }
+.m-table-wrap { overflow-x: auto; margin-top: 8px; --edge: color-mix(in srgb, var(--fg) 30%, transparent); }
+/* A table wider than the screen has a shadow on the side where it goes on (1.0.114); the first two layers move along with
+   the table and cover the shadow at its ends. */
+.m-table-wrap {
+  background:
+    linear-gradient(90deg, var(--card) 45%, transparent) 0 0 / 30px 100% local,
+    linear-gradient(270deg, var(--card) 45%, transparent) 100% 0 / 30px 100% local,
+    linear-gradient(90deg, var(--edge), transparent) 0 0 / 12px 100%,
+    linear-gradient(270deg, var(--edge), transparent) 100% 0 / 12px 100%;
+  background-repeat: no-repeat;
+}
 .m-table { border-collapse: collapse; font-size: 15px; }
 .m-table th, .m-table td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; white-space: nowrap; }
 .m-table thead th { color: var(--muted); font-weight: 600; }
+.m-table .m-td-long { white-space: normal; min-width: 190px; }
+/* 固定搭配总表 (1.0.114): three columns are too wide for a phone. A row is the pair with its meaning, the sentence below. */
+.m-stack, .m-stack tbody, .m-stack tr { display: block; }
+.m-stack thead { display: none; }
+.m-stack tr { padding: 8px 0; border-top: 1px solid var(--line); }
+.m-stack th, .m-stack td { display: inline; padding: 0; border: 0; white-space: normal; }
+.m-stack td { margin-left: 10px; color: var(--muted); }
+.m-stack td:last-child { display: block; margin: 4px 0 0; color: inherit; }
 .m-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .m-chip { font: inherit; font-size: 14px; min-height: 36px; padding: 4px 10px; border-radius: 18px; border: 1px solid var(--line); background: var(--btn); color: var(--fg); }
 .m-chip.on { background: var(--red); border-color: var(--red); color: #fff; }
