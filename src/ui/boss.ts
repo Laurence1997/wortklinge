@@ -17,7 +17,7 @@ import { bossFigure, bossFigureKey } from './bossFigure';
 import { bossBackdrop } from './bossStage';
 import { ambient, bossAttack, lettersFly, phaseTwo, titleCard, winScene } from './bossFx';
 import { hpGhost } from './battleFx';
-import { heroIcon } from './icons';
+import { HeroActor, heroPlay } from './heroActor';
 import { pxIcon } from './pixelIcons';
 import { DEFAULT_LOOK } from '../core/look';
 
@@ -135,9 +135,7 @@ export class BossUI {
     const size = key === '20' ? 'final' : region >= 13 && f.which === 7 ? 'big' : 'base';
     const st = h(`div.bs-stage${calm ? '.calm' : ''}`, { 'data-size': size });
     st.append(bossBackdrop(key));
-    const hero = heroIcon(s.look ?? DEFAULT_LOOK, 6, true);
-    hero.className = 'st-fig';
-    st.append(h('div.st-me', hero));
+    st.append(h('div.st-me', new HeroActor(s.look ?? DEFAULT_LOOK, true, calm).el));
     const fig = bossFigure(key, this.share(f));
     fig.classList.add('st-fig');
     const foeEl = h(`div.st-foe${calm ? '' : '.enter'}`, fig);
@@ -168,7 +166,7 @@ export class BossUI {
     foe.querySelector('canvas')?.replaceWith(fig);
   }
 
-  /** 打击感 for the boss: right answer = hero lunges, boss flashes white, shakes and sheds shards; wrong or too late =
+  /** 打击感 for the boss: right answer = hero strikes, boss flashes white, shakes and sheds shards; wrong or too late =
    *  the boss lunges, the hero is hurt, the stage flashes red; win = the boss lights up fully and breaks apart. */
   private hitFx(v: BossVerdict, timedOut: boolean): void {
     const st = this.stageEl;
@@ -201,13 +199,13 @@ export class BossUI {
       }
     };
     if (v.ok) {
-      kick(me, 'lunge');
+      heroPlay(me, 'strike');
       window.setTimeout(() => {
         kick(foe, f.outcome === 'win' ? 'hit-crit' : 'hit');
         num(foe, this.gained > 0 ? `+${this.gained} 字母` : '听懂了', '');
         shards(f.outcome === 'win' ? 4 : 7, 70);
         if (!calm) kick(st, 'quake');
-      }, 120);
+      }, 160);
       window.setTimeout(() => this.refreshFigure(), calm ? 0 : 460);
       // 首领战动画 3.0 ②: the letters it gave back fly into the name plate.
       const name = this.ctrl.state.name;
@@ -217,6 +215,7 @@ export class BossUI {
         window.setTimeout(() => {
           foe?.classList.add('dying');
           shards(18, 140);
+          heroPlay(me, 'cheer');
           // ③ the hero's name lights up and a beam falls on the hero.
           if (!calm) window.setTimeout(() => winScene(st, name), 700);
         }, calm ? 0 : 900);
@@ -233,6 +232,7 @@ export class BossUI {
         const flinch = calm ? 0 : bossAttack(st, this.figKey ?? '12');
         window.setTimeout(() => {
           kick(me, 'hurt');
+          heroPlay(me, this.ctrl.state.hp > 0 ? 'hurt' : 'down');
           kick(st, 'flash');
           if (v.damageTaken) num(me, `-${v.damageTaken}`, '.hurt');
           // ④ the hero's HP bar leaves a ghost of what was lost.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WORDS } from '../src/data/words';
+import { bothArticles } from '../src/core/bothRight';
 import { GENDER_RULES, genderHint, headOf, ruleStats } from '../src/core/genderRules';
 import { GENDER_PAGES } from '../src/ui/rulesBoard';
 
@@ -10,7 +11,8 @@ describe('词性规律 (2026-11-28)', () => {
     for (const w of WORDS) {
       const g = genderHint(w);
       if (!g) continue;
-      if (g.follows) expect(g.rule!.art === w.art || g.rule!.id === 'compound', `${w.art} ${w.de}`).toBe(true);
+      if (w.art2) expect(g.text, w.de).toBe(`${bothArticles(w)}。`); // 两种都对 (1.0.111): both named, no rule, no 例外
+      else if (g.follows) expect(g.rule!.art === w.art || g.rule!.id === 'compound', `${w.art} ${w.de}`).toBe(true);
       else expect(g.text, `${w.art} ${w.de}`).toContain('例外');
     }
   });

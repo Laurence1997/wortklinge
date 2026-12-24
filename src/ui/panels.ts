@@ -49,6 +49,7 @@ import { BAND_COLOR_ZH, BAND_TITLE, bandProgress } from '../core/gram/bands';
 import { noteWriting } from '../core/gram/writeTag';
 import { entryById } from './rulesBook';
 import type { GramSys } from '../core/gram/task';
+import { bothArticles, pluralsOf } from '../core/bothRight';
 import { gradeTyped } from '../core/grading';
 import { DEF_LANG_ZH, defDe, defHintLine, defLangOf, defTier, hidesZh, letterHint, meaningLine, meaningShort, SYN_NOTE, synonymHit, type DefLang } from '../core/dedef';
 import { recordAnswer, reviewedByWriting } from '../core/srs';
@@ -2328,7 +2329,7 @@ export class Panels {
         h('span.codex-fam', FAMILIES[w.family].zh),
         h('div.w', nounEl(w)),
         ...this.meaningEls(w, true),
-        w.pl && w.pl !== '-' ? h('div.small.muted.codex-pl', `复数 die ${w.pl}`) : '',
+        w.pl && w.pl !== '-' ? h('div.small.muted.codex-pl', `复数 die ${pluralsOf(w).join(' / ')}`) : '',
         h('div.codex-prog', ...[1, 2, 3].map((i) => h(`i${i <= st ? '.on' : ''}`))),
         h('div.codex-st', status, isDue ? h('b', ' · 该复习了') : weak ? h('b', ' · 常错') : ''),
         h('div.codex-stat', h(`span${p.read ? '.on' : ''}`, `认得 ${p.read ? '✓' : '—'}`), h(`span${p.write ? '.on' : ''}`, `会写 ${p.write ? '✓' : '—'}`), h('span', `对 ${p.correct} / 错 ${p.wrong}`)),
@@ -2337,6 +2338,7 @@ export class Panels {
         const c = cutStatus(p, t);
         if (c && c !== '学习中') card.append(h('div.small.muted', { style: 'margin-top:6px' }, plain[c] ?? c));
         if (reflNote(w)) card.append(h('div.small.muted', reflNote(w)));
+        if (w.art2) card.append(h('div.small.muted', bothArticles(w)));
         if (p.mix?.length) card.append(h('div.small.muted', `易混：${p.mix.map((x) => WORD_BY_ID[x]?.de ?? x).join('、')}`));
         const ex = (EXAMPLES[w.id] ?? []).map(parse).find((x) => !!x);
         if (ex) {

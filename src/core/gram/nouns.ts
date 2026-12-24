@@ -2,6 +2,7 @@
 // of it. kein / mein (realDet.ts), the adjective endings (adj.ts) and dieser (basics.ts) ask for forms of the example
 // sentences themselves; this is how they know which rule a form shows.
 
+import { articlesOf, gendersOf, likeAdjective, pluralsOf } from '../bothRight';
 import { genitiveSlot } from '../cloze';
 import type { Word } from '../types';
 import { WORDS, genderOf, objForms } from '../../data/words';
@@ -53,20 +54,29 @@ function nounForms(): Map<string, Reading[]> {
     else list.push({ w, g, cases });
     table!.set(form, list);
   };
+  const singular = (w: Word, g: 'm' | 'f' | 'n', as: Word) => {
+    if (likeAdjective(w) && g === 'f') {
+      // die Bekannte, mit einer Bekannten
+      add(w.de, w, g, ['nom', 'acc']);
+      return add(`${w.de}n`, w, g, ['dat', 'gen']);
+    }
+    add(w.de, w, g, ['nom']);
+    if (likeAdjective(w)) add(`${w.de}r`, w, g, ['nom']); // ein Bekannter
+    const obj = objForms(as);
+    for (const f of obj) add(f, w, g, ['acc', 'dat']);
+    if (g === 'f') add(w.de, w, g, ['gen']);
+    else for (const f of [`${w.de}s`, `${w.de}es`, `${w.de}ses`, ...obj.filter((f) => f !== w.de).flatMap((f) => [f, `${f}s`])]) add(f, w, g, ['gen']);
+  };
   for (const w of WORDS) {
     if (w.pos !== 'n' || w.de.includes(' ')) continue;
     const g = genderOf(w) as G | null;
     if (!g) continue;
-    if (g !== 'pl') {
-      add(w.de, w, g, ['nom']);
-      for (const f of objForms(w)) add(f, w, g, ['acc', 'dat']);
-      if (g === 'f') add(w.de, w, g, ['gen']);
-      else for (const f of [`${w.de}s`, `${w.de}es`, `${w.de}ses`, ...objForms(w).filter((f) => f !== w.de).flatMap((f) => [f, `${f}s`])]) add(f, w, g, ['gen']);
+    // der / das Laptop: both genders, the one we show first (1.0.111).
+    if (g !== 'pl') gendersOf(w).forEach((x, i) => singular(w, x, { ...w, art: articlesOf(w)[i] }));
+    for (const pl of g === 'pl' ? [w.de] : pluralsOf(w)) {
+      add(pl, w, 'pl', ['nom', 'acc', 'gen']);
+      add(/[ns]$/.test(pl) || !/(e|el|er)$/.test(pl) ? pl : `${pl}n`, w, 'pl', ['dat']);
     }
-    const pl = g === 'pl' ? w.de : w.pl;
-    if (!pl || pl === '-') continue;
-    add(pl, w, 'pl', ['nom', 'acc', 'gen']);
-    add(/[ns]$/.test(pl) || !/(e|el|er)$/.test(pl) ? pl : `${pl}n`, w, 'pl', ['dat']);
   }
   return table;
 }
@@ -132,6 +142,8 @@ export function nounSlot(ends: Table, end: string, noun: string, before: string,
 export function twin(x: NounSlot, noun: string): { g: G; cases: NCase[] } | null {
   if (x.w.plOnly || ONE_ONLY.has(x.w.de) || ALWAYS_MANY.has(x.w.pl ?? '')) return null;
   const g = x.g === 'pl' ? (genderOf(x.w) as G) : 'pl';
+  // die Joghurt, die Bonus: right as plurals, but nobody means them here. (Schwimmbecken goes by Becken.)
+  if (g === 'pl' && !noun.toLowerCase().endsWith((x.w.pl ?? '-').toLowerCase())) return null;
   return readings(noun).find((r) => r.w === x.w && r.g === g) ?? null;
 }
 
@@ -139,5 +151,5 @@ export function twin(x: NounSlot, noun: string): { g: G; cases: NCase[] } | null
 export function nounNote(x: NounSlot, noun: string, w: Word): string {
   if (x.w.id === w.id) return '';
   if (x.g === 'pl') return `；${noun} 是复数`;
-  return x.w.de === noun ? `；${x.w.art} ${x.w.de}` : `；${noun} 是${{ m: '阳性', f: '阴性', n: '中性' }[x.g]}`;
+  return x.w.de === noun ? `；${{ m: 'der', f: 'die', n: 'das' }[x.g]} ${noun}` : `；${noun} 是${{ m: '阳性', f: '阴性', n: '中性' }[x.g]}`;
 }

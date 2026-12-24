@@ -4,6 +4,8 @@
  *  noun is coloured alone. Text in, text out; tested in test/nounPhrase.test.ts, also on every example sentence. */
 import { PERFEKT } from '../data/perfekt';
 import { genderOf, objForms, WORDS } from '../data/words';
+import { gendersOf, likeAdjective, pluralsOf, variantsOf } from './bothRight';
+import { pluralSlot } from './cloze';
 import { normalize } from './grading';
 import type { Word } from './types';
 
@@ -42,8 +44,36 @@ const DATIVE = /^(mit|von|bei|aus|nach|zu|seit)$/;
 /** der Kunde, den Kunden: a masculine noun whose other singular forms look like its plural (not der Staat, der Motor). */
 const weak = (w: Word, pl: string): boolean => w.art === 'der' && objForms(w).some((x) => keyOf(x) === pl);
 
-/** The gender a noun form shows behind this article ('' = none), or null when it is not this noun or not its article. */
+/** The gender a noun form shows behind this article ('' = none), or null when it is not this noun or not its article.
+ *  das Laptop is green as der Laptop is blue: the article in the sentence decides (两种都对, 1.0.111). */
 function genderBy(t: string, det: string, w: Word, afterDative = false): Gender | null {
+  if (likeAdjective(w)) return genderAdj(t, det, w, afterDative);
+  for (const x of [w, ...variantsOf(w)]) {
+    const g = genderOne(t, det, x, afterDative);
+    if (g) return g;
+  }
+  return null;
+}
+
+/** der / die Bekannte: the noun's ending and the article show the gender together (der Bekannte, ein Bekannter: a man; der
+ *  Bekannten: a woman; die Bekannten: many). What only the sentence shows — Bekannte, den Bekannten — colourLine asks for. */
+function genderAdj(t: string, det: string, w: Word, afterDative: boolean): Gender | null {
+  const stem = keyOf(w.de).slice(0, -1);
+  const end = t.startsWith(stem) ? t.slice(stem.length) : '';
+  if (!/^e[rnm]?$/.test(end)) return null;
+  if (NUMBER.test(det) || COUNT.test(det)) return 'pl';
+  const own = gendersOf(w);
+  const woman = own.includes('f') ? 'f' : null;
+  if (!det) return end === 'e' ? own[0] : end === 'en' ? 'pl' : 'm';
+  if (end === 'e') return /er$/.test(det) ? 'm' : /e$/.test(det) ? woman : null;
+  if (end === 'er') return /ein$|^(unser|euer)$/.test(det) ? 'm' : null;
+  if (end !== 'en' || /ein$/.test(det)) return null;
+  if (/e$/.test(det)) return 'pl';
+  if (/r$/.test(det)) return woman ?? 'pl';
+  return afterDative && det !== 'einen' && fits(det, 'pl') ? 'pl' : 'm';
+}
+
+function genderOne(t: string, det: string, w: Word, afterDative: boolean): Gender | null {
   const g = genderOf(w) as Gender;
   const de = keyOf(w.de), pl = w.pl ? keyOf(w.pl) : '';
   const one = t === de || t === `${de}s` || t === `${de}es` || t === `${de}n` || t === `${de}en`;
@@ -150,7 +180,7 @@ export function nounParts(text: string, w: Word | undefined, inSentence = '', pl
   for (let i = toks.length - 1; i >= 0; i--) {
     const run = runAt(toks, i, w);
     if (!run) continue;
-    if (plural && !(w.pl && [keyOf(w.pl), `${keyOf(w.pl)}n`].includes(toks[i].key))) return plain;
+    if (plural && !pluralsOf(w).some((x) => [keyOf(x), `${keyOf(x)}n`].includes(toks[i].key))) return plain;
     return cutAt(text, ...span(toks, run), plural ? 'pl' : run.g);
   }
   if (toks.length === 1 && isDet(toks[0].key) && inSentence) {
@@ -185,6 +215,8 @@ export function colourLine(parts: ReadonlyArray<{ s: string; done: boolean; stop
   for (let i = toks.length - 1; i >= 0 && !run && whole; i--) run = runAt(toks, i, w);
   if (!run) return plain;
   const [a, z] = span(toks, run);
-  const g = plural ? 'pl' : run.g;
+  // Bekannte, bei den Angehörigen: one or many is read from the whole line.
+  const many = plural || (likeAdjective(w) && pluralSlot(w, { before: line.slice(0, a), blank: line.slice(a, z), after: line.slice(z) }));
+  const g = many ? 'pl' : run.g;
   return ranges.map((p): Piece[] => (p.z <= a || p.a >= z ? [{ s: p.s, g: null }] : cutAt(p.s, Math.max(0, a - p.a), Math.min(p.s.length, z - p.a), g)));
 }

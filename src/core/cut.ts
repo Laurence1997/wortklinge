@@ -2,6 +2,7 @@
 // Not a 笔误: words of 4 letters or fewer, a wrong article, a difference in an umlaut or in the ending
 // (Apfel/Äpfel, den/dem), or a typed form that is another word of the list.
 
+import { articlesOf, pluralsOf } from './bothRight';
 import { levenshtein, normalize, stripRefl } from './grading';
 import type { Word } from './types';
 import { WORDS } from '../data/words';
@@ -13,7 +14,7 @@ function forms(): Set<string> {
     FORMS = new Set();
     for (const w of WORDS) {
       FORMS.add(normalize(w.de).replace(/ /g, ''));
-      if (w.pl && w.pl !== '-') FORMS.add(normalize(w.pl).replace(/ /g, ''));
+      for (const pl of pluralsOf(w)) FORMS.add(normalize(pl).replace(/ /g, ''));
     }
   }
   return FORMS;
@@ -27,7 +28,7 @@ export function typoOk(input: string, w: Word, withArticle: boolean): boolean {
   let rest = nIn;
   if (withArticle && w.art) {
     const [a0, ...ar] = nIn.split(' ');
-    if (a0 !== w.art) return false;
+    if (!articlesOf(w).includes(a0 as 'der')) return false;
     rest = ar.join(' ');
   }
   const typed = rest.replace(/ /g, '');

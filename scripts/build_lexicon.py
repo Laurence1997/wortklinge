@@ -86,6 +86,10 @@ NUMBERS = {
 }
 # Fixes to the word list until they are made there (reported to the word-list thread).
 CORRECTIONS = {'China': {'冠词': '', '复数': '', '卡片': 'China'}}
+# Word ids are what saves know a word by: they never change, even where the list now writes the word another way
+# (1.0.111: letzt → letzte, thai → thailändisch …). A lemma renamed later goes in here with the id it had.
+KEEP_ID = {'andere': 'ander', 'letzte': 'letzt', 'nächste': 'naechst', 'meiste': 'meist', 'obere': 'ober', 'innere': 'innerer', 'linke': 'link',
+           'jugendlich': 'jugendliche', 'angestellt': 'angestellte', 'thailändisch': 'thai', 'im Nachhinein': 'nachhinein', 'Asiat': 'asiate'}
 ORDINALS = {'erste': '1.', 'zweite': '2.', 'dritte': '3.', 'vierte': '4.', 'fünfte': '5.', 'sechste': '6.', 'siebte': '7.', 'achte': '8.'}
 
 
@@ -175,7 +179,8 @@ def adj_forms(de, comp):
 def noun_forms(de, pl):
     forms = {de, de + 'n', de + 'en', de + 's', de + 'es', de + 'e'}
     if pl and pl != '-':
-        forms |= {pl, pl + 'n'}
+        for p in pl.split('/'):  # Risiken/Risikos: both are right
+            forms |= {p, p + 'n'}
     return forms
 
 
@@ -589,9 +594,9 @@ def main():
         r.update(CORRECTIONS.get(r['原形'].strip(), {}))
         de = r['原形'].strip()
         cat = r['词性']
+        # 'der/das': both are right, the first one is shown (words.ts: art, art2). The same in the plural column (pl, pl2).
         art = r['冠词'].strip()
-        if '/' in art:
-            art = art.split('/')[0]
+        assert not art or all(a in ('der', 'die', 'das') for a in art.split('/')), (de, art)
         pos = {'名词': 'n', '动词': 'v', '形容词': 'adj', '数词': 'num'}.get(cat, 'phr')
         # German inside the Chinese ('拉；搬家（umziehen）', '美国（die USA）') would give the answer away.
         zh = re.sub(r'[（(][^）)]*[A-Za-zÄÖÜäöüß][^）)]*[）)]', '', r['中文']).strip() or r['中文'].strip()
@@ -633,7 +638,7 @@ def main():
         if pos == 'adj':
             w['comp'] = r['比较级(仅不规则)'].strip()
         w['pos'] = pos
-        base_id = slug(de) + ('-num' if pos == 'num' else '')
+        base_id = KEEP_ID.get(de) or slug(de) + ('-num' if pos == 'num' else '')
         wid = base_id
         while wid in seen:
             wid += '-2'
@@ -959,7 +964,7 @@ def main():
         out.append('  ' + json.dumps([e['scene'], e['seg'], e['words']], ensure_ascii=False) + ',')
     out.append('];')
     out.append('')
-    out.append('/** Words, one tab-separated row each: id de art pl(+ = plural only) zh pos family lvl zone scene region erode batch after digit 先后 rank 语体 article-pool example(de|zh) situation cat look. */')
+    out.append('/** Words, one tab-separated row each: id de art(der/das = both right) pl(+ = plural only, a/b = both right) zh pos family lvl zone scene region erode batch after digit 先后 rank 语体 article-pool example(de|zh) situation cat look. */')
     out.append('export const LEX_ROWS: string = ' + json.dumps('\n'.join(row(w) for w in words), ensure_ascii=False) + ';')
     out.append('')
     out.append('/** Example sentences with the blank marked (same format as examples1.ts). */')

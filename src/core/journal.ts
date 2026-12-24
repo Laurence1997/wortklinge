@@ -5,6 +5,7 @@
 //   · ich / du / er + a verb form of another person (ich wohnst, du wohnt).
 // Anything it can't judge it leaves alone. Saving the entry gives a little XP once per day.
 
+import { gendersOf, likeAdjective, pluralsOf } from './bothRight';
 import { normalize } from './grading';
 import type { Word } from './types';
 import type { Settings } from './state';
@@ -127,14 +128,14 @@ export function findUse(text: string, w: Word): string[] | null {
   };
   const exact = one((t) => t === bare);
   if (exact) return exact;
-  const pl = w.pl && w.pl !== '-' ? k(w.pl) : '';
-  if (pl) {
+  for (const pl of pluralsOf(w).map(k)) {
     const p = one((t) => t === pl || (t === `${pl}n` && !/[ns]$/.test(pl)));
     if (p) return p;
   }
   if (w.art || /^[A-ZÄÖÜ]/.test(w.de)) {
-    // Genitive and weak-noun endings: des Mannes, den Studenten, des Namens, dem Kinde.
-    return one((t) => t.startsWith(bare) && /^(s|es|n|en|ns|ens|e)$/.test(t.slice(bare.length)) && bare.length >= 3);
+    // Genitive and weak-noun endings: des Mannes, den Studenten, des Namens, dem Kinde; ein Bekannter.
+    const end = likeAdjective(w) ? /^[nr]$/ : /^(s|es|n|en|ns|ens|e)$/;
+    return one((t) => t.startsWith(bare) && end.test(t.slice(bare.length)) && bare.length >= 3);
   }
   if (w.pos === 'adj' || COMPARE[bare]) {
     // Any case ending (schöne, schönen, teure, dunkle), comparative or superlative; Armee is not a form of arm.
@@ -215,9 +216,9 @@ export function checkJournal(text: string, given: Word[], settings?: Pick<Settin
     if (ALL_ART.has(a)) {
       const n = NOUNS.get(k(next));
       if (n && /^[A-ZÄÖÜ]/.test(next)) {
-        const g = (n.art === 'der' ? 'm' : n.art === 'die' ? 'f' : 'n') as 'm' | 'f' | 'n';
-        const samePl = n.pl && (n.pl === '-' ? false : k(n.pl) === k(n.de));
-        if (!OK_ART[g].includes(a) && !samePl) out.push({ kind: 'article', text: `${raw[i]} ${next}：${n.de} 是${ART_ZH[g]}，前面不能用 ${raw[i]}` });
+        const gs = gendersOf(n);
+        const samePl = pluralsOf(n).some((x) => k(x) === k(n.de));
+        if (!gs.some((g) => OK_ART[g].includes(a)) && !samePl) out.push({ kind: 'article', text: `${raw[i]} ${next}：${n.de} 是${gs.map((g) => ART_ZH[g]).join('或')}，前面不能用 ${raw[i]}` });
       }
     }
     // Pronoun + verb form of another person.

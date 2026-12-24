@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { WORDS, genderOf, objForms } from '../src/data/words';
 import { CONJ } from '../src/data/verbs';
-import { EXAMPLES, GEN_PREPS, caseClozes, clozeWhy, genitiveSlot, parse, slotArticle, slotCase } from '../src/core/cloze';
+import { EXAMPLES, GEN_PREPS, caseClozes, clozeWhy, genitiveSlot, parse, pluralSlot, slotArticle, slotCase } from '../src/core/cloze';
+import { nounHint } from '../src/core/reviewCloze';
 import { allLineTasks } from '../src/core/gram/lines';
 import { gradeGram } from '../src/core/gram/task';
 import { STAR_IDS, STAR_TRIAL, starPool, starTrial } from '../src/core/stars';
@@ -34,6 +35,47 @@ describe('the case of a slot', () => {
     expect(caseAt('Student', 'Ich kenne {den Studenten} gut.')).toBe('acc');
     expect(caseAt('Verbraucher', 'Die Mehrheit {der Verbraucher} ist dagegen.')).toBe('gen');
     expect(caseAt('Verbraucher', 'Heute zahlt {der Verbraucher} mehr.')).toBe('nom');
+  });
+
+  it('tells one from many where the letters are the same (1.0.111)', () => {
+    const many = (de: string, line: string) => pluralSlot(noun(de), at(line));
+    const one: Array<[string, string]> = [
+      ['Kollege', 'Ich frage {meinen Kollegen}.'],
+      ['Kunde', 'Das Paket ist beim {Kunden}.'],
+      ['Kunde', 'Ich habe {dem Kunden} geschrieben.'],
+      ['Mensch', 'Ich bin zu {einem besseren Menschen} geworden.'],
+      ['Wille', 'Ich kann mich beim besten {Willen} nicht erinnern.'],
+      ['Heide', 'Er bezeichnet sich selbst als {Heiden}.'],
+      ['Koffer', 'Sie half mir, {meinen Koffer} zu packen.'],
+      ['Lehrer', '{Der Lehrer} ist krank.'],
+      ['Verletzte', 'Bitte helfen Sie {dem Verletzten}!'],
+      ['Verletzte', 'Bitte helfen Sie {der Verletzten}!'],
+      ['Vorsitzende', 'Sie wurde zur {Vorsitzenden} ernannt.'],
+      ['Vorsitzende', '{Die Vorsitzende} spricht.'],
+      ['Vorgesetzte', 'Ich spreche mit {meinem Vorgesetzten}.'],
+      ['Streik', 'Die Geschäfte waren wegen {des Streiks} geschlossen.'],
+      ['Team', 'Ich bin der Leiter {dieses Teams}.'],
+    ];
+    const more: Array<[string, string]> = [
+      ['Kollege', 'Viele {Kollegen} sind krank.'],
+      ['Kollege', '{Die Kollegen} sind krank.'],
+      ['Kollege', 'Wie verstehst du dich mit {deinen Kollegen}?'],
+      ['Student', 'Einer {der Studenten} ist nicht gekommen.'],
+      ['Terrorist', 'Ich fürchte mich nicht vor {den Terroristen}.'],
+      ['Kamerad', 'Er wollte {seinen Kameraden} nie helfen.'],
+      ['Lehrer', '{Die Lehrer} streiken.'],
+      ['Teller', 'Es sind {keine sauberen Teller} da.'],
+      ['Verletzte', 'Es gab {viele Verletzte}.'],
+      ['Verletzte', 'Es gab Tote und {Verletzte}.'],
+      ['Angehörige', 'Sie suchten nach {ihren vermissten Angehörigen}.'],
+      ['Polizeibeamte', 'Vor der Tür stehen {zwei Polizeibeamte}.'],
+      ['Risiko', 'Ich kenne {die Risikos}.'],
+    ];
+    for (const [de, line] of one) expect(many(de, line), line).toBe(false);
+    for (const [de, line] of more) expect(many(de, line), line).toBe(true);
+    // The hint under a review gap says so.
+    expect(nounHint(noun('Kollege'), 'einen Kollegen', 'Ich frage ___.')).not.toContain('复数');
+    expect(nounHint(noun('Kollege'), 'deinen Kollegen', 'Wie verstehst du dich mit ___?')).toContain('复数');
   });
 
   it('gives the battle no stance from a genitive or a plural slot it would name wrongly', () => {

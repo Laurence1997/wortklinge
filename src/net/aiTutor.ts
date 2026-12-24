@@ -7,6 +7,7 @@ import { CONJ, PERSONS } from '../data/verbs';
 import type { Word } from '../core/types';
 import type { GameState } from '../core/state';
 import { WORD_BY_ID } from '../data/words';
+import { pluralsOf } from '../core/bothRight';
 import { normalize } from '../core/grading';
 import { findUse } from '../core/journal';
 
@@ -45,7 +46,7 @@ export async function worldLine(p: { name: string; origin: string; manner: strin
 /** The forms of a word a sentence may use (Tee, Tees; trinken, trinke, trinkst …). */
 export function wordForms(w: Word): string[] {
   const out = new Set<string>([w.de]);
-  if (w.pl && w.pl !== '-') out.add(w.pl);
+  for (const pl of pluralsOf(w)) out.add(pl);
   const c = CONJ[w.de];
   if (c) for (const p of PERSONS) out.add(c.forms[p]);
   return [...out];

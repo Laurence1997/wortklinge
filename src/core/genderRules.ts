@@ -5,6 +5,7 @@
 //  2. ruleStats(rule): how many nouns of the word list a rule covers and how many follow it, shown on the board
 //     (src/ui/rulesBoard.ts), so 「多半」 is backed by numbers, not by feeling.
 // Only rules that hold for at least ~80% of the list's nouns are used in battle; weaker ones live on the board only.
+import { articlesOf, bothArticles } from './bothRight';
 import type { Article, Word } from './types';
 import { WORDS } from '../data/words';
 
@@ -164,6 +165,7 @@ export interface GenderHint {
 /** The rule a noun falls under, said in one line; null when no rule covers it (then nothing is shown). */
 export function genderHint(w: Word): GenderHint | null {
   if (!w.art || w.plOnly || w.de.includes(' ')) return null;
+  if (w.art2?.length) return { rule: null, follows: true, text: `${bothArticles(w)}。` }; // 两种都对 (1.0.111)
   const name = `${w.art} ${w.de}`;
   const sureHit = GENDER_RULES.find((r) => r.sure && r.id !== 'fem' && r.test(w) && !['day', 'dir', 'drink', 'metal', 'young', 'frac'].includes(r.id));
   if (sureHit && sureHit.art === w.art) return say(sureHit, w, true);
@@ -199,7 +201,7 @@ export function ruleStats(r: GenderRule): { n: number; ok: number; except: strin
   for (const w of WORDS) {
     if (!w.art || w.plOnly || w.de.includes(' ') || !r.test(w)) continue;
     n++;
-    if (w.art === r.art) ok++;
+    if (articlesOf(w).includes(r.art)) ok++;
     else if (except.length < 12) except.push(`${w.art} ${w.de}`);
   }
   return { n, ok, except };

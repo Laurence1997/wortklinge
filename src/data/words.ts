@@ -16,9 +16,18 @@ function build(): Word[] {
   const out: Word[] = LEX_ROWS.split('\n').map((line) => {
     const [id, de, art, pl, zh, pos, family, lvl, zone, scene, region, erode, batch, after, digit, , rank, , , ex, sit, cat, look, refl, prep, goethe] = line.split('\t');
     const w: Word = { id, de, zh, pos: pos as Pos, family: family as FamilyId, lvl: +lvl, zone: zone as ZoneId, region: +region as RegionNo, scene };
-    if (art) w.art = art as Article;
+    // 'der/das', 'Risiken/Risikos': both are right, the first one is shown.
+    if (art) {
+      const [first, ...more] = art.split('/') as Article[];
+      w.art = first;
+      if (more.length) w.art2 = more;
+    }
     if (pl === '+') w.plOnly = true;
-    else if (pl) w.pl = pl;
+    else if (pl) {
+      const [first, ...more] = pl.split('/');
+      w.pl = first;
+      if (more.length) w.pl2 = more;
+    }
     if (erode) w.erode = +erode as ErodeSeg;
     if (batch) w.batch = 2;
     if (after) w.after = after;
@@ -111,7 +120,7 @@ export function genderOf(w: Word): 'm' | 'f' | 'n' | 'pl' | null {
 
 /** Masculine nouns with a plural in -(e)n that all the same stay as they are in the singular (den Motor, den See). */
 const STRONG = new Set(
-  ('Autor Bundesstaat Diktator Direktor Doktor Dorn Dämon Fakt Faktor Generator Inspektor Investor Konsul Mast Mentor Moderator Motor Muskel ' +
+  ('Autor Bundesstaat Diktator Direktor Doktor Dorn Dämon Fakt Faktor Fleck Generator Inspektor Investor Konsul Mast Mentor Moderator Motor Muskel ' +
     'Pastor Professor Prototyp Reaktor Rektor Schmerz See Sektor Senator Senior Sensor Sponsor Staat Traktor Tumor Vetter').split(' '),
 );
 /** The ones that change in another way than into their plural, and the ones that go either way (Duden: den Spatz / den Spatzen). */

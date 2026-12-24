@@ -7,6 +7,7 @@
 // punctuation, ae/oe/ue/ss), so a rule check never calls a right answer wrong.
 
 import { normalize } from '../grading';
+import { otherWording } from '../slotAlt';
 import { gradePrep, type PrepInfo } from './prepGrade';
 
 /** Which grammar system asked. Also the key of the 规则怪谈看板 that teaches it (boards.ts). */
@@ -190,11 +191,35 @@ export interface GramVerdict {
   correct: string;
 }
 
+/** The task's sentence with `v` in its blank, or null when the blank can't be placed. */
+function filled(t: GramTask, v: string): string | null {
+  const parts = t.focus.split('___');
+  if (!t.full || parts.length !== 2 || !t.full.startsWith(parts[0]) || !t.full.slice(parts[0].length).startsWith(t.answer)) return null;
+  return parts[0] + v.trim() + t.full.slice(parts[0].length + t.answer.length);
+}
+
+/** 两种都对 (1.0.111): the blank stands by a noun with two articles or two plurals, and the answer fits the other one
+ *  (in das Safe for in den Safe). The note that says so, or null. */
+function alsoRight(t: GramTask, input: string, accepted: string[]): string | null {
+  // A whole sentence to write (改写题) is its own full text.
+  const whole = !t.focus.includes('___') && !t.options && t.answer.trim().split(/\s+/).length > 2;
+  const at = (v: string) => (whole ? v : filled(t, v));
+  const mine = input.trim() ? at(input) : null;
+  if (!mine) return null;
+  for (const a of accepted) {
+    const note = otherWording(at(a)!, mine);
+    if (note) return `你写的也对。原句是 ${t.answer}（${note}）`;
+  }
+  return null;
+}
+
 /** Grade a grammar task. Choice: exact option. Typed: the answer or an alt, normalized; a trailing bitte or
  *  punctuation never matters. */
 export function gradeGram(t: GramTask, input: string): GramVerdict {
   if (t.pb?.blank) {
     const v = t.options ? (input === t.answer ? { ok: true } : gradePrep(input, t.answer, t.pb)) : gradePrep(input, t.answer, t.pb);
+    const also = v.ok ? null : alsoRight(t, input, [t.answer, ...(t.pb.dets ?? []).map((d) => `${t.pb!.prep} ${d}`)]);
+    if (also) return { ok: true, notes: [...(t.full ? [t.full] : []), also], correct: t.answer };
     return { ok: v.ok, notes: v.ok ? (t.full ? [t.full] : []) : [`正确答案：${t.answer}`, ...(t.full ? [t.full] : []), v.why ?? t.rule], correct: t.answer };
   }
   const accepted = [t.answer, ...(t.alts ?? [])];
@@ -208,6 +233,8 @@ export function gradeGram(t: GramTask, input: string): GramVerdict {
   } else {
     ok = accepted.some((a) => same(a, input));
   }
+  const also = ok || t.keys ? null : alsoRight(t, input, accepted);
+  if (also) return { ok: true, notes: [...(t.full ? [t.full] : []), also], correct: t.answer };
   // 改写题 (whole-sentence answers): the full sentence is the answer itself, so it isn't repeated under 「正确答案」.
   const fullNote = t.full && t.full.trim() !== t.answer.trim() ? [t.full] : [];
   const notes = ok ? [...(t.full ? [t.full] : []), ...(t.altNote && !same(t.answer, input) && !(t.full && same(t.full, input)) ? [t.altNote] : [])] : [`正确答案：${t.answer}`, ...fullNote, ...(t.order && input.trim() ? [wordDiffNote([t.answer, ...(t.alts ?? [])], input, t.order)] : []), t.rule];

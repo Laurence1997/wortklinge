@@ -51,7 +51,7 @@ beforeAll(async () => {
   Controller = (await import('../src/game/controller')).Controller;
   WorldScene = (await import('../src/game/WorldScene')).WorldScene;
   monsterTag = (await import('../src/game/nodes')).monsterTag;
-});
+}, 30_000); // the whole game is read in: more than 10 s when the machine is busy
 
 /** A controller with no scene or UI behind it: just enough for finishBattle / finishBoss / onLevelUp. */
 function ctrl(s: GameState): Any {

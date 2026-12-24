@@ -11,6 +11,9 @@ export interface Saying {
   zh: string;
   /** When you say it, in Chinese. */
   when: string;
+  /** Always a card of the golden 残句, though a word monster can shout it too (andere, since the list writes the
+   *  dictionary form, 1.0.111). Without one such card there would be no golden 残句 at all. */
+  gold?: true;
 }
 
 export const SAYINGS: Saying[] = [
@@ -31,7 +34,7 @@ export const SAYINGS: Saying[] = [
   { id: 'zeit', a: 'Zeit ist', b: 'Geld', zh: '时间就是金钱', when: '催人别磨蹭' },
   { id: 'ordnung', a: 'Ordnung', b: 'muss sein', zh: '规矩不能乱', when: '半开玩笑地说德国人爱守规矩，比如垃圾分类' },
   { id: 'nochEinTag', a: 'Morgen ist auch', b: 'noch ein Tag', zh: '明天还来得及', when: '劝人今天别熬了，明天再做' },
-  { id: 'sitten', a: 'Andere Länder,', b: 'andere Sitten', zh: '入乡随俗 / 各地风俗不同', when: '碰到和家乡不一样的习惯' },
+  { id: 'sitten', a: 'Andere Länder,', b: 'andere Sitten', zh: '入乡随俗 / 各地风俗不同', when: '碰到和家乡不一样的习惯', gold: true },
   { id: 'kopf', a: 'Kopf', b: 'hoch!', zh: '振作起来', when: '别人失败了、心情低落' },
   { id: 'bitte', a: 'Wie', b: 'bitte?', zh: '请再说一遍', when: '没听清对方说什么（比 Was? 礼貌）' },
 ];

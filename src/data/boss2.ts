@@ -6,6 +6,7 @@
 import type { BossQuestion } from './boss';
 import { BOSS_QUESTIONS } from './boss';
 import { pick, type Rng } from '../core/rng';
+import { articlesOf, pluralsOf } from '../core/bothRight';
 import { normalize } from '../core/grading';
 import { WORDS } from './words';
 import type { Word } from '../core/types';
@@ -84,7 +85,7 @@ function foods(): Word[] {
 function priceQuestion(rng: Rng): BossQuestion {
   const w = pick(rng, foods());
   const cents = (1 + Math.floor(rng() * 9)) * 100 + pick(rng, [0, 0, 20, 50, 50, 80, 90]);
-  const nounRe = normalize(`${w.art} ${w.de}`);
+  const nounRe = articlesOf(w).map((a) => normalize(`${a} ${w.de}`)).join('|');
   return {
     id: `price-${w.id}`,
     ask: [`Was kostet ${w.art} ${w.de}?`, `Wie viel kostet ${w.art} ${w.de}?`],
@@ -100,7 +101,7 @@ function countQuestion(rng: Rng): BossQuestion {
   // 试玩 #24: counted by the piece (no «fünf Salze», «drei Öle»).
   const w = pick(rng, foods().filter((x) => x.pl && x.pl !== '-' && x.pl !== x.de && !['salz', 'oel', 'schokolade', 'nudel'].includes(x.id)));
   const n = 2 + Math.floor(rng() * 8);
-  const pl = normalize(w.pl!);
+  const pl = `(${pluralsOf(w).map((x) => normalize(x)).join('|')})`;
   return {
     id: `count-${w.id}`,
     ask: [`Wie viele ${w.pl} möchtest du?`, `Wie viele ${w.pl} nimmst du?`],

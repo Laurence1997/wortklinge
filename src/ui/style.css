@@ -761,16 +761,24 @@ svg.gm-path { display: block; width: 100%; height: auto; max-height: 420px; }
 body.bright .st-foe.sel::after { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
 .st-foe[data-i] { cursor: default; } .st-foe.sel, .b-stage .st-foes:has(.st-foe + .st-foe) .st-foe:not(.dead) { cursor: pointer; }
 .st-foe.dead { opacity: .3; filter: grayscale(1); }
-@keyframes st-idle { 50% { transform: translateY(-3px); } }
-.st-me.lunge { animation: st-lunge .32s ease-out; }
-@keyframes st-lunge { 40% { transform: translateX(26px); } }
+/* How far a figure moves grows with the figure: --mv = its size against the 96 px these steps were drawn for (1.0.111). */
+@keyframes st-idle { 50% { transform: translateY(calc(-3px * var(--mv, 1))); } }
+@keyframes st-shade { 50% { transform: scaleX(.88); } }
+.st-foe::after { animation: st-shade 1.8s ease-in-out infinite; }
+.st-foe:nth-child(2)::after { animation-delay: -.6s; } .st-foe:nth-child(3)::after { animation-delay: -1.2s; }
+.st-foe.dead .st-fig, .st-foe.dead::after, .b-stage.calm .st-foe::after, .bs-stage .st-foe::after { animation: none; }
+/* The hero moves by itself, picture by picture (heroActor.ts); the box keeps the size of the still picture, the canvas
+   in it is larger, so an outstretched arm or a hop has room. The shadow goes along. */
+.st-fig.hero { aspect-ratio: 27 / 16; }
+.st-fig.hero > canvas { position: absolute; image-rendering: pixelated; }
+.st-me::after { position: relative; left: var(--hx, 0); transform: scaleX(var(--hs, 1)); }
 .st-foe.hit .st-fig, .st-foe.hit-crit .st-fig { animation: st-hit .34s steps(2) 1; }
 .st-foe.hit-crit .st-fig { animation-duration: .5s; }
-@keyframes st-hit { 0% { filter: brightness(4) saturate(0); transform: translateX(8px); } 30% { transform: translateX(-6px); } 60% { filter: none; transform: translateX(4px); } 100% { transform: none; } }
+@keyframes st-hit { 0% { filter: brightness(4) saturate(0); transform: translateX(calc(8px * var(--mv, 1))); } 30% { transform: translateX(calc(-6px * var(--mv, 1))); } 60% { filter: none; transform: translateX(calc(4px * var(--mv, 1))); } 100% { transform: none; } }
 .st-foe.strike .st-fig { animation: st-strike .28s ease-out; }
-@keyframes st-strike { 45% { transform: translateX(-30px) scale(1.06); } }
+@keyframes st-strike { 45% { transform: translateX(calc(-30px * var(--mv, 1))) scale(1.06); } }
 .st-me.hurt .st-fig { animation: st-hurt .36s steps(2) 1; }
-@keyframes st-hurt { 0% { filter: sepia(1) saturate(6) hue-rotate(-30deg); transform: translateX(-7px); } 50% { transform: translateX(5px); } 100% { filter: none; transform: none; } }
+@keyframes st-hurt { 0% { filter: sepia(1) saturate(5) hue-rotate(-50deg) brightness(.95); } 100% { filter: none; } }
 .b-stage.flash::after { content: ''; position: absolute; inset: 0; background: rgba(255, 40, 50, .35); animation: st-flash .35s forwards; pointer-events: none; }
 @keyframes st-flash { to { opacity: 0; } }
 .b-stage.quake { animation: st-quake .3s linear; }
@@ -990,7 +998,7 @@ button.wb-tile.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--
 .q .q-zh { font-size: 16px; line-height: 1.4; margin: -4px 0 8px; color: var(--ink); opacity: 0.85; }
 /* 首领舞台 2.0 (Lucas 2026-12-09, 方案 1): hero left, the boss big on the right, on its own dark-red backdrop.
    Reuses the 战斗舞台 classes (.st-me/.st-foe/.st-fig/.st-num and their hit keyframes). */
-#boss { --bs-h: clamp(240px, 46vh, 420px); justify-content: flex-start; gap: 12px; }
+#boss { --mv: 2; --bs-h: clamp(240px, 46vh, 420px); justify-content: flex-start; gap: 12px; }
 .bs-stage { position: relative; flex: none; width: min(980px, 100%); height: var(--bs-h); display: flex; align-items: flex-end; justify-content: space-between;
   padding: 0 9% calc(var(--bs-h) * 0.2); overflow: hidden; border: 1px solid #4a1418; border-radius: 6px; box-shadow: 0 0 0 1px rgba(255, 40, 60, .08), 0 12px 40px rgba(0, 0, 0, .6); }
 .bs-stage > .bs-back { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; z-index: 0; }
@@ -1074,7 +1082,7 @@ button.wb-tile.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--
 .fx-chain { height: 0; width: var(--len); border-top: 4px dotted #e8b730; filter: drop-shadow(0 0 3px #ffd86a); transform-origin: 0 50%; transform: rotate(var(--ang)) scaleX(0); animation: fx-chain .7s ease-out forwards; }
 @keyframes fx-chain { 35% { transform: rotate(var(--ang)) scaleX(1); opacity: 1; } 70% { transform: rotate(var(--ang)) scaleX(.85); } 100% { transform: rotate(var(--ang)) scaleX(.85); opacity: 0; } }
 .st-foe.pulled .st-fig { animation: fx-pulled .4s ease-out; }
-@keyframes fx-pulled { 40% { transform: translateX(-18px); } }
+@keyframes fx-pulled { 40% { transform: translateX(calc(-18px * var(--mv, 1))); } }
 .fx-seal { width: var(--s); height: var(--s); margin: calc(var(--s) * -.5) 0 0 calc(var(--s) * -.5); border: 4px double #c0303a; background: rgba(192, 48, 58, .12); box-shadow: 0 0 0 2px rgba(192,48,58,.3); animation: fx-seal .8s ease-in forwards; }
 .fx-seal::before { content: 'N  A\A D  G'; white-space: pre; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font: 700 18px/1.6 var(--mono); color: #c0303a; letter-spacing: .4em; }
 .fx-seal.miss { border-color: #8a8a8a; } .fx-seal.miss::before { color: #8a8a8a; }
@@ -1097,13 +1105,13 @@ button.wb-tile.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--
 @keyframes fx-cross { 0% { transform: rotate(45deg) scale(.2); opacity: 1; } 40% { transform: rotate(45deg) scale(1); } 100% { transform: rotate(45deg) scale(1.2); opacity: 0; } }
 .st-foe.stop .st-fig { animation-play-state: paused !important; filter: brightness(3) saturate(0) !important; }
 .st-foe.dodge .st-fig { animation: fx-dodge .36s ease-out; }
-@keyframes fx-dodge { 35% { transform: translateX(22px) skewX(-8deg); opacity: .6; } }
+@keyframes fx-dodge { 35% { transform: translateX(calc(22px * var(--mv, 1))) skewX(-8deg); opacity: .6; } }
 .fx-cut { left: 0 !important; width: 100%; height: 5px; margin-top: -2px; background: linear-gradient(90deg, transparent, #fff 20%, #fff 80%, transparent); box-shadow: 0 0 14px #fff, 0 0 30px #ffd86a; animation: fx-cutline .52s ease-out forwards; }
 @keyframes fx-cutline { 0% { transform: scaleX(0); transform-origin: 0 50%; } 40% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1) scaleY(.2); opacity: 0; } }
 .fx-bit { width: var(--s); height: var(--s); background: var(--c); box-shadow: 1px 1px 0 rgba(0,0,0,.4); animation: fx-bit .76s cubic-bezier(.2,.7,.4,1) forwards; }
 @keyframes fx-bit { to { transform: translate(var(--dx), calc(var(--dy) + 40px)) rotate(240deg); opacity: 0; } }
 .st-foe.spit .st-fig { animation: fx-spit .3s ease-out; }
-@keyframes fx-spit { 30% { transform: scale(1.1, .9) translateX(4px); } 60% { transform: scale(.95, 1.05) translateX(-8px); } }
+@keyframes fx-spit { 30% { transform: scale(1.1, .9) translateX(calc(4px * var(--mv, 1))); } 60% { transform: scale(.95, 1.05) translateX(calc(-8px * var(--mv, 1))); } }
 .fx-glob { font: 700 28px/1 var(--mono); color: #7a3fc0; -webkit-text-stroke: 1px #fff; paint-order: stroke; text-shadow: 2px 2px 0 #000; animation: fx-glob .42s linear forwards; }
 .fx-glob.dark { color: #ff3a4a; }
 @keyframes fx-glob { to { transform: translate(var(--dx), var(--dy)) rotate(-360deg); opacity: .2; } }

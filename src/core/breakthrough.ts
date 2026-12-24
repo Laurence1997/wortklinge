@@ -5,6 +5,7 @@
 // Passing all four sets flags.a1Passed + flags.a1Grammar and the title 「A1 突破者」. In 0.6 the cap stays at 30 (A2 opens in 0.7);
 // the XP over the cap is kept up to one level, as before.
 
+import { gendersOf } from './bothRight';
 import { EXAMPLES, caseClozes, clozeOptions, makeCloze, pronounClozes, slotReason } from './cloze';
 import { gradeTyped, normalize } from './grading';
 import { CONJ, PERSON_LABEL, askable, subjectOf, type Person } from '../data/verbs';
@@ -148,12 +149,12 @@ export function startGrammarExam(s: GameState, rng: Rng): Exam {
 
 /** Articles of this case for the noun's gender: the blank tests the case, not definite vs indefinite. */
 export function caseArticles(w: Word, c: 'acc' | 'dat'): string[] {
-  const g = w.plOnly ? 'pl' : w.art === 'der' ? 'm' : w.art === 'die' ? 'f' : 'n';
+  const gs = w.plOnly ? ['pl'] : gendersOf(w); // der / das Laptop: den, einen and das, ein
   const T: Record<'acc' | 'dat', Record<string, string[]>> = {
     acc: { m: ['den', 'einen', 'keinen'], f: ['die', 'eine', 'keine'], n: ['das', 'ein', 'kein'], pl: ['die', 'keine'] },
     dat: { m: ['dem', 'einem', 'keinem'], f: ['der', 'einer', 'keiner'], n: ['dem', 'einem', 'keinem'], pl: ['den', 'keinen'] },
   };
-  return T[c][g];
+  return [...new Set(gs.flatMap((g) => T[c][g]))];
 }
 
 /** 语法 (0.6.x): 宾格 2, 与格 2, 变位 2 (one regular, one strong), 完成时 2 (one haben, one sein), all typed into a

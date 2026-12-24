@@ -27,6 +27,13 @@ function loadSheet(): HTMLImageElement {
   return sheet;
 }
 
+/** Run `f` with the figure sheet, at once or as soon as it has loaded. */
+export function withSheet(f: (img: HTMLImageElement) => void): void {
+  const img = loadSheet();
+  if (img.complete && img.naturalWidth) f(img);
+  else waiting.push(() => f(img));
+}
+
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 /** 1.0.12 试玩 #78: Tiny Dungeon has no glasses or headphones; these negative tile ids draw the code-drawn word art. */

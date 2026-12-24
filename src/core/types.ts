@@ -9,8 +9,12 @@ export interface Word {
   de: string;
   /** Article for nouns; undefined for everything else. */
   art?: Article;
+  /** Articles that are right as well (der Laptop, auch das): see core/bothRight.ts. */
+  art2?: Article[];
   /** Plural form without article ("Tassen"); '-' if the noun has none. */
   pl?: string;
+  /** Plurals that are right as well (die Risiken, auch Risikos). */
+  pl2?: string[];
   /** Plural-only noun (die Eltern). */
   plOnly?: boolean;
   zh: string;

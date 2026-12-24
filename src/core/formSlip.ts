@@ -5,7 +5,9 @@
 // feedback says what was off. A gender that cannot be the noun's, a separable prefix missing or wrong, or another
 // word is still a miss: gender and prefix belong to the word itself.
 
+import { pluralsOf, variantsOf } from './bothRight';
 import { caseOf, clozeWhy } from './cloze';
+import { slotAlts } from './slotAlt';
 import { normalize } from './grading';
 import { sepParts } from './gram/a1';
 import { praetForms, strongOf } from './gram/praet';
@@ -75,7 +77,7 @@ function realWords(): Set<string> {
     REAL = new Set();
     for (const w of WORDS) {
       REAL.add(normalize(w.de.replace(/^(der|die|das|sich) /i, '')).replace(/ /g, ''));
-      if (w.pl) REAL.add(normalize(w.pl).replace(/ /g, ''));
+      for (const pl of pluralsOf(w)) REAL.add(normalize(pl).replace(/ /g, ''));
     }
   }
   return REAL;
@@ -203,6 +205,18 @@ export function contextBook(focus: string, answer: string): string | null {
 const NUMBER = /^(\d+([.,]\d+)?|zwei|drei|vier|fuenf|sechs|sieben|acht|neun|zehn|elf|zwoelf|zwanzig|dreissig|hundert|tausend|beide[n]?)$/;
 
 function nounSlip(w: Word, answer: string, input: string, shown: string): Slip | null {
+  const own = nounSlip1(w, answer, input, shown);
+  if (own || (!w.art2 && !w.pl2)) return own;
+  // 两种都对 (1.0.111): dem Laptop where den Laptop or das Laptop stands is a case slip on either article.
+  const [before = '', after = ''] = shown.split('\n')[0].split('___');
+  for (const a of slotAlts(w, { before, blank: answer, after })) {
+    const s = nounSlip1(a.w, a.blank, input, shown);
+    if (s) return s;
+  }
+  return null;
+}
+
+function nounSlip1(w: Word, answer: string, input: string, shown: string): Slip | null {
   const sg = normalize(w.de).replace(/ /g, '');
   const pl = w.pl ? normalize(w.pl).replace(/ /g, '') : '';
   const a = toks(answer);
@@ -508,6 +522,10 @@ const ANY_ART = new Set(['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine'
  *  written right without its article, with ein / eine of its own gender, or in the plural. A der / die / das that
  *  cannot be the noun's (its gender) or another word stays a miss. */
 export function typedSlip(input: string, w: Word, withArticle: boolean): Slip | null {
+  return typedSlip1(input, w, withArticle) ?? variantsOf(w).map((x) => typedSlip1(input, x, withArticle)).find((x) => x) ?? null;
+}
+
+function typedSlip1(input: string, w: Word, withArticle: boolean): Slip | null {
   const t = toks(input, true).filter((x) => x.n !== 'sich');
   if (!t.length) return null;
   const bare = normalize(w.de.replace(/^sich /i, '')).replace(/ /g, '');

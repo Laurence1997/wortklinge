@@ -5,6 +5,7 @@
 
 import './mobile.css';
 import { CAMP } from '../core/campCheck';
+import { bothArticles, pluralsOf } from '../core/bothRight';
 import { gradeQuestion, reviewQuestion, type Battle, type Question } from '../core/combat';
 import { typoOk } from '../core/cut';
 import { nearGoals } from '../core/goals';
@@ -643,7 +644,8 @@ function lookup(): void {
           'div.m-card',
           h('div.m-say', speechAvailable() ? h('button.m-speak', { type: 'button', 'aria-label': '朗读', onclick: () => say(fullForm(w), true) }, '🔊') : '', h('b', fullForm(w))),
           h('p', zhWithPos(w)),
-          w.pl && w.pl !== '-' ? h('p.m-muted', `复数：die ${w.pl}`) : '',
+          w.pl && w.pl !== '-' ? h('p.m-muted', `复数：die ${pluralsOf(w).join(' / ')}`) : '',
+          w.art2 ? h('p.m-muted', bothArticles(w)) : '',
           h('p.m-muted', `${statusZh(id)} · 认得 ${p?.read ? '✓' : '—'} 会写 ${p?.write ? '✓' : '—'} · 对 ${p?.correct ?? 0} / 错 ${p?.wrong ?? 0}`),
           ex ? sayLine(ex.de, 'p') : '',
           ex ? h('p.m-muted', ex.zh) : '',
