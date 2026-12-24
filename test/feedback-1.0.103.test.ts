@@ -1,6 +1,8 @@
 // Lucas 2026-12-16「按推荐」(1.0.103): 包含关系, 复数怪 label rules, 考官 近义容错 and progress.
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from '../src/core/state';
+import { markBoard } from '../src/core/gram/boards';
+import { GRAM_SYSTEMS } from '../src/core/gram/hook';
 import { makeRng } from '../src/core/rng';
 import { autoPhase, makeQuestion, resolveTurn, startBattle, teachPhase } from '../src/core/combat';
 import { answerScreen, nearWord, startScreen, screenPool } from '../src/core/screen';
@@ -45,6 +47,7 @@ describe('包含关系 (1.0.103)', () => {
   it('a verb written right gets forms (conjugation, form cloze, grammar), never a choice', () => {
     const w = WORDS.find((x) => x.de === 'nehmen')!;
     const s = game(14);
+    for (const sys of GRAM_SYSTEMS) markBoard(s, sys); // a grammar whose board was never shown would come first every time
     const b = startBattle(s, w, makeRng(3));
     b.wrote = true;
     b.stage = 1;
