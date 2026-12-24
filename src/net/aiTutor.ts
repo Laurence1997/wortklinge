@@ -129,10 +129,20 @@ export function duelTurn(scene: string, history: Array<{ who: 'npc' | 'me'; de: 
   return call<DuelLine>({ mode: 'duel', scene, history, reply: text, level, known, grammar, round, rounds, targets: targets.map((w) => ({ id: w.id, de: w.de, forms: text ? sendForms(text, w) : wordForms(w) })) });
 }
 
-/** 小作文 (20 级): 3–5 sentences with the given words. `missing` = given words the text did not use. */
-export function aiEssay(text: string, words: Word[], task: string, level: number, known: string[] = []) {
+export interface EssayGrade extends AiGrade {
+  missing?: string[];
+  /** For a text with points (1.0.115): is each of them covered, and one line each on the tone and on how it hangs
+   *  together, empty when there is nothing to say. An ai-tutor from before that leaves all three out. */
+  points?: boolean[];
+  tone?: string;
+  flow?: string;
+}
+
+/** A whole text (小作文 20 级, 篝火日记, 突破试炼「写一段」). `missing` = given words the text did not use; `points` = what it
+ *  has to say. */
+export function aiEssay(text: string, words: Word[], task: string, level: number, known: string[] = [], points?: string[]) {
   const t = canonTargets(text, words);
-  return call<AiGrade & { missing?: string[] }>({ mode: 'essay', text: t, words: words.map((w) => sendForms(t, w)), task, level, known });
+  return call<EssayGrade>({ mode: 'essay', text: t, words: words.map((w) => sendForms(t, w)), task, level, known, points });
 }
 
 /** Several words at once (篝火日记): the text must use at least one of them. */

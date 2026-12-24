@@ -80,7 +80,7 @@ describe('2026-11-22 物品栏：低语纸条和药片', () => {
     expect(rollItemDrops(s, () => 0.99)).toEqual([]);
   });
 
-  it('buying is a click; the German sentence is optional and 10% off (1.0.10)', () => {
+  it('buying is a click; the German sentence is optional and 10% off (1.0.10), 15% in the words of the own level (1.0.115)', () => {
     const s = newGame('T', 'student');
     s.level = 8;
     s.gold = 0;
@@ -92,8 +92,12 @@ describe('2026-11-22 物品栏：低语纸条和药片', () => {
     const g = s.gold;
     const r = buyConsumable(s, 'tablet', 'ich nehme eine tablette');
     expect(r).toMatchObject({ ok: true, said: true });
-    expect(g - s.gold).toBe(Math.max(1, Math.round(itemPrice(s, 'tablet') * 0.9)));
+    expect(g - s.gold).toBe(Math.max(1, Math.round(itemPrice(s, 'tablet') * 0.85)));
     expect(count(s, 'tablet')).toBe(2);
+    s.level = 90; // B1: the A1 sentence is still right
+    const off = (sentence: string) => buyConsumable(s, 'hint', sentence).paid / itemPrice(s, 'hint');
+    expect(off('Ich nehme einen Zettel.')).toBeCloseTo(0.9, 1);
+    expect(off('Könnten Sie mir einen Zettel geben?')).toBeCloseTo(0.85, 1);
   });
 
   it('a 药片 turn asks nothing: the monster acts, combo and the word are untouched', () => {

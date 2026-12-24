@@ -5,6 +5,7 @@
 import { splitSentenceZh, type Question } from '../core/combat';
 import { levenshtein, normalize } from '../core/grading';
 import { typoMark } from '../core/screen';
+import { wholeNote } from '../core/whole';
 
 /** text · gap (a blank to fill) · hint (the word to use, small, beside its blank) · mark (the word being asked) ·
  *  sound (heard, not shown) · chip (one block of a sentence to put in order). */
@@ -103,7 +104,6 @@ export function askLine(q: Question): AskLine {
     const at = q.gram.sys === 'notice' ? first.indexOf(' · ') : -1;
     return at > 0 ? make(text(first.slice(at + 3)), [], first.slice(0, at)) : make([], []);
   }
-  if (q.ult && q.frame) return make(gapParts(q.frame), [focus]);
   if (q.type === 'saying' && q.say) return make([...text(`${q.say.a} `), { k: 'gap', s: '' }], [q.say.zh], '接句怪：它喊了上半句，接上下半句 · 答对必暴击');
   if (q.type === 'conj') {
     const m = /^(\S+) … \((.+)\)$/.exec(focus);
@@ -156,7 +156,7 @@ export function askLine(q: Question): AskLine {
 
   const [line0, ...rest] = focus.split('\n');
   const { line, note } = tailNote(line0);
-  const under = [...rest.map((x) => x.trim().replace(/^（([\s\S]*)）$/, '$1')), note];
+  const under = [...rest.map((x) => x.trim().replace(/^（([\s\S]*)）$/, '$1')), note, q.whole ? wholeNote(q.whole) : ''];
   const parts = gapParts(line);
   // 选冠词: 「___ Wasser」, so the answer lands where it belongs (not before a German definition, which has its own nouns).
   if (!q.zhHidden && !q.defHint && q.options?.length === 3 && ARTICLES.every((a) => q.options!.includes(a)) && !CJK.test(line) && !parts.some((p) => p.k === 'gap'))
@@ -260,7 +260,7 @@ export interface DoneLine {
 export function doneLine(q: Question, ask: AskLine, ok: boolean, typed: string[], right: string): DoneLine {
   const keep = ask.parts.filter((p) => p.k !== 'hint').map((p): DonePart => ({ k: p.k as DonePart['k'], s: p.s }));
   if (ask.gaps) {
-    const answers = q.ult ?? blankAnswers(ask.parts, q.answer ?? right, q.full ?? q.gram?.full);
+    const answers = blankAnswers(ask.parts, q.answer ?? right, q.full ?? q.gram?.full);
     const own = typed.length === 1 && ask.gaps === 1 ? readBlanks(ask.parts, typed[0]) ?? typed : typed; // the whole sentence written into its blank
     const mine: DonePart[] = [];
     let i = -1;
@@ -272,9 +272,7 @@ export function doneLine(q: Question, ask: AskLine, ok: boolean, typed: string[]
       const want = answers[i] ?? '';
       const got = (own[i] ?? '').trim();
       const same = normalize(got) === normalize(want);
-      // 终极技能 counts each blank on its own; elsewhere the whole answer is right or wrong.
-      const good = q.ult ? same : ok || (ask.gaps > 1 && same);
-      if (good) return [{ k: 'ok', s: same || ask.mode === 'options' ? want : got || want }];
+      if (ok || (ask.gaps > 1 && same)) return [{ k: 'ok', s: same || ask.mode === 'options' ? want : got || want }];
       if (ask.mode === 'options') return [{ k: 'fix', s: want }];
       const d = markDiff(want, got);
       if (got) mine.push(...(mine.length ? [{ k: 'text' as const, s: ' … ' }] : []), ...d.mine);
@@ -283,12 +281,11 @@ export function doneLine(q: Question, ask: AskLine, ok: boolean, typed: string[]
     return { parts, mine };
   }
   if (ok || ask.mode !== 'line') return { parts: keep, mine: [] };
-  const free = q.write === 'compose' || !!q.prompt97;
-  const got = typed[0] ?? '';
-  // 造句 has no one right sentence: the line keeps asking, the notes say what was missing.
-  if (free) return { parts: keep, mine: got.trim() ? [{ k: 'text', s: got.trim() }] : [] };
+  const got = (typed[0] ?? '').trim();
+  // 造句 has no one right sentence: the line keeps asking, the notes say what was missing. A 小错 comes with its correction.
+  if (q.write === 'compose' || (q.prompt97 && right === got)) return { parts: keep, mine: got ? [{ k: 'text', s: got }] : [] };
   const d = markDiff(right, got);
-  return { parts: d.right, mine: d.mine };
+  return { parts: d.right, mine: [...d.right, ...d.mine].some((p) => p.k !== 'text') ? d.mine : [] };
 }
 
 const shownKey = (s: string) => normalize(s).replace(/\s+/g, ' ');

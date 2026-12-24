@@ -125,10 +125,13 @@ export function praetSeinTask(w: Word, rng: Rng): GramTask | null {
   );
 }
 
-/** 其余动词过去式 (81 级): write the Präteritum of this verb monster (er kam, wir machten). */
+/** Their past has questions of its own (21 级 war / hatte, 33 级 konnte, 81 级 wurde … gebaut). */
+export const OWN_PAST = /^(sein|haben|werden|können|müssen|dürfen|sollen|wollen|mögen)$/;
+
+/** 其余动词过去式 (81 级): the form alone, where the word has no sentence for it: ich, er / sie / es and sie (they) only. */
 export function praetTask(w: Word, rng: Rng): GramTask | null {
-  if (w.pos !== 'v' || w.de === 'sein' || w.de === 'haben') return null;
-  const p = pick(rng, askable(w.de, ['ich', 'er', 'er', 'wir', 'du', 'sie']));
+  if (w.pos !== 'v' || OWN_PAST.test(w.de)) return null;
+  const p = pick(rng, askable(w.de, ['ich', 'er', 'er', 'er', 'sie']));
   const [ans, ...alts] = praetForms(w.de, p);
   return {
     sys: 'praet',

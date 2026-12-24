@@ -5,7 +5,7 @@ import { linaQuestions } from '../src/data/lina';
 import { BOSS_QUESTIONS } from '../src/data/boss';
 import { gradeWholeSentence } from '../src/core/cloze';
 import { normalize } from '../src/core/grading';
-import { availableMoves, makeQuestion, moveReady, phraseCards, resolveTurn, startBattle, startPhraseBattle } from '../src/core/combat';
+import { availableMoves, moveReady, phraseCards, resolveTurn, startBattle, startPhraseBattle, type Question } from '../src/core/combat';
 import { newGame } from '../src/core/state';
 import { makeRng } from '../src/core/rng';
 import { WORD_BY_ID } from '../src/data/words';
@@ -81,19 +81,13 @@ describe('[2][5] 终结技 whole sentence: key words in order', () => {
     expect(gradeWholeSentence('Ich bin hungrig.', 'Ich habe Hunger.', WORD_BY_ID.hunger, '我饿了。').ok).toBe(false);
   });
   it('a new word (not in the wordbook): Das Wasser ist kalt. hits for 水很凉。', () => {
-    let done = false;
-    for (let seed = 1; seed < 60 && !done; seed++) {
-      const s = newGame('T', 'student', T0);
-      s.level = 5;
-      const b = startBattle(s, WORD_BY_ID.wasser, makeRng(seed));
-      expect(s.words.wasser).toBeUndefined();
-      const q = makeQuestion(s, b, 'sentence', makeRng(seed));
-      if (q.answer !== 'Das Wasser ist sehr kalt.') continue;
-      done = true;
-      const r = resolveTurn(s, b, 'sentence', q, 'Das Wasser ist kalt.', makeRng(seed));
-      expect(r.correct).toBe(true);
-    }
-    expect(done).toBe(true);
+    const s = newGame('T', 'student', T0);
+    s.level = 5;
+    const b = startBattle(s, WORD_BY_ID.wasser, makeRng(1));
+    expect(s.words.wasser).toBeUndefined();
+    const zh = '水很凉。', answer = 'Das Wasser ist sehr kalt.';
+    const q: Question = { type: 'sentence', prompt: '', focus: zh, answer, whole: { kind: 'short', zh, answer, cues: [], all: [] } };
+    expect(resolveTurn(s, b, 'sentence', q, 'Das Wasser ist kalt.', makeRng(1)).correct).toBe(true);
   });
 });
 

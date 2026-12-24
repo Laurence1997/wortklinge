@@ -12,6 +12,7 @@
 
 import type { BossQuestion } from './boss';
 import { numDe } from './boss2';
+import { orderSlips, verbFirst } from '../core/finite';
 import { normalize } from '../core/grading';
 import { pick, shuffle, type Rng } from '../core/rng';
 import type { LaterRegionNo } from '../core/types';
@@ -46,8 +47,10 @@ const S = '[a-z]+';
 /** Answer patterns may start with ja / nein / also and a filler. */
 const lead = '^(?:(?:ja|nein|also|naja|hm|aeh|gut|okay|ok) )*';
 
-function q(id: string, ask: string[], zh: string, accept: Array<RegExp | string>, model: string, extra: Partial<BossQuestion> = {}): BossQuestion {
-  return { id, ask, zh, accept: accept.map((a) => (typeof a === 'string' ? new RegExp(a) : a)), model, ...extra };
+/** `model`: one sentence that answers every variant of `ask`, or a list with one for each (BossQuestion.models). */
+function q(id: string, ask: string[], zh: string, accept: Array<RegExp | string>, model: string | string[], extra: Partial<BossQuestion> = {}): BossQuestion {
+  const models = typeof model === 'string' ? { model } : { model: model[0], models: model };
+  return { id, ask, zh, accept: accept.map((a) => (typeof a === 'string' ? new RegExp(a) : a)), ...models, ...extra };
 }
 
 function talk(rng: Rng, first: BossQuestion[], rest: BossQuestion[]): BossQuestion[] {
@@ -69,30 +72,36 @@ const ROOMS: Array<{ thing: string; art: 'der' | 'die' | 'das'; zh: string; room
 function roomQuestion(rng: Rng): BossQuestion {
   const r = pick(rng, ROOMS);
   const room = normalize(r.room);
+  // im = in dem, ins = in das
+  const dat = r.dat === 'im' ? '(?:im|in dem)' : normalize(r.dat);
+  const acc4 = r.acc === 'ins' ? '(?:ins|in das)' : normalize(r.acc);
   const nom = { der: 'der', die: 'die', das: 'das' }[r.art];
   const acc = { der: 'den', die: 'die', das: 'das' }[r.art];
-  const stand = r.thing === 'Lampe' || r.thing === 'Spiegel' ? 'hängt' : r.thing === 'Bett' || r.thing === 'Sofa' ? 'steht' : 'steht';
+  // A lamp and a mirror hang (wo hängt / wohin hängen), the rest stands (wo steht / wohin stellen).
+  const hangs = r.thing === 'Lampe' || r.thing === 'Spiegel';
+  const be = hangs ? 'hängt' : 'steht';
+  const put = hangs ? 'häng' : 'stell';
   if (rng() < 0.5)
     return q(
       'room-wo',
-      [`Wo steht ${nom} ${r.thing}?`, `Und wo ist ${nom} ${r.thing}?`],
+      [`Wo ${be} ${nom} ${r.thing}?`, `Und wo ist ${nom} ${r.thing}?`],
       `问${r.zh}在哪里（看平面图，答：在哪个房间，用第三格）`,
-      [`(?:steht|haengt|ist|liegt) ${normalize(r.dat)} ${room}`, `^${normalize(r.dat)} ${room}$`],
-      `${nom[0].toUpperCase() + nom.slice(1)} ${r.thing} ${stand} ${r.dat} ${r.room}.`,
+      [`(?:steht|haengt|ist|liegt) (?:${S} ){0,3}${dat} ${room}`, `^${dat} ${room}( |$)`],
+      `${nom[0].toUpperCase() + nom.slice(1)} ${r.thing} ${be} ${r.dat} ${r.room}.`,
       {
         visual: `${r.zh} ${r.thing} → ${r.roomZh} ${r.room}`,
-        traps: [[new RegExp(`${normalize(r.acc)} ${room}`), 'wo（在哪）用第三格：im / in der，不用 ins / in die。']],
+        traps: [[new RegExp(`${acc4} ${room}`), 'wo（在哪）用第三格：im / in der，不用 ins / in die。']],
       },
     );
   return q(
     'room-wohin',
-    [`Wohin stellen Sie ${acc} ${r.thing}?`, `Wohin kommt ${nom} ${r.thing}?`],
+    [`Wohin ${put}en Sie ${acc} ${r.thing}?`, `Wohin kommt ${nom} ${r.thing}?`],
     `问你把${r.zh}放到哪里（看平面图，答：放进哪个房间，用第四格）`,
-    [`${normalize(r.acc)} ${room}`],
-    `Ich stelle ${acc} ${r.thing} ${r.acc} ${r.room}.`,
+    [`${acc4} ${room}`],
+    `Ich ${put}e ${acc} ${r.thing} ${r.acc} ${r.room}.`,
     {
       visual: `${r.zh} ${r.thing} → ${r.roomZh} ${r.room}`,
-      traps: [[new RegExp(`${normalize(r.dat)} ${room}`), 'wohin（放到哪）用第四格：ins / in die / in den。']],
+      traps: [[new RegExp(`${dat} ${room}`), 'wohin（放到哪）用第四格：ins / in die / in den。']],
     },
   );
 }
@@ -106,8 +115,8 @@ function rentQuestion(rng: Rng): BossQuestion {
     'rent',
     ['Wie hoch ist die Miete?', 'Wie viel Miete zahlen Sie?', 'Was kostet die Wohnung im Monat?'],
     '问房租多少（看租约上的数字）',
-    [`(?:${rent}|${normalize(word)}|${normalize(numDe(h))} ?hundert ?(?:und )?${rest ? normalize(numDe(rest)) : ''}) ?euro`],
-    `Die Miete ist ${rent} Euro im Monat.`,
+    [`(?:^| )(?:${rent}|${normalize(word)}|${normalize(numDe(h))} ?hundert ?(?:und )?${rest ? normalize(numDe(rest)) : ''})(?: ?euro)?(?: |$)`],
+    `Ich zahle ${rent} Euro im Monat.`,
     { visual: `Miete: ${rent} € / Monat` },
   );
 }
@@ -117,23 +126,23 @@ const REG = (rng: Rng): BossQuestion[] => {
     q('greet', ['Guten Tag! Sie wünschen?', 'Der Nächste, bitte!', 'Guten Tag. Was kann ich für Sie tun?'], '打招呼，说你来做什么（登记住址）',
       [`(?:guten (?:tag|morgen)|hallo)`, `(?:anmelden|anmeldung|ummelden|wohnung|wohnsitz|registrieren)`], 'Guten Tag, ich möchte mich anmelden.'),
     q('name', ['Wie ist Ihr Name?', 'Ihr Vor- und Nachname, bitte.', 'Wie heißen Sie?'], '问你的姓名',
-      [`^(?:ich heisse|mein name ist|ich bin|mein vorname ist) \\S+`], 'Mein Name ist {name}.', { traps: [[new RegExp(`^${S}$`), '用完整的句子回答：Mein Name ist …']] }),
+      [`^(?:ich heisse|ich bin|mein (?:vor|nach|familien)?name (?:ist|lautet)) \\S+`, `^(?!(?:ich|mein|meine|guten|hallo|ja|nein|mir|der|die|das|hier|es|wir) )${S} ${S}(?: ${S})?$`], 'Mein Name ist {name}.', { traps: [[new RegExp(`^${S}$`), '用完整的句子回答：Mein Name ist …']] }),
     q('address', ['Wo wohnen Sie jetzt?', 'Wie ist Ihre neue Adresse?', 'Und Ihre Adresse?'], '问你现在的地址',
-      [`(?:ich wohne|meine (?:neue )?adresse ist|adresse ist) .*(?:strasse|weg|platz|allee|gasse|ring|in|im|am)`, `${S}(?:strasse|weg|platz|allee|gasse) ${'\\d+|' + S}`],
+      [`(?:(?:ich|wir) wohnen?|wohne ich|wohnen wir|adresse (?:ist|lautet)) .*(?:strasse|weg|platz|allee|gasse|ring|in|im|am|an|bei|auf)( |$)`, `^(?:${S} ){0,3}${S}(?:strasse|str|weg|platz|allee|gasse|ring|damm|ufer)( |$)`, `[a-z]{4,} \\d{1,4}(?: ?[a-z])?( |$)`],
       'Ich wohne in der Bahnhofstraße 12.'),
   ];
   const rest = [
     q('since', ['Seit wann wohnen Sie dort?', 'Wann sind Sie eingezogen?'], '问你从什么时候开始住那里',
-      [`^(?:ich wohne (?:dort |da |hier )?)?seit `, `(?:bin|sind) .*(?:eingezogen|umgezogen)`, `^(?:am|im|letzte|letzten|vor) `], 'Ich wohne seit zwei Wochen dort.',
+      [`^(?:(?:ich|wir) wohnen? (?:${S} ){0,3})?(?:schon |erst )?seit `, `(?:bin|sind) .*(?:eingezogen|umgezogen)`, `^(?:am|im|letzte[ns]?|vor|diese[ns]?|anfang|mitte|ende|gestern)( |$)`], ['Ich wohne seit zwei Wochen dort.', 'Ich bin vor zwei Wochen eingezogen.'],
       { traps: [[/^(?:fuer|vor) \w+ wochen? wohne/, '「住了多久」用 seit：Ich wohne seit …']] }),
     q('rooms', ['Wie viele Zimmer hat die Wohnung?', 'Wie groß ist die Wohnung?'], '问房子几个房间、多大',
-      [`${numRe(1)} zimmer|${'(?:\\d+|zwei|drei|vier|fuenf)'} zimmer`, `\\d+ quadratmeter|${S} quadratmeter`], 'Die Wohnung hat zwei Zimmer.'),
+      [`(?:${numRe(1)}|\\d+|zwei|drei|vier|fuenf|sechs|sieben) (?:${S} )?zimmer`, `${S}zimmerwohnung`, `(?:\\d+|${S}) (?:quadratmeter|qm)`], ['Die Wohnung hat zwei Zimmer.', 'Sie ist 45 Quadratmeter groß.']),
     q('alone', ['Wohnen Sie allein?', 'Wer wohnt noch in der Wohnung?'], '问你是不是一个人住',
-      [`${lead}ich wohne (?:allein|alleine|mit|zusammen)`, `^(?:mit meine[mrn]? |mit ${S} )`, `${lead}(?:niemand|mein |meine )`], 'Nein, ich wohne mit meiner Freundin zusammen.'),
+      [`(?:ich|wir) (?:wohnen?|leben?|bin|sind) (?:${S} ){0,3}(?:allein|alleine|mit|zusammen|zu (?:zweit|dritt|viert))( |$)`, `^(?:mit meine[mrn]? |mit ${S} )`, `${lead}(?:niemand|nur |mein |meine |noch |ganz allein|allein)`], ['Nein, ich wohne mit meiner Freundin zusammen.', 'Meine Freundin wohnt auch dort.']),
     q('landlord', ['Wer ist Ihr Vermieter?', 'Wie heißt Ihr Vermieter?'], '问房东是谁',
-      [`(?:mein vermieter|meine vermieterin|der vermieter|die vermieterin) (?:heisst|ist)`, `^(?:herr|frau) ${S}`], 'Mein Vermieter heißt Herr Schmidt.'),
+      [`(?:mein vermieter|meine vermieterin|der vermieter|die vermieterin) (?:heisst|ist)`, `^(?:das|er|sie) (?:ist|heisst) ${S}`, `ist mein(?:e)? vermieter(?:in)?$`, `^(?:herr|frau|eine|die) ${S}`], 'Mein Vermieter heißt Herr Schmidt.'),
     q('paper', ['Haben Sie die Wohnungsgeberbestätigung dabei?', 'Haben Sie den Mietvertrag dabei?'], '问你带没带房东确认书 / 租房合同',
-      [`${lead}(?:ich habe|hier ist|hier bitte|ich habe ihn|ich habe sie|ich habe es|leider nicht|ich habe (?:ihn |sie )?nicht)`], 'Ja, hier ist sie.'),
+      [`${lead}(?:ich habe|(?:die|den|das|ihn|sie) habe ich|habe ich|hier|bitte|natuerlich|selbstverstaendlich|klar|leider|noch nicht|moment|einen moment)( |$)`], ['Ja, hier ist sie.', 'Ja, hier ist er.']),
     roomQuestion(rng),
     roomQuestion(rng),
     rentQuestion(rng),
@@ -143,23 +152,33 @@ const REG = (rng: Rng): BossQuestion[] => {
 
 // ---- 5 · 泉疗镇 · 无痛医生 (symptoms; comparatives) --------------------------------------------------------------
 
-const BODY: Array<{ de: string; art: 'der' | 'die' | 'das'; zh: string; pain?: string }> = [
+/** `many`: the plural, where one says that both hurt (Mir tun die Ohren weh). */
+const BODY: Array<{ de: string; art: 'der' | 'die' | 'das'; zh: string; pain?: string; many?: string }> = [
   { de: 'Kopf', art: 'der', zh: '头', pain: 'Kopfschmerzen' },
   { de: 'Bauch', art: 'der', zh: '肚子', pain: 'Bauchschmerzen' },
   { de: 'Hals', art: 'der', zh: '嗓子', pain: 'Halsschmerzen' },
   { de: 'Rücken', art: 'der', zh: '背', pain: 'Rückenschmerzen' },
-  { de: 'Zahn', art: 'der', zh: '牙', pain: 'Zahnschmerzen' },
-  { de: 'Bein', art: 'das', zh: '腿' },
-  { de: 'Knie', art: 'das', zh: '膝盖' },
-  { de: 'Ohr', art: 'das', zh: '耳朵', pain: 'Ohrenschmerzen' },
-  { de: 'Hand', art: 'die', zh: '手' },
+  { de: 'Zahn', art: 'der', zh: '牙', pain: 'Zahnschmerzen', many: 'Zähne' },
+  { de: 'Bein', art: 'das', zh: '腿', many: 'Beine' },
+  { de: 'Knie', art: 'das', zh: '膝盖', many: 'Knie' },
+  { de: 'Ohr', art: 'das', zh: '耳朵', pain: 'Ohrenschmerzen', many: 'Ohren' },
+  { de: 'Hand', art: 'die', zh: '手', many: 'Hände' },
 ];
 
 function painQuestion(rng: Rng): BossQuestion {
   const b = pick(rng, BODY);
   const d = normalize(b.de);
-  const acc = [`mir tut ${b.art} ${d} weh`, `${b.art === 'die' ? 'meine' : 'mein'} ${d} tut (?:mir )?weh`, `${b.art} ${d} tut (?:mir )?weh`];
-  if (b.pain) acc.push(`ich habe ${normalize(b.pain)}`);
+  const my = b.art === 'die' ? 'meine' : 'mein';
+  const bit = `(?:(?:sehr|so|etwas|ein bisschen|ziemlich|ganz|schon|auch|heute|stark|seit ${S}(?: ${S})?) )*`;
+  const acc = [
+    `mir tut ${bit}(?:${b.art}|${my}) (?:(?:linke|rechte|linker|rechter|linkes|rechtes) )?${d} ${bit}weh`,
+    `(?:${b.art}|${my}) ${d} (?:tut ${bit}(?:mir )?${bit}weh|schmerzt)`,
+    // Ich habe Schmerzen im Bein / in der Hand / am Knie.
+    `schmerzen (?:${b.art === 'die' ? 'in der|an der|in meiner|an meiner' : 'im|am|in meinem|an meinem'}) (?:(?:linken|rechten) )?${d}(?: |$)`,
+    `(?:ich habe|habe ich) (?:${S} ){0,3}${normalize(b.pain ?? `${b.de}schmerzen`)}`,
+  ];
+  if (b.many) acc.push(`mir tun ${bit}(?:die|meine) ${normalize(b.many)} ${bit}weh`, `(?:die|meine) ${normalize(b.many)} tun ${bit}(?:mir )?${bit}weh`);
+  if (/^(?:Kopf|Bauch|Hals|Zahn)$/.test(b.de)) acc.push(`ich habe (?:${S} ){0,2}${d}weh`);
   return q('pain', ['Was fehlt Ihnen?', 'Was tut Ihnen weh?', 'Wo haben Sie Schmerzen?'], `问你哪里不舒服（图上指着${b.zh}）`, acc,
     b.pain ? `Ich habe ${b.pain}. / Mir tut ${b.art} ${b.de} weh.` : `Mir tut ${b.art} ${b.de} weh.`, {
       visual: `✚ ${b.zh} ${b.de}`,
@@ -173,71 +192,81 @@ const DOC = (rng: Rng): BossQuestion[] => {
       [`(?:guten (?:tag|morgen)|hallo)`, `(?:termin|krank|schmerzen|weh|geht mir nicht gut|fuehle mich)`], 'Guten Tag, ich fühle mich nicht gut.'),
     painQuestion(rng),
     q('since', ['Seit wann haben Sie das?', 'Seit wann tut es weh?'], '问从什么时候开始',
-      [`^(?:ich habe das |das habe ich |es tut )?(?:seit|schon seit) `, `^seit `, `(?:seit gestern|seit heute|seit ${S} (?:tagen|wochen|stunden))`], 'Seit zwei Tagen.',
+      [`^(?:(?:ich|es|das|die|mir|mein|meine) (?:${S} ){0,4})?(?:schon |erst |etwa |ungefaehr )*seit `, `(?:gestern|vorgestern|heute|vor ${S} ${S}|am ${S}) (?:${S} )*angefangen`, `angefangen hat es`], 'Seit zwei Tagen.',
       { traps: [[/^(?:vor|fuer) \w+ (?:tagen?|wochen?)/, '问 seit wann 就用 seit 回答：Seit zwei Tagen.']] }),
   ];
   const rest = [
     painQuestion(rng),
     q('fever', ['Haben Sie Fieber?', 'Haben Sie auch Fieber?'], '问你有没有发烧',
-      [`${lead}ich habe (?:kein |leichtes |hohes |ein bisschen )?fieber`, `${lead}(?:kein fieber|ich habe keins)`], 'Nein, ich habe kein Fieber.',
+      [`(?:ich habe|habe ich) (?!nicht )(?:[a-z0-9]+ ){0,4}fieber`, `${lead}(?:kein fieber|(?:leichtes|hohes|etwas|ein bisschen|\\d+) |ich habe keins|habe ich nicht|zum glueck nicht)`, `\\d+ grad`, `nicht dass ich wuesste`], 'Nein, ich habe kein Fieber.',
       { traps: [[/ich habe nicht fieber/, '否定名词用 kein：Ich habe kein Fieber.']] }),
     q('meds', ['Nehmen Sie Medikamente?', 'Nehmen Sie schon etwas?'], '问你在不在吃药',
-      [`${lead}ich nehme (?:keine|kein|nichts|tabletten|medikamente|${S})`], 'Nein, ich nehme keine Medikamente.'),
+      [`${lead}ich nehme ${S}`, `nehme ich ${S}`, `${lead}(?:keine|gar keine|nichts|noch nichts|nur |zurzeit |im moment )`, `(?:tabletten|ibuprofen|paracetamol|aspirin)$`], 'Nein, ich nehme keine Medikamente.'),
     q('smoke', ['Rauchen Sie?', 'Trinken Sie Alkohol?'], '问你抽不抽烟 / 喝不喝酒',
-      [`${lead}ich (?:rauche|trinke) (?:nicht|nie|kaum|selten|manchmal|wenig|ein bisschen|keinen)`, `${lead}ich (?:rauche|trinke)$`], 'Nein, ich rauche nicht.'),
+      [`${lead}ich (?:rauche|trinke)( |$)`, `(?:rauche|trinke) ich `, `${lead}(?:nie|niemals|gar nicht|ueberhaupt nicht|nicht mehr|manchmal|selten|kaum|nur|ab und zu|gelegentlich)( |$)`, `nichtraucher`], ['Nein, ich rauche nicht.', 'Nein, ich trinke keinen Alkohol.'],
+      { traps: [[/ich (?:rauche|trinke) kein(?: |$)/, 'Alkohol 是阳性，做宾语：Ich trinke keinen Alkohol.']] }),
     q('better', ['Ist es heute besser oder schlechter als gestern?', 'Geht es Ihnen besser als gestern?'], '问比昨天好些还是差些（比较级）',
-      [`(?:es ist|es geht|mir geht es|heute ist es|es geht mir) .*(?:besser|schlechter|schlimmer)`, `^(?:besser|schlechter|schlimmer)(?: als gestern)?$`, `^(?:viel|etwas|ein bisschen) (?:besser|schlechter|schlimmer)`], 'Es ist besser als gestern.',
+      [`^(?!.*mehr (?:besser|schlecht)).*(?:^| )(?:besser|schlechter|schlimmer|staerker|schwaecher)(?: |$)`, `(?:genauso|gleich|so wie gestern|unveraendert|nicht anders)`], ['Es ist besser als gestern.', 'Ja, heute geht es mir besser.'],
       { traps: [[/mehr gut|gueter|mehr schlecht/, 'gut 的比较级是 besser：Es geht mir besser.']] }),
     q('sleep', ['Wie schlafen Sie?', 'Schlafen Sie gut?'], '问你睡得怎么样',
-      [`${lead}ich schlafe (?:gut|schlecht|nicht gut|wenig|kaum|zu wenig|sehr)`], 'Ich schlafe schlecht.'),
+      [`${lead}ich schlafe ${S}`, `schlafe ich ${S}`, `${lead}(?:(?:sehr|ganz|ziemlich|leider|im moment|zurzeit|nicht|so|zu|relativ|meistens|eigentlich) )*(?:gut|schlecht|wenig|kaum|okay)( |$)`, `ich kann (?:${S} ){0,3}(?:ein|durch)?schlafen`], ['Ich schlafe schlecht.', 'Nein, ich schlafe schlecht.']),
     q('allergy', ['Haben Sie Allergien?', 'Sind Sie allergisch gegen etwas?'], '问你有没有过敏',
-      [`${lead}ich habe (?:keine )?allergie`, `${lead}ich bin (?:nicht )?allergisch`, `${lead}keine`], 'Nein, ich habe keine Allergien.'),
+      [`ich habe (?:${S} ){0,3}(?:${S})?allergien?( |$)`, `ich bin (?:${S} ){0,3}allergisch`, `${lead}(?:keine|gegen ) ?`, `nicht dass ich wuesste`, `vertrage (?:ich )?(?:${S} )*(?:kein|nicht)`], 'Nein, ich habe keine Allergien.'),
   ];
   return talk(rng, first, rest);
 };
 
 // ---- 6 · 雾港 · 雾中之船 (travel and weather; Konjunktiv II) -----------------------------------------------------
 
-const WEATHER: Array<{ zh: string; mark: string; acc: string[]; model: string }> = [
-  { zh: '晴天', mark: '☀', acc: ['es ist sonnig', 'die sonne scheint', 'es ist schoen'], model: 'Die Sonne scheint.' },
-  { zh: '下雨', mark: '☂', acc: ['es regnet', 'es gibt regen'], model: 'Es regnet.' },
-  { zh: '下雪', mark: '❄', acc: ['es schneit', 'es gibt schnee'], model: 'Es schneit.' },
-  { zh: '有风', mark: '≋', acc: ['es ist windig', 'es gibt wind', 'der wind'], model: 'Es ist windig.' },
-  { zh: '多云', mark: '☁', acc: ['es ist (?:bewoelkt|wolkig)', 'es gibt wolken'], model: 'Es ist bewölkt.' },
-  { zh: '有雾', mark: '▒', acc: ['es ist neblig', 'es gibt nebel', 'nebel'], model: 'Es ist neblig.' },
+/** `is`: adjectives and verbs that say it by themselves (Heute ist es sonnig. Es regnet stark.); `noun`: the noun, which
+ *  needs geben / haben or a word in front (Es gibt Regen. Wir haben starken Wind.), not «es ist Regen». */
+const WEATHER: Array<{ zh: string; mark: string; is: string; noun: string; model: string; tomorrow: string }> = [
+  { zh: '晴天', mark: '☀', is: 'sonnig|sonniges|heiter|schoen|schoenes|wolkenlos|scheint|scheinen', noun: 'sonne|sonnenschein', model: 'Die Sonne scheint.', tomorrow: 'Morgen scheint die Sonne.' },
+  { zh: '下雨', mark: '☂', is: 'regnet|regnen|regnerisch|nass|nieselt|schuettet', noun: 'regen|schauer', model: 'Es regnet.', tomorrow: 'Morgen regnet es.' },
+  { zh: '下雪', mark: '❄', is: 'schneit|schneien|verschneit', noun: 'schnee', model: 'Es schneit.', tomorrow: 'Morgen schneit es.' },
+  { zh: '有风', mark: '≋', is: 'windig|stuermisch|stuermt|weht', noun: 'wind|sturm', model: 'Es ist windig.', tomorrow: 'Morgen wird es windig.' },
+  { zh: '多云', mark: '☁', is: 'bewoelkt|wolkig|bedeckt|grau|trueb', noun: 'wolken', model: 'Es ist bewölkt.', tomorrow: 'Morgen ist es bewölkt.' },
+  { zh: '有雾', mark: '▒', is: 'neblig|nebelig|trueb', noun: 'nebel', model: 'Es ist neblig.', tomorrow: 'Morgen wird es neblig.' },
 ];
 
 function weatherQuestion(rng: Rng): BossQuestion {
   const w = pick(rng, WEATHER);
-  return q('weather', ['Wie ist das Wetter heute?', 'Und das Wetter? Wie ist es draußen?', 'Wie wird das Wetter morgen?'], `问天气（看天气牌：${w.zh}）`, w.acc, w.model, { visual: `${w.mark} ${w.zh}` });
+  return q('weather', ['Wie ist das Wetter heute?', 'Und das Wetter? Wie ist es draußen?', 'Wie wird das Wetter morgen?'], `问天气（看天气牌：${w.zh}）`,
+    [`(?:^| )(?:${w.is})(?: |$)`, `(?:gibt|haben|kommt|viel|starker|starken|dichter|dichten|dicke|der|die|etwas|noch) (?:${S} ){0,3}(?:${w.noun})`], [w.model, w.model, w.tomorrow], {
+      visual: `${w.mark} ${w.zh}`,
+      traps: [[new RegExp(`(?:ist|wird) (?:${S} ){0,2}(?:${w.noun})(?: |$)`), `名词不这样接：${w.model}`]],
+    });
 }
+
+const PLACES = '(?:deutschland|china|hamburg|berlin|muenchen|koeln|frankfurt|wien|spanien|italien|frankreich|oesterreich|europa|japan|england|polen)';
+const RIDES = '(?:zug|auto|schiff|bus|flugzeug|bahn|fahrrad|rad|taxi|faehre|motorrad)(?: |$)';
 
 const SHIP = (rng: Rng): BossQuestion[] => {
   const first = [
     q('where', ['Wohin wollen Sie reisen?', 'Wohin fahren Sie?', 'Wohin soll die Reise gehen?'], '问你要去哪里',
-      [`(?:ich (?:moechte|will|fahre|reise|fliege|wuerde gern)|wir (?:fahren|reisen|fliegen)) .*(?:nach|in die|in den|ans|an die|zu)`, `^(?:nach|in die|ans|an die) ${S}`], 'Ich möchte nach Hamburg fahren.',
-      { traps: [[/^ich (?:moechte|fahre) zu (?:deutschland|china|hamburg|berlin)/, '去城市和国家用 nach：nach Hamburg。']] }),
+      [`^(?!.*(?:^| )zu ${PLACES})(?!.*nach (?:der|die|den|dem) )(?:.* )?(?:nach|in die|in den|in das|ins|ans|an die|an den|auf die|auf den|aufs|zu|zum|zur) ${S}`], 'Ich möchte nach Hamburg fahren.',
+      { traps: [[new RegExp(`(?:^| )zu ${PLACES}`), '去城市和国家用 nach：nach Hamburg。'], [/nach (?:der|die|den) /, '带冠词的国家用 in：in die Türkei, in die Schweiz。']] }),
     q('how', ['Womit fahren Sie?', 'Wie reisen Sie?', 'Fahren Sie mit dem Zug?'], '问你坐什么去',
-      [`mit (?:dem|der) ${S}`, `${lead}ich (?:fliege|fahre|gehe|laufe)`, `zu fuss`], 'Ich fahre mit dem Schiff.',
-      { traps: [[/mit (?:zug|auto|schiff|bus|flugzeug)/, '交通工具前用 mit dem / mit der：mit dem Zug。']] }),
+      [`mit (?:dem|der|einem|einer|meinem|meiner|unserem|den) ${S}`, `^(?!.*mit ${RIDES}).*(?:ich|wir) (?:fliegen?|fahren?|gehen?|laufen?|reisen?)( |$)`, `(?:ich nehme|wir nehmen|nehme ich) (?:den|das|die|ein|einen|eine) `, `zu fuss`], ['Ich fahre mit dem Schiff.', 'Ich fahre mit dem Schiff.', 'Nein, ich fahre mit dem Schiff.'],
+      { traps: [[new RegExp(`mit ${RIDES}`), '交通工具前用 mit dem / mit der：mit dem Zug。']] }),
     weatherQuestion(rng),
   ];
   const rest = [
     weatherQuestion(rng),
     q('long', ['Wie lange bleiben Sie?', 'Wie lange dauert Ihr Urlaub?'], '问你待多久',
-      [`(?:${numRe(1)}|\\d+|zwei|drei|vier|fuenf|sechs|sieben|zehn|vierzehn) (?:tage?|tagen|wochen?|monate?|monaten|naechte?|nacht)`, `(?:ein|eine|einen) (?:woche|monat|tag|wochenende)`, `^(?:bis|nur|etwa|ungefaehr) `], 'Ich bleibe eine Woche.'),
+      [`(?:${numRe(1)}|\\d+|zwei|drei|vier|fuenf|sechs|sieben|acht|zehn|vierzehn|ein paar|einige) (?:tage?|tagen|wochen?|monate?|monaten|naechte?|nacht|jahre?)`, `(?:ein|eine|einen|das|uebers) (?:ganze |ganzen |ganzes )?(?:woche|monat|tag|wochenende|sommer)`, `(?:^| )(?:bis|nur|etwa|ungefaehr) `], ['Ich bleibe eine Woche.', 'Er dauert eine Woche.']),
     q('hotel', ['Haben Sie schon ein Zimmer reserviert?', 'Wo übernachten Sie?'], '问你订没订房 / 住哪里',
-      [`(?:habe|haben) .*(?:reserviert|gebucht)`, `${lead}(?:noch nicht|ich uebernachte|ich schlafe|im hotel|in einem|in der|bei )`], 'Ja, ich habe ein Zimmer im Hotel reserviert.'),
+      [`(?:habe|haben) .*(?:reserviert|gebucht)`, `${lead}(?:noch nicht|habe ich|ich (?:uebernachte|schlafe|wohne|bleibe) |im |in |bei |auf )`], ['Ja, ich habe ein Zimmer im Hotel reserviert.', 'Ich übernachte in einem Hotel am Hafen.']),
     q('wish', ['Was hätten Sie gern?', 'Was möchten Sie trinken?', 'Was darf es sein?'], '点东西（客气地说：hätte gern / möchte）',
-      [`^ich (?:haette gern|haette gerne|moechte|nehme|wuerde gern)`], 'Ich hätte gern einen Tee.',
+      [`(?:ich|wir) (?:haetten? (?:gern|bitte)|moechten?|nehmen?|wuerden? gern|bekommen?)`, `(?:haette|moechte|nehme) ich `, `^(?:erst mal |nur |fuer mich )?(?:einen|eine|ein|zwei|drei|nichts) `, `(?:koennte|kann|duerfte) ich .+ (?:haben|bekommen)`, `^(?:bringen|geben) sie mir `], 'Ich hätte gern einen Tee.',
       { traps: [[/^ich will /, '客气一点：Ich hätte gern … / Ich möchte …']] }),
-    q('if', ['Was würden Sie machen, wenn Sie mehr Zeit hätten?', 'Was würden Sie tun, wenn das Schiff nicht kommt?'], '用 würde 说你会做什么（第二虚拟式）',
-      [`(?:ich wuerde|wuerde ich) ${S}`, `(?:ich koennte|koennte ich|ich haette|ich waere) ${S}`], 'Ich würde ans Meer fahren.',
+    q('if', ['Was würden Sie machen, wenn Sie mehr Zeit hätten?', 'Was würden Sie tun, wenn das Schiff nicht käme?'], '用 würde 说你会做什么（第二虚拟式）',
+      [`(?:ich|wir) (?:wuerden?|koennten?|haetten?|waeren?|muessten?|ginge|bliebe|naehme|fuehre) ${S}`, `(?:wuerde|wuerden|koennte|haette|waere|muesste|ginge|bliebe|naehme|fuehre) (?:ich|wir) ?`], ['Ich würde noch ein paar Tage hierbleiben.', 'Ich würde mit dem Zug fahren.'],
       { traps: [[/^ich (?:werde|mache|fahre) /, '这是假设，用 würde：Ich würde …']] }),
     q('like', ['Was machen Sie gern im Urlaub?', 'Was gefällt Ihnen hier?'], '问你度假喜欢做什么',
-      [`^(?:im urlaub )?(?:ich ${S} gern|${S} ich gern)`, `(?:mir gefaellt|mir gefallen|gefaellt mir)`], 'Im Urlaub schwimme ich gern.'),
+      [`(?:ich ${S}|${S} ich) (?:${S} ){0,3}gern`, `am liebsten`, `(?:gefaellt|gefallen) `, ` (?:gefaellt|gefallen) mir`, `(?:ich mag|ich liebe|mag ich|macht mir spass)`], ['Im Urlaub schwimme ich gern.', 'Mir gefällt das Meer.']),
     q('ticket', ['Haben Sie Ihre Fahrkarte?', 'Ihr Ticket, bitte.'], '要你的票',
-      [`${lead}(?:hier ist|hier bitte|bitte schoen|ich habe|einen moment|moment)`], 'Ja, hier ist meine Fahrkarte.'),
+      [`${lead}(?:hier|bitte|(?:die|das|sie|es) habe ich|habe ich|ich habe|einen moment|moment|natuerlich|klar|sofort|selbstverstaendlich)( |$)`], ['Ja, hier ist meine Fahrkarte.', 'Hier ist mein Ticket.']),
   ];
   return talk(rng, first, rest);
 };
@@ -284,28 +313,29 @@ function clause(c: Contract): string {
 const SMALLPRINT = (rng: Rng): BossQuestion[] => {
   const c = makeContract(rng);
   const v = clause(c);
+  const notice = c.notice === 1 ? 'einen Monat' : `${numDe(c.notice)} Monate`;
   const first = [
-    q('long', ['Wie lange läuft der Vertrag?', 'Wie lange ist die Laufzeit?'], '问合同期多长（读条款）',
-      [`${numRe(c.months)} monat`], `Der Vertrag läuft ${numDe(c.months)} Monate.`, { visual: v }),
+    q('long', ['Wie lange läuft der Vertrag?', 'Wie lang ist die Laufzeit?'], '问合同期多长（读条款）',
+      [`${numRe(c.months)} monat`, `(?:^| )${c.months === 24 ? '(?:2|zwei) jahre' : c.months === 12 ? '(?:1|ein|einem) jahr' : 'ein halbes jahr'}(?: |$)`], `Der Vertrag läuft ${numDe(c.months)} Monate.`, { visual: v }),
     q('price', ['Wie viel kostet das im Monat?', 'Was zahlen Sie pro Monat?'], '问每月多少钱（读条款）',
-      [`${numRe(c.price)} euro`], `Es kostet ${numDe(c.price)} Euro im Monat.`, { visual: v }),
-    q('notice', ['Wie lange ist die Kündigungsfrist?', 'Wann müssen Sie kündigen?'], '问解约要提前多久（读条款）',
-      [`${numRe(c.notice)} monat`], `Die Kündigungsfrist ist ${c.notice === 1 ? 'ein Monat' : `${numDe(c.notice)} Monate`}.`, { visual: v }),
+      [`(?:^| )${numRe(c.price)}(?: euro)?(?: |$)`], [`Es kostet ${numDe(c.price)} Euro im Monat.`, `Ich zahle ${numDe(c.price)} Euro im Monat.`], { visual: v }),
+    q('notice', ['Wie lang ist die Kündigungsfrist?', 'Wann müssen Sie kündigen?'], '问解约要提前多久（读条款）',
+      [`${numRe(c.notice)} monat`], [`Die Kündigungsfrist beträgt ${notice}.`, `Ich muss ${notice} vorher kündigen.`], { visual: v }),
   ];
   const rest = [
     q('start', ['Ab wann gilt der Vertrag?', 'Wann beginnt der Vertrag?'], '问合同从什么时候开始（读条款）',
-      [`${normalize(c.start)}`], `Ab dem ersten ${c.start}.`, { visual: v }),
+      [`${normalize(c.start)}`], [`Ab dem ersten ${c.start}.`, `Am ersten ${c.start}.`], { visual: v }),
     q('pay', ['Wann wird die Rechnung bezahlt?', 'Wann wird das Geld abgebucht?'], '问账单什么时候付（被动语态：wird … bezahlt）',
       [normalize(c.pay).replace('am ', '(?:am |)'), c.pay.includes('Montag') ? 'montag' : c.pay.includes('anfang') ? 'anfang' : 'ende'],
-      `Die Rechnung wird ${c.pay} bezahlt.`, { visual: v }),
+      [`Die Rechnung wird ${c.pay} bezahlt.`, `Das Geld wird ${c.pay} abgebucht.`], { visual: v }),
     q('understood', ['Haben Sie alles verstanden?', 'Alles klar? Dann unterschreiben Sie hier.', 'Noch Fragen? Nein? Gut.'], '它想让你直接签字（先问清楚！）',
-      [`(?:frage|fragen|erklaeren|nicht verstanden|verstehe .*nicht|noch einmal|was bedeutet|was heisst|moment|langsam)`], 'Nein, ich habe noch eine Frage. Was bedeutet „Kündigungsfrist“?',
+      [`(?:frage|erklaeren|nicht verstanden|verstehe .*nicht|noch ?mal|noch einmal|was (?:bedeutet|heisst|meinen|steht|ist|passiert)|moment|langsam|nicht (?:ganz|alles|so)|noch nicht|unklar|nicht klar|warum |wie |doch )`], ['Nein, ich habe noch eine Frage. Was bedeutet „Kündigungsfrist“?', 'Moment, ich habe noch eine Frage. Was bedeutet „Kündigungsfrist“?', 'Doch, ich habe noch eine Frage. Was bedeutet „Kündigungsfrist“?'],
       { traps: [[/^(?:ja|alles klar|klar|ok|okay)$/, '小字条款最怕你问。先别说懂了：Ich habe noch eine Frage.']] }),
     q('sign', ['Möchten Sie jetzt unterschreiben?', 'Unterschreiben Sie gleich hier?'], '它催你签字（先读再签）',
-      [`(?:^nein|erst|zuerst|noch nicht|morgen|zu hause|lesen|durchlesen|ueberlegen|spaeter|kopie)`], 'Nein, ich möchte den Vertrag zuerst lesen.',
+      [`(?:^nein|erst|zuerst|noch nicht|morgen|zu hause|in ruhe|lesen|durchlesen|ueberlegen|nachdenken|pruefen|spaeter|kopie|lieber nicht|auf keinen fall)`], 'Nein, ich möchte den Vertrag zuerst lesen.',
       { traps: [[/^ja/, '先别签：Ich möchte den Vertrag zuerst lesen.']] }),
     q('cancel', ['Wie kann man kündigen?', 'Wie kündigt man den Vertrag?'], '问怎么解约',
-      [`(?:schriftlich|per brief|mit einem brief|per e ?mail|online|per post|einen brief|kuendigung schreiben|im laden)`], 'Man kann schriftlich kündigen.'),
+      [`(?:schriftlich|brief|e ?mail|online|per post|einschreiben|formular|internet|persoenlich|telefon|app|kuendigung|im laden)`], 'Man kann schriftlich kündigen.'),
     q('cost', ['Gibt es noch andere Kosten?', 'Kostet das noch etwas extra?'], '问还有没有别的费用',
       [`${lead}(?:es gibt|gibt es|keine|kein|ich weiss|ich glaube|ich (?:muss|moechte) (?:noch )?fragen|steht|nein|ja)`], 'Ich weiß nicht. Das möchte ich noch fragen.'),
   ];
@@ -314,72 +344,93 @@ const SMALLPRINT = (rng: Rng): BossQuestion[] => {
 
 // ---- 8 · 蚀变① · 停摆的钟 at 铁轨镇's 末班站台 (als / wenn, Perfekt and Präteritum mixed, nachdem, indirect questions, lassen) ------------------------------------------
 
-const VERB2 = '(?:war|hatte|habe|bin|konnte|musste|wollte|ging|kam|wohnte|spielte|lernte|las|fuhr|machte|sah|traf|ass|trank|blieb|lebte|kochte|arbeitete|schlief|lief|hat|ist|wurde)';
+/** «Als ich ein Kind war, wohnte ich …»: the side clause (`side`, up to and with its verb) in front and the main clause
+ *  with its verb right behind it, or the main clause first and the side clause at the end. The traps name the rest. */
+const withSide = (side: string): BossQuestion['grade'] => (input: string) => {
+  const n = normalize(input).replace(/^(?:(?:ja|nein|also|naja|hm|gut|na|damals|immer|jedes mal|na gut) )+/, '');
+  for (const m of n.matchAll(new RegExp(`${side}(?= |$)`, 'g'))) {
+    if (m.index === 0 && verbFirst(n.slice(m[0].length).replace(/^ (?:da|dann|so) /, ' '))) return { ok: true, note: null };
+    if (m.index! > 0 && m.index! + m[0].length === n.length && n.slice(0, m.index).trim().split(' ').length >= 2) return { ok: true, note: null };
+  }
+  return { ok: false, note: null };
+};
 
 const CLOCK = (rng: Rng): BossQuestion[] => {
   const first = [
     q('child', ['Wie war es, als Sie ein Kind waren?', 'Erzählen Sie: Als Sie klein waren …'], '讲你小时候（als ich … war, + 主句动词在前）',
-      [`^als ich (?:ein kind|klein|jung|${S}) war ${VERB2} \\w+`], 'Als ich ein Kind war, wohnte ich in Shanghai.',
-      { traps: [[/^wenn ich (?:ein kind|klein) war/, '小时候是一段过去的时间，只这一次：用 als。'], [/^als ich (?:ein kind|klein) war ich /, 'als 从句后面主句动词在前：Als ich klein war, wohnte ich …']] }),
+      [], 'Als ich ein Kind war, wohnte ich in Shanghai.',
+      { grade: withSide(`als (?:ich|wir) (?:noch )?(?:(?:ein|kleines|kleiner|kleine|junge|junges) )*${S} (?:war|waren)`), traps: [[/^wenn ich (?:ein kind|klein) war/, '小时候是一段过去的时间，只这一次：用 als。'], [/^als ich (?:ein kind|klein) war ich /, 'als 从句后面主句动词在前：Als ich klein war, wohnte ich …']] }),
     q('arrive', ['Was war, als Sie in Deutschland angekommen sind?', 'Und als Sie hier ankamen?'], '讲你刚到德国那次（一次性的过去：als）',
-      [`^als ich (?:in deutschland |hier |nach deutschland )?(?:angekommen bin|ankam|gekommen bin|kam) ${VERB2} \\w+`], 'Als ich in Deutschland angekommen bin, war alles neu.',
-      { traps: [[/^wenn ich /, '只发生过一次的过去事用 als，不用 wenn。']] }),
-    q('always', ['Was haben Sie immer gemacht, wenn Sie Zeit hatten?', 'Und wenn Sie frei hatten?'], '讲每次有空时你做什么（每次都这样：wenn）',
-      [`^(?:immer )?wenn ich (?:zeit|frei|ferien|urlaub) hatte ${VERB2} \\w+`], 'Wenn ich Zeit hatte, habe ich gelesen.',
-      { traps: [[/^als ich (?:zeit|frei)/, '每次都这样的过去习惯用 wenn。']] }),
+      [], ['Als ich in Deutschland angekommen bin, war alles neu.', 'Als ich hier ankam, war alles neu.'],
+      { grade: withSide(`als (?:ich|wir) (?:${S} ){0,4}(?:(?:angekommen|gekommen|gezogen) (?:bin|sind)|ankam|ankamen|kam|kamen|zog)`), traps: [[/^wenn ich /, '只发生过一次的过去事用 als，不用 wenn。']] }),
+    q('always', ['Was haben Sie immer gemacht, wenn Sie Zeit hatten?', 'Und wenn Sie freihatten?'], '讲每次有空时你做什么（每次都这样：wenn）',
+      [], ['Wenn ich Zeit hatte, habe ich gelesen.', 'Wenn ich freihatte, habe ich Freunde getroffen.'],
+      { grade: withSide(`wenn (?:ich|wir) (?:${S} ){0,3}(?:zeit|frei|ferien|urlaub) ?(?:hatte|hatten|gehabt habe)`), traps: [[/^als ich (?:zeit|frei)/, '每次都这样的过去习惯用 wenn。']] }),
   ];
   const rest = [
     q('rain', ['Und wenn es regnete?', 'Was haben Sie gemacht, wenn es geregnet hat?'], '每次下雨时你做什么（wenn）',
-      [`^wenn es (?:regnete|geregnet hat) ${VERB2} \\w+`], 'Wenn es regnete, blieb ich zu Hause.',
-      { traps: [[/^als es regnete/, '每次下雨都这样：用 wenn。']] }),
+      [], ['Wenn es regnete, blieb ich zu Hause.', 'Wenn es geregnet hat, bin ich zu Hause geblieben.'],
+      { grade: withSide(`wenn es (?:${S} ){0,2}(?:regnete|geregnet hat)`), traps: [[/^als es regnete/, '每次下雨都这样：用 wenn。']] }),
     q('yesterday', ['Was haben Sie gestern Abend gemacht?', 'Was haben Sie am Wochenende gemacht?'], '讲昨天晚上 / 周末做了什么（完成时）',
-      [`^(?:gestern(?: abend)? |am wochenende )?(?:habe ich|bin ich|ich habe|ich bin) .+`], 'Gestern Abend habe ich gekocht.'),
+      [`(?:^| )(?:(?:habe|bin) ich|(?:haben|sind) wir|ich (?:habe|bin)|wir (?:haben|sind)) .+`], ['Gestern Abend habe ich gekocht.', 'Am Wochenende habe ich Freunde besucht.'],
+      { tips: [[/(?:^| )(?:ich war|war ich|wir waren|waren wir) .+/, '对，war 本来就最常用。别的动词多用完成时：Ich habe … / Ich bin …']] }),
     q('before', ['Was konnten Sie früher nicht?', 'Was mussten Sie früher oft machen?'], '讲以前不会 / 必须做的事（情态动词过去式）',
-      [`^(?:frueher )?(?:konnte ich|ich konnte|musste ich|ich musste|wollte ich|ich wollte) `], 'Früher konnte ich nicht schwimmen.',
+      [`(?:^| )(?:(?:konnte|musste|wollte|durfte|sollte) (?:ich|man)|(?:konnten|mussten|wollten|durften) wir|ich (?:konnte|musste|wollte|durfte|sollte)|wir (?:konnten|mussten|wollten|durften)) `], ['Früher konnte ich nicht schwimmen.', 'Früher musste ich oft im Haushalt helfen.'],
       { traps: [[/^(?:frueher )?(?:kann ich|ich kann|muss ich|ich muss) /, '说过去用 konnte / musste。']] }),
     q('first', ['Wann haben Sie angefangen, Deutsch zu lernen?', 'Wann haben Sie Ihre erste Wohnung gefunden?'], '问你什么时候开始的（时间 + 完成时，或 als 从句）',
-      [`^(?:vor |im |am |letztes |letzten |als ich )`, `(?:habe|bin) .*(?:angefangen|gefunden|begonnen)`], 'Vor zwei Jahren habe ich angefangen.'),
+      [`^(?:erst |schon |ungefaehr |etwa )*(?:vor|im|am|letzte[ns]?|dieses|diesen|mit|als ich|in der|nach|gestern) `, `^(?:19|20)\\d\\d( |$)`, `(?:habe|bin) .*(?:angefangen|gefunden|begonnen)`], ['Vor zwei Jahren habe ich angefangen.', 'Vor einem Jahr habe ich meine erste Wohnung gefunden.']),
     q('hobby', ['Was machen Sie in Ihrer Freizeit?', 'Haben Sie ein Hobby?'], '问你的爱好',
-      [`(?:mein hobby ist|meine hobbys sind|ich ${S} gern|in meiner freizeit|${S} ich gern)`], 'In meiner Freizeit spiele ich Fußball.'),
+      [`(?:mein(?:e)? (?:groesstes )?hobbys? (?:ist|sind)|(?:ich ${S}|${S} ich) (?:${S} ){0,3}(?:gern|viel|oft)|in meiner freizeit|am liebsten|^ich (?:spiele|lese|koche|backe|gehe|mache|hoere|treffe|male|singe|tanze|jogge|laufe|schwimme|reise|fotografiere|schaue|sehe|lerne|zeichne|wandere|fahre|bin gern|mag|liebe) )`], ['In meiner Freizeit spiele ich Fußball.', 'Ja, ich spiele gern Fußball.']),
     q('day', ['Wann stehen Sie normalerweise auf?', 'Wann gehen Sie ins Bett?'], '问你几点起床 / 睡觉（作息）',
-      [`^(?:ich stehe .*auf|ich gehe .*bett|um )`, `(?:um \\d+|um ${S}) (?:uhr)?`], 'Ich stehe um sieben Uhr auf.'),    q('nachdem', ['Was haben Sie gemacht, nachdem Sie gegessen hatten?', 'Und was war, nachdem Sie angekommen waren?'], '讲「做完一件事以后」（nachdem + 过去完成时，主句动词在前）',
-      [`^nachdem ich .+ (?:hatte|war) ${VERB2} \\w+`], 'Nachdem ich gegessen hatte, ging ich spazieren.',
-      { traps: [[/^nachdem ich .+ (?:habe|bin) /, 'nachdem 从句用过去完成时：nachdem ich gegessen hatte / angekommen war。']] }),
+      [`(?:ich stehe|stehe ich) .*auf`, `(?:ich gehe|gehe ich) .*(?:bett|schlafen)`, `(?:^| )(?:um|gegen|kurz vor|kurz nach|zwischen) (?:\\d+|halb|viertel|${S})( |$)`], ['Ich stehe um sieben Uhr auf.', 'Ich gehe um elf Uhr ins Bett.']),
+    q('nachdem', ['Was haben Sie gemacht, nachdem Sie gegessen hatten?', 'Und was war, nachdem Sie angekommen waren?'], '讲「做完一件事以后」（nachdem + 过去完成时，主句动词在前）',
+      [], ['Nachdem ich gegessen hatte, ging ich spazieren.', 'Nachdem ich angekommen war, habe ich meine Familie angerufen.'],
+      { grade: withSide(`nachdem (?:ich|wir) .+? (?:hatte|war|hatten|waren)`), traps: [[/^nachdem ich .+ (?:habe|bin) /, 'nachdem 从句用过去完成时：nachdem ich gegessen hatte / angekommen war。']] }),
     q('indirect', ['Wissen Sie noch, wann das war?', 'Wissen Sie noch, wo Sie damals gewohnt haben?'], '它问你还记不记得（间接疑问句，动词放最后）',
-      [`(?:ich weiss|weiss ich) (?:nicht |nicht mehr |noch |genau |leider )*(?:wann|wo|ob|wie|was) .+ (?:war|wohnte|habe|hatte|bin|ist|wurde)$`], 'Ich weiß nicht mehr, wann das war.',
-      { traps: [[/(?:wann|wo) (?:war|wohnte) (?:das|ich)$/, '间接疑问句里动词放最后：…, wann das war。']] }),
-    q('lassen', ['Haben Sie Ihr Fahrrad selbst repariert?', 'Haben Sie Ihre Haare selbst geschnitten?'], '不是自己做的，是让别人做的（lassen）',
-      [`(?:lasse|liess|lassen)`], 'Nein, ich lasse das machen.'),
+      [`(?:ich weiss|weiss ich|erinnere mich|vergessen) (?:nicht |nicht mehr |mehr |noch |genau |leider )*(?:wann|wo|ob|wie|was) .+ (?:war|waren|wohnte|wohnten|habe|haben|hatte|hatten|bin|sind|ist|wurde|hiess|kam)$`], ['Ich weiß nicht mehr, wann das war.', 'Ich weiß nicht mehr genau, wo ich damals gewohnt habe.'],
+      { tips: [[/^(?:das weiss ich|ich weiss (?:es|das)|keine ahnung|daran|ich erinnere mich|das war |ich habe .+ gewohnt|ich weiss (?:nicht|noch)$)/, '这样答也对。练一下间接疑问句：Ich weiß nicht mehr, wann das war.']], traps: [[/(?:wann|wo) (?:war|wohnte) (?:das|ich)$/, '间接疑问句里动词放最后：…, wann das war。']] }),
+    q('lassen', ['Haben Sie Ihr Fahrrad selbst repariert?', 'Haben Sie sich die Haare selbst geschnitten?'], '不是自己做的，是让别人做的（lassen）',
+      [`(?:lasse|liess|lassen)`], ['Nein, ich habe es reparieren lassen.', 'Nein, ich habe sie mir schneiden lassen.']),
   ];
   return talk(rng, first, rest);
 };
 
 // ---- 9 · 工坊城 · 面试官 (job interview; relative clauses) ---------------------------------------------------------
 
+/** Why this job: a weil-clause with its verb at the end, or a plain reason (Mich interessiert …, Ihre Firma …). */
+const whyGrade: BossQuestion['grade'] = (input: string) => {
+  const n = normalize(input);
+  if (/^(?:weil|da) /.test(n)) {
+    const wrong = orderSlips(input).length > 0 || /^(?:weil|da) (?:ich|es|mir|mich|sie|ihre firma) (?:moechte|habe|hat|kann|will|bin|ist|finde|suche|mag|interessiert|gefaellt|passt) (?!(?:habe|moechte|kann|will)$)/.test(n);
+    return wrong ? { ok: false, note: 'weil 从句里动词放最后：weil ich hier arbeiten möchte。' } : { ok: n.split(' ').length >= 4, note: null };
+  }
+  return { ok: /(?:^ich (?:moechte|will|interessiere mich|finde|habe|suche|mag|kenne|arbeite)|mich interessiert|mir gefaellt|gefaellt mir|interessiert mich|passt|ihre firma|ihr unternehmen|die (?:stelle|arbeit|firma)|wegen )/.test(n), note: null };
+};
+
 const INTERVIEW = (rng: Rng): BossQuestion[] => {
   const first = [
     q('intro', ['Stellen Sie sich bitte kurz vor.', 'Erzählen Sie etwas über sich.'], '自我介绍',
       [`^(?:ich heisse|mein name ist|ich bin) \\S+`], 'Ich heiße {name}, ich komme aus China und wohne seit zwei Jahren in Deutschland.'),
     q('why', ['Warum möchten Sie bei uns arbeiten?', 'Warum interessieren Sie sich für diese Stelle?'], '问你为什么想来这里工作（weil 从句，动词在句尾）',
-      [`^(?:weil|da) .+ (?:ist|sind|habe|hat|moechte|kann|will|finde|interessiert|gefaellt|passt|macht)$`, `^ich (?:moechte|will|interessiere mich)`], 'Weil mich die Arbeit interessiert.',
-      { traps: [[/^weil (?:ich moechte|ich habe|ich kann|es ist)/, 'weil 从句里动词放最后：weil ich … möchte。']] }),
+      [], ['Weil mich die Arbeit interessiert.', 'Weil ich gern mit Menschen arbeite.'],
+      { grade: whyGrade, traps: [[/^weil (?:ich moechte|ich habe|ich kann|es ist)/, 'weil 从句里动词放最后：weil ich … möchte。']] }),
     q('strength', ['Was sind Ihre Stärken?', 'Was können Sie besonders gut?'], '问你的长处',
-      [`^(?:meine staerke|meine staerken|ich bin|ich kann|ich arbeite)`], 'Ich bin zuverlässig und arbeite gern im Team.'),
+      [`(?:meine (?:groesste )?staerken?|ich (?:bin|kann|arbeite|habe|spreche|lerne|verstehe|organisiere|kenne)|zu meinen staerken|besonders gut|kann ich|bin ich)( |$)`], ['Ich bin zuverlässig und arbeite gern im Team.', 'Ich kann gut mit Menschen umgehen.']),
   ];
   const rest = [
     q('exp', ['Haben Sie Berufserfahrung?', 'Wo haben Sie vorher gearbeitet?'], '问你的工作经验（完成时）',
-      [`${lead}ich habe (?:schon |noch keine |keine )?(?:bei|in|als|erfahrung|${numRe(1)}|zwei|drei)`, `(?:habe|bin) .*gearbeitet`, `${lead}noch nicht`], 'Ich habe zwei Jahre als Kellner gearbeitet.'),
+      [`${lead}ich habe (?:schon |noch keine |keine )?(?:bei|in|als|erfahrung|${numRe(1)}|zwei|drei)`, `(?:habe|bin) .*(?:gearbeitet|gemacht|gejobbt|gesammelt|gewesen|taetig)`, `habe .*(?:erfahrung|praktikum)`, `(?:ich war|war ich) `, `${lead}(?:noch nicht|noch keine|leider|bei |in |als )`], ['Ja, ich habe zwei Jahre als Kellner gearbeitet.', 'Ich habe zwei Jahre in einem Restaurant gearbeitet.']),
     q('start', ['Wann können Sie anfangen?', 'Ab wann wären Sie verfügbar?'], '问你什么时候能开始',
-      [`^(?:ich kann |)(?:ab |am |im |sofort|naechste|naechsten|morgen|in ${S} (?:wochen|tagen))`], 'Ich kann ab nächstem Monat anfangen.'),
+      [`(?:^| )(?:ab|am|im|zum|sofort|gleich|jederzeit|naechste[nrs]?|naechstem|morgen|montag|in ${S} (?:wochen?|tagen|monaten?))( |$)`], ['Ich kann nächsten Monat anfangen.', 'Ich wäre ab nächstem Monat verfügbar.']),
     q('lang', ['Welche Sprachen sprechen Sie?', 'Wie gut ist Ihr Deutsch?'], '问你会什么语言',
-      [`^ich spreche `, `^mein deutsch ist`, `(?:chinesisch|deutsch|englisch) (?:und|sehr|gut|ein bisschen)`], 'Ich spreche Chinesisch, Englisch und ein bisschen Deutsch.'),
+      [`ich (?:spreche|kann|verstehe|lerne) `, `mein deutsch ist`, `(?:chinesisch|deutsch|englisch) (?:und|sehr|gut|ein bisschen)`, `(?:^| )(?:[abc][12]|niveau|fliessend|muttersprache|muttersprachler(?:in)?)( |$)`, `^(?:(?:ganz|sehr|ziemlich|schon|noch|nicht|so|relativ) )*(?:gut|schlecht|okay)( |$)`], ['Ich spreche Chinesisch, Englisch und ein bisschen Deutsch.', 'Ich verstehe schon viel, aber beim Sprechen mache ich noch Fehler.']),
     q('job', ['Was für eine Stelle suchen Sie?', 'Was für eine Arbeit wünschen Sie sich?'], '说你找什么样的工作（关系从句：eine Stelle, die / in der …）',
-      [`(?:stelle|arbeit|job|firma) (?:die|in der|bei der|wo|bei dem|in dem|der|das) `], 'Ich suche eine Stelle, die mir Spaß macht.',
+      [`(?:stelle|arbeit|job|firma|taetigkeit|beruf|position|arbeitsplatz|team|unternehmen|etwas) (?:(?:in|bei|mit|an|auf|fuer|zu) )?(?:die|der|das|dem|den|denen|wo|was|womit) `], ['Ich suche eine Stelle, die mir Spaß macht.', 'Ich wünsche mir eine Arbeit, die mir Spaß macht.'],
       { traps: [[/^(?:eine )?(?:gute|interessante) (?:stelle|arbeit)$/, '用一个关系从句说清楚：eine Stelle, die …']] }),
     q('weak', ['Was ist Ihre größte Schwäche?', 'Was möchten Sie noch verbessern?'], '问你的短处',
-      [`^(?:meine (?:groesste )?schwaeche|ich bin manchmal|manchmal bin ich|ich moechte .*verbessern|ich (?:muss|will) noch|mein deutsch)`], 'Manchmal bin ich zu ungeduldig.'),
+      [`(?:meine (?:groesste )?schwaeche|manchmal|mein deutsch|(?:^| )zu (?:${S})( |$)|nicht so gut|noch nicht|^ich (?:bin|kann|moechte|muss|will|habe|sollte|vergesse|arbeite|rede|spreche) )`], ['Manchmal bin ich zu ungeduldig.', 'Ich möchte mein Deutsch noch verbessern.']),
     q('ask', ['Haben Sie noch Fragen an uns?', 'Möchten Sie noch etwas wissen?'], '面试最后问问题',
-      [`(?:wie (?:viele|lange|hoch|ist)|wann|was|gibt es|kann ich|wie viel|wer)`], 'Wie viele Stunden pro Woche arbeitet man?'),
+      [`(?:^| )(?:wie|wann|was|gibt es|kann|darf|koennte|muss|wer|wo|welche[nrs]?|warum|haben sie|arbeitet man|ist die|ist das|sind die) `], 'Ja. Wie viele Stunden pro Woche arbeitet man hier?'),
   ];
   return talk(rng, first, rest);
 };
@@ -402,7 +453,7 @@ const BROADCAST = (rng: Rng): BossQuestion[] => {
   const items = shuffle(rng, NEWS);
   const first = [
     q('greet', ['Guten Abend, meine Damen und Herren. Hören Sie gut zu? Sagen Sie Hallo!', 'Hier sind die Nachrichten. Sind Sie bereit?'], '它问你准备好了没有',
-      [`(?:hallo|guten abend|ja|bereit|ich hoere|los|gern)`], 'Ja, ich bin bereit.'),
+      [`(?:hallo|guten abend|ja|bereit|ich hoere|los|gern)`], ['Guten Abend! Ja, ich höre gut zu.', 'Ja, ich bin bereit.']),
   ];
   const rest = items.map((n) => q(`news-${normalize(n.zh)}`, [`${n.text} – ${n.ask}`], `听新闻，答：${n.zh}`, n.acc, n.model));
   return [...first, ...rest];
@@ -417,7 +468,6 @@ const BROADCAST = (rng: Rng): BossQuestion[] => {
 
 interface Letter {
   reason: { de: string; acc: string; model: string; zh: string };
-  weeks: number;
 }
 
 const REASONS: Letter['reason'][] = [
@@ -428,11 +478,12 @@ const REASONS: Letter['reason'][] = [
 ];
 
 function makeLetter(rng: Rng): Letter {
-  return { reason: pick(rng, REASONS), weeks: pick(rng, [2, 4]) };
+  return { reason: pick(rng, REASONS) };
 }
 
+/** The deadline is the real one: one month after the notice (§ 70 VwGO). */
 function letterText(l: Letter): string {
-  return `Sehr geehrte/r Antragsteller/in,\nIhr Antrag auf Wohngeld wird abgelehnt, ${l.reason.de}.\nGegen diesen Bescheid können Sie innerhalb von ${l.weeks === 2 ? 'zwei' : 'vier'} Wochen Widerspruch einlegen.\nMit freundlichen Grüßen\nIhr Amt`;
+  return `Sehr geehrte/r Antragsteller/in,\nIhr Antrag auf Wohngeld wird abgelehnt, ${l.reason.de}.\nGegen diesen Bescheid können Sie innerhalb eines Monats Widerspruch einlegen.\nMit freundlichen Grüßen\nIhr Amt`;
 }
 
 /** ② Widerspruch: a formal sentence with a gap, the base form in brackets. */
@@ -453,7 +504,8 @@ const COMPLAINT = (rng: Rng): BossQuestion[] => {
     q('reason', ['Haben Sie den Bescheid gelesen? Warum wurde Ihr Antrag abgelehnt?', 'Lesen Sie selbst. Warum lehnen wir ab?'], `①读驳回书：被拒的理由（${l.reason.zh}）`,
       [l.reason.acc], l.reason.model, { visual: v }),
     q('frist', ['Bis wann können Sie Widerspruch einlegen?', 'Wie viel Zeit haben Sie für einen Widerspruch?'], '①读驳回书：申诉期限',
-      [`(?:innerhalb (?:von )?)?${numRe(l.weeks)} wochen`], `Innerhalb von ${l.weeks === 2 ? 'zwei' : 'vier'} Wochen.`, { visual: v }),
+      [`^(?!.*innerhalb (?:einem|einen|ein) monat).*(?:(?:^| )(?:1|ein|einen|einem|eines) monats?( |$)|(?:4|vier) wochen)`], ['Innerhalb eines Monats.', 'Ich habe einen Monat Zeit.'],
+      { visual: v, traps: [[/innerhalb (?:einem|einen|ein) monat/, 'innerhalb 要第二格：innerhalb eines Monats。']] }),
   ];
   const part2 = shuffle(rng, FILLS).slice(0, 3).map((f) =>
     q(`fill-${f.id}`, [`Ihr Widerspruch, bitte. Ergänzen Sie: «${f.gap}»`, `Schreiben Sie weiter: «${f.gap}»`], `②写申诉：填空（${f.base}，${f.zh}）`,
@@ -461,11 +513,11 @@ const COMPLAINT = (rng: Rng): BossQuestion[] => {
   const polite: [RegExp, string] = [/^(?:nein|stimmt nicht|falsch|quatsch)$/, '只说「不对」不够。用 Sie 礼貌地说明：Doch, ich habe … Hier ist …'];
   const part3 = shuffle(rng, [
     q('kaution', ['Sie haben die Kaution nie bezahlt.', 'Laut unseren Unterlagen fehlt Ihre Kaution.'], '③答辩住房：押金你交过（用 Sie，礼貌）',
-      [`(?:ich habe die kaution|die kaution habe ich|ueberwiesen|bezahlt|beleg|quittung|nachweis|kontoauszug)`], 'Doch, ich habe die Kaution im März überwiesen. Hier ist der Beleg.', { traps: [polite] }),
+      [`(?:ich habe die kaution|die kaution habe ich|ueberwiesen|bezahlt|beleg|quittung|nachweis|kontoauszug)`], ['Doch, ich habe die Kaution im März überwiesen. Hier ist der Beleg.', 'Das kann nicht sein. Ich habe die Kaution im März überwiesen. Hier ist der Beleg.'], { traps: [polite] }),
     q('attest', ['Sie haben sich nicht krankgemeldet.', 'Für die Zeit fehlt uns eine Krankmeldung.'], '③答辩看病：你交过病假条',
-      [`(?:krankmeldung|krankschreibung|attest|bescheinigung|vom arzt|beim arzt|krankgemeldet|krankgeschrieben)`], 'Ich habe die Krankmeldung vom Arzt rechtzeitig abgegeben.', { traps: [polite] }),
+      [`(?:krankmeldung|krankschreibung|attest|bescheinigung|vom arzt|beim arzt|krankgemeldet|krankgeschrieben)`], ['Doch, ich habe die Krankmeldung vom Arzt rechtzeitig abgegeben.', 'Ich habe die Krankmeldung vom Arzt rechtzeitig abgegeben.'], { traps: [polite] }),
     q('klausel', ['Laut Vertrag haben Sie keinen Anspruch.', 'Im Vertrag steht nichts davon.'], '③答辩合同：引条款反驳',
-      [`(?:laut|im vertrag steht|paragraf|paragraph|klausel|absatz|seite|steht mir|habe ich anspruch|unwirksam)`], 'Laut Paragraph fünf habe ich einen Anspruch darauf.', { traps: [polite] }),
+      [`(?:laut|im vertrag steht|paragraf|paragraph|klausel|absatz|seite|steht mir|habe ich anspruch|unwirksam)`], ['Doch, laut Paragraf fünf habe ich Anspruch darauf.', 'Doch, das steht in Paragraf fünf.'], { traps: [polite] }),
   ]);
   return [...part1, ...part2, ...part3];
 };
@@ -476,25 +528,26 @@ const COLD = (rng: Rng): BossQuestion[] => {
   const egal: [RegExp, string] = [/^(?:egal|das ist mir egal|mir egal|ist egal|keine ahnung)$/, '「egal」正是它想听的。说出一种感受。'];
   const first = [
     q('feel', ['Wie fühlst du dich?', 'Wie geht es dir wirklich?'], '问你真实的感受',
-      [`^(?:ich fuehle mich|mir geht es|mir gehts|es geht mir|ich bin) ${S}`], 'Ich fühle mich müde, aber auch froh.', { traps: [egal] }),
+      [`(?:ich fuehle mich|fuehle ich mich|mir geht es|mir gehts|geht es mir|es geht mir|ich bin|bin ich) ${S}`, `^(?:(?:nicht|so|sehr|ganz|ziemlich|ein bisschen|etwas|eigentlich) )*(?:gut|schlecht|muede|traurig|gluecklich|einsam|froh|nervoes|besser|allein|leer|wuetend)( |$)`], 'Ich fühle mich müde, aber auch froh.', { traps: [egal] }),
     q('joy', ['Worüber freust du dich?', 'Worauf freust du dich?'], '问你为什么高兴 / 期待什么（sich freuen über / auf）',
-      [`^ich freue mich (?:ueber|auf|darueber|darauf|sehr) `], 'Ich freue mich auf das Wochenende.',
+      [`(?:ich freue mich|freue ich mich) (?:${S} ){0,3}(?:ueber|auf|darueber|darauf|dass|wenn|weil)( |$)`, `(?:ueber|auf|darueber|darauf) (?:.+ )?freue ich mich`, `^(?:ueber|auf|darueber|darauf) `], ['Ich freue mich über den Brief von meiner Mutter.', 'Ich freue mich auf das Wochenende.'],
       { traps: [egal, [/^ich freue (?:ueber|auf)/, '反身动词别漏 mich：Ich freue mich auf …']] }),
     q('fear', ['Wovor hast du Angst?', 'Was macht dir Angst?'], '问你害怕什么（Angst haben vor + 第三格）',
-      [`^ich habe angst (?:vor|davor|dass)`, `^(?:mir macht|mich macht) `, `angst (?:vor|davor)`], 'Ich habe Angst vor der Einsamkeit.', { traps: [egal] }),
+      [`angst (?:vor|davor|dass|wenn)( |$)`, `(?:vor|davor) (?:.+ )?(?:habe ich |hab ich )?(?:${S} ){0,2}angst`, `(?:macht|machen) mir (?:${S} ){0,2}angst`, `^mir (?:macht|machen) `, `^(?:vor|davor) `], ['Ich habe Angst vor der Einsamkeit.', 'Die Einsamkeit macht mir Angst.'],
+      { traps: [egal, [/angst (?:auf|von|ueber|fuer) /, '害怕什么用 vor + 第三格：Angst vor der Einsamkeit。']] }),
   ];
   const rest = [
     q('miss', ['Wen vermisst du?', 'Wen hast du lange nicht gesehen?'], '问你想念谁',
-      [`^ich (?:vermisse|habe) (?:meine|meinen|mein|die|den|das|${S})`], 'Ich vermisse meine Eltern.', { traps: [egal] }),
+      [`(?:ich (?:vermisse|habe)|vermisse ich|habe ich) ${S}`, `^(?:meine|meinen|mein|die|den|das|niemanden) ${S}`], ['Ich vermisse meine Eltern.', 'Meine Eltern habe ich lange nicht gesehen.'], { traps: [egal] }),
     q('anger', ['Worüber ärgerst du dich?', 'Was macht dich wütend?'], '问你为什么生气（sich ärgern über）',
-      [`^ich aerger(?:e)? mich (?:ueber|darueber|wenn)`, `^(?:mich macht|es macht mich) `], 'Ich ärgere mich über Unpünktlichkeit.',
+      [`(?:ich aergere?|aergere? ich) mich (?:${S} ){0,3}(?:ueber|darueber|wenn|dass|weil)( |$)`, `(?:macht|machen|aergert|aergern|nervt|nerven) mich`, `mich (?:macht|machen|aergert|aergern|nervt|nerven)`, `(?:regt|regen) mich .*auf`, `^(?:ueber|darueber|wenn) `], ['Ich ärgere mich über Unpünktlichkeit.', 'Ungerechtigkeit macht mich wütend.'],
       { traps: [egal, [/^ich aerger(?:e)? (?:ueber|wenn)/, '反身动词别漏 mich：Ich ärgere mich über …']] }),
     q('important', ['Was ist dir wichtig?', 'Wer ist dir wichtig?'], '问你在乎什么 / 谁',
-      [`^(?:mir ist|mir sind|wichtig (?:ist|sind)|meine |mein )`, `(?:ist mir wichtig|sind mir wichtig)`], 'Meine Familie ist mir wichtig.', { traps: [egal] }),
+      [`(?:mir (?:ist|sind)|wichtig (?:ist|sind)|(?:ist|sind) mir)( |$)`, `^(?:meine|mein|die|der|das|dass) `, `^(?:gesundheit|familie|freundschaft|freunde|freiheit|ehrlichkeit|liebe|zeit)( |$)`], 'Meine Familie ist mir wichtig.', { traps: [egal] }),
     q('friend', ['Was machst du, wenn ein Freund traurig ist?', 'Wie hilfst du einem Freund?'], '问朋友难过时你怎么做',
-      [`^(?:wenn ein freund traurig ist )?(?:ich|dann) (?:rufe|rede|spreche|helfe|besuche|hoere|umarme|koche|bin|frage|${S})`], 'Dann rufe ich ihn an und höre ihm zu.', { traps: [egal] }),
+      [`(?:^| )(?:ich|dann|wir) ${S} `, ` ich (?:ihn|ihm|sie|ihr|mit|zu|einfach|da)( |$)`], ['Dann rufe ich ihn an und höre ihm zu.', 'Ich höre ihm zu und bin für ihn da.'], { traps: [egal] }),
     q('sorry', ['Was sagst du, wenn du einen Fehler gemacht hast?', 'Wie entschuldigst du dich?'], '问你犯错时怎么道歉',
-      [`(?:entschuldigung|es tut mir leid|tut mir leid|ich entschuldige mich|verzeih)`], 'Es tut mir leid. Das war mein Fehler.', { traps: [egal] }),
+      [`(?:entschuldig|tut mir (?:sehr |wirklich |so )?leid|verzeih|mein fehler|sorry|meine schuld)`], 'Es tut mir leid. Das war mein Fehler.', { traps: [egal] }),
   ];
   return talk(rng, first, rest);
 };

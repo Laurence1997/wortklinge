@@ -1,13 +1,15 @@
 // A1 突破试炼 (0.6 第 6 块, 30 级, 考官): four parts of 8 questions on words you have met in regions 1–3
 // (语法 added in 0.6.x, see grammarQs).
 // 听: hear a sentence (or the word), pick what it means. 读: a sentence with a blank, pick the word.
-// 写: Chinese to German, nouns with the article. Each part needs 5 of 8. No damage, no penalty, retry any time.
+// 写: four words from the Chinese, nouns with the article, and (1.0.115) four whole sentences, their words given in
+// dictionary form. Each part needs 5 of 8. No damage, no penalty, retry any time.
 // Passing all four sets flags.a1Passed + flags.a1Grammar and the title 「A1 突破者」. In 0.6 the cap stays at 30 (A2 opens in 0.7);
 // the XP over the cap is kept up to one level, as before.
 
 import { gendersOf } from './bothRight';
-import { EXAMPLES, caseClozes, clozeOptions, makeCloze, pronounClozes, slotReason } from './cloze';
+import { EXAMPLES, caseClozes, clozeOptions, makeCloze, pronounClozes, sentencesWithZh, slotReason } from './cloze';
 import { gradeTyped, normalize } from './grading';
+import { readSentence, usesConj } from './readSentence';
 import { CONJ, PERSON_LABEL, askable, subjectOf, type Person } from '../data/verbs';
 import { PERFEKT, perfektParts } from '../data/perfekt';
 import { shuffle, type Rng } from './rng';
@@ -15,18 +17,20 @@ import type { GameState } from './state';
 import type { Word } from './types';
 import { hasArticleQuestion, WORDS, zhWithPos } from '../data/words';
 import { sameMeaning } from './screen';
+import { pickWhole, type Whole, type WholeKind } from './whole';
 import { STAGE_DEF, type Stage } from './stages';
 import { LINE_GENS } from './gram/lines';
 import { adjAll } from './gram/adj';
 import { one, praetModalAll } from './gram/auto';
 import { mirrorTask } from './gram/mirror';
-import { praetTask } from './gram/praet';
+import { praetAll } from './gram/praetIn';
 import type { GramSys, GramTask } from './gram/task';
 import { entryForSys } from './gram/bookStat';
 import { gapTaskOn } from './gram/gaps';
 import type { TrialAnswer } from './gram/trialReport';
 
-export const BREAK = { from: 30, perPart: 8, pass: 5 };
+/** sentences: how many of the eight in 写 are whole sentences. */
+export const BREAK = { from: 30, perPart: 8, pass: 5, sentences: 4 };
 
 export type ExamPart = 'listen' | 'read' | 'write' | 'grammar';
 export const PART_ZH: Record<ExamPart, string> = { listen: '听', read: '读', write: '写', grammar: '语法' };
@@ -53,6 +57,8 @@ export interface ExamQ {
   entry?: string;
   /** 语法 from a battle generator: its system (also counted in gram.stat). */
   sys?: GramSys;
+  /** 写: a whole sentence. */
+  whole?: Whole;
 }
 
 export interface Exam {
@@ -63,12 +69,18 @@ export interface Exam {
   grammarOnly?: boolean;
   /** 0.7/0.8: which trial (A1 at 30, A2 at 80, B1 at 120). Missing = A1 (older code paths). */
   stage?: Stage;
-  last?: { ok: boolean; q: ExamQ; input: string };
+  /** `open`: the rules can't tell whether a sentence is right; it counts neither way and another one took its place.
+   *  `notes` and `fix`: what there is to say about a sentence, and the player's own without its slip. */
+  last?: { ok: boolean; q: ExamQ; input: string; open?: boolean; notes?: string[]; fix?: string };
   over: boolean;
+  /** Another sentence of this kind. */
+  again?: (kind: WholeKind) => ExamQ | null;
   /** 语法补全 A: the grammar answers on their entries, for the result page and the save. */
   gram?: TrialAnswer[];
   /** The optional AI writing after the trial: 1 passed, 0 not (absent = not written). Never decides the pass. */
   write?: 0 | 1;
+  /** That text, put down without handing it in. */
+  draft?: string;
 }
 
 /** Only words you met; taken early (提前考, Lucas 2026-11-25) or with under 40 met, the whole stage's list. */
@@ -92,7 +104,7 @@ function sentenceOf(w: Word): { de: string; zh: string } | null {
 }
 
 /** 0.7/0.8: A2 and B1 use the same four parts on their own regions' words (游戏设计 七), the grammar part asks the
- *  stage's own items (stageGrammarQs). Still to come: B1's short article in 读 and one AI-graded free sentence in 写. */
+ *  stage's own items (stageGrammarQs). */
 export function startExam(s: GameState, rng: Rng, stage: Stage = 'A1'): Exam {
   // 审查修订 C9: a retake asks other words first (the last try's answers were shown after each miss).
   const last = new Set(String(s.flags[`examLast_${stage}`] ?? '').split(',').filter(Boolean));
@@ -130,14 +142,24 @@ export function startExam(s: GameState, rng: Rng, stage: Stage = 'A1'): Exam {
   }
   // 写: Chinese to German. The prompt carries the word class (攻击〔动词〕), and another word with the same
   // Chinese and class (angreifen / attackieren) is accepted too.
-  for (let i = 0; i < BREAK.perPart; i++) {
+  const wordQ = (): ExamQ | null => {
     const w = take(() => true);
-    if (!w) break;
-    qs.push({ part: 'write', word: w, prompt: zhWithPos(w), answer: w.de });
+    return w ? { part: 'write', word: w, prompt: zhWithPos(w), answer: w.de } : null;
+  };
+  // Then sentences of the stage's length: short ones for A1, after that two of the four with a given connector.
+  const again = (kind: WholeKind): ExamQ | null => {
+    let x: Whole | null = null;
+    const w = take((y) => !!(x = pickWhole(y, kind, { level: STAGE_DEF[stage].cap, met: (id) => !!s.words[id], seen: () => false, rng, exam: true })));
+    return w && x ? { part: 'write', word: w, prompt: (x as Whole).zh, answer: (x as Whole).answer, whole: x } : null;
+  };
+  for (let i = 0; i < BREAK.perPart; i++) {
+    const n = i - (BREAK.perPart - BREAK.sentences);
+    const q = (n < 0 ? null : again(stage === 'A1' ? 'short' : n % 2 ? 'conj' : 'zh')) ?? wordQ();
+    if (q) qs.push(q);
   }
   qs.push(...(stage === 'A1' ? grammarQs(s, rng, STAGE_DEF[stage].regions[1], last) : stageGrammarQs(s, rng, stage, words)));
   s.flags[`examLast_${stage}`] = qs.map((q) => q.word.id).join(',');
-  return { qs, at: 0, right: { listen: 0, read: 0, write: 0, grammar: 0 }, over: false, stage };
+  return { qs, at: 0, right: { listen: 0, read: 0, write: 0, grammar: 0 }, over: false, stage, again };
 }
 
 /** 补考语法: the grammar part alone. */
@@ -226,9 +248,24 @@ export function grammarQs(s: GameState, rng: Rng, maxRegion = 3, avoid: Set<stri
   return out;
 }
 
+/** 写 a whole sentence: read like a finisher's. With one small slip it still counts, and the slip is shown; when the rules
+ *  can't tell, ours is shown and another one comes. */
+function readWhole(e: Exam, q: ExamQ, input: string): NonNullable<Exam['last']> {
+  const { zh, conj, kind } = q.whole!;
+  if (conj && !usesConj(input, conj)) return { ok: false, q, input, notes: [`这句要用 ${conj}`] };
+  const r = readSentence(input, { answer: q.answer, zh, conj, alts: sentencesWithZh(zh) });
+  const next = r.read === 'ask' ? e.again?.(kind) : null;
+  if (next) e.qs[e.at] = next;
+  return { ok: !next && (r.read === 'right' || r.read === 'ask' || (r.read === 'near' && r.notes.length < 2)), q, input, open: !!next, notes: r.notes, fix: r.fix };
+}
+
 export function answerExam(e: Exam, input: string): void {
   const q = e.qs[e.at];
   if (!q || e.over) return;
+  if (q.whole) {
+    e.last = readWhole(e, q, input);
+    return e.last.open ? undefined : count(e, e.last.ok);
+  }
   const key = (v: string) => normalize(v).replace(/\s+/g, ' ').trim();
   const parts = input.split('|');
   const ok = q.alts
@@ -238,9 +275,15 @@ export function answerExam(e: Exam, input: string): void {
     : q.part === 'write'
       ? [q.word, ...WORDS.filter((x) => x.id !== q.word.id && !x.tutorial && x.family !== 'truhe' && sameMeaning(x, q.word))].some((c) => gradeTyped(input, c, hasArticleQuestion(c)).ok)
       : input === q.answer;
+  e.last = { ok, q, input };
+  count(e, ok);
+}
+
+/** The answer counts for its part, and the next question comes. */
+function count(e: Exam, ok: boolean): void {
+  const q = e.qs[e.at];
   if (ok) e.right[q.part] += 1;
   if (q.part === 'grammar' && q.entry) (e.gram ??= []).push({ entry: q.entry, ok });
-  e.last = { ok, q, input };
   e.at += 1;
   if (e.at >= e.qs.length) e.over = true;
 }
@@ -252,7 +295,7 @@ type ItemGen = (w: Word, rng: Rng) => GramTask | null;
 const L = (k: keyof typeof LINE_GENS): ItemGen => (w, rng) => LINE_GENS[k]!(w, rng);
 export const STAGE_GRAMMAR: Record<'A2' | 'B1' | 'B2', ItemGen[]> = {
   A2: [(w, rng) => one(adjAll)(w, rng, 80), L('twoway'), (w, rng) => mirrorTask(w, rng, 80), one(praetModalAll), L('k2'), L('relative'), L('passive'), L('plq')],
-  B1: [praetTask, L('passPast'), L('genitive'), L('genPrep'), (w, rng) => (w.pos === 'v' ? mirrorTask(w, rng, 120) : null), L('nDecl'), praetTask, L('genitive')],
+  B1: [one(praetAll), L('passPast'), L('genitive'), L('genPrep'), (w, rng) => (w.pos === 'v' ? mirrorTask(w, rng, 120) : null), L('nDecl'), one(praetAll), L('genitive')],
   // B2 (160): the 121–141 rules opened by then, plus two from 101–111 while the B2 sentences are few (暂定). 1.0.114: hin / her
   // became an A2 rule (53), 对比 (127) took its place.
   B2: [L('k1'), L('passAlt'), (w, rng) => gapTaskOn('contrast', w, rng), L('fvg'), L('nomPrep'), L('passAlt'), L('k1'), L('dblConj')],

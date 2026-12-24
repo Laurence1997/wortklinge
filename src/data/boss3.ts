@@ -59,7 +59,8 @@ export function boardText(b: Board): string {
 
 const hourWord = (h: number) => (h === 1 || h === 13 ? 'eins' : numDe(h > 12 ? h - 12 : h));
 
-/** Accepted ways to say a time (normalized): «acht Uhr dreißig», «halb neun», «Viertel nach acht», «zwanzig vor neun». */
+/** Accepted ways to say a time (normalized): «acht Uhr dreißig», «halb neun», «Viertel nach acht», «zwanzig vor neun»,
+ *  «fünf vor halb neun». */
 export function timeRe(h: number, m: number): string {
   const n = (x: number) => normalize(numDe(x));
   const hw = (x: number) => normalize(hourWord(x));
@@ -70,6 +71,8 @@ export function timeRe(h: number, m: number): string {
   else if (m === 45) out.push(`viertel vor ${hw(h + 1)}`, `dreiviertel ${hw(h + 1)}`);
   else if (m < 30) out.push(`${n(m)} nach ${hw(h)}`);
   else out.push(`${n(60 - m)} vor ${hw(h + 1)}`);
+  if (m >= 20 && m < 30) out.push(`${n(30 - m)} vor halb ${hw(h + 1)}`);
+  if (m > 30 && m <= 40) out.push(`${n(m - 30)} nach halb ${hw(h + 1)}`);
   return `(${out.join('|')})`;
 }
 
@@ -82,6 +85,8 @@ export function timeDe(h: number, m: number): string {
   return `${numDe(h)} Uhr ${numDe(m)}`;
 }
 
+const TRAIN = '(der|er|es|die bahn|der (naechste )?zug( nach [a-z]+)?)';
+
 function timeQuestion(rng: Rng, board: Board): BossQuestion {
   const r = pick(rng, board.rows);
   const t = at(r, board.delay);
@@ -91,9 +96,13 @@ function timeQuestion(rng: Rng, board: Board): BossQuestion {
     ask: [`Wann ${verb} der Zug nach ${r.dest}?`, `Um wie viel Uhr fährt der Zug nach ${r.dest}?`],
     zh: `问去 ${r.dest} 的火车几点开（看时刻牌）`,
     visual: boardText(board),
-    accept: [new RegExp(`^((der zug|er|es) )?((faehrt|geht|kommt) )?(um )?${timeRe(t.h, t.m)}( uhr)?( ab)?$`)],
+    accept: [
+      new RegExp(`^(${TRAIN} (faehrt|geht|kommt|startet)( heute| jetzt| erst| dann)* )?(erst |also )?um ${timeRe(t.h, t.m)}( uhr)?( ab| los)?$`),
+      new RegExp(`^um ${timeRe(t.h, t.m)}( uhr)? (faehrt|geht|kommt) ${TRAIN}( ab| los)?$`),
+      new RegExp(`^${timeRe(t.h, t.m)}( uhr)?$`),
+    ],
     model: `Der Zug fährt um ${timeDe(t.h, t.m)}.`,
-    traps: [[/\d/, '数字要写成单词：um halb neun'], [/^(der zug )?(faehrt|geht) (halb|viertel|\w+ uhr)/, '时间前面要加 um：Der Zug fährt um …']],
+    traps: [[/\d/, '数字要写成单词：um halb neun'], [/(faehrt|geht|kommt) (halb|viertel|(?!um )\w+ (uhr|vor|nach))/, '时间前面要加 um：Der Zug fährt um …']],
   };
 }
 
@@ -109,13 +118,19 @@ function directionsQuestion(rng: Rng): BossQuestion {
   } else {
     map = side === 'links' ? `${g}\n   ↑\n   └──┐\n      ▲ Sie` : `      ${g}\n         ↑\n   ┌─────┘\n   ▲ Sie`;
   }
-  const how = firstStraight ? `geradeaus( und)?( dann)? (nach )?${side}` : `(nach )?${side}( und)?( dann)? geradeaus`;
+  // Two legs in the right order, with whatever people say around them, and no third direction.
+  const [a, b] = firstStraight ? ['geradeaus', side] : [side, 'geradeaus'];
   return {
     id: `way-${gleis}`,
     ask: [`Wie komme ich zu Gleis ${gleis}?`, `Wo ist Gleis ${gleis}?`, `Entschuldigung, wie komme ich zum Gleis ${gleis}?`],
     zh: `问怎么去 ${gleis} 号站台（看小地图）`,
     visual: map,
-    accept: [new RegExp(`^((gehen sie|geh|sie gehen|du gehst|fahren sie) )?(immer |zuerst |erst )?${how}( gehen)?( bitte)?$`)],
+    accept: [
+      new RegExp(
+        `^(?:(?:entschuldigung|gehen sie|gehen|geh|sie gehen|du gehst|fahren sie|laufen sie|biegen sie|sie muessen|du musst|sie|hier|da|dort|immer|zuerst|erst|zunaechst|nach|einfach|bitte|gleich|gleis [a-z0-9]+ ist|das gleis ist|es ist|das ist) )*${a}` +
+          `(?: (?:ab|und|dann|danach|gehen sie|geh|sie|gehen|immer|wieder|weiter|nur|noch|nach|hier|da|dort|einfach|laufen sie|ein stueck|biegen sie))* ${b}(?!.*(?:links|rechts|geradeaus)).*$`,
+      ),
+    ],
     model: firstStraight ? `Gehen Sie geradeaus und dann ${side}.` : `Gehen Sie ${side} und dann geradeaus.`,
     traps: [[new RegExp(side === 'links' ? 'rechts' : 'links'), '再看一眼小地图：左边是 links，右边是 rechts']],
   };
@@ -127,10 +142,19 @@ const AUX_FORMS: Record<'haben' | 'sein', string[]> = {
 };
 const PP_AUX: Record<string, 'haben' | 'sein'> = Object.fromEntries(Object.values(PERFEKT).map((e) => [normalize(e.pp), e.aux]));
 
-/** A Perfekt sentence about yourself: ich/wir + the right form of haben/sein … a known participle at the end.
- *  The auxiliary may also come second with the subject right after it (1.0.11 试玩: Um acht Uhr bin ich abgefahren.). */
+/** A Perfekt sentence: ich/wir + the right form of haben/sein … a known participle at the end. The auxiliary may also
+ *  come second with the subject right after it (1.0.11 试玩: Um acht Uhr bin ich abgefahren.). 1.0.115: somebody or
+ *  something else as the subject counts too (Mein Zug ist ausgefallen.), and so does a sentence that goes on (… gelernt
+ *  und bin dann ins Kino gegangen, …, weil …). */
 export function gradePerfekt(input: string): { ok: boolean; note: string | null } {
-  const n = normalize(input).replace(/\s+/g, ' ').trim().replace(/^(ja|nein|doch) /, '');
+  const n = normalize(input).replace(/\s+/g, ' ').trim().replace(/^(ja|nein|doch|weil) /, '');
+  const whole = perfektClause(n);
+  if (whole.ok) return whole;
+  for (const m of n.matchAll(/ (und|aber|denn|weil|dann|danach|deshalb) /g)) if (perfektClause(n.slice(0, m.index)).ok) return { ok: true, note: null };
+  return whole;
+}
+
+function perfektClause(n: string): { ok: boolean; note: string | null } {
   const toks = n.split(' ');
   if (toks.length < 3) return { ok: false, note: '用完成时的整句回答：Ich habe … / Ich bin …' };
   const isAuxTok = (t: string) => AUX_FORMS.haben.includes(t) || AUX_FORMS.sein.includes(t);
@@ -142,7 +166,14 @@ export function gradePerfekt(input: string): { ok: boolean; note: string | null 
   const need = PP_AUX[pp];
   if (!need) return { ok: false, note: '句子最后要放分词（gemacht、gefahren、verpasst……）' };
   const wantAux = subj === 'wir' ? (need === 'haben' ? 'haben' : 'sind') : subj === 'ich' ? (need === 'haben' ? 'habe' : 'bin') : null;
-  if (!wantAux) return { ok: false, note: '用 ich 或 wir 回答你自己做了什么（Ich bin … / Um acht Uhr bin ich …）' };
+  if (!wantAux) {
+    // Mein Zug ist ausgefallen. Der Wecker hat nicht geklingelt. (hat / haben, ist / sind: whichever fits the participle)
+    const at = toks.findIndex((t, i) => i >= 1 && isAuxTok(t));
+    const right = need === 'haben' ? ['hat', 'haben'] : ['ist', 'sind'];
+    const thing = /^(mein|meine|unser|unsere|der|die|das|ein|eine|es)$/.test(toks[0]) && at >= 1;
+    if (thing && right.includes(toks[at])) return { ok: true, note: null };
+    return { ok: false, note: thing ? `${pp} 的完成时用 ${need}` : '用 ich 或 wir 回答你自己做了什么（Ich bin … / Um acht Uhr bin ich …）' };
+  }
   if (aux !== wantAux) {
     const isAux = isAuxTok(aux);
     return { ok: false, note: isAux ? `${pp} 的完成时用 ${need}：${subj} ${wantAux} … ${pp}` : `第二位放 ${wantAux}：${subj} ${wantAux} … ${pp}` };
@@ -150,12 +181,12 @@ export function gradePerfekt(input: string): { ok: boolean; note: string | null 
   return { ok: true, note: null };
 }
 
-const PERFEKT_QS: Array<{ id: string; ask: string[]; zh: string; model: string }> = [
+const PERFEKT_QS: Array<{ id: string; ask: string[]; zh: string; model: string; models?: string[] }> = [
   { id: 'late', ask: ['Warum sind Sie zu spät gekommen?', 'Warum kommen Sie so spät?'], zh: '问你为什么迟到（用完成时）', model: 'Ich habe den Zug verpasst.' },
   { id: 'gestern', ask: ['Was haben Sie gestern gemacht?', 'Und gestern? Was haben Sie gemacht?'], zh: '问你昨天做了什么（用完成时）', model: 'Ich habe Deutsch gelernt.' },
   { id: 'wo', ask: ['Wo sind Sie eingestiegen?', 'Wo sind Sie in den Zug gestiegen?'], zh: '问你在哪里上的车（用完成时）', model: 'Ich bin in Brotmarkt eingestiegen.' },
   { id: 'wann', ask: ['Wann sind Sie angekommen?', 'Um wie viel Uhr sind Sie angekommen?'], zh: '问你什么时候到的（用完成时）', model: 'Ich bin um sieben Uhr angekommen.' },
-  { id: 'verloren', ask: ['Was haben Sie verloren?', 'Was haben Sie im Zug vergessen?'], zh: '问你丢了什么（用完成时）', model: 'Ich habe meine Fahrkarte verloren.' },
+  { id: 'verloren', ask: ['Was haben Sie verloren?', 'Was haben Sie im Zug vergessen?'], zh: '问你丢了什么（用完成时）', model: 'Ich habe meine Fahrkarte verloren.', models: ['Ich habe meine Fahrkarte verloren.', 'Ich habe meine Jacke im Zug vergessen.'] },
 ];
 
 function perfektQuestion(rng: Rng): BossQuestion {
@@ -167,6 +198,7 @@ function perfektQuestion(rng: Rng): BossQuestion {
     accept: [],
     grade: (input: string) => gradePerfekt(input),
     model: x.model,
+    models: x.models,
   };
 }
 

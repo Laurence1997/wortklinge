@@ -22,6 +22,8 @@ export interface GapItem {
   hint?: string;
   /** Other accepted typed answers. */
   alts?: string[];
+  /** Its own task line, where the bank's says something this item is not. */
+  prompt?: string;
 }
 
 export interface GapBank {

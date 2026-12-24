@@ -36,8 +36,10 @@ export interface Settings {
   tts: boolean;
   music: number;
   sfx: number;
-  /** Show the Chinese meaning of monster lines without clicking. */
+  /** Show the Chinese meaning of monster lines without clicking (also of what people say in a talk). */
   autoZh: boolean;
+  /** 先听后看 (1.0.115): from A2 on, what people say in a talk is heard before it can be read. Absent = on. */
+  hearFirst?: boolean;
   /** 开箱动画 (0.6.x): chests open with a short animation (any key skips). */
   chestAnim: boolean;
   /** 发音训练 (2026-11-23): read 回音怪 pairs aloud with the in-browser phoneme model (opt-in, ~635 MB). */
@@ -131,6 +133,8 @@ export interface GameState {
   forge?: import('./forge').ForgeSave;
   /** 篝火日记 (2026-11-22): entries written at bonfires (newest last). Optional: absent = none yet. */
   journal?: import('./journal').JournalEntry[];
+  /** 小作文 (1.0.115): the unfinished text, the tasks written lately and the last finished ones. Optional: absent = none. */
+  essay?: import('./essay').EssaySave;
   /** 回音怪 (2026-11-23): right / wrong per minimal-pair category, for the weak-spot record. */
   pron?: Partial<Record<import('../data/pairs').PronCat, { ok: number; miss: number }>>;
   /** 0.4 装备档位: kills per region ("1", "2"); the tier follows from them. */

@@ -103,33 +103,6 @@ export function makeCloze(w: Word, mode: ClozeMode, rng: Rng, prefer?: (full: st
   return { shown: `${p.before}${keep ? keep + ' ' : ''}___${p.after}`, full: p.before + p.blank + p.after, zh: p.zh, answer };
 }
 
-/** 终极技能 (30 级, 句型填空版) for words without a noun pattern: one of the word's example sentences with two
- *  blanks, the word's own form and another word of the sentence (preferring words you know). */
-export function twoBlank(w: Word, rng: Rng, known: (x: Word) => boolean): { frame: string; zh: string; blanks: [string, string]; full: string; mate: Word } | null {
-  const bare = (de: string) => de.replace(/^(der|die|das|sich) /i, '');
-  const cands = WORDS.filter((x) => x.id !== w.id && x.pos !== 'phr' && !x.digit && bare(x.de).length >= 3 && !bare(x.de).includes(' '));
-  const options: Array<{ frame: string; zh: string; blanks: [string, string]; full: string; k: boolean; mate: Word }> = [];
-  for (const line of EXAMPLES[w.id] ?? []) {
-    const p = parse(line);
-    if (!p || !p.zh) continue;
-    for (const side of ['before', 'after'] as const) {
-      for (const x of cands) {
-        const re = new RegExp(`(^|[^A-Za-zÄÖÜäöüß])(${bare(x.de)})(?=$|[^A-Za-zÄÖÜäöüß])`, 'i');
-        const m = re.exec(p[side]);
-        if (!m) continue;
-        const cut = p[side].slice(0, m.index + m[1].length) + '___' + p[side].slice(m.index + m[0].length);
-        const frame = side === 'before' ? `${cut}___${p.after}` : `${p.before}___${cut}`;
-        const blanks: [string, string] = side === 'before' ? [m[2], p.blank] : [p.blank, m[2]];
-        options.push({ frame, zh: p.zh, blanks, full: p.before + p.blank + p.after, k: known(x), mate: x });
-      }
-    }
-  }
-  if (!options.length) return null;
-  const good = options.filter((o) => o.k);
-  const o = pick(rng, good.length ? good : options);
-  return { frame: o.frame, zh: o.zh, blanks: o.blanks, full: o.full, mate: o.mate };
-}
-
 /** Two wrong options of the same kind of word, from the same region. */
 export function clozeOptions(w: Word, answer: string, rng: Rng): string[] {
   const pool = WORDS.filter((x) => x.id !== w.id && x.pos === w.pos && (x.region ?? 1) === (w.region ?? 1) && key(x.de) !== key(answer));
@@ -141,7 +114,7 @@ export function gradeCloze(input: string, answer: string, w?: Word, zh?: string)
   if (key(input) === key(answer)) return true;
   // 0.6.x: when the Chinese does not say which determiner (一个 / 这 / 我的 / 没有), any article of the right case
   // and gender counts, as in the A1 exam (den or einen, dem or einem).
-  if (!w || zh === undefined || ZH_DET.test(zh.replace(ZH_NOT_DET, ''))) return false;
+  if (!w || zh === undefined || zhNamesDet(zh)) return false;
   const alts = sameCaseArticles(answer, w);
   const [idet, ...irest] = input.trim().split(/\s+/);
   const rest = answer.trim().split(/\s+/).slice(1);
@@ -154,6 +127,9 @@ export function gradeCloze(input: string, answer: string, w?: Word, zh?: string)
 const ZH_NOT_DET = /[这那](?:就|也|可|真|才|都)?是|[这那](?:里|儿|么|样)/g; // not 这不是: that one asks for kein
 /** Chinese that names the determiner: 一个/一杯…, 这/那, 我的…, 没有. */
 const ZH_DET = /[一两][个位只张本件杯块条把台辆间双份种家盒瓶袋根片口所部盏碗套首封]|喝杯|这|那|[我你他她它您]们?的|没有/;
+
+/** Does the Chinese say which determiner is meant (一杯, 这, 我的), so den and einen are not the same? */
+export const zhNamesDet = (zh: string): boolean => ZH_DET.test(zh.replace(ZH_NOT_DET, ''));
 
 const CASE_ARTS: Record<Case, Record<'m' | 'f' | 'n' | 'pl', string[]>> = {
   nom: { m: ['der', 'ein', 'kein'], f: ['die', 'eine', 'keine'], n: ['das', 'ein', 'kein'], pl: ['die', 'keine'] },
@@ -192,10 +168,10 @@ export function wholeSentence(w: Word, rng: Rng): { zh: string; answer: string }
 }
 
 /** Words a whole sentence keeps its meaning without (intensifiers, ja, bitte). gern stays a key word; gerne = gern. */
-const OPTIONAL = new Set(['sehr', 'wirklich', 'echt', 'ganz', 'ziemlich', 'total', 'ja', 'bitte']);
+export const OPTIONAL = new Set(['sehr', 'wirklich', 'echt', 'ganz', 'ziemlich', 'total', 'ja', 'bitte']);
 let sameZh: Map<string, string[]> | null = null;
 /** Every example sentence with this Chinese (the data sometimes words one Chinese line two ways). */
-function sentencesWithZh(zh: string): string[] {
+export function sentencesWithZh(zh: string): string[] {
   if (!sameZh) {
     sameZh = new Map();
     for (const lines of Object.values(EXAMPLES))

@@ -146,12 +146,14 @@ export function impTask(w: Word): GramTask | null {
   const lead = PATTERNS[pat].lead;
   const obj = expectedSentence(w, pat).slice(lead.length + 1).replace(/[.?]$/, '');
   const full = `Geben Sie mir bitte ${obj}.`;
+  // Brot, bitte: what is not counted goes without an article just as well (Geben Sie mir bitte Brot.).
+  const bare = !w.pl && !w.plOnly && obj.endsWith(` ${w.de}`) ? [w.de, `Geben Sie mir bitte ${w.de}.`, `Geben Sie mir ${w.de}!`] : [];
   return {
     sys: 'imp',
-    prompt: `命令式（Sie）：礼貌地请对方把它给你 · 请给我${w.zh.replace(/（.*?）/g, '')}`,
+    prompt: `命令式（Sie）：礼貌地请对方把它给你 · 请给我${w.zh.replace(/（.*?）/g, '').split(/[；;，,、/]/)[0].trim()}`,
     focus: 'Geben Sie mir bitte ___.',
     answer: obj,
-    alts: [full, `Geben Sie mir ${obj}!`],
+    alts: [full, `Geben Sie mir ${obj}!`, ...bare],
     tier: 2,
     rule: 'Sie 的命令式：动词原形放句首，后面跟 Sie（Geben Sie mir …），给的东西用第四格',
     full,

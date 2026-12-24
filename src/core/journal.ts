@@ -2,15 +2,17 @@
 // with 3 words you fought today. There is no right or wrong: the check only points at mistakes a rule is sure of
 //   · a given word that isn't in the text,
 //   · an article that can't go with a noun from your wordbook in any case (das Tee, ein Tasse),
-//   · ich / du / er + a verb form of another person (ich wohnst, du wohnt).
+//   · a subject and a verb of another person that belong together for certain (ich wohnst, du wohnt; core/finite.ts),
+//   · a verb in a place it can never have (Heute ich gehe; weil ich habe Hunger).
 // Anything it can't judge it leaves alone. Saving the entry gives a little XP once per day.
 
-import { gendersOf, likeAdjective, pluralsOf } from './bothRight';
+import { likeAdjective, pluralsOf } from './bothRight';
+import { clausesOf, nounOf, ORDER_ZH, orderSlips, personSlips } from './finite';
 import { normalize } from './grading';
 import type { Word } from './types';
 import type { Settings } from './state';
 import { wordCue } from './dedef';
-import { CONJ, PERSONS, type Person } from '../data/verbs';
+import { CONJ, PERSONS } from '../data/verbs';
 import { WORDS } from '../data/words';
 import { PERFEKT } from '../data/perfekt';
 import { pastOf, secondPast, weakEnd, weakPraet } from '../data/past';
@@ -28,9 +30,11 @@ export interface JournalEntry {
 }
 
 export interface JournalHint {
-  kind: 'missing' | 'article' | 'verb' | 'short';
+  kind: 'missing' | 'article' | 'verb' | 'order' | 'short';
   text: string;
 }
+/** The hints that say something is wrong (the others ask for more). */
+export const isMistake = (h: JournalHint) => h.kind === 'article' || h.kind === 'verb' || h.kind === 'order';
 
 const tokens = (text: string) => text.replace(/[.,!?;:"„“()…/’']/g, ' ').split(/\s+/).filter(Boolean);
 const k = (v: string) => normalize(v);
@@ -43,32 +47,6 @@ const OK_ART: Record<'m' | 'f' | 'n', string[]> = {
 };
 const ALL_ART = new Set(Object.values(OK_ART).flat());
 const ART_ZH: Record<'m' | 'f' | 'n', string> = { m: '阳性（der）', f: '阴性（die）', n: '中性（das）' };
-
-function nounIndex(): Map<string, Word> {
-  const m = new Map<string, Word>();
-  for (const w of WORDS) if (w.art && !w.plOnly && !w.de.includes(' ')) m.set(k(w.de), w);
-  return m;
-}
-let NOUNS: Map<string, Word> | null = null;
-
-/** Every conjugated form → the persons it is right for. */
-function formIndex(): Map<string, Set<Person>> {
-  const m = new Map<string, Set<Person>>();
-  for (const c of Object.values(CONJ)) {
-    for (const p of PERSONS) {
-      for (const f of [c.forms[p], ...(c.alt?.[p] ?? [])]) {
-        const key = k(f);
-        if (!key || key.includes(' ')) continue;
-        if (!m.has(key)) m.set(key, new Set());
-        m.get(key)!.add(p);
-      }
-    }
-  }
-  return m;
-}
-let FORMS: Map<string, Set<Person>> | null = null;
-
-const PRON: Record<string, Person[]> = { ich: ['ich'], du: ['du'], er: ['er'], es: ['er'], wir: ['wir', 'sie'], ihr: ['ihr'], sie: ['er', 'sie'] };
 
 /** Does the text use this word (any form we know: plural, conjugated, declined adjective)? */
 export function usesWord(text: string, w: Word): boolean {
@@ -83,13 +61,16 @@ const COMPARE: Record<string, [string, string]> = {
 /** Umlaut the last a / o / u / au of a normalized stem (alt → aelt, jung → jueng, laut → laeut is never needed but harmless). */
 const umlaut = (x: string) => x.replace(/(au|a|o|u)([^aeiou]*)$/, (_, v: string, rest: string) => `${v === 'au' ? 'aeu' : `${v}e`}${rest}`);
 
+/** The stem the endings go on when it is not the word itself: teuer → teur-, dunkel → dunkl-, hoch → hoh-, and leise →
+ *  leis-, böse → bös-, letzte → letzt- (1.0.115: leiser, müden, letzten, hohen were not found). */
+const shortStem = (bare: string) => (/e$/.test(bare) && bare.length >= 3 ? bare.slice(0, -1) : bare.replace(/e([lr])$/, '$1').replace(/hoch$/, 'hoh'));
+
 /** Comparative / superlative forms of an adjective, with any ending (größer, älteste, teurer, dunkleren, besser). */
 function compareForms(bare: string): Array<(t: string) => boolean> {
   const irr = COMPARE[bare];
   const stems = new Set<string>();
   if (irr) stems.add(irr[0]).add(irr[1]);
-  // teuer → teur-, dunkel → dunkl-, sauer → saur-.
-  const cut = bare.replace(/e([lr])$/, '$1');
+  const cut = shortStem(bare);
   for (const b of new Set([bare, cut, umlaut(bare), umlaut(cut)])) {
     if (b.length < 2) continue;
     stems.add(`${b}er`);
@@ -107,10 +88,11 @@ function compareForms(bare: string): Array<(t: string) => boolean> {
  */
 export function findUse(text: string, w: Word): string[] | null {
   const raw = tokens(text);
-  const ts = raw.map(k);
+  // A hyphen is part of the word: E-Mail, S-Bahn, T-Shirt are one token (normalize turns the hyphen into a space).
+  const ts = raw.map((x) => k(x).replace(/ /g, ''));
   const at = (...is: number[]) => is.map((i) => raw[i].replace(/[^A-Za-zÄÖÜäöüß-]/g, ''));
   const inf = w.de.replace(/^(der|die|das|sich) /i, '');
-  const bare = k(inf);
+  const bare = inf.includes(' ') ? k(inf) : k(inf).replace(/ /g, '');
   const c = CONJ[w.de] ?? CONJ[inf];
   if (c) {
     const hit = usesVerb(ts, inf, c);
@@ -128,7 +110,7 @@ export function findUse(text: string, w: Word): string[] | null {
   };
   const exact = one((t) => t === bare);
   if (exact) return exact;
-  for (const pl of pluralsOf(w).map(k)) {
+  for (const pl of pluralsOf(w).map((x) => k(x).replace(/ /g, ''))) {
     const p = one((t) => t === pl || (t === `${pl}n` && !/[ns]$/.test(pl)));
     if (p) return p;
   }
@@ -140,7 +122,7 @@ export function findUse(text: string, w: Word): string[] | null {
   if (w.pos === 'adj' || COMPARE[bare]) {
     // Any case ending (schöne, schönen, teure, dunkle), comparative or superlative; Armee is not a form of arm.
     const cmp = compareForms(bare);
-    const cut = bare.replace(/e([lr])$/, '$1');
+    const cut = shortStem(bare);
     const end = (t: string, st: string) => t.startsWith(st) && /^(e|en|em|er|es)$/.test(t.slice(st.length));
     return one((t) => end(t, bare) || end(t, cut) || cmp.some((f) => f(t)));
   }
@@ -202,36 +184,24 @@ function usesVerb(ts: string[], inf: string, c: (typeof CONJ)[string]): number[]
 
 /** Hints for an entry. Empty = nothing the rules are sure about. */
 export function checkJournal(text: string, given: Word[], settings?: Pick<Settings, 'defLang'>): JournalHint[] {
-  NOUNS ??= nounIndex();
-  FORMS ??= formIndex();
   const out: JournalHint[] = [];
   const sentences = text.split(/[.!?]+/).map((x) => x.trim()).filter((x) => tokens(x).length >= 2);
   if (sentences.length < 2) out.push({ kind: 'short', text: '写两三句（每句以句号结尾）' });
   for (const w of given) if (!usesWord(text, w)) out.push({ kind: 'missing', text: `还没用到${wordCue(w, settings)}` }); // 审查修订: no German here, the word must be recalled (德语释义 1.0.12: a de-tier word as given, by definition + first letter)
-  const raw = tokens(text);
-  for (let i = 0; i + 1 < raw.length; i++) {
-    const a = k(raw[i]);
-    const next = raw[i + 1];
-    // Article + noun from the wordbook (singular form only; the plural would take die).
-    if (ALL_ART.has(a)) {
-      const n = NOUNS.get(k(next));
-      if (n && /^[A-ZÄÖÜ]/.test(next)) {
-        const gs = gendersOf(n);
-        const samePl = pluralsOf(n).some((x) => k(x) === k(n.de));
-        if (!gs.some((g) => OK_ART[g].includes(a)) && !samePl) out.push({ kind: 'article', text: `${raw[i]} ${next}：${n.de} 是${gs.map((g) => ART_ZH[g]).join('或')}，前面不能用 ${raw[i]}` });
-      }
+  // Article + noun from the wordbook (singular form only; the plural would take die), side by side in one clause.
+  for (const { toks } of clausesOf(text))
+    for (let i = 0; i + 1 < toks.length; i++) {
+      const next = toks[i + 1];
+      if (!ALL_ART.has(k(toks[i])) || !/^[A-ZÄÖÜ]/.test(next) || /-$/.test(next)) continue; // Tier- und Pflanzenwelt
+      const n = nounOf(next);
+      if (!n) continue;
+      const gs = [...n.g];
+      const samePl = pluralsOf(n.w).some((x) => k(x) === k(n.w.de));
+      if (!gs.some((g) => OK_ART[g].includes(k(toks[i]))) && !samePl) out.push({ kind: 'article', text: `${toks[i]} ${next}：${n.w.de} 是${gs.map((g) => ART_ZH[g]).join('或')}，前面不能用 ${toks[i]}` });
     }
-    // Pronoun + verb form of another person.
-    const pr = PRON[a];
-    if (pr && i + 1 < raw.length) {
-      const persons = FORMS.get(k(next));
-      if (persons && !pr.some((p) => persons.has(p))) {
-        const verb = Object.entries(CONJ).find(([, c]) => PERSONS.some((p) => k(c.forms[p]) === k(next)));
-        const right = verb ? verb[1].forms[pr[0]] : '';
-        out.push({ kind: 'verb', text: `${raw[i]} ${next}：${raw[i].toLowerCase()} 后面是 ${right || '另一个形式'}` });
-      }
-    }
-  }
+  // Subject and verb, and where the verb stands.
+  for (const x of personSlips(text)) out.push({ kind: 'verb', text: `${x.bad}：${x.who} 后面是 ${x.right || '另一个形式'}` });
+  for (const x of orderSlips(text)) out.push({ kind: 'order', text: `「${x.bad}」语序不对：${ORDER_ZH[x.rule]}` });
   return out;
 }
 

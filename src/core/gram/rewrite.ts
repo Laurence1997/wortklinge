@@ -1,7 +1,7 @@
 // 改写题 (Lucas 2026-12-10 选 14, 游戏设计「语法掌握度到处算，加产出练习」): a sentence and what to change; the player
 // types the whole new sentence, graded by rule (no AI). Seven kinds, each on one 语法书 entry: 时间词放句首 13 (v2),
 // 加情态动词 17 (modal), 改成完成时 32 (perfekt), weil 连句 36 (subClause), 被动 82 (passive), 关系从句 86 (relative),
-// 名词式 141 (nominal, the old 改写怪 bank graded by key words).
+// 名词式 141 (nominal).
 //   · 改写怪: from 13 a met word monster sometimes comes as one (b2mons.ts rollB2Mon: 5% below 121, then the B2 roll);
 //     every other attack question is its rewrite. Which kind: a kind opened in the last 10 levels and not met yet first
 //     (so each new kind introduces itself), else the open kinds, entries not mastered weighted ×3.
@@ -12,6 +12,7 @@ import type { GameState } from '../state';
 import { ENTRY_DEFS } from '../../data/rulesBookDefs';
 import { REWRITES, RW_BANKS, RW_NOMINAL, type RwItem, type RwKind } from '../../data/grammar/rewrites';
 import { bookState } from './bookStat';
+import { ways, withPhrase } from '../clauses';
 import type { GramTask } from './task';
 
 export type { RwKind } from '../../data/grammar/rewrites';
@@ -84,12 +85,15 @@ export function pickRwKind(s: GameState, rng: Rng): RwKind | null {
 /** One hand-written item as a task. `battle`: worded for the 改写怪 (else for 练 5 道). */
 export function rwItemTask(k: Exclude<RwKind, 'nominal'>, it: RwItem, battle = true): GramTask {
   const b = RW_BANKS[k];
+  // 1.0.115: every other order that is right counts too (Weil es regnet, nehmen wir ein Taxi. · Morgen musst du kommen.);
+  // 「把 heute 放到句首」 keeps its first word, a relative clause its place.
+  const alts = [...new Set([...(it.alts ?? []), ...[it.ans, ...(it.alts ?? [])].flatMap((x) => ways(x, k !== 'front' && k !== 'relative'))])].filter((x) => x !== it.ans);
   return {
     sys: 'rewrite',
     prompt: `${battle ? '改写怪' : '改写'}：${b.task.replace('{add}', it.add ?? '')} · ${it.zh}`,
     focus: `„${it.src}“`,
     answer: it.ans,
-    ...(it.alts?.length ? { alts: it.alts } : {}),
+    ...(alts.length ? { alts } : {}),
     tier: 2,
     rule: b.rule,
     order: b.order,
@@ -100,7 +104,7 @@ export function rwItemTask(k: Exclude<RwKind, 'nominal'>, it: RwItem, battle = t
   };
 }
 
-/** 名词式 (the old 改写怪): graded by key words. */
+/** 名词式: the phrase in the right case, in front (the verb right behind it) or inside the main clause. */
 export function nominalTask(rng: Rng, battle = true): GramTask {
   const r = REWRITES[Math.floor(rng() * REWRITES.length)];
   return {
@@ -108,7 +112,8 @@ export function nominalTask(rng: Rng, battle = true): GramTask {
     prompt: `${battle ? '改写怪：把它的话' : '改写：把这句'}改成书面名词式（从句 → 介词 + 名词） · ${r.zh}`,
     focus: `„${r.a2}“`,
     answer: r.b2,
-    keys: r.keys,
+    alts: r.ok.flatMap((x) => withPhrase(x, r.main)).filter((x) => x !== r.b2),
+    order: '介词短语放句首时，变位动词紧跟在它后面。',
     tier: 2,
     rule: '书面语常把从句变成介词 + 名词：weil → wegen + 属格，obwohl → trotz，nachdem → nach，bevor → vor，während → während + 属格，wenn → bei，seit → seit。动词变名词：ankommen → die Ankunft，benutzen → die Benutzung。',
     full: r.b2,

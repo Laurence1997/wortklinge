@@ -8,6 +8,7 @@
 // last boss). The save keeps the last try per band (optional field gram.trial).
 
 import type { GameState } from '../state';
+import type { EssayAsk } from '../../data/essayTasks';
 import { ENTRY_DEFS, type EntryDef } from '../../data/rulesBookDefs';
 import { STAGES, type Stage } from '../stages';
 import { GRAM_LV } from './hook';
@@ -18,22 +19,18 @@ export const TRIAL_CFG = {
   fixMax: 5,
   /** Writing: under this share of the target length it does not pass… */
   minWordsShare: 0.6,
-  /** …nor with more than one AI correction per this many words (at least one is always allowed). */
+  /** …nor with more than one AI correction per this many words (at least one is always allowed)… */
   errPerWords: 40,
+  /** …nor with less than this share of the points covered (1.0.115). */
+  pointShare: 2 / 3,
 };
 
-export interface TrialWrite {
-  /** Target length in words. */
-  words: number;
-  /** The task, in the style of that Goethe exam, in Chinese. */
-  task: string;
-}
-
-export const TRIAL_WRITE: Record<Stage, TrialWrite> = {
-  A1: { words: 30, task: '给朋友写一条短消息（约 30 词）：说说你这个周末打算做什么，约他一起，问他有没有时间。' },
-  A2: { words: 50, task: '给朋友写一封邮件（约 50 词）：你刚搬了家，介绍一下新住处和周围，邀请他来玩，说清楚什么时候、怎么走。' },
-  B1: { words: 80, task: '在网上论坛发表看法（约 80 词）：网上购物好不好？说出你的观点、两个理由和一次自己的经历。' },
-  B2: { words: 150, task: '给报社写读者来信（约 150 词）：城市该不该禁止私家车进市中心？写出正反两面的理由，给出你的立场和建议。' },
+/** What is written after a trial, in the style of that Goethe exam: whom to, du or Sie, the points to cover (1.0.115). */
+export const TRIAL_WRITE: Record<Stage, EssayAsk> = {
+  A1: { kind: 'nachricht', words: 30, who: 'Kim（朋友）', formal: false, zh: '周末快到了，你想和朋友 Kim 一起出去。', points: ['周末你打算做什么', '约 Kim 一起去', '问有没有时间'] },
+  A2: { kind: 'mail', words: 50, who: 'Jana（朋友）', formal: false, zh: '你刚搬了家，写邮件告诉朋友 Jana。', points: ['新住处和周围怎么样', '请 Jana 来玩，说好哪天', '怎么去你那里'] },
+  B1: { kind: 'forum', words: 80, zh: '论坛在讨论：网上购物好不好？', points: ['说出你的看法', '给两个理由', '讲一次自己的经历'] },
+  B2: { kind: 'leserbrief', words: 150, who: '报社', formal: true, zh: '报上有篇文章说，市中心应该禁止私家车。', points: ['提到那篇文章，说出你的立场', '赞成和反对的理由各写一个', '举一个例子', '提一个建议'] },
 };
 
 /** The band's levels: from the level after the previous trial's cap to this trial's cap. */
@@ -86,13 +83,19 @@ export function wordCount(text: string): number {
   return text.split(/\s+/).filter((x) => /[A-Za-zÄÖÜäöüß]/.test(x)).length;
 }
 
-/** Writing passes: long enough, and the AI found it right or made at most one correction per errPerWords words. */
-export function writingPasses(stage: Stage, text: string, r: { ok: boolean; errors?: unknown[] }): boolean {
+/** Why the writing does not pass yet, [] when it does: too short, points left out, more than one AI correction per
+ *  errPerWords words. */
+export function writingLacks(stage: Stage, text: string, r: { ok: boolean; errors?: unknown[]; points?: boolean[] }): string[] {
   const n = wordCount(text);
-  if (n < TRIAL_WRITE[stage].words * TRIAL_CFG.minWordsShare) return false;
   const errs = Array.isArray(r.errors) ? r.errors.length : 0;
-  return r.ok || errs <= Math.max(1, Math.round(n / TRIAL_CFG.errPerWords));
+  const { points, words } = TRIAL_WRITE[stage];
+  return [
+    n < words * TRIAL_CFG.minWordsShare && '太短',
+    r.points && r.points.filter(Boolean).length < Math.ceil(points.length * TRIAL_CFG.pointShare) && '要点没写全',
+    !r.ok && errs > Math.max(1, Math.round(n / TRIAL_CFG.errPerWords)) && '错得多',
+  ].filter((x): x is string => !!x);
 }
+export const writingPasses = (...a: Parameters<typeof writingLacks>): boolean => !writingLacks(...a).length;
 
 /** The last try of a band, on the save. */
 export interface TrialSave {

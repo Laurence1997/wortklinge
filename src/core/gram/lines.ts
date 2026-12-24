@@ -53,6 +53,8 @@ interface Spec {
   group: number;
   prompt: string;
   rule: string;
+  /** The task line for this very answer, where one line can't fit them all. */
+  ask?: (ans: string) => string;
   /** Skip a match (false positives the regex can't rule out). */
   skip?: (m: RegExpExecArray, de: string) => boolean;
   /** Choice options for this answer (must contain it); none = typed. */
@@ -91,7 +93,7 @@ function build(w: Word, sp: Spec): GramTask[] {
     }
     out.push({
       sys: sp.sys,
-      prompt: `${sp.prompt}${hint ? `（${hint}）` : ''} · ${zh}`,
+      prompt: `${sp.ask?.(ans) ?? sp.prompt}${hint ? `（${hint}）` : ''} · ${zh}`,
       focus: `${de.slice(0, at)}___${de.slice(at + ans.length)}`,
       answer: ans,
       ...altsOf(sp, ans, m, de),
@@ -590,14 +592,20 @@ const OB: Spec = {
   rule: '是不是、会不会（没有疑问词的问题）用 ob；陈述一件事用 dass；从句里变位动词放末尾。',
   options: () => ['ob', 'dass'],
 };
+/** What may stand first in the clause behind wie: anything else belongs to wie (wie spät, wie gut). */
+const SUBJECT_WORD = /^(ich|du|er|sie|es|wir|ihr|man|der|die|das|den|dem|dieser?|dieses|diesen|ein|eine[nmr]?|kein|keine[nmr]?|(mein|dein|sein|ihr|unser|euer|eur)(e[nmr]?)?|jemand|alle|mir|mich|dir|dich|sich|uns|euch|ihm|ihn|ihnen)$/;
 /** w-clause: verb last. Wrong = the verb right after the question word, as in a direct question. */
 const ASKS = /\b(weiß|weißt|wissen|wisst|frage|fragt|fragen|fragte|sag|sagen|sagt|erklär|erklären|erklärt|zeig|zeigen|zeigt|verstehe|verstehen|versteht|Ahnung|beigebracht|überlegen|überlege|diskutierten|diskutieren|erzähl|erzählen|herausfinden|entscheiden|vergessen|klar|egal|mitteilen|gesagt|gefragt|erfahren|hängt|unklar|wundere|neugierig)\b/;
 function indirectWrong(de: string): string | null {
   const m = /, (wo|wann|wie|was|warum|wer|wohin|woher|welche[nrms]?) ([^,.!?]+) ([a-zäöüß]+)([,.!?])/.exec(de);
   if (!m || !ASKS.test(de.slice(0, m.index))) return null;
+  // wie spät, wie viel Geld, welche Wohnung: asked as one, so the verb goes in behind all of it.
   const words = m[2].split(' ');
-  if (words.length < 1 || /^(viel|spät|lange|oft|alt|weit)$/.test(words[0]) && words.length < 2) return null;
-  return de.slice(0, m.index) + `, ${m[1]} ${m[3]} ${m[2]}${m[4]}` + de.slice(m.index + m[0].length);
+  let n = 0;
+  if (/^welche/.test(m[1])) while (n < words.length && !/^[A-ZÄÖÜ]/.test(words[n++]));
+  else if (m[1] === 'wie' && /^[a-zäöüß]/.test(words[0]) && !SUBJECT_WORD.test(words[0])) n = /^viele?$/.test(words[0]) && /^[A-ZÄÖÜ]/.test(words[1] ?? '') ? 2 : 1;
+  if (n >= words.length) return null;
+  return de.slice(0, m.index) + `, ${[m[1], ...words.slice(0, n), m[3], ...words.slice(n)].join(' ')}${m[4]}` + de.slice(m.index + m[0].length);
 }
 
 // ---- 75 lassen + 不定式 ---------------------------------------------------------------------------------------
@@ -965,8 +973,8 @@ const REL_WAS: Spec = {
   re: /(?<=\b(?:alles|etwas|nichts|vieles|das|Alles|Das|Etwas|Nichts|Vieles), )(was)\b/,
   group: 1,
   prompt: '关系从句：alles / etwas / das 后面填什么',
-  rule: 'alles、etwas、nichts、vieles、das 和最高级（das Beste）后面的关系从句用 was，不用 das；指代前面一整句话也用 was。',
-  options: () => ['was', 'das', 'die'],
+  rule: 'alles、nichts、vieles、das 和最高级（das Beste）后面的关系从句用 was，不用 das；etwas 后面多用 was，也能用 das；指代前面一整句话也用 was。',
+  options: (_, m) => (/\betwas, $/i.test(m.input.slice(0, m.index)) ? ['was', 'wo', 'die'] : ['was', 'das', 'die']),
 };
 const IRGEND_GROUP: Record<string, string[]> = {
   irgendwo: ['irgendwo', 'irgendwann', 'irgendwie'],
@@ -989,7 +997,8 @@ const MODAL_PERF: Spec = {
   sys: 'modalPerf',
   re: /\b(hätte|hätten|hättest|hättet|habe|hat|haben|hast|habt) (?:[^,.!?]* )?[a-zäöüß]{2,}en (müssen|können|sollen|dürfen|wollen)\b/,
   group: 2,
-  prompt: '情态动词的完成时：选 sollen 还是 gesollt',
+  prompt: '情态动词的完成时：选原形还是 ge- 的分词',
+  ask: (a) => `情态动词的完成时：选 ${a} 还是 ${MODAL_PP[a]}`,
   rule: '情态动词前面还有一个动词时，完成时用两个原形：Ich habe arbeiten müssen. Du hättest anrufen sollen.（不说 gemusst / gesollt）。从句里 hätte / habe 放到两个原形前面：…, dass ich hätte anrufen sollen.',
   skip: (m) => /\bzu [a-zäöüß]+en (müssen|können|sollen|dürfen|wollen)$/.test(m[0]),
   options: (a) => [a, MODAL_PP[a]],
@@ -1035,6 +1044,10 @@ export const LINE_TEXT = {
   ohneZu: OHNE_ZU,
   hinHer: HIN_HER,
   alsOb: ALS_OB,
+  posVerb: POS_VERB,
+  compare: { prompt: SUP.prompt, rule: '比较级：形容词 + er（größer als），最高级：am … -sten；放在名词前面时后面还要加形容词词尾：eine größere Wohnung, das beste Restaurant。a / o / u 常变音，gut → besser → best-，viel → mehr → meist-，hoch → höher → höchst-，nah → näher → nächst-。' },
+  adjPrep: ADJ_PREP_SPEC,
+  woher: { prompt: WOHER.prompt, rule: '去哪里：zum / zur、nach（城市和没有冠词的国家）、in die（Schweiz、Türkei）、ins Kino、ans Meer；在哪里：beim、bei；从哪里来：vom、von、aus。回家 nach Hause，在家 zu Hause。人用 zu / bei / von：zu Oma, bei Oma, von Oma。' },
 } satisfies Record<string, { prompt: string; rule: string }>;
 
 export const LINE_GENS: Partial<Record<GramSys, Gen>> = {

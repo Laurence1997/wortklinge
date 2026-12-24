@@ -54,6 +54,24 @@ export function pastOf(inf: string): Past | null {
   return of ? { ...of, particle, pp: `${particle} ${of.pp}` } : { praet: weakPraet(core), particle };
 }
 
+/** Verbs that only look as if they had a prefix (gebeugt, not beugt), and foreign or old ones that take no ge-. */
+const REAL_STEM = /^(beugen|beichten|beizen|beuten|entern|geizen|geigen)$/;
+const NO_GE = /^(prophezeien|trompeten|interviewen|miauen|posaunen|rumoren|offenbaren|frohlocken|liebkosen|recyceln|relaxen|designen)$/;
+/** The stem of bedienen, überraschen, umarmen: a prefix that stays and a verb behind it (bet-, ernt-, bettel- have none). */
+const PREFIXED = /^(?:be|ge|ver|er|ent|emp|zer|miss|über|unter|wider|wieder|hinter|voll|durch|um)(?!([bdfgklmnprst])\1)[^aeiouäöüy]*[aeiouäöüy]/;
+
+/** The Partizip II of every verb we can conjugate: irregular ones from the list, the rest by rule (bedient, abgeholt,
+ *  probiert, vorbereitet). `inf` without sich. */
+export function ppOf(inf: string): string | null {
+  const p = pastOf(inf);
+  if (!p || p.pp) return p?.pp ?? null;
+  const particle = p.particle.replace(/ /g, '');
+  const core = inf.slice(particle.length).trim();
+  const st = verbStem(core);
+  const bare = NO_GE.test(core) || /[aeiouäöüy].*ieren$/.test(core) || (!REAL_STEM.test(core) && PREFIXED.test(st));
+  return `${particle}${bare ? '' : 'ge'}${st}${weakEnd(core)}`;
+}
+
 /** A second past that is right as well (sandte, gesandt beside sendete, gesendet; buk beside backte): ich / er form and
  *  participle. The list's own forms are the ones shown. */
 const SECOND: Record<string, [praet: string, pp: string]> = {

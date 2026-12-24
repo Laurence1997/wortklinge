@@ -2,19 +2,22 @@
 // Panels hosts them (panel name 'solve'); the controller pays out (Controller.solveFinish).
 
 import { h, umlautButtons, autoGrow } from "./dom";
-import { pxIcon, sayButton } from "./pixelIcons";
+import { pxIcon } from "./pixelIcons";
+import { lineKeys, saidLine, talkLog, type TalkRow } from "./saidLine";
 import {
   answerTalk,
   checkField,
-  missedBest,
   startTalk,
   talkLine,
   talkOver,
+  talkPlus,
   talkTier,
   TIER_ZH,
+  type TalkAnswer,
   type Tier,
   type TalkRun,
 } from "../core/solve";
+import type { Settings } from "../core/state";
 import type { Errand, SolveDoc, Trouble } from "../data/solve";
 
 export type SolveView =
@@ -36,9 +39,11 @@ export type SolveView =
 export interface SolveCtx {
   render: () => void;
   close: () => void;
-  speak: (de: string) => void;
-  /** A trouble's talk or an errand ended: the tier, and the lines said plainly (for the summary). */
-  finish: (id: string, tier: Tier) => void;
+  level: number;
+  settings: Settings;
+  speak: (de: string, onEnd?: () => void) => void;
+  /** A trouble's talk or an errand ended: the tier, and how many lines used the region's grammar. */
+  finish: (id: string, tier: Tier, plus: number) => void;
   /** 读: start walking (zh = the Chinese was looked at). */
   go: (id: string, zh: boolean) => void;
 }
@@ -103,57 +108,74 @@ function enterButton(label: string, act: () => void): HTMLButtonElement {
   return b;
 }
 
-/** The talk page (trouble 写 and errand 窗口): one line at a time; a miss shows a right answer and comes again. */
+/** What there is to say about an answer, under it. */
+function answerNotes(a: TalkAnswer): string[] {
+  if (!a.ok) return [`没说到点上（${a.line.ask}）`, `可以这么说：${a.line.model}`];
+  const out: string[] = [];
+  if (a.note) out.push(`听懂了。小错：${a.note}`);
+  else if (!a.best) out.push(`听懂了。平常会说：${a.line.model}`);
+  if (a.plus) out.push("用上了本区语法");
+  return out;
+}
+
+/** The talk page (trouble 写 and errand 窗口): a chat, one line at a time; a miss shows a right answer and comes again. */
 function talkBody(
   run: TalkRun,
   who: string,
   hold: boolean,
   setHold: (v: boolean) => void,
   ctx: SolveCtx,
-  done: (tier: Tier) => void,
+  done: (tier: Tier, plus: number) => void,
   thanks?: [string, string],
 ): HTMLElement {
+  const name = who.split("（")[0];
   const wrap = h("div");
+  if (!run.log.length)
+    wrap.append(
+      h(
+        "p.small.muted",
+        `${run.lines.length} 句 · 按意思判，写错不罚。写得像平时说话就是最好的结果。`,
+      ),
+    );
   wrap.append(
-    h(
-      "p.small.muted",
-      `${run.lines.length} 句 · 写错不罚，会给参考写法。写得更完整、更有礼貌，结果更好。`,
+    talkLog(
+      run.log.flatMap((a): TalkRow[] => [
+        { who: name, de: a.line.de, zh: a.line.zh },
+        {
+          who: "你",
+          de: a.input || "……",
+          me: true,
+          mark: a.ok,
+          notes: answerNotes(a),
+        },
+      ]),
     ),
   );
-  const l = run.last;
-  if (l && (hold || talkOver(run))) {
-    const fb = h(`div.feedback.${l.ok ? "ok" : "no"}`);
-    if (l.ok) fb.append(h("b", l.best ? "✓ 写得好" : "✓ 对了"));
-    else
-      fb.append(
-        h("b", "没写到点上"),
-        h("span.note", `${who.split("（")[0]}：${l.line.de}（${l.line.ask}）`),
-        h("span.note", `你写的：${l.input || "（空）"}`),
-        h("span.note", h("b", `可以这么写：${l.line.model}`)),
-        l.line.bestModel && l.line.bestModel !== l.line.model
-          ? h("span.note", `写得更好：${l.line.bestModel}`)
-          : "",
-      );
-    wrap.append(fb);
-  }
   if (talkOver(run)) {
     const tier = talkTier(run);
-    const plain = missedBest(run);
-    wrap.append(h("h3", `结果：${TIER_ZH[tier]}档`));
+    const plus = talkPlus(run);
+    // The region's grammar, for the lines that could have had it.
+    const more = run.lines.filter((l, i) => l.plusModel && !run.said[i]?.plus);
+    wrap.append(
+      h(
+        "h3",
+        `结果：${TIER_ZH[tier]}档${plus ? ` · 本区语法 ${plus} 句` : ""}`,
+      ),
+    );
     if (thanks)
       wrap.append(
-        h("div.ml-talk-npc", `${who.split("（")[0]}：「${thanks[0]}」`),
+        h("div.ml-talk-npc", `${name}：「${thanks[0]}」`),
         h("div.small.muted", thanks[1]),
       );
-    if (plain.length)
+    if (more.length)
       wrap.append(
-        h("div.small", "下次可以写得更好："),
-        ...plain.map((x) => h("div.small.muted", `· ${x.bestModel}`)),
+        h("div.small", "用本区的语法还可以这么说："),
+        ...more.map((x) => h("div.small.muted", `· ${x.plusModel}`)),
       );
     wrap.append(
       h(
-        "div.row",
-        enterButton("收下 ↵", () => done(tier)),
+        "div.row.talk-go",
+        enterButton("收下 ↵", () => done(tier, plus)),
       ),
     );
     return wrap;
@@ -161,25 +183,22 @@ function talkBody(
   if (hold) {
     wrap.append(
       h(
-        "div.row",
+        "div.row.talk-go",
         enterButton("下一句 ↵", () => setHold(false)),
       ),
     );
     return wrap;
   }
   const line = talkLine(run)!;
-  window.setTimeout(() => ctx.speak(line.de), 50);
-  wrap.append(
-    h("div.prompt", h("span", `${who.split("（")[0]}：`)),
-    h(
-      "div.ml-talk-npc",
-      line.de,
-      " ",
-      sayButton(() => ctx.speak(line.de)),
-    ),
-    h("div.small.muted", line.zh),
-    h("div.prompt", h("span", line.ask)),
-  );
+  // What you want to say stands there once their line can be read: first listen, then answer.
+  const ask = h("div.prompt", { hidden: true }, h("span", line.ask));
+  const said = saidLine(line.de, line.zh, {
+    level: ctx.level,
+    settings: ctx.settings,
+    speak: ctx.speak,
+    onShown: () => (ask.hidden = false),
+  });
+  wrap.append(h("div.prompt", h("span", `${name}：`)), said.el, ask);
   const input = h("textarea.duel", {
     rows: 2,
     autocomplete: "off",
@@ -189,9 +208,10 @@ function talkBody(
       "width:100%;box-sizing:border-box;font-size:18px;line-height:1.5;resize:vertical",
   }) as HTMLTextAreaElement;
   autoGrow(input);
+  lineKeys(input, said);
   const send = (v: string) => {
     answerTalk(run, v);
-    setHold(!run.last?.ok && !talkOver(run));
+    setHold(!run.log[run.log.length - 1].ok && !talkOver(run));
   };
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
@@ -230,7 +250,7 @@ export function solveBody(v: SolveView, ctx: SolveCtx): HTMLElement {
         v.hold,
         (x) => ((v.hold = x), ctx.render()),
         ctx,
-        (tier) => ctx.finish(v.t.id, tier),
+        (tier, plus) => ctx.finish(v.t.id, tier, plus),
         v.t.thanks,
       ),
     );
@@ -341,7 +361,7 @@ export function solveBody(v: SolveView, ctx: SolveCtx): HTMLElement {
       v.errs = e.form.fields.map((f, i) => checkField(f, v.values[i] ?? ""));
       if (v.errs.every((x) => !x)) {
         v.step = "talk";
-        v.run = startTalk(e.talk);
+        v.run = startTalk(e);
         v.hold = false;
       }
       ctx.render();
@@ -366,7 +386,7 @@ export function solveBody(v: SolveView, ctx: SolveCtx): HTMLElement {
       v.hold,
       (x) => ((v.hold = x), ctx.render()),
       ctx,
-      (tier) => ctx.finish(e.id, v.zh ? "good" : tier),
+      (tier, plus) => ctx.finish(e.id, v.zh ? "good" : tier, plus),
     ),
   );
   return wrap;

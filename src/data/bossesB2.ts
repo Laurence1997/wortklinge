@@ -9,13 +9,16 @@
 
 import type { BossQuestion } from './boss';
 import type { LaterBoss } from './bossesLater';
+import { orderSlips, verbFirst } from '../core/finite';
 import { normalize } from '../core/grading';
 import { pick, shuffle, type Rng } from '../core/rng';
 
 const S = '[a-z]+';
 
-function q(id: string, ask: string[], zh: string, accept: Array<RegExp | string>, model: string, extra: Partial<BossQuestion> = {}): BossQuestion {
-  return { id, ask, zh, accept: accept.map((a) => (typeof a === 'string' ? new RegExp(a) : a)), model, ...extra };
+/** `model`: one sentence that answers every variant of `ask`, or a list with one for each (BossQuestion.models). */
+function q(id: string, ask: string[], zh: string, accept: Array<RegExp | string>, model: string | string[], extra: Partial<BossQuestion> = {}): BossQuestion {
+  const models = typeof model === 'string' ? { model } : { model: model[0], models: model };
+  return { id, ask, zh, accept: accept.map((a) => (typeof a === 'string' ? new RegExp(a) : a)), ...models, ...extra };
 }
 
 /** A grader that needs every part (each with the note shown when it is missing). */
@@ -27,15 +30,15 @@ function needs(parts: Array<[RegExp, string]>): BossQuestion['grade'] {
   };
 }
 
-const OPINION = /(?:ich bin der (?:ansicht|meinung|auffassung|ueberzeugung)|meiner (?:meinung|ansicht|auffassung) nach|ich halte|ich finde|ich denke|ich glaube|aus meiner sicht|meines erachtens|ich bin (?:dafuer|dagegen)|ich bin ueberzeugt)/;
-const REASON = /(?:weil|denn|da |deshalb|daher|deswegen|aus diesem grund|der grund ist)/;
-const CONCEDE = /(?:zwar|wenngleich|obwohl|obgleich|auch wenn|es stimmt dass|es ist richtig dass|einerseits|zugegeben)/;
-const OBJECT = /(?:aber|jedoch|doch|andererseits|trotzdem|dennoch|allerdings)/;
+const OPINION = /(?:der (?:ansicht|meinung|auffassung|ueberzeugung)|meiner (?:meinung|ansicht|auffassung) nach|nach meiner (?:meinung|ansicht)|ich halte|finde ich|ich finde|ich denke|denke ich|ich glaube|glaube ich|aus meiner sicht|meines erachtens|(?:^| )(?:dafuer|dagegen)( |$)|ueberzeugt|ich (?:befuerworte|unterstuetze|bezweifle)|(?:^| )(?:ja|nein|auf jeden fall|auf keinen fall|unbedingt|natuerlich|selbstverstaendlich) |das ist (?:eine )?(?:gute|schlechte|keine gute|sehr gute) idee|das waere (?:gut|schlecht|falsch|richtig|besser))/;
+const REASON = /(?:^| )(?:weil|denn|da(?! (?:bin|sehe|stimme|widerspreche|muss|kann))|deshalb|daher|deswegen|darum|naemlich|dadurch|damit|sonst|schliesslich|aus diesem grund|der grund (?:ist|dafuer)|wegen|um .+ zu)(?: |$)/;
+const CONCEDE = /(?:zwar|wenngleich|obwohl|obgleich|auch wenn|es stimmt|das stimmt(?! nicht)|es ist (?:richtig|wahr)|das ist (?:richtig|wahr)|sicher |natuerlich |einerseits|zugegeben|ja aber|im prinzip ja)/;
+const OBJECT = /(?:aber|jedoch|doch|andererseits|trotzdem|dennoch|allerdings|nur dass|sondern)/;
 /** Concession + objection: wenngleich / obwohl carry it alone, zwar / einerseits need their aber / andererseits. */
 const concedeGrade: BossQuestion['grade'] = (input: string) => {
   const n = normalize(input);
   if (!CONCEDE.test(n)) return { ok: false, note: '先承认一部分：Zwar …, aber … / Wenngleich …, …' };
-  if (/(?:zwar|einerseits|es stimmt dass|es ist richtig dass|zugegeben)/.test(n) && !OBJECT.test(n)) return { ok: false, note: '承认之后要转折：aber / andererseits / trotzdem。' };
+  if (!/(?:wenngleich|obwohl|obgleich|auch wenn)/.test(n) && !OBJECT.test(n)) return { ok: false, note: '承认之后要转折：aber / andererseits / trotzdem。' };
   return { ok: true, note: null };
 };
 
@@ -58,7 +61,7 @@ const COUNTERS: Array<{ ask: string; model: string }> = [
 
 /** 1.0.12 试玩 33: a concrete example counts with or without a marker word: a full sentence with a detail in it
  *  (a number, a possessive, a time or a place; a bare «ich finde das auch gut» is no example). */
-const EXAMPLE_MARK = new RegExp(`(?:zum beispiel|beispielsweise|etwa|ein beispiel|in ${S} (?:gibt|hat|haben|ist|sind|fahren)|als ich|letztes jahr|in meiner stadt|seit)`);
+const EXAMPLE_MARK = new RegExp(`(?:zum beispiel|beispielsweise|etwa|ein beispiel|(?:^| )z b |so |in ${S} (?:gibt|hat|haben|ist|sind|fahren)|als ich|letztes jahr|in meiner stadt|seit)`);
 const DETAIL = /(?:\d|\b(?:mein|meine|meinem|meinen|meiner|unser|unsere|unserem|unseren|unserer|gestern|letzte|letzten|letztes|jeden|jede|in [a-z]+|bei [a-z]+|eins|zwei|drei|vier|fuenf|sechs|sieben|acht|neun|zehn|zwoelf|zwanzig|hundert)\b)/;
 const exampleGrade: BossQuestion['grade'] = (input: string) => {
   const n = normalize(input);
@@ -67,22 +70,23 @@ const exampleGrade: BossQuestion['grade'] = (input: string) => {
   return { ok: false, note: '说一个具体的例子：谁、在哪里、什么时候（Zum Beispiel … / In meiner Stadt …）。' };
 };
 
-const QUOTES: Array<{ who: string; said: string; acc: string; model: string }> = [
-  { who: 'Der Bürgermeister', said: 'Die Stadt hat kein Geld.', acc: 'die stadt habe kein geld', model: 'Er sagte, die Stadt habe kein Geld.' },
-  { who: 'Die Ministerin', said: 'Ich kenne das Problem.', acc: 'sie kenne das problem', model: 'Sie sagte, sie kenne das Problem.' },
-  { who: 'Der Sprecher', said: 'Das Projekt kostet zu viel.', acc: 'das projekt koste zu viel', model: 'Er sagte, das Projekt koste zu viel.' },
-  { who: 'Die Abgeordnete', said: 'Ich bin für mehr Radwege.', acc: 'sie sei fuer mehr radwege', model: 'Sie sagte, sie sei für mehr Radwege.' },
-  { who: 'Der Kanzler', said: 'Die Steuern werden nicht steigen.', acc: 'die steuern (?:wuerden|werden) nicht steigen', model: 'Er sagte, die Steuern würden nicht steigen.' },
+/** `acc`: right behind the comma (…, die Stadt habe kein Geld), `dass`: behind dass, the verb last. */
+const QUOTES: Array<{ who: string; said: string; acc: string; dass: string; model: string }> = [
+  { who: 'Der Bürgermeister', said: 'Die Stadt hat kein Geld.', acc: 'die stadt habe kein geld', dass: 'die stadt kein geld habe', model: 'Er sagte, die Stadt habe kein Geld.' },
+  { who: 'Die Ministerin', said: 'Ich kenne das Problem.', acc: 'sie kenne das problem', dass: 'sie das problem kenne', model: 'Sie sagte, sie kenne das Problem.' },
+  { who: 'Der Sprecher', said: 'Das Projekt kostet zu viel.', acc: 'das projekt koste zu viel', dass: 'das projekt zu viel koste', model: 'Er sagte, das Projekt koste zu viel.' },
+  { who: 'Die Abgeordnete', said: 'Ich bin für mehr Radwege.', acc: 'sie sei fuer mehr radwege', dass: 'sie fuer mehr radwege sei', model: 'Sie sagte, sie sei für mehr Radwege.' },
+  { who: 'Der Kanzler', said: 'Die Steuern werden nicht steigen.', acc: 'die steuern (?:wuerden|werden) nicht steigen', dass: 'die steuern nicht steigen (?:wuerden|werden)', model: 'Er sagte, die Steuern würden nicht steigen.' },
 ];
 
 const FVG: Array<{ verb: string; acc: string; model: string }> = [
-  { verb: 'entscheiden', acc: 'eine entscheidung treffen', model: 'Wir müssen eine Entscheidung treffen.' },
-  { verb: 'das kritisieren', acc: 'kritik (?:ueben|aeussern)', model: 'Wir müssen Kritik üben.' },
-  { verb: 'das beantragen', acc: 'einen antrag stellen', model: 'Wir müssen einen Antrag stellen.' },
+  { verb: 'entscheiden', acc: '(?:eine|die) entscheidung (?:treffen|faellen)', model: 'Wir müssen eine Entscheidung treffen.' },
+  { verb: 'das kritisieren', acc: 'kritik (?:ueben|aeussern)', model: 'Wir müssen daran Kritik üben.' },
+  { verb: 'das beantragen', acc: '(?:einen|den) antrag (?:darauf |dafuer )?(?:stellen|einreichen)', model: 'Wir müssen dafür einen Antrag stellen.' },
   { verb: 'etwas vorschlagen', acc: 'einen vorschlag (?:machen|unterbreiten)', model: 'Wir müssen einen Vorschlag machen.' },
-  { verb: 'diskutieren', acc: '(?:eine diskussion fuehren|zur diskussion stellen)', model: 'Wir müssen eine Diskussion führen.' },
-  { verb: 'das beeinflussen', acc: 'einfluss (?:nehmen|ausueben)', model: 'Wir müssen Einfluss nehmen.' },
-  { verb: 'das berücksichtigen', acc: '(?:in betracht ziehen|beruecksichtigung finden|ruecksicht nehmen)', model: 'Wir müssen das in Betracht ziehen.' },
+  { verb: 'diskutieren', acc: '(?:eine (?:diskussion|debatte) fuehren|zur diskussion stellen)', model: 'Wir müssen eine Diskussion führen.' },
+  { verb: 'das beeinflussen', acc: 'einfluss (?:nehmen|ausueben)', model: 'Wir müssen darauf Einfluss nehmen.' },
+  { verb: 'das berücksichtigen', acc: '(?:in betracht ziehen|(?:rueck|ruecks)icht (?:darauf )?nehmen|in erwaegung ziehen|darauf ruecksicht nehmen)', model: 'Wir müssen das in Betracht ziehen.' },
 ];
 
 const DEBATE = (rng: Rng): BossQuestion[] => {
@@ -92,10 +96,10 @@ const DEBATE = (rng: Rng): BossQuestion[] => {
   const [f, f2] = shuffle(rng, FVG);
   const c = pick(rng, COUNTERS);
   const report = (id: string, x: typeof qt) =>
-    q(id, [`${x.who} hat gesagt: „${x.said}“ Was hat er oder sie gesagt?`], '用 Konjunktiv I 转述（er sagte, …habe / sei …）',
-      [`(?:sagte|sagt|behauptete|behauptet|meinte|erklaerte)(?: dass)? ${x.acc}`, `^${x.acc}`], x.model, {
+    q(id, [`${x.who} hat gesagt: „${x.said}“ Was hat ${x.who.startsWith('Die ') ? 'sie' : 'er'} gesagt?`], '用 Konjunktiv I 转述（er sagte, …habe / sei …）',
+      [`(?:sagte|sagt|gesagt|behauptete|behauptet|meinte|meint|erklaerte|erklaert) ${x.acc}$`, `^${x.acc}$`, `(?:sagte|sagt|gesagt|behauptete|behauptet|meinte|meint|erklaerte|erklaert) dass ${x.dass}$`], x.model, {
         visual: `${x.who}: „${x.said}“`,
-        traps: [[/(?:sagte|sagt|meinte)(?: dass)? (?:\w+ )+(?:hat|ist|kennt|kostet|bin)(?: |$)/, '转述用 Konjunktiv I：habe / sei / kenne / koste。']],
+        traps: [[/dass (?:die stadt|das projekt|die steuern|sie) (?:habe|koste|wuerden|werden|kenne|sei) /, 'dass 后面动词放最后：…, dass die Stadt kein Geld habe。'], [/(?:sagte|sagt|gesagt|meinte)(?: dass)? (?:\w+ )+(?:hat|ist|kennt|kostet|bin)(?: |$)/, '转述用 Konjunktiv I：habe / sei / kenne / koste。']],
       });
   const fvg = (id: string, x: typeof f) => q(id, [`Sagen Sie es förmlicher, mit Nomen und Verb: „Wir müssen ${x.verb}.“`], '功能动词结构：把动词换成「名词 + 动词」', [x.acc], x.model, { visual: `${x.verb} → ? + Verb` });
   const first = [
@@ -109,7 +113,7 @@ const DEBATE = (rng: Rng): BossQuestion[] => {
   const rest = [
     q('counter', [c.ask], '反驳它，并给出理由',
       [], c.model, {
-        grade: needs([[/(?:das stimmt (?:so )?nicht|ich bin anderer meinung|da widerspreche ich|nicht unbedingt|im gegenteil|das sehe ich anders|ich stimme nicht zu|nein|zwar|einerseits|das ist falsch)/, '先表明你不同意：Das sehe ich anders / Da widerspreche ich …'], [REASON, '反驳要带理由：denn / weil …']]),
+        grade: needs([[/(?:stimmt (?:so |einfach |ueberhaupt |gar )*nicht|anderer (?:meinung|ansicht|auffassung)|widerspreche|nicht (?:unbedingt|ganz|richtig|wahr|einverstanden)|im gegenteil|sehe (?:ich )?(?:das |es )?(?:ganz |voellig |etwas )?anders|stimme (?:ich )?(?:ihnen |dem |da )?nicht zu|nein|zwar|einerseits|falsch|glaube ich nicht|glaube nicht|dagegen|das kann man so nicht sagen|doch )/, '先表明你不同意：Das sehe ich anders / Da widerspreche ich …'], [REASON, '反驳要带理由：denn / weil …']]),
       }),
     fvg('fvg', f),
     fvg('fvg2', f2),
@@ -117,11 +121,11 @@ const DEBATE = (rng: Rng): BossQuestion[] => {
     q('concrete', ['Wir müssen die Zukunft gemeinsam gestalten. Sie verstehen sicher.', 'Es gibt viel zu tun. Packen wir es an.'], '它在说空话。追问或说出具体要做什么',
       [`(?:die stadt (?:soll|sollte|muss|muesste)|man (?:sollte|muss|koennte)|wir (?:sollten|muessen|koennten)|was genau|wie genau|konkret|mehr ${S}|weniger ${S}|bauen|investieren|senken|erhoehen)`], 'Was genau? Die Stadt sollte mehr Radwege bauen.',
       { traps: [[/^(?:ja|genau|richtig|stimmt|klar)$/, '跟着说「对」等于没说。问它「Was genau?」或者说出具体做法。']] }),
-    q('procon', ['Nennen Sie einen Vorteil und einen Nachteil.', 'Was spricht dafür, was dagegen?'], '各说一个好处和坏处', [], 'Ein Vorteil ist, dass es billiger wird. Ein Nachteil ist, dass es mehr Steuern kostet.', {
-      grade: needs([[/(?:vorteil|dafuer spricht|positiv|gut ist|der nutzen)/, '先说好处：Ein Vorteil ist …'], [/(?:nachteil|dagegen spricht|negativ|problem|aber|allerdings|jedoch)/, '再说坏处：Ein Nachteil ist …']]),
+    q('procon', ['Nennen Sie einen Vorteil und einen Nachteil.', 'Was spricht dafür, was dagegen?'], '各说一个好处和坏处', [], 'Ein Vorteil ist, dass es billiger wird. Ein Nachteil ist, dass es Steuergeld kostet.', {
+      grade: needs([[/(?:vorteil|dafuer|positiv|gut |besser|nutzen|einerseits)/, '先说好处：Ein Vorteil ist …'], [/(?:nachteil|dagegen|negativ|problem|schlecht|aber|allerdings|jedoch|andererseits)/, '再说坏处：Ein Nachteil ist …']]),
     }),
     q('fazit', ['Und Ihr Fazit?', 'Fassen Sie zusammen.'], '总结（Zusammenfassend … / Alles in allem …）',
-      [`(?:zusammenfassend|insgesamt|alles in allem|abschliessend|mein fazit|im grossen und ganzen|kurz gesagt|deshalb|daher)`], 'Alles in allem überwiegen für mich die Vorteile.'),
+      [`(?:zusammenfass|zusammengefasst|insgesamt|alles in allem|abschliessend|zum schluss|am ende|fazit|im grossen und ganzen|unterm strich|kurz gesagt|kurz |deshalb|daher|also |letztlich|letztendlich|ich bin (?:also |weiterhin )?(?:dafuer|dagegen))`], 'Alles in allem überwiegen für mich die Vorteile.'),
   ];
   return [...first, ...shuffle(rng, rest)];
 };
@@ -153,9 +157,18 @@ const BAR: Array<{ thing: string; acc: string; inf: string; adj: string }> = [
 const GEN: Array<{ prep: string; noun: string; acc: string; model: string; ask: string }> = [
   { prep: 'aufgrund', noun: 'der Streik', acc: 'aufgrund (?:des|eines) streiks?', model: 'Aufgrund des Streiks ist der Laden geschlossen.', ask: 'Warum ist der Laden geschlossen?' },
   { prep: 'trotz', noun: 'der Regen', acc: 'trotz (?:des|eines) regens', model: 'Trotz des Regens kaufen alle ein.', ask: 'Kaufen die Leute auch bei Regen ein?' },
-  { prep: 'innerhalb', noun: 'eine Woche', acc: 'innerhalb (?:einer|der) woche', model: 'Innerhalb einer Woche kommt das Geld zurück.', ask: 'Wann bekomme ich mein Geld zurück?' },
+  { prep: 'innerhalb', noun: 'eine Woche', acc: 'innerhalb (?:einer|der) woche', model: 'Innerhalb einer Woche bekommst du dein Geld zurück.', ask: 'Wann bekomme ich mein Geld zurück?' },
   { prep: 'wegen', noun: 'die Krise', acc: 'wegen der krise', model: 'Wegen der Krise sind die Preise gestiegen.', ask: 'Warum sind die Preise so hoch?' },
 ];
+
+/** Wenn …, (dann) …: a second clause with its verb first behind it, or the wenn-clause at the end. */
+const wennGrade: BossQuestion['grade'] = (input: string) => {
+  const n = normalize(input).replace(/^(?:(?:nein|doch|ja|also|na) )+/, '');
+  if (orderSlips(input).length) return { ok: false, note: 'wenn 从句放前面时，后面的主句先说动词：Wenn du alles nimmst, hast du …' };
+  const parts = input.split(',').map((x) => normalize(x).trim()).filter(Boolean);
+  const ok = /^wenn /.test(n) ? (parts.length > 1 ? parts.slice(1).some((x) => verbFirst(x.replace(/^(?:dann|so) /, ''))) : n.split(' ').slice(4).some((_, i, all) => verbFirst(all.slice(i).join(' ')))) : / wenn .+/.test(n);
+  return { ok, note: null };
+};
 
 const GREED = (rng: Rng): BossQuestion[] => {
   const item = pick(rng, CHART_ITEMS);
@@ -178,22 +191,22 @@ const GREED = (rng: Rng): BossQuestion[] => {
         traps: [[new RegExp(`um ${num(b)}(?: |$)`), `um 是变了多少（${diff}），auf 是变到多少（${b}）。`]],
       }),
     q('wenn', ['Ich nehme alles. Warum sollte ich dir etwas lassen?', 'Alles gehört mir. Gib mir einen Grund, loszulassen.'], '用条件句说服它（Wenn …, dann …）',
-      [`^wenn .+ (?:dann )?(?:hast|bist|wirst|kannst|bleibt|gibt|ist|wird|verlierst|bleibst|musst|haettest|waerst|waerest|wuerdest|hat|sind|haben|werden)(?: |$)`], 'Wenn du alles nimmst, hast du am Ende niemanden mehr.',
-      { traps: [[/^(?:weil|denn) /, '这里要条件句：Wenn …, (dann) …']] }),
-    q('zwar', ['Geld ist alles. Oder etwa nicht?', 'Mehr ist immer besser. Stimmt doch?'], '让步再反驳（Zwar …, aber …）', [], 'Zwar ist Geld wichtig, aber es macht nicht glücklich.', { grade: concedeGrade }),
+      [], 'Wenn du alles nimmst, hast du am Ende niemanden mehr.',
+      { grade: wennGrade, traps: [[/^(?:weil|denn) /, '这里要条件句：Wenn …, (dann) …']] }),
+    q('zwar', ['Geld ist alles. Oder etwa nicht?', 'Mehr ist immer besser. Stimmt doch?'], '让步再反驳（Zwar …, aber …）', [], ['Zwar ist Geld wichtig, aber es macht nicht glücklich.', 'Zwar ist mehr Geld schön, aber mehr Zeit ist besser.'], { grade: concedeGrade }),
   ];
   const rest = [
     q('zu', [`Sag es mit sein + zu: „${zu.pass}“`], '被动的替代形式：sein + zu + 不定式', [zu.acc], zu.model, { visual: zu.pass }),
     q('bar', [`Kann man ${bar.acc} ${bar.inf}?`, `Lässt sich ${bar.thing} ${bar.inf}?`], `用 -bar 或 sich lassen 回答（${bar.adj} / lässt sich ${bar.inf}）`,
-      [`(?:ist|sind) (?:nicht |gut |leicht |kaum )?${bar.adj}`, `(?:laesst|lassen) sich (?:nicht |gut |leicht |kaum )?${bar.inf}`], `Ja, ${bar.thing} ist ${bar.adj}.`),
+      [`(?:ist|sind) (?:${S} ){0,2}${bar.adj}`, `(?:laesst|lassen) sich (?:${S} ){0,3}${bar.inf}`, `(?:laesst|lassen) (?:${S} ){0,2}sich (?:${S} ){0,2}${bar.inf}`], `Ja, ${bar.thing} ist ${bar.adj}.`),
     q('gen', [`${g.ask} Sag es mit „${g.prep}“: ${g.noun}.`], `属格介词：${g.prep} + 第二格`, [g.acc], g.model, {
       visual: `${g.prep} + ${g.noun}`,
       traps: [[new RegExp(`${g.prep} (?:dem|den|der|einem) (?!woche|krise)`), `${g.prep} 要第二格：des / der / eines / einer。`]],
     }),
     q('letgo', ['Ich gebe nichts zurück. Überzeug mich!', 'Warum sollte ich teilen?'], '再劝它一次（wenn / zwar … aber / obwohl 都行）',
-      [`^wenn `, `zwar .+ (?:aber|doch|trotzdem)`, `(?:obwohl|obgleich|auch wenn|wenngleich) `], 'Auch wenn du alles hast, bist du allein.'),
+      [`(?:^| )wenn `, `zwar .+ (?:aber|doch|trotzdem)`, `(?:obwohl|obgleich|auch wenn|wenngleich|weil|denn) `], ['Auch wenn du alles hast, bist du allein.', 'Wenn du teilst, bist du nicht mehr allein.']),
     q('need', ['Was brauchst du wirklich?', 'Was ist dir mehr wert als Geld?'], '说出你真正需要 / 看重的东西',
-      [`^(?:ich brauche|was ich (?:wirklich )?brauche|mir (?:ist|sind) .+ (?:wichtig|wert)|mehr wert (?:ist|sind)|meine )`], 'Ich brauche nicht viel, nur Zeit mit meiner Familie.'),
+      [`(?:ich brauche|brauche ich|mir (?:ist|sind) .+|(?:ist|sind) mir .+|mehr wert (?:ist|sind)|^(?:meine|mein|freunde|freiheit|gesundheit|liebe|zeit|ruhe|familie)( |$)|ohne .+ (?:kann|will) ich nicht)`], ['Ich brauche nicht viel, nur Zeit mit meiner Familie.', 'Zeit mit meiner Familie ist mir mehr wert als Geld.']),
   ];
   return [...first, ...shuffle(rng, rest)];
 };
@@ -203,25 +216,25 @@ const GREED = (rng: Rng): BossQuestion[] => {
 const REWRITE: Array<{ a2: string; acc: string; model: string }> = [
   { a2: 'Weil es regnet, fällt das Fest aus.', acc: '(?:wegen|aufgrund) des regens', model: 'Wegen des Regens fällt das Fest aus.' },
   { a2: 'Nachdem wir gegessen hatten, gingen wir spazieren.', acc: 'nach dem essen', model: 'Nach dem Essen gingen wir spazieren.' },
-  { a2: 'Wenn man den Müll trennt, schützt man die Umwelt.', acc: '(?:durch|mit) (?:die |der )?muelltrennung', model: 'Durch Mülltrennung schützt man die Umwelt.' },
-  { a2: 'Bevor Sie abreisen, zahlen Sie bitte.', acc: 'vor (?:der|ihrer) abreise', model: 'Vor der Abreise zahlen Sie bitte.' },
+  { a2: 'Wenn man den Müll trennt, schützt man die Umwelt.', acc: '(?:durch|mit) (?:die |der )?(?:muelltrennung|trennung des muells)', model: 'Durch Mülltrennung schützt man die Umwelt.' },
+  { a2: 'Bevor Sie abreisen, zahlen Sie bitte.', acc: 'vor (?:der|ihrer|deiner) abreise', model: 'Bitte zahlen Sie vor der Abreise.' },
   { a2: 'Obwohl es kalt war, schwammen wir im See.', acc: 'trotz der kaelte', model: 'Trotz der Kälte schwammen wir im See.' },
-  { a2: 'Während wir fuhren, schliefen die Kinder.', acc: 'waehrend der fahrt', model: 'Während der Fahrt schliefen die Kinder.' },
+  { a2: 'Während wir fuhren, schliefen die Kinder.', acc: '(?:waehrend|auf) der fahrt', model: 'Während der Fahrt schliefen die Kinder.' },
   { a2: 'Weil die Miete steigt, ziehen viele weg.', acc: '(?:wegen|aufgrund) (?:der (?:steigenden miete|mietsteigerung|mieterhoehung)|des mietanstiegs|steigender mieten)', model: 'Wegen der steigenden Miete ziehen viele weg.' },
   { a2: 'Als er ankam, regnete es.', acc: 'bei seiner ankunft', model: 'Bei seiner Ankunft regnete es.' },
-  { a2: 'Wenn Sie Fragen haben, rufen Sie an.', acc: 'bei (?:fragen|rueckfragen)', model: 'Bei Fragen rufen Sie an.' },
+  { a2: 'Wenn Sie Fragen haben, rufen Sie uns bitte an.', acc: 'bei (?:fragen|rueckfragen|weiteren fragen)', model: 'Bei Fragen rufen Sie uns bitte an.' },
 ];
 const SUBJ: Array<{ said: string; acc: string; model: string; zh: string }> = [
   { said: 'Man sagt: Er hat das Geld gestohlen.', acc: 'er soll das geld gestohlen haben', model: 'Er soll das Geld gestohlen haben.', zh: '用 soll 说「据说」' },
-  { said: 'Sie behauptet: Ich habe den Wald gerettet.', acc: 'sie will den wald gerettet haben', model: 'Sie will den Wald gerettet haben.', zh: '用 will 说「她自称」' },
+  { said: 'Sie behauptet: „Ich habe den Wald gerettet.“', acc: 'sie will den wald gerettet haben', model: 'Sie will den Wald gerettet haben.', zh: '用 will 说「她自称」' },
   { said: 'Ich bin fast sicher: Er hat den Zug verpasst.', acc: 'er muss den zug verpasst haben', model: 'Er muss den Zug verpasst haben.', zh: '用 muss 说「肯定是」' },
-  { said: 'Man sagt: Die Bäume sind krank gewesen.', acc: 'die baeume sollen krank gewesen sein', model: 'Die Bäume sollen krank gewesen sein.', zh: '用 sollen 说「据说」' },
+  { said: 'Man sagt: Die Bäume waren krank.', acc: 'die baeume sollen krank gewesen sein', model: 'Die Bäume sollen krank gewesen sein.', zh: '用 sollen 说「据说」' },
 ];
 const HINHER: Array<{ ask: string; acc: string; model: string; wrong: string; note: string }> = [
-  { ask: 'Du stehst oben am Fenster. Dein Freund unten soll zu dir hochkommen. Was rufst du?', acc: '(?:komm|kommen sie) (?:doch |mal |bitte )*(?:herauf|rauf|hoch|nach oben)', model: 'Komm herauf!', wrong: 'hinauf', note: '朝说话人这边用 her：Komm herauf!' },
-  { ask: 'Du stehst unten. Dein Freund oben soll zu dir herunterkommen. Was rufst du?', acc: '(?:komm|kommen sie) (?:doch |mal |bitte )*(?:herunter|runter|nach unten)', model: 'Komm herunter!', wrong: 'hinunter', note: '朝说话人这边用 her：Komm herunter!' },
-  { ask: 'Du bist im Haus. Dein Gast steht draußen vor der Tür. Was sagst du?', acc: '(?:komm|kommen sie) (?:doch |mal |bitte )*(?:herein|rein)', model: 'Kommen Sie herein!', wrong: 'hinein', note: '进到说话人这边用 herein。' },
-  { ask: 'Du stehst unten an der Treppe und schickst dein Kind nach oben ins Bett. Was sagst du?', acc: '(?:geh|gehen sie) (?:doch |jetzt |bitte )*(?:hinauf|rauf|hoch|nach oben)', model: 'Geh hinauf ins Bett!', wrong: 'herauf', note: '离开说话人用 hin：Geh hinauf!' },
+  { ask: 'Du stehst oben am Fenster. Dein Freund unten soll zu dir hochkommen. Was rufst du?', acc: '(?:komm|kommen sie) (?:doch |mal |bitte |schnell |zu mir )*(?:herauf|rauf|hoch|nach oben)', model: 'Komm herauf!', wrong: 'hinauf', note: '朝说话人这边用 her：Komm herauf!' },
+  { ask: 'Du stehst unten. Dein Freund oben soll zu dir herunterkommen. Was rufst du?', acc: '(?:komm|kommen sie) (?:doch |mal |bitte |schnell |zu mir )*(?:herunter|runter|nach unten)', model: 'Komm herunter!', wrong: 'hinunter', note: '朝说话人这边用 her：Komm herunter!' },
+  { ask: 'Du bist im Haus. Dein Gast steht draußen vor der Tür. Was sagst du?', acc: '(?:komm|kommen sie) (?:doch |mal |bitte |ruhig |schnell )*(?:herein|rein)', model: 'Kommen Sie herein!', wrong: 'hinein', note: '进到说话人这边用 herein。' },
+  { ask: 'Du stehst unten an der Treppe und schickst dein Kind nach oben ins Bett. Was sagst du?', acc: '(?:geh|gehen sie) (?:doch |jetzt |bitte |schon |mal )*(?:hinauf|rauf|hoch|nach oben)', model: 'Geh hinauf ins Bett!', wrong: 'herauf', note: '离开说话人用 hin：Geh hinauf!' },
 ];
 
 const ROOTS = (rng: Rng): BossQuestion[] => {
@@ -237,31 +250,32 @@ const ROOTS = (rng: Rng): BossQuestion[] => {
     rewrite(rw[3], 3),
     q('hinher', [hh.ask], '方位副词 hin / her（朝说话人 her，离开说话人 hin）', [hh.acc], hh.model, { traps: [[new RegExp(hh.wrong), hh.note]] }),
     q('green', ['Warum sollte ich wieder grün werden?', 'Niemand braucht diesen Wald. Oder?'], '用 B2 说法说出森林的意义（名词式更好）',
-      [`(?:der wald|die baeume|der schutz|die erhaltung|ohne (?:den )?wald|fuer (?:die|das|den) ${S}|weil|da )`], 'Der Schutz des Waldes ist für unser Klima entscheidend.'),
+      [`(?:(?:der|den|des|dem) wald|waldes|baeume|schutz|erhaltung|ohne (?:den |dich|wald|baeume)|fuer (?:die|das|den) ${S}|luft|sauerstoff|tiere|klima|weil|denn|da )`], ['Der Schutz des Waldes ist für unser Klima entscheidend.', 'Doch, der Schutz des Waldes ist für unser Klima entscheidend.']),
   ];
   return [...first, ...shuffle(rng, rest)];
 };
 
 // ---- 16 · 面具剧场 · 伪装 Schein (truth and lies: contradictions, Konjunktiv I; extended participles; nominal style) -----
 
-const LIES: Array<{ before: string; now: string }> = [
-  { before: 'Ich war nie in Wien.', now: 'In Wien habe ich drei Jahre Theater gespielt.' },
-  { before: 'Ich kann nicht singen.', now: 'Gestern habe ich in der Oper gesungen.' },
-  { before: 'Ich habe keine Geschwister.', now: 'Mein Bruder ist auch Schauspieler.' },
-  { before: 'Ich lese nie Bücher.', now: 'Dieses Buch habe ich schon fünfmal gelesen.' },
+/** What the mask said before, what it says now, and how one says it back: indirect speech behind «Vorhin hast du gesagt, …». */
+const LIES: Array<{ before: string; now: string; back: string }> = [
+  { before: 'Ich war nie in Wien.', now: 'In Wien habe ich drei Jahre Theater gespielt.', back: 'du wärst nie in Wien gewesen' },
+  { before: 'Ich kann nicht singen.', now: 'Gestern habe ich in der Oper gesungen.', back: 'du könntest nicht singen' },
+  { before: 'Ich habe keine Geschwister.', now: 'Mein Bruder ist auch Schauspieler.', back: 'du hättest keine Geschwister' },
+  { before: 'Ich lese nie Bücher.', now: 'Dieses Buch habe ich schon fünfmal gelesen.', back: 'du würdest nie Bücher lesen' },
 ];
 const KI: Array<{ said: string; acc: string; model: string }> = [
   { said: 'Ich bin Ärztin.', acc: 'sie (?:sei|waere) (?:eine )?aerztin', model: 'Sie sagt, sie sei Ärztin.' },
-  { said: 'Ich habe ein Schloss.', acc: 'sie habe ein schloss', model: 'Sie sagt, sie habe ein Schloss.' },
-  { said: 'Ich kann fliegen.', acc: 'sie koenne fliegen', model: 'Sie sagt, sie könne fliegen.' },
-  { said: 'Ich weiß alles.', acc: 'sie wisse alles', model: 'Sie sagt, sie wisse alles.' },
+  { said: 'Ich habe ein Schloss.', acc: 'sie (?:habe|haette) ein schloss', model: 'Sie sagt, sie habe ein Schloss.' },
+  { said: 'Ich kann fliegen.', acc: 'sie (?:koenne|koennte) fliegen', model: 'Sie sagt, sie könne fliegen.' },
+  { said: 'Ich weiß alles.', acc: 'sie (?:wisse|wuesste) alles', model: 'Sie sagt, sie wisse alles.' },
 ];
 const PART: Array<{ rel: string; acc: string; model: string }> = [
   { rel: 'der Brief, den er geschrieben hat', acc: 'der von ihm geschriebene brief', model: 'der von ihm geschriebene Brief' },
-  { rel: 'das Buch, das viel gelesen wird', acc: 'das viel gelesene buch', model: 'das viel gelesene Buch' },
-  { rel: 'die Stadt, die vom Krieg zerstört wurde', acc: 'die (?:im|vom) krieg zerstoerte stadt', model: 'die im Krieg zerstörte Stadt' },
-  { rel: 'der Zug, der gerade ankommt', acc: 'der gerade ankommende zug', model: 'der gerade ankommende Zug' },
-  { rel: 'die Preise, die ständig steigen', acc: 'die staendig steigenden preise', model: 'die ständig steigenden Preise' },
+  { rel: 'das Buch, das viel gelesen wird', acc: 'das (?:viel|oft|haeufig) ?gelesene buch', model: 'das viel gelesene Buch' },
+  { rel: 'die Stadt, die vom Krieg zerstört wurde', acc: 'die (?:im|vom|durch den) krieg zerstoerte stadt', model: 'die im Krieg zerstörte Stadt' },
+  { rel: 'der Zug, der gerade ankommt', acc: 'der (?:(?:gerade|eben|soeben|jetzt) )?ankommende zug', model: 'der gerade ankommende Zug' },
+  { rel: 'die Preise, die ständig steigen', acc: 'die (?:staendig|dauernd|immer weiter) steigenden preise', model: 'die ständig steigenden Preise' },
 ];
 const NOMINAL: Array<{ verbal: string; acc: string; model: string }> = [
   { verbal: 'Die Preise steigen.', acc: '(?:der anstieg der preise|die preissteigerung|das steigen der preise|der preisanstieg)', model: 'der Anstieg der Preise' },
@@ -277,7 +291,7 @@ const MASK = (rng: Rng): BossQuestion[] => {
   const n = pick(rng, NOMINAL);
   const first = [
     q('liar', [`„${l.now}“`, `Übrigens: „${l.now}“`], '它前后矛盾。指出来（Vorhin hast du gesagt, … / Das ist ein Widerspruch）',
-      [`(?:vorhin|vorher|zuerst|eben|gerade) (?:hast du|haben sie|hat|sagtest|sagten|sagte)`, `(?:widerspruch|widersprichst|luegst|gelogen|das stimmt nicht|das passt nicht)`, `(?:du hast|sie haben) (?:doch )?(?:gesagt|behauptet)`], `Vorhin hast du gesagt, ${l.before.replace(/\.$/, '').replace(/^Ich/, 'du').toLowerCase()}. Das ist ein Widerspruch.`, {
+      [`(?:vorhin|vorher|zuerst|eben|gerade|vor kurzem) (?:hast du|haben sie|hat|sagtest|sagten|sagte)`, `(?:widerspruch|widersprich|luegst|luegen|luege|gelogen|stimmt (?:doch |so |aber )?nicht|passt (?:doch |aber )?nicht)`, `(?:du hast|sie haben) .*(?:gesagt|behauptet)`, `(?:du sagtest|sie sagten) `], `Vorhin hast du gesagt, ${l.back}. Das ist ein Widerspruch.`, {
         visual: `vorhin: „${l.before}“`,
       }),
     q('ki', [`Die Maske links sagt: „${k.said}“ Gib wieder, was sie sagt.`], '用 Konjunktiv I 转述（sie sagt, sie sei / habe / könne …）',
@@ -286,13 +300,13 @@ const MASK = (rng: Rng): BossQuestion[] => {
   ];
   const rest = [
     q('nominal', [`Sag es im Nominalstil: „${n.verbal}“`], '名词化文体（动词 → 名词 + 第二格）', [n.acc], n.model, { visual: n.verbal }),
-    q('review', ['Wie hat dir das Stück gefallen? Begründe.', 'Ist das ein gutes Buch? Warum?'], '像写书评 / 影评一样：评价 + 理由', [], 'Das Stück hat mir gefallen, weil die Schauspieler sehr überzeugend waren.', {
-      grade: needs([[/(?:gefallen|gefiel|gut|schlecht|langweilig|spannend|ueberzeugend|beeindruckend|enttaeuschend|gelungen|misslungen|empfehle|empfehlenswert)/, '先评价：hat mir (nicht) gefallen / spannend / enttäuschend …'], [REASON, '再说理由：weil / denn …']]),
+    q('review', ['Wie hat dir das Stück gefallen? Begründe.', 'Ist das ein gutes Buch? Warum?'], '像写书评 / 影评一样：评价 + 理由', [], ['Das Stück hat mir gefallen, weil die Schauspieler sehr überzeugend waren.', 'Ja, es ist ein gutes Buch, weil es bis zum Schluss spannend bleibt.'], {
+      grade: needs([[/(?:gefallen|gefiel|gefaellt|gut|schlecht|langweilig|spannend|interessant|toll|super|lustig|schoen|traurig|ueberzeug|beeindruck|enttaeusch|gelungen|misslungen|empfehl|begeistert|lohnt)/, '先评价：hat mir (nicht) gefallen / spannend / enttäuschend …'], [REASON, '再说理由：weil / denn …']]),
     }),
     q('truth', ['Ich habe nie gelogen. Glaubst du mir?', 'Alles, was ich sage, ist wahr.'], '不信它，说明为什么',
-      [`(?:nein|ich glaube (?:dir|ihnen) nicht|das stimmt nicht|du luegst|gelogen|widerspruch|vorhin)`], 'Nein, ich glaube dir nicht. Vorhin hast du etwas anderes gesagt.'),
+      [`(?:nein|glaube (?:ich )?(?:dir|ihnen|das|es)? ?(?:kein wort|nicht)|stimmt (?:so |doch )?nicht|luegst|luegen|gelogen|widerspruch|vorhin|nicht wahr)`], ['Nein, ich glaube dir nicht. Vorhin hast du etwas anderes gesagt.', 'Das stimmt nicht. Vorhin hast du etwas anderes gesagt.']),
     q('face', ['Wer bin ich wirklich?', 'Was ist hinter der Maske?'], '说出面具后面是什么',
-      [`^(?:du bist|sie sind|hinter der maske (?:ist|bist)|da ist|nur) `], 'Du bist nur Schein. Hinter der Maske ist niemand.'),
+      [`(?:du bist|sie sind|bist du|hinter (?:der|deiner|ihrer) maske|da ist|dahinter|nur |niemand|nichts|ein mensch|ich weiss es nicht)`], ['Du bist nur Schein. Hinter der Maske ist niemand.', 'Hinter der Maske ist nichts. Du bist nur Schein.']),
   ];
   return [...first, ...shuffle(rng, rest)];
 };
@@ -320,21 +334,21 @@ const ERASED = (rng: Rng): BossQuestion[] => {
   const first = [
     q('timeline', [askFirst ? 'Die Akten sind durcheinander. Was geschah zuerst?' : 'Die Akten sind durcheinander. Was geschah zuletzt?'], `读打乱的记载，说出哪件事${askFirst ? '最先' : '最后'}发生（写字母）`,
       [`^(?:${want}|${want} (?:war|kam|geschah) (?:zuerst|zuletzt)|(?:zuerst|zuletzt) ${want})$`], want.toUpperCase(), { visual: shown }),
-    q('kii', ['Was hättest du getan, wenn du damals im Archiv gewesen wärst?', 'Was wäre passiert, wenn niemand das Wörterbuch gebaut hätte?'], '过去的虚拟（hätte / wäre + 分词）',
-      [`(?:ich haette|haette ich|ich waere|waere ich|es waere|waere es|dann haette|dann waere|niemand haette|die stille waere|wir haetten|man haette) .*(?:t|en)$`], 'Ich hätte die anderen gewarnt.',
-      { traps: [[/^(?:ich wuerde|dann wuerde)/, '过去的假设用 hätte / wäre + 分词：Ich hätte …']] }),
+    q('kii', ['Was hättest du getan, wenn du damals im Archiv gewesen wärst?', 'Was wäre passiert, wenn niemand das Wörterbuch geschrieben hätte?'], '过去的虚拟（hätte / wäre + 分词）',
+      [`(?:^| )(?:haette|haetten|waere|waeren) .*(?:t|en)$`], ['Ich hätte die anderen gewarnt.', 'Dann wären die Wörter nicht verloren gegangen.'],
+      { traps: [[/(?:ich wuerde|dann wuerde|wuerde ich)/, '过去的假设用 hätte / wäre + 分词：Ich hätte …']] }),
     q('alsob', ['Wie hat dich der Archivar angesehen?', 'Wie spricht das System mit dir?'], 'als ob + 虚拟式（als ob er alles wüsste）',
-      [`als ob .+ (?:waere|haette|wuesste|koennte|wuerde|sei|habe|kennte|gaebe)$`, `^als (?:waere|haette|wuesste|koennte|wuerde) `, ` als (?:waere|haette|wuesste|koennte|wuerde) `], 'Er hat mich angesehen, als ob er mich kennen würde.',
+      [`als (?:ob|wenn) .+ (?:waere|waeren|waerst|haette|haetten|wuesste|koennte|wuerde|wuerden|muesste|kaeme|sei|habe|kennte|gaebe)$`, `(?:^| )als (?:waere|waeren|haette|haetten|wuesste|koennte|wuerde|muesste|kaeme|sei|habe) `], ['Er hat mich angesehen, als ob er mich kennen würde.', 'Es spricht mit mir, als ob ich eine Maschine wäre.'],
       { traps: [[/als ob .+ (?:ist|hat|weiss|kann|kennt)$/, 'als ob 后面用虚拟式：als ob er alles wüsste。']] }),
   ];
   const rest = [
-    q('indem', ['Wie hält man eine Sprache lebendig?', 'Wie kann man die Stille aufhalten?'], '用 indem 说方法', [`indem `, `dadurch dass `], 'Indem man sie jeden Tag spricht, auch mit Fehlern.'),
-    q('sofern', ['Darf ich die versiegelten Akten lesen?', 'Darf jeder ins Archiv?'], '有条件地回答（sofern / vorausgesetzt …）', [`(?:sofern|soweit|vorausgesetzt|unter der bedingung|falls) `], 'Ja, sofern du sie danach nicht vernichtest.'),
+    q('indem', ['Wie hält man eine Sprache lebendig?', 'Wie kann man die Stille aufhalten?'], '用 indem 说方法', [`(?:^| )indem `, `dadurch dass `, `(?:^| )wenn (?:man|wir|alle) `], ['Indem man sie jeden Tag spricht, auch mit Fehlern.', 'Indem man miteinander redet, auch mit Fehlern.']),
+    q('sofern', ['Darf ich die versiegelten Akten lesen?', 'Darf jeder ins Archiv?'], '有条件地回答（sofern / vorausgesetzt …）', [`(?:sofern|soweit|vorausgesetzt|unter der (?:bedingung|voraussetzung)|falls|es sei denn|solange) `, `(?:^| )(?:nur |aber nur )?wenn `], ['Ja, sofern du sie danach nicht vernichtest.', 'Ja, sofern man sich an die Regeln hält.']),
     q('contrast', ['Was unterscheidet das Wörterbuch von einer lebendigen Sprache?', 'Worin unterscheidet sich der Orden von dir?'], '对比（wohingegen / während / hingegen）',
-      [`(?:wohingegen|waehrend|dagegen|hingegen|im gegensatz|im unterschied)`], 'Das Wörterbuch kennt nur eine Bedeutung, wohingegen eine lebendige Sprache viele kennt.'),
+      [`(?:wohingegen|waehrend|dagegen|hingegen|im gegensatz|im unterschied|andererseits|jedoch|anders als|aber)`], ['Das Wörterbuch kennt nur eine Bedeutung, wohingegen eine lebendige Sprache viele kennt.', 'Der Orden will nur eine Bedeutung, während ich viele zulasse.']),
     q('ilse', ['Wer war Ilse Lehmann?', 'Was weißt du über die Archivarin?'], '说说档案员 Ilse Lehmann',
-      [`(?:archivarin|sie war|ilse lehmann war|sie hat (?:im archiv|briefe|geschrieben)|sie arbeitete|sie hat gearbeitet)`], 'Sie war Archivarin. Sie hat Briefe geschrieben, als sie die Wörter verlor.'),
-    q('why', ['Warum wurde die Geschichte gelöscht?', 'Warum wollte jemand, dass wir vergessen?'], '说原因或目的（weil / damit / um … zu）', [`(?:weil|damit|um .+ zu|da |denn)`], 'Damit niemand weiß, woher die Stille kam.'),
+      [`(?:archivarin|sie war|war sie|ilse lehmann (?:war|hat|arbeitete)|sie hat |sie arbeitete|sie schrieb|im archiv)`], ['Sie war Archivarin. Sie hat Briefe geschrieben, als sie die Wörter verlor.', 'Sie hieß Ilse Lehmann. Sie hat Briefe geschrieben, als sie die Wörter verlor.']),
+    q('why', ['Warum wurde die Geschichte gelöscht?', 'Warum wollte jemand, dass wir vergessen?'], '说原因或目的（weil / damit / um … zu）', [`(?:weil|damit|um .+ zu|(?:^| )da |denn|wegen|aus angst|sollte)`], 'Damit niemand weiß, woher die Stille kam.'),
   ];
   return [...first, ...shuffle(rng, rest)];
 };
@@ -351,48 +365,48 @@ const IDIOMS: Array<{ meaning: string; acc: string; model: string }> = [
 
 const TRIAL = (rng: Rng): BossQuestion[] => {
   const id = pick(rng, IDIOMS);
-  const charge = (n: number, text: string) =>
-    q(`charge${n}`, [`Anklagepunkt ${n}: ${text}`], `回应第 ${n} 条指控：先承认一部分，再反驳（Zwar …, aber … / Wenngleich …）`, [], 'Zwar hat sie dem Orden gedient, aber sie hat dabei Menschen geschützt.', { grade: concedeGrade });
+  const charge = (n: number, text: string, model: string) =>
+    q(`charge${n}`, [`Anklagepunkt ${n}: ${text}`], `回应第 ${n} 条指控：先承认一部分，再反驳（Zwar …, aber … / Wenngleich …）`, [], model, { grade: concedeGrade });
   const first = [
     q('open', ['Die Verteidigung hat das Wort. Ihr Eröffnungsplädoyer, bitte.'], '开场陈述：你为谁辩护、你要证明什么',
-      [`(?:ich (?:vertrete|verteidige)|mein mandant|meine mandantin|frau weber|ich werde (?:zeigen|beweisen)|ist unschuldig|hat nichts falsch|ich moechte zeigen)`], 'Ich verteidige Frau Weber und werde zeigen, dass sie unschuldig ist.'),
-    charge(1, 'Frau Weber hat dem Orden gedient.'),
-    charge(2, 'Sie hat Wörter verbieten lassen.'),
+      [`(?:(?:ich|wir) (?:vertrete|verteidige)n?|vertrete ich|verteidige ich|mandantin|frau weber|(?:zeigen|beweisen) |unschuldig|nichts falsch|hohes gericht|verehrtes gericht)`], 'Ich verteidige Frau Weber und werde zeigen, dass sie unschuldig ist.'),
+    charge(1, 'Frau Weber hat dem Orden gedient.', 'Zwar hat sie dem Orden gedient, aber sie hat dabei Menschen geschützt.'),
+    charge(2, 'Sie hat Wörter verbieten lassen.', 'Zwar hat sie Wörter verbieten lassen, aber sie hat heimlich viele gerettet.'),
   ];
   const middle = [
-    charge(3, 'Sie hat geschwiegen, als sie hätte sprechen müssen.'),
-    q('evidence', ['Welche Beweise haben Sie?', 'Worauf stützen Sie sich?'], '拿出证据', [`(?:beweis|zeuge|zeugin|dokument|brief|akte|tagebuch|hat gesehen|ich habe hier|wie die akten zeigen)`], 'Ich habe hier einen Brief von Ilse Lehmann.'),
+    charge(3, 'Sie hat geschwiegen, als sie hätte sprechen müssen.', 'Zwar hat sie geschwiegen, aber sie hatte Angst um ihre Familie.'),
+    q('evidence', ['Welche Beweise haben Sie?', 'Worauf stützen Sie sich?'], '拿出证据', [`(?:beweis|zeug|dokument|brief|akte|tagebuch|gesehen|ich habe hier|hier ist|hier sind|unterlagen|aussage|fotos?|protokoll|archiv)`], ['Ich habe hier einen Brief von Ilse Lehmann.', 'Ich stütze mich auf einen Brief von Ilse Lehmann.']),
     q('idiom', [`Welche Redewendung passt? „${id.meaning}“`], '选对习语（Redewendung）', [id.acc], id.model, { visual: id.meaning }),
     q('sides', ['Ist sie nun schuldig oder nicht?', 'Wägen Sie ab.'], '两面权衡（einerseits … andererseits）',
-      [`einerseits .+ andererseits`, `(?:zwar|wenngleich|obwohl) .+`], 'Einerseits hat sie Fehler gemacht, andererseits hat sie viele gerettet.'),
+      [`einerseits .+ andererseits`, `(?:zwar|wenngleich|obwohl|auch wenn) .+`, `auf der einen seite .+ auf der anderen(?: seite)?`, `sowohl .+ als auch`], 'Einerseits hat sie Fehler gemacht, andererseits hat sie viele gerettet.'),
   ];
   const close = q('close', ['Ihr Schlussplädoyer.', 'Das letzte Wort hat die Verteidigung.'], '结辩：总结并提出请求',
-    [`(?:deshalb|daher|aus diesen gruenden|zusammenfassend|ich bitte|ich fordere|freispruch|freisprechen|unschuldig)`], 'Aus diesen Gründen bitte ich um einen Freispruch.');
+    [`(?:deshalb|daher|darum|deswegen|aus diese[nm] gr(?:und|uenden)|zusammenfassend|ich bitte|ich fordere|ich beantrage|beantrage ich|freispruch|freisprechen|frei gesprochen|unschuldig|nicht schuldig)`], 'Aus diesen Gründen bitte ich um einen Freispruch.');
   return [...first, ...shuffle(rng, middle), close];
 };
 
 // ---- 19 · 蚀变④ 回潮 · 虚无 Nichts (it empties words: say it another way; register; complex nominal style) -------------
 
 const SYN: Array<{ word: string; sent: string; acc: string; model: string; gone: string }> = [
-  { word: 'anfangen', sent: 'Der Kurs fängt morgen an.', acc: '(?:beginnt|startet|geht .*los)', model: 'Der Kurs beginnt morgen.', gone: '(?:faengt|anfangen|anfaengt)' },
-  { word: 'kaufen', sent: 'Ich kaufe heute Brot.', acc: '(?:besorge|hole|erwerbe|hole mir)', model: 'Ich besorge heute Brot.', gone: 'kauf' },
-  { word: 'wichtig', sent: 'Das ist sehr wichtig.', acc: '(?:bedeutend|entscheidend|wesentlich|zentral|von (?:grosser )?bedeutung|bedeutsam|relevant)', model: 'Das ist entscheidend.', gone: 'wichtig' },
-  { word: 'helfen', sent: 'Kannst du mir helfen?', acc: '(?:unterstuetzen|zur hand gehen|behilflich)', model: 'Kannst du mich unterstützen?', gone: 'helf|hilf' },
-  { word: 'Problem', sent: 'Wir haben ein Problem.', acc: '(?:schwierigkeit|herausforderung|haken)', model: 'Wir haben eine Schwierigkeit.', gone: 'problem' },
-  { word: 'vielleicht', sent: 'Vielleicht kommt sie morgen.', acc: '(?:moeglicherweise|eventuell|womoeglich|unter umstaenden|wahrscheinlich|es kann sein)', model: 'Möglicherweise kommt sie morgen.', gone: 'vielleicht' },
-  { word: 'benutzen', sent: 'Ich benutze das Wörterbuch.', acc: '(?:verwende|nutze|gebrauche)', model: 'Ich verwende das Wörterbuch.', gone: 'benutz' },
-  { word: 'aufhören', sent: 'Wir hören jetzt auf.', acc: '(?:beenden|machen schluss|stoppen|lassen es)', model: 'Wir beenden das jetzt.', gone: '(?:hoeren .*auf|aufhoeren)' },
+  { word: 'anfangen', sent: 'Der Kurs fängt morgen an.', acc: '(?:beginnt|startet|geht .*los|ist der erste kurstag)', model: 'Der Kurs beginnt morgen.', gone: '(?:faengt|anfangen|anfaengt)' },
+  { word: 'kaufen', sent: 'Ich kaufe heute Brot.', acc: '(?:besorge|hole|erwerbe|gehe .*zum baecker|beschaffe)', model: 'Ich besorge heute Brot.', gone: 'kauf' },
+  { word: 'wichtig', sent: 'Das ist sehr wichtig.', acc: '(?:bedeutend|entscheidend|wesentlich|zentral|bedeutung|bedeutsam|relevant|notwendig|dringend|unverzichtbar|bedeutet .*viel|spielt eine .*rolle)', model: 'Das ist entscheidend.', gone: 'wichtig' },
+  { word: 'helfen', sent: 'Kannst du mir helfen?', acc: '(?:unterstuetz|zur hand gehen|behilflich|beistehen|mit anpacken|unter die arme greifen)', model: 'Kannst du mich unterstützen?', gone: 'helf|hilf' },
+  { word: 'Problem', sent: 'Wir haben ein Problem.', acc: '(?:schwierigkeit|herausforderung|haken|hindernis|in der klemme|etwas (?:stimmt|klappt|laeuft) nicht|laeuft .*schief|ist .*schiefgegangen)', model: 'Wir stecken in Schwierigkeiten.', gone: 'problem' },
+  { word: 'vielleicht', sent: 'Vielleicht kommt sie morgen.', acc: '(?:moeglicherweise|eventuell|womoeglich|unter umstaenden|es kann (?:gut )?sein|es koennte sein|kann sein|es ist moeglich|sie koennte|koennte sie|sie kommt morgen unter)', model: 'Möglicherweise kommt sie morgen.', gone: 'vielleicht' },
+  { word: 'benutzen', sent: 'Ich benutze das Wörterbuch.', acc: '(?:verwende|(?:^| )nutze|gebrauche|arbeite mit|schlage .*nach|greife)', model: 'Ich verwende das Wörterbuch.', gone: 'benutz' },
+  { word: 'aufhören', sent: 'Wir hören jetzt auf.', acc: '(?:beenden|(?:machen|ist) .*schluss|stoppen|lassen es|das war s|machen feierabend|fertig)', model: 'Wir beenden das jetzt.', gone: '(?:hoeren .*auf|aufhoeren)' },
 ];
 const FORMAL: Array<{ casual: string; acc: string; model: string }> = [
-  { casual: 'Hast du Bock auf Kino?', acc: '(?:haetten sie|haben sie) (?:lust|interesse)|moechten sie', model: 'Hätten Sie Lust, ins Kino zu gehen?' },
-  { casual: 'Gib mal das Salz!', acc: '(?:koennten|wuerden) sie mir .*(?:salz|reichen)|reichen sie mir bitte', model: 'Könnten Sie mir bitte das Salz reichen?' },
-  { casual: 'Keine Ahnung.', acc: '(?:das )?weiss ich (?:leider )?nicht|mir ist (?:das )?(?:leider )?nicht bekannt|ich habe (?:leider )?keine (?:information|kenntnis)', model: 'Das weiß ich leider nicht.' },
-  { casual: 'Ich hau ab.', acc: 'ich (?:gehe jetzt|verabschiede mich|muss (?:jetzt |leider )?gehen|mache mich auf den weg)', model: 'Ich verabschiede mich jetzt.' },
+  { casual: 'Hast du Bock auf Kino?', acc: '(?:haetten sie|haben sie) (?:vielleicht )?(?:lust|interesse|zeit)|(?:moechten|wuerden) sie', model: 'Hätten Sie Lust, ins Kino zu gehen?' },
+  { casual: 'Gib mal das Salz!', acc: '(?:koennten|wuerden|koennen) sie (?:mir )?.*(?:salz|reichen|geben)|(?:reichen|geben) sie mir bitte|duerfte ich .*salz|koennte ich .*salz', model: 'Könnten Sie mir bitte das Salz reichen?' },
+  { casual: 'Keine Ahnung.', acc: 'weiss (?:ich )?(?:es |das )?(?:leider |im moment |momentan )*nicht|(?:ist mir|mir ist) (?:das )?(?:leider )?nicht bekannt|habe (?:ich )?(?:dazu |darueber |leider )*keine (?:information|kenntnis|auskunft)|kann (?:ich )?ihnen .*nicht (?:sagen|beantworten)|ueberfragt', model: 'Das weiß ich leider nicht.' },
+  { casual: 'Ich hau ab.', acc: '(?:ich )?(?:gehe (?:ich )?(?:jetzt|dann|nun|nach hause)|verabschiede (?:ich )?mich|muss (?:ich )?(?:jetzt |leider |nun |dann |los)*(?:gehen|los)|mache (?:ich )?mich (?:jetzt )?auf den weg|auf wiedersehen)', model: 'Ich verabschiede mich jetzt.' },
 ];
 const CASUAL: Array<{ formal: string; acc: string; model: string }> = [
-  { formal: 'Ich bedaure, Ihnen mitteilen zu müssen, dass der Termin entfällt.', acc: '(?:faellt (?:[a-z]+ )?aus|abgesagt|findet nicht statt|klappt nicht)', model: 'Du, der Termin fällt leider aus.' },
-  { formal: 'Wir bitten um Ihr Verständnis für die Verzögerung.', acc: '(?:sorry|tut mir leid|entschuldig|dauert (?:noch )?(?:etwas|ein bisschen|laenger)|verspaet)', model: 'Sorry, das dauert noch ein bisschen.' },
-  { formal: 'Ihre Anwesenheit wird erbeten.', acc: '(?:komm|kommst du|bitte komm|sei da|du solltest kommen)', model: 'Komm bitte vorbei!' },
+  { formal: 'Ich bedaure, Ihnen mitteilen zu müssen, dass der Termin entfällt.', acc: '(?:faellt (?:[a-z]+ ){0,3}aus|fallen (?:[a-z]+ ){0,3}aus|abgesagt|absagen|findet (?:[a-z]+ ){0,2}nicht statt|klappt (?:[a-z]+ ){0,2}nicht|wird (?:[a-z]+ ){0,2}nichts|treffen .*nicht)', model: 'Du, der Termin fällt leider aus.' },
+  { formal: 'Wir bitten um Ihr Verständnis für die Verzögerung.', acc: '(?:sorry|tut (?:mir|uns) (?:[a-z]+ )?leid|entschuldig|dauert (?:[a-z]+ ){0,3}(?:etwas|bisschen|laenger|lange)|verspaet|spaeter|sei (?:mir |uns )?nicht boese|geduld)', model: 'Sorry, das dauert noch ein bisschen.' },
+  { formal: 'Ihre Anwesenheit wird erbeten.', acc: '(?:komm|sei .*da|du solltest .*kommen|du musst .*(?:da sein|kommen)|wir brauchen dich|schau .*vorbei)', model: 'Komm bitte vorbei!' },
 ];
 
 const NOTHING = (rng: Rng): BossQuestion[] => {
@@ -400,7 +414,7 @@ const NOTHING = (rng: Rng): BossQuestion[] => {
   const fm = pick(rng, FORMAL);
   const cs = pick(rng, CASUAL);
   const takeaway = (s: (typeof SYN)[number], i: number) =>
-    q(`syn${i}`, [`Das Nichts nimmt dir das Wort „${s.word}“. Sag ohne dieses Wort: „${s.sent}“`], `同义改写：不能用「${s.word}」`, [s.acc], s.model, {
+    q(`syn${i}`, [`Das Nichts nimmt dir das Wort „${s.word}“. Sag es ohne dieses Wort: „${s.sent}“`], `同义改写：不能用「${s.word}」`, [s.acc], s.model, {
       visual: `✕ ${s.word}`,
       traps: [[new RegExp(s.gone), '这个词已经被抽空了。换一种说法。']],
     });
@@ -417,7 +431,7 @@ const NOTHING = (rng: Rng): BossQuestion[] => {
     takeaway(syn[3], 3),
     q('casual', [`Im Brief steht: „${cs.formal}“ Sag es einem Freund.`], '语域转换：书面 → 口语', [cs.acc], cs.model, { visual: cs.formal }),
     q('nominal', ['Sag es im Nominalstil: „Weil die Kosten stark gestiegen sind, wird das Projekt gestoppt.“'], '复杂名词化：从句 → 介词 + 名词短语',
-      [`(?:aufgrund|wegen) (?:des (?:starken )?(?:anstiegs der kosten|kostenanstiegs)|der (?:stark )?gestiegenen kosten|stark gestiegener kosten)`], 'Aufgrund des starken Anstiegs der Kosten wird das Projekt gestoppt.'),
+      [`(?:aufgrund|wegen) (?:des (?:starken |hohen )?(?:anstiegs der kosten|kostenanstiegs)|der (?:stark |sehr )?gestiegenen kosten|(?:stark )?gestiegener kosten|der (?:starken )?kostensteigerung(?:en)?)`], 'Aufgrund des starken Anstiegs der Kosten wird das Projekt gestoppt.'),
   ];
   return [...first, ...shuffle(rng, rest)];
 };
@@ -429,19 +443,20 @@ const STILLNESS = (rng: Rng): BossQuestion[] => {
     q('open', ['Vor dir stehen alle, die ihre Sprache verloren haben. Wie fängst du an?'], '开场：向听众开口',
       [`(?:liebe|meine damen und herren|liebe freunde|hallo|guten (?:abend|tag|morgen)|ich moechte|heute (?:moechte|spreche|will)|stellen sie sich vor|stellt euch vor|hoert mir zu|hoeren sie)`], 'Liebe Freunde, ich möchte euch etwas erzählen.'),
     q('thesis', ['Was willst du ihnen sagen?', 'Worum geht es dir?'], '你的核心主张（活的语言允许错、允许不同的说法）',
-      [`(?:sprache|fehler|falsch|anders|sprechen|woerter|wort|reden|sagen|bedeutung)`], 'Eine lebendige Sprache darf Fehler haben und viele Bedeutungen.'),
+      [`(?:sprach|fehler|falsch|anders|sprech|woerter|wort|reden|sagen|bedeutung|schweigen|stille|zuhoeren|verstehen)`], ['Eine lebendige Sprache darf Fehler und viele Bedeutungen haben.', 'Mir geht es darum, dass wir wieder miteinander sprechen.']),
     q('argument', ['Ein perfektes Wörterbuch wäre doch besser. Ohne Fehler. Ohne Streit.'], '反驳它的主张，给出理由', [], 'Nein, denn ohne Fehler lernt niemand etwas.', {
-      grade: needs([[REASON, '给出理由：denn / weil …']]),
+      // «eine Sprache lebt davon, dass man Fehler macht» gives a reason without weil or denn.
+      grade: needs([[new RegExp(`${REASON.source}|(?:lebt|leben|besteht|lernt|lernen|entsteht|braucht|gehoeren|gehoert) |ohne fehler |nur (?:wer|durch|so)`), '给出理由：denn / weil …']]),
     }),
   ];
   const rest = [
     q('example', ['Erzähl ihnen ein Beispiel von deinem Weg.', 'Woher weißt du das?'], '从你一路的经历里举一个例子',
-      [`(?:als ich|zum beispiel|am anfang|in (?:der|dem|einem) ${S}|hilde|konrad|greta|mira|jonas|lina|brandt|weber|ilse|ich habe .+ gelernt)`], 'Am Anfang konnte ich nicht einmal meinen Namen sagen. Ich habe es mit Fehlern gelernt.'),
+      [`(?:als ich|zum beispiel|am anfang|in (?:der|dem|einem) ${S}|hilde|konrad|greta|mira|jonas|lina|brandt|weber|ilse|ich habe .+(?:gelernt|gesagt|verwechselt|gefragt|verstanden)|einmal |frueher |letzte|im (?:supermarkt|zug|amt|cafe|kurs)|auf dem amt|beim arzt)`], 'Am Anfang konnte ich nicht einmal meinen Namen sagen. Mit jedem Fehler wurde ich besser.'),
     q('concede', ['Fehler sind Schwäche. Wer schweigt, macht keine Fehler.'], '让步再反驳（Zwar …, aber … / Wenngleich …）', [], 'Zwar macht man beim Sprechen Fehler, aber nur so versteht man sich.', { grade: concedeGrade }),
     q('rhetoric', ['Stell den Zuhörern eine Frage.', 'Frag sie etwas, das sie nicht vergessen.'], '修辞问句',
-      [`^(?:wer|was|wie|warum|wann|wo|wozu|wofuer|welche[rsnm]?|kennt|kennen|habt|haben|seid|sind|ist|wollt|wollen|wuerdet|wuerden|waere|muss|koennt|koennen|erinnert|erinnern) .+`], 'Wer von euch hat nie einen Fehler gemacht?'),
+      [`^(?:wer|was|wie|warum|wann|wo|wozu|wofuer|welche[rsnm]?|kennt|kennen|habt|haben|seid|sind|ist|wollt|wollen|wuerdet|wuerden|waere|muss|koennt|koennen|erinnert|erinnern) .+`], 'Wer von euch hat noch nie einen Fehler gemacht?'),
     q('appeal', ['Was sollen sie jetzt tun?', 'Und dann?'], '呼吁（lasst uns … / sprecht …）',
-      [`(?:lasst uns|lassen sie uns|sprecht|sprechen sie|habt keine angst|hab keine angst|traut euch|redet|sagt|schreibt|wir sollten|wir muessen|ihr solltet|ihr muesst|fangt an|fangen wir)`], 'Lasst uns wieder sprechen, auch wenn es falsch klingt.'),
+      [`(?:lasst uns|lassen sie uns|sprecht|sprechen|hab(?:t|en sie)? (?:keine angst|mut)|traut euch|trauen sie sich|redet|reden|sagt|schreibt|hoert|fragt|erzaehlt|macht |lernt |wir (?:sollten|muessen|koennen)|(?:ihr|sie|alle) (?:sollt|solltet|sollten|sollen|muesst|muessen|duerft|duerfen|koennt)|fangt an|fangen wir)`], 'Lasst uns wieder sprechen, auch wenn es falsch klingt.'),
   ];
   const last = q('last', ['Dein letzter Satz.'], '最后一句话（完整的句子）', [`^[a-z]+(?: [a-z]+){2,}`], 'Die Stille ist vorbei.');
   return [...first, ...shuffle(rng, rest), last];

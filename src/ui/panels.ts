@@ -1,13 +1,13 @@
 import { monsterCanvas, wordArt } from '../game/monsterArt';
 import { pxIcon, sayButton, type PxIcon } from './pixelIcons';
-import { aiEssay, AI_TUTOR, knownWords, type AiGrade } from '../net/aiTutor';
+import { aiEssay, AI_TUTOR, knownWords, type EssayGrade } from '../net/aiTutor';
 import { entryBrief, rulesBoard, type RulesKind } from './rulesBoard';
 import { ENTRY_DEFS as BOOK_DEFS } from '../data/rulesBookDefs';
 import { loadPron, MODEL_MB, pronForget, pronStatus } from './phoneme';
 import { heroIcon, icon, SLOT_TILE, portrait } from './icons';
 import { DEFAULT_LOOK } from '../core/look';
 import { CONFIG, xpToNext } from '../core/config';
-import { levelCapFor } from '../core/stages';
+import { levelCapFor, STAGE_DEF, type Stage } from '../core/stages';
 import { studySeries, studyTotals } from '../core/studyLog';
 import { AFFIX_ZH, itemScore, LEGENDARY, mainStatText, QUALITY_ZH, requiredLevel, SLOT_ZH } from '../core/loot';
 import { cutStatus, gapZh, kindOf, stageOf } from '../core/srs';
@@ -44,7 +44,7 @@ import { canCheck, chapterOf, chapterTasks, currentItem, currentTask, isDone, pl
 import { MAIN_CHAPTERS, type MainTask } from '../data/mainline';
 import { gramPageFor } from './rulesGrammar';
 import { STATE_ZH, bookState, entryForSys, weakEntries } from '../core/gram/bookStat';
-import { bandRange as trialBand, TRIAL_WRITE, trialReport, wordCount, writingPasses } from '../core/gram/trialReport';
+import { bandRange as trialBand, TRIAL_WRITE, trialReport, wordCount, writingLacks } from '../core/gram/trialReport';
 import { BAND_COLOR_ZH, BAND_TITLE, bandProgress } from '../core/gram/bands';
 import { noteWriting } from '../core/gram/writeTag';
 import { entryById } from './rulesBook';
@@ -60,7 +60,7 @@ import { loginView } from './account';
 import { toast } from './feedback';
 import { THING_KEY } from '../game/panelKeys';
 import { ACHIEVEMENTS, NOTES } from '../data/achievements';
-import { canListen, lastConfidence, listening, listenOnce, stopHold } from './listen';
+import { canListen, lastConfidence, listening, listenOnce } from './listen';
 import { clarity, shadowOk } from '../core/shadow';
 import { DIARY, DIARY_WRITER, type DiaryBlank } from '../data/diary';
 import { AREAS, SCENE_BY_ID } from '../data/world';
@@ -74,11 +74,18 @@ import { CONSUMABLE, cap as itemCap, count as itemCount, itemPrice, type Consuma
 import { matchRows, mergeImport, readTable } from '../core/wordImport';
 import { checkJournal, type JournalHint } from '../core/journal';
 import { ensureShop, price, refreshCost, sellPrice, SLOT_NOUN } from '../core/shop';
-import { buyPattern, saidPrice, saidSellPrice, SELL_PATTERN } from '../core/shopTalk';
+import { buyPattern, saidPrice, saidSellPrice, SELL_PATTERN, type ShopVerdict } from '../core/shopTalk';
 import { solveBody, solveTitle, type SolveView } from './solveUi';
+import { replyBox } from './replyBox';
+import { HEAR_FIRST } from './saidLine';
+import { talkPage, type TalkPage } from './talkPage';
+import { askEl, essayPage, markedText, marksEl, saidEl, type EssayActs, type EssayPage } from './essayPage';
+import { essayLine, marksOf, sameText, tooShort } from '../core/essay';
+import { wholeNote } from '../core/whole';
+import { KIND_ZH, type EssayAsk } from '../data/essayTasks';
 import { regionSolveList, shopFactor } from '../core/solve';
 
-export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today';
+export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'talk' | 'essay' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today';
 
 /** UI 到 7 分 (1.0.90): the pixel icon of each tab (the same icons as the top menu). */
 
@@ -170,6 +177,17 @@ export class Panels {
       this.asking = null;
       window.setTimeout(() => a.onAnswer(''), 0);
     }
+    if (this.open === 'talk' && this.talking) {
+      const t = this.talking;
+      this.talking = null;
+      t.asking = !t.over; // from now on, before the question is even up: what comes in waits
+      window.setTimeout(() => (t.over ? t.over.then?.() : t.onLeave()), 0);
+    }
+    if (this.open === 'essay' && this.essaying) {
+      const { away } = this.essaying;
+      this.essaying = null;
+      window.setTimeout(away, 0);
+    }
     if (this.open === 'journal' && this.journalState) {
       // 审核 1.0.10: closing an unsaved entry keeps the draft (per session, for the same words).
       const j = this.journalState;
@@ -232,10 +250,12 @@ export class Panels {
         solveBody(v, {
           render: () => this.render(),
           close: () => this.close(),
-          speak: (de) => this.ctrl.speak(de),
-          finish: (id, tier) => {
+          level: this.ctrl.state.level,
+          settings: this.ctrl.state.settings,
+          speak: (de, onEnd) => this.ctrl.speak(de, undefined, onEnd),
+          finish: (id, tier, plus) => {
             this.close();
-            this.ctrl.solveFinish(id, tier);
+            this.ctrl.solveFinish(id, tier, plus);
           },
           go: (id, zh) => {
             this.close();
@@ -290,69 +310,44 @@ export class Panels {
       clear(el).append(panel);
       el.onclick = null;
       // 1.0.12 试玩 26: only a text box gets the focus; a choice is picked with 1–4 or a click, never by a stray Enter.
-      window.setTimeout(() => (el.querySelector('input.exam') as HTMLElement | null)?.focus(), 0);
+      window.setTimeout(() => (el.querySelector('input.exam, textarea.exam, button.duel-next') as HTMLElement | null)?.focus({ preventScroll: true }), 0);
       return;
     }
     if (this.open === 'ask' && this.asking) {
       const a = this.asking;
-      // 1.0.10 (Lucas): every reply box is a full-width multi-line box that grows with the text. Enter sends,
-      // Shift+Enter starts a new line; 小作文 (multi) keeps Ctrl+Enter to send so Enter can start a new line.
-      const input = h('textarea.ask', {
-        rows: a.multi ? 6 : 3,
-        autocomplete: 'off',
-        spellcheck: 'false',
-        placeholder: a.multi ? 'Ich …（Enter 换行，Ctrl + Enter 交）' : 'Ich …（Enter 发送，Shift + Enter 换行）',
-        style: 'width:100%;box-sizing:border-box;font-size:18px;line-height:1.5;resize:vertical',
-      }) as HTMLTextAreaElement;
-      autoGrow(input);
-      // 冒险者语音对话: hold to speak German (Chrome's recognition); the text goes the same way as typed.
-      let heard = '';
-      const go = () => {
-        if (!input.value.trim()) return;
-        this.asking = null;
-        this.close();
-        a.onAnswer(input.value, !!heard && input.value.trim() === heard);
-      };
-      const mic = a.voice && canListen()
-        ? h('button.btn', {
-            title: '按住说德语，松开结束',
-            onmousedown: async () => {
-              const s = this.ctrl.state;
-              if (!s.flags.voiceChatNote) {
-                s.flags.voiceChatNote = true;
-                toast('说话时 Chrome 会把录音发给 Google 识别，不想用就打字。');
-              }
-              mic!.replaceChildren(pxIcon('mic'), '在听……');
-              const r = await listenOnce({ hold: true });
-              mic!.replaceChildren(pxIcon('mic'), '按住说');
-              if (r?.[0]) {
-                heard = r[0].trim();
-                input.value = heard;
-                input.focus();
-              } else if (r === null) toast('用不了麦克风：在地址栏左边的网站设置里允许麦克风');
-            },
-            onmouseup: () => stopHold(),
-            onmouseleave: () => stopHold(),
-          }, pxIcon('mic'), '按住说')
-        : null;
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229) {
-          // 不回答 Esc (an Esc that cancels an IME composition is left alone).
-          e.preventDefault();
-          e.stopPropagation();
+      const box = replyBox({
+        state: this.ctrl.state,
+        multi: a.multi,
+        voice: a.voice,
+        onEsc: () => this.close(),
+        onSend: (text, spoken) => {
+          this.asking = null;
           this.close();
-          return;
-        }
-        if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && (a.multi ? e.ctrlKey || e.metaKey : !e.shiftKey)) {
-          e.preventDefault();
-          e.stopPropagation();
-          go();
-        } else e.stopPropagation(); // typing in the box never reaches the game's keys
+          a.onAnswer(text, spoken);
+        },
       });
-      panel.append(h('h2', h('span', a.title), h('button.btn.ghost', { onclick: () => this.close() }, '不回答 Esc')), h('p', { style: 'white-space:pre-line' }, a.prompt), input, h('div.typing', umlautButtons(input), mic, h('button.btn.primary', { onclick: go }, a.multi ? '交 Ctrl+↵' : '回复 ↵')));
+      panel.append(h('h2', h('span', a.title), h('button.btn.ghost', { onclick: () => this.close() }, '不回答 Esc')), h('p', { style: 'white-space:pre-line' }, a.prompt), box.el);
       clear(el).append(panel);
       el.onclick = null;
-      window.setTimeout(() => input.focus(), 0);
+      window.setTimeout(() => box.input.focus(), 0);
+      return;
+    }
+    if (this.open === 'talk' && this.talking) {
+      const t = this.talking;
+      const leave = () => this.close();
+      panel.append(h('h2', h('span', t.title), h('button.btn.ghost', { onclick: leave }, t.over ? '好 Esc' : '离开 Esc')), talkPage(t, this.ctrl.state, (de, onEnd) => this.ctrl.speak(de, undefined, onEnd), leave));
+      clear(el).append(panel);
+      el.onclick = null;
+      window.setTimeout(() => (el.querySelector('textarea.ask, button.duel-next') as HTMLElement | null)?.focus(), 0);
+      return;
+    }
+    if (this.open === 'essay' && this.essaying) {
+      const { page, acts } = this.essaying;
+      panel.append(h('h2', h('span', `小作文 · ${KIND_ZH[page.task.kind]}`), h('button.btn.ghost', { onclick: () => this.close() }, page.step === 'done' ? '好 Esc' : '先放着 Esc')), essayPage(page, this.ctrl.state, (w) => this.wordTag(w), acts));
+      clear(el).append(panel);
+      el.onclick = null;
+      // The top stays in view: what the AI said comes before the box.
+      window.setTimeout(() => (el.querySelector('textarea.ask, button.duel-next') as HTMLElement | null)?.focus({ preventScroll: true }), 0);
       return;
     }
     if (this.open === 'quiz' && this.quiz) {
@@ -419,7 +414,7 @@ export class Panels {
     const shown = menuFor(this.ctrl.state.level, document.body.classList.contains('opening'));
     const tabs = h('div.tabs', ...MENU.filter((m) => m === here || shown.includes(m)).map((m) => h(`button.btn${m === here ? '.on' : ''}`, { onclick: () => this.show(m.id) }, pxIcon(m.icon, 18), m.zh)));
     panel.append(h('h2', h('span', pxIcon(here.icon, 28), here.zh), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
-    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), today: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, { state: this.ctrl.state, persist: () => this.ctrl.persist() }), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
+    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), talk: () => h('div'), essay: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), today: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, { state: this.ctrl.state, persist: () => this.ctrl.persist() }), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
     panel.append(body);
     clear(el).append(panel);
     if (keepTop) panel.scrollTop = keepTop;
@@ -896,7 +891,7 @@ export class Panels {
   /** 1.0.12 试玩 26: the current choice question's options, for the 1–4 keys. */
   private examPick: ((v: string) => void) | null = null;
   /** 语法补全 A: the optional AI writing on the trial's result page. */
-  private examWriting: { text: string; busy?: boolean; err?: string; result?: AiGrade; tagged?: string[] } | null = null;
+  private examWriting: { text: string; busy?: boolean; err?: string; result?: EssayGrade; tagged?: string[] } | null = null;
   private examOpts: string[] = [];
 
   /** 突破试炼: 1–4 answer a choice question (the buttons are labelled 1. 2. 3. 4.). */
@@ -964,53 +959,88 @@ export class Panels {
     );
   }
 
-  /** 语法补全 A: one piece of writing for the AI 小作文 grader; it reports, it never decides the pass. */
+  /** 语法补全 A: one piece of writing for the AI 小作文 grader; it reports, it never decides the pass. 1.0.115: a reader and
+   *  points to cover like any 小作文, and what was marked can be put right and handed in again. */
   private trialWriting(e: Exam): HTMLElement {
     const s = this.ctrl.state;
     const st = this.examWriting!;
     const stage = e.stage ?? 'A1';
-    const w = TRIAL_WRITE[stage];
-    const back = () => ((this.examWriting = null), this.render());
-    const wrap = h('div.trial-write', h('h3', `写一段 · ${stage}（AI 批改，不算过关）`), h('p', w.task));
+    const ask = TRIAL_WRITE[stage];
+    const back = () => {
+      e.draft = st.text;
+      this.examWriting = null;
+      this.render();
+    };
+    const wrap = h('div.essay', h('h3', `写一段 · ${stage}（AI 批改，不算过关）`), askEl(ask, st.result?.points));
     if (st.result) {
       const r = st.result;
+      const marks = marksOf(st.text, r.errors);
+      const lacks = writingLacks(stage, st.text, r);
       wrap.append(
-        h('p', `${wordCount(st.text)} 词，要约 ${w.words} 词；AI 改了 ${r.errors?.length ?? 0} 处。${e.write ? '达到这一段的要求。' : '还要练：太短，或者错得多。'}`),
-        ...(r.errors ?? []).slice(0, 6).map((x) => h('div.small', `「${x.bad}」${x.fix ? ` →「${x.fix}」` : ''}${x.why ? `：${x.why}` : ''}`)),
-        r.better ? h('p.small.muted', `改好的：${r.better}`) : '',
+        h('p', h('b', lacks.length ? `还要练：${lacks.join('、')}。` : '达到这一段的要求。'), ` ${wordCount(st.text)} 词，标出 ${marks.length} 处错。`),
+        saidEl(ask, st.text, r),
+        marks.length ? marksEl(marks, new Set(marks.keys())) : '',
+        markedText(st.text, marks),
         st.tagged?.length ? h('p.small', `记进语法书：${st.tagged.map((id) => entryById(id)?.tab ?? id).join('、')}。`) : '',
-        h('div.row', h('button.btn.primary', { onclick: back }, '回到结果')),
+        h('div.row.talk-go', nextKey('回到结果 ↵', back), h('button.btn', { onclick: () => ((st.result = undefined), this.render()) }, '改一改再交')),
       );
+      if (r.better) wrap.append(h('div.small.muted', marks.length ? 'AI 改好的全文' : '更自然的写法'), markedText(r.better, marksOf(r.better, marks.map((m) => ({ bad: m.fix }))), true));
       return wrap;
     }
-    const essay = this.stageEssay();
-    const ta = h('textarea.trial-ta', { rows: 8, spellcheck: 'false', placeholder: '用德语写在这里……' }) as HTMLTextAreaElement;
-    ta.value = st.text;
-    const count = h('span.small.muted', `${wordCount(st.text)} / 约 ${w.words} 词`);
-    ta.addEventListener('input', () => ((st.text = ta.value), (count.textContent = `${wordCount(ta.value)} / 约 ${w.words} 词`)));
-    const send = h('button.btn.primary', { disabled: !!st.busy }, st.busy ? '批改中……' : st.err ? '再试一次' : '交给 AI 批改') as HTMLButtonElement;
-    send.onclick = () => {
-      const text = ta.value.trim();
-      if (!text || !essay || st.busy) return;
-      st.text = text;
+    if (st.busy) {
+      wrap.append(h('div.es-text', st.text), h('p.muted', 'AI 在看……'));
+      return wrap;
+    }
+    const essay = this.stageEssay(stage);
+    const send = (text: string) => {
+      st.text = text.trim();
+      st.err = tooShort(ask, st.text) ?? undefined;
+      if (st.err || !essay) return this.render();
       st.busy = true;
-      st.err = undefined;
       this.render();
-      void essay(text, `突破试炼 ${stage} 写作：${w.task}`).then((r) => {
+      void essay(st.text, ask).then((r) => {
         st.busy = false;
         if ('error' in r) st.err = `AI 没回应（${r.error}）。可以再试，或者不写了。`;
         else {
           st.result = r;
           st.tagged = noteWriting(s, r.errors);
-          e.write = writingPasses(stage, text, r) ? 1 : 0;
+          e.write = writingLacks(stage, st.text, r).length ? 0 : 1;
           this.ctrl.persist();
         }
         if (this.open === 'exam' && this.examWriting === st) this.render();
       });
     };
-    wrap.append(ta, h('div.row', { style: 'gap:8px;align-items:center;margin-top:6px' }, send, h('button.btn.ghost', { onclick: back }, '不写了'), count), st.err ? h('p.small', st.err) : '');
-    if (!st.busy) window.setTimeout(() => ta.focus(), 0);
+    const box = replyBox({ state: s, multi: true, lines: 18, onEsc: back, onSend: send, send: st.err ? '再交一次 Ctrl+↵' : '交给 AI 批改 Ctrl+↵' });
+    box.input.value = st.text;
+    box.input.placeholder = '（Enter 换行，Ctrl + Enter 交）';
+    const count = h('span.small.muted.es-count');
+    const drawCount = () => (count.textContent = `${wordCount(box.input.value)} / 约 ${ask.words} 词`);
+    drawCount();
+    box.input.addEventListener('input', () => ((st.text = box.input.value), drawCount()));
+    wrap.append(box.el, st.err ? h('div.feedback.no', st.err) : '', h('div.row.es-more', count, h('button.btn.ghost', { onclick: back }, '先不写了 Esc')));
+    window.setTimeout(() => box.input.focus({ preventScroll: true }), 0);
     return wrap;
+  }
+
+  /** What the last answer was worth, over the next question. */
+  private examSaid(l: NonNullable<Exam['last']>): HTMLElement {
+    const { q, ok } = l;
+    const fb = h(`div.feedback.${l.open ? 'shaky' : ok ? 'ok' : 'no'}`, h('b', l.open ? '这句判不准，不算对也不算错，换一题。' : ok ? (l.fix ? '对，有一处小错。' : '对') : '不对'));
+    const note = (...x: Array<string | HTMLElement>) => fb.append(h('span.note', ...x));
+    if (q.whole) {
+      // A sentence: the player's own, what is off in it, and ours (it need not be word for word the same).
+      const clean = ok && !l.notes?.length;
+      if (!clean) note(`你写的：${l.input.trim()}`);
+      for (const x of l.notes ?? []) note(x);
+      if (ok && l.fix) note('改好的：', h('b', l.fix));
+      else if (!clean || !sameText(l.input, q.answer)) note(clean ? '原句：' : '参考：', h('b', q.answer));
+      return fb;
+    }
+    if (!ok) note(h('b', q.part === 'write' ? nounEl(q.word) : q.full ?? q.answer));
+    if (!ok && q.hint) note(q.hint);
+    if (!ok && q.alts && q.alts.length > 1) note(`这里填 ${q.alts.slice(0, 2).join(' 或 ')} 都对。`);
+    if (q.say) note(`听到的是：${q.say}`);
+    return fb;
   }
 
   private speakExam() {
@@ -1023,31 +1053,23 @@ export class Panels {
     const wrap = h('div');
     const parts = examParts(e).map((p) => `${PART_ZH[p]} ${e.right[p]} / ${BREAK.perPart}`).join(' · ');
     wrap.append(h('p.small.muted', `每部分对 ${BREAK.pass} 题算过。${parts}`));
-    if (e.last) {
-      const l = e.last;
-      const fb = h(`div.feedback.${l.ok ? 'ok' : 'no'}`, h('b', l.ok ? '对' : '不对'));
-      if (!l.ok) fb.append(h('span.note', h('b', l.q.part === 'write' ? nounEl(l.q.word) : l.q.full ?? l.q.answer)));
-      if (!l.ok && l.q.hint) fb.append(h('span.note', l.q.hint));
-      if (!l.ok && l.q.alts && l.q.alts.length > 1) fb.append(h('span.note', `这里填 ${l.q.alts.slice(0, 2).join(' 或 ')} 都对。`));
-      if (l.q.say) fb.append(h('span.note', `听到的是：${l.q.say}`));
-      wrap.append(fb);
-    }
+    if (e.over && this.examWriting) return this.trialWriting(e);
+    if (e.last) wrap.append(this.examSaid(e.last));
     if (e.over) {
-      if (this.examWriting) return this.trialWriting(e);
       const ok = examPassed(e);
-      const essay = this.stageEssay();
+      const essay = this.stageEssay(e.stage ?? 'A1');
       wrap.append(
         h('h3', ok ? (e.grammarOnly ? '语法补考通过。' : `${e.stage ?? 'A1'} 突破试炼通过。`) : '这次没过。'),
         h('p', ok ? '考官盖了章：等级上限往上走了，存着的经验接着算。' : `每部分要对 ${BREAK.pass} 题。不罚，随时再考，题目会换。`),
         this.trialReportEl(e),
         e.write !== undefined
-          ? h('p.small', `写作：${e.write ? '达到这一段的要求' : '还要练（太短，或者错得多）'}。只是参考，不算过关。`)
+          ? h('p.small', `写作：${e.write ? '达到这一段的要求' : '还要练'}。只是参考，不算过关。`)
           : '',
         h(
           'div.row',
           { style: 'gap:8px' },
           h('button.btn.primary', { onclick: () => this.close() }, '离开'),
-          essay && e.write === undefined && e.gram?.length ? h('button.btn', { onclick: () => ((this.examWriting = { text: '' }), this.render()) }, '写一段（AI 批改，不算过关）') : '',
+          essay && !e.write && e.gram?.length ? h('button.btn', { onclick: () => ((this.examWriting = { text: e.draft ?? '' }), this.render()) }, e.draft ? '接着写那一段' : '写一段（AI 批改，不算过关）') : '',
         ),
       );
       return wrap;
@@ -1103,6 +1125,14 @@ export class Panels {
       wrap.append(row);
       return wrap;
     }
+    if (q.whole) {
+      const { conj, tense, all } = q.whole;
+      const box = replyBox({ state: this.ctrl.state, onSend: go, onEsc: () => this.close(), send: '写 ↵' });
+      box.input.classList.add('exam');
+      box.input.placeholder = '写整句（Enter 交）';
+      wrap.append(h('p', `把这句话写成德语${conj ? '，要用 ' : ''}`, conj ? h('b', conj) : '', '。'), h('div.focus', { style: 'font-size:24px;margin:10px 0' }, q.prompt), h('p', wholeNote({ tense, cues: all })), box.el);
+      return wrap;
+    }
     const input = h('input.exam', { type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: hasArticleQuestion(q.word) ? 'der / die / das + 名词' : '写出德语' }) as HTMLInputElement;
     input.addEventListener('keydown', (ev) => {
       if (ev.key === 'Enter') {
@@ -1123,6 +1153,29 @@ export class Panels {
   ask(title: string, prompt: string, onAnswer: (text: string, spoken?: boolean) => void, multi = false, voice = false): void {
     this.asking = { title, prompt, onAnswer, multi, voice };
     this.show('ask');
+  }
+
+  private talking: TalkPage | null = null;
+
+  /** AI 对话和说服 (1.0.115): the page of a talk, opened or drawn again after each line. */
+  talk(page: TalkPage): void {
+    this.talking = page;
+    this.show('talk');
+  }
+
+  /** Put the page away without its Esc (an error is about to be told). */
+  hideTalk(): void {
+    if (this.open !== 'talk') return;
+    this.talking = null;
+    this.close();
+  }
+
+  private essaying: { page: EssayPage; acts: EssayActs; away: () => void } | null = null;
+
+  /** 小作文 (1.0.115): the page of a text, opened or drawn again after each step. `away` runs once it is closed. */
+  essay(page: EssayPage, acts: EssayActs, away: () => void): void {
+    this.essaying = { page, acts, away };
+    this.show('essay');
   }
 
   private quiz: { title: string; intro: string; queue: Word[]; done: Word[]; last?: { ok: boolean; text: string; word?: Word; tail?: string; syn?: boolean }; onDone: () => void } | null = null;
@@ -1917,7 +1970,7 @@ export class Panels {
         h('span', `金币 `, h('b', String(s.gold))),
         h('button.btn.small', { disabled: s.gold < rc, onclick: () => { this.ctrl.shopRefresh(); } }, rc ? `刷新货架（${rc} 金币）` : '刷新货架（这小时免费）'),
       ),
-      h('p.small.muted', '直接点就能买卖。点「用德语说」，说对了买打九折、卖多给一成。'),
+      h('p.small.muted', '直接点就能买卖。点「用德语说」：说对了买打九折，用上你这一级的说法打八五折；卖多给一成。'),
       shopFactor(s) < 1 ? h('p.small', `有人替你说了话：本区再打 ${Math.round(shopFactor(s) * 100) / 10} 折，已算进价格。`) : '',
     );
     // Wishlist.
@@ -1940,7 +1993,7 @@ export class Panels {
         const r = this.ctrl.buyConsumable(k, text);
         if (r.ok) {
           this.saying = null;
-          this.shopMsg = { text: `Mira：「${r.said ? 'Gern, für Sie zehn Prozent billiger!' : 'Bitte schön!'}」花了 ${r.paid} 金币，现在有 ${itemCount(s, k)} 个${c.zh}。`, tone: 'ok' };
+          this.shopMsg = { text: `Mira：「${miraSays(r.verdict)}」花了 ${r.paid} 金币，现在有 ${itemCount(s, k)} 个${c.zh}。${r.verdict?.notes.join(' ') ?? ''}`, tone: 'ok' };
         } else if (r.reason === 'sentence') this.shopMsg = { text: `Mira 没听懂。可以说：${r.verdict?.correct ?? ''} ${r.verdict?.notes.join(' ') ?? ''}`, tone: 'no' };
         else if (r.reason === 'full') this.shopMsg = { text: `${c.zh}已经带满了（上限 ${itemCap(s, k)}）。`, tone: 'no' };
         else this.shopMsg = { text: `钱不够：要 ${r.paid} 金币。`, tone: 'no' };
@@ -1951,8 +2004,8 @@ export class Panels {
         h(
           'div.item.buy',
           h('div', h('b', `${c.zh}（${c.de}）`), h('div.small', c.use), h('div.small', `现有 ${itemCount(s, k)} / ${itemCap(s, k)}`)),
-          h('div.acts', h('button.btn', { onclick: () => buyIt() }, `买 ${full}`), h('button.btn.ghost', { onclick: () => this.toggleSay(key) }, `用德语说 ${saidPrice(full)}`)),
-          this.saying === key ? this.sayBox(`${endZh(pat.show)}东西：${c.de}`, '买 ↵', (t) => buyIt(t)) : null,
+          h('div.acts', h('button.btn', { onclick: () => buyIt() }, `买 ${full}`), h('button.btn.ghost', { onclick: () => this.toggleSay(key) }, `用德语说 ${saidPrice(full, true)} 起`)),
+          this.saying === key ? this.sayBox(`${endZh(pat.show)}东西：${c.de}。别的说法说对了也打九折。`, '买 ↵', (t) => buyIt(t)) : null,
         ),
       );
     }
@@ -1966,7 +2019,7 @@ export class Panels {
         const r = this.ctrl.shopBuy(i, text);
         if (r.ok) {
           this.saying = null;
-          this.shopMsg = { text: `Mira：「${r.said ? 'Gern, für Sie zehn Prozent billiger!' : 'Bitte schön!'}」花了 ${r.paid} 金币，${it.name} 放进了背包。`, tone: 'ok' };
+          this.shopMsg = { text: `Mira：「${miraSays(r.verdict)}」花了 ${r.paid} 金币，${it.name} 放进了背包。${r.verdict?.notes.join(' ') ?? ''}`, tone: 'ok' };
         } else if (r.reason === 'sentence') this.shopMsg = { text: `Mira 没听懂。正确说法：${r.verdict?.correct ?? ''} ${r.verdict?.notes.join(' ') ?? ''}`, tone: 'no' };
         else if (r.reason === 'gold') this.shopMsg = { text: `钱不够：要 ${r.paid} 金币。`, tone: 'no' };
         else this.shopMsg = { text: '背包满了，先卖掉一些。', tone: 'no' };
@@ -1977,10 +2030,10 @@ export class Panels {
         h(
           `div.item.shopc.${it.quality}`,
           h('div', this.itemBody(it)),
-          h('div.acts', h('button.btn', { disabled: s.gold < p, onclick: () => buyIt(null) }, `买 ${p}`), h('button.btn.ghost', { onclick: () => this.toggleSay(key) }, `用德语说 ${saidPrice(p)}`)),
+          h('div.acts', h('button.btn', { disabled: s.gold < p, onclick: () => buyIt(null) }, `买 ${p}`), h('button.btn.ghost', { onclick: () => this.toggleSay(key) }, `用德语说 ${saidPrice(p, true)} 起`)),
         ),
       );
-      if (this.saying === key) shelf.append(this.sayBox(`用德语说「我要这个${n.zh}」：${endZh(pat.show)}东西：${n.nom}。说对了只要 ${saidPrice(p)} 金币。`, '买 ↵', (t) => buyIt(t), true));
+      if (this.saying === key) shelf.append(this.sayBox(`用德语说「我要这个${n.zh}」：${endZh(pat.show)}东西：${n.nom}。这样说只要 ${saidPrice(p, true)} 金币，别的说法说对了 ${saidPrice(p)}。`, '买 ↵', (t) => buyIt(t), true));
     });
     if (!shop.items.length) shelf.append(h('p.muted.small', '货架空了。刷新一下吧。'));
     wrap.append(h('h3', '货架'), shelf);
@@ -2761,7 +2814,7 @@ export class Panels {
   private settings(): HTMLElement {
     const s = this.ctrl.state;
     const wrap = h('div');
-    const toggle = (label: string, key: 'tts' | 'autoZh' | 'chestAnim' | 'realtime' | 'realtimeSlow' | 'quiet' | 'mainStar' | 'lessMotion', note: string) => {
+    const toggle = (label: string, key: 'tts' | 'autoZh' | 'hearFirst' | 'chestAnim' | 'realtime' | 'realtimeSlow' | 'quiet' | 'mainStar' | 'lessMotion', note: string) => {
       const cb = h('input', { type: 'checkbox' }) as HTMLInputElement;
       cb.checked = key === 'realtimeSlow' || key === 'quiet' || key === 'lessMotion' ? !!s.settings[key] : s.settings[key] !== false;
       cb.onchange = () => {
@@ -2804,6 +2857,7 @@ export class Panels {
         group(
           '显示',
           toggle('自动显示台词的中文', 'autoZh', '关掉就先只给德语，点一下再看中文'),
+          s.level >= HEAR_FIRST ? toggle('对话先听后看', 'hearFirst', '首领、麻烦事、说服、AI 对话：先念，念完再出德语字') : '',
           this.defLangRow(),
           toggle('主线 ★ 标记', 'mainStar', '在地图上标出主线还没写对的词'),
           toggle('开箱动画', 'chestAnim', '宝箱抖一下再打开，任意键跳过'),
@@ -2858,10 +2912,10 @@ export class Panels {
   // ---- 怎么玩 (1.0.42): grouped cards, left-aligned, keys drawn as keycaps ----
 
   /** 突破试炼的写作段 (语法补全 A): the AI 小作文 grader, when this player can use it. */
-  private stageEssay(): ((text: string, task: string) => ReturnType<typeof aiEssay>) | undefined {
+  private stageEssay(stage: Stage): ((text: string, ask: EssayAsk) => ReturnType<typeof aiEssay>) | undefined {
     const s = this.ctrl.state;
     if (!s.owner || s.level < AI_TUTOR.essay) return undefined;
-    return (text, task) => aiEssay(text, [], task, s.level, knownWords(s));
+    return (text, ask) => aiEssay(text, [], `突破试炼 ${stage} 写作：${essayLine(ask)}`, STAGE_DEF[stage].cap, knownWords(s), ask.points);
   }
 
   private help(): HTMLElement {
@@ -2890,6 +2944,7 @@ export class Panels {
           ['出招', '每回合直接出一道题。想用别的招就按它的键：{Q} 铭刻，{E} 齐鸣，{F} 终结技，{R} {G} {T} {Y} 技能，{H} 药片。打字时先按 {Esc}。'],
           ['挨打', '答对，它这一下就落空；答错才挨打。'],
           ['答题', '{1} {2} {3} 选，打字按 {Enter} 交。卡住了按 {W} 用纸条，{Z} 看中文，{V} 再听，{S} 跟读。'],
+          ...(s.level >= 5 ? [['写句子', '终结技写一句话：意思一样、德语没错就算对，不必和原句一样。错一两处也打中，伤害少一些，改好的句子会摆出来。'] as [string, string]] : []),
           ['连斩', '离开篝火后连着打赢，每场经验金币 +1%，最多 +20%。回篝火把金币存下。'],
           ...(s.level >= 81 ? [['即时战', '怪会读条出招，读条时答对它就落空。不想赶时间，就在设置里关掉。'] as [string, string]] : []),
         ],
@@ -2903,6 +2958,7 @@ export class Panels {
           ['带「!」的怪', '复习答错，或者太久没复习的词。'],
           ['半透明的怪', '还没到期的词：给金币和经验，不算进度。'],
           ['语法', '一本语法书，每条能练 5 道。战斗里答错了，点「看语法」就翻到那一条。'],
+          ...(s.level >= AI_TUTOR.essay ? [['小作文', '在篝火边写便条、邮件、论坛发言，等级越高越长。AI 先只标出错在哪，你自己改一遍，再看改法。'] as [string, string]] : []),
           ['ä ö ü ß', '点按钮，或写 ae oe ue ss。大小写不算错。'],
         ],
       },
@@ -2972,6 +3028,11 @@ export class Panels {
 /** A hint that already ends in ?/!/. gets no extra 「。」 (Könnten Sie … geben?。, 试玩 80). */
 function endZh(t: string): string {
   return /[。.！!？?]$/.test(t) ? t + ' ' : t + '。';
+}
+
+/** Mira at the till: a sentence of the player's own level gets the bigger discount. */
+function miraSays(v?: ShopVerdict): string {
+  return !v ? 'Bitte schön!' : v.own ? 'Sehr gern! Für Sie fünfzehn Prozent billiger!' : 'Gern, für Sie zehn Prozent billiger!';
 }
 
 /** 篝火日记 draft key: the day's given words. */

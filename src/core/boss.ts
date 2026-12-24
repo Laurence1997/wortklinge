@@ -1,12 +1,13 @@
 // Boss fight: a timed conversation. Each answer in a full sentence lands a hit.
 
-import { BOSS_QUESTIONS, type BossQuestion } from '../data/boss';
+import { BOSS_QUESTIONS, modelFor, type BossQuestion } from '../data/boss';
 import { boss2Questions } from '../data/boss2';
 import { LINA_NAME_Q, linaQuestions } from '../data/lina';
 import { usesDu, weberQuestions } from '../data/weber';
 import { identifyQuestion } from './identify';
 import { boss3Questions, makeBoard, refreshTimeQuestion, type Board } from '../data/boss3';
 import { CONFIG, levelGapMult } from './config';
+import { slipZh } from './finite';
 import { LATER_BOSS } from '../data/bossesLater';
 import { normalize } from './grading';
 import { pick, shuffle, type Rng } from './rng';
@@ -178,17 +179,36 @@ export interface BossVerdict {
   healed: boolean;
 }
 
+/** What people say before they answer; no pattern has to know it (Guten Tag, mein Name ist …). */
+const LEAD = /^(?:(?:ja|nein|doch|also|naja|na|hm|aeh|gut|okay|ok|klar|natuerlich|guten (?:tag|morgen|abend)|hallo|entschuldigung|bitte|danke|leider|genau|moment|ach) )+/;
+
+/** Does this answer count? Right answers with a verb that surely does not fit its subject, or stands in the wrong place,
+ *  still count (it is a talk against the clock), but the slip is named. */
+export function judgeBoss(q: BossQuestion, input: string): { ok: boolean; note: string | null } {
+  const n = normalize(input);
+  const bare = n.replace(LEAD, '');
+  const hit = (re: RegExp) => re.test(n) || (bare !== n && re.test(bare));
+  const graded = q.grade ? q.grade(input) : null;
+  const tip = graded?.ok ? undefined : q.tips?.find(([re]) => hit(re));
+  const ok = (graded ? graded.ok : q.accept.some(hit)) || !!tip;
+  let note: string | null = (tip ? tip[1] : graded?.note) ?? null;
+  if (!ok) for (const [re, msg] of q.traps ?? []) if (hit(re)) note = msg;
+  if (ok && !note) {
+    const slip = slipZh(input);
+    if (slip) note = `听懂了，算对。小错：${slip}。`;
+  }
+  return { ok, note };
+}
+
 export function answerBoss(s: GameState, f: BossFight, input: string, rng: Rng, timedOut = false): BossVerdict {
   const q = f.current;
   const n = normalize(input);
-  const graded = q.grade && !timedOut ? q.grade(input) : null;
-  const tip = !timedOut && !graded ? q.tips?.find(([re]) => re.test(n)) : undefined;
-  const ok = !timedOut && (graded ? graded.ok : q.accept.some((re) => re.test(n)) || !!tip);
-  let note: string | null = graded?.note ?? tip?.[1] ?? null;
-  if (!ok && !timedOut) for (const [re, msg] of q.traps ?? []) if (re.test(n)) note = msg;
+  const judged = timedOut ? { ok: false, note: null } : judgeBoss(q, input);
+  const ok = judged.ok;
+  let note = judged.note;
   // 1.0.12 试玩 55: a timeout is said once, in the header (the UI writes 「时间到了」), not again as a note.
   if (timedOut) note = null;
-  const model = q.model.replace('{name}', s.name || 'Lucas');
+  const model = modelFor(q, f.asked).replace('{name}', s.name || 'Lucas');
   let damageTaken = 0;
   let healed = false;
   if (f.which === 6) {

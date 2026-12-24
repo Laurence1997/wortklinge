@@ -7,6 +7,7 @@
 //   连句  — two short sentences and a joining word (und / oder / aber / denn; later weil / dass / wenn) → one sentence.
 
 import { pluralsOf } from './bothRight';
+import { joinedWays, swapClauses } from './clauses';
 import { normalize } from './grading';
 import { otherWording } from './slotAlt';
 import { parse, EXAMPLES } from './cloze';
@@ -128,7 +129,7 @@ export function gradeSlot(input: string, t: SlotTask, nouns: Word[], recent: str
     return { ok: false, used, repeated: true, notes: [`${used.de} 最近刚用过，换一个词试试（最近用过的 ${SLOT_RECENT} 个先不算）`] };
   }
   const v = gradeSentence(input, used, t.pattern);
-  return { ok: v.ok, used, notes: v.ok ? [] : v.notes.length ? v.notes : [`正确写法：${expectedSentence(used, t.pattern)}`] };
+  return { ok: v.ok, used, notes: v.ok ? v.notes : v.notes.length ? v.notes : [`正确写法：${expectedSentence(used, t.pattern)}`] };
 }
 
 /** 连句: a pair for this word, with only the joining words open at this level. One of the two sentences must use the
@@ -142,6 +143,15 @@ export function linkTask(w: Word, rng: Rng, subOpen: boolean): LinkRow | null {
   return mine.length ? pick(rng, mine) : null;
 }
 
+/** Every way to join the two that counts (1.0.115): the side clause in front, shared words left out, for und / oder also
+ *  the other half first. The row's own answer comes first. */
+export function linkWays(r: LinkRow): string[] {
+  if (r.conj === 'und' || r.conj === 'oder') return [r.answer, ...joinedWays(r.a, r.b, r.conj), ...joinedWays(r.b, r.a, r.conj)];
+  if (r.conj === 'aber') return [r.answer, ...joinedWays(r.a, r.b, r.conj)];
+  const turned = swapClauses(r.answer);
+  return turned ? [r.answer, turned] : [r.answer];
+}
+
 export function gradeLink(input: string, r: LinkRow): boolean {
-  return key(input) === key(r.answer) || !!otherWording(r.answer, input);
+  return linkWays(r).some((x) => key(x) === key(input) || !!otherWording(x, input));
 }

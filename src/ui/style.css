@@ -173,6 +173,7 @@ label.toggle { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
 .q .opts .btn.wrong, body.bright .q .opts .btn.wrong:disabled { border-color: var(--bad); color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); opacity: 1; }
 .q .typing { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .q input[type=text] { flex: 1 1 300px; min-width: 200px; background: #000; color: #fff; border: 1px solid var(--line-hi); padding: 9px 10px; font-size: 20px; font-family: var(--mono); border-radius: 2px; }
+textarea.ask { padding: 8px 10px; font-family: inherit; background: #000; color: #fff; border: 1px solid var(--line-hi); }
 .q input[type=text]:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255,207,74,.15); }
 .umlauts { display: flex; gap: 3px; flex-wrap: wrap; max-width: 100%; }
 /* 1.0.10: every answer row (not only in battle) lays out in one line and wraps instead of spilling out of a card. */
@@ -200,7 +201,6 @@ label.toggle { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
 #boss .figure { font-family: var(--mono); font-size: 64px; line-height: 1; color: #d8c8c0; text-shadow: 0 0 22px #ff1830; animation: breathe 2.4s infinite; }
 #boss .tagplate { margin-top: 6px; display: inline-block; padding: 4px 16px; border: 1px solid #6a5a50; background: #e8dccf; color: #222; font-family: var(--mono); min-width: 140px; text-align: center; }
 @keyframes breathe { 50% { transform: scale(1.04); text-shadow: 0 0 34px #ff1830; } }
-#boss .ask { font-family: var(--mono); font-size: 30px; font-weight: 700; text-align: center; }
 #boss .askzh { color: var(--muted); font-size: 13px; }
 #boss .panel { width: min(760px, 100%); padding: 14px 16px; }
 #boss .pips { display: flex; gap: 6px; justify-content: center; }
@@ -473,9 +473,7 @@ body.bright #chat .chat-tabs .tab.on { color: var(--accent); background: #fffdf8
 .passage::-webkit-scrollbar-thumb { background: rgba(120, 90, 40, .55); border-radius: 5px; }
 
 /* Boss stage stays dark even when the boss is opened from a bright map: keep the line, its hint and 再听 light. */
-#boss > .ask { color: #eadfd2; }
-#boss > .askzh, #boss > .row .askzh { color: #b8a8a0; }
-#boss > .row .btn.ghost { color: #eadfd2; border-color: #7a2a32; background: transparent; }
+#boss > .askzh { color: #b8a8a0; }
 /* Boss figures (方案 B): pixel figure with a red glow; it breathes like the old glyph did. */
 #boss canvas.boss-figure:not(.st-fig) { image-rendering: pixelated; display: block; margin: 0 auto; filter: drop-shadow(0 0 10px rgba(255, 24, 48, .55)); animation: boss-breathe 2.4s ease-in-out infinite; }
 @keyframes boss-breathe { 50% { transform: scale(1.03); filter: drop-shadow(0 0 18px rgba(255, 24, 48, .8)); } }
@@ -521,6 +519,57 @@ body.bright .hud-stats > div { background: rgba(120, 80, 30, .07); }
 .ml-bar > i { display: block; height: 100%; background: var(--gold, #ffcf4a); }
 .ml-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
 .ml-talk-npc { font-size: 18px; margin: 4px 0; }
+/* 先听后看 (1.0.115): a line someone says to you, and a talk that grows line by line on one page. */
+.said { margin: 4px 0 8px; }
+.said-de { font-size: 19px; line-height: 1.5; }
+.said .askzh, .talk-row .askzh { color: var(--muted); font-size: 14px; }
+.said-acts { display: flex; gap: 6px; margin-top: 4px; }
+.said-wait { font-size: 14px; }
+.talk-log { display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow-y: auto; margin: 6px 0 10px; padding-right: 6px; }
+.talk-row { align-self: flex-start; max-width: 88%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 4px; }
+.talk-row.me { align-self: flex-end; background: rgba(255, 207, 74, .1); }
+.talk-who { font-family: var(--mono); font-size: 13px; color: var(--muted); margin-right: 8px; }
+.talk-de { font-size: 16px; line-height: 1.5; }
+.talk-row .askzh { display: block; }
+.talk-row .askzh[hidden] { display: none; }
+.talk-mark.ok { color: var(--good); }
+.talk-mark.no { color: var(--bad); }
+.talk-note { font-size: 13px; line-height: 1.5; margin-top: 2px; color: var(--muted); }
+.talk-now { margin: 4px 0 8px; }
+.talk-end { font-size: 16px; line-height: 1.6; }
+.talk-go { margin-top: 10px; }
+/* 小作文 (1.0.115): the task, the text with its mistakes numbered, and what became of them. */
+.essay > * + * { margin-top: 10px; }
+.essay [hidden] { display: none; }
+.es-task p { margin: 0 0 6px; font-size: 17px; line-height: 1.6; }
+.es-points { margin: 0 0 6px; padding-left: 20px; line-height: 1.7; }
+.es-points li::marker { color: var(--muted); }
+.es-points li.ok::marker { content: '✓ '; color: var(--good); }
+.es-points li.no::marker { content: '✗ '; color: var(--bad); }
+.es-points li b { color: var(--bad); }
+.es-verdict { padding: 8px 12px; border-left: 3px solid var(--line-hi); line-height: 1.6; }
+.es-verdict b { margin-right: 8px; color: var(--muted); }
+.es-text { padding: 10px 12px; border: 1px solid var(--line); font-size: 17px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.es-text mark { padding: 0 2px; color: inherit; background: rgba(224, 72, 72, .16); border-bottom: 2px solid var(--bad); }
+.es-text mark.ok { background: rgba(60, 160, 90, .16); border-color: var(--good); }
+.es-text sup { margin-left: 1px; font: 700 11px/1 var(--mono); color: var(--bad); }
+.es-marks { margin: 0; padding-left: 26px; line-height: 1.7; }
+.es-marks .btn, .es-fix { margin-left: 8px; }
+.es-marks .es-fix, .es-marks li.ok::marker { color: var(--good); }
+.es-marks li.same::marker { color: var(--bad); }
+.essay > .es-more, .es-mend .es-more { margin-top: 6px; }
+#modal .panel:has(.es-mend) { width: min(1180px, 100%); }
+.es-mend { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.es-mend .es-marks { margin-bottom: 10px; }
+@media (max-width: 900px) { .es-mend { grid-template-columns: minmax(0, 1fr); } }
+.es-count { min-width: 96px; }
+.es-phrases { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 4px 16px; line-height: 1.6; }
+.es-kept summary { cursor: pointer; line-height: 1.8; }
+#boss .said { margin: 0; text-align: center; }
+#boss .said-de { font-family: var(--mono); font-size: 30px; font-weight: 700; color: #eadfd2; }
+#boss .said-acts { justify-content: center; }
+#boss .said .askzh { color: #b8a8a0; }
+#boss .said .btn.ghost { color: #eadfd2; border-color: #7a2a32; background: transparent; }
 /* 用德语解决问题 (2026-12-04): the paper a 麻烦事 / 办事 / 线索 points to, and the real form. */
 .solve-doc { margin: 8px 0; padding: 10px 12px; border: 1px dashed var(--line-hi); border-radius: 4px; background: rgba(255, 250, 235, 0.06); }
 body.bright .solve-doc { background: #fffdf6; }

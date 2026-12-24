@@ -202,6 +202,11 @@ export const dieserAll: Many = (w) => {
 const PREPS_DW = ['auf', 'an', 'über', 'unter', 'in', 'aus', 'mit', 'für', 'von', 'zu', 'nach', 'bei', 'um', 'gegen', 'vor', 'hinter', 'neben', 'durch'];
 const DW_RE = new RegExp(`(^|[\\s,])((da|wo)(r?)(${PREPS_DW.join('|')}))(?=[\\s,.!?])`, 'i');
 
+/** Ich freue mich darauf, dich zu sehen: a clause or a zu group follows that says what it is about. */
+const pointsAhead = (rest: string) => /^ zu [a-zäöüß]+n[.!?]|^[^.!?,]*, (dass|ob|wie|was|wer|wen|wem|wo|wann|warum|woher|wohin|welche[nrms]?)\b(?! denn\b)|^[^.!?,]*, [^.!?]*(\bzu [a-zäöüß]+n|[a-zäöüß]zu[a-zäöüß]+n)\b/.test(rest);
+
+const AWAY = /(^|[\s,])(fliegt|fliegen|flog|flogen|läuft|laufen|lief|liefen|rennt|rennen|rannte|rannten|fährt|fahren|fuhr|fuhren|kommt|kommen|kam|kamen|trägt|tragen|trug|trugen|(mach(e|st|t|en|te|ten)) (mich|dich|sich|uns|euch))(?=[\s,])/i;
+
 export const daWoAll: Many = (w) => {
   const out: GramTask[] = [];
   for (const { de, zh } of exampleLines(w)) {
@@ -218,9 +223,11 @@ export const daWoAll: Many = (w) => {
     // not a verb's preposition: left out.
     if (['darum', 'dadurch', 'dazu', 'dabei', 'danach', 'davor', 'dahinter', 'daneben', 'darunter', 'dagegen', 'darin', 'daraus'].includes(low)) continue;
     const at = m.index + m[1].length;
+    // Die Blätter flogen davon, sie machten sich davon: «away», a part of the verb.
+    if (low === 'davon' && /^[.!?]/.test(de.slice(at + word.length)) && AWAY.test(de)) continue;
     out.push({
       sys: 'daWo',
-      prompt: `da- / wo- + 介词：指前面说的事用 da(r)-，提问用 wo(r)-（介词 ${prep}）· ${zh}`,
+      prompt: `${m[3].toLowerCase() === 'wo' ? 'wo- + 介词：问什么事，或者接从句' : pointsAhead(de.slice(at + word.length)) ? 'da- + 介词：先占个位置，指后面那句话' : 'da- + 介词：指前面说过的事或东西'}（介词 ${prep}）· ${zh}`,
       focus: `${de.slice(0, at)}___${de.slice(at + word.length)}（${m[3].toLowerCase()} + ${prep}）`,
       answer: word,
       tier: 1,

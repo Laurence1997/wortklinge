@@ -129,9 +129,11 @@ describe('1.0.10 商店说德语 (optional, by level, no AI)', () => {
     expect(buyModel(50, stift)).toBe('Ich hätte gern den Stift.');
     expect(gradeShopBuy('Ich haette gerne den Stift', 50, stift).ok).toBe(true);
     expect(gradeShopBuy('Ich hätte gern bitte die Brille!', 50, brille).ok).toBe(true);
+    // 1.0.115: a simpler sentence counts too, with the smaller discount and a word on the better one.
     const low = gradeShopBuy('Ich nehme den Stift.', 50, stift);
-    expect(low.ok).toBe(false);
+    expect(low).toMatchObject({ ok: true, own: false });
     expect(low.notes[0]).toContain('Ich hätte gern');
+    expect(gradeShopBuy('Ich hätte gern den Stift.', 50, stift)).toMatchObject({ ok: true, own: true, notes: [] });
     expect(gradeShopBuy('Ich hatte gern den Stift.', 50, stift).ok).toBe(false); // hatte ≠ hätte
     // B1 and B2
     expect(buyModel(100, zettel)).toBe('Könnten Sie mir einen Zettel geben?');
@@ -139,13 +141,18 @@ describe('1.0.10 商店说德语 (optional, by level, no AI)', () => {
     expect(gradeShopBuy('koennten sie mir den zettel geben', 150, zettel).ok).toBe(true);
     expect(gradeShopBuy('Könnten Sie mir der Zettel geben?', 150, zettel).ok).toBe(false);
     expect(gradeShopBuy('Könnten Sie mir einen Zettel?', 150, zettel).ok).toBe(false);
-    expect(gradeShopBuy('Ich hätte gern einen Zettel.', 100, zettel).ok).toBe(false);
+    expect(gradeShopBuy('Ich hätte gern einen Zettel.', 100, zettel)).toMatchObject({ ok: true, own: false });
+    // What people really say in a shop, at every level.
+    for (const x of ['Einen Stift, bitte.', 'Ich möchte einen Stift.', 'Ich möchte bitte den Stift kaufen.', 'Kann ich bitte den Stift haben?', 'Dann nehme ich den Stift.', 'Den Stift nehme ich.', 'Geben Sie mir bitte den Stift.', 'Ich nehme den Stift da.', 'Ich würde gern den Stift kaufen.', 'Guten Tag, ich hätte gern einen Stift.', 'Könnte ich bitte den schwarzen Stift haben?', 'Ich will den Stift.']) for (const lv of [10, 50, 150]) expect([x, lv, gradeShopBuy(x, lv, stift).ok]).toEqual([x, lv, true]);
+    for (const x of ['Ein Stift, bitte.', 'Der Stift, bitte.', 'Ich möchte ein Stift.', 'Kann ich der Stift haben?', 'Ich nehme Stift.', 'Den Stift nehme.', 'Ich den Stift nehme.', 'Ich nimmt den Stift.', 'Könnte ich den schwarze Stift haben?', 'Ich nehme die Brille.', 'Stift.']) for (const lv of [10, 50, 150]) expect([x, lv, gradeShopBuy(x, lv, stift).ok]).toEqual([x, lv, false]);
     // selling, every level
     expect(gradeShopSell('Ich möchte den Stift verkaufen.', stift).ok).toBe(true);
     expect(gradeShopSell('Ich moechte das Woerterbuch verkaufen', buch).ok).toBe(true);
     expect(gradeShopSell('Ich möchte der Stift verkaufen.', stift).ok).toBe(false);
-    expect(gradeShopSell('Ich verkaufe den Stift.', stift).ok).toBe(false);
+    for (const x of ['Ich verkaufe den Stift.', 'Ich möchte Ihnen den Stift verkaufen.', 'Möchten Sie den Stift kaufen?', 'Kann ich hier den Stift verkaufen?']) expect([x, gradeShopSell(x, stift).ok]).toEqual([x, true]);
+    expect(gradeShopSell('Ich verkaufe der Stift.', stift).ok).toBe(false);
     expect(saidPrice(100)).toBe(90);
+    expect(saidPrice(100, true)).toBe(85);
     expect(saidPrice(1)).toBe(1);
     expect(saidSellPrice(100)).toBe(110);
     expect(saidSellPrice(3)).toBe(4);

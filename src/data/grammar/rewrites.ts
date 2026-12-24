@@ -1,8 +1,8 @@
 // 改写题 (Lucas 2026-12-10 选 14, 游戏设计「语法掌握度到处算，加产出练习」): give a sentence and what to change, the
 // player types the whole new sentence. Graded by rule, no AI: case, punctuation and ae/oe/ue/ss never matter; the answer
 // or one of its alts (other orders that are just as right, e.g. the time phrase first) passes.
-// Hand-written on common A1–A2 words; each kind belongs to one 语法书 entry (answers count there). 名词式 (141) keeps
-// the old 改写怪 bank (REWRITES below, graded by key words).
+// Hand-written on common A1–A2 words; each kind belongs to one 语法书 entry (answers count there). 名词式 (141) lists
+// every phrase that fits (REWRITES below, 1.0.115).
 
 export type RwKind = 'front' | 'modal' | 'perfekt' | 'weil' | 'passive' | 'relative' | 'nominal';
 
@@ -172,27 +172,38 @@ export const RW_BANKS: Record<Exclude<RwKind, 'nominal'>, RwBank> = {
 
 // 名词式 (改写怪 since 141, Lucas 2026-11-26): A2 动词式 → B2 名词式. The rule checks the key words (doc: 「规则查关键词」);
 // each key is a list of accepted spellings, normalized.
-export const REWRITES: Array<{ a2: string; b2: string; keys: string[][]; zh: string }> = [
-  { a2: 'Weil es stark regnet, fällt das Konzert aus.', b2: 'Wegen des starken Regens fällt das Konzert aus.', keys: [['wegen', 'aufgrund'], ['regens']], zh: '因为下大雨，音乐会取消了。' },
-  { a2: 'Nachdem er angekommen war, rief er sofort an.', b2: 'Nach seiner Ankunft rief er sofort an.', keys: [['nach'], ['ankunft']], zh: '他一到就打了电话。' },
-  { a2: 'Bevor wir abfahren, packen wir die Koffer.', b2: 'Vor der Abfahrt packen wir die Koffer.', keys: [['vor'], ['abfahrt']], zh: '出发前我们收拾行李。' },
-  { a2: 'Während wir essen, sprechen wir nicht.', b2: 'Während des Essens sprechen wir nicht.', keys: [['waehrend des', 'beim'], ['essens', 'essen']], zh: '吃饭的时候我们不说话。' },
-  { a2: 'Obwohl er krank war, ging er zur Arbeit.', b2: 'Trotz seiner Krankheit ging er zur Arbeit.', keys: [['trotz'], ['krankheit']], zh: '他虽然病了，还是去上班了。' },
-  { a2: 'Wenn man das Gerät benutzt, muss man vorsichtig sein.', b2: 'Bei der Benutzung des Geräts muss man vorsichtig sein.', keys: [['bei'], ['benutzung']], zh: '使用这台机器时要小心。' },
-  { a2: 'Als sie geboren wurde, wohnten ihre Eltern in Köln.', b2: 'Bei ihrer Geburt wohnten ihre Eltern in Köln.', keys: [['bei', 'zur zeit', 'zum zeitpunkt'], ['geburt']], zh: '她出生时父母住在科隆。' },
-  { a2: 'Seit sie umgezogen ist, fährt sie mit dem Rad zur Arbeit.', b2: 'Seit ihrem Umzug fährt sie mit dem Rad zur Arbeit.', keys: [['seit'], ['umzug']], zh: '搬家以后她骑车上班。' },
-  { a2: 'Weil die Preise steigen, sparen viele Familien.', b2: 'Wegen der steigenden Preise sparen viele Familien.', keys: [['wegen', 'aufgrund', 'infolge'], ['preise', 'preisanstieg', 'preissteigerung']], zh: '因为物价上涨，很多家庭在省钱。' },
-  { a2: 'Damit die Luft sauberer wird, fahren mehr Busse.', b2: 'Zur Verbesserung der Luft fahren mehr Busse.', keys: [['zur', 'fuer die'], ['verbesserung']], zh: '为了让空气更干净，增加了公交车。' },
-  { a2: 'Bis das Haus renoviert ist, wohnen wir bei Freunden.', b2: 'Bis zur Renovierung des Hauses wohnen wir bei Freunden.', keys: [['bis zur', 'bis zum ende der', 'waehrend der'], ['renovierung']], zh: '房子装修好之前，我们住在朋友家。' },
-  { a2: 'Wenn du dich anmeldest, bekommst du einen Ausweis.', b2: 'Nach der Anmeldung bekommst du einen Ausweis.', keys: [['nach', 'bei', 'mit'], ['anmeldung']], zh: '登记以后你会拿到证件。' },
-  { a2: 'Als der Film begann, wurde es still.', b2: 'Bei Beginn des Films wurde es still.', keys: [['bei', 'mit', 'zu'], ['beginn']], zh: '电影开始时，四周安静下来。' },
-  { a2: 'Nachdem sie die Prüfung bestanden hatte, feierte sie.', b2: 'Nach dem Bestehen der Prüfung feierte sie.', keys: [['nach'], ['bestehen']], zh: '她通过考试以后庆祝了一番。' },
-  { a2: 'Weil er sich verspätet hat, haben wir den Zug verpasst.', b2: 'Wegen seiner Verspätung haben wir den Zug verpasst.', keys: [['wegen', 'aufgrund', 'durch'], ['verspaetung']], zh: '因为他迟到，我们没赶上火车。' },
-  { a2: 'Wenn es einen Notfall gibt, rufen Sie 112 an.', b2: 'Im Notfall rufen Sie 112 an.', keys: [['im notfall', 'bei einem notfall', 'in einem notfall']], zh: '紧急情况请打 112。' },
-  { a2: 'Obwohl es kalt war, gingen wir schwimmen.', b2: 'Trotz der Kälte gingen wir schwimmen.', keys: [['trotz'], ['kaelte']], zh: '虽然很冷，我们还是去游泳了。' },
-  { a2: 'Weil sie uns geholfen hat, sind wir fertig geworden.', b2: 'Dank ihrer Hilfe sind wir fertig geworden.', keys: [['dank', 'mit', 'durch'], ['hilfe']], zh: '多亏她帮忙，我们做完了。' },
-  { a2: 'Wenn man regelmäßig Sport treibt, bleibt man gesund.', b2: 'Durch regelmäßigen Sport bleibt man gesund.', keys: [['durch', 'mit', 'dank'], ['sport']], zh: '经常运动能保持健康。' },
-  { a2: 'Als der Krieg zu Ende war, kehrte er zurück.', b2: 'Nach dem Ende des Krieges kehrte er zurück.', keys: [['nach'], ['ende', 'kriegsende']], zh: '战争结束后他回来了。' },
+/** 名词式. b2: the model answer, the phrase in front. main: the main clause alone, subject first — the phrase may stand in
+ *  front of it (then the verb follows) or inside. ok: every phrase that says it in the right case (1.0.115: the old check
+ *  looked for two key words and let «Nach seine Ankunft er rief sofort an» pass). */
+export interface Nominal {
+  a2: string;
+  b2: string;
+  main: string;
+  ok: string[];
+  zh: string;
+}
+
+export const REWRITES: Nominal[] = [
+  { a2: 'Weil es stark regnet, fällt das Konzert aus.', b2: 'Wegen des starken Regens fällt das Konzert aus.', main: 'Das Konzert fällt aus', ok: ['wegen des starken Regens', 'aufgrund des starken Regens', 'wegen starken Regens', 'aufgrund starken Regens', 'wegen starkem Regen', 'aufgrund von starkem Regen', 'infolge des starken Regens', 'infolge starken Regens', 'wegen des Starkregens', 'aufgrund des Starkregens'], zh: '因为下大雨，音乐会取消了。' },
+  { a2: 'Nachdem er angekommen war, rief er sofort an.', b2: 'Nach seiner Ankunft rief er sofort an.', main: 'Er rief sofort an', ok: ['nach seiner Ankunft', 'nach der Ankunft'], zh: '他一到就打了电话。' },
+  { a2: 'Bevor wir abfahren, packen wir die Koffer.', b2: 'Vor der Abfahrt packen wir die Koffer.', main: 'Wir packen die Koffer', ok: ['vor der Abfahrt', 'vor unserer Abfahrt'], zh: '出发前我们收拾行李。' },
+  { a2: 'Während wir essen, sprechen wir nicht.', b2: 'Während des Essens sprechen wir nicht.', main: 'Wir sprechen nicht', ok: ['während des Essens', 'beim Essen'], zh: '吃饭的时候我们不说话。' },
+  { a2: 'Obwohl er krank war, ging er zur Arbeit.', b2: 'Trotz seiner Krankheit ging er zur Arbeit.', main: 'Er ging zur Arbeit', ok: ['trotz seiner Krankheit', 'trotz Krankheit', 'trotz der Krankheit'], zh: '他虽然病了，还是去上班了。' },
+  { a2: 'Wenn man das Gerät benutzt, muss man vorsichtig sein.', b2: 'Bei der Benutzung des Geräts muss man vorsichtig sein.', main: 'Man muss vorsichtig sein', ok: ['bei der Benutzung des Geräts', 'bei der Benutzung des Gerätes', 'bei Benutzung des Geräts', 'bei Benutzung des Gerätes', 'beim Benutzen des Geräts', 'beim Benutzen des Gerätes', 'beim Gebrauch des Geräts', 'beim Gebrauch des Gerätes', 'bei der Verwendung des Geräts', 'bei der Verwendung des Gerätes', 'bei der Nutzung des Geräts', 'bei der Nutzung des Gerätes'], zh: '使用这台机器时要小心。' },
+  { a2: 'Als sie geboren wurde, wohnten ihre Eltern in Köln.', b2: 'Bei ihrer Geburt wohnten ihre Eltern in Köln.', main: 'Ihre Eltern wohnten in Köln', ok: ['bei ihrer Geburt', 'zur Zeit ihrer Geburt', 'zum Zeitpunkt ihrer Geburt'], zh: '她出生时父母住在科隆。' },
+  { a2: 'Seit sie umgezogen ist, fährt sie mit dem Rad zur Arbeit.', b2: 'Seit ihrem Umzug fährt sie mit dem Rad zur Arbeit.', main: 'Sie fährt mit dem Rad zur Arbeit', ok: ['seit ihrem Umzug', 'seit dem Umzug'], zh: '搬家以后她骑车上班。' },
+  { a2: 'Weil die Preise steigen, sparen viele Familien.', b2: 'Wegen der steigenden Preise sparen viele Familien.', main: 'Viele Familien sparen', ok: ['wegen der steigenden Preise', 'aufgrund der steigenden Preise', 'infolge der steigenden Preise', 'wegen steigender Preise', 'aufgrund steigender Preise', 'infolge steigender Preise', 'wegen des Preisanstiegs', 'aufgrund des Preisanstiegs', 'wegen des Anstiegs der Preise', 'aufgrund des Anstiegs der Preise', 'wegen der Preissteigerung', 'wegen der Preissteigerungen', 'aufgrund der Preissteigerung', 'aufgrund der Preissteigerungen'], zh: '因为物价上涨，很多家庭在省钱。' },
+  { a2: 'Damit die Luft sauberer wird, fahren mehr Busse.', b2: 'Zur Verbesserung der Luft fahren mehr Busse.', main: 'Mehr Busse fahren', ok: ['zur Verbesserung der Luft', 'zur Verbesserung der Luftqualität', 'für die Verbesserung der Luft', 'für eine Verbesserung der Luft', 'für eine bessere Luft', 'für bessere Luft', 'für eine sauberere Luft', 'für sauberere Luft', 'für saubere Luft'], zh: '为了让空气更干净，增加了公交车。' },
+  { a2: 'Bis das Haus renoviert ist, wohnen wir bei Freunden.', b2: 'Bis zum Ende der Renovierung wohnen wir bei Freunden.', main: 'Wir wohnen bei Freunden', ok: ['bis zum Ende der Renovierung', 'bis zum Ende der Renovierung des Hauses', 'bis zum Abschluss der Renovierung', 'bis zum Abschluss der Renovierung des Hauses', 'bis zum Ende der Hausrenovierung', 'bis zur Fertigstellung des Hauses', 'während der Renovierung', 'während der Renovierung des Hauses'], zh: '房子装修好之前，我们住在朋友家。' },
+  { a2: 'Wenn du dich anmeldest, bekommst du einen Ausweis.', b2: 'Bei der Anmeldung bekommst du einen Ausweis.', main: 'Du bekommst einen Ausweis', ok: ['bei der Anmeldung', 'bei deiner Anmeldung', 'bei Anmeldung', 'mit der Anmeldung', 'mit deiner Anmeldung', 'nach der Anmeldung', 'nach deiner Anmeldung'], zh: '登记的时候你会拿到一张证件。' },
+  { a2: 'Als der Film begann, wurde es still.', b2: 'Bei Beginn des Films wurde es still.', main: 'Es wurde still', ok: ['bei Beginn des Films', 'bei Beginn des Filmes', 'beim Beginn des Films', 'zu Beginn des Films', 'zu Beginn des Filmes', 'mit Beginn des Films', 'mit dem Beginn des Films', 'am Anfang des Films', 'bei Filmbeginn', 'zu Filmbeginn'], zh: '电影开始时，四周安静下来。' },
+  { a2: 'Nachdem sie die Prüfung bestanden hatte, feierte sie.', b2: 'Nach dem Bestehen der Prüfung feierte sie.', main: 'Sie feierte', ok: ['nach dem Bestehen der Prüfung', 'nach dem Bestehen ihrer Prüfung', 'nach bestandener Prüfung', 'nach der bestandenen Prüfung', 'nach ihrer bestandenen Prüfung'], zh: '她通过考试以后庆祝了一番。' },
+  { a2: 'Weil er sich verspätet hat, haben wir den Zug verpasst.', b2: 'Wegen seiner Verspätung haben wir den Zug verpasst.', main: 'Wir haben den Zug verpasst', ok: ['wegen seiner Verspätung', 'aufgrund seiner Verspätung', 'infolge seiner Verspätung', 'durch seine Verspätung'], zh: '因为他迟到，我们没赶上火车。' },
+  { a2: 'Wenn es einen Notfall gibt, rufen Sie 112 an.', b2: 'Im Notfall rufen Sie 112 an.', main: 'Rufen Sie 112 an', ok: ['im Notfall', 'bei einem Notfall', 'in einem Notfall', 'in Notfällen', 'bei Notfällen'], zh: '紧急情况请打 112。' },
+  { a2: 'Obwohl es kalt war, gingen wir schwimmen.', b2: 'Trotz der Kälte gingen wir schwimmen.', main: 'Wir gingen schwimmen', ok: ['trotz der Kälte', 'trotz Kälte', 'trotz des kalten Wetters'], zh: '虽然很冷，我们还是去游泳了。' },
+  { a2: 'Weil sie uns geholfen hat, sind wir fertig geworden.', b2: 'Dank ihrer Hilfe sind wir fertig geworden.', main: 'Wir sind fertig geworden', ok: ['dank ihrer Hilfe', 'mit ihrer Hilfe', 'durch ihre Hilfe', 'wegen ihrer Hilfe', 'aufgrund ihrer Hilfe', 'dank ihrer Unterstützung', 'mit ihrer Unterstützung'], zh: '多亏她帮忙，我们做完了。' },
+  { a2: 'Wenn man regelmäßig Sport treibt, bleibt man gesund.', b2: 'Durch regelmäßigen Sport bleibt man gesund.', main: 'Man bleibt gesund', ok: ['durch regelmäßigen Sport', 'mit regelmäßigem Sport', 'dank regelmäßigen Sports', 'dank regelmäßigem Sport', 'bei regelmäßigem Sport', 'durch regelmäßiges Sporttreiben'], zh: '经常运动能保持健康。' },
+  { a2: 'Als der Krieg zu Ende war, kehrte er zurück.', b2: 'Nach dem Ende des Krieges kehrte er zurück.', main: 'Er kehrte zurück', ok: ['nach dem Ende des Krieges', 'nach dem Ende des Kriegs', 'nach Ende des Krieges', 'nach Ende des Kriegs', 'am Ende des Krieges', 'am Ende des Kriegs', 'nach Kriegsende', 'nach dem Kriegsende'], zh: '战争结束后他回来了。' },
 ];
 
 /** 名词式 as a kind: level and entry. */

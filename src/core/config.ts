@@ -76,8 +76,10 @@ export const CONFIG = {
   levelCap: 200,
   /** 审查 E3 (Lucas 11-26「按推荐」): 0.8 stops at 120 (regions 1–12); 1.0 opens B2 by raising this to levelCap. */
   releaseCap: 200,
-  /** 终极技能 (30 级, 句型填空版): both blanks right / one right. */
-  ultimate: { both: 3, one: 1.5 },
+  /** 终极技能 (30 级), the first finisher of a fight: its sentence right / with a slip or two, or right by your own word. */
+  ultimate: { right: 3, near: 1.5 },
+  /** Any other written sentence with a slip or two (1.0.115). */
+  nearMiss: 0.5,
   /** 现在完成时 (0.6 第 5 块): haben/sein stance from 21 (wrong picks free until 22), 填分词 by kind 21/24/27,
    *  region-1/2 verb reviews in the Perfekt one time in three. */
   perfekt: { from: 21, softUntil: 22, irregularFrom: 24, prefixFrom: 27, reviewChance: 1 / 3 },

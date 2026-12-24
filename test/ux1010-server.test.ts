@@ -130,3 +130,51 @@ describe('#10 world chat quota', () => {
     expect(res).toContain(429);
   });
 });
+
+describe('小作文分文体 (1.0.115)', () => {
+  const system = () => calls.find((c) => c.url.includes('deepseek'))!.body.messages[0].content as string;
+  const points = ['你去哪里', '你几点回来', '冰箱里有什么'];
+
+  it('with points the reply tells which are covered, and has a line on the tone and one on the flow', async () => {
+    modelReply = { ok: false, errors: [{ bad: 'in die Kino', fix: 'ins Kino', why: 'Kino 是中性。' }], better: 'Ich gehe ins Kino.', points: [true, 'true', false], tone: ' ', flow: '用 dann 连起来。' };
+    const { j } = await post({ mode: 'essay', text: 'Ich gehe in die Kino.', words: [], task: '便条', level: 24, points });
+    expect(j).toMatchObject({ ok: false, step: 'ai', points: [true, true, false], tone: '', flow: '用 dann 连起来。', missing: [] });
+    expect(modelUser()).toContain('1. 你去哪里　2. 你几点回来　3. 冰箱里有什么');
+    expect(system()).toMatch(/最多 5 条/);
+  });
+
+  it('a list of the wrong length says nothing about the points', async () => {
+    modelReply = { ok: true, errors: [], better: '', points: [true] };
+    const { j } = await post({ mode: 'essay', text: 'Ich gehe ins Kino.', words: [], level: 24, points });
+    expect(j.points).toBeUndefined();
+    expect([j.tone, j.flow]).toEqual(['', '']);
+  });
+
+  it('an older client and the diary send no points and get none', async () => {
+    modelReply = { ok: true, errors: [], better: '', points: [true], tone: 'x', flow: 'x' };
+    const { j } = await post({ mode: 'essay', text: 'Ich trinke Tee.', words: [['Tee']], level: 24 });
+    expect(Object.keys(j).sort()).toEqual(['better', 'errors', 'missing', 'model', 'ok', 'step']);
+    expect(system()).not.toContain('要点');
+  });
+
+  it('a long letter arrives whole, with its long task; from 121 on eight corrections come back', async () => {
+    const errors = Array.from({ length: 12 }, (_, i) => ({ bad: `b${i}`, fix: `f${i}`, why: '' }));
+    modelReply = { ok: false, errors, better: 'x'.repeat(2500) };
+    const text = `${'Wort '.repeat(470)}Ende`, task = `${'题'.repeat(500)}完`;
+    const b2 = await post({ mode: 'essay', text, words: [], task, level: 150, points });
+    expect(b2.j.errors).toHaveLength(8);
+    expect(b2.j.better).toHaveLength(2500);
+    expect(modelUser()).toContain('Ende');
+    expect(modelUser()).toContain('题完');
+    expect(system()).toMatch(/最多 8 条/);
+    expect((await post({ mode: 'essay', text, words: [], task, level: 60, points })).j.errors).toHaveLength(5);
+  });
+
+  it('the level goes up to B2 everywhere, the talks included', async () => {
+    for (const body of [{ mode: 'essay', text: 'Ich gehe.', words: [] }, { mode: 'grade', sentence: 'Ich trinke Tee.', forms: ['Tee'] }, { mode: 'duel', scene: 'Im Café', history: [], reply: 'Hallo', words: [] }]) {
+      calls.length = 0;
+      await post({ ...body, level: 150 });
+      expect(system(), body.mode).toContain('121 级以上 B2');
+    }
+  });
+});

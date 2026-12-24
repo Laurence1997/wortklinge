@@ -228,23 +228,21 @@ describe('battle', () => {
     expect(gradeQuestion(s, b, q, 'die Risikos').notes.join()).toContain('复数 die Risiken / Risikos 都对');
     expect(gradeQuestion(s, b, q, 'die Risiko').ok).toBe(false);
     const l = fight('Laptop');
-    const w: Question = { type: 'sentence', prompt: '', focus: '我的新笔记本在哪儿？', answer: 'Wo ist mein neuer Laptop?' };
-    expect(gradeQuestion(l.s, l.b, w, 'Wo ist mein neues Laptop?').ok).toBe(true);
-    expect(gradeQuestion(l.s, l.b, w, 'Wo ist mein neue Laptop?').ok).toBe(false);
+    const zh = '我的新笔记本在哪儿？', answer = 'Wo ist mein neuer Laptop?';
+    const w: Question = { type: 'sentence', prompt: '', focus: zh, answer, whole: { kind: 'zh', zh, answer, cues: [], all: [] } };
+    expect(gradeQuestion(l.s, l.b, w, 'Wo ist mein neues Laptop?').read).toMatchObject({ as: 'right' });
+    // An ending that fits neither is a slip: a hit, but put right.
+    const slip = gradeQuestion(l.s, l.b, w, 'Wo ist mein neue Laptop?').read!;
+    expect(slip.as).toBe('near');
+    expect(slip.fix).toBe(answer);
   });
 
-  it('«Ich möchte …», with one noun and with two', () => {
+  it('«Ich möchte …»', () => {
     for (const x of ['Ich möchte einen Joghurt.', 'Ich möchte ein Joghurt.']) {
       expect(gradeSentence(x, noun('Joghurt'), 'moechte').ok, x).toBe(true);
       expect(gradeMoechte(x, WORDS.filter((w) => w.moechte)).ok, x).toBe(true);
     }
     expect(gradeSentence('Ich möchte eine Joghurt.', noun('Joghurt'), 'moechte').ok).toBe(false);
-    const { s, b } = fight('Joghurt');
-    const q: Question = { type: 'sentence', prompt: '', focus: '', frame: 'Ich möchte ___ und ___.', ult: ['einen Joghurt', 'eine Banane'], ultAlts: [['ein Joghurt'], []], answer: 'Ich möchte einen Joghurt und eine Banane.' };
-    gradeQuestion(s, b, q, 'ein Joghurt|eine Banane');
-    expect(b.ultHits).toBe(2);
-    gradeQuestion(s, b, q, 'eine Joghurt|eine Banane');
-    expect(b.ultHits).toBe(1);
   });
 
   it('墨水风暴: every box takes both', () => {
