@@ -276,7 +276,7 @@ export const LINE_MORE: Record<LineMoreSys, GapItem[]> = {
     c(['gehen'], '你要去哪儿？', 'Wo gehst du ___?', 'hin', ['her', 'rauf']),
     c(['kommen'], '你是哪里人？', 'Wo kommst du ___?', 'her', ['hin', 'rein']),
     c(['Lärm'], '这噪音是从哪儿来的？', 'Wo kommt der Lärm ___?', 'her', ['hin', 'rauf']),
-    c(['Stuhl', 'stellen'], '请把椅子放到那儿去。', 'Stell den Stuhl bitte da ___.', 'hin', ['her', 'raus']),
+    c(['Stuhl', 'stellen'], '椅子我该放到哪儿？', 'Wo soll ich den Stuhl ___?', 'hinstellen', ['herstellen', 'hinkommen']),
     c(['müde', 'legen'], '你累了，去躺一会儿吧。', 'Du bist müde. Leg dich ein bisschen ___.', 'hin', ['raus', 'rein']),
     c(['Katze', 'Baum'], '猫往树上爬。', 'Die Katze klettert den Baum ___.', 'hinauf', ['hinunter', 'hinein']),
     c(['Schlüssel', 'Tasche'], '我把钥匙从包里拿出来。', 'Ich hole den Schlüssel aus der Tasche ___.', 'heraus', ['herein', 'hinein']),
