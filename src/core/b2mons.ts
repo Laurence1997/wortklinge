@@ -14,7 +14,9 @@ import type { Word } from './types';
 import type { GramTask } from './gram/task';
 import { exampleLines, LINE_GENS } from './gram/lines';
 import { gramOpen } from './gram/hook';
+import { finOf } from './gram/weil';
 import { WORDS } from '../data/words';
+import { CONJ } from '../data/verbs';
 import { freshRwKinds, RW_CFG, rwTask, type RwKind } from './gram/rewrite';
 
 export type B2Mon = 'report' | 'numbers' | 'rewrite' | 'timeline' | 'register' | 'review';
@@ -34,8 +36,24 @@ const special = (t: Omit<GramTask, 'special'>): GramTask => ({ ...t, special: tr
 
 // ---- 转述怪 (121): ich + 现在时 → er + 第一虚拟式 --------------------------------------------------------------
 // For almost every verb the ich form of the present (ich gehe) is the K1 er form (er gehe); sein, the modals and
-// wissen are the exceptions. Lines with other first- or second-person words are left out (their pronouns would change too).
-const K1_OF: Record<string, string> = { bin: 'sei', kann: 'könne', muss: 'müsse', will: 'wolle', darf: 'dürfe', soll: 'solle', mag: 'möge', weiß: 'wisse', möchte: 'möchte' };
+// wissen are the exceptions. möchte, würde, hätte … are subjunctives already and stay (1.0.110). A line in the
+// Präteritum (Ich eilte nach Hause) has no such form and is left out, so is one with other first- or second-person
+// words (their pronouns would change too) or with a second verb that changes (… und bin deshalb …).
+const K1_OF: Record<string, string> = { bin: 'sei', kann: 'könne', muss: 'müsse', will: 'wolle', darf: 'dürfe', soll: 'solle', mag: 'möge', weiß: 'wisse' };
+const K2_STAYS = new Set(['möchte', 'würde', 'hätte', 'wäre', 'könnte', 'müsste', 'dürfte']);
+let ichForms: Set<string> | null = null;
+/** Is this word the ich form of a verb in the present (gehe, sammle), not a past form (eilte, wollte)? */
+function ichPresent(v: string): boolean {
+  if (!ichForms) {
+    ichForms = new Set();
+    for (const c of Object.values(CONJ)) for (const f of [c.forms.ich, ...(c.alt?.ich ?? [])]) if (f) ichForms.add(f.split(' ')[0].toLowerCase());
+  }
+  return ichForms.has(v);
+}
+/** The first subjunctive of an ich form, the same word where it doesn't change, null where there is none. */
+function k1Of(v: string): string | null {
+  return K1_OF[v] ?? (K2_STAYS.has(v) || (v.endsWith('e') && ichPresent(v)) ? v : null);
+}
 
 export function reportTasks(w: Word): GramTask[] {
   const out: GramTask[] = [];
@@ -43,20 +61,28 @@ export function reportTasks(w: Word): GramTask[] {
     const m = /^Ich ([a-zäöüß]+)\b(.*?)([.!])?$/.exec(de);
     if (!m || /[?,;:]/.test(de)) continue;
     const verb = m[1];
-    const k1 = K1_OF[verb] ?? (verb.endsWith('e') ? verb : null);
+    const k1 = k1Of(verb);
     if (!k1) continue;
     if (/\b(ich|mich|mir|mein\w*|wir|uns|unser\w*|du|dich|dir|dein\w*|ihr|euch|euer\w*)\b/i.test(m[2])) continue;
     const rest = m[2].trim();
-    const answer = `Er sagt, er ${k1}${rest ? ` ${rest}` : ''}.`;
+    const more = / (?:und|oder|aber|denn) (.*)$/.exec(m[2]);
+    if (more?.[1].split(' ').some((x) => finOf('ich', x).length && k1Of(x) !== x)) continue;
+    const said = `${k1}${rest ? ` ${rest}` : ''}`;
+    // Ich heiße Anna. is said by a woman.
+    const [who, other] = /^Ich heiße (Anna|Lina|Maria|Lena)\b/.test(de) ? ['Sie', 'Er'] : ['Er', 'Sie'];
+    const answer = `${who} sagt, ${who.toLowerCase()} ${said}.`;
+    const stays = K2_STAYS.has(verb);
     out.push(
       special({
         sys: 'report',
-        prompt: `转述怪：用第一虚拟式转述它的话（Er sagt, er …） · ${zh}`,
+        prompt: `转述怪：${stays ? '' : '用第一虚拟式'}转述它的话（${who} sagt, ${who.toLowerCase()} …） · ${zh}`,
         focus: `„${de}“`,
         answer,
-        alts: [`Sie sagt, sie ${k1}${rest ? ` ${rest}` : ''}`, `er ${k1}${rest ? ` ${rest}` : ''}`, `sie ${k1}${rest ? ` ${rest}` : ''}`],
+        alts: [`${other} sagt, ${other.toLowerCase()} ${said}`, `er ${said}`, `sie ${said}`],
         tier: 2,
-        rule: `转述别人的话用第一虚拟式：ich → er，动词换成第一虚拟式（${verb} → ${k1}）。规则动词的 er 形式 = 词干 + e（er gehe, er habe）；sein → er sei，情态动词 kann → könne、muss → müsse。`,
+        rule: stays
+          ? `转述别人的话：ich → er。${verb} 本来就是虚拟式（第二虚拟式），转述时不变：er ${verb}。`
+          : `转述别人的话用第一虚拟式：ich → er，动词换成第一虚拟式（${verb} → ${k1}）。规则动词的 er 形式 = 词干 + e（er gehe, er habe）；sein → er sei，情态动词 kann → könne、muss → müsse。`,
         full: answer,
         zh,
         wordId: w.id,

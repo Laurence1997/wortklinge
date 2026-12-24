@@ -73,8 +73,8 @@ describe('拆词 · 动词', () => {
       expect(!!t, w.de).toBe(form.includes(' '));
       if (!t) continue;
       n += 1;
-      expect(t.answer, w.de).toMatch(/^(Ich|Es) [a-zäöüß]+( mich| mir| sich)? [a-zäöüß]+$/);
-      const pre = t.answer.split(' ').pop()!;
+      expect(t.answer, w.de).toMatch(/^(Ich|Es) [a-zäöüß]+( mich| mir| sich)? (wieder )?[a-zäöüß]+$/);
+      const pre = t.answer.replace(/^(Ich|Es) \S+ (mich |mir |sich )?/, '').replace(' ', ''); // wieder her + stellen
       expect(w.de.startsWith(pre), w.de).toBe(true);
       expect(t.answer.split(' ')[1].startsWith(pre) && !w.de.slice(pre.length).startsWith(pre), w.de).toBe(false);
     }

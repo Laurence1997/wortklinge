@@ -4,6 +4,7 @@
 // (at most 1.2× the field's XP per hour).
 //   变音秘境 24: one floor per ablaut family (e,i-a · a-u · a,ei-ie · ü,ie-o · 特殊). Present vowel change, then the
 //     Partizip (21/24/27 rules), from 81 the Präteritum floor. A cleared family starts asking its forms in the field.
+//     All forms are the word list's own (data/past.ts).
 //   介词秘境 31: one floor per preposition. 锁链怪: lock 1 the preposition, lock 2 the case.
 //   词族秘境 37: family members of the word (die Fahrt, der Fahrer, abfahren) and the 构词 floor (suffix → gender).
 
@@ -11,17 +12,18 @@ import { pick, shuffle, type Rng } from '../rng';
 import type { GameState } from '../state';
 import type { Word } from '../types';
 import { WORDS } from '../../data/words';
-import { CONJ, PERSON_LABEL, type Person } from '../../data/verbs';
+import { CONJ, PERSON_LABEL, askable, subjectOf, type Person } from '../../data/verbs';
+import { pastOf } from '../../data/past';
 import { STRONG_VERBS } from '../../data/grammar/strongVerbs';
 import { PREP_VERBS, type PrepVerb } from '../../data/grammar/prepVerbs';
 import { SUFFIX_GENDER, WORD_FAMILIES } from '../../data/grammar/wordFamilies';
 import { CONFIG } from '../config';
 import { LEX_REL } from '../../data/lexicon';
 import { WORD_BY_ID } from '../../data/words';
-import { EXAMPLES, parse } from '../cloze';
+import { contrastPair, formIn, slotsOf, type RelKind } from './contrast';
 import type { GramTask } from './task';
 import { normalize } from '../grading';
-import { praetFull, strongOf } from './praet';
+import { praetForms, praetFull, strongOf } from './praet';
 
 export type DungeonKind = 'ablaut' | 'prep' | 'wordfam';
 
@@ -62,7 +64,8 @@ export function floorsOf(kind: DungeonKind, s: GameState): Floor[] {
     const g = new Map<string, Word[]>();
     for (const v of STRONG_VERBS) {
       const w = vs.get(v.inf);
-      if (w && v.inf !== 'sein' && v.inf !== 'haben') g.set(v.group, [...(g.get(v.group) ?? []), w]);
+      // 1.0.110: only verbs the word list also has as strong (its erschrecken is erschreckte, its senden sendete).
+      if (w && v.inf !== 'sein' && v.inf !== 'haben' && strongOf(v.inf)) g.set(v.group, [...(g.get(v.group) ?? []), w]);
     }
     const out = [...g.entries()].filter(([, ws]) => ws.length >= 2).map(([id, ws]) => ({ id, label: `${id} 族 · ${ABLAUT_ZH[id] ?? id}`, words: ws.map((w) => w.id) }));
     if (s.level >= GRAM_DUNGEON.praetFrom) out.push({ id: 'praet', label: '过去式层 · 所有强变化动词', words: [...g.values()].flat().map((w) => w.id) });
@@ -85,9 +88,9 @@ export function floorsOf(kind: DungeonKind, s: GameState): Floor[] {
 // ---- 词族秘境 relation layers (游戏设计 四, 2026-11-25; data: relations.tsv from the word-list thread) ----------
 // 同根层 (anmachen / ausmachen / aufmachen / zumachen), 近义层 (billig / günstig), 形近层 (liegen / legen). A layer opens
 // once 2 or more of its words are 归名 (审查修订: ≥2, not all). Only words of the same part of speech share a layer,
-// and only those with an example sentence fight in it (the question is always a two-sentence contrast).
+// and only those with an example sentence fight in it (the question is a two-sentence contrast, ./contrast.ts).
 
-export type RelKind = 'root' | 'syn' | 'look';
+export type { RelKind };
 export const REL_ZH: Record<RelKind, string> = { root: '同根层', syn: '近义层', look: '形近层' };
 
 const known = (s: GameState, id: string) => {
@@ -119,52 +122,47 @@ export function relGroups(): Array<{ kind: RelKind; base: string; ids: string[] 
   return (groupsCache = out);
 }
 
-/** The relation layers open to this player: 2+ members 归名 with an example sentence. Uncleared first, at most 15. */
+/** The relation layers open to this player: 2+ members 归名, with a pair of sentences that has one right order.
+ *  Uncleared first, at most 15. */
 export function relFloors(s: GameState): Floor[] {
   const done = new Set(cleared(s, 'wordfam'));
+  const idOf = (g: { kind: RelKind; base: string }) => `${g.kind}:${g.base}`;
+  const all = relGroups();
   const out: Floor[] = [];
-  for (const g of relGroups()) {
-    const ids = g.ids.filter((id) => known(s, id) && EXAMPLES_OF(WORD_BY_ID[id]).length);
-    if (ids.length < 2) continue;
-    const id = `${g.kind}:${g.base}`;
+  for (const g of [...all.filter((x) => !done.has(idOf(x))), ...all.filter((x) => done.has(idOf(x)))]) {
+    if (out.length === 15) break;
+    const ids = g.ids.filter((id) => known(s, id) && slotsOf(WORD_BY_ID[id]).length);
+    if (ids.length < 2 || !ids.some((id) => contrastPair(g.kind, WORD_BY_ID[id], ids.filter((x) => x !== id), () => 0))) continue;
     const names = ids.slice(0, 4).map((x) => WORD_BY_ID[x].de).join(' / ');
-    out.push({ id, label: `${REL_ZH[g.kind]} · ${g.kind === 'root' ? `${WORD_BY_ID[g.base].de} 家：` : ''}${names}${ids.length > 4 ? ' …' : ''}`, words: ids });
+    out.push({ id: idOf(g), label: `${REL_ZH[g.kind]} · ${g.kind === 'root' ? `${WORD_BY_ID[g.base].de} 家：` : ''}${names}${ids.length > 4 ? ' …' : ''}`, words: ids });
   }
-  out.sort((a, b) => Number(done.has(a.id)) - Number(done.has(b.id)));
-  return out.slice(0, 15);
+  return out;
 }
 
-/** 「这句该用哪个」: two sentences that differ only in this word — which form goes where. */
+/** 「这句该用哪个」: two sentences of two related words — which form goes where. null when these words have no pair of
+ *  sentences with one right order (then the monster asks its usual question). */
 export function contrastTask(s: GameState, w: Word, floor: string, rng: Rng): GramTask | null {
   const [kind, base] = floor.split(':') as [RelKind, string];
   const g = relGroups().find((x) => x.kind === kind && x.base === base);
   if (!g) return null;
-  const others = g.ids.filter((id) => id !== w.id && known(s, id) && EXAMPLES_OF(WORD_BY_ID[id]).length);
-  const mine = (EXAMPLES_OF(w));
-  if (!others.length || !mine.length) return null;
-  const o = WORD_BY_ID[pick(rng, others)];
-  const theirs = EXAMPLES_OF(o);
-  const a = pick(rng, mine);
-  const b = pick(rng, theirs);
-  if (!a || !b || a.blank.toLowerCase() === b.blank.toLowerCase()) return null;
-  const answer = `① ${a.blank} · ② ${b.blank}`;
+  const pair = contrastPair(kind, w, g.ids.filter((id) => id !== w.id && known(s, id)), rng);
+  if (!pair) return null;
+  const { a, o, b } = pair;
+  const answer = `① ${a.blank.trim()} · ② ${b.blank.trim()}`;
+  const name = (x: Word) => `${x.art ? `${x.art} ` : ''}${x.de}：${x.zh}`;
   return {
     sys: 'wordfam',
     prompt: `${REL_ZH[kind]}：这两句该用哪个？（${w.de} / ${o.de}）`,
-    focus: `① ${a.before}___${a.after}\n② ${b.before}___${b.after}`,
+    focus: `① ${a.before}___${a.after}（${a.zh}）\n② ${b.before}___${b.after}（${b.zh}）`,
     answer,
-    options: shuffle(rng, [answer, `① ${b.blank} · ② ${a.blank}`]),
+    options: shuffle(rng, [answer, `① ${formIn(o, b, a)} · ② ${formIn(w, a, b)}`]),
     tier: 0,
-    rule: `${w.art ? `${w.art} ` : ''}${w.de}：${w.zh}；${o.art ? `${o.art} ` : ''}${o.de}：${o.zh}。① ${a.zh} ② ${b.zh}`,
-    full: `${a.before}${a.blank}${a.after}`,
+    rule: `${name(w)}；${name(o)}。`,
+    full: `${a.before}${a.blank}${a.after} ${b.before}${b.blank}${b.after}`,
     zh: a.zh,
     wordId: w.id,
     mix: o.id,
   };
-}
-
-function EXAMPLES_OF(w: Word) {
-  return (EXAMPLES[w.id] ?? []).map(parse).filter((x): x is NonNullable<typeof x> => !!x && !!x.blank.trim());
 }
 
 /** The monsters of one run of this floor (shuffled, at most GRAM_DUNGEON.fights). */
@@ -186,28 +184,33 @@ export function markCleared(s: GameState, kind: DungeonKind, floor: string): boo
 
 // ---- 变音秘境 ------------------------------------------------------------------------------------
 
-/** Present-tense vowel change (du / er), the Partizip once its rule is open, the Präteritum on its floor. */
+/** Present-tense vowel change (du / er), the Partizip once its rule is open, the Präteritum on its floor. A verb with a
+ *  prefix is asked with its own forms (verstehen: verstand, hat verstanden), and told which verb it follows. */
 export function ablautTask(s: GameState, w: Word, floor: string, rng: Rng, step: number): GramTask | null {
   const st = strongOf(w.de);
   const c = CONJ[w.de];
   if (!st || !c) return null;
   const v = st.v;
-  const rule = `${w.de} 属于 ${v.group} 族：er ${v.er} · 过去式 ${v.praet} · 完成时 ${v.aux === 'sein' ? 'ist' : 'hat'} ${v.pp}`;
+  const past = pastOf(w.de);
+  const pp = past?.pp ?? v.pp;
+  const aux: string[] = past?.aux ?? (v.aux === 'haben' ? ['hat'] : v.aux === 'sein' ? ['ist'] : ['hat', 'ist']);
+  const like = st.prefix ? `${w.de} 跟 ${v.inf} 一样变（${v.group} 族）` : `${w.de} 属于 ${v.group} 族`;
+  const er = subjectOf(w.de, 'er');
+  const rule = `${like}：${er} ${c.forms.er} · 过去式 ${praetFull(w.de, 'er')} · 完成时 ${aux.join(' / ')} ${pp}`;
   if (floor === 'praet') {
-    const p = pick(rng, ['ich', 'er', 'wir', 'du'] as Person[]);
-    const ans = praetFull(w.de, p);
-    if (!ans) return null;
-    return { sys: 'ablaut', prompt: `变音秘境 · 过去式：写出 ${PERSON_LABEL[p]} 的过去式（${w.zh}）`, focus: `${p} ___ (${w.de})`, answer: ans, tier: 1, rule, wordId: w.id };
+    const p = pick(rng, askable(w.de, ['ich', 'er', 'wir', 'du']));
+    const [ans, ...alts] = praetForms(w.de, p);
+    return { sys: 'ablaut', prompt: `变音秘境 · 过去式：写出 ${PERSON_LABEL[p]} 的过去式（${w.zh}）`, focus: `${subjectOf(w.de, p)} ___ (${w.de})`, answer: ans, alts: alts.length ? alts : undefined, tier: 1, rule, wordId: w.id };
   }
   const ppOpen = s.level >= CONFIG.perfekt.irregularFrom;
-  const kinds = ['er', 'du', ...(ppOpen ? ['pp'] : [])];
+  const kinds = [...askable(w.de, ['er', 'du']), ...(ppOpen ? ['pp'] : [])];
   const k = kinds[step % kinds.length];
   if (k === 'pp') {
-    const aux = v.aux === 'sein' ? 'ist' : 'hat';
-    return { sys: 'ablaut', prompt: `变音秘境 · 完成时：er ___（hat / ist + 分词）· ${w.zh}`, focus: `er ___ (${w.de})`, answer: `${aux} ${v.pp}`, alts: v.aux === 'haben/sein' ? [`hat ${v.pp}`, `ist ${v.pp}`] : undefined, tier: 2, rule, wordId: w.id };
+    const [ans, ...alts] = aux.map((a) => `${a} ${pp}`);
+    return { sys: 'ablaut', prompt: `变音秘境 · 完成时：${er} ___（hat / ist + 分词）· ${w.zh}`, focus: `${er} ___ (${w.de})`, answer: ans, alts: alts.length ? alts : undefined, tier: 2, rule, wordId: w.id };
   }
   const p = k as Person;
-  return { sys: 'ablaut', prompt: `变音秘境：写出 ${PERSON_LABEL[p]} 的现在时（${w.zh}）`, focus: `${p} ___ (${w.de})`, answer: c.forms[p], alts: c.alt?.[p], tier: 1, rule, wordId: w.id };
+  return { sys: 'ablaut', prompt: `变音秘境：写出 ${PERSON_LABEL[p]} 的现在时（${w.zh}）`, focus: `${subjectOf(w.de, p)} ___ (${w.de})`, answer: c.forms[p], alts: c.alt?.[p], tier: 1, rule, wordId: w.id };
 }
 
 /** After a family's floor is cleared, its verbs in the field ask the vowel change (du / er form). */

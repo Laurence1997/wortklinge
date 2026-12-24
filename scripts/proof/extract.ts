@@ -31,6 +31,7 @@ import { GAP_BANKS } from '../../src/data/grammar/gaps';
 import { IMP_FORMS } from '../../src/data/grammar/gaps2';
 import { LINE_MORE } from '../../src/data/grammar/more';
 import { DOCH_ITEMS, WFRAGE_ITEMS } from '../../src/data/grammar/basics';
+import { KEIN_EX, MODAL_EX, PRAET_MODAL_EX, SEP_EX } from '../../src/data/grammar/a1';
 import { fillGap } from '../../src/core/gram/gaps';
 import { RW_BANKS, REWRITES } from '../../src/data/grammar/rewrites';
 
@@ -166,6 +167,13 @@ for (const [sys, xs] of Object.entries(LINE_MORE))
   xs.forEach((it, i) => add('gram', `more:${sys}:${i}`, it.focus ? fillGap(it.focus, it.ans) : it.ans, 'src/data/grammar/more.ts', it.zh));
 DOCH_ITEMS.forEach(([, q, r, a, zh], i) => add('gram', `doch:${i}`, `${q} ${r.replace('___', a)}`, 'src/data/grammar/basics.ts', zh));
 WFRAGE_ITEMS.forEach(([, q, r, a, zh], i) => add('gram', `wfrage:${i}`, `${q.replace('___', a)} ${r}`, 'src/data/grammar/basics.ts', zh));
+// 自动出的题只问真句子 (1.0.110): the hand-written sentences behind kein, konnte / musste, the modal and the separable verbs.
+for (const [name, byWord] of Object.entries({ KEIN_EX, PRAET_MODAL_EX, MODAL_EX, SEP_EX }))
+  for (const [w, lines] of Object.entries(byWord))
+    lines.forEach((l, i) => {
+      const { de, zh } = split(l);
+      add('gram', `${name}:${w}:${i}`, fill(de), 'src/data/grammar/a1.ts', zh);
+    });
 // 改写题 (Lucas 2026-12-10 选 14): the source sentence and every accepted rewrite.
 for (const [k, b] of Object.entries(RW_BANKS))
   b.items.forEach((it, i) => {

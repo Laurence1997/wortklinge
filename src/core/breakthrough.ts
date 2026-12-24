@@ -5,9 +5,9 @@
 // Passing all four sets flags.a1Passed + flags.a1Grammar and the title 「A1 突破者」. In 0.6 the cap stays at 30 (A2 opens in 0.7);
 // the XP over the cap is kept up to one level, as before.
 
-import { EXAMPLES, caseClozes, clozeOptions, makeCloze, pronounClozes } from './cloze';
+import { EXAMPLES, caseClozes, clozeOptions, makeCloze, pronounClozes, slotReason } from './cloze';
 import { gradeTyped, normalize } from './grading';
-import { CONJ, PERSON_LABEL, type Person } from '../data/verbs';
+import { CONJ, PERSON_LABEL, askable, subjectOf, type Person } from '../data/verbs';
 import { PERFEKT, perfektParts } from '../data/perfekt';
 import { shuffle, type Rng } from './rng';
 import type { GameState } from './state';
@@ -16,9 +16,10 @@ import { hasArticleQuestion, WORDS, zhWithPos } from '../data/words';
 import { sameMeaning } from './screen';
 import { STAGE_DEF, type Stage } from './stages';
 import { LINE_GENS } from './gram/lines';
-import { adjTask } from './gram/adj';
+import { adjAll } from './gram/adj';
+import { one, praetModalAll } from './gram/auto';
 import { mirrorTask } from './gram/mirror';
-import { praetModalTask, praetTask } from './gram/praet';
+import { praetTask } from './gram/praet';
 import type { GramSys, GramTask } from './gram/task';
 import { entryForSys } from './gram/bookStat';
 import type { TrialAnswer } from './gram/trialReport';
@@ -146,7 +147,7 @@ export function startGrammarExam(s: GameState, rng: Rng): Exam {
 }
 
 /** Articles of this case for the noun's gender: the blank tests the case, not definite vs indefinite. */
-function caseArticles(w: Word, c: 'acc' | 'dat'): string[] {
+export function caseArticles(w: Word, c: 'acc' | 'dat'): string[] {
   const g = w.plOnly ? 'pl' : w.art === 'der' ? 'm' : w.art === 'die' ? 'f' : 'n';
   const T: Record<'acc' | 'dat', Record<string, string[]>> = {
     acc: { m: ['den', 'einen', 'keinen'], f: ['die', 'eine', 'keine'], n: ['das', 'ein', 'kein'], pl: ['die', 'keine'] },
@@ -154,9 +155,6 @@ function caseArticles(w: Word, c: 'acc' | 'dat'): string[] {
   };
   return T[c][g];
 }
-
-const ACC_HINT = '这里是动词的直接宾语，用第四格（宾格）：阳性 der → den，ein → einen；阴性、中性不变。';
-const datHint = (prep: string | null) => (prep ? `${prep} 后面用第三格（与格）：dem / der / dem，复数 den。` : '这里要用第三格（与格）：阳性、中性 dem，阴性 der。');
 
 /** 语法 (0.6.x): 宾格 2, 与格 2, 变位 2 (one regular, one strong), 完成时 2 (one haben, one sein), all typed into a
  *  sentence, only with words you have met, reusing the battle's case and Perfekt frames. */
@@ -173,7 +171,7 @@ export function grammarQs(s: GameState, rng: Rng, maxRegion = 3, avoid: Set<stri
     if (acc.length >= 2) break;
     const c = shuffle(rng, caseClozes(w, 'acc'))[0];
     if (c) {
-      acc.push({ part: 'grammar', word: w, prompt: c.shown, answer: c.answer, blanks: [c.answer], alts: caseArticles(w, 'acc'), full: c.full, hint: ACC_HINT, zh: c.zh, entry: 'c1' });
+      acc.push({ part: 'grammar', word: w, prompt: c.shown, answer: c.answer, blanks: [c.answer], alts: caseArticles(w, 'acc'), full: c.full, hint: slotReason(w, c.answer, c.shown), zh: c.zh, entry: 'c1' });
       used.add(w.id);
     }
   }
@@ -194,7 +192,7 @@ export function grammarQs(s: GameState, rng: Rng, maxRegion = 3, avoid: Set<stri
     if (used.has(w.id)) continue;
     const c = shuffle(rng, caseClozes(w, 'dat'))[0];
     if (!c) continue;
-    out.push({ part: 'grammar', word: w, prompt: c.shown, answer: c.answer, blanks: [c.answer], alts: caseArticles(w, 'dat'), full: c.full, hint: datHint(c.prep), zh: c.zh, entry: 'c1' });
+    out.push({ part: 'grammar', word: w, prompt: c.shown, answer: c.answer, blanks: [c.answer], alts: caseArticles(w, 'dat'), full: c.full, hint: slotReason(w, c.answer, c.shown), zh: c.zh, entry: 'c1' });
     used.add(w.id);
     dat++;
   }
@@ -205,11 +203,12 @@ export function grammarQs(s: GameState, rng: Rng, maxRegion = 3, avoid: Set<stri
     used.add(w.id);
     const c = CONJ[w.de];
     const pool: Person[] = strong ? ['du', 'er'] : ['du', 'er', 'wir', 'ihr'];
-    const person = pool[Math.floor(rng() * pool.length)];
+    const can = askable(w.de, pool);
+    const person = can[Math.floor(rng() * can.length)];
     const hint = strong
       ? `${w.de} 是变化动词，du 和 er 要变词干：du ${c.forms.du}，er ${c.forms.er}。`
       : `规则动词：去掉 -en，du 加 -st，er 加 -t，wir 用原形，ihr 加 -t（${c.forms.du} / ${c.forms.er}）。`;
-    out.push({ part: 'grammar', word: w, prompt: `${PERSON_LABEL[person]} ___（${w.de}）`, answer: c.forms[person], blanks: [c.forms[person]], full: `${person === 'er' ? 'er' : person === 'sie' ? 'sie' : person} ${c.forms[person]}`, hint, zh: w.zh, entry: strong ? 'ablaut' : 'present' });
+    out.push({ part: 'grammar', word: w, prompt: `${PERSON_LABEL[person]} ___（${w.de}）`, answer: c.forms[person], blanks: [c.forms[person]], alts: c.alt?.[person] ? [c.forms[person], ...c.alt[person]!] : undefined, full: `${subjectOf(w.de, person)} ${c.forms[person]}`, hint, zh: w.zh, entry: strong ? 'ablaut' : 'present' });
   };
   conjQ(false);
   conjQ(true);
@@ -250,7 +249,7 @@ export function answerExam(e: Exam, input: string): void {
 type ItemGen = (w: Word, rng: Rng) => GramTask | null;
 const L = (k: keyof typeof LINE_GENS): ItemGen => (w, rng) => LINE_GENS[k]!(w, rng);
 export const STAGE_GRAMMAR: Record<'A2' | 'B1' | 'B2', ItemGen[]> = {
-  A2: [(w, rng) => adjTask(w, rng, 80), L('twoway'), (w, rng) => mirrorTask(w, rng, 80), praetModalTask, L('k2'), L('relative'), L('passive'), L('plq')],
+  A2: [(w, rng) => one(adjAll)(w, rng, 80), L('twoway'), (w, rng) => mirrorTask(w, rng, 80), one(praetModalAll), L('k2'), L('relative'), L('passive'), L('plq')],
   B1: [praetTask, L('passPast'), L('genitive'), L('genPrep'), (w, rng) => (w.pos === 'v' ? mirrorTask(w, rng, 120) : null), L('nDecl'), praetTask, L('genitive')],
   // B2 (160): the 121–141 rules opened by then, plus two from 101–111 while the B2 sentences are few (暂定).
   B2: [L('k1'), L('passAlt'), L('hinHer'), L('fvg'), L('nomPrep'), L('passAlt'), L('k1'), L('dblConj')],

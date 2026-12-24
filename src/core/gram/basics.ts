@@ -7,6 +7,7 @@ import { pick, type Rng } from '../rng';
 import type { GramTask } from './task';
 import { exampleLines } from './lines';
 import type { Many } from './auto';
+import { DER_END, nounSlot } from './nouns';
 import { CONJ } from '../../data/verbs';
 import { DOCH_ITEMS, WFRAGE_ITEMS } from '../../data/grammar/basics';
 
@@ -22,14 +23,26 @@ const WK_PAIR: Record<string, string | ((de: string) => string)> = {
 };
 const WK_RE = /(^|[\s,])(weiß|weißt|wissen|wisst|wusste|wusstest|wussten|kenne|kennst|kennt|kennen|kannte|kanntest|kannten|Weiß|Weißt|Wissen|Kennst|Kennen|Kennt)(?=[\s,.!?])/;
 
+/** Things one can say with either verb: Ich weiß / kenne seine Adresse nicht. */
+const BOTH_WK = /\b(Adresse|[A-ZÄÖÜ]?[a-zäöüß]*nummer|Nummer|Weg|Unterschied|Geschichte|Aufenthaltsort|PIN|Passwort|[A-ZÄÖÜ][a-zäöüß]*zeiten|Uhrzeit|Namen|Antwort|Lösung|Grund|Preis|Titel|Geburtstag|Datum)\b/;
+/** The clause the position stands in, up to the next comma or full stop. */
+const clauseAt = (de: string, at: number) => {
+  const from = Math.max(...[',', '.', '!', '?', '–', ':'].map((x) => de.lastIndexOf(x, at))) + 1;
+  const to = de.slice(at).search(/[,.!?–:]/);
+  return de.slice(from, to < 0 ? undefined : at + to);
+};
+
 export const wissenAll: Many = (w) => {
   const out: GramTask[] = [];
   for (const { de, zh } of exampleLines(w)) {
     const m = WK_RE.exec(de);
     if (!m) continue;
     // kennenlernen, sich auskennen, Bescheid wissen and the noun Wissen are other things.
-    if (/\b(kennenlernen|kennengelernt|kennen lernen|auskennen|kennt sich|kenne mich|kennst dich|Bescheid)\b/i.test(de)) continue;
-    if (m[2] === 'Wissen' && !/\?$/.test(de)) continue;
+    if (/\b(kennenlernen|kennengelernt|kennen lernen|auskennen|kennt sich|kenne mich|kennst dich|Bescheid)\b/i.test(de) || /\bkenn\w* (du dich|Sie sich|ihr euch)\b/i.test(de)) continue;
+    // Wissen (knowledge) and Weiß (the colour) are nouns; a question opens with the verb.
+    if (/^(Wissen|Weiß)$/.test(m[2]) && (m.index + m[1].length > 0 || !/\?$/.test(de))) continue;
+    // Eine Adresse, eine Nummer, den Weg can one kennen and wissen.
+    if (BOTH_WK.test(clauseAt(de, m.index + m[1].length))) continue;
     const at = m.index + m[1].length;
     const low = m[2].toLowerCase();
     const p = WK_PAIR[low];
@@ -162,11 +175,17 @@ export const dieserAll: Many = (w) => {
     // «jedes Mal», «dieses Jahr» are fine; «jeden Tag» too. Only skip a pronoun with no noun after it at the end.
     const at = m.index + m[1].length;
     const base = stem === 'dies' ? 'dieser' : stem === 'welch' ? 'welcher' : 'jeder';
-    const zhw = stem === 'dies' ? '这个' : stem === 'welch' ? '哪个' : '每个';
+    // diese Bäume, mit diesen Leuten: more than one. A noun the word list doesn't have goes by the Chinese; where the
+    // German is one and the Chinese is many (dieses Stroh, 这些稻草) the hint keeps to the word alone.
+    const noun = /^(?: [a-zäöüß]+)* ([A-ZÄÖÜ][A-Za-zÄÖÜäöüß-]+)/.exec(de.slice(at + m[2].length));
+    const x = noun && nounSlot(DER_END, m[4].toLowerCase(), noun[1], de.slice(0, at), de.slice(at + m[2].length + noun[0].length));
+    const zhMany = /这些|哪些/.test(zh);
+    const many = x ? x.g === 'pl' : zhMany;
+    const zhw = stem === 'jed' ? '，每个' : !many && zhMany ? '' : stem === 'dies' ? (many ? '，这些' : '，这个') : many ? '，哪些' : '，哪个';
     out.push({
       sys: 'dieser',
       prompt: `${base}：词尾跟 der / die / das 一样变 · ${zh}`,
-      focus: `${de.slice(0, at)}___${de.slice(at + m[2].length)}（${base}，${zhw}）`,
+      focus: `${de.slice(0, at)}___${de.slice(at + m[2].length)}（${base}${zhw}）`,
       answer: m[2],
       tier: 1,
       rule: `${base} 的词尾和定冠词一样：der → ${base}，die → ${base.slice(0, -1)}，das → ${base.slice(0, -2)}es，den → ${base.slice(0, -2)}en，dem → ${base.slice(0, -2)}em。`,

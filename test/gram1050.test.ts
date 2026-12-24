@@ -3,10 +3,8 @@ import { newGame } from '../src/core/state';
 import { gramFor, gramTaskOf, GRAM_SYSTEMS } from '../src/core/gram/hook';
 import { gramWeight, noteGram, weakGrams } from '../src/core/gram/pickGram';
 import { gramTaskKey } from '../src/core/gram/block';
-import { datPronAll, mirrorAll, sepAll, timePrepAll } from '../src/core/gram/auto';
+import { datPronAll, mirrorAll, praetModalAll, sepAll, timePrepAll } from '../src/core/gram/auto';
 import { daWoAll, dochAll, manAll, wfrageAll, wissenAll } from '../src/core/gram/basics';
-import { praetModalTask } from '../src/core/gram/praet';
-import { meinTask, keinTask } from '../src/core/gram/a1';
 import { BOARDS } from '../src/core/gram/boards';
 import { entryForSys } from '../src/ui/rulesBook';
 import { WORDS } from '../src/data/words';
@@ -18,22 +16,9 @@ const seq = (n = 1) => {
 
 describe('1.0.50 语法体检', () => {
   it('情态动词过去式 no longer slips gestern into the sentence', () => {
-    for (const w of WORDS.filter((x) => x.pos === 'v').slice(0, 3000)) {
-      const t = praetModalTask(w, seq(3));
-      if (t) expect(t.full).not.toMatch(/\bgestern\b/);
-    }
-  });
-
-  it('mein only in object position of an ich / du sentence, kein never next to another negation', () => {
-    for (const w of WORDS.filter((x) => x.art).slice(0, 4000)) {
-      const m = meinTask(w, seq(5), true);
-      if (m) {
-        expect(m.full).toMatch(/\b(ich|du|mir|dir|mich|dich)\b/i);
-        expect(m.answer).not.toBe('mein'.charAt(0).toUpperCase() + 'ein');
-      }
-      const k = keinTask(w, seq(7), true);
-      if (k && /改成否定/.test(k.prompt)) expect(k.full!.replace(k.answer, '')).not.toMatch(/\b(nicht|nie|nichts|niemand)\b/i);
-    }
+    // 1.0.110: the sentences are the examples themselves (test/realDet.test.ts), so a gestern in one was written there.
+    const n = WORDS.filter((x) => x.pos === 'v').reduce((k, w) => k + praetModalAll(w, 200).length, 0);
+    expect(n).toBeGreaterThan(100);
   });
 
   it('the rare core grammars now find questions in the example sentences', () => {

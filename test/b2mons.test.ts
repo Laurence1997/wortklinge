@@ -11,7 +11,7 @@ describe('B2 怪种', () => {
     const ts = WORDS.filter((w) => w.pos === 'v').flatMap((w) => reportTasks(w));
     expect(ts.length).toBeGreaterThan(20);
     for (const t of ts) {
-      expect(t.answer).toMatch(/^Er sagt, er \S+/);
+      expect(t.answer).toMatch(/^(Er sagt, er|Sie sagt, sie) \S+/);
       expect(gradeGram(t, t.answer).ok).toBe(true);
       expect(gradeGram(t, t.answer.replace(/^Er sagt, er/, 'Sie sagt, sie')).ok).toBe(true);
     }

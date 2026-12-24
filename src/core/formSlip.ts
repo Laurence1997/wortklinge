@@ -8,9 +8,10 @@
 import { caseOf, clozeWhy } from './cloze';
 import { normalize } from './grading';
 import { sepParts } from './gram/a1';
-import { praetFull, strongOf } from './gram/praet';
+import { praetForms, strongOf } from './gram/praet';
 import type { Word } from './types';
 import { CONJ, PERSONS, PERSON_LABEL, type Person } from '../data/verbs';
+import { pastOf } from '../data/past';
 import { PERFEKT } from '../data/perfekt';
 import { WORDS, genderOf } from '../data/words';
 
@@ -248,7 +249,7 @@ function nounSlip(w: Word, answer: string, input: string, shown: string): Slip |
     if (!aDet || !xDet || !g) return [];
     const ca = caseOf(aPlural ? 'pl' : g, detBase(aDet.n));
     const cx = caseOf(gx, detBase(xDet.n));
-    return ca && cx && ca !== cx ? clozeWhy(answer, w, input).slice(0, 1) : [];
+    return ca && cx && ca !== cx ? clozeWhy(answer, w, input, shown).slice(0, 1) : [];
   };
   if (aPlural !== null && xPlural !== null && aPlural !== xPlural) {
     what = aPlural ? '要用复数' : '要用单数';
@@ -268,9 +269,9 @@ function nounSlip(w: Word, answer: string, input: string, shown: string): Slip |
     const fx = detFamily(xDet.n);
     if (fa === fx) {
       what = '格不对';
-      const why = clozeWhy(answer, w, input).filter((l) => !l.startsWith('冠词和格都对'));
+      const why = clozeWhy(answer, w, input, shown).filter((l) => !l.startsWith('冠词和格都对'));
       lines.push(...(why.length ? why : [`冠词和形容词跟着格变：这里是 ${full}。`]));
-      book = ['des', 'eines'].includes(detBase(aDet.n) ?? '') ? 'genitive' : 'c1';
+      book = ['des', 'eines'].includes(detBase(aDet.n) ?? '') || lines.some((l) => l.includes('用第二格')) ? 'genitive' : 'c1';
     } else if (fa.startsWith('poss:') && fx.startsWith('poss:')) {
       what = '物主冠词不对';
       lines.push(`这里是 ${aDet.raw}，不是 ${xDet.raw}：看中文是谁的。`, ...caseRule());
@@ -374,8 +375,10 @@ function verbForms(inf: string, de: string, part: string, apart: boolean): Map<s
     addB(ich, { t: 'imp' });
     if (c.strong && /i/.test(du) && !/i/.test(ich)) addB(du.replace(/s?t$/, ''), { t: 'imp' });
   }
-  for (const p of PERSONS) addB(praetFull(base, p)?.split(' ')[0], { t: 'praet', p });
-  const pp = PERFEKT[de]?.pp ?? PERFEKT[inf]?.pp ?? (part && PERFEKT[base]?.pp ? part + PERFEKT[base].pp : undefined);
+  // The verb's own past when the list has it (hängte auf is not hing), else the one of the verb behind the prefix.
+  const known = pastOf(inf);
+  for (const p of PERSONS) for (const f of praetForms(known ? inf : base, p)) addB(f.split(' ')[0], { t: 'praet', p });
+  const pp = PERFEKT[de]?.pp ?? PERFEKT[inf]?.pp ?? known?.pp?.replace(/ /g, '') ?? (part && PERFEKT[base]?.pp ? part + PERFEKT[base].pp : undefined);
   add(pp, { t: 'pp' });
   return m;
 }
@@ -435,7 +438,7 @@ function verbSlip(w: Word, answer: string, input: string): Slip | null {
   const xTags = forms.get(X.n);
   const base = part ? inf.slice(P.length) : inf;
   const c = CONJ[inf] ?? CONJ[base];
-  const strong = !!(c?.strong || c?.pastStrong || strongOf(base));
+  const strong = !!(c?.strong || c?.pastStrong || pastOf(inf)?.pp || strongOf(base));
   const ORDER: Tense[] = apart ? ['pres', 'praet', 'imp'] : ['pres', 'praet', 'pp', 'zuinf', 'inf', 'imp'];
   const pick = (tags: VTag[] | undefined): Tense | null => ORDER.find((t) => tags?.some((x) => x.t === t)) ?? null;
   const aT = pick(aTags);

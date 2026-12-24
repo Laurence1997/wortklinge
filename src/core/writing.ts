@@ -1,7 +1,7 @@
 // A1 写作第一层 (游戏设计 › 词表导入和 A1 写作, 2026-11-22): sentence tasks whose right answers can all be listed,
 // so a rule check never calls a right sentence wrong.
-//   排句  — the word's example sentence cut into chunks and shuffled; type it whole. The first chunk keeps its
-//           capital letter, so only one order is right (it trains the verb in second place).
+//   排句  — the word's example sentence cut into chunks and shuffled; type it whole. The question says which chunk
+//           opens it; every order of the rest that is good German counts (order.ts, 1.0.110).
 //   槽位造句 — the monster asks (Was brauchst du?); answer with the frame and ANY noun from your wordbook that fits
 //           the frame, article and case right. Answers = frame × your nouns of that kind: listable, but you choose.
 //   连句  — two short sentences and a joining word (und / oder / aber / denn; later weil / dass / wenn) → one sentence.
@@ -9,6 +9,7 @@
 import { normalize } from './grading';
 import { parse, EXAMPLES } from './cloze';
 import { pick, shuffle, type Rng } from './rng';
+import { chunks, goodOrders } from './order';
 import { expectedSentence, gradeSentence, PATTERNS, sentenceTags, type Pattern } from './sentence';
 import type { Word } from './types';
 import { LINKS, SUB_LINKS, type LinkRow } from '../data/links';
@@ -22,31 +23,13 @@ export const SLOT_RECENT = 5;
 
 const key = (v: string) => normalize(v).replace(/\s+/g, ' ').trim();
 
-// Words that lean on the next word: kept in one chunk with it (am Abend, einen Tee, mit Butter, sehr kalt).
-const LEAN = new Set(
-  'der die das den dem des ein eine einen einem einer eines kein keine keinen keinem mein meine meinen meinem dein deine deinen sein seine seinen ihr ihre ihren unser unsere zum zur am im ins vom beim in an auf mit für zu von bei nach aus um über unter vor hinter neben zwischen sehr so zu noch nicht gern ganz zwei drei vier fünf'.split(' '),
-);
-
-/** Cut a sentence into 3–6 chunks: each chunk ends on a word that doesn't lean on the next. */
-export function chunks(sentence: string): string[] {
-  const words = sentence.replace(/\s+/g, ' ').trim().replace(/[.!?]$/, '').split(' ');
-  const out: string[] = [];
-  let cur: string[] = [];
-  for (const w of words) {
-    cur.push(w);
-    const bare = w.toLowerCase().replace(/[,;:]/g, '');
-    if (!LEAN.has(bare) || /[,;:]$/.test(w)) {
-      out.push(cur.join(' '));
-      cur = [];
-    }
-  }
-  if (cur.length) out.push(cur.join(' '));
-  return out;
-}
+export { chunks } from './order';
 
 export interface OrderTask {
-  /** Chunks in shuffled order (never the right order). */
+  /** Chunks in shuffled order (never a right order). */
   shown: string[];
+  /** The chunk the sentence opens with (told in the question). */
+  first: string;
   answer: string;
   zh: string;
 }
@@ -59,19 +42,29 @@ export function orderTask(w: Word, rng: Rng): OrderTask | null {
     .map((p) => ({ full: (p.before + p.blank + p.after).replace(/\s+/g, ' ').trim(), zh: p.zh }))
     .filter((x) => !/["„“]/.test(x.full))
     .map((x) => ({ ...x, cs: chunks(x.full) }))
-    .filter((x) => x.cs.length >= 3 && x.cs.length <= 6);
+    // A sentence whose blocks could also stand otherwise with another meaning (nur, auch, schon) is not asked.
+    .filter((x) => x.cs.length >= 3 && x.cs.length <= 6 && !!goodOrders(x.full));
   if (!cands.length) return null;
   const c = pick(rng, cands);
-  let shown = shuffle(rng, c.cs);
-  for (let i = 0; i < 5 && shown.join(' ') === c.cs.join(' '); i++) shown = shuffle(rng, c.cs);
-  if (shown.join(' ') === c.cs.join(' ')) shown = [...shown.slice(1), shown[0]];
-  return { shown, answer: c.full, zh: c.zh };
+  return { shown: mixUp(c.cs, c.full, rng), first: firstBlock(c.cs), answer: c.full, zh: c.zh };
 }
 
-/** 排句 is right when the words are the sentence's, in its order (punctuation and case don't matter). */
-export function gradeOrder(input: string, answer: string): boolean {
-  return key(input) === key(answer);
+/** The blocks shuffled, never into an order that is right already. */
+export function mixUp(cs: string[], sentence: string, rng: Rng): string[] {
+  let shown = shuffle(rng, cs);
+  for (let i = 0; i < 8 && gradeOrder(shown.join(' '), sentence); i++) shown = shuffle(rng, cs);
+  return gradeOrder(shown.join(' '), sentence) ? [...cs.slice(1), cs[0]] : shown;
 }
+
+export const firstBlock = (cs: string[]) => cs[0].replace(/[,;:]$/, '');
+
+/** 排句 is right when the words stand in an order that is good German (punctuation and case don't matter). */
+export function gradeOrder(input: string, answer: string): boolean {
+  const k = key(input);
+  return k === key(answer) || (goodOrders(answer) ?? []).some((o) => key(o) === k);
+}
+/** …and it is the sentence's own order, not another right one. */
+export const ownOrder = (input: string, answer: string) => key(input) === key(answer);
 
 /** 槽位造句 questions per frame: what the monster asks. woist and the plural frames are left out (no question fits). */
 export const SLOT_ASK: Partial<Record<Pattern, { de: string; zh: string }>> = {

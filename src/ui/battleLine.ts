@@ -134,6 +134,11 @@ export function askLine(q: Question): AskLine {
     const [lead, ...src] = focus.split('\n');
     return make([...text(lead.replace(/…\s*$/, '')), { k: 'gap', s: '' }], [src.join(' ').trim()]);
   }
+  // 词族秘境 「这两句该用哪个」: both sentences are the big text, their Chinese stands under them.
+  if (/^① .*_{3,}.*\n② .*_{3,}/.test(focus)) {
+    const [one, two] = focus.split('\n').map(tailNote);
+    return make([...gapParts(one.line), { k: 'text', s: '\n' }, ...gapParts(two.line)], [`① ${one.note}　② ${two.note}`]);
+  }
   // 「听整句，选出 X 的意思：「…」」: the sentence is the big line, the word in it is marked.
   if (q.type === 'pickZh' && !q.gram) {
     const m = /^([\s\S]*?)：「([\s\S]+)」$/.exec(first);
@@ -230,6 +235,8 @@ function readBlanks(parts: LinePart[], sentence: string): string[] | null {
 export function blankAnswers(parts: LinePart[], answer: string, full?: string): string[] {
   const n = parts.filter((p) => p.k === 'gap').length;
   if (!n) return [];
+  const pair = n === 2 ? /^① (.+) · ② (.+)$/.exec(answer) : null;
+  if (pair) return [pair[1], pair[2]];
   const read = readBlanks(parts, answer) ?? (n > 1 && full ? readBlanks(parts, full) : null);
   if (read) return read;
   if (n === 1) return [answer];
@@ -257,7 +264,9 @@ export function doneLine(q: Question, ask: AskLine, ok: boolean, typed: string[]
     const own = typed.length === 1 && ask.gaps === 1 ? readBlanks(ask.parts, typed[0]) ?? typed : typed; // the whole sentence written into its blank
     const mine: DonePart[] = [];
     let i = -1;
-    const parts = ask.parts.filter((p) => p.k !== 'hint' && p.k !== 'chip' && p.s !== '\n').flatMap((p): DonePart[] => {
+    // The break in front of the blocks goes with them; the one between two sentences (词族秘境) stays.
+    const chips = ask.parts.some((p) => p.k === 'chip');
+    const parts = ask.parts.filter((p) => p.k !== 'hint' && p.k !== 'chip' && !(chips && p.s === '\n')).flatMap((p): DonePart[] => {
       if (p.k !== 'gap') return [{ k: p.k, s: p.s }];
       i += 1;
       const want = answers[i] ?? '';

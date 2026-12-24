@@ -30,4 +30,4 @@ export const REFLEXIVE_DAT: Record<string, Array<[string, string, string]>> = {
   kaufen: [['Ich kaufe ___ ein neues Handy.', 'mir', '我给自己买个新手机。']],
 };
 
-export const REFL_ZH: Record<string, string> = { mich: '我自己', dich: '你自己', sich: '他/她/您自己', uns: '我们自己', euch: '你们自己', mir: '我自己（第三格）', dir: '你自己（第三格）' };
+export const REFL_ZH: Record<string, string> = { mich: '我自己', dich: '你自己', sich: '他/她/它/他们/您自己', uns: '我们自己', euch: '你们自己', mir: '我自己（第三格）', dir: '你自己（第三格）' };

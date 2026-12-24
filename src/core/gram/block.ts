@@ -1,8 +1,10 @@
 // Claude 复查屏蔽表 (1.0.50, 语法体检 选 2): every grammar question the generators can make was read once by Claude
 // (scripts/claude-review/gram_review.py); the ones that read badly (unnatural German, a meaning the Chinese doesn't
-// match, more than one right answer) are listed in data/grammar/gramBlock.ts by key and never asked.
+// match, more than one right answer) are listed in data/grammar/gramBlock.ts by key and never asked. Since 1.0.110 the
+// ones found later go into data/grammar/gramBlock2.ts, each with its reason.
 
 import { GRAM_BLOCK } from '../../data/grammar/gramBlock';
+import { GRAM_BLOCK2 } from '../../data/grammar/gramBlock2';
 import type { GramTask } from './task';
 
 /** FNV-1a 32-bit, hex: short and stable across runs (the review script writes the same keys). */
@@ -21,5 +23,6 @@ export function gramTaskKey(t: Pick<GramTask, 'sys' | 'full' | 'focus' | 'answer
 }
 
 export function gramBlocked(t: GramTask): boolean {
-  return GRAM_BLOCK.size > 0 && GRAM_BLOCK.has(gramTaskKey(t));
+  const key = gramTaskKey(t);
+  return GRAM_BLOCK.has(key) || GRAM_BLOCK2.has(key);
 }

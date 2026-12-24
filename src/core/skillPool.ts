@@ -126,7 +126,8 @@ export function splitOf(w: Word): SplitTask | null {
   const b = bare(w);
   if (w.pos === 'v') {
     const es = WITH_ES.has(b);
-    const [verb, pre] = CONJ[b]?.forms[es ? 'er' : 'ich'].split(' ') ?? [];
+    const [verb, ...rest] = CONJ[b]?.forms[es ? 'er' : 'ich'].split(' ') ?? [];
+    const pre = rest.join(' '); // wieder her
     if (!pre) return null;
     const who = es ? 'Es' : 'Ich';
     const sich = !w.refl?.startsWith('sich') ? undefined : es ? 'sich' : w.refl.endsWith('|Dat') ? 'mir' : 'mich';

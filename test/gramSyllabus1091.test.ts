@@ -78,7 +78,7 @@ describe('A1–B1 考纲对照 1：A1 核心题', () => {
   });
 });
 
-import { typedOrder, freeMiddle } from '../src/core/gram/hook';
+import { typedOrder } from '../src/core/gram/hook';
 describe('考纲对照 5：语序题打字排句', () => {
   const base = { sys: 'v2' as const, prompt: '时间、地点放句首：选语序正确的一句', focus: '今天外面非常冷。', tier: 0 as const, rule: '动词第二位', zh: '今天外面非常冷。' };
   it('gives the shared start, asks the rest, accepts the free middle orders but not a moved verb or pronoun', () => {
@@ -89,7 +89,9 @@ describe('考纲对照 5：语序题打字排句', () => {
     expect(gradeGram(t, 'ist es draußen sehr kalt').ok).toBe(true);
     expect(gradeGram(t, right).ok).toBe(true);
     expect(gradeGram(t, 'es ist draußen sehr kalt').ok).toBe(false);
-    expect(freeMiddle(['ist', 'es', 'draußen', 'sehr kalt']).every((x) => x[1] === 'es')).toBe(true);
+    // «Es ist sehr kalt draußen» is said as well (1.0.110: core/order.ts); the pronoun stays behind the verb.
+    expect(gradeGram(t, 'ist es sehr kalt draußen').ok).toBe(true);
+    expect(gradeGram(t, 'ist draußen es sehr kalt').ok).toBe(false);
   });
   it('leaves two-clause rests as a choice', () => {
     const right = 'Heute bleibe ich zu Hause, weil ich krank bin.';

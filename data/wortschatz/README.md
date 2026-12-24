@@ -2,7 +2,7 @@
 
 Not wired into the game yet. The top 6000 rows of `wortschatz.tsv` are the planned game vocabulary; rows 6001+ are a reserve for the post-121 article mode.
 
-- `wortschatz.tsv`: lemma, card display form (noun article + plural, irregular genitive only; verb 3sg · Präteritum · Perfekt; irregular comparatives), POS, Chinese gloss, tags, examples (to be filled).
+- `wortschatz.tsv`: lemma, card display form (noun article + plural, irregular genitive only; verb 3sg · Präteritum · Perfekt; irregular comparatives), POS, Chinese gloss, tags, examples (to be filled). The game takes every irregular past form from the verb column (`scripts/build_lexicon.py` → `LEX_PAST`), so a new verb needs it; where both auxiliaries are right, write both, the usual one first (`fährt · fuhr · ist/hat gefahren`).
 - `verben-praeposition.tsv`: verb + preposition pairs grouped by preposition, with case, Chinese meaning, example (self-written, unproofread), reflexive flag.
 - `reflexiv.tsv`: reflexive verbs (Lucas 2026-11-27): form (`sich` / `(sich)` / `sich ~ lassen`), the reflexive's case when dative, the usual preposition. Read by `scripts/build_lexicon.py`.
 - `goethe-stufe.tsv`: lowest Goethe-Zertifikat word list (A1/A2/B1) each lemma appears on, blank = none; made by `scripts/goethe_levels.py` from the Goethe-Institut PDFs (not kept here). Used by the 入学测试.

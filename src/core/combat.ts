@@ -20,7 +20,7 @@ import type { Element, Intent, Move, Word, WordProgress } from './types';
 import { gradeCombo, gradeCompose } from './aiPractice';
 import { ELITE_SHIELD_MULT, type EliteRule } from './eliteRules';
 import { clozeModeAt, noteCloze } from './adaptive';
-import { gradeLink, gradeOrder, gradeSlot, linkTask, orderTask, SLOT_RECENT, slotNouns, slotTask, WRITE_CHANCE, type SlotTask } from './writing';
+import { gradeLink, gradeOrder, gradeSlot, ownOrder, linkTask, orderTask, SLOT_RECENT, slotNouns, slotTask, WRITE_CHANCE, type SlotTask } from './writing';
 import type { LinkRow } from '../data/links';
 import { has } from './unlocks';
 import { B2_CFG, B2_MON, b2Task, rollB2Mon, type B2Mon } from './b2mons';
@@ -34,9 +34,10 @@ export { plateZh };
 import { canTarget, collocOf, gradeSplit, combatSkills, MULT, POOL, splitOf, type PoolId, type SplitTask } from './skillPool';
 import { SAYING_CFG, SAYINGS } from '../data/sayings';
 import { expectedSentence, gradeSentence, nextPattern, PATTERNS, sentenceTags, type Pattern } from './sentence';
+import { pastOf } from '../data/past';
 import { PERFEKT, perfektFull, perfektParts } from '../data/perfekt';
-import { EXAMPLES, caseOf, clozeWhy, maskZh, pronounClozes, slotArticle, type Case, type Stance, clozeOptions, exampleSplits, gradeCloze, gradeWholeSentence, hasExamples, makeCloze, parse, showsWord, twoBlank, voiceLine, wholeSentence, type ClozeMode } from './cloze';
-import { CONJ, PERSONS, PERSON_LABEL, type Person } from '../data/verbs';
+import { EXAMPLES, caseOf, clozeWhy, maskZh, pronounClozes, slotArticle, slotCase, type Case, type Stance, clozeOptions, exampleSplits, gradeCloze, gradeWholeSentence, hasExamples, makeCloze, parse, showsWord, twoBlank, voiceLine, wholeSentence, type ClozeMode } from './cloze';
+import { CONJ, PERSONS, PERSON_LABEL, askable, subjectOf, type Person } from '../data/verbs';
 import { QTYPES, type QKey } from '../data/questionTypes';
 import { critRunNeeded, litStars, rank, resMax, STAR_BONUS, wrongHitShare } from './classes';
 import { gradeStorm, stormForms, type StormForm } from './storm';
@@ -49,7 +50,8 @@ import { notePrep, prepBlankTask, PREP_CFG } from './gram/prepBlank';
 import { dungeonTask } from './gram/dungeons';
 import { hasMirror, mirrorTask, MIRROR } from './gram/mirror';
 import { partnerOf } from './gram/partner';
-import { praetFull } from './gram/praet';
+import { praetForms } from './gram/praet';
+import { weilOf } from './gram/weil';
 import { formSlip, typedSlip, type Slip } from './formSlip';
 import { nounHint, sepTwoBlank } from './reviewCloze';
 import { articleOfWord, ARTICLE_B2_CFG, contextLine, regionArticleFor } from './gram/articleB2';
@@ -1174,7 +1176,8 @@ export function nameStanceWhy(s: GameState, b: Battle): { why: 'closed'; c: Case
   if (!p) return { why: 'bare' };
   const prev = p.before.trim().split(/\s+/).pop()?.toLowerCase() ?? '';
   const fused: Record<string, Case> = { im: 'dat', am: 'dat', vom: 'dat', beim: 'dat', zum: 'dat', zur: 'dat', ins: 'acc', ans: 'acc' };
-  const c = caseOf(genderOf(w), p.blank.trim().split(/\s+/)[0]) ?? fused[prev] ?? null;
+  const sc = slotCase(w, p);
+  const c = sc === 'gen' ? null : sc ?? fused[prev] ?? null;
   return c && !casesOpen(s.level).includes(c) ? { why: 'closed', c } : { why: 'bare' };
 }
 
@@ -1370,11 +1373,11 @@ export function formHint(w: Word, answer: string, shown = ''): string {
     const inf = w.de.replace(/^sich /, '');
     const k = (x: string) => normalize(x).split(' ')[0];
     let form = '按句子变位';
-    const pp = PERFEKT[w.de]?.pp ?? PERFEKT[inf]?.pp;
+    const pp = PERFEKT[w.de]?.pp ?? PERFEKT[inf]?.pp ?? pastOf(inf)?.pp;
     const present = CONJ[inf] ? Object.values(CONJ[inf].forms).map(k) : [];
     if (first === normalize(inf) || toks.join('') === normalize(inf).replace(/ /g, '')) form = '原形（不定式）';
     else if (pp && first === normalize(pp)) form = '完成时分词（Partizip II）';
-    else if (PERSONS.some((p) => { const f = praetFull(inf, p); return !!f && k(f) === first; })) form = '过去式';
+    else if (PERSONS.some((p) => praetForms(inf, p).some((f) => k(f) === first))) form = '过去式';
     else if (present.includes(first)) form = '现在时变位';
     else if (/^(ge|.+ge).+(t|en)$/.test(first) && !normalize(inf).startsWith('ge')) form = '完成时分词（Partizip II）';
     return `动词 · ${answer.includes('…') ? '可分动词，两个空（变位的动词 … 前缀）· ' : ''}${form} · ${letter(first)}`;
@@ -1468,7 +1471,7 @@ export function dictQ(w: Word, rng: Rng, level?: number): Question | null {
     .map(parse)
     .filter((x): x is NonNullable<typeof x> => !!x && !!x.zh)
     .filter((x) => (noun ? ARTICLE_RE.test(`${x.blank} `) : true))
-    .filter((x) => level === undefined || dictSlotOpen(w, x.blank, level))
+    .filter((x) => level === undefined || dictSlotOpen(w, x.blank, level, x))
     .filter((x) => !showsWord(w, `${x.before} ${x.after}`))
     // 1.0.28 (重复操作试玩 #6): not a sentence this fight already showed or asked (补写之后不再同一句连考).
     .filter((x) => !seenNow.has(lineKey(`${x.before}${x.blank}${x.after}`.replace(/\s+/g, ' ').trim())));
@@ -1497,7 +1500,7 @@ function adjInSlot(blank: string): boolean {
 /** 试玩 #16: whether a 句中默写 slot fits this level's grammar. Before 填变形 (Lv11) only the dictionary form, or a
  *  noun as article + noun in a case the stances already read (nom; acc from Lv7; dat from Lv15). From Lv11 any
  *  form, but a case the level hasn't opened yet (einem Stock before Lv15) still stays out. */
-export function dictSlotOpen(w: Word, blank: string, level: number): boolean {
+export function dictSlotOpen(w: Word, blank: string, level: number, at?: { before: string; after: string }): boolean {
   const formOpen = level >= 11;
   const toks = blank.trim().split(/\s+/);
   if (!hasArticleQuestion(w)) return formOpen || normalize(blank) === normalize(w.de) || normalize(blank) === normalize(fullForm(w));
@@ -1507,6 +1510,7 @@ export function dictSlotOpen(w: Word, blank: string, level: number): boolean {
   if (art.startsWith('kein') && level < 5) return false;
   // The genitive (des Monats, eines Freundes) opens with its grammar floor (Lv81).
   if ((art === 'des' || art === 'eines' || art === 'keines') && level < 81) return false;
+  if (at && level < 81 && slotCase(w, { before: at.before, blank: [art, ...toks.slice(1)].join(' '), after: at.after }) === 'gen') return false;
   // A plural slot reads its case as a plural (den Taschen, ihren Zimmern = dative plural, not open before Lv15).
   const last = normalize(toks[toks.length - 1]);
   const pl = !!w.pl && w.pl !== '-' && last !== normalize(w.de) && (last === normalize(w.pl) || last === normalize(`${w.pl}n`));
@@ -1640,8 +1644,8 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     const c = CONJ[w.de];
     // Strong verbs: ask the forms that change (du, er) more often.
     const pool: Person[] = c.strong ? ['du', 'du', 'er', 'er', 'ich', 'wir', 'ihr', 'sie'] : ['ich', 'du', 'er', 'wir', 'ihr', 'sie'];
-    const person = pick(rng, pool);
-    return { type: 'conj', prompt: `写出变位：${PERSON_LABEL[person]} ___（${w.de}）`, focus: `${person === 'er' ? 'er' : person === 'sie' ? 'sie' : person} … (${w.de})`, answer: c.forms[person], person, alts: c.alt?.[person] };
+    const person = pick(rng, askable(w.de, pool));
+    return { type: 'conj', prompt: `写出变位：${PERSON_LABEL[person]} ___（${w.de}）`, focus: `${subjectOf(w.de, person)} … (${w.de})`, answer: c.forms[person], person, alts: c.alt?.[person] };
   };
   const plural = (): Question => ({ type: 'plural', prompt: '写出复数（带 die）', focus: `${fullForm(w)} → die …`, answer: w.pl! });
   // 终结技 (0.4): read the Chinese, write the whole sentence with this monster's noun.
@@ -1661,7 +1665,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     }
     if (has(s.level, 'wordOrder') && rng() < WRITE_CHANCE.order) {
       const t = orderTask(w, rng);
-      if (t) return { type: 'cloze', write: 'order', prompt: `排句：把词块排成一句，打出整句（大写的那块在句首）· ${t.zh}`, focus: t.shown.join('  /  '), answer: t.answer, full: t.answer };
+      if (t) return { type: 'cloze', write: 'order', prompt: `排句：用「${t.first}」开头，把词块排成一句，打出整句 · ${t.zh}`, focus: t.shown.join('  /  '), answer: t.answer, full: t.answer };
     }
     return null;
   };
@@ -2377,7 +2381,7 @@ export function gradeQuestion(s: GameState, b: Battle, q: Question, input: strin
     case 'cloze': {
       if (q.write === 'order') {
         const ok = gradeOrder(input, q.answer!);
-        return { ok, notes: ok ? [] : [`正确语序：${q.answer}`], correct: q.answer! };
+        return { ok, notes: !ok ? [`正确语序：${q.answer}`] : ownOrder(input, q.answer!) ? [] : [`你的语序也对。原句：${q.answer}`], correct: q.answer! };
       }
       if (q.combo) {
         const v = gradeCombo(input, q.combo.map((id) => WORD_BY_ID[id]).filter((x): x is Word => !!x));
@@ -2400,7 +2404,7 @@ export function gradeQuestion(s: GameState, b: Battle, q: Question, input: strin
       // as 勉强通过 (shaky); the lines say what was off, in place of the case note.
       const slip = q.review ? formSlip(q, input, cw) : null;
       if (slip) return { ok, notes: [`正确答案：${q.answer}`, q.full!, ...slip.lines], correct: q.answer!, slip };
-      return { ok, notes: [`正确答案：${q.answer}`, q.full!, ...clozeWhy(q.answer!, cw, input)], correct: q.answer! };
+      return { ok, notes: [`正确答案：${q.answer}`, q.full!, ...clozeWhy(q.answer!, cw, input, q.focus)], correct: q.answer! };
     }
     case 'saying': {
       const x = q.say!;
@@ -3973,24 +3977,10 @@ function perfectSpell(s: GameState, q: Question, input: string, ok: boolean): bo
 
 // ---- 结构魔 (B1 红名怪; 游戏设计「怪物图谱」连词和从句) ------------------------------------------------
 // The weil worm: the word's own main-clause examples turned into a weil clause, the conjugated verb at the end
-// (Ich muss heute arbeiten. → …, weil ich heute arbeiten muss.; Ich stehe um sieben auf. → …, weil ich um sieben
-// aufstehe.). Only simple sentences that start with a pronoun subject and the verb are used.
+// (./gram/weil.ts reads the sentence). It answers 「Warum?」: that fits every sentence (Ich gehe jetzt nach Hause. →
+// Warum? – Weil ich jetzt nach Hause gehe.), a fixed first half like «Ich bleibe hier, …» doesn't.
 
 export const STRUCT = { from: 81, chance: 0.2, otherMult: 0.5 };
-const SUBJ = ['Ich', 'Du', 'Er', 'Sie', 'Es', 'Wir', 'Ihr', 'Man'];
-const PARTICLES = ['ab', 'an', 'auf', 'aus', 'ein', 'mit', 'nach', 'vor', 'zu', 'zurück', 'weg', 'los', 'fest', 'fern', 'her', 'hin', 'um', 'bei', 'vorbei', 'weiter', 'zusammen'];
-
-/** The weil clause of a simple main clause, or null. */
-export function weilClause(de: string): string | null {
-  const m = /^([A-ZÄÖÜ][a-zäöüß]*) ([a-zäöüß]+)( [^,;:?!]+)?\.$/.exec(de.trim());
-  if (!m || !SUBJ.includes(m[1])) return null;
-  const subj = m[1] === 'Sie' || m[1] === 'Ihr' || m[1] === 'Man' || m[1] === 'Es' ? (m[1] === 'Sie' ? 'sie' : m[1].toLowerCase()) : m[1].toLowerCase();
-  const verb = m[2];
-  const rest = (m[3] ?? '').trim().split(' ').filter(Boolean);
-  const last = rest[rest.length - 1];
-  if (last && PARTICLES.includes(last)) return `weil ${[subj, ...rest.slice(0, -1)].join(' ')} ${last}${verb}`;
-  return `weil ${[subj, ...rest].join(' ')} ${verb}`;
-}
 
 export function structTasks(w: Word): GramTask[] {
   const out: GramTask[] = [];
@@ -3998,9 +3988,22 @@ export function structTasks(w: Word): GramTask[] {
     const p = parse(line);
     if (!p) continue;
     const de = `${p.before}${p.blank}${p.after}`.replace(/\s+/g, ' ').trim();
-    const c = weilClause(de);
-    if (!c) continue;
-    out.push({ sys: 'struct', prompt: '结构魔：把这句改成 weil 从句（动词放句尾），只写 weil 开头的那半句', focus: `Ich bleibe hier, … \n${de}（${p.zh}）`, answer: c, alts: [`${c}.`, `, ${c}`, `Ich bleibe hier, ${c}`, `Ich bleibe hier, ${c}.`], tier: 2, rule: '从句里变位动词放句末：weil ich heute arbeiten muss；可分动词在句末合起来：weil ich um sieben aufstehe。', full: `Ich bleibe hier, ${c}.`, zh: p.zh, wordId: w.id });
+    const c = weilOf(de, p.zh);
+    if (!('ok' in c)) continue;
+    const big = (x: string) => `W${x.slice(1)}`;
+    const ways = (x: string) => [big(x), `Warum? – ${big(x)}`, `Warum? ${big(x)}`];
+    out.push({
+      sys: 'struct',
+      prompt: '结构魔：用这句话回答「Warum?」，写成 weil 从句（动词放句尾）',
+      focus: `Warum? – … \n${de}（${p.zh}）`,
+      answer: big(c.ok),
+      alts: [...ways(c.ok).slice(1), ...(c.alts ?? []).flatMap(ways)],
+      tier: 2,
+      rule: '从句里变位动词放句末：weil ich heute arbeiten muss；可分动词在句末合起来：weil ich um sieben aufstehe。',
+      full: `Warum? – ${big(c.ok)}.`,
+      zh: p.zh,
+      wordId: w.id,
+    });
   }
   return out;
 }

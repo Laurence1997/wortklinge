@@ -10,7 +10,7 @@ import { EX2 } from '../data/examples2';
 import { EX3 } from '../data/examples3';
 import { EX4 } from '../data/examples4';
 import { LEX_EX } from '../data/lexicon';
-import { genderOf, WORDS } from '../data/words';
+import { genderOf, objForms, WORDS } from '../data/words';
 
 export type ClozeMode = 'pick' | 'base' | 'form';
 
@@ -259,11 +259,78 @@ export function caseOf(g: 'm' | 'f' | 'n' | 'pl' | null, art: string | null): Ca
   return CASE_OF[g][art.toLowerCase() as Stance] ?? null;
 }
 
-/** The article at the start of an example's slot ({einen Tee} → einen), or null (meine, zwei, no article). */
+/** Prepositions with the genitive (laut, dank and entlang take either case: the dative is never claimed there). */
+export const GEN_PREPS = new Set(['wegen', 'während', 'trotz', 'statt', 'anstatt', 'anstelle', 'innerhalb', 'außerhalb', 'oberhalb', 'unterhalb', 'aufgrund', 'infolge', 'bezüglich', 'hinsichtlich', 'angesichts', 'mithilfe', 'anhand', 'mittels', 'jenseits', 'diesseits', 'zugunsten', 'zwecks', 'mangels', 'seitens', 'einschließlich', 'abzüglich', 'zuzüglich', 'inmitten', 'anlässlich', 'laut', 'dank', 'entlang', 'binnen']);
+/** Verbs whose object stands in the genitive (der Bestechung angeklagt, sich der Gunst erfreuen). */
+const GEN_VERBS = /\b(angeklagt|verdächtigt|beschuldigt|bezichtigt|überführt|erfreu(e|t|en)|erfreute(n)?|bedarf|bedürfen|bedurfte|gedenk(t|en)|gedachten?|bediente?n? sich|entledigt|bemächtigt)\b/i;
+/** Verbs whose dative object stands right after another noun (Sie widmete ihr Leben der Erforschung …). */
+const DAT_AFTER_NOUN = /\b(widme(t|te|ten|n)?|gab(en)?|gibt|gegeben|schenk(t|te|ten|en)|glaubt?|folgt?)\b/i;
+/** The same with the verb at the end: Ich möchte dieses Lied meiner Mutter widmen. */
+const DAT_AT_END = /^[^,.!?]*\b(widmen|gewidmet)\b/i;
+let nounSet: Set<string> | null = null;
+
+/** 1.0.110: der / einer / keiner before a feminine noun is the dative or the genitive (die Farbe der Blume, wegen der
+ *  Krise, der Bestechung angeklagt). The article alone can't tell; the words around it can. */
+export function genitiveSlot(before: string, after = ''): boolean {
+  const toks = before.trim().split(/\s+/).filter(Boolean);
+  const prev = (toks[toks.length - 1] ?? '').replace(/^[„"(]+/, '');
+  if (GEN_PREPS.has(prev.toLowerCase())) return true;
+  if (PREPS.has(prev.toLowerCase())) return false;
+  if (nounBefore(before)) return !DAT_AFTER_NOUN.test(before) && !DAT_AT_END.test(after);
+  return GEN_VERBS.test(`${before} ${after}`);
+}
+
+/** Whether the text ends in a noun (das Ende ___): a capital that is neither Sie nor the sentence's first word, unless
+ *  that first word is a noun of the word list. */
+function nounBefore(before: string): boolean {
+  const toks = before.trim().split(/\s+/).filter(Boolean);
+  const prev = (toks[toks.length - 1] ?? '').replace(/^[„"(]+/, '');
+  if (!/^[A-ZÄÖÜ][a-zäöüß-]+$/.test(prev) || /^(Sie|Ihnen)$/.test(prev)) return false;
+  return (toks.length > 1 && !/[.!?:]$/.test(toks[toks.length - 2])) || isNoun(prev);
+}
+
+function isNoun(x: string): boolean {
+  if (!nounSet) nounSet = new Set(WORDS.filter((w) => w.pos === 'n').flatMap((w) => [w.de, w.pl ?? '']).filter(Boolean));
+  return nounSet.has(x);
+}
+
+/** Prepositions and verbs behind which «den Löwen» is the dative plural, not the accusative singular of a -(e)n noun. */
+const DAT_BEFORE = /\b(von|mit|bei|aus|zu|nach|seit|außer|gegenüber)$/i;
+const DAT_VERBS = /\b(zugeschaut|zugesehen|geholfen|gedankt|applaudiert(en)?|gefolgt|gefallen)\b/i;
+
+/** Whether a slot holds this noun in the plural (den Bäumen, der Erfindungen, mit den Löwen). */
+export function pluralSlot(w: Word, p: { before: string; blank: string; after: string }): boolean {
+  if (w.plOnly) return true;
+  const head = p.blank.trim().split(/\s+/).pop() ?? '';
+  if (!w.pl || w.pl === '-' || (head !== w.pl && head !== `${w.pl}n`)) return false;
+  if (head !== w.de && !objForms(w).includes(head)) return true;
+  if (w.art !== 'der') return false;
+  // The same letters in the singular: den Löwen is plural only where the words around it want a dative, der Anwohner only
+  // right behind another noun (die Mehrheit der Anwohner).
+  if (/^der\b/i.test(p.blank)) return head === w.de && nounBefore(p.before);
+  return /^(k?ein|d)en\b/i.test(p.blank) && (DAT_BEFORE.test(p.before.trim()) || DAT_VERBS.test(`${p.before} ${p.after}`));
+}
+
+/** 1.0.110: the case of an example's slot, read from the whole sentence and not from the article alone: der / einer on a
+ *  feminine noun can be the genitive, den on a masculine one the dative plural. null = the slot shows no case. */
+export function slotCase(w: Word, p: { before: string; blank: string; after: string }): Case | 'gen' | null {
+  const g = genderOf(w);
+  const art = p.blank.trim().split(/\s+/)[0].toLowerCase();
+  if (!g) return null;
+  if (/^(d|(k|m|d|s)?ein|ihr|unser|eur)es$/.test(art)) return 'gen';
+  if (pluralSlot(w, p)) return /^(der|keiner)$/.test(art) ? 'gen' : caseOf('pl', art);
+  const c = caseOf(g, art);
+  return c === 'dat' && g === 'f' && genitiveSlot(p.before, p.after) ? 'gen' : c;
+}
+
+/** The article at the start of an example's slot ({einen Tee} → einen), or null (meine, zwei, no article). Genitive and
+ *  plural slots have none either: the stance table is about the singular (die Tassen of a die word looks the same). */
 export function slotArticle(w: Word, n: number): string | null {
   const parsed = (EXAMPLES[w.id] ?? []).map(parse).filter((x): x is NonNullable<typeof x> => !!x);
   if (!parsed.length) return null;
-  const first = parsed[n % parsed.length].blank.split(' ')[0].toLowerCase();
+  const p = parsed[n % parsed.length];
+  const first = p.blank.split(' ')[0].toLowerCase();
+  if (slotCase(w, p) === 'gen' || (!w.plOnly && pluralSlot(w, p) && !(w.art === 'die' && /^(die|keine)$/.test(first)))) return null;
   return (STANCES as readonly string[]).includes(first) || (KEIN_STANCES as readonly string[]).includes(first) ? first : null;
 }
 
@@ -275,14 +342,13 @@ const PREPS = new Set(['in', 'an', 'auf', 'mit', 'zu', 'von', 'bei', 'aus', 'nac
  *  feminine and neuter accusatives look like the nominative and test nothing). */
 export function caseClozes(w: Word, want: 'acc' | 'dat'): Array<{ shown: string; full: string; zh: string; answer: string; prep: string | null }> {
   if (!w.art) return [];
-  const g = (w.plOnly ? 'pl' : w.art === 'der' ? 'm' : w.art === 'die' ? 'f' : 'n') as 'm' | 'f' | 'n' | 'pl';
   const out: Array<{ shown: string; full: string; zh: string; answer: string; prep: string | null }> = [];
   for (const line of EXAMPLES[w.id] ?? []) {
     const p = parse(line);
     if (!p) continue;
     const toks = p.blank.split(' ');
     if (toks.length !== 2 || toks[1] !== w.de) continue;
-    if (caseOf(g, toks[0]) !== want) continue;
+    if (slotCase(w, p) !== want || (want === 'acc' && pluralSlot(w, p))) continue;
     const prev = p.before.trim().split(/\s+/).pop()?.toLowerCase() ?? '';
     out.push({ shown: `${p.before}___ ${toks[1]}${p.after}`.replace(/\s+/g, ' ').trim(), full: (p.before + p.blank + p.after).trim(), zh: p.zh, answer: toks[0], prep: PREPS.has(prev) ? prev : null });
   }
@@ -370,14 +436,51 @@ function detBase(d: string): string | null {
   return m[1].startsWith('d') && !m[2] ? m[1] : `ein${m[2] ?? ''}`;
 }
 
+/** Why the slot is in this case, in one line: from the word in front of it, not guessed (1.0.110: «auf den Bus» was called
+ *  a direct object, «das Ende der Geschichte» a dative). */
+function caseLine(c: Case | 'gen', g: 'm' | 'f' | 'n' | 'pl', before: string, after: string, noun: string): string {
+  const toks = before.trim().split(/\s+/).filter(Boolean);
+  const prev = (toks[toks.length - 1] ?? '').replace(/^[„"(]+/, '');
+  // was für ein … and um … zu + Infinitiv: the word in front is no preposition there.
+  const noPrep = /\bwas für$/i.test(before.trim()) || (/^(um|ohne|statt|anstatt)$/i.test(prev) && /\bzu [a-zäöüß]+n\b|[a-zäöüß]zu[a-zäöüß]+n\b/.test(after));
+  const prep = !noPrep && (PREPS.has(prev.toLowerCase()) || GEN_PREPS.has(prev.toLowerCase()) || /^(seit|außer|gegenüber|nahe|entgegen|bis)$/i.test(prev)) ? prev.toLowerCase() : null;
+  if (c === 'gen') {
+    const forms = '阳性和中性 des / eines（名词加 -s），阴性和复数 der / einer';
+    if (/^Danke$/i.test(prev)) return '固定说法，整句记：Danke der Nachfrage!（Nachfrage 是第二格）。';
+    if (prep && /^(laut|dank|entlang|binnen)$/.test(prep)) return `${prep} 后面第三格、第二格都行，阴性两种都是 der / einer。`;
+    if (prep) return `${prep} 后面用第二格：${forms}。`;
+    return /^[A-ZÄÖÜ]/.test(prev) ? `这里说的是「谁的」，用第二格：${forms}。` : `这个动词后面用第二格：${forms}。`;
+  }
+  if (c === 'dat') return `${prep ? `${prep} 后面这里` : '这里'}用第三格：阳性和中性 dem / einem，阴性 der / einer，复数 den。`;
+  if (c === 'acc') {
+    const forms = '阳性 der → den，ein → einen；阴性、中性不变';
+    if (prep) return `${prep} 后面这里用第四格：${forms}。`;
+    return TIME_SPAN.test(noun) ? `说多久、哪一天，用第四格：${forms}。` : `这里是动词的直接宾语，用第四格：${forms}。`;
+  }
+  if (g !== 'm') return '阴性、中性和复数的第一格和第四格同形：die / eine，das / ein，复数 die。';
+  if (/^(als|wie)$/i.test(prev)) return '这里用第一格：阳性 der / ein。';
+  return toks.some((t) => COPULA.has(t.toLowerCase())) ? '这里用第一格（主语，或者 sein、werden 后面说「是什么」）：阳性 der / ein。' : '这里是主语，用第一格：阳性 der / ein。';
+}
+const TIME_SPAN = /^(Tag|Monat|Abend|Moment|Augenblick)$/;
+
+/** Why an article cloze (mit ___ Bus) wants the case it wants. */
+export function slotReason(w: Word, answer: string, shown: string): string {
+  const [before = '', after = ''] = shown.split('\n')[0].split('___');
+  const g = genderOf(w);
+  const c = slotCase(w, { before, blank: `${answer} ${w.de}`, after });
+  return g && c ? caseLine(c, g, before, after, w.de) : '';
+}
+
 /** 完形填空答错讲清原因 (0.6.x): for an article + noun answer, one line of the case rule and one line on the input
  *  (wrong ending, or a right ending on another determiner). Empty when the answer is not article + noun. */
-export function clozeWhy(answer: string, w: Word, input: string): string[] {
+export function clozeWhy(answer: string, w: Word, input: string, shown = ''): string[] {
   const g = genderOf(w);
   const [det, ...rest] = answer.trim().split(/\s+/);
   const base = det ? detBase(det.toLowerCase()) : null;
   if (w.pos !== 'n' || !g || !rest.length || !base || key(rest.join(' ')) !== key(w.de)) return [];
-  const c = caseOf(g, base);
+  // The sentence without its own blank line (句中默写 can carry a second line under it).
+  const [before = '', after = ''] = shown.split('\n')[0].split('___');
+  const c = slotCase(w, { before, blank: [base, ...rest].join(' '), after });
   if (!c) return []; // e.g. a plural form (die Äpfel) of a masculine noun: no gender rule to give
   // 试玩 #46: the right article and the noun only a letter or two off is a spelling slip, not a case mistake.
   const [idet0, ...irest0] = input.trim().split(/\s+/);
@@ -385,15 +488,7 @@ export function clozeWhy(answer: string, w: Word, input: string): string[] {
   if (idet0 && inoun && key(idet0) === key(det) && key(inoun) !== key(w.de) && levenshtein(key(inoun), key(w.de)) <= (w.de.length >= 6 ? 2 : 1)) {
     return [`冠词和格都对，只是拼写错了：${w.de}（你写的是 ${inoun}）。`];
   }
-  const rule =
-    c === 'acc'
-      ? '这里是动词的直接宾语，用第四格：阳性 der → den，ein → einen；阴性、中性不变。'
-      : c === 'dat'
-        ? '这里用第三格：阳性和中性 dem / einem，阴性 der / einer，复数 den。'
-        : g === 'm'
-          ? '这里是主语，用第一格：阳性 der / ein。'
-          : '阴性、中性和复数的第一格和第四格同形：die / eine，das / ein，复数 die。';
-  const out = [rule];
+  const out = [caseLine(c, g, before, after, w.de)];
   const [idet, ...irest] = input.trim().split(/\s+/);
   if (idet && irest.length && key(irest.join(' ')) === key(rest.join(' ')) && key(idet) !== key(det)) {
     const ib = detBase(idet.toLowerCase());

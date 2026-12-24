@@ -334,38 +334,65 @@ def _make_conj(inf, three):
     return ' '.join(f.replace(' ', '_') for f in base) + ('|' + flags if flags else '')
 
 
+def weak_praet(core):
+    """er form of a regular Präteritum: machte, arbeitete, rechnete, atmete, but stimmte, trennte, lernte, wohnte."""
+    st = core[:-2] if core.endswith('en') else core[:-1]
+    return st + ('ete' if re.search(r'([td]|[^aeiouäöülrhmn][mn]|ch[mn])$', st) else 'te')
+
+
+def past_row(inf, three):
+    """'Präteritum (er)|hat/ist|Partizip II' of a verb that is not regular, else None. 1.0.110: straight from the list's
+    three forms, never guessed from the ending (vorbereiten is not reiten, verhängen not hängen)."""
+    parts = [p.strip() for p in three.split('·')] if three else []
+    if len(parts) != 3 or len(parts[2].split()) != 2:
+        return None
+    er, praet = parts[0].split(), parts[1].split()
+    aux, pp = parts[2].split()
+    particle = ''.join(er[1:])
+    core = inf[len(particle):]
+    # stellte wieder her (two words after the verb) is in no conjugation row, so it is listed too.
+    if praet[0] == weak_praet(core) and pp.endswith('t') and len(er) <= 2:
+        return None
+    return f"{' '.join(praet)}|{aux}|{pp}"
+
+
 AUX_FORMS = {'haben': {'habe', 'hast', 'hat', 'haben', 'habt'}, 'sein': {'bin', 'bist', 'ist', 'sind', 'seid'}}
 
 
+# haben and sein are both right in the sentences of these verbs (ist or hat mir auf den Fuß getreten): no question.
+EITHER_AUX = {'treten', 'einbrechen', 'durchdrehen', 'surfen'}
+
+
 def make_perfekt(inf, three, sentences):
+    if inf in EITHER_AUX:
+        return None
     parts = [p.strip() for p in three.split('·')] if three else []
     if len(parts) < 3:
         return None
     last = parts[-1].split()
-    if len(last) != 2 or last[0] not in ('hat', 'ist'):
+    if len(last) != 2 or not set(last[0].split('/')) <= {'hat', 'ist'}:
         return None
-    aux = 'haben' if last[0] == 'hat' else 'sein'
     pp = last[1]
-    sep = len(parts[0].split()) > 1
-    if sep or inf.startswith(INSEP) or inf.endswith('ieren'):
+    # Lv21 ge-…-t, Lv24 strong and mixed ge-…, Lv27 separable or without ge- (verstanden, passiert, gefallen).
+    if len(parts[0].split()) > 1 or not pp.startswith('ge') or (inf.startswith('ge') and not pp.startswith('geg')):
         kind = 'pre'
-    elif pp == 'ge' + inf[:-2] + 't' or pp == 'ge' + inf[:-2] + 'et':
-        kind = 'reg'
     else:
-        kind = 'irr'
-    for de, zh in sentences:
-        toks = tokens(de)
-        words = [t for _, _, t in toks]
-        if pp not in words:
-            continue
-        ai = next((i for i, (_, _, t) in enumerate(toks) if t.lower() in AUX_FORMS[aux]), None)
-        pi = words.index(pp)
-        if ai is None or ai >= pi:
-            continue
-        a0, a1, at = toks[ai]
-        p0, p1, _ = toks[pi]
-        ex = de[:a0] + '{' + at + '}' + de[a1:p0] + '[' + pp + ']' + de[p1:]
-        return f'{aux}|{pp}|{kind}|{ex}|{zh}'
+        kind = 'irr' if past_row(inf, three) else 'reg'
+    # 'hat/ist gerissen': both are right, the sentence shows which one it needs (the main one is tried first).
+    for aux in ('haben' if a == 'hat' else 'sein' for a in last[0].split('/')):
+        for de, zh in sentences:
+            toks = tokens(de)
+            words = [t for _, _, t in toks]
+            if pp not in words:
+                continue
+            ai = next((i for i, (_, _, t) in enumerate(toks) if t.lower() in AUX_FORMS[aux]), None)
+            pi = words.index(pp)
+            if ai is None or ai >= pi:
+                continue
+            a0, a1, at = toks[ai]
+            p0, p1, _ = toks[pi]
+            ex = de[:a0] + '{' + at + '}' + de[a1:p0] + '[' + pp + ']' + de[p1:]
+            return f'{aux}|{pp}|{kind}|{ex}|{zh}'
     return None
 
 
@@ -806,6 +833,7 @@ def main():
     # ---- examples, verbs ----
     ex = {}
     conj = {}
+    past = {}
     perf = {}
     unmarked = 0
     for w in words:
@@ -833,6 +861,9 @@ def main():
             c = make_conj(w['de'], w.get('three', ''))
             if c:
                 conj[w['de']] = c
+            pr = past_row(w['de'], w.get('three', ''))
+            if pr:
+                past[w['de']] = pr
             p = make_perfekt(w['de'], w.get('three', ''), w['_sents'])
             if p:
                 perf[w['de']] = p
@@ -939,6 +970,9 @@ def main():
     out.append('')
     out.append("/** Present tense of verbs the hand-written table lacks: 'ich du er wir ihr sie|flags' (_ = space, s = strong, p = strong past). */")
     out.append('export const LEX_CONJ: Record<string, string> = ' + json.dumps(conj, ensure_ascii=False, separators=(',', ':')) + ';')
+    out.append('')
+    out.append("/** Verbs that are not regular in the past: 'Präteritum (er)|hat or ist|Partizip II', from the list's three forms. */")
+    out.append('export const LEX_PAST: Record<string, string> = ' + json.dumps(past, ensure_ascii=False, separators=(',', ':')) + ';')
     out.append('')
     out.append("/** Perfekt of verbs the hand-written table lacks: 'aux|pp|kind|sentence with {aux} and [pp]|中文'. */")
     out.append('export const LEX_PERFEKT: Record<string, string> = ' + json.dumps(perf, ensure_ascii=False, separators=(',', ':')) + ';')

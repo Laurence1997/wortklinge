@@ -10,10 +10,12 @@ import { EXAMPLES, parse } from '../cloze';
 import { shuffle, type Rng } from '../rng';
 import type { Word } from '../types';
 import type { GramSys, GramTask } from './task';
-import { WORDS } from '../../data/words';
+import { objForms, WORDS } from '../../data/words';
 import { PREP_VERBS } from '../../data/grammar/prepVerbs';
-import { CONJ } from '../../data/verbs';
+import { CONJ, PERSONS } from '../../data/verbs';
 import { PERFEKT } from '../../data/perfekt';
+import { formsOf } from './weil';
+import { praetForms } from './praet';
 
 interface Line {
   de: string;
@@ -37,6 +39,13 @@ function lines(w: Word): Line[] {
 
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
+/** The edges of a word. \b only knows a–z: it finds an über in «gegenüber» and none in « über », a Schwei in «Schweiß». */
+const L = '(?<![A-Za-zÄÖÜäöüß])';
+const R = '(?![A-Za-zÄÖÜäöüß])';
+
+/** A form that can be the verb of a clause (ist, riecht, habe, würde), present, past or subjunctive. */
+const finite = (x: string) => [...formsOf(x)].some((f) => /:(pres|past|k2)$/.test(f));
+
 interface Spec {
   sys: GramSys;
   re: RegExp;
@@ -50,7 +59,14 @@ interface Spec {
   options?: (ans: string, m: RegExpExecArray) => string[] | null;
   /** A hint after the prompt, e.g. the infinitive. Null = this match can't be hinted, skip it. */
   hint?: (ans: string, m: RegExpExecArray) => string | null | undefined;
-  alts?: (ans: string) => string[];
+  /** Other answers that are just as right in this sentence. */
+  alts?: (ans: string, m: RegExpExecArray, de: string) => string[] | undefined;
+  altNote?: (ans: string) => string;
+}
+
+function altsOf(sp: Spec, ans: string, m: RegExpExecArray, de: string): Pick<GramTask, 'alts' | 'altNote'> {
+  const alts = sp.alts?.(ans, m, de);
+  return alts?.length ? { alts, altNote: sp.altNote?.(ans) } : {};
 }
 
 /** Every task this spec can make on this word. */
@@ -78,7 +94,7 @@ function build(w: Word, sp: Spec): GramTask[] {
       prompt: `${sp.prompt}${hint ? `（${hint}）` : ''} · ${zh}`,
       focus: `${de.slice(0, at)}___${de.slice(at + ans.length)}`,
       answer: ans,
-      alts: sp.alts?.(ans),
+      ...altsOf(sp, ans, m, de),
       options,
       tier: options ? 0 : 1,
       rule: sp.rule,
@@ -140,11 +156,11 @@ function prepPartners(prep: string): Array<{ ws: string[]; kasus: string }> {
       if (part && (sepC || baseC)) {
         const pp = PERFEKT[lemma]?.pp ?? (PERFEKT[base] ? part + PERFEKT[base].pp : undefined);
         for (const f of [lemma, `${part}zu${base}`, ...(pp ? [pp] : [])]) add([f]);
-        const bforms = new Set<string>([base, base.replace(/e?n$/, ''), ...Object.values((sepC ? c : baseC)!.forms).map((f) => f.split(' ')[0])]);
+        const bforms = new Set<string>([base, base.replace(/e?n$/, ''), ...Object.values((sepC ? c : baseC)!.forms).map((f) => f.split(' ')[0]), ...PERSONS.flatMap((q) => praetForms(sepC ? lemma : base, q)).map((f) => f.split(' ')[0])]);
         // aufpassen auf: the particle is the preposition itself, so the split form needs it twice (Pass auf die Straße auf).
         for (const f of bforms) add([f, part === v.prep ? `${part}#2` : part]), add([part + f]);
       } else {
-        const forms = new Set<string>([lemma, lemma.replace(/e?n$/, ''), ...(c ? Object.values(c.forms) : []), ...(PERFEKT[lemma] ? [PERFEKT[lemma].pp] : [])]);
+        const forms = new Set<string>([lemma, lemma.replace(/e?n$/, ''), ...(c ? Object.values(c.forms) : []), ...PERSONS.flatMap((q) => praetForms(lemma, q)), ...(PERFEKT[lemma] ? [PERFEKT[lemma].pp] : [])]);
         for (const f of forms) {
           add([f]);
           if (part && !c && f.startsWith(part) && f.length > part.length + 1) add([f.slice(part.length), part]);
@@ -164,18 +180,72 @@ function prepObjectVerb(prep: string, art: string, de: string): boolean {
   return prepPartners(prep.toLowerCase()).some(({ ws, kasus }) => fits(kasus) && ws.every((x) => (x === '@refl' ? [...REFL].some((r) => toks.has(r)) : has(x))));
 }
 
+const OTHER_ART: Record<string, string> = { dem: 'einem', einem: 'dem', den: 'einen', einen: 'den', das: 'ein', ein: 'das', die: 'eine', eine: 'die', der: 'einer', einer: 'der', des: 'eines', eines: 'des' };
+/** Nouns that only stand with der / die / das in these sentences (in der Nähe, auf dem Land, des Himmels). */
+const NO_EIN = new Set(
+  ('Nähe Suche Land Welt Mitte Innenstadt Altstadt Natur Erde Sonne Himmel Griff Zwischenzeit Vergangenheit Gegenwart Zukunft Süden Westen Osten Norden Öffentlichkeit Reihe Lage Regel Tat Höhe Probe ' +
+    'Sprung Quere Klemme Vordergrund Palme Internet Heimweg Rückweg Lunge Kehle Kinn Stirn Nase Börse Gastronomie Kälte Dunkelheit Dämmerung Luft Mars Mond Weltraum Kosmos Universum Bibel Antike Karibik ' +
+    'Ostküste Bundesrepublik Sowjetunion Umgebung Not Zeit Titelseite Tagesordnung Obhut Fürsorge Wildnis Ruhestand Knast Restmüll Biomüll Müll Fußboden Boden Unschuld Einsamkeit Realität Moral ' +
+    'Gesellschaft Politik Grund Hälfte Horizont Schulzeit Luftwaffe Armee Urlaub Uhr Jagd Woche Nacht Praxis Wetter Mittelalter Eishockey Alltag Datenschutz Adel Neid Terror Anstand Gleichgewicht ' +
+    'Selbstbewusstsein Straßenverkehr Verkehr Wasser Regen Schnee Nebel Geld Frieden Mindestlohn Lebensunterhalt Unterricht Studium Landwirtschaft Industrie Last Forschung Architektur Volk Verlängerung').split(' '),
+);
+let formNum: Map<string, 'sg' | 'pl' | 'both'> | null = null;
+/** Whether a noun form is singular, plural or both (Fenster), from the word list; undefined for names and unknown words. */
+function nounNumber(form: string): 'sg' | 'pl' | 'both' | undefined {
+  if (!formNum) {
+    formNum = new Map();
+    const add = (f: string, n: 'sg' | 'pl') => formNum!.set(f, formNum!.has(f) && formNum!.get(f) !== n ? 'both' : n);
+    for (const w of WORDS) {
+      if (w.pos !== 'n' || !w.art) continue;
+      if (!w.plOnly) for (const f of [w.de, ...objForms(w), ...(w.art === 'die' ? [] : [`${w.de}s`, `${w.de}es`])]) add(f, 'sg');
+      if (w.pl && w.pl !== '-') for (const f of [w.pl, `${w.pl}n`]) add(f, 'pl');
+    }
+  }
+  return formNum.get(form);
+}
+/** 1.0.110: the blank asks for the case, so ein and der of the same case both count (auf dem / auf einem Tisch). Not before a plural (in den Bergen) or a name (in der Schweiz). */
+function otherArticle(ans: string, m: RegExpExecArray, de: string): string[] | undefined {
+  const o = OTHER_ART[ans.toLowerCase()];
+  const noun = /^[^a-zäöüßA-ZÄÖÜ]*([A-ZÄÖÜ][A-Za-zäöüßÄÖÜ-]+)/.exec(de.slice(m.index + m[0].indexOf(ans) + ans.length))?.[1];
+  if (!o || !noun) return undefined;
+  // «in einer Stunde» (from now) is not «in der Stunde», «eines Tages» not «des Tages».
+  if (/^ein/i.test(ans) && /^(Stunde|Woche|Sekunde|Minute|Jahr|Tag|Monat|Moment|Augenblick|Tages|Nachts|Abends|Morgens)$/.test(noun)) return undefined;
+  // In the genitive the noun carries its -(e)s (des Himmels).
+  if (/^d/i.test(ans) && [noun, noun.replace(/s$/, ''), noun.replace(/es$/, '')].some((x) => NO_EIN.has(x))) return undefined;
+  const num = nounNumber(noun);
+  return num === 'sg' || (num === 'both' && !/^(die|den)$/.test(ans.toLowerCase())) ? [o] : undefined;
+}
+
+/** The preposition belongs to a noun, an adjective or a verb outside the list (Interesse an, stolz auf, Angst vor, ein
+ *  Bericht über): nobody asks Wo? or Wohin? there. Per preposition, tested on the whole sentence. */
+const OWN_CASE: Record<string, RegExp> = {
+  an: /Interess|interessier|Schuld|Gedanke|Gedenken|Erinner|erinner|Anforderung|gewöhn|Mangel|Bedarf|zweif|Zweif|Anteil|beteilig|Beteilig|Kritik|[Gg]laub|Vorteil|orientier|starb|sterb|stirb|gestorben/,
+  auf: /Lust|Rabatt|Auswirk|Einfluss|Rücksicht|Anspruch|(?<![A-Za-z])Recht(?![a-z])|Appetit|Angriff|Anschlag|Hinblick|vorbereit|Vorbereit|Bezug|[Aa]ntwort|Toast|[Vv]erzicht|stolz|böse|neidisch|eifersüchtig|schimpf|einig|verw[ei]+s|zugreif|Zugriff|schließen|Amtszeit|Hoffnung|gespannt|reagier|[Hh]inweis|hinwies|(?<![a-zäöüß])aus sein|auf einen (Kaffee|Tee|Dollar|Euro)|[Bb]is auf/,
+  vor: /Angst|[Ff]urcht|fürcht|Schutz|schütz|Respekt|flieh|flieg|floh|flücht|Flucht|kapitulier|[Ww]arn|weglauf|weggelaufen|[Ee]kel|Scheu|versteck|[Nn]ach wie vor/,
+  in: /verlieb|besteh|bestand|erfahren|involvier/,
+  unter: /(?<![a-zäöüß])(leid|litt)/,
+  über: /[Ss]prech|sprich|sprach|gesproch|[Rr]ede|[Bb]ericht|[Ll]ach|[Ff]reu|froh|[Ää]rger|aufreg|aufgeregt|[Dd]iskut|Diskussion|[Ss]treit|stritt|[Ii]nformier|Information|[Dd]enk|[Dd]acht|wunder|[Kk]lag|[Bb]eschw|Kontrolle|Überblick|schreib|schrieb|Buch|Bücher|Film|Artikel|Aufsatz|Vortrag|Witz|[Ee]rzähl|wissen|[Ww]eiß|wusst|lern|[Vv]erfüg|[Hh]errsch|[Ee]ntsch[ei]+d|[Uu]rteil|Gespräch|[Uu]nterh[aie]+lt|lustig|traurig|glücklich|enttäusch|überrasch|staun|hinweg|Meinung|Geschicht|Dokumentation|Nachricht|Klarheit|Macht|[Aa]bstimm|[Bb]erat|nachgedacht|erfahren|[Aa]ufklär|schimpf|jammer|Sorgen|Gedanken|[Ll]üg|gelogen|[Ss]pott|mecker|Übersicht|Enthüllung|Auskunft|Kolumne|geeinigt|einig(en|t|te|ten) (uns|sich|euch)|(uns|sich|euch) einig|abgestimmt|[Bb]enachrichtig|Unmut|berät|beriet|Kommando|(?<![a-zäöüß])wach(t|en|te|ten)(?![a-zäöüß])|die Runden|Million|Periode|Termin|einen Bekannten|eine Bekannte|Seiteneingang|finanzier|Funkgerät|Nahrung|Anzeige|Agentur|Plattform|das Internet|seit über/,
+};
+/** Said with either case, only seen another way: auf den / auf dem Tisch trommeln, das Wort in das / in dem Heft notieren. */
+const EITHER_CASE = /trommel|platzier|[Nn]otier|insperr|ingesperrt|festbind|festgebunden|ausbreit|ausgebreitet|verkriech|verkroch|aufschreib|aufgeschrieben|integrier|aufgenommen/;
 const TWOWAY: Spec = {
   sys: 'twoway',
-  re: /\b(in|an|auf|über|unter|vor|hinter|neben|zwischen) (dem|den|der|die|das|einem|einen|einer|eine|ein)\b (?=[A-ZÄÖÜ])/,
+  re: new RegExp(`${L}(in|an|auf|über|unter|vor|hinter|neben|zwischen) (dem|den|der|die|das|einem|einen|einer|eine|ein) (?=[A-ZÄÖÜ])`),
   group: 2,
   prompt: '双向介词：填冠词（Wo? 第三格 / Wohin? 第四格）',
-  rule: '双向介词（in, an, auf, über, unter, vor, hinter, neben, zwischen）：在哪里（Wo?）用第三格，去哪里、放到哪里（Wohin?）用第四格。',
+  rule: '双向介词（in, an, auf, über, unter, vor, hinter, neben, zwischen）：在哪里（Wo?）用第三格，去哪里、放到哪里（Wohin?）用第四格；从上面越过、横过去（über die Straße gehen, die Brücke über den Fluss）用第四格；说时间（Wann?）用第三格（vor dem Essen, in einer Stunde）。',
   // vor + time (vor einem Jahr) and fixed phrases are not places.
   // 1.0.50 (语法体检): «es kommt auf … an» (it depends on) is no place either.
+  // An den Bäumen vorbei, unter der Brücke hindurch: the way past or through takes the dative although somebody moves.
   skip: (m, de) =>
     (m[1] === 'vor' && /\b(Jahr|Jahren|Monat|Monaten|Woche|Wochen|Tag|Tagen|Stunde|Stunden|Minute|Minuten)\b/.test(de.slice(m.index))) ||
+    !!OWN_CASE[m[1]]?.test(de) ||
+    EITHER_CASE.test(de) ||
+    /^[^,.!?]* (vorbei|durch|hindurch|entlang)(?![a-zäöüß])/.test(de.slice(m.index)) ||
     prepObjectVerb(m[1], m[2], de) ||
     (m[1] === 'auf' && /\b(kommt|kommen|kam|ankommen)\b/.test(de) && /\ban[.!?,]|\bankommen\b/.test(de)),
+  alts: otherArticle,
+  altNote: (a) => `格对了。这句原来用的是 ${a}。`,
 };
 
 const PLACES = 'Arzt|Ärztin|Zahnarzt|Bäcker|Metzger|Friseur|Amt|Bahnhof|Supermarkt|Markt|Post|Bank|Apotheke|Flughafen|Rathaus|Kino|Training|Arbeit|Schule|Uni|Universität|Haltestelle|Kiosk|Hausarzt|Notarzt|Notaufnahme|Bürgeramt|Jobcenter|Ausländerbehörde|Konsulat|Fitnessstudio|Schwimmbad|Strand|Sport|Kurs|Unterricht|Kindergarten|Kita|Krankenhaus|Termin';
@@ -187,7 +257,10 @@ const WOHER: Spec = {
   rule: '去哪里：zum / zur（zum Arzt）；在哪里：beim / bei der（beim Arzt）；从哪里来：vom / von der（vom Arzt）。',
   options: (a) => (a.toLowerCase() === 'zur' ? ['zur', 'bei der', 'von der'] : ['zum', 'beim', 'vom']),
   // 1.0.50 (语法体检): «der Eingang vom Kino» is «of the cinema», not «from where» (and beim would fit as well).
-  skip: (m, de) => m[1] === 'vom' && /[a-zäöüß,] [A-ZÄÖÜ][a-zäöüß]+ $/.test(de.slice(0, m.index)),
+  // Bought or fetched: Brötchen vom Bäcker and beim Bäcker are both right, and so is dich vom / beim Arzt abholen.
+  skip: (m, de) =>
+    (m[1] === 'vom' && /[a-zäöüß,] [A-ZÄÖÜ][a-zäöüß]+ $/.test(de.slice(0, m.index))) ||
+    (/^(beim|vom)$/.test(m[1]) && /^(Arzt|Zahnarzt|Hausarzt|Bäcker|Metzger|Friseur|Kiosk|Supermarkt|Markt)$/.test(m[2]) && /hol|kauf/i.test(de)),
 };
 
 const POS_PAIR: Record<string, string> = { stelle: 'stehe', stellst: 'stehst', stellt: 'steht', stellen: 'stehen', lege: 'liege', legst: 'liegst', legt: 'liegt', legen: 'liegen' };
@@ -209,12 +282,36 @@ const POS_VERB: Spec = {
 // ---- 35 双宾语顺序 -----------------------------------------------------------------------------------------
 
 const DAT_PRON = '(mir|dir|ihm|Ihnen)';
+const DBL_OBJ = new RegExp(`${L}${DAT_PRON} ((den|die|das|einen|eine|ein|meinen|meine|mein|deinen|deine|dein) ([A-ZÄÖÜ][A-Za-zÄÖÜäöüß-]+))${R}`);
+/** The noun behind the pronoun is an object for sure: its article says so (den, einen, meinen), or the subject stands in
+ *  front of the pronoun — a pronoun, the first words of the clause, or the you of a command. «… hat mir die Ärztin
+ *  erklärt», «Fällt dir ein Beispiel ein?»: there the noun is the subject, and both orders are right. */
+function objectAfter(head: string, art: string, asks: boolean): boolean {
+  if (/^(den|einen|meinen|deinen)$/.test(art)) return true;
+  const ws = head.split(' ').filter(Boolean);
+  if (ws.some((x) => /^(ich|du|er|wir|man|sie|ihr|wer)$/i.test(x))) return true;
+  const v = ws.findIndex((x, i) => i > 0 && finite(x));
+  if (v > 0) return /^(Der|Ein|Mein|Dein|Sein|Unser)$/.test(ws[0]) || /^(Die|Das|Eine|Meine|Deine|Seine|Unsere)$/.test(ws[0]) || (v === 1 && NAMES_1.test(ws[0]));
+  return !asks && ws.length > 0 && formsOf(ws[0].toLowerCase()).has('imp');
+}
+const NAMES_1 = /^(Tom|Maria|Lina|Anna|Mama|Papa|Oma|Opa|Peter|Paul|Max|Lisa|Julia)$/;
 /** Swap the two objects: (dative pronoun)(article noun) → (article noun)(dative pronoun); es/ihn + dative the other way. */
-function dblObjWrong(de: string): string | null {
-  if (/\b(lass|lasst|lassen|Lass|Lasst|Lassen)\b/.test(de)) return null;
-  let m = new RegExp(`\\b${DAT_PRON} ((?:den|die|das|einen|eine|ein|meinen|meine|mein|deinen|deine|dein) [A-ZÄÖÜ][a-zäöüß]+)\\b`).exec(de);
-  if (m && !/ (Woche|Wochen|Jahr|Jahre|Stunde|Stunden|Tag|Tage|Monat|Minute|Minuten|Weile|Zeit)$/.test(m[2])) return de.slice(0, m.index) + `${m[2]} ${m[1]}` + de.slice(m.index + m[0].length);
-  m = new RegExp(`\\b(ihn) ${DAT_PRON}\\b`).exec(de);
+export function dblObjWrong(de: string): string | null {
+  if (/\b([Ll]ass|[Ll]asst|[Ll]assen|[Ll]ässt|ließ)\b/.test(de)) return null;
+  let m = DBL_OBJ.exec(de);
+  if (m && !/^(Woche|Wochen|Jahr|Jahre|Stunde|Stunden|Tag|Tage|Monat|Minute|Minuten|Weile|Zeit|Umständen)$/.test(m[4])) {
+    const before = de.slice(0, m.index);
+    const after = de.slice(m.index + m[0].length);
+    const clause = `${before.slice(Math.max(...[',', ';', ':', '.', '!', '?', '–', '„'].map((x) => before.lastIndexOf(x))) + 1)}`.trim();
+    const rest = after.split(/[,;:.!?–]/)[0];
+    if (/(^|\s)(von|vor|mit|zu|bei|nach|aus|hinter|neben|über|unter|an|in|auf|zwischen|gegenüber|außer|wie|als|und)$/.test(clause)) return null;
+    // Es ist mir eine Ehre: no object at all. eine Reihe von Fragen, eine Schachtel Streichhölzer: the noun goes on.
+    if (/(^|\s)([Ii]st|[Ss]ind|[Ww]ar|[Ww]aren|[Ww]äre|sei|[Bb]in|[Bb]ist|[Ww]ird|[Ww]erden|[Ww]urde)(?=\s|$)/.test(`${clause} ${rest}`)) return null;
+    if (/^ (von|vom|des|der|für|am|im|in|an|aus|über|und|oder|zu|zum|zur|mit|auf|als|[A-ZÄÖÜ])/.test(after)) return null;
+    if (!objectAfter(clause, m[3], /\?/.test(after))) return null;
+    return `${before}${m[2]} ${m[1]}${after}`;
+  }
+  m = new RegExp(`${L}(ihn) ${DAT_PRON}${R}`).exec(de);
   if (m) return de.slice(0, m.index) + `${m[2]} ${m[1]}` + de.slice(m.index + m[0].length);
   return null;
 }
@@ -263,7 +360,7 @@ const ADJ = new Set(WORDS.filter((x) => x.pos === 'adj').map((x) => x.de.toLower
 const IRREG_COMP: Record<string, string> = { besser: 'gut', lieber: 'gern', mehr: 'viel', höher: 'hoch', näher: 'nah', teurer: 'teuer', dunkler: 'dunkel', größer: 'groß', besten: 'gut', liebsten: 'gern', meisten: 'viel', höchsten: 'hoch', nächsten: 'nah', größten: 'groß' };
 const deUml = (x: string) => x.replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u');
 /** The base adjective of a comparative / superlative, when it is a known word (else the task is skipped). */
-function baseAdj(form: string, end: RegExp): string | null {
+export function baseAdj(form: string, end: RegExp): string | null {
   const f = form.toLowerCase();
   if (IRREG_COMP[f]) return IRREG_COMP[f];
   const stem = f.replace(end, '');
@@ -284,6 +381,8 @@ const SUP: Spec = {
   group: 1,
   prompt: '填最高级（am …sten）',
   rule: '最高级：am + 形容词 + (e)sten（am schnellsten, am besten, am liebsten）。',
+  // «am nächsten Morgen» is an ordinary adjective in front of its noun.
+  skip: (m, de) => m[1] === 'nächsten' && /^ [A-ZÄÖÜ]/.test(de.slice(m.index + m[0].length)),
   hint: (a) => baseAdj(a, /e?sten$/),
 };
 const ALS_WIE: Spec = {
@@ -327,7 +426,6 @@ const NEG_ADV: Spec = {
   group: 1,
   prompt: '还没 / 不再：选 noch nicht 还是 nicht mehr',
   rule: 'noch nicht = 还没有（以后会）；nicht mehr = 不再（以前是）。名词前：noch kein … / kein … mehr。',
-  skip: (_m, de) => /\bimmer noch nicht\b/.test(de) && false,
   options: () => ['noch nicht', 'nicht mehr'],
 };
 
@@ -346,35 +444,64 @@ const K2: Spec = {
 // ---- 61 将来时 werden -------------------------------------------------------------------------------------
 
 const WERDEN_P = '(werde|wirst|wird|werden|werdet)';
+/** The word at the end is the infinitive of the future. vergessen, erhalten … are participles too: those count only when a
+ *  person does it (Ich werde das nie vergessen; Die Termine werden nach Datum vergeben is the passive). */
+function futureVerb(x: string, de: string): boolean {
+  const f = formsOf(x);
+  if (!f.size) {
+    const base = /^(?:an|auf|aus|ein|gut|mit|ver|vor|weg|zu)([a-zäöüß]{4,})$/.exec(x)?.[1];
+    return !!base && formsOf(base).has('inf');
+  }
+  if (!f.has('inf') || /^ge[a-zäöüß]+(t|en)$/.test(x)) return false;
+  return !f.has('pp') || /\b(werde ich|ich werde|wirst du|du wirst|werden wir|wir werden|(er|sie) wird|wird (er|sie))\b/i.test(de);
+}
 const FUTURE: Spec = {
   sys: 'future',
   re: new RegExp(`\\b${WERDEN_P}\\b([^.!?,]* )([a-zäöüß]+en)[.!?]`),
   group: 1,
   prompt: '将来时：填 werden 的变位',
   rule: '将来时和推测：werden 变位放第二位，动词原形放句末（Ich werde morgen anrufen. Er wird krank sein.）。',
-  // A participle at the end is the passive, and werden as a full verb ("Ärztin werden") is not the future.
-  skip: (m) => /\bge[a-zäöüß]+(t|en)$/.test(m[3]) || m[3] === 'werden' || m[1] === 'werden' && m.index === 0,
+  // A participle at the end is the passive (Der Rabatt wird vom Preis abgezogen), an adjective is «to become» (Die Haut
+  // wird trocken), and werden as a full verb ("Ärztin werden") is not the future.
+  // gewartet werden müssen: the passive after a modal. «…, er werde kommen» is reported speech (wird is right as well).
+  skip: (m, de) => !futureVerb(m[3], de) || m[3] === 'werden' || (m[1] === 'werden' && m.index === 0) || (m[1] === 'werden' && /^(müssen|können|sollen|dürfen|wollen)$/.test(m[3]) && m[2].trim() === '') || (m[1] === 'werde' && !/\bich\b/i.test(de)),
   hint: () => 'werden',
 };
 
 // ---- 63 关系从句 ------------------------------------------------------------------------------------------
 
+/** «…, das ist sehr praktisch.»: the verb comes right after das, so it is a new main clause (das = that) and no relative
+ *  clause. «…, das entwendet worden war» only starts with a participle. */
+const verbSecond = (rest: string) => {
+  const first = rest.split(' ')[0];
+  return finite(first) && !/\b(worden|gewesen)\b/.test(rest);
+};
+const WELCH: Record<string, string> = { der: 'welcher', die: 'welche', das: 'welches', den: 'welchen', dem: 'welchem', denen: 'welchen' };
 const RELATIVE: Spec = {
   sys: 'relative',
   re: /[A-ZÄÖÜ][a-zäöüß]+, (der|die|das|den|dem|deren|dessen|denen) ([^,.!?]*) ([a-zäöüß]+)[,.!?]/,
   group: 1,
-  skip: (m) => (!/^(dessen|deren)$/.test(m[1]) && /^[A-ZÄÖÜ]/.test(m[2])) || /\bzu$|\bzu [a-zäöüß]+$/.test(m[2]) || /^[a-zäöüß]+zu[a-zäöüß]+en$/.test(m[3]) || m.index === 0,
+  skip: (m) => (!/^(dessen|deren)$/.test(m[1]) && /^[A-ZÄÖÜ]/.test(m[2])) || /\bzu$|\bzu [a-zäöüß]+$/.test(m[2]) || /^[a-zäöüß]+zu[a-zäöüß]+en$/.test(m[3]) || m.index === 0 || verbSecond(m[2]),
   prompt: '填关系代词',
   rule: '关系代词跟前面名词的性和数一样，格看它在从句里做什么（Der Mann, der hier wohnt / den ich kenne / dem ich helfe）；变位动词放从句末尾。',
+  // welcher, welche … stand for the same pronoun (书面).
+  alts: (a) => (WELCH[a] ? [WELCH[a]] : undefined),
+  altNote: (a) => `对。平时更常说 ${a}，welch- 是书面写法。`,
 };
 
 // ---- 65 被动、81 被动过去式 ---------------------------------------------------------------------------------
 
+/** A participle, not an infinitive that looks like one: «Das Buch wird dir gefallen», «Wer wird gewinnen?» are the future. */
+const isPassive = (x: string) => {
+  const f = formsOf(x);
+  return !f.has('inf') && (f.has('pp') || /iert$/.test(x) || (/^ge[a-zäöüß]+(t|en)$/.test(x) && !/^(gerecht|gewiss|gesamt|gegen)$/.test(x)));
+};
 const PASSIVE: Spec = {
   sys: 'passive',
-  re: /\b(wird|werden)\b[^.!?,]* (ge[a-zäöüß]+(?:t|en)|[a-zäöüß]+(?:iert))[.!?,]/,
+  re: /\b(wird|werden)\b[^.!?,]* ([a-zäöüß]{4,}(?:t|en))[.!?,]/,
   group: 1,
-  prompt: '被动：填 werden 的变位',
+  skip: (m) => !isPassive(m[2]),
+  prompt: '被动（现在）：填 werden 的变位',
   rule: '被动：werden + 第二分词放句末（Das Haus wird gebaut. Die Möbel werden geliefert.）。',
   hint: () => 'werden',
 };
@@ -382,6 +509,7 @@ const PASS_PAST: Spec = {
   sys: 'passPast',
   re: /\b(wurde|wurden)\b[^.!?,]* (ge[a-zäöüß]+(?:t|en)|[a-zäöüß]+(?:iert))[.!?,]/,
   group: 1,
+  skip: (m) => !isPassive(m[2]),
   prompt: '被动过去式：填 werden 的过去式',
   rule: '被动过去式：wurde / wurden + 第二分词（Das Haus wurde 1900 gebaut.）。',
   hint: () => 'werden，过去',
@@ -396,7 +524,6 @@ const ZU_INF: Spec = {
   prompt: '填 zu + 不定式',
   rule: 'Es ist wichtig / Ich habe vor / Er rät mir … 后面的动作用 zu + 不定式，放句末；可分动词 zu 夹在中间（anzurufen）。',
   hint: (a) => a.slice(3),
-  skip: (m) => /^zu (sehen|haben|tun)$/.test(m[1]) && false,
 };
 const CONNECTOR: Spec = {
   sys: 'zuInf',
@@ -404,13 +531,21 @@ const CONNECTOR: Spec = {
   group: 1,
   prompt: '选连接词：为了 um … zu / 为了 damit / 虽然 obwohl / 因为 weil',
   rule: '目的：主语相同用 um … zu + 不定式，不同用 damit + 从句；让步「虽然」用 obwohl；原因用 weil。',
-  // um must really be um … zu here (not "um acht Uhr").
-  skip: (m, de) => m[1].toLowerCase() === 'um' && !/\bzu [a-zäöüß]+en\b/.test(de.slice(m.index)),
+  // um must really be um … zu here (not "um acht Uhr"), and damit the conjunction («Damit löste er …» = with that).
+  skip: (m, de) => {
+    const rest = de.slice(m.index + m[0].length).trim();
+    return m[1].toLowerCase() === 'um' ? !/\bzu [a-zäöüß]+en\b/.test(rest) : m[1].toLowerCase() === 'damit' && finite(rest.split(' ')[0]);
+  },
   options: () => ['um', 'damit', 'obwohl', 'weil'],
 };
 
 // ---- 71 als / wenn、过去完成时、nachdem / bevor -----------------------------------------------------------------
 
+/** The clause in front of «, als» compares: älter, eine größere Wohnung, mehr, anders, eher, insofern. */
+function compares(before: string): boolean {
+  const clause = before.slice(Math.max(...[',', ';', ':', '.', '!', '?'].map((x) => before.lastIndexOf(x))) + 1);
+  return clause.split(/[^A-Za-zÄÖÜäöüß]+/).some((x) => /^(mehr|weniger|anders|andere[nrsm]?|eher|lieber|besser[a-z]*|insofern|insoweit|umso|desto)$/i.test(x) || (/er(e|en|er|es|em)?$/.test(x) && !!baseAdj(x.toLowerCase().replace(/(er)(e|en|er|es|em)$/, '$1'), /er$/)));
+}
 const SUBJ = '(?:ich|du|er|sie|es|wir|ihr|man|Sie|mein[a-z]*|dein[a-z]*|der|die|das|unser[a-z]*)';
 const ALS_WENN: Spec = {
   sys: 'alsWenn',
@@ -419,8 +554,8 @@ const ALS_WENN: Spec = {
   prompt: '时间从句：als 还是 wenn',
   rule: '过去发生过一次（或一段时期）用 als；反复发生、现在或将来用 wenn。',
   options: () => ['als', 'wenn'],
-  // A clause at the very start needs its comma; "…er, als ich dachte" is a comparison.
-  skip: (m, de) => (m.index === 0 && !de.includes(',')) || /[a-zäöüß]{2,}er, $/.test(de.slice(0, m.index + 2)),
+  // A clause at the very start needs its comma; "…er, als ich dachte", «mehr Zeit, als wir haben» are comparisons.
+  skip: (m, de) => (m.index === 0 && !de.includes(',')) || (m[1] === 'als' && compares(de.slice(0, m.index))),
 };
 const PLQ: Spec = {
   sys: 'plq',
@@ -428,7 +563,9 @@ const PLQ: Spec = {
   group: 1,
   // war + participle is mostly a state (war geschlossen); only verbs that take sein in the perfect count.
   // 考纲对照 2: the whole participle must be one of these (heruntergekommen 破旧的 is an adjective, not -gekommen).
-  skip: (m) => /^war/.test(m[1].toLowerCase()) && !/^(?:[a-zäöü]*(?:gegangen|gefahren|gekommen|geflogen|gelaufen|geblieben|gewesen|geworden|passiert|gestorben|geschwommen|gereist|gefallen)|eingeschlafen|aufgewacht|umgezogen|angekommen|abgefahren|ausgestiegen|eingestiegen|zurückgekommen|losgegangen|aufgestanden|aufgewachsen|weggelaufen|ausgezogen|eingezogen)$/.test(m[3]) || /^(?:herunter|vorge|unge|ange(?:sehen|nehm|messen))/.test(m[3]),
+  skip: (m) => /^war/.test(m[1].toLowerCase()) && !/^(?:[a-zäöü]*(?:gegangen|gefahren|gekommen|geflogen|gelaufen|geblieben|gewesen|geworden|passiert|gestorben|geschwommen|gereist|gefallen)|eingeschlafen|aufgewacht|umgezogen|angekommen|abgefahren|ausgestiegen|eingestiegen|zurückgekommen|losgegangen|aufgestanden|aufgewachsen|weggelaufen|ausgezogen|eingezogen)$/.test(m[3]) || /^(?:herunter|vorge|unge|ange(?:sehen|nehm|messen))/.test(m[3]) ||
+    // «echt abgefahren» (cool) is an adjective.
+    (m[3] === 'abgefahren' && /\b(echt|total|voll|so|richtig|ganz schön)$/.test(m[2])),
   prompt: '过去完成时：填 hatte / war 的变位',
   rule: '过去完成时（比过去更早的事）：hatte / war + 第二分词（Nachdem ich gegessen hatte, …）。位移和状态变化用 war。',
   hint: (a) => (/^h/.test(a.toLowerCase()) ? 'haben，过去' : 'sein，过去'),
@@ -482,14 +619,31 @@ const GENITIVE: Spec = {
   group: 1,
   prompt: '填属格冠词',
   rule: '属格（……的）：阳性和中性 des / eines + 名词加 -(e)s（des Monats）；阴性和复数 der。',
+  // Which word goes in: während ___ Studiums is des as well as meines.
+  hint: (a) => (a === 'des' ? 'der / das' : a.replace(/es$/, '')),
+  // «des Nachts» is a fixed old form (die Nacht).
+  skip: (m) => /^des Nachts$/.test(m[0]),
+  alts: otherArticle,
+  altNote: (a) => `格对了。这句原来用的是 ${a}。`,
 };
+const TIME_SPAN = /^(während|innerhalb)$/i;
+let masc: Set<string> | null = null;
+/** «…, während der Wächter schlief»: the conjunction. Its clause ends in the verb, or der stands with a masculine singular
+ *  (der Hund), which can't be a genitive. */
+function whileClause(before: string, after: string): boolean {
+  masc ??= new Set(WORDS.filter((w) => w.pos === 'n' && w.art === 'der' && !w.plOnly && w.pl !== w.de).map((w) => w.de));
+  const clause = after.split(/[,.!?;]/)[0].trim().split(' ');
+  return (/,\s*$/.test(before) && finite(clause[clause.length - 1])) || masc.has(clause.find((x) => /^[A-ZÄÖÜ]/.test(x)) ?? '');
+}
 const GEN_PREP: Spec = {
   sys: 'genPrep',
   re: /\b(Wegen|wegen|Trotz|trotz|Während|während|Innerhalb|innerhalb|Statt|statt) (des|der|eines|einer|meines|meiner|seines|seiner|ihres|ihrer|unseres|unserer)\b/,
   group: 1,
   prompt: '属格介词：wegen（因为）/ trotz（尽管）/ während（在……期间）/ innerhalb（在……之内）',
   rule: 'wegen、trotz、während、innerhalb、statt 后面跟属格（wegen des Regens, während der Arbeit）。',
-  options: () => ['wegen', 'trotz', 'während', 'innerhalb'],
+  // während der Arbeitszeit = innerhalb der Arbeitszeit: the two are never offered side by side.
+  options: (a) => ['wegen', 'trotz', 'während', 'innerhalb'].filter((x) => x === a.toLowerCase() || !(TIME_SPAN.test(a) && TIME_SPAN.test(x))),
+  skip: (m, de) => /^während$/i.test(m[1]) && m[2] === 'der' && whileClause(de.slice(0, m.index), de.slice(m.index + m[0].length)),
 };
 
 // ---- 101 n 变化名词、形容词名词化 -------------------------------------------------------------------------------
@@ -590,7 +744,9 @@ const SEIN_ZU: Spec = {
   rule: 'sein + zu + 不定式 = 能被 / 必须被（Der Bahnhof ist nur über den Seiteneingang zu erreichen.），主语是被做的东西；haben + zu + 不定式 = 必须做（Ich habe viel zu tun.），主语是做事的人。',
   skip: (m, de) =>
     /^(trocken|offen|eigen|golden|seltsam)$/.test(m[3]) ||
-    /\b(gewillt|bereit|Pflicht|froh|dabei)\b/.test(m[2]) ||
+    /\b(gewillt|bereit|Pflicht|froh|dabei|fähig|unfähig|Begriff|Vergnügen|Zeit|Gefühl|Ziel|Aufgabe)\b/.test(m[2]) ||
+    // «Es ist schön zu sehen, mit wie viel …», «Es ist absurd zu versuchen …»: it is nice / absurd to …, nothing is «to be done».
+    (/^Es (ist|war|wäre) (?:(?:nicht|sehr|so|auch|immer|wirklich) )?(?:absurd|nötig|schön|gut|wichtig|toll|interessant|traurig|besser|möglich|sinnlos|unmöglich|verboten|erlaubt|klug|dumm)$/.test(`Es ${m[1]} ${m[2]}`) && /^Es\b/.test(de)) ||
     // Es ist + adjective + zu-infinitive (Es ist ungefährlich, Fisch zu essen) is not sein + zu.
     (/^Es (ist|war) [a-zäöüß]+ /.test(de) && /^[a-zäöüß]+ [A-ZÄÖÜ]/.test(m[2])) ||
     (m[4] === ',' && /^, (was|wie|wo|ob|dass)\b/.test(de.slice(m.index + m[0].length - 1))),
@@ -602,6 +758,8 @@ const LASSEN_SICH: Spec = {
   group: 1,
   prompt: 'sich lassen + 不定式（= 能被……）：填缺的词',
   rule: 'sich lassen + 不定式 = 能被……（Das lässt sich reparieren. = Das kann repariert werden.）。',
+  // sich etwas einfallen lassen, sich scheiden lassen … say what somebody does.
+  skip: (m) => /\b(einfallen|scheiden|gehen|anmerken|entgehen|gefallen|bieten)[.!?,]$/.test(m[0]),
   options: () => ['sich', 'es', 'man'],
 };
 const BAR_VERB: Record<string, string> = { liefer: 'liefern', bezahl: 'bezahlen', erneuer: 'erneuern', sicht: 'sehen', verfüg: 'verfügen', ess: 'essen', trink: 'trinken', mach: 'machen', erreich: 'erreichen', les: 'lesen', wasch: 'waschen', vermeid: 'vermeiden', vergleich: 'vergleichen', erkenn: 'erkennen', halt: 'halten', brauch: 'brauchen', denk: 'denken', zahl: 'zahlen', trag: 'tragen', heil: 'heilen', erklär: 'erklären', bewohn: 'bewohnen', befahr: 'befahren', verwend: 'verwenden', kontrollier: 'kontrollieren' };
@@ -620,6 +778,37 @@ const BAR: Spec = {
 
 // 135 书面介词: aufgrund, infolge, angesichts, mithilfe, anhand … (all with the genitive). Typed, with the meaning.
 const NOM_PREP_ZH: Record<string, string> = { aufgrund: '由于', infolge: '由于……的结果', angesichts: '鉴于', mithilfe: '借助', anhand: '根据、凭借', bezüglich: '关于', hinsichtlich: '关于', mittels: '借助' };
+/** Other prepositions that are right in the same place: the reason words among each other, mittels and mithilfe … */
+function nomPrepAlso(ans: string, m: RegExpExecArray, de: string): string[] {
+  const a = ans.toLowerCase();
+  const next = de.slice(m.index + m[0].length).trim();
+  const von = /^von\b/.test(next);
+  const det = /^(d[a-z]+|ein[a-z]*|kein[a-z]*|mein[a-z]*|sein[a-z]*|ihr[a-z]*|unser[a-z]*)\b/.test(next);
+  switch (a) {
+    case 'bezüglich':
+    case 'hinsichtlich':
+      return ['bezüglich', 'hinsichtlich'].filter((x) => x !== a);
+    case 'aufgrund': {
+      // infolge: only behind something that happens (infolge des Unwetters), not aufgrund ihres Geschlechts.
+      const event = !/^[^,.!?]*(Geschlecht|Erfahrung|Immunität|Stunde|Mutation|Alter|Herkunft|Religion|Hautfarbe|Aussehen|Lage|Größe)/.test(next);
+      return [...(von ? [] : ['wegen']), ...(event ? ['infolge'] : [])];
+    }
+    case 'infolge':
+      return von ? ['aufgrund'] : ['aufgrund', 'wegen'];
+    case 'angesichts':
+      // «Angesichts seines Alters hat er sich gut geschlagen» weighs up, it gives no reason.
+      return /^[^,.!?]*Alters?(?![a-z])/.test(next) ? [] : ['aufgrund', 'wegen'];
+    case 'mittels':
+      return det ? ['mithilfe'] : [];
+    case 'mithilfe':
+      // «mittels der Nachbarn»: only with things.
+      return det && !/^der [A-ZÄÖÜ][a-zäöüß]+n\b/.test(next) ? ['mittels'] : [];
+    case 'anhand':
+      return /^[^,.!?]*(Fingerabdr|Nummernschild|Kleidung)/.test(next) ? ['mithilfe', 'aufgrund'] : ['mithilfe'];
+    default:
+      return [];
+  }
+}
 const NOM_PREP: Spec = {
   sys: 'nomPrep',
   re: new RegExp(`\\b(${Object.keys(NOM_PREP_ZH).map((x) => `${cap(x)}|${x}`).join('|')})\\b`),
@@ -627,7 +816,8 @@ const NOM_PREP: Spec = {
   prompt: '书面介词',
   rule: '书面语常用介词，后面多跟属格：aufgrund（由于）、infolge（由于……的结果）、angesichts（鉴于）、mithilfe（借助）、anhand（根据）、bezüglich / hinsichtlich（关于）。aufgrund 后面没有冠词时用 von（aufgrund von Regen）。',
   hint: (a) => NOM_PREP_ZH[a.toLowerCase()],
-  alts: (a) => (/^(bezüglich|hinsichtlich)$/i.test(a) ? ['bezüglich', 'hinsichtlich'] : []),
+  alts: nomPrepAlso,
+  altNote: (a) => `对。原句用的是 ${a}。`,
 };
 
 // 141 hin / her: her = 朝说话人, hin = 离开说话人. Only directional compounds (herein / hinaus, herkommen / hingehen).
@@ -641,7 +831,9 @@ const HIN_HER: Spec = {
   skip: (m, de) =>
     /^her(ein|aus)?ge(stellt|geben)/i.test(m[0]) ||
     (/^(her|hin)(ein|aus|auf|unter|über|ab)$/i.test(m[0]) && !/\b(komm|kam|geh|ging|gegangen|lauf|lief|fahr|fuhr|fall|fiel|kletter|steig|stieg|renn|rann|hastet|eil|setz|leg|stell|trag|zieh|zog)/i.test(de)) ||
-    /Impuls heraus/.test(de),
+    /Impuls heraus/.test(de) ||
+    // Down a hill, the stairs …: where the speaker stands is open (den Hügel hinunter / herunter laufen).
+    (/(unter|ab)$/.test(m[0]) && /\b(den|die|das) (?:[a-zäöüß]+n )?[A-ZÄÖÜ][a-zäöüß]+ $/.test(de.slice(0, m.index)) && !/\b(in|auf) (den|die|das) [A-ZÄÖÜ][a-zäöüß]+ $/.test(de.slice(0, m.index)) && !/\b(komm|kam|geh|ging|trag|bring)/i.test(de)),
   options: (a) => (a[0] === 'H' ? ['Hin', 'Her'] : ['hin', 'her']),
 };
 
@@ -662,6 +854,7 @@ const ALS_OB: Spec = {
   group: 1,
   prompt: 'als ob（好像）后面用第二虚拟式：填动词',
   rule: 'als ob / als wenn = 好像（其实不是），后面用第二虚拟式，动词放末尾（Er tut so, als ob er nichts wüsste.）。',
+  hint: (a) => K2_BASE[a],
 };
 
 // 165 sofern / indem / soweit / wohingegen.
@@ -671,7 +864,12 @@ const B2_CONJ: Spec = {
   group: 1,
   prompt: 'sofern（只要、如果）/ indem（通过……方式）/ soweit（就……而言）/ wohingegen（而）',
   rule: 'sofern = 只要、如果（条件）；indem = 通过……（方式：Man lernt, indem man spricht.）；soweit = 就……而言（Soweit ich weiß …）；wohingegen = 而（对比）。都是从句连词，动词放末尾。',
-  options: (a) => (a[0] === a[0].toUpperCase() ? ['Sofern', 'Indem', 'Soweit', 'Wohingegen'] : ['sofern', 'indem', 'soweit', 'wohingegen']),
+  // «Sofern möglich» and «Soweit möglich», «sofern / soweit ich das beurteilen kann» are both right: never side by side.
+  options: (a) => {
+    const other: Record<string, string> = { sofern: 'soweit', soweit: 'sofern' };
+    const xs = ['sofern', 'indem', 'soweit', 'wohingegen'].filter((x) => x !== other[a.toLowerCase()]);
+    return a[0] === a[0].toUpperCase() ? xs.map(cap) : xs;
+  },
 };
 
 // 171 让步、对比: zwar … aber, einerseits … andererseits.
@@ -707,13 +905,18 @@ const NOT_INF = new Set(['einen', 'keinen', 'meinen', 'deinen', 'seinen', 'ihren
 /** 句框: modal second, infinitive last. Wrong = the infinitive pulled up beside the modal (Ich muss kaufen heute Brot). */
 export function klammerWrong(de: string): string | null {
   const m = new RegExp(`^(Ich|Du|Er|Sie|Es|Wir|Ihr|Man) ${MODALS} ([^,;:]+) ([a-zäöüß]{3,}en)([.!?])$`).exec(de);
-  if (!m || NOT_INF.has(m[4]) || /\b(zu|und|oder|aber)$/.test(m[3])) return null;
+  // hingehen und die Kühe melken: two infinitives, two frames.
+  if (!m || NOT_INF.has(m[4]) || /\b(zu|und|oder|aber)$/.test(m[3]) || /[a-zäöüß]{3,}en (und|oder) /.test(m[3])) return null;
   return `${m[1]} ${m[2]} ${m[4]} ${m[3]}${m[5]}`;
 }
 /** 从句: the finite verb last. Wrong = the verb right after the subject (…, weil ich bin müde). */
 export function subOrderWrong(de: string): string | null {
   const m = new RegExp(`, (weil|dass|wenn|ob|obwohl|bevor|nachdem|damit|sobald) ${PRON_SUBJ} ([^,.!?;:]+) ([a-zäöüß]+)([,.!?])`).exec(de);
   if (!m || NOT_VERB.has(m[4]) || NOT_INF.has(m[4]) || /\bzu$/.test(m[3])) return null;
+  // weil ihr Freund …: her friend, not you; dass er unschuldig ist und nichts gestohlen hat: two verbs.
+  if (m[2] === 'ihr' && /^([a-zäöüß]+ )?[A-ZÄÖÜ]/.test(m[3]) && !/(t|seid)$/.test(m[4].replace(/^(ist|hat|wird)$/, ''))) return null;
+  // … dass ich bald aufgebe und stattdessen …: joined to its particle, the first verb is still one.
+  if ([...m[3].matchAll(/([a-zäöüß]+) (?:und|oder|aber)(?= )/g)].some((x) => finite(x[1]) || finite(x[1].replace(/^(ab|an|auf|aus|ein|her|hin|los|mit|nach|um|vor|weg|zu|zurück)/, '')))) return null;
   const start = m.index + 2;
   const end = m.index + m[0].length - 1;
   return `${de.slice(0, start)}${m[1]} ${m[2]} ${m[4]} ${m[3]}${de.slice(end)}`;
