@@ -4,7 +4,6 @@ import { ENTRY_DEFS } from '../data/rulesBookDefs';
 import type { BossQuestion } from '../data/boss';
 import type { Board } from '../data/boss3';
 import { maxHp } from '../core/state';
-import { rank } from '../core/classes';
 import { VOICE } from '../core/combat';
 import { canListen, listenOnce, listening } from './listen';
 import { BOSS as BOSS1 } from '../data/boss';
@@ -19,6 +18,7 @@ import { ambient, bossAttack, lettersFly, phaseTwo, titleCard, winScene } from '
 import { hpGhost } from './battleFx';
 import { HeroActor, heroPlay } from './heroActor';
 import { pxIcon } from './pixelIcons';
+import { lineKeys, saidLine, type SaidLine } from './saidLine';
 import { DEFAULT_LOOK } from '../core/look';
 
 const MIRA_ID = { name: '商人 Mira · 鉴定', de: 'Mira', healLine: '', healZh: '' };
@@ -50,6 +50,8 @@ export class BossUI {
   /** 首领战动画 3.0: the hero's HP and the plate's letters before the last answer (HP ghost, flying letters). */
   private hpBefore = 0;
   private lettersBefore = 0;
+  /** What it says now (先听后看, 1.0.115). */
+  private said: SaidLine | null = null;
   /** 第二阶段 has started in this fight (half the boss's HP gone). */
   private phase2 = false;
 
@@ -72,10 +74,21 @@ export class BossUI {
 
   private ask() {
     const f = this.fight!;
+    const s = this.ctrl.state;
     this.waiting = false;
-    this.deadline = f.seconds ? Date.now() + f.seconds * 1000 : Infinity;
+    this.deadline = Infinity;
     const meta = f.which === 7 ? LATER_BOSS[f.region!]! : f.which === 6 ? single(f) : f.which === 5 ? WEBER : f.which === 4 ? LINA : f.which === 3 ? BOSS3 : f.which === 2 ? BOSS2 : BOSS1;
-    this.ctrl.speak(f.delayNow ? `${BOSS3.delayLine} ${f.asked}` : f.healing ? `${meta.healLine} ${f.asked}` : f.asked);
+    const lead = f.delayNow ? BOSS3.delayLine : f.healing ? meta.healLine : '';
+    this.said = saidLine(f.asked, f.current.zh, {
+      // Mira and Greta point at a line with a gap in it: that one is read, not heard.
+      level: f.which === 6 ? 1 : s.level,
+      settings: s.settings,
+      speak: (de, onEnd) => this.ctrl.speak(de, undefined, onEnd),
+      spoken: lead ? `${lead} ${f.asked}` : undefined,
+      closed: this.beaten(f),
+      // The clock starts once the question can be read.
+      onShown: () => f.seconds && !this.waiting && (this.deadline = Date.now() + f.seconds * 1000),
+    });
     this.render();
     window.clearInterval(this.tick);
     this.tick = window.setInterval(() => this.onTick(), 250);
@@ -86,7 +99,7 @@ export class BossUI {
     const t = document.querySelector('#boss .timer') as HTMLElement | null;
     if (t && !this.fight!.seconds) t.hidden = true;
     else if (t) {
-      const pct = Math.max(0, left / (this.fight!.seconds * 1000)) * 100;
+      const pct = Number.isFinite(left) ? Math.max(0, left / (this.fight!.seconds * 1000)) * 100 : 100;
       (t.firstElementChild as HTMLElement).style.width = `${pct}%`;
       t.classList.toggle('low', pct < 25);
       // 首领战动画 3.0 ⑤: under a quarter of the time left, the stage darkens and pulses.
@@ -110,8 +123,9 @@ export class BossUI {
     this.lettersBefore = before;
     this.last = this.ctrl.answerBoss(value, timedOut);
     this.gained = (f.outcome === 'win' ? this.ctrl.state.name.length : this.letters(f)) - before;
-    // 天赋「争分」: each right answer in a timed boss dialogue adds a second.
-    if (this.last.ok && Number.isFinite(this.deadline) && rank(this.ctrl.state, 'zhengfen')) this.deadline += 1000;
+    // Answered by ear or not: now it can be read; after a miss also what it means.
+    this.said?.show();
+    if (!this.last.ok) this.said?.more();
     this.render();
     this.hitFx(this.last, timedOut);
   }
@@ -266,7 +280,19 @@ export class BossUI {
       this.continue();
       return true;
     }
+    if (this.waiting && this.said && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      if (e.key === 'ArrowUp') this.said.again();
+      else this.said.more();
+      return true;
+    }
     return false;
+  }
+
+  /** Fought and beaten before: its Chinese stays closed at first. */
+  private beaten(f: BossFight): boolean {
+    const g = this.ctrl.state.flags;
+    return !!(f.which === 7 ? g[`boss${f.region}Kills`] : f.which === 6 ? false : f.which === 5 ? g.weberForms : f.which === 4 ? g.linaFreed : f.which === 3 ? g.boss3Kills : f.which === 2 ? g.boss2Kills : g.bossKills);
   }
 
   render(): void {
@@ -274,7 +300,6 @@ export class BossUI {
     const s = this.ctrl.state;
     const el = $('boss');
     const BOSS = f.which === 7 ? LATER_BOSS[f.region!]! : f.which === 6 ? single(f) : f.which === 5 ? WEBER : f.which === 4 ? LINA : f.which === 3 ? BOSS3 : f.which === 2 ? BOSS2 : BOSS1;
-    const killed = f.which === 7 ? s.flags[`boss${f.region}Kills`] : f.which === 6 ? false : f.which === 5 ? s.flags.weberForms : f.which === 3 ? s.flags.boss3Kills : f.which === 2 ? s.flags.boss2Kills : s.flags.bossKills;
     const pips = h('div.pips');
     for (let i = 0; i < f.maxHp; i++) pips.append(h(`div.pip${i < f.hp ? '' : '.off'}`));
     const letters = this.letters(f);
@@ -289,8 +314,9 @@ export class BossUI {
       bar('hp', s.hp, maxHp(s)),
       h('div.timer', h('i', { style: 'width:100%' })),
     );
+    let box: HTMLInputElement | null = null;
     if (!this.waiting) {
-      const input = h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: /^ich /i.test(f.current.model) ? 'Ich …' : '…' }) as HTMLInputElement;
+      const input = (box = h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: /^ich /i.test(f.current.model) ? 'Ich …' : '…' }) as HTMLInputElement);
       input.style.cssText = 'flex:1 1 300px;background:#000;color:#fff;border:1px solid var(--line-hi);padding:9px 10px;font-size:20px;font-family:var(--mono)';
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
@@ -299,6 +325,7 @@ export class BossUI {
           this.submit(input.value);
         }
       });
+      if (this.said) lineKeys(input, this.said);
       // 开口作答: 34 级起可选；83 级起「说出来」是主按钮，打字照常能交（12-09 定：开口不做必修）.
       const st = this.ctrl.state;
       const canVoice = st.level >= VOICE.from && !st.settings.quiet && canListen();
@@ -315,7 +342,6 @@ export class BossUI {
         });
       }
       panel.append(h('div.row', input, umlautButtons(input), mic, h(st.level >= VOICE.required && canVoice ? 'button.btn' : 'button.btn.primary', { onclick: () => this.submit(input.value) }, canVoice && st.level >= VOICE.required ? '打字交 ↵' : '回答 ↵')));
-      window.setTimeout(() => input.focus(), 0);
     } else if (this.last) {
       const v = this.last;
       panel.append(
@@ -342,16 +368,16 @@ export class BossUI {
       f.finalAsked && !this.waiting ? h('div.askzh', LINA.finalZh) : '',
       f.delayNow && !this.waiting ? h('div', { style: 'color:var(--bad);font-family:var(--mono);font-size:18px' }, `「${BOSS3.delayLine}」`) : '',
       f.delayNow && !this.waiting ? h('div.askzh', BOSS3.delayZh) : '',
-      h('div.ask', shown.asked),
+      this.said?.el ?? '',
       shown.current.visual
         ? h('div.tagplate', { style: `font-size:${f.which === 3 || f.which === 7 ? 18 : 22}px;margin:6px auto;display:inline-block;white-space:pre;text-align:left` }, shown.current.visual)
         : shown.board
           ? h('div.tagplate', { style: 'font-size:16px;margin:6px auto;display:inline-block;white-space:pre;text-align:left;opacity:.7' }, `Abfahrt\n${boardText(shown.board)}`)
           : '',
-      h('div.row', { style: 'justify-content:center' }, h('button.btn.ghost.small', { onclick: () => this.ctrl.speak(shown.asked) }, pxIcon('sound'), '再听'), h('span.askzh', killed ? '' : `（${shown.current.zh}）`)),
       this.topicEl(f, shown.current.id),
       panel,
     );
+    box?.focus(); // at once, so that no key typed right after Enter is lost
   }
 
   /** 首领战标出考哪几条: 「这一问考：X」 under the question, and the fight's list (登场卡 also says it). */

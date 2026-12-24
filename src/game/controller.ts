@@ -1,6 +1,7 @@
 import { garbled } from './sprites';
 import { nearGoals, type GoalKind } from '../core/goals';
 import { freshNote } from '../core/npcNotes';
+import { answered, noteMine, type TalkPage } from '../ui/talkPage';
 import { articleB2ById, ARTICLE_B2_CFG, isArticleWord } from '../core/gram/articleB2';
 import { loadArticlesB1, loadArticlesB2, loadArticlesC1 } from '../data/articlesB2';
 import { revealLines, SYSTEM_TYPOS } from '../data/reveal17';
@@ -140,7 +141,10 @@ const MIRA = '商人 Mira';
 /** 「今天」 card › 差一点. */
 const GOAL_ICON: Record<GoalKind, PxIcon> = { boss: 'boss', tier: 'shield', level: 'level', unlock: 'lock', gem: 'gem', set: 'shield' };
 
-type DuelRun = { d: DuelScene; turns: number; targets: Word[]; used: Set<string>; leaked: Set<string>; known: string[]; clean: number; gramShown: Set<string>; grammar?: string[]; prefer?: string[]; voice?: boolean; onIdle?: () => void; cues?: string[]; goal?: DuelGoal | null; goalN?: number };
+type DuelRun = { d: DuelScene; page: TalkPage; turns: number; targets: Word[]; used: Set<string>; leaked: Set<string>; known: string[]; gramShown: Set<string>; grammar?: string[]; prefer?: string[]; onIdle?: () => void; cues?: string[]; goal?: DuelGoal | null; goalN?: number };
+type PersuadeRun = { p: PersuadeScene; page: TalkPage; key: string; attempt: number; known: string[]; onWin: () => void; onNoAi?: () => void; rounds: number };
+/** What was said so far, as the AI gets it. */
+type Said = Array<{ who: 'npc' | 'me'; de: string }>;
 
 export class Controller {
   state: GameState;
@@ -2986,7 +2990,6 @@ export class Controller {
     this.startDuel(d, {
       grammar,
       prefer,
-      voice: true,
       onIdle: () => say([{ who: `${a.name}（AI）`, text: '……（在发呆）' }, { who: SYS, text: 'AI 暂时不可用，冒险者在发呆。可以和它 PK。' }], undefined, [{ icon: 'sword', label: 'PK', act: () => this.pkAdventurer(a) }, { label: '走开', act: () => undefined }]),
     });
   }
@@ -3054,18 +3057,24 @@ export class Controller {
   }
 
   // ---- 决斗场 · AI 对话 (10): the chat with a wandering adventurer (chatAdventurer) and the scripts run on it ----
-  private startDuel(d: DuelScene, opt: { grammar?: string[]; prefer?: string[]; voice?: boolean; onIdle?: () => void; cues?: string[] } = {}): void {
+  private startDuel(d: DuelScene, opt: { grammar?: string[]; prefer?: string[]; onIdle?: () => void; cues?: string[] } = {}): void {
     const s = this.state;
     const [a, b] = DUEL.words;
     const targets = drawPractice(s, a + Math.floor(this.rng() * (b - a + 1)), this.rng);
-    const run: DuelRun = { d, turns: opt.cues?.length ?? duelTurns(s.level, this.rng), targets, used: new Set<string>(), leaked: new Set<string>(), known: knownWords(s), clean: 0, gramShown: new Set<string>(), ...opt };
+    const run: DuelRun = { d, page: this.talkPage(d.title, d.npc), turns: opt.cues?.length ?? duelTurns(s.level, this.rng), targets, used: new Set<string>(), leaked: new Set<string>(), known: knownWords(s), gramShown: new Set<string>(), ...opt };
     // AI 对话 小目标 (Lucas 2026-12-10 选 15): one grammar point to use N times, checked here on each line you send.
     run.goal = duelGoal(s, opt.prefer ?? [], this.rng);
     run.goalN = 0;
-    const goalLine = run.goal ? `小目标：用 ${run.goal.need} 次「${run.goal.tab}」（只是建议）。` : '';
-    if (targets.length) say([{ who: SYS, text: `这场要用上：${targets.map((w) => wordCue(w, s.settings)).join('、')}。最多 ${run.turns} 轮。${goalLine ? `\n${goalLine}` : ''}` }], () => this.duelStep(run, [], ''));
-    else if (goalLine) say([{ who: SYS, text: goalLine }], () => this.duelStep(run, [], ''));
-    else this.duelStep(run, [], '');
+    run.page.todo = [
+      targets.length ? `这场要用上：${targets.map((w) => wordCue(w, s.settings)).join('、')}。最多 ${run.turns} 轮。` : '',
+      run.goal ? `小目标：用 ${run.goal.need} 次「${run.goal.tab}」（只是建议）。` : '',
+    ].filter(Boolean);
+    this.duelStep(run, [], '');
+  }
+
+  /** The page of a talk; `who` without the 「（AI）」 and the job behind the name. */
+  private talkPage(title: string, npc: string): TalkPage {
+    return { title, who: npc.replace(/[（(].*$/, ''), rows: [], now: null, todo: [], onAnswer: () => undefined, onLeave: () => undefined };
   }
 
   /** AI 对话 小目标: how far the goal is, for the round prompt and the end lines ('' without a goal). */
@@ -3075,33 +3084,43 @@ export class Controller {
     return n >= run.goal.need ? `小目标「${run.goal.tab}」：用了 ${n} 次 ✓` : `小目标「${run.goal.tab}」：${n}/${run.goal.need}`;
   }
 
-  private duelStep(run: DuelRun, history: Array<{ who: 'npc' | 'me'; de: string }>, reply: string, spoken = false): void {
+  private duelStep(run: DuelRun, history: Said, reply: string, spoken = false): void {
     const s = this.state;
     const d = run.d;
-    waitToast('对方在想怎么回你……');
+    const page = run.page;
     const left = run.targets.filter((w) => !run.used.has(w.id));
     const round = history.filter((x) => x.who === 'me').length + (reply ? 1 : 0);
+    const leave = () => this.leaveDuel(run);
+    page.failed = false;
+    this.showTalk(page, leave);
     void duelTurn(d.scene, history, reply, s.level, left, run.known, run.grammar, round, run.turns).then((r) => {
+      if (page.left) return;
       if ('error' in r) {
+        page.failed = true;
+        this.panels.hideTalk();
         // 审核 1.0.10: mid-talk, a model or network error keeps the talk and the typed line; the player can retry.
         if ((r.error === 'net' || r.error === 'model') && history.length) {
           return say([{ who: SYS, text: `${r.error === 'model' ? 'AI 暂时不可用。' : '连不上 AI。'}刚才那句还在，可以重试。` }], undefined, [
             { label: '重试', act: () => this.duelStep(run, history, reply, spoken) },
-            { label: '结束', act: () => this.leaveDuel(run) },
+            { label: '结束', act: leave },
           ]);
         }
         // 冒险者: when the AI is out it stands 「在发呆」 and only PK is left.
         if (r.error === 'model' && run.onIdle) return run.onIdle();
         return say([{ who: SYS, text: r.error === 'offline' ? OFFLINE_AI : r.error === 'quota' ? '今天的 AI 对话次数用完了，明天再来。' : r.error === 'login' ? '登录过期了，重新登录后再来。' : r.error === 'model' ? 'AI 暂时不可用，稍后再来。' : '连不上 AI，稍后再试。' }]);
       }
-      const lines: Line[] = [];
+      // What there is to say about your line stands under it, about theirs under theirs.
+      const mine: string[] = [];
+      const theirs: string[] = [];
+      r.note = freshNote(run, r.note, reply); // 审核 1.0.10: a correction shows once, in the round it is about
+      if (r.note) mine.push(`纠错：${r.note}`);
       // 防泄露 ②: a target the reply could not keep quiet about. 1.0.95 (Lucas 12-10 按推荐): it stays in the talk
       // (the player did nothing wrong); using it still counts as used, but not as a review, since it was shown.
       for (const id of r.dropped ?? []) {
         const w = run.targets.find((x) => x.id === id);
         if (w && !run.used.has(id) && !run.leaked.has(id)) {
           run.leaked.add(id);
-          lines.push({ who: SYS, text: `「${meaningShort(w, s.settings)}」被对方先说出来了。你用上它还是算用上，只是不算复习。` });
+          theirs.push(`「${meaningShort(w, s.settings)}」被对方先说出来了。你用上它还是算用上，只是不算复习。`);
         }
       }
       // 1.0.95: a target the game finds in the line but the AI did not count was judged used wrong (the AI function
@@ -3113,7 +3132,7 @@ export class Controller {
           if (run.used.has(w.id) || r.used?.includes(w.id) || r.dropped?.includes(w.id) || !run.targets.includes(w)) continue;
           if (!wrong.has(w.id) && !usesWord(reply, w)) continue;
           run.used.add(w.id);
-          lines.push({ who: SYS, text: `△ 用上了 ${w.art ? `${w.art} ` : ''}${w.de}，但用得不太对（看纠错），不算复习。` });
+          mine.push(`△ 用上了 ${w.art ? `${w.art} ` : ''}${w.de}，但用得不太对（看纠错），不算复习。`);
         }
       }
       // Each target word used right counts as a context review (写对就算复习). Said aloud: a review, never 会写.
@@ -3124,27 +3143,26 @@ export class Controller {
         // 审核 1.0.10: say 「算复习一次」 only when reviewedByWriting really records one (same test as in srs.ts).
         // 1.0.95: a word the NPC said first is no review.
         const counted = !run.leaked.has(w.id) && !(spoken && s.words[w.id]?.placed) && reviewedByWriting(s, w);
-        lines.push({ who: SYS, text: `✓ 用上了 ${w.art ? `${w.art} ` : ''}${w.de}${counted ? `（算复习一次${spoken ? '；说出来的不算会写' : ''}）` : ''}` });
+        mine.push(`✓ 用上了 ${w.art ? `${w.art} ` : ''}${w.de}${counted ? `（算复习一次${spoken ? '；说出来的不算会写' : ''}）` : ''}`);
       }
       for (const g of r.gramOk ?? []) {
         if (run.gramShown.has(g)) continue; // praised once per talk
         run.gramShown.add(g);
-        lines.push({ who: SYS, text: `✓ 这句用对了「${g}」` });
+        mine.push(`✓ 这句用对了「${g}」`);
       }
       // AI 对话 小目标: checked on the line you sent, by rule (no extra AI call); one note per use until it is reached.
       if (reply && run.goal) {
         const before = run.goalN ?? 0;
         run.goalN = before + goalHits(reply, run.goal.id);
         if (run.goalN > before && before < run.goal.need)
-          lines.push({ who: SYS, text: run.goalN >= run.goal.need ? `✓ 小目标达成：「${run.goal.tab}」用了 ${run.goalN} 次` : `✓ 小目标：这句用上了「${run.goal.tab}」（${run.goalN}/${run.goal.need}）` });
+          mine.push(run.goalN >= run.goal.need ? `✓ 小目标达成：「${run.goal.tab}」用了 ${run.goalN} 次` : `✓ 小目标：这句用上了「${run.goal.tab}」（${run.goalN}/${run.goal.need}）`);
       }
       if (r.used?.length) this.persist();
-      r.note = freshNote(run, r.note, reply); // 审核 1.0.10: a correction shows once, in the round it is about
-      if (reply && !r.note.trim()) run.clean += 1; // 天赋「健谈」: lines with nothing to correct
-      const h2 = [...history, ...(reply ? [{ who: 'me' as const, de: reply }] : []), { who: 'npc' as const, de: r.de }];
+      const h2: Said = [...history, ...(reply ? [{ who: 'me' as const, de: reply }] : []), { who: 'npc' as const, de: r.de }];
       const turns = h2.filter((x) => x.who === 'me').length;
-      lines.push(...(r.note ? [{ who: '纠错', text: r.note }] : []), { who: d.npc, text: `${r.de}\n（${r.zh}）` });
-      if (run.voice) this.speak(r.de);
+      noteMine(page, mine);
+      page.now = { de: r.de, zh: r.zh, notes: theirs };
+      page.todo = [];
       // 审核 1.0.10: never done before the player has said anything; an adventurer chat or 剧本 that reaches its
       // last round counts as done (its goal is to talk the rounds through) once at least half its words were used,
       // so a talk of 「ja」「ok」 does not pay.
@@ -3171,17 +3189,49 @@ export class Controller {
           this.persist();
           this.refresh();
         }
-        const miss = run.targets.filter((w) => !run.used.has(w.id));
-        const goal = this.goalNote(run);
-        lines.push({ who: SYS, text: `${done ? `${freeChat ? `${d.title}：${d.id.startsWith('script-') ? '演完了' : '聊完了'}。` : `「${d.title}」办成了。`}${share === 0 ? '要用的词一个都没用上，这场没有奖励。' : ''}` : '时间到了，这次先到这里。'}${run.targets.length ? ` 用上了 ${run.used.size}/${run.targets.length} 个词${miss.length ? `；没用上：${miss.map((w) => w.de).join('、')}` : ''}。` : ''}${goal ? ` ${goal}。` : ''}` });
-        return say(lines);
+        page.over = { lines: [done ? `${freeChat ? (d.id.startsWith('script-') ? '演完了。' : '聊完了。') : `「${d.title}」办成了。`}${share === 0 ? '要用的词一个都没用上，这场没有奖励。' : ''}` : '时间到了，这次先到这里。', ...this.duelSum(run)] };
+        return this.showTalk(page, leave);
       }
-      const need = run.targets.filter((w) => !run.used.has(w.id)).map((w) => wordCue(w, s.settings)); // 审查修订: targets in Chinese (德语释义 1.0.12: or the definition + first letter)
-      const cue = (run.cues?.[turns] ? `\n这一句：${run.cues[turns]}` : '') + (run.goal && (run.goalN ?? 0) < run.goal.need ? `\n（${this.goalNote(run)}）` : '');
-      const ask = (): void =>
-        this.panels.ask(d.npc, `${r.de}\n（${r.zh}）${r.note ? `\n纠错：${r.note}` : ''}${need.length ? `\n（还要用上：${need.join('、')}；第 ${turns + 1}/${run.turns} 轮）` : `\n（第 ${turns + 1}/${run.turns} 轮）`}${cue}`, (text: string, sp?: boolean) => (text.trim() ? this.duelStep(run, h2, text.trim(), !!sp) : this.confirmLeave(ask, () => this.leaveDuel(run))), false, true); // 1.0.10 (Lucas): every AI talk has 按住说
-      say(lines, ask);
+      const need = left.filter((w) => !run.used.has(w.id)).map((w) => wordCue(w, s.settings)); // 审查修订: targets in Chinese (德语释义 1.0.12: or the definition + first letter)
+      page.todo = [
+        run.cues?.[turns] ? `这一句：${run.cues[turns]}` : '',
+        `${need.length ? `还要用上：${need.join('、')} · ` : ''}第 ${turns + 1}/${run.turns} 轮`,
+        run.goal && (run.goalN ?? 0) < run.goal.need ? this.goalNote(run) : '',
+      ].filter(Boolean);
+      this.showTalk(page, leave, (text, sp) => this.duelStep(run, h2, text, sp));
     });
+  }
+
+  /** The words and the goal of a finished talk, one line each. */
+  private duelSum(run: DuelRun): string[] {
+    const miss = run.targets.filter((w) => !run.used.has(w.id));
+    const goal = this.goalNote(run);
+    return [run.targets.length ? `用上了 ${run.used.size}/${run.targets.length} 个词${miss.length ? `；没用上：${miss.map((w) => w.de).join('、')}` : ''}。` : '', goal ? `${goal}。` : ''].filter(Boolean);
+  }
+
+  /** Show the page of a talk; `answer` once their line is there. Esc asks before it ends the talk, and what comes in
+   *  while it asks only waits. */
+  private showTalk(page: TalkPage, leave: () => void, answer?: (text: string, spoken: boolean) => void): void {
+    page.onAnswer = (text, spoken) => {
+      answered(page, text);
+      answer?.(text, spoken);
+    };
+    page.onLeave = () => {
+      page.asking = true;
+      this.confirmLeave(
+        () => {
+          page.asking = false;
+          if (!page.failed) this.panels.talk(page);
+        },
+        () => {
+          page.asking = false;
+          if (page.over) return this.panels.talk(page); // it came to its end meanwhile
+          page.left = true;
+          leave();
+        },
+      );
+    };
+    if (!page.asking) this.panels.talk(page);
   }
 
   /** 审核 1.0.10: 「不回答」 in a talk asks first, since leaving ends the whole talk, not just this line. */
@@ -3193,9 +3243,7 @@ export class Controller {
   }
 
   private leaveDuel(run: DuelRun): void {
-    const miss = run.targets.filter((w) => !run.used.has(w.id));
-    const goal = this.goalNote(run);
-    say([{ who: SYS, text: `这次先到这里。${run.targets.length ? `用上了 ${run.used.size}/${run.targets.length} 个词${miss.length ? `；没用上：${miss.map((w) => w.de).join('、')}` : ''}。` : ''}${goal ? ` ${goal}。` : ''}` }]);
+    say([{ who: SYS, text: ['这次先到这里。', ...this.duelSum(run)].join('') }]);
   }
 
   // ---- 说服段 (21, AI 对话; the story's persuasion scenes use persuade() with their own scene) -------------------
@@ -3409,16 +3457,22 @@ export class Controller {
     const key = `persuade_${p.id}`;
     // 审核 1.0.10: the attempt is counted in persuadeStep, once the player's first line got an answer.
     const attempt = ((s.flags[key] as number) ?? 0) + 1;
-    const run = { p, key, attempt, known: knownWords(s), onWin, onNoAi, rounds: 0 };
+    const run: PersuadeRun = { p, page: this.talkPage(p.title, p.npc), key, attempt, known: knownWords(s), onWin, onNoAi, rounds: 0 };
     say([{ who: SYS, text: `${p.intro}${attempt >= 2 ? '（又来了，留意他在意什么）' : ''}` }], () => this.persuadeStep(run, [], ''));
   }
 
-  private persuadeStep(run: { p: PersuadeScene; key: string; attempt: number; known: string[]; onWin: () => void; onNoAi?: () => void; rounds: number }, history: Array<{ who: 'npc' | 'me'; de: string }>, reply: string): void {
+  private persuadeStep(run: PersuadeRun, history: Said, reply: string): void {
     const s = this.state;
     const p = run.p;
-    waitToast('对方在想怎么回你……');
+    const page = run.page;
+    const leave = () => say([{ who: SYS, text: '你转身走了。不罚，可以再来。' }]);
+    page.failed = false;
+    this.showTalk(page, leave);
     void persuadeTurn({ scene: p.scene, cares: p.cares, formal: p.formal, argue: s.level >= PERSUADE.argueFrom }, run.attempt, history, reply, s.level, run.known).then((r) => {
+      if (page.left) return;
       if ('error' in r) {
+        page.failed = true;
+        this.panels.hideTalk();
         say([{ who: SYS, text: r.error === 'model' ? 'AI 暂时不可用，这次不算。' : aiErrorZh(r.error) }]);
         run.onNoAi?.();
         return;
@@ -3426,15 +3480,16 @@ export class Controller {
       // 审核 1.0.10: the NPC's opening line can't convince itself or flag the player's register.
       if (!reply) (r.convinced = false), (r.registerWrong = false);
       else if (s.flags[run.key] !== run.attempt) s.flags[run.key] = run.attempt;
-      const h2 = [...history, ...(reply ? [{ who: 'me' as const, de: reply }] : []), { who: 'npc' as const, de: r.de }];
+      const h2: Said = [...history, ...(reply ? [{ who: 'me' as const, de: reply }] : []), { who: 'npc' as const, de: r.de }];
       // A round with the wrong Sie / du doesn't count.
       if (reply && !r.registerWrong) run.rounds += 1;
       const counted = run.rounds;
       r.note = freshNote(run, r.note, reply); // 审核 1.0.10: a correction shows once, in the round it is about
-      // The wrong Sie / du already gets the NPC's reaction and a 系统 line: the note need not say it a third time.
+      // The wrong Sie / du already gets the NPC's reaction and a line of its own: the note need not say it a third time.
       if (r.registerWrong && /\b(sie|du|dich|dir|dein\w*|ihnen|ihr\w*)\b|duzen|siezen|称呼|您/i.test(r.note)) r.note = '';
-      const lines: Line[] = [...(r.note ? [{ who: '纠错', text: r.note }] : []), { who: p.npc, text: `${r.de}\n（${r.zh}）` }];
-      if (r.registerWrong) lines.push({ who: SYS, text: `称呼用错了（这里要用 ${p.formal ? 'Sie' : 'du'}），这一轮不算。` });
+      noteMine(page, [r.note ? `纠错：${r.note}` : '', r.registerWrong ? `称呼用错了（这里要用 ${p.formal ? 'Sie' : 'du'}），这一轮不算。` : ''].filter(Boolean));
+      page.now = { de: r.de, zh: r.zh };
+      page.todo = [];
       if (r.convinced) {
         s.flags[`persuaded_${p.id}`] = true;
         const today = dayKey(now(s));
@@ -3443,23 +3498,18 @@ export class Controller {
         const paid = (s.flags.aiPayN as number) <= CONFIG.aiPaidPerDay;
         const gold = paid ? Math.round(DUEL.goldPerLevel * s.level) : 0;
         s.gold += gold;
-        lines.push({ who: SYS, text: `说服了！${paid ? `金币 +${gold}` : `今天前 ${CONFIG.aiPaidPerDay} 场 AI 对话的奖励已领完`}` });
+        page.over = { lines: [`说服了！${paid ? `金币 +${gold}` : `今天前 ${CONFIG.aiPaidPerDay} 场 AI 对话的奖励已领完`}`], then: run.onWin };
         this.persist();
         this.refresh();
-        return say(lines, run.onWin);
+        return this.showTalk(page, leave);
       }
       if (counted >= PERSUADE.rounds) {
-        lines.push({ who: SYS, text: `这次没说服他，可以再来${run.attempt === 1 ? '；下次他会透露自己在意什么' : '；留意他说过在意什么'}。` });
+        page.over = { lines: [`这次没说服他，可以再来${run.attempt === 1 ? '；下次他会透露自己在意什么' : '；留意他说过在意什么'}。`] };
         this.persist();
-        return say(lines);
+        return this.showTalk(page, leave);
       }
-      const ask = (): void =>
-        this.panels.ask(p.npc, `${r.de}\n（${r.zh}）${r.note ? `\n纠错：${r.note}` : ''}\n（第 ${counted + 1}/${PERSUADE.rounds} 轮 · 用 ${p.formal ? 'Sie' : 'du'}）`, (text: string) =>
-          text.trim() ? this.persuadeStep(run, h2, text.trim()) : this.confirmLeave(ask, () => say([{ who: SYS, text: '你转身走了。不罚，可以再来。' }])),
-          false,
-          true, // 1.0.10 (Lucas): 按住说 here too; the heard text fills the box to check before sending
-        );
-      say(lines, ask);
+      page.todo = [`第 ${counted + 1}/${PERSUADE.rounds} 轮 · 用 ${p.formal ? 'Sie' : 'du'}`];
+      this.showTalk(page, leave, (text) => this.persuadeStep(run, h2, text));
     });
   }
 

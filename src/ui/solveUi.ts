@@ -174,7 +174,7 @@ function talkBody(
       );
     wrap.append(
       h(
-        "div.row",
+        "div.row.talk-go",
         enterButton("收下 ↵", () => done(tier, plus)),
       ),
     );
@@ -183,7 +183,7 @@ function talkBody(
   if (hold) {
     wrap.append(
       h(
-        "div.row",
+        "div.row.talk-go",
         enterButton("下一句 ↵", () => setHold(false)),
       ),
     );

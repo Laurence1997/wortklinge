@@ -60,7 +60,7 @@ import { loginView } from './account';
 import { toast } from './feedback';
 import { THING_KEY } from '../game/panelKeys';
 import { ACHIEVEMENTS, NOTES } from '../data/achievements';
-import { canListen, lastConfidence, listening, listenOnce, stopHold } from './listen';
+import { canListen, lastConfidence, listening, listenOnce } from './listen';
 import { clarity, shadowOk } from '../core/shadow';
 import { DIARY, DIARY_WRITER, type DiaryBlank } from '../data/diary';
 import { AREAS, SCENE_BY_ID } from '../data/world';
@@ -76,9 +76,12 @@ import { checkJournal, type JournalHint } from '../core/journal';
 import { ensureShop, price, refreshCost, sellPrice, SLOT_NOUN } from '../core/shop';
 import { buyPattern, saidPrice, saidSellPrice, SELL_PATTERN, type ShopVerdict } from '../core/shopTalk';
 import { solveBody, solveTitle, type SolveView } from './solveUi';
+import { replyBox } from './replyBox';
+import { HEAR_FIRST } from './saidLine';
+import { talkPage, type TalkPage } from './talkPage';
 import { regionSolveList, shopFactor } from '../core/solve';
 
-export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today';
+export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'talk' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today';
 
 /** UI 到 7 分 (1.0.90): the pixel icon of each tab (the same icons as the top menu). */
 
@@ -169,6 +172,12 @@ export class Panels {
       const a = this.asking;
       this.asking = null;
       window.setTimeout(() => a.onAnswer(''), 0);
+    }
+    if (this.open === 'talk' && this.talking) {
+      const t = this.talking;
+      this.talking = null;
+      t.asking = !t.over; // from now on, before the question is even up: what comes in waits
+      window.setTimeout(() => (t.over ? t.over.then?.() : t.onLeave()), 0);
     }
     if (this.open === 'journal' && this.journalState) {
       // 审核 1.0.10: closing an unsaved entry keeps the draft (per session, for the same words).
@@ -297,64 +306,30 @@ export class Panels {
     }
     if (this.open === 'ask' && this.asking) {
       const a = this.asking;
-      // 1.0.10 (Lucas): every reply box is a full-width multi-line box that grows with the text. Enter sends,
-      // Shift+Enter starts a new line; 小作文 (multi) keeps Ctrl+Enter to send so Enter can start a new line.
-      const input = h('textarea.ask', {
-        rows: a.multi ? 6 : 3,
-        autocomplete: 'off',
-        spellcheck: 'false',
-        placeholder: a.multi ? 'Ich …（Enter 换行，Ctrl + Enter 交）' : 'Ich …（Enter 发送，Shift + Enter 换行）',
-        style: 'width:100%;box-sizing:border-box;font-size:18px;line-height:1.5;resize:vertical',
-      }) as HTMLTextAreaElement;
-      autoGrow(input);
-      // 冒险者语音对话: hold to speak German (Chrome's recognition); the text goes the same way as typed.
-      let heard = '';
-      const go = () => {
-        if (!input.value.trim()) return;
-        this.asking = null;
-        this.close();
-        a.onAnswer(input.value, !!heard && input.value.trim() === heard);
-      };
-      const mic = a.voice && canListen()
-        ? h('button.btn', {
-            title: '按住说德语，松开结束',
-            onmousedown: async () => {
-              const s = this.ctrl.state;
-              if (!s.flags.voiceChatNote) {
-                s.flags.voiceChatNote = true;
-                toast('说话时 Chrome 会把录音发给 Google 识别，不想用就打字。');
-              }
-              mic!.replaceChildren(pxIcon('mic'), '在听……');
-              const r = await listenOnce({ hold: true });
-              mic!.replaceChildren(pxIcon('mic'), '按住说');
-              if (r?.[0]) {
-                heard = r[0].trim();
-                input.value = heard;
-                input.focus();
-              } else if (r === null) toast('用不了麦克风：在地址栏左边的网站设置里允许麦克风');
-            },
-            onmouseup: () => stopHold(),
-            onmouseleave: () => stopHold(),
-          }, pxIcon('mic'), '按住说')
-        : null;
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229) {
-          // 不回答 Esc (an Esc that cancels an IME composition is left alone).
-          e.preventDefault();
-          e.stopPropagation();
+      const box = replyBox({
+        state: this.ctrl.state,
+        multi: a.multi,
+        voice: a.voice,
+        onEsc: () => this.close(),
+        onSend: (text, spoken) => {
+          this.asking = null;
           this.close();
-          return;
-        }
-        if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && (a.multi ? e.ctrlKey || e.metaKey : !e.shiftKey)) {
-          e.preventDefault();
-          e.stopPropagation();
-          go();
-        } else e.stopPropagation(); // typing in the box never reaches the game's keys
+          a.onAnswer(text, spoken);
+        },
       });
-      panel.append(h('h2', h('span', a.title), h('button.btn.ghost', { onclick: () => this.close() }, '不回答 Esc')), h('p', { style: 'white-space:pre-line' }, a.prompt), input, h('div.typing', umlautButtons(input), mic, h('button.btn.primary', { onclick: go }, a.multi ? '交 Ctrl+↵' : '回复 ↵')));
+      panel.append(h('h2', h('span', a.title), h('button.btn.ghost', { onclick: () => this.close() }, '不回答 Esc')), h('p', { style: 'white-space:pre-line' }, a.prompt), box.el);
       clear(el).append(panel);
       el.onclick = null;
-      window.setTimeout(() => input.focus(), 0);
+      window.setTimeout(() => box.input.focus(), 0);
+      return;
+    }
+    if (this.open === 'talk' && this.talking) {
+      const t = this.talking;
+      const leave = () => this.close();
+      panel.append(h('h2', h('span', t.title), h('button.btn.ghost', { onclick: leave }, t.over ? '好 Esc' : '离开 Esc')), talkPage(t, this.ctrl.state, (de, onEnd) => this.ctrl.speak(de, undefined, onEnd), leave));
+      clear(el).append(panel);
+      el.onclick = null;
+      window.setTimeout(() => (el.querySelector('textarea.ask, button.duel-next') as HTMLElement | null)?.focus(), 0);
       return;
     }
     if (this.open === 'quiz' && this.quiz) {
@@ -421,7 +396,7 @@ export class Panels {
     const shown = menuFor(this.ctrl.state.level, document.body.classList.contains('opening'));
     const tabs = h('div.tabs', ...MENU.filter((m) => m === here || shown.includes(m)).map((m) => h(`button.btn${m === here ? '.on' : ''}`, { onclick: () => this.show(m.id) }, pxIcon(m.icon, 18), m.zh)));
     panel.append(h('h2', h('span', pxIcon(here.icon, 28), here.zh), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
-    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), today: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, { state: this.ctrl.state, persist: () => this.ctrl.persist() }), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
+    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), talk: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), today: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, { state: this.ctrl.state, persist: () => this.ctrl.persist() }), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
     panel.append(body);
     clear(el).append(panel);
     if (keepTop) panel.scrollTop = keepTop;
@@ -1125,6 +1100,21 @@ export class Panels {
   ask(title: string, prompt: string, onAnswer: (text: string, spoken?: boolean) => void, multi = false, voice = false): void {
     this.asking = { title, prompt, onAnswer, multi, voice };
     this.show('ask');
+  }
+
+  private talking: TalkPage | null = null;
+
+  /** AI 对话和说服 (1.0.115): the page of a talk, opened or drawn again after each line. */
+  talk(page: TalkPage): void {
+    this.talking = page;
+    this.show('talk');
+  }
+
+  /** Put the page away without its Esc (an error is about to be told). */
+  hideTalk(): void {
+    if (this.open !== 'talk') return;
+    this.talking = null;
+    this.close();
   }
 
   private quiz: { title: string; intro: string; queue: Word[]; done: Word[]; last?: { ok: boolean; text: string; word?: Word; tail?: string; syn?: boolean }; onDone: () => void } | null = null;
@@ -2763,7 +2753,7 @@ export class Panels {
   private settings(): HTMLElement {
     const s = this.ctrl.state;
     const wrap = h('div');
-    const toggle = (label: string, key: 'tts' | 'autoZh' | 'chestAnim' | 'realtime' | 'realtimeSlow' | 'quiet' | 'mainStar' | 'lessMotion', note: string) => {
+    const toggle = (label: string, key: 'tts' | 'autoZh' | 'hearFirst' | 'chestAnim' | 'realtime' | 'realtimeSlow' | 'quiet' | 'mainStar' | 'lessMotion', note: string) => {
       const cb = h('input', { type: 'checkbox' }) as HTMLInputElement;
       cb.checked = key === 'realtimeSlow' || key === 'quiet' || key === 'lessMotion' ? !!s.settings[key] : s.settings[key] !== false;
       cb.onchange = () => {
@@ -2806,6 +2796,7 @@ export class Panels {
         group(
           '显示',
           toggle('自动显示台词的中文', 'autoZh', '关掉就先只给德语，点一下再看中文'),
+          s.level >= HEAR_FIRST ? toggle('对话先听后看', 'hearFirst', '首领、麻烦事、说服、AI 对话：先念，念完再出德语字') : '',
           this.defLangRow(),
           toggle('主线 ★ 标记', 'mainStar', '在地图上标出主线还没写对的词'),
           toggle('开箱动画', 'chestAnim', '宝箱抖一下再打开，任意键跳过'),
