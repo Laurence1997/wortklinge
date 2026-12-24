@@ -8,6 +8,7 @@
 import { likeAdjective, pluralsOf } from './bothRight';
 import { normalize } from './grading';
 import { praetForms } from './gram/praet';
+import { imperative } from './gram/imperative';
 import { findUse } from './journal';
 import type { Word } from './types';
 import { pastOf, ppOf, secondPast } from '../data/past';
@@ -62,6 +63,13 @@ const LITTLE: Array<[RegExp, string]> = [
 ];
 /** Said as one thing. */
 const PHRASES = ['zu Hause', 'nach Hause', 'zu Fuß', 'zum Glück', 'zum Beispiel', 'wie viel', 'wie viele', 'in Ordnung', 'ab und zu', 'vor allem', 'ein bisschen', 'ein paar', 'gar nicht', 'auf keinen Fall', 'auf jeden Fall', 'zu Bett'].map((x) => ({ x, t: x.split(' ').map(k) }));
+/** Not in the list and first in a sentence, where the capital says nothing: how the word is written elsewhere. */
+const FIRST: Record<string, string> = {
+  eingemachtes: 'Eingemachtes', dieselbe: 'dieselbe', vervollstaendige: 'vervollständigen', waerst: 'wäre', moege: 'möge', schachmatt: 'schachmatt',
+  ...Object.fromEntries('qualitativ aufgrund bezüglich hinsichtlich mithilfe anhand gemäß beidseits sowohl keinerlei idealerweise zuallererst irgendwas dies all deren hey oh psst nanu bravo oje kriechend'.split(' ').map((x) => [k(x), x])),
+};
+const first = (raw: string, next: string): string =>
+  FIRST[k(raw)] ?? (/^(Sie|wir)$/.test(next) && /en$/.test(raw) ? raw.toLowerCase() : /(isch|ig|iv|ett)(e|er|es|en)$/.test(raw) && /^[A-ZÄÖÜ]/.test(next) ? raw.toLowerCase().replace(/(e|er|es|en)$/, '') : raw);
 /** Comparatives that are words of their own. */
 const OWN_DEGREE = set('spaeter frueher lieber weiter eher naeher');
 const YOU = /^(Sie|Ihnen|Ihr(e|en|em|er|es)?|Dir|Dich|Dein(e|en|em|er|es)?)$/;
@@ -99,8 +107,8 @@ function lookup(): Map<string, Entry[]> {
         for (const f of praetForms(inf, p)) both(f, 'past');
       }
       const base = glue && k(inf).startsWith(k(glue)) ? inf.replace(/ /g, '').slice(glue.length) : inf;
-      const stem = base.replace(/e?n$/, '');
-      both(stem, 'imp');
+      // Nimm!, Gib … zurück!
+      for (const f of imperative(inf, 'du')?.forms ?? []) both(glue ? `${f} ${particle}` : f, 'imp');
       put(inf, { w, form: 'inf', particle: '' });
       if (glue) put(`${glue}zu${base}`, { w, form: 'inf', particle: '' });
       for (const x of [ppOf(inf), PERFEKT[inf]?.pp, secondPast(inf)?.pp]) if (x) put(x, { w, form: 'pp', particle: '' });
@@ -134,7 +142,7 @@ function adjective(token: string): Entry | null {
         for (const c of m.get(x) ?? []) if ((c.w.pos === 'adj' && findUse(token, c.w)) || (c.w.pos === 'phr' && e && !d)) return c;
     }
   }
-  for (const [bad, good] of [['bess', 'gut'], ['best', 'gut'], ['groesst', 'gross'], ['lieb', 'gern'], ['mehr', 'viel'], ['meist', 'viel'], ['hoeh', 'hoch'], ['hoechst', 'hoch'], ['naechst', 'nah']])
+  for (const [bad, good] of [['bess', 'gut'], ['best', 'gut'], ['groesst', 'gross'], ['lieb', 'gern'], ['mehr', 'viel'], ['meist', 'viel'], ['hoh', 'hoch'], ['hoeh', 'hoch'], ['hoechst', 'hoch'], ['naechst', 'nah']])
     if (t.startsWith(bad)) for (const c of m.get(good) ?? []) if (findUse(token, c.w)) return c;
   return null;
 }
@@ -338,7 +346,7 @@ export function cuesOf(sentence: string): Cues {
       if (v === past && !/^(war|hatte|konnte|musste|wollte|sollte|durfte|wurde|mochte)/.test(t)) tense ??= 'praet';
       verb(i, v);
     } else if (vs.length) give(i, raw[i].toLowerCase(), { w: vs[0].w });
-    else give(i, cap(i) ? raw[i] : raw[i].toLowerCase());
+    else give(i, cap(i) ? first(raw[i], raw[i + 1] ?? '') : raw[i].toLowerCase());
   }
   // Clause by clause: the rest as it stands, then the verbs, the finite one last (Auto fahren können).
   const cues = out

@@ -41,7 +41,7 @@ import { CONFIG, xpToNext } from '../core/config';
 import { favour, FAVOUR, KONRAD_WORDS, QUESTS, questEvent, questState, startQuest, type QuestEvent, type QuestId } from '../core/quests';
 import { CHEST_ZH, CHESTS, lockWord, openChest, type ChestKind } from '../core/chest';
 import { playChest } from '../ui/chestFx';
-import { gradeTyped, normalize } from '../core/grading';
+import { gradeTyped } from '../core/grading';
 import { buy as buyItem, openShop, refresh as refreshShop, sell as sellItem, SLOT_NOUN } from '../core/shop';
 import { buyModel } from '../core/shopTalk';
 import { autoTalents, hourGold, resetOldTree, resMax, respec, respecCost, spent, talentPoints } from '../core/classes';
@@ -107,6 +107,8 @@ import type { GramSys } from '../core/gram/task';
 import { PERSUADE, PERSUADE_SCENES, type PersuadeScene } from '../core/persuade';
 import { REGION_PERSUADE, regionPersuade } from '../data/persuadeRegions';
 import { ltCheck } from '../net/languageTool';
+import { aiTask, byAi, type ReadResult } from '../core/written';
+import type { Reading } from '../core/readSentence';
 import { berlinHour, CHARM, CHARM_BY_ID, equippedCharms, grantSlang, rotateCard, shoutCharm, SLANG, slangOwed, type ShoutResult } from '../core/charms';
 import { floorRun, floorsOf, GRAM_DUNGEON, markCleared, type DungeonKind, type Floor } from '../core/gram/dungeons';
 import { fullForm, fullFormLong, genderOf, hasArticleQuestion, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
@@ -133,6 +135,11 @@ import { Panels } from '../ui/panels';
 import { $, h, isTyping } from '../ui/dom';
 import { pxIcon, type PxIcon } from '../ui/pixelIcons';
 import { meaningLine, meaningShort, wordCue } from '../core/dedef';
+
+/** How long a fight waits for the AI to read a sentence (ms). */
+const READ_MS = 12_000;
+/** The answer, or null when it takes longer. */
+const within = <T>(ms: number, p: Promise<T>): Promise<T | null> => Promise.race([p, new Promise<null>((done) => window.setTimeout(() => done(null), ms))]);
 
 const SYS = '系统';
 const HILDE = '守火人 Hilde';
@@ -1359,42 +1366,33 @@ export class Controller {
     return { res, report };
   }
 
-  /** 提示词造句 (97): rules (all three words used, forms accepted) → LanguageTool → AI meaning. Sets q.ultGrade. */
-  async ultCheck(q: Question, input: string): Promise<string[]> {
-    const s = this.state;
-    const b = this.battle;
-    if (!b || !q.prompt97) return [];
-    const text = input.trim();
-    // 1.0.17: ae/oe/ue/ss 和大小写不算错，和别的打字题一样（normalize）。
-    const toks = normalize(text).split(/\s+/).filter(Boolean);
-    // 1.0.95: the same check as every other writing task (ging, genommen, rufe … an, größer, Männern all count).
-    const uses = (w: Word) => usesWord(text, w);
-    const target = uses(b.word);
-    const hintsUsed = q.prompt97.hints.filter((id) => uses(WORD_BY_ID[id])).length;
-    const notes: string[] = [];
-    if (!target || toks.length < 3) {
-      q.ultGrade = 'fail';
-      return [toks.length < 3 ? '要写一整句。' : `没用上它的词（${fullForm(b.word)}）。`];
+  /** 写整句 (1.0.115): the rules can't tell whether this sentence is right, so the AI reads it once. Null when it can't
+   *  (below level 10, not logged in, offline, out of turns, too slow): the player decides then. */
+  async readOpen(q: Question, input: string, open: Reading): Promise<ReadResult | null> {
+    const s = this.state, b = this.battle;
+    if (!b || !s.owner || s.level < AI_TUTOR.grade) return null;
+    const r = await within(READ_MS, aiGrade(input.trim(), b.word, aiTask(q), s.level, knownWords(s)));
+    return !r || 'error' in r ? null : byAi(r, open);
+  }
+
+  /** 提示词造句 and 小段落 (97): read by the AI. LanguageTool only decides when the AI can't be reached (it also flags
+   *  right sentences; 1.0.95, Lucas 12-10 按推荐). */
+  async ultCheck(q: Question, input: string): Promise<ReadResult> {
+    const s = this.state, w = this.battle!.word, text = input.trim(), own = q.prompt97!;
+    if (!text) return { as: 'wrong', notes: [`它的词是 ${fullForm(w)}`] };
+    const hints = own.hints.map((id) => WORD_BY_ID[id]);
+    const left = hints.filter((x) => !usesWord(text, x));
+    own.all = !left.length;
+    const miss = left.length ? [`没用上提示词：${left.map((x) => x.zh).join('、')}`] : [];
+    const task = own.link ? `终极技能：用 ${w.de} 写两三句意思连贯的话，用 ${own.link} 连起来` : `终极技能：用 ${[w, ...hints].map((x) => x.de).join('、')} 造一句意思通顺的句子`;
+    const [r, lt] = await Promise.all([within(READ_MS * 2, aiGrade(text, w, task, s.level, knownWords(s))), ltCheck(text)]);
+    if (r && !('error' in r)) {
+      const read = byAi(r, { read: 'ask', notes: [] });
+      return { ...read, notes: [...read.notes, ...(read.as === 'wrong' && r.better ? [`可以这样写：${r.better}`] : miss)] };
     }
-    // 1.0.95 (Lucas 12-10 按推荐): LanguageTool is only a hint (it also flags right sentences); the AI decides. Only
-    // when the AI can't be reached does a LanguageTool match fail the sentence, as before.
-    const lt = await ltCheck(text);
-    const ltLines = (lt ?? []).slice(0, 3).map((m) => (m.bad ? `「${m.bad}」${m.fix ? `→「${m.fix}」` : ''}：${m.message}` : m.message));
-    const r = await aiGrade(text, b.word, `终极技能：用 ${[b.word, ...q.prompt97.hints.map((id) => WORD_BY_ID[id])].map((w) => w.de).join('、')} 造一句意思通顺的句子`, s.level, knownWords(s));
-    if ('error' in r) {
-      if (ltLines.length) {
-        q.ultGrade = 'fail';
-        return ltLines;
-      }
-      if (lt === null) notes.push('（语法检查连不上，这次跳过）');
-      notes.push(r.error === 'model' ? 'AI 暂时不可用，这次只按规则和语法检查判。' : `${aiErrorZh(r.error)}这次只按规则和语法检查判。`);
-    } else if (!r.ok) {
-      q.ultGrade = 'fail';
-      return [...r.errors.map((x) => (x.bad ? `「${x.bad}」→「${x.fix}」：${x.why}` : x.why)), ...(r.better ? [`可以这样写：${r.better}`] : [])];
-    }
-    q.ultGrade = hintsUsed === 2 ? 'full' : 'target';
-    if (hintsUsed < 2) notes.push(`提示词只用上了 ${hintsUsed} 个。`);
-    return notes;
+    if (lt?.length) return { as: 'wrong', notes: lt.slice(0, 3).map((m) => (m.bad ? `「${m.bad}」${m.fix ? `→「${m.fix}」` : ''}：${m.message}` : m.message)) };
+    const why = !r || r.error === 'model' ? 'AI 暂时不可用' : aiErrorZh(r.error).replace(/[。，]$/, '');
+    return { as: 'right', notes: [...miss, `${why}，这次只按规则${lt ? '和语法检查' : ''}判`] };
   }
 
   buyConsumable(k: Consumable, sentence?: string) {
@@ -1499,7 +1497,7 @@ export class Controller {
       if (q.gram) noteMainGram(s, q.gram.sys, r.correct);
       if (r.phase && !b.phaseAuto) noteMainGram(s, b.perfekt ? 'stance:perfekt' : `stance:${phaseCase(b)}`, r.phase === 'right');
       if (q.type === 'conj') noteMainGram(s, 'conj', r.correct);
-      if (q.write === 'link') noteMainGram(s, 'link', r.correct);
+      if (q.write === 'link' || q.whole?.conj) noteMainGram(s, 'link', r.correct);
       if (!r.correct && !b.phrase) noteRestMiss(s, q.review ?? b.word.id);
     }
     if (move !== 'item' && !free) noteAnswer(s, q.gram ? 'gram' : q.options?.length ? 'pick' : 'typed', r.correct, q.ms); // 冒险者 PK pace

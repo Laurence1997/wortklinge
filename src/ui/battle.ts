@@ -2,7 +2,7 @@ import { entryForGenderRule, entryForSys } from './rulesBook';
 import { battleBackdropURL, SH, SW } from './battleStage';
 import { normalize } from '../core/grading';
 import { castFx, comboFx, critFx, dodgeFx, elementColor, eliteBanner, eliteCoreBreak, eliteFinaleFx, foeAttackFx, foeAttackOf, hpGhost, kick as fxKick, shatterFx, type FxKind } from './battleFx';
-import { askLine, doneLine, ems, fitLine, gapParts, gapWidth, LINE_STEPS, whyNotes, type DonePart, type LinePart } from './battleLine';
+import { askLine, doneLine, ems, fitLine, gapParts, gapWidth, LINE_STEPS, markDiff, whyNotes, type DonePart, type LinePart } from './battleLine';
 import { coloured, lineEl, mineEl, type LineOpts } from './lineEl';
 import { SCENE_BY_ID } from '../data/world';
 import { noteFoePoint } from './rewardFx';
@@ -45,9 +45,14 @@ import { canListen, lastConfidence, listenOnce, listening, stopHold, stopListeni
 import { clipDef, defDe, defTier, letterHint, meaningLine, SYN_NOTE, synonymHit, type DefTier } from '../core/dedef';
 import { isRecording, judgePair, playRecording, pronReady, startRecording, stopRecording } from './phoneme';
 import { ECHO_RETRIES, echoVerdict, listenSide, notePron } from '../core/pron';
+import type { Reading } from '../core/readSentence';
+import { wholeNote } from '../core/whole';
+import { byPlayer, isWritten, readAnswer, settled, synonymIn, unfinished, type ReadResult } from '../core/written';
 import { PRON_TIP } from '../data/pairs';
 
 type Phase = 'choose' | 'answer' | 'result';
+/** An answer box; a sentence gets one that wraps. */
+type Box = HTMLInputElement | HTMLTextAreaElement;
 
 /** 撤退: how long the first press stays open for the second. */
 const LEAVE_MS = 3000;
@@ -63,7 +68,7 @@ function plainZh(zh: string): string {
 /** 界面减法版: a move is a key cap and a name; what it does shows on hover. */
 const MOVE_INFO: Partial<Record<Move, { key: string; zh: string; tip: string }>> = {
   attack: { key: 'A', zh: '攻击', tip: '普通题' },
-  sentence: { key: 'F', zh: '终结技', tip: '看中文写整句，破甲' },
+  sentence: { key: 'F', zh: '终结技', tip: '用它的词写一句话，破甲' },
   inscribe: { key: 'Q', zh: '铭刻', tip: '题难一级，答对 ×1.5，答错丢 1 资源' },
   chorus: { key: 'E', zh: '齐鸣', tip: '一题打中所有同冠词的怪' },
 };
@@ -101,7 +106,7 @@ export class BattleUI {
   question: Question | null = null;
   report: TurnReport | null = null;
   zhShown = false;
-  input: HTMLInputElement | null = null;
+  input: Box | null = null;
   private autoTimer = 0;
   /** 即时战: on for this fight, when the current cast started and how long it is, the 100 ms loop. */
   private rtOn = false;
@@ -118,9 +123,9 @@ export class BattleUI {
   /** What stood in each blank (or on the one line) when the answer went in: the answered line shows it. */
   private typed: string[] = [];
   /** The question's text boxes, in order (blanks of the line, the one line, labelled forms). */
-  private boxes: HTMLInputElement[] = [];
+  private boxes: Box[] = [];
   /** 齐鸣 (rev 234): one box per same-stance mate, sent after the target's answer joined with |. */
-  private mateBoxes: HTMLInputElement[] = [];
+  private mateBoxes: Box[] = [];
   /** Where the player had scrolled the current notice / article to. */
   private passageAt: { text: string; top: number } | null = null;
   private voicedFull = '';
@@ -152,7 +157,8 @@ export class BattleUI {
   private lineFs: { q: Question; fs: number } | null = null;
   /** 秘术栏: the charm being shouted (its input row is open). */
   private charmId: string | null = null;
-  private ult97Busy = false;
+  /** A written sentence the rules can't settle (1.0.115): the AI is reading it, or (open) it waits for the player's own word. */
+  private reading: { q: Question; value: string; typed: string[]; open?: Reading } | null = null;
   // 回音怪 (2026-11-23): the pair's two options, re-reads used, the last message, a judgement in progress.
   private echoOpts: string[] = [];
   private echoTries = 0;
@@ -282,6 +288,7 @@ export class BattleUI {
     this.held = null;
     this.leaveAt = 0;
     this.charmId = null;
+    this.reading = null;
     this.answeredLine = null;
     this.stageEl = null; // a new fight never starts on the last one's fallen figures
     $('toasts').replaceChildren(); // the map's small notes don't hang over the stage (the 记录 box keeps them)
@@ -319,6 +326,7 @@ export class BattleUI {
     $('battle').hidden = true;
     this.input = null;
     this.held = null;
+    this.reading = null; // an answer the AI still reads has no fight to go to
   }
 
   /** `prefer`: the move that was up when the target changed (群怪, Tab) — its question comes for the new target too. */
@@ -332,6 +340,7 @@ export class BattleUI {
     this.readMsg = '';
     this.voiceMsg = '';
     this.held = null;
+    this.reading = null;
     this.away = false;
     this.leaveAt = 0;
     // 直接叫名 (审查修订: chosen before the fight): straight to the dictation — no teaching, nothing read aloud.
@@ -395,7 +404,7 @@ export class BattleUI {
   private skillId: PoolId | undefined;
 
   chooseSkill(id: PoolId): void {
-    if (this.phase === 'result' || !poolReady(this.ctrl.state, this.b, id)) return;
+    if (this.phase === 'result' || this.reading || !poolReady(this.ctrl.state, this.b, id)) return;
     this.skillId = id;
     this.choose('skill');
   }
@@ -483,13 +492,13 @@ export class BattleUI {
 
   /** 低语 as a hint on the question already shown (2026-11-22, Lucas: 精简出手按钮). */
   hint(): void {
-    if (this.phase !== 'answer' || !this.question) return;
+    if (this.phase !== 'answer' || !this.question || this.reading) return;
     const q = this.ctrl.hint(this.move, this.question);
     if (!q) return;
     this.question = q;
     this.renderedQ = q; // keep what was typed so far
     if (this.lineFs) this.lineFs.q = q;
-    this.move = 'whisper';
+    if (this.move !== 'sentence') this.move = 'whisper'; // a finisher stays one: it spends the bar
     this.render();
   }
 
@@ -501,8 +510,8 @@ export class BattleUI {
   private send(): void {
     const q = this.question;
     if (!q || this.phase !== 'answer') return;
-    const v = this.boxes.map((x) => x.value);
-    if (q.boxes?.length || q.ult) return this.submit(v.join('|'), v);
+    const v = this.boxes.map((x) => (written(x) ? x.value : ''));
+    if (q.boxes?.length) return this.submit(v.join('|'), v);
     if (q.write === 'slot' && q.slot) {
       // The frame is on the paper: only the blank is typed. Writing the whole sentence into it counts too.
       const lead = q.slot.frame.split('___')[0].trim().toLowerCase();
@@ -515,36 +524,26 @@ export class BattleUI {
   /** `typed`: what stood in each blank of the line (the answered line shows it in place). */
   submit(value: string, typed: string[] = [value]): void {
     if (this.phase !== 'answer' || !this.question) return;
-    // 提示词造句 (97): the sentence is checked first (rules → LanguageTool → AI), then the turn runs.
-    if (this.question.prompt97 && !this.question.ultGrade) {
-      if (this.ult97Busy) return;
-      this.ult97Busy = true;
-      this.question.ms ??= Math.round(performance.now() - this.askedAt);
-      const q = this.question;
-      logLine('提示词造句：检查中……', 'info');
-      void this.ctrl.ultCheck(q, value).then((notes) => {
-        this.ult97Busy = false;
-        for (const n of notes) logLine(`  ${n}`, q.ultGrade === 'fail' ? 'bad' : 'info');
-        if (this.question === q && this.phase === 'answer') this.submit(value, typed);
-      });
-      return;
-    }
+    if (this.reading) return;
     const own = value;
     if (this.question.mates?.length) value = [value, ...this.mateBoxes.map((x) => x.value)].join('|');
     // 精英 2.0 三词合击: an empty Enter (say, one meant for a dialog on top) does not throw the combo away.
     if (this.question.combo && !value.trim()) return;
     // 近义容错 (1.0.12): a 近义 word of the target is not wrong — no HP, no record; the same question stays open.
     const synOf = this.question.review ? WORD_BY_ID[this.question.review] : this.b.word;
-    if (synOf && synonymHit(this.question, synOf, value)) {
-      this.synMsg = `${own.trim()}：${SYN_NOTE}`;
+    if (synOf && (synonymHit(this.question, synOf, value) || synonymIn(this.question, synOf, value))) {
+      this.synMsg = isWritten(this.question) ? SYN_NOTE : `${own.trim()}：${SYN_NOTE}`;
       this.lastValue = value;
       logLine(`你写的 ${value.trim()}：${SYN_NOTE}`, 'info');
       this.render();
       return;
     }
-    this.synMsg = '';
+    // 97: what the text still lacks is said before it is read, so nothing is lost.
+    this.synMsg = unfinished(this.question, this.b.word, value);
+    if (this.synMsg) return this.render();
     // 答题用时 (速记 / A2 快答 / 一气呵成): from the question showing to the answer.
     this.question.ms ??= Math.round(performance.now() - this.askedAt);
+    if (!this.settle(this.question, own, typed)) return;
     this.lastValue = value;
     this.typed = typed;
     const intentBefore = this.b.intent;
@@ -563,20 +562,24 @@ export class BattleUI {
     this.answeredLine = { b: target, intent: intentBefore };
     this.phase = 'result';
     this.logTurn(target, this.question, value, this.report, logFrom);
-    // 完形填空: read the whole sentence once the blank is answered.
-    if (this.question.type === 'cloze' && this.question.full) this.ctrl.speak(this.question.full);
+    // 完形填空, 写整句: read the question's own sentence once it is answered.
+    const asked = this.question.type === 'cloze' || this.question.type === 'sentence' ? this.question.full : '';
+    if (asked) this.ctrl.speak(asked);
     // 归名的奖励: a right answer gives the mumbled sentence back whole, read aloud.
     this.voicedFull = this.report.correct && voiced.full ? `${voiced.full}（${voiced.fullZh}）` : '';
-    if (this.voicedFull && this.question.type !== 'cloze') this.ctrl.speak(voiced.full!);
-    this.shadowText = this.report.correct ? (this.question.type === 'cloze' && this.question.full ? this.question.full : voiced.full ?? '') : '';
+    if (this.voicedFull && this.question.type !== 'cloze' && !asked) this.ctrl.speak(voiced.full!);
+    this.shadowText = this.report.correct ? asked || (voiced.full ?? '') : '';
     this.shadowMsg = '';
     this.render();
     this.hitFx(this.report, target, intentBefore, hpBefore);
     // Auto-advance: about a second for a clean hit, longer when there is a correction to read.
     // 1.0.12 试玩 51: a clean hit that gives the whole sentence back stays long enough to read it (Enter skips).
     const clean = this.report.correct && !this.report.verdict.notes.length && this.report.phase !== 'wrong' && this.report.phase !== 'soft';
-    const delay = this.ctrl.fightOver() ? 1600 : clean ? (this.voicedFull ? resultReadMs(this.voicedFull) : 1000) : 2600;
+    // Our wording of a sentence the player wrote another way is there to be read.
+    const long = isWritten(this.question) && !clean ? resultReadMs(this.question.answer ?? '') : 0;
+    const delay = this.ctrl.fightOver() ? Math.max(1600, long) : clean ? (this.voicedFull ? resultReadMs(this.voicedFull) : 1000) : Math.max(2600, long);
     window.clearTimeout(this.autoTimer);
+    if (this.corrected()) return; // 有小错 (1.0.115): the correction stands until Enter, in 即时战 and after the last blow too
     if (this.rtOn) {
       // 即时战: an interrupted cast restarts with its next move; the next question comes after the global cooldown
       // (a wrong choice answer staggers you longer). Time keeps running meanwhile: the cooldown is the cost.
@@ -588,6 +591,46 @@ export class BattleUI {
     // answer goes on by itself.
     if (!this.report.correct && !this.ctrl.fightOver()) return;
     this.autoTimer = window.setTimeout(() => this.continue(), delay);
+  }
+
+  /** The answer on the paper is a written sentence with something put right in it. */
+  private corrected(): boolean {
+    const as = this.phase === 'result' ? this.report?.verdict.read?.as : undefined;
+    return as === 'near' || (as === 'wrong' && !!this.lastValue.trim() && !this.ctrl.fightOver());
+  }
+
+  /** A sentence of the player's own is read before the turn (写整句 1.0.115, 提示词造句 97): the rules settle most of them.
+   *  What they leave open goes to the AI once; without it the paper lays both sentences out and the player says which it
+   *  is. False while that takes; the answer is sent again once it is settled. */
+  private settle(q: Question, value: string, typed: string[]): boolean {
+    if (q.read || !(q.prompt97 || isWritten(q))) return true;
+    const open = q.prompt97 ? undefined : readAnswer(q, this.b.word, value);
+    if (open && open.read !== 'ask') {
+      q.read = settled(open);
+      return true;
+    }
+    const at: NonNullable<typeof this.reading> = (this.reading = { q, value, typed });
+    this.render();
+    void (open ? this.ctrl.readOpen(q, value, open) : this.ctrl.ultCheck(q, value)).then((r) => {
+      if (this.reading !== at || this.question !== q || this.phase !== 'answer') return;
+      if (r) return this.settleAs(r);
+      at.open = open;
+      this.render();
+    });
+    return false;
+  }
+
+  private settleAs(r: ReadResult): void {
+    const at = this.reading;
+    if (!at) return;
+    this.reading = null;
+    at.q.read = r;
+    this.submit(at.value, at.typed);
+  }
+
+  /** 「我的也对」 / 「我写错了」. */
+  private judge(right: boolean): void {
+    if (this.reading?.open) this.settleAs(byPlayer(this.reading.open, right));
   }
 
   /** 德语释义 (1.0.12): how this monster's word shows its meaning, or null for plain Chinese. */
@@ -613,8 +656,7 @@ export class BattleUI {
 
   /** 「这句有问题」: the German sentence this question showed, if any, and where it came from. */
   private reportable(qq: Question): { sentence: string; context: Record<string, unknown> } | null {
-    let k = 0;
-    const sentence = qq.full ?? (qq.frame && qq.ult ? qq.frame.replace(/___/g, () => qq.ult![k++] ?? '___') : '');
+    const sentence = qq.full ?? (qq.type === 'sentence' && !qq.prompt97 ? qq.answer : '');
     const voiced = this.b.intent.full ?? '';
     const s = sentence || voiced || (qq.say ? `${qq.say.a} ${qq.say.b}` : '');
     if (!s || !/[a-zäöüß]{2,}\s+\S/i.test(s)) return null;
@@ -642,7 +684,7 @@ export class BattleUI {
     const free = q.write === 'compose' || q.write === 'slot';
     const right = free ? '' : r.verdict.correct || q.answer || '';
     const head = r.correct
-      ? `${name}：${ask} 你答 ${value} ✓${r.crit ? ' 暴击' : ''}${r.playerDamage ? `，造成 ${r.playerDamage} 伤害` : ''}`
+      ? `${name}：${ask} 你答 ${value} ✓${r.verdict.read?.as === 'near' ? `（有小错，应该是 ${right}）` : ''}${r.crit ? ' 暴击' : ''}${r.playerDamage ? `，造成 ${r.playerDamage} 伤害` : ''}`
       : `${name}：${ask} 你答 ${value || '（空）'} ✗${right ? `，正确：${right}` : free ? `（${q.combo ? `三词合击：要用 ${q.answer} 里至少 2 个写一句` : q.write === 'compose' ? '造句题：要用这个词写一句完整的句子' : '句式题：要按句式写一整句'}）` : ''}`;
     logLine(head, r.correct ? 'good' : 'bad');
     for (const n of r.verdict.notes) if (!n.startsWith('正确答案')) logLine(`  ${n}`, 'info');
@@ -756,8 +798,9 @@ export class BattleUI {
    *  cooldown / the 2 s stagger of a wrong choice (REALTIME.gcd / stagger), and that time is meant to cost. */
   private castHeld(): boolean {
     if (this.phase === 'answer' && longRead(this.question)) return true;
-    // 1.0.12 试玩 40: 直接叫名 (nobody hits during it) and 造句 (a sentence of your own) wait too.
-    if (this.phase === 'answer' && (this.question?.directName || this.question?.write === 'compose')) return true;
+    // 1.0.12 试玩 40: 直接叫名 (nobody hits during it) and a sentence of your own wait too, and so does its correction.
+    if (this.phase === 'answer' && (this.question?.directName || this.question?.write === 'compose' || this.question?.type === 'sentence')) return true;
+    if (this.corrected()) return true;
     if (dialogOpen() || momentOpen()) return true;
     if (typeof document === 'undefined') return false;
     if (document.visibilityState === 'hidden') return true;
@@ -828,7 +871,7 @@ export class BattleUI {
   /** 开口作答: hold to speak; the best heard version is sent as the answer (spoken = 认得, never 会写). */
   async voiceAnswer(): Promise<void> {
     const q = this.question;
-    if (!q || this.phase !== 'answer' || listening() || !canListen()) return;
+    if (!q || this.phase !== 'answer' || this.reading || listening() || !canListen()) return;
     this.voiceMsg = '录音中……说出答案，松开结束';
     this.render();
     const heard = await listenOnce({ hold: true });
@@ -905,7 +948,7 @@ export class BattleUI {
 
   /** 群怪: change target. Mid-question the question is asked again for the new target. */
   target(i: number): void {
-    if (this.phase === 'result') return;
+    if (this.phase === 'result' || this.reading) return;
     const before = this.b;
     const move = this.held?.move ?? (this.phase === 'answer' ? this.move : 'attack');
     this.ctrl.setTarget(i);
@@ -1063,6 +1106,10 @@ export class BattleUI {
         e.preventDefault();
         return true;
       }
+      if (this.reading) {
+        if (i < 2) this.judge(i === 0);
+        return true;
+      }
       const o = this.phase === 'answer' ? this.question?.options?.[i] : undefined;
       if (o !== undefined) {
         this.submit(o);
@@ -1082,7 +1129,7 @@ export class BattleUI {
 
   /** A move key or a click on it. The move that is already up only takes you back to its question. */
   private pickMove(move: Move, skill?: PoolId): void {
-    if (this.phase === 'result') return;
+    if (this.phase === 'result' || this.reading) return;
     const now = this.held?.move ?? (this.phase === 'answer' ? (this.move === 'whisper' ? 'attack' : this.move) : null);
     if (now === move && (move !== 'skill' || this.skillId === skill)) return this.charmId ? this.closeCharm() : this.back();
     if (move === 'skill') this.chooseSkill(skill!);
@@ -1188,7 +1235,7 @@ export class BattleUI {
     if (this.phase === 'result' || this.held || this.stop() === 'direct') return '';
     const key = (k: string) => (this.phase === 'answer' && !this.question?.options ? `先按 Esc 再按 ${k}` : `按 ${k}`);
     if (this.ctrl.state.flags.teachSkills && !b.tutorial) return h('div.bt-tip', `新招：${key('Q')} 铭刻，题难一级，伤害 ×1.5。卡住了用 W 提示`);
-    if (b.teachFin) return h('div.bt-tip', `言灵已满：${key('F')} 放终结技，看中文写整句`);
+    if (b.teachFin) return h('div.bt-tip', `言灵已满：${key('F')} 放终结技，用它的词写一句话`);
     return '';
   }
 
@@ -1227,9 +1274,9 @@ export class BattleUI {
     const zh = whole ? intent.fullZh ?? intent.zh : intent.zh;
     if (!bareDe(de)) return null;
     // 审查修订: the line often is the word's own example — while a finisher / ultimate or 直接叫名 is answered it only mumbles.
-    if (!done && (b.direct || (this.phase === 'choose' && this.stop() === 'direct') || (this.phase === 'answer' && (this.move === 'sentence' || !!q?.ult || lineLeaks(de, q))))) return null;
+    if (!done && (b.direct || (this.phase === 'choose' && this.stop() === 'direct') || (this.phase === 'answer' && (this.move === 'sentence' || lineLeaks(de, q))))) return null;
     const mine = bareDe(de);
-    const asked = this.held ? (this.stanceLine() ? intent.line : '') : q ? [q.full, q.gram?.full, q.listen, q.focus, q.frame, q.answer].filter(Boolean).join(' ¦ ') : '';
+    const asked = this.held ? (this.stanceLine() ? intent.line : '') : q ? [q.full, q.gram?.full, q.listen, q.focus, q.answer].filter(Boolean).join(' ¦ ') : '';
     if (asked && asked.split(' ¦ ').some((x) => bareDe(x.replace(/_{3,}/g, ' ')) === mine)) return null;
     if (q && intent.full && [q.full, q.gram?.full].some((x) => !!x && bareDe(x) === bareDe(intent.full!))) return null;
     return { b, de, zh, whole };
@@ -1320,7 +1367,7 @@ export class BattleUI {
     // A click on the bare paper goes back into the box.
     body.addEventListener('click', (e) => {
       if (this.phase !== 'answer' && !this.charmId) return;
-      if ((e.target as HTMLElement).closest('button, input, a') || window.getSelection()?.toString()) return;
+      if ((e.target as HTMLElement).closest('button, input, textarea, a') || window.getSelection()?.toString()) return;
       this.back();
     });
     return h('div.bt-paper', h('div.bt-head', h('div.bt-task', h('span', sheet.task), ...(sheet.chips ?? [])), typed ? this.umlauts() : ''), body, this.foot());
@@ -1330,7 +1377,7 @@ export class BattleUI {
   private umlauts(): HTMLElement {
     const all = () => [...this.mateBoxes, ...this.boxes];
     const put = (ch: string) => {
-      const box = (all().find((x) => x === document.activeElement) ?? all().find((x) => x === this.lastBox) ?? all()[0]) as HTMLInputElement | undefined;
+      const box = (all().find((x) => x === document.activeElement) ?? all().find((x) => x === this.lastBox) ?? all()[0]) as Box | undefined;
       if (!box) return;
       const a = box.selectionStart ?? box.value.length, z = box.selectionEnd ?? a;
       box.value = box.value.slice(0, a) + ch + box.value.slice(z);
@@ -1347,10 +1394,13 @@ export class BattleUI {
     );
   }
 
-  /** A text box of the paper. Enter goes to the next one, or sends. */
-  private box(k: string, opts: { hint?: string; next?: () => boolean; mate?: boolean } = {}): HTMLInputElement {
-    const el = h('input.bt-in', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: opts.hint ?? '', 'data-k': k }) as HTMLInputElement;
-    el.addEventListener('keydown', (e) => {
+  /** A text box of the paper; `long`: one that wraps, for a sentence; `start`: what stands in it already. Enter goes to
+   *  the next one, or sends. */
+  private box(k: string, opts: { hint?: string; mate?: boolean; long?: boolean; start?: string } = {}): Box {
+    const attrs = { autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: opts.hint ?? '', 'data-k': k };
+    const el = (opts.long ? h('textarea.bt-in', { ...attrs, rows: 1 }) : h('input.bt-in', { ...attrs, type: 'text' })) as Box;
+    if (opts.start) (el.value = `${opts.start} `), (el.dataset.start = opts.start);
+    (el as HTMLElement).addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
         e.stopPropagation(); // the same Enter must not also press "continue"
@@ -1360,7 +1410,7 @@ export class BattleUI {
         if (next) next.focus();
         else if (opts.mate && !this.boxes.length) el.blur(); // 齐鸣 on a choice question: the numbers answer it
         else if (this.charmId) this.sendCharm();
-        else if (all.some((x) => x.value.trim()) || performance.now() - this.askedAt > STRAY_ENTER_MS) this.send();
+        else if (all.some(written) || performance.now() - this.askedAt > STRAY_ENTER_MS) this.send();
       } else if (e.key === '?' && this.phase === 'answer' && this.question && !(el.value.trim() && this.question.answer?.includes('?')) && canHint(this.ctrl.state, this.b, this.move, this.question)) {
         // 低语 while typing (W would be a letter): grading ignores '?', so it is free to use as the key — except at the
         // end of an answer that is a question itself.
@@ -1373,12 +1423,12 @@ export class BattleUI {
       this.away = false;
       this.syncAway();
     });
-    el.addEventListener('input', () => this.fitGaps());
+    el.addEventListener('input', () => (opts.long ? this.squeeze() : this.fitGaps()));
     (opts.mate ? this.mateBoxes : this.boxes).push(el);
     return el;
   }
 
-  private lastBox: HTMLInputElement | null = null;
+  private lastBox: Box | null = null;
 
   /** Back into the box (Enter, or a click on the paper). */
   private back(): void {
@@ -1405,7 +1455,13 @@ export class BattleUI {
     const gaps = this.boxes.filter((x) => x.classList.contains('gap'));
     const max = paperSize().text;
     for (const x of gaps) x.style.width = `${Math.min(max, gapWidth(x.value, parseFloat(x.dataset.fs ?? '44'), gaps.length))}px`;
-    for (const x of this.boxes) if (x.classList.contains('own')) x.style.width = `${Math.min(max, Math.max(Number(x.dataset.min ?? 360), (ems(x.value) + 2) * parseFloat(x.dataset.fs ?? '32')))}px`;
+    for (const x of this.boxes) {
+      if (!x.classList.contains('own')) continue;
+      x.style.width = `${Math.min(max, Math.max(Number(x.dataset.min ?? 360), (ems(x.value) + 2) * parseFloat(x.dataset.fs ?? '32')))}px`;
+      if (x.tagName !== 'TEXTAREA') continue;
+      x.style.height = 'auto';
+      x.style.height = `${x.scrollHeight + x.offsetHeight - x.clientHeight}px`;
+    }
   }
 
   /** The paper's height is fixed: when a question or its correction needs a little more room, its big line takes the next
@@ -1416,6 +1472,7 @@ export class BattleUI {
     if (!body) return;
     const fits = () => body.scrollHeight <= body.clientHeight + 1;
     body.classList.remove('tight');
+    this.fitGaps();
     const line = body.querySelector<HTMLElement>('.bt-line');
     for (const fs of LINE_STEPS) {
       if (fits() || !line) break;
@@ -1479,7 +1536,7 @@ export class BattleUI {
   private canReplay(): boolean {
     const b = this.b, q = this.question;
     if (q?.teach || (q?.listen && !q.gram)) return true;
-    return !b.letterMon && !b.direct && !q?.gram?.passage && !!q && !lineLeaks(b.intent.line, q) && this.move !== 'sentence' && !q.ult && !!bareDe(b.intent.line);
+    return !b.letterMon && !b.direct && !q?.gram?.passage && !!q && !lineLeaks(b.intent.line, q) && this.move !== 'sentence' && !!bareDe(b.intent.line);
   }
 
   /** The font size of a question's big line: kept while the question stands (a hint, a re-render) and for its answer. */
@@ -1489,6 +1546,7 @@ export class BattleUI {
   }
 
   private askSheet(q: Question): Sheet {
+    if (this.reading) return this.readSheet(this.reading);
     const s = this.ctrl.state, b = this.b;
     const ask = askLine(q);
     const chips: HTMLElement[] = [];
@@ -1546,7 +1604,7 @@ export class BattleUI {
       const line = this.line(parts, fs, {
         word,
         gap: ask.mode !== 'gap' ? undefined : (i) => {
-          const el = this.box(q.ult ? ['ultA', 'ultC'][i] ?? `ult${i}` : i ? `gap${i}` : 'main', { hint: i ? '' : this.placeholder(q) });
+          const el = this.box(i ? `gap${i}` : 'main', { hint: i ? '' : this.placeholder(q) });
           el.classList.add('gap');
           el.dataset.fs = String(fs);
           return el;
@@ -1569,13 +1627,14 @@ export class BattleUI {
     else if (ask.mode === 'boxes')
       body.push(h('div.bt-boxes', ...q.boxes!.map((label, i) => h('label', h('span', label), this.box(i ? `box${i}` : 'box0')))));
     else if (ask.mode === 'line') {
-      const el = this.box('main', { hint: this.placeholder(q) });
-      el.classList.add('own');
       // The width only tells a word from a sentence, as the task line does.
       const whole = tokensOf(q.answer) > 2 || !!q.write || q.type === 'sentence';
+      const el = this.box('main', { hint: this.placeholder(q), long: whole, start: q.whole?.front });
+      el.classList.add('own');
+      const fs = q.prompt97?.link ? 22 : whole ? 26 : 32;
       el.dataset.min = String(whole ? 760 : 360);
-      el.dataset.fs = String(whole ? 26 : 32);
-      el.style.fontSize = `${whole ? 26 : 32}px`;
+      el.dataset.fs = String(fs);
+      el.style.fontSize = `${fs}px`;
       body.push(h('div.bt-own', el));
     }
     this.input = this.boxes[0] ?? null;
@@ -1583,6 +1642,25 @@ export class BattleUI {
     const hintLong = q.whisper && q.whisper.length > 16 ? q.whisper : '';
     for (const x of [hintLong, this.synMsg, q.echo ? this.echoMsg : '', this.voiceMsg, this.readMsg, this.shoutMsg]) if (x) body.push(h('div.bt-msg', x));
     return { task: teach ? (has(s.level, 'typing') ? '初见：先认识它，下一题就写' : '初见：先认识它') : ask.task, chips, body };
+  }
+
+  /** A sentence the rules leave open: while the AI reads it, and, when there is none, ours over the player's own. */
+  private readSheet({ q, value, open }: NonNullable<typeof this.reading>): Sheet {
+    const zh = q.zhHidden ?? askLine(q).parts.map((p) => p.s).join('');
+    const line = (parts: DonePart[], room: number) => this.line(parts, Math.min(36, fitLine(ems(parts.map((p) => p.s).join('')) + 1, 0, paperSize().text, room)));
+    if (!open) return { task: '正在看你写的……', body: [line([{ k: 'text', s: value }], 120), h('div.bt-zh', zh)] };
+    const pick = (k: string, name: string, sub: string, right: boolean) => h('button.bt-opt', { type: 'button', tabindex: -1, onclick: () => this.judge(right) }, h('kbd', k), h('span', name), h('small', sub));
+    const { near } = CONFIG.ultimate;
+    return {
+      task: '和原句不一样。意思一样、德语没错，就算对',
+      body: [
+        line(markDiff(q.answer!, value).right, 90),
+        h('div.bt-zh', zh),
+        h('div.bt-mine', `你写的：${value}`),
+        ...open.notes.map((x) => h('div.bt-why', `再看一眼：${x}`)),
+        h('div.bt-opts', pick('1', '我的也对', q.big ? `×${near}，不算会写` : '照样打中，不算会写', true), pick('2', '我写错了', '按答错算', false)),
+      ],
+    };
   }
 
   private placeholder(q: Question): string {
@@ -1647,15 +1725,17 @@ export class BattleUI {
     const ask = askLine(q);
     const right = r.verdict.correct || q.answer || '';
     const word = q.review ? WORD_BY_ID[q.review] : q.partner ? WORD_BY_ID[q.partner] : b.word;
-    const d = doneLine(q, ask, r.correct, this.typed, right);
+    // 有小错 (1.0.115): a hit, but the line shows the sentence put right, like a wrong one.
+    const near = r.verdict.read?.as === 'near', good = r.correct && !near;
+    const d = doneLine(q, ask, good, this.typed, right);
     const shown = d.parts.map((p) => p.s).join('');
     // das Laptop is green though we show der Laptop first.
     const used = word && r.correct ? asUsed(word, d.parts.find((p) => p.k === 'ok')?.s ?? this.typed[0] ?? '', q.full ?? q.gram?.full) : word;
     const why = whyNotes(q, r.verdict.notes, shown);
-    let under = [...ask.under];
+    let under = q.whole ? ask.under.filter((x) => x !== wholeNote(q.whole!)) : [...ask.under];
     // A Chinese (or one-word) question whose line became the German answer keeps its text under it.
     const asked = ask.parts.some((p) => p.k === 'chip') ? '' : ask.parts.map((p) => p.s).join('').trim();
-    if (ask.mode === 'line' && !r.correct && asked && !shown.includes(asked) && (/[\u3400-\u9fff]/.test(asked) || tokensOf(asked) <= 2)) under.unshift(asked);
+    if (ask.mode === 'line' && !good && asked && !shown.includes(asked) && (/[\u3400-\u9fff]/.test(asked) || tokensOf(asked) <= 2)) under.unshift(asked);
     if (q.zhHidden && !under.includes(q.zhHidden)) under.push(q.zhHidden); // 德语释义: the Chinese comes after the answer
     // 初见 / 选出对应的德语: the German word itself is the line, with its article, whatever was picked.
     const asWord = q.teach?.de ?? (q.type === 'pickDe' && !q.gram && word && bareDe(q.answer ?? '') === bareDe(word.de) ? fullForm(word) : '');
@@ -1675,7 +1755,7 @@ export class BattleUI {
 
     const body: Array<HTMLElement | string> = [];
     const mates = q.mates?.length ? this.mateLine(q) : '';
-    const extra = (mates ? 30 : 0) + (d.mine.length ? 28 : 0) + why.length * 25 + under.length * 28 + (ask.mode === 'options' ? this.optionRoom(q) : ask.mode === 'boxes' ? 70 : ask.mode === 'line' && r.correct ? 58 : 0);
+    const extra = (mates ? 30 : 0) + (d.mine.length ? 28 : 0) + why.length * 25 + under.length * 28 + (ask.mode === 'options' ? this.optionRoom(q) : ask.mode === 'boxes' ? 70 : ask.mode === 'line' && good ? 58 : 0);
     const em = ems(shown) + (d.parts.some((p) => p.k === 'chip') ? d.parts.length * 1.1 : 0) + 1.2;
     const room = Math.max(56, paperSize().body - extra);
     const fs = Math.min(this.lineFs?.q === q ? this.lineFs.fs : 44, fitLine(em, 0, paperSize().text, room));
@@ -1687,13 +1767,13 @@ export class BattleUI {
     under.forEach((x, i) => body.push(h(i ? 'div.bt-note2' : 'div.bt-zh', x)));
     if (ask.mode === 'options') body.push(this.optionRow(q));
     else if (ask.mode === 'boxes') body.push(this.stormRow(q));
-    else if (ask.mode === 'line' && r.correct && this.typed[0]?.trim()) {
+    else if (ask.mode === 'line' && good && this.typed[0]?.trim()) {
       body.push(h('div.bt-own', h('span.own', ...coloured(nounParts(this.typed[0].trim(), used, '', q.type === 'plural')))));
     }
     for (const x of why) body.push(h('div.bt-why', x));
     if (d.mine.length) body.push(mineEl(d.mine));
     else if (!r.correct && !q.options && !this.typed.some((x) => x.trim())) body.push(h('div.bt-mine', '你没写'));
-    return { task: ask.task, chips: again && !asWord && !d.parts.length ? [again] : [], body };
+    return { task: ask.task, chips: [...(near ? [h('b', '有小错')] : []), ...(again && !asWord && !d.parts.length ? [again] : [])], body };
   }
 
   /** The German a loudspeaker (or V) gives back after an answer: the whole sentence, else the word. */
@@ -1705,7 +1785,6 @@ export class BattleUI {
     if (right) return right;
     const a = r.verdict.correct || q.answer || '';
     if (/[\u3400-\u9fff]/.test(a) || q.forms) return fullForm((this.answeredAs ?? this.b).word);
-    if (q.ult && q.frame) return q.frame.replace(/_{3,}/g, () => '\u0000').split('\u0000').map((x, i) => x + (q.ult![i] ?? '')).join('');
     return a;
   }
 
@@ -1822,7 +1901,7 @@ export class BattleUI {
   private shoutMsg = '';
 
   private openCharm(id: string): void {
-    if (this.phase === 'result') return;
+    if (this.phase === 'result' || this.reading) return;
     if (this.charmId === id) return this.closeCharm();
     if (!this.charmId) this.charmKept = this.phase === 'answer' ? keepInputs($('battle')) : null;
     this.charmId = id;
@@ -1869,7 +1948,7 @@ export class BattleUI {
     const foot = h('div.bt-foot');
     const done = this.phase === 'result';
     const rule = this.rulePage();
-    if (done && q && r && !r.correct && !q.item) {
+    if (done && q && r && !q.item && (!r.correct || this.corrected())) {
       foot.append(h('div.bt-keys', this.key('Enter', this.ctrl.fightOver() ? '继续' : '我看懂了，继续', { on: true }, () => this.continue()), rule ? this.key('G', '看语法', {}, () => this.openRule()) : ''));
     } else {
       // The moves: a key cap and a name, what it does on hover. One move only (low levels) needs no row.
@@ -2235,6 +2314,9 @@ interface Sheet {
   body: Array<HTMLElement | string>;
 }
 
+/** Something of the player's own stands in this box. */
+const written = (x: Box): boolean => x.value.trim() !== (x.dataset.start ?? '');
+
 /** Options that are sentences stand one under the other (one long meaning among short ones does not). */
 const longOptions = (q: Question): boolean => {
   const n = (q.options ?? []).map(ems);
@@ -2263,7 +2345,7 @@ type BoxRoot = Pick<ParentNode, 'querySelectorAll'>;
 export function keepInputs(root: BoxRoot | null, active: Element | null = typeof document === 'undefined' ? null : document.activeElement): KeptInputs {
   const out: KeptInputs = { values: {}, focus: null };
   if (!root) return out;
-  for (const box of Array.from(root.querySelectorAll<HTMLInputElement>('input[data-k]'))) {
+  for (const box of Array.from(root.querySelectorAll<Box>('[data-k]'))) {
     const k = box.dataset.k!;
     out.values[k] = box.value;
     if (box === active) out.focus = { k, start: box.selectionStart, end: box.selectionEnd };
@@ -2273,8 +2355,8 @@ export function keepInputs(root: BoxRoot | null, active: Element | null = typeof
 
 /** Puts kept values back into the new boxes; returns how to give the focus back (null when no box had it). */
 export function restoreInputs(root: BoxRoot, kept: KeptInputs): (() => void) | null {
-  let focusBox: HTMLInputElement | null = null;
-  for (const box of Array.from(root.querySelectorAll<HTMLInputElement>('input[data-k]'))) {
+  let focusBox: Box | null = null;
+  for (const box of Array.from(root.querySelectorAll<Box>('[data-k]'))) {
     const k = box.dataset.k!;
     if (kept.values[k] !== undefined && !box.disabled) box.value = kept.values[k];
     if (kept.focus?.k === k) focusBox = box;

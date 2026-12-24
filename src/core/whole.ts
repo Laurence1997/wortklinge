@@ -15,6 +15,9 @@ import { pick, type Rng } from './rng';
 import type { Word } from './types';
 import { normalize } from './grading';
 
+/** full: the level from which it is a full sentence. */
+export const WHOLE = { full: 30 };
+
 export type WholeKind = 'short' | 'zh' | 'conj' | 'front';
 
 export interface Whole {
@@ -37,8 +40,8 @@ export interface WholeCtx {
   level: number;
   /** Is this word in the player's word book? */
   met: (id: string) => boolean;
-  /** Sentences this fight has shown already (normalized). */
-  seen: ReadonlySet<string>;
+  /** Has this fight shown the sentence already? */
+  seen: (answer: string) => boolean;
   rng: Rng;
 }
 
@@ -51,7 +54,6 @@ const SIDE_CLAUSE = /^(weil|dass|wenn|obwohl|damit|als|bevor|nachdem|ob|während
 
 const wordsIn = (s: string) => s.split(/\s+/).length;
 const commas = (s: string) => s.split(',').length - 1;
-const seenKey = (s: string) => normalize(s).replace(/\s+/g, ' ').trim();
 
 interface Line {
   answer: string;
@@ -140,9 +142,15 @@ function given(c: Cues, w: Word, ctx: WholeCtx, skip: string): { cues: string[];
   return { all: names(rest), cues: names(ctx.level < 15 ? rest : rest.filter((x) => !x.small && !(x.w && ctx.met(x.w.id)))) };
 }
 
+/** A sentence that is asked for as it stands (a frame, a template), with the words given beside it. */
+export function asWhole(answer: string, zh: string, w: Word, ctx: WholeCtx): Whole {
+  const c = cuesOf(answer);
+  return { kind: ctx.level < WHOLE.full ? 'short' : 'zh', zh, answer, ...given(c, w, ctx, ''), tense: c.tense ? TENSE_ZH[c.tense] : undefined };
+}
+
 /** One of the word's sentences for this kind of task, or null when it has none that fits. */
 export function pickWhole(w: Word, kind: WholeKind, ctx: WholeCtx): Whole | null {
-  let rows = lines(w).map((l) => ({ ...l, conj: undefined as string | undefined, front: undefined as string | undefined }));
+  let rows: Array<Line & Pick<Whole, 'conj' | 'front'>> = lines(w);
   if (kind === 'conj')
     rows = rows.flatMap((l) => {
       const c = conjOf(l.answer);
@@ -159,17 +167,20 @@ export function pickWhole(w: Word, kind: WholeKind, ctx: WholeCtx): Whole | null
     const n = Math.min(...rows.map((l) => wordsIn(l.answer)));
     pool = rows.filter((l) => wordsIn(l.answer) === n);
   }
-  const fresh = pool.filter((l) => !ctx.seen.has(seenKey(l.answer)));
+  const fresh = pool.filter((l) => !ctx.seen(l.answer));
   if (fresh.length) pool = fresh;
   if (!pool.length) return null;
-  const scored = pool.map((l) => ({ l, c: cuesOf(l.answer), n: strain(l, cuesOf(l.answer), ctx) }));
+  const scored = pool.map((l) => {
+    const c = cuesOf(l.answer);
+    return { l, c, n: strain(l, c, ctx) };
+  });
   const least = Math.min(...scored.map((x) => x.n));
   const { l, c } = pick(ctx.rng, scored.filter((x) => x.n <= least + 1));
   return { kind, zh: l.zh, answer: l.answer, ...given(c, w, ctx, l.front ?? l.conj ?? ''), tense: c.tense ? TENSE_ZH[c.tense] : undefined, conj: l.conj, front: l.front };
 }
 
 const KINDS: WholeKind[] = ['conj', 'front', 'zh'];
-/** Which kinds come next (from 30 on): the one written least so far, so that the rare ones are used whenever a word has
+/** Which kinds come next (from level 30): the one written least so far, so that the rare ones are used whenever a word has
  *  such a sentence. `done`: how often each was written, in the order of KINDS («3|5|12»). */
 export function nextKinds(done: string): WholeKind[] {
   const n = done.split('|').map(Number);
@@ -182,14 +193,14 @@ export function countKind(done: string, kind: WholeKind): string {
 
 /** The sentence of a finisher: a short one below 30, after that the first of these kinds the word has. */
 export function wholeFor(w: Word, kinds: WholeKind[], ctx: WholeCtx): Whole | null {
-  for (const k of ctx.level < 30 ? (['short'] as WholeKind[]) : kinds) {
+  for (const k of ctx.level < WHOLE.full ? (['short'] as WholeKind[]) : kinds) {
     const x = pickWhole(w, k, ctx);
     if (x) return x;
   }
   return null;
 }
 
-/** The line under the Chinese: 用 weil · 用完成时 · 关键词：mit · die Arbeit · fahren. */
-export function wholeNote(x: Pick<Whole, 'conj' | 'tense' | 'cues'>): string {
-  return [x.conj && `用 ${x.conj}`, x.tense, x.cues.length && `关键词：${x.cues.join(' · ')}`].filter(Boolean).join('　');
+/** The line under the Chinese: 用完成时　关键词：mit · die Arbeit · fahren. (The task line names the connector.) */
+export function wholeNote(x: Pick<Whole, 'tense' | 'cues'>): string {
+  return [x.tense, x.cues.length && `关键词：${x.cues.join(' · ')}`].filter(Boolean).join('　');
 }

@@ -20,7 +20,7 @@ import type { Article, Element, Intent, Move, Word, WordProgress } from './types
 import { gradeCombo, gradeCompose } from './aiPractice';
 import { ELITE_SHIELD_MULT, type EliteRule } from './eliteRules';
 import { clozeModeAt, noteCloze } from './adaptive';
-import { gradeLink, gradeOrder, gradeSlot, ownOrder, linkTask, orderTask, SLOT_RECENT, slotNouns, slotTask, WRITE_CHANCE, type SlotTask } from './writing';
+import { gradeOrder, gradeSlot, ownOrder, linkTask, orderTask, SLOT_RECENT, slotNouns, slotTask, WRITE_CHANCE, type SlotTask } from './writing';
 import type { LinkRow } from '../data/links';
 import { has } from './unlocks';
 import { B2_CFG, B2_MON, b2Task, rollB2Mon, type B2Mon } from './b2mons';
@@ -33,15 +33,15 @@ import { defDe, defHintLine, defHintsFor, defTier, hidesZh, plateMeaning, plateZ
 export { plateZh };
 import { canTarget, collocOf, gradeSplit, combatSkills, MULT, POOL, splitOf, type PoolId, type SplitTask } from './skillPool';
 import { SAYING_CFG, SAYINGS } from '../data/sayings';
-import { expectedSentence, gradeSentence, nextPattern, PATTERNS, sentenceTags, type Pattern } from './sentence';
+import { expectedSentence, nextPattern, PATTERNS, sentenceTags, type Pattern } from './sentence';
 import { pastOf } from '../data/past';
 import { PERFEKT, perfektFull, perfektParts } from '../data/perfekt';
-import { EXAMPLES, caseOf, clozeWhy, maskZh, pronounClozes, slotArticle, slotCase, type Case, type Stance, clozeOptions, exampleSplits, gradeCloze, gradeWholeSentence, hasExamples, makeCloze, parse, showsWord, twoBlank, voiceLine, wholeSentence, type ClozeMode } from './cloze';
+import { EXAMPLES, caseOf, clozeWhy, maskZh, pronounClozes, slotArticle, slotCase, type Case, type Stance, clozeOptions, exampleSplits, gradeCloze, gradeWholeSentence, hasExamples, makeCloze, parse, showsWord, voiceLine, wholeSentence, type ClozeMode } from './cloze';
 import { CONJ, PERSONS, PERSON_LABEL, askable, subjectOf, type Person } from '../data/verbs';
 import { QTYPES, type QKey } from '../data/questionTypes';
 import { critRunNeeded, litStars, rank, resMax, STAR_BONUS, wrongHitShare } from './classes';
 import { gradeStorm, stormForms, type StormForm } from './storm';
-import { articlesOf, bothArticles, bothPlurals, gendersOf, variantsOf } from './bothRight';
+import { articlesOf, bothArticles, bothPlurals, gendersOf } from './bothRight';
 import { otherWording, slotAlts, slotIn, type SlotAlt } from './slotAlt';
 import { gradeGram, gramKey, type GramTask } from './gram/task';
 import { gramFor, GRAM_LV } from './gram/hook';
@@ -58,7 +58,9 @@ import { formSlip, typedSlip, type Slip } from './formSlip';
 import { nounHint, sepTwoBlank } from './reviewCloze';
 import { articleOfWord, ARTICLE_B2_CFG, contextLine, regionArticleFor } from './gram/articleB2';
 import { c1ArticleOpen, c1Hard } from './c1';
-import { gradePat, gradePatSentence, isPattern, patCount, patLine, patOptions, optionText } from './satzmuster';
+import { gradePat, isPattern, patCount, patLine, patOptions, optionText } from './satzmuster';
+import { asWhole, countKind, nextKinds, pickWhole, WHOLE, wholeFor, type Whole, type WholeCtx } from './whole';
+import { isWritten, readAnswer, readNotes, settled, type ReadResult } from './written';
 import { articleFor, KIND_ZH, noticeById, noticeFor, noticeTask, NOTICE_CFG } from './gram/notice';
 
 /** A grammar task as a battle question (choice when it has options, typed otherwise). */
@@ -101,8 +103,6 @@ export interface Question {
   tick?: boolean;
   /** Other right answers: a verb's second form, a noun's second article or plural (两种都对, 1.0.111). */
   alts?: string[];
-  /** 终极技能: the same for each of its two blanks. */
-  ultAlts?: string[][];
   /** storm questions: the long word to write. */
   word?: Word;
   /** conj questions: which person to conjugate for. */
@@ -163,14 +163,14 @@ export interface Question {
   item?: boolean;
   /** 齐鸣: a correct answer hits every monster in the pack. */
   chorus?: boolean;
-  /** 终极技能 (30 级): the two blanks of the frame, in order. */
-  ult?: string[];
-  /** 终极技能最终形态「提示词造句」(97): the two hint word ids; the sentence is checked (rules → LanguageTool → AI)
-   *  before the turn, and the result lands here. */
-  prompt97?: { hints: string[] };
-  ultGrade?: 'full' | 'target' | 'fail';
-  /** 终极技能: the German frame with two ___. */
-  frame?: string;
+  /** 写整句 (1.0.115): the sentence the finisher asks for, its key words and what it has to use (whole.ts). */
+  whole?: Whole;
+  /** 终极技能 (30): the first finisher of a fight, ×3 when it is right. */
+  big?: boolean;
+  /** 终极技能最终形态 (97): the two hint word ids of 提示词造句, or the connector of a 小段落. all: every hint word used. */
+  prompt97?: { hints: string[]; link?: string; all?: boolean };
+  /** How the written sentence reads, settled before the turn (written.ts; the AI or the player on an open one). */
+  read?: ReadResult;
   /** A1 写作 (2026-11-22): 排句 / 槽位造句 (on a cloze slot) or 连句 (a finisher). */
   write?: 'order' | 'slot' | 'link' | 'compose';
   /** 槽位造句: the frame and the monster's own sentence. */
@@ -995,17 +995,22 @@ function hintOpen(s: GameState, b: Battle): boolean {
 
 /** 低语 as a hint (2026-11-22): after seeing a normal attack's question, before answering. Same costs as before
  *  (not 会写, no resource, one armor tier lower, never the 归名 blow, the word is flagged). Not on 铭刻 / 齐鸣 /
- *  finisher / skill questions, and only once per question. */
+ *  skill questions, and only once per question. A finisher's sentence gives its key words (1.0.115). */
 export function canHint(s: GameState, b: Battle, move: Move, q: Question | null): boolean {
-  if (!q || move !== 'attack' || q.whispered || q.inscribed || q.chorus || !q.answer || q.item || q.review || q.combo) return false;
+  if (!q || (move !== 'attack' && move !== 'sentence') || q.whispered || q.inscribed || q.chorus || !q.answer || q.item || q.review || q.combo) return false;
   if (count(s, 'hint') <= 0) return false; // 物品栏: each 低语 uses a 纸条
-  if (q.type === 'sentence' || q.type === 'skill' || q.type === 'storm' || q.type === 'steady' || q.ult || q.echo) return false;
+  if ((q.type === 'sentence' && !q.whole) || q.type === 'skill' || q.type === 'storm' || q.type === 'steady' || q.echo) return false;
   return hintOpen(s, b) && moveReady(s, b, 'whisper');
 }
 
 /** The placeholder question of a 药片 turn (物品栏): nothing is asked. */
-/** 终极技能最终形态 (97, 游戏设计 六). */
-export const ULT97 = { from: 97, full: 3, target: 1.5, sweep: 0.5 };
+/** 终极技能最终形态 (97, 游戏设计 六). target: only its own word used, or a slip or two. text: how often it is a 小段落. */
+export const ULT97 = { from: 97, full: 3, target: 1.5, sweep: 0.5, text: 1 / 3 };
+/** What a 小段落 has to be tied together with. */
+const TEXT_LINKS: Record<'B1' | 'B2', Array<[link: string, zh: string]>> = {
+  B1: [['deshalb', '所以'], ['trotzdem', '尽管这样还是'], ['außerdem', '另外'], ['obwohl', '虽然'], ['damit', '好让']],
+  B2: [['dennoch', '仍然'], ['hingegen', '相反'], ['infolgedessen', '因此'], ['zudem', '而且'], ['sofern', '只要'], ['indem', '通过']],
+};
 
 /** Two hint words for 提示词造句: learned (归名 or written) words other than the target, in Chinese. */
 export function ult97Hints(s: GameState, w: Word, rng: Rng): string[] {
@@ -1166,9 +1171,7 @@ export function shieldUp(b: Battle): boolean {
 export function writesStance(q: Question, b: Battle): boolean {
   if (!needsPhase(b) || b.perfekt || shieldUp(b)) return false;
   if (q.options || q.review || q.partner || q.combo || q.prompt97 || q.write === 'compose' || !q.answer) return false;
-  // 终极技能: the frame is on screen, only the two blanks are written.
-  const written = q.ult ?? [q.answer];
-  return written.some((a) => !!typedArticle(a, b.word));
+  return !!typedArticle(q.answer, b.word);
 }
 
 /** The stance has to be picked before this question is answered (the battle screen holds the question meanwhile). */
@@ -1246,6 +1249,12 @@ export function typedArticle(input: string, w: Word): string | undefined {
     if (i >= 2 && levenshtein(toks[i], noun) <= 1 && ART_GENDERS[toks[i - 2]]) return toks[i - 2];
   }
   return undefined;
+}
+
+/** Is the article in front of the monster's own noun one of the slips of this sentence (fix = without them)? */
+function articleOff(input: string, fix: string | undefined, w: Word): boolean {
+  const art = typedArticle(input, w);
+  return !!art && (genderSlip(w, art) || (!!fix && art !== typedArticle(fix, w)));
 }
 
 /** 认过的词自动选相: fill in the right stance on a proven noun (and on a 复数怪, always die), and — 一场只选一次 — on
@@ -1452,26 +1461,6 @@ function dedefSentence(s: Pick<GameState, 'settings'>, q: Question, words: Word[
   return { ...q, prompt: q.prompt.replace('看中文', '看中文和释义'), defDe: defDe(first)!, defHint: hint, zhHidden: zhFocus };
 }
 
-/** The Chinese of a 句型填空 sentence with each de-tier word's gloss (where it can be found) as 〔definition〕, and the
- *  words so masked (for the hint line). Null when the first word (the monster) hides its Chinese but its gloss is not
- *  in the sentence: the Chinese would then give the answer away. */
-function dedefTwo(s: Pick<GameState, 'settings'>, zh: string, words: Word[]): { focus: string; words: Word[] } | null {
-  let focus = zh;
-  const masked: Word[] = [];
-  for (const [i, x] of words.entries()) {
-    const def = defDe(x);
-    if (!hidesZh(x, s.settings) || !def || x.digit) continue;
-    const m = maskZh(focus, x);
-    if (!m.includes('……') || m.startsWith('（')) {
-      if (i === 0) return null;
-      continue;
-    }
-    focus = m.replace('……', `〔${def}〕`);
-    masked.push(x);
-  }
-  return { focus, words: masked };
-}
-
 /** 句中默写 (练中学, rev 425): the word's slot blanked in one of its examples, the whole Chinese given, no letters.
  *  Nouns only from slots that carry the article (einen Tee), so the answer shows the article and case. */
 export function dictQ(w: Word, rng: Rng, level?: number): Question | null {
@@ -1659,13 +1648,22 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     return { type: 'conj', prompt: `写出变位：${PERSON_LABEL[person]} ___（${w.de}）`, focus: `${subjectOf(w.de, person)} … (${w.de})`, answer: c.forms[person], person, alts: c.alt?.[person] };
   };
   const plural = (): Question => ({ type: 'plural', prompt: '写出复数（带 die）', focus: `${fullForm(w)} → die …`, answer: w.pl!, alts: w.pl2 });
-  // 终结技 (0.4): read the Chinese, write the whole sentence with this monster's noun.
+  /** The words given with a sentence, and which sentences come first (whole.ts). */
+  const wholeCtx: WholeCtx = { level: s.level, met: (id) => !!s.words[id], seen: (x) => seenNow.has(lineKey(x)) || lineKey(x) === preferNow, rng };
+  const finisher = move === 'sentence' ? '终结技：' : '';
+  // Read the Chinese, write the whole sentence with this monster's noun on a frame (Ich möchte einen Tee.).
   const sentenceQ = (): Question | null => {
     const pat = sentencePattern(s, b);
     if (!pat) return null;
     const extra = pat === 'nehme' ? '（也可以 zwei + 复数）' : '';
-    const q: Question = { type: 'sentence', prompt: `终结技：看中文，写整句${extra}`, focus: SENTENCE_ZH[pat](slotMeaning(w, s.settings)), pattern: pat, answer: expectedSentence(w, pat) };
-    return dedefSentence(s, q, [w], SENTENCE_ZH[pat](w.digit ?? w.zh));
+    const zh = SENTENCE_ZH[pat](w.digit ?? w.zh), answer = expectedSentence(w, pat);
+    const q: Question = { type: 'sentence', prompt: `${finisher}看中文，写整句${extra}`, focus: SENTENCE_ZH[pat](slotMeaning(w, s.settings)), pattern: pat, answer, whole: asWhole(answer, zh, w, wholeCtx) };
+    return dedefSentence(s, q, [w], zh);
+  };
+  /** One of the word's own sentences from the Chinese, with a connector or an opening to use when it has one. */
+  const wholeQ = (x: Whole, head = finisher): Question => {
+    const task = x.conj ? `用 ${x.conj} 写成一句话` : x.front ? `用「${x.front}」开头写整句` : '写整句';
+    return dedefWhole(s, w, { type: 'sentence', prompt: `${head}看中文，${task}`, focus: x.zh, answer: x.answer, full: x.answer, whole: x });
   };
   // A1 写作 (2026-11-22): some cloze slots become 排句 or 槽位造句 once open (not on a word's very first questions).
   const writeQ = (): Question | null => {
@@ -1774,94 +1772,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     return pq;
   }
 
-  // 终结技 (0.4): spends a full resource bar on the whole sentence. Every monster has one: its sentence pattern
-  // when the word is in your wordbook, otherwise one of its example sentences (or a template).
-  if (move === 'sentence') {
-    const fin = sentenceQ();
-    // und (0.5, Lv13+): in a pack the finisher can name a second monster with und, and hits both.
-    const UND: Pattern[] = ['moechte', 'brauche', 'suche', 'habe', 'nehme'];
-    // 终极技能 (30 级, 句型填空版): the first finisher of a fight gives the frame and two blanks: this monster
-    // and another noun from your wordbook that fits the same pattern.
-    // 97: 提示词造句 (logged in only: the AI judges the meaning; without it the cloze version stays).
-    if (s.level >= ULT97.from && !b.ultUsed && s.owner) {
-      const hints = ult97Hints(s, w, rng);
-      if (hints.length === 2) {
-        const hw = hints.map((id) => WORD_BY_ID[id]);
-        const hz = hw.map((x) => (hidesZh(x, s.settings) ? '〔释义〕' : `「${x.zh}」`)).join('');
-        const q: Question = {
-          type: 'sentence',
-          prompt: `终极技能 · 提示词造句：用上它的词和两个提示词${hz}造一句。全用上且没错 ×${ULT97.full}，还横扫场上每只怪；只用上它的词 ×${ULT97.target}`,
-          focus: `${hidesZh(w, s.settings) ? slotMeaning(w, s.settings) : plateZh(w)} + ${hw.map((x) => slotMeaning(x, s.settings)).join(' + ')}`,
-          answer: '',
-          ult: [],
-          prompt97: { hints },
-        };
-        return dedefSentence(s, q, [w, ...hw], `${plateZh(w)} + ${hw.map((x) => x.zh).join(' + ')}`);
-      }
-    }
-    if (fin && fin.pattern && PATTERNS[fin.pattern].art !== 'none' && has(s.level, 'ultimate') && !b.ultUsed) {
-      const pat = fin.pattern;
-      const known = WORDS.filter((x) => x.id !== w.id && !!x.art && !!s.words[x.id] && sentenceTags(x).includes(pat));
-      if (known.length) {
-        const mate = pick(rng, known);
-        const P = PATTERNS[pat];
-        const objOf = (x: Word) => expectedSentence(x, pat).slice(P.lead.length + 1).replace(/[.?]$/, '');
-        const end = P.q ? '?' : '.';
-        const zhAll = `${SENTENCE_ZH[pat](w.digit ?? w.zh).replace(/[。？]$/, '')}，还有${mate.zh}。`;
-        const uq: Question = {
-          type: 'sentence',
-          prompt: '终极技能 · 句型填空：两个空都填对 ×3，对一个 ×1.5（带冠词）',
-          focus: `${SENTENCE_ZH[pat](slotMeaning(w, s.settings)).replace(/[。？]$/, '')}，还有${slotMeaning(mate, s.settings)}。`,
-          frame: `${P.lead} ___ und ___${end}`,
-          pattern: pat,
-          ult: [objOf(w), objOf(mate)],
-          ultAlts: [w, mate].map((x) => variantsOf(x).map(objOf)),
-          answer: `${P.lead} ${objOf(w)} und ${objOf(mate)}${end}`,
-        };
-        return dedefSentence(s, uq, [w, mate], zhAll);
-      }
-    }
-    if (has(s.level, 'ultimate') && !b.ultUsed) {
-      const two = twoBlank(w, rng, (x) => !!s.words[x.id]);
-      // 德语释义 (review 1.0.12): a de-tier word's gloss in the Chinese reads 〔definition〕, the hint line gives its
-      // first letter and length, and the whole Chinese is a tap away, as in the other finishers. When the monster's
-      // own gloss cannot be found in the sentence the Chinese would hand over the answer: the next finisher instead.
-      const masked = two ? dedefTwo(s, two.zh, [w, two.mate]) : null;
-      if (two && masked)
-        return dedefSentence(s, { type: 'sentence', prompt: '终极技能 · 句型填空：两个空都填对 ×3，对一个 ×1.5', focus: masked.focus, frame: two.frame, ult: two.blanks, ultAlts: two.blanks.map((x) => clozeAlts({ type: 'cloze', prompt: '', focus: '', answer: x, full: two.full }, w).map((a) => a.blank)), answer: two.full }, masked.words, two.zh);
-    }
-    if (fin && fin.pattern && UND.includes(fin.pattern) && has(s.level, 'und')) {
-      const mate = mates.find((o) => o !== b && !o.outcome && !!o.word.art && o.word.id !== w.id && sentenceTags(o.word).includes(fin.pattern!));
-      if (mate) {
-        const lead = PATTERNS[fin.pattern].lead;
-        const objOf = (x: Word) => expectedSentence(x, fin.pattern!).slice(lead.length + 1).replace(/[.?]$/, '');
-        const und = (x: (y: Word) => string) => SENTENCE_ZH[fin.pattern!](x(w)).replace(/。.*$/, `，还有${fin.pattern === 'suche' ? '那个' : '一个'}${x(mate.word)}。`);
-        const uq: Question = {
-          ...fin,
-          defDe: undefined,
-          defHint: undefined,
-          zhHidden: undefined,
-          prompt: '终结技 · und：看中文，一句话说出两只怪，两只都挨打',
-          focus: und((y) => slotMeaning(y, s.settings)),
-          answer: `${lead} ${objOf(w)} und ${objOf(mate.word)}.`,
-          undWord: mate.word,
-        };
-        return dedefSentence(s, uq, [w, mate.word], und((y) => y.digit ?? y.zh));
-      }
-    }
-    // 连句 (2026-11-22): now and then the finisher joins two short sentences (und / oder / aber / denn; weil / dass /
-    // wenn later, verb to the end). Always the one answer, so the check is exact.
-    if (has(s.level, 'link') && !b.tutorial && rng() < WRITE_CHANCE.link) {
-      const r = linkTask(w, rng, has(s.level, 'linkSub'));
-      if (r) {
-        const tip = ['weil', 'dass', 'wenn'].includes(r.conj) ? '（动词放到句末）' : r.conj === 'aber' || r.conj === 'denn' ? '（前面加逗号）' : '';
-        return { type: 'sentence', write: 'link', link: r, prompt: `终结技 · 连句：用 ${r.conj} 把两句连成一句${tip} · ${r.zh}`, focus: `${r.a}  +  ${r.b}`, answer: r.answer };
-      }
-    }
-    if (fin) return fin;
-    const ws = wholeSentence(w, rng);
-    return dedefWhole(s, w, { type: 'sentence', prompt: '终结技：看中文，写整句', focus: ws.zh, answer: ws.answer });
-  }
+  if (move === 'sentence') return finisherQ();
   let q = ladderQ();
   // 1.0.28 (重复操作试玩 #5) + 包含关系 (Lucas 2026-12-16, 1.0.103): once its own word was written right this fight,
   // the questions that writing already covers (选冠词 / 选意思 / 选德语, and spelling the same word again) give way to
@@ -1889,10 +1800,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
   if (am === 'attack' && c1Hard(b) && q.type !== 'saying' && q.type !== 'callout' && !q.echo && !q.gram && !q.review && canType && qTier(q) < 2) {
     // No form cloze or sentence pattern for this word: a 槽位造句 for a noun, else its whole example sentence.
     const slot = isNoun ? slotTask(w, rng) : null;
-    const whole = (): Question => {
-      const ws = wholeSentence(w, rng);
-      return dedefWhole(s, w, { type: 'sentence', prompt: 'C1 · 看中文，写整句', focus: ws.zh, answer: ws.answer });
-    };
+    const whole = (): Question => wholeQ(pickWhole(w, 'zh', wholeCtx) ?? templateWhole(), 'C1 · ');
     q = { ...(harder(q) ?? (slot ? { type: 'cloze', write: 'slot', slot, prompt: `它问「${slot.ask}」（${slot.askZh}）用眼前这只怪的词回答，冠词和格要对`, focus: `${slot.ask}  →  ${slot.frame}`, answer: slot.answer } : whole())), ...(move === 'inscribe' ? { inscribed: true } : {}) };
   }
   if (am === 'attack' && c1Hard(b) && qTier(q) === 2) b.c1Up = true;
@@ -1902,6 +1810,83 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     q = { ...q, chorus: true, mates: mates.length ? chorusMates(b, mates).map((o) => o.word.id) : undefined };
   }
   return q;
+
+  /** 终结技 (0.4) spends the whole bar on a sentence with this monster's word; every word has one. It grows with the level
+   *  (游戏设计 六「终结技写句子」, 1.0.115): a short sentence first, on a frame or from the word's examples; from 30 a full
+   *  one, alone, with a given connector or with a given opening. From 30 the first of a fight is 终极技能 (×3); from 97
+   *  that one is a sentence or a short text of your own. */
+  function finisherQ(): Question {
+    const big = has(s.level, 'ultimate') && !b.ultUsed;
+    if (big && s.level >= ULT97.from && s.owner) {
+      const own = ownTextQ();
+      if (own) return own;
+    }
+    const q = (big ? null : undQ() ?? linkQ()) ?? (s.level < WHOLE.full ? sentenceQ() : null) ?? fullQ();
+    const { right, near } = CONFIG.ultimate;
+    return big ? { ...q, big, prompt: `${q.prompt.replace('终结技', '终极技能')}。写对 ×${right}，有小错 ×${near}` } : q;
+  }
+
+  function fullQ(): Question {
+    const x = wholeFor(w, nextKinds(String(s.flags.wholeDone ?? '')), wholeCtx);
+    return x ? wholeQ(x) : sentenceQ() ?? wholeQ(templateWhole());
+  }
+
+  function templateWhole(): Whole {
+    const t = wholeSentence(w, rng);
+    return asWhole(t.answer, t.zh, w, wholeCtx);
+  }
+
+  /** 97: 提示词造句 with two words you know, or now and then a 小段落 on a connector. Logged in only: the AI reads it. */
+  function ownTextQ(): Question | null {
+    const { full, target } = ULT97;
+    const own = hidesZh(w, s.settings) ? slotMeaning(w, s.settings) : plateZh(w);
+    if (rng() < ULT97.text) {
+      const [link, zh] = pick(rng, TEXT_LINKS[s.level >= 121 ? 'B2' : 'B1']);
+      const prompt = `终极技能 · 小段落：写两三句话，用上它的词，并用 ${link}（${zh}）连起来。写对 ×${full} 加横扫，有小错 ×${target}`;
+      return dedefSentence(s, { type: 'sentence', prompt, focus: `${own} + ${link}`, answer: '', prompt97: { hints: [], link } }, [w], `${plateZh(w)} + ${link}`);
+    }
+    const hints = ult97Hints(s, w, rng);
+    if (hints.length < 2) return null;
+    const mates = hints.map((id) => WORD_BY_ID[id]);
+    const prompt = `终极技能 · 提示词造句：用这三个词写一句话。写对 ×${full} 加横扫；有小错，或者只用上第一个词，×${target}`;
+    return dedefSentence(
+      s,
+      { type: 'sentence', prompt, focus: [own, ...mates.map((x) => slotMeaning(x, s.settings))].join(' + '), answer: '', prompt97: { hints } },
+      [w, ...mates],
+      [plateZh(w), ...mates.map((x) => x.zh)].join(' + '),
+    );
+  }
+
+  /** und (0.5, 13): in a pack one sentence can name a second monster, and hits both. */
+  function undQ(): Question | null {
+    const fin = has(s.level, 'und') ? sentenceQ() : null;
+    if (!fin?.pattern || !(['moechte', 'brauche', 'suche', 'habe', 'nehme'] as Pattern[]).includes(fin.pattern)) return null;
+    const pat = fin.pattern;
+    const mate = mates.find((o) => o !== b && !o.outcome && !!o.word.art && o.word.id !== w.id && sentenceTags(o.word).includes(pat));
+    if (!mate) return null;
+    const lead = PATTERNS[pat].lead;
+    const objOf = (x: Word) => expectedSentence(x, pat).slice(lead.length + 1).replace(/[.?]$/, '');
+    const und = (x: (y: Word) => string) => SENTENCE_ZH[pat](x(w)).replace(/。.*$/, `，还有${pat === 'suche' ? '那个' : '一个'}${x(mate.word)}。`);
+    const uq: Question = {
+      type: 'sentence',
+      prompt: '终结技 · und：看中文，一句话说出两只怪，两只都挨打',
+      focus: und((y) => slotMeaning(y, s.settings)),
+      pattern: pat,
+      answer: `${lead} ${objOf(w)} und ${objOf(mate.word)}.`,
+      undWord: mate.word,
+    };
+    return dedefSentence(s, uq, [w, mate.word], und((y) => y.digit ?? y.zh));
+  }
+
+  /** 连句 (2026-11-22): two short sentences joined into one (und / oder / aber / denn; later weil / dass / wenn, verb to
+   *  the end). From 30 on the connector comes with the Chinese alone (whole.ts). */
+  function linkQ(): Question | null {
+    if (!has(s.level, 'link') || s.level >= WHOLE.full || b.tutorial || rng() >= WRITE_CHANCE.link) return null;
+    const r = linkTask(w, rng, has(s.level, 'linkSub'));
+    if (!r) return null;
+    const tip = ['weil', 'dass', 'wenn'].includes(r.conj) ? '（动词放到句末）' : r.conj === 'aber' || r.conj === 'denn' ? '（前面加逗号）' : '';
+    return { type: 'sentence', write: 'link', link: r, prompt: `终结技 · 连句：用 ${r.conj} 把两句连成一句${tip} · ${r.zh}`, focus: `${r.a}  +  ${r.b}`, answer: r.answer };
+  }
 
   /** 包含关系 (1.0.103): one layer deeper than writing the word, each kind once a fight (conjugation twice), only what
    *  the player's level has opened. Null when nothing fits. */
@@ -2132,7 +2117,11 @@ function patternQ(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: strin
   const p = patLine(w, (b.patK ??= Math.floor(rng() * patCount(w))));
   if (!p) return null;
   // 终结技: write the whole example from the Chinese.
-  if (move === 'sentence') return { type: 'sentence', prompt: '终结技 · 句型：看中文，写出整句', focus: p.zh, answer: p.full, full: p.full };
+  if (move === 'sentence') {
+    const big = has(s.level, 'ultimate') && !b.ultUsed;
+    const { right, near } = CONFIG.ultimate;
+    return { type: 'sentence', pat: true, patKeys: p.blanks, big, prompt: `${big ? '终极技能' : '终结技'} · 句型：看中文，写出整句${big ? `。写对 ×${right}，有小错 ×${near}` : ''}`, focus: p.zh, answer: p.full, full: p.full };
+  }
   const canType = has(s.level, 'typing');
   const pool = move === 'skill' ? (((skillId as PoolId) && POOL[skillId as PoolId] ? skillId : combatSkills(s).find((x) => poolReady(s, b, x)) ?? 'storm') as PoolId) : undefined;
   // 初见教学: the first question of a never-met pattern is a choice, with its spelling and meaning shown.
@@ -2160,7 +2149,10 @@ function whisperOf(q: Question, w: Word): Question {
   if (q.write === 'order') hint = `${a.split(' ').slice(0, 2).join(' ')} …`;
   else if (q.write === 'compose') hint = `${a} …（随便一句，比如 Ich habe … / Das ist …）`;
   else if (q.write === 'slot' && q.slot) hint = `${PATTERNS[q.slot.pattern].lead} …（比如眼前这只怪）`;
-  else if (q.write === 'link' && q.link) hint = `… ${q.link.conj} ${q.answer!.split(` ${q.link.conj} `)[1]?.split(' ')[0] ?? ''} …`;
+  else if (q.whole) {
+    const { all, cues, front } = q.whole;
+    hint = all.length > cues.length ? `关键词 ${all.join(' · ')}` : `${a.split(' ').slice(0, (front ? front.split(' ').length : 0) + 2).join(' ')} …`;
+  } else if (q.write === 'link' && q.link) hint = `… ${q.link.conj} ${q.answer!.split(` ${q.link.conj} `)[1]?.split(' ')[0] ?? ''} …`;
   else if (q.type === 'sentence' && q.pattern) hint = `${PATTERNS[q.pattern].lead} …`;
   // 审查修订: only the word's first letter, never the article.
   else if (q.withArticle && w.art) hint = `${w.de[0]}…`;
@@ -2346,7 +2338,7 @@ function clozeAlts(q: Question, w: Word): SlotAlt[] {
   return p && normalize(p.blank) === normalize(q.answer ?? '') ? slotAlts(w, p) : [];
 }
 
-export function gradeQuestion(s: GameState, b: Battle, q: Question, input: string): Verdict & { word?: Word; slip?: Slip } {
+export function gradeQuestion(s: GameState, b: Battle, q: Question, input: string): Verdict & { word?: Word; slip?: Slip; read?: ReadResult } {
   // 齐鸣 (点名齐鸣, rev 234): the mates' boxes come after the target's answer, joined with |; each mate written right
   // (its own word with the article) is hit, the others are not.
   if (q.mates?.length) {
@@ -2436,39 +2428,15 @@ export function gradeQuestion(s: GameState, b: Battle, q: Question, input: strin
       return { ok, notes: ok ? [`${x.a} ${x.b} —— ${x.zh}`] : [`正确答案：${x.a} ${x.b}（${x.zh}）`], correct: x.b };
     }
     case 'sentence': {
-      if (q.write === 'link' && q.link) {
-        const ok = gradeLink(input, q.link);
-        return { ok, notes: !ok ? [`正确答案：${q.answer}`] : ownOrder(input, q.answer!) ? [] : [`这样连也对。参考写法：${q.answer}`], correct: ok ? input.trim() : q.answer!, word: ok ? b.word : undefined };
+      if (q.prompt97 || isWritten(q)) {
+        const r = q.read ?? (q.prompt97 ? { as: 'wrong' as const, notes: [] } : settled(readAnswer(q, b.word, input)));
+        const ok = r.as !== 'wrong';
+        b.ultHits = !ok ? 0 : r.as === 'right' && q.prompt97?.all ? 2 : 1;
+        // Only a sentence without a slip says the word can be written. A text of one's own has no other right answer.
+        const correct = ok || q.prompt97 ? r.fix ?? input.trim() : q.answer!;
+        return { ok, notes: q.prompt97 ? r.notes : readNotes(r, input, q.answer!), correct, word: r.as === 'right' ? b.word : undefined, read: r };
       }
-      if (q.prompt97) {
-        const g = q.ultGrade ?? 'fail';
-        b.ultHits = g === 'full' ? 2 : g === 'target' ? 1 : 0;
-        return { ok: g !== 'fail', notes: [], correct: input, word: g !== 'fail' ? b.word : undefined };
-      }
-      if (q.ult) {
-        // 终极技能: the two blanks come joined with |, each graded on its own (Bitte/gern ignored like sentences).
-        const parts = input.split('|');
-        const hits = q.ult.map((a, i) => [a, ...(q.ultAlts?.[i] ?? [])].some((x) => sayKey(parts[i] ?? '') === sayKey(x)));
-        const n = hits.filter(Boolean).length;
-        b.ultHits = n;
-        return { ok: n > 0, notes: n === 2 ? [q.answer!] : [`正确答案：${q.answer}`], correct: q.answer!, word: n === 2 ? b.word : undefined };
-      }
-      if (q.pattern && q.undWord) {
-        // Ich möchte einen Tee und eine Tasse: each half graded as its own sentence.
-        const lead = PATTERNS[q.pattern].lead;
-        const [a, c] = input.split(/\s+und\s+/i);
-        if (!c) return { ok: false, notes: [`要用 und 连起两只怪：${q.answer}`], correct: q.answer! };
-        const va = gradeSentence(a.trim() + '.', b.word, q.pattern);
-        const vc = gradeSentence(`${lead} ${c.trim()}`, q.undWord, q.pattern);
-        const ok = va.ok && vc.ok;
-        return { ok, notes: ok ? [] : [...va.notes, ...vc.notes, `正确答案：${q.answer}`], correct: q.answer!, word: ok ? b.word : undefined };
-      }
-      if (q.pattern) return gradeSentence(input, b.word, q.pattern);
-      if (q.pat && q.patKeys) {
-        // 句型怪 whole sentence (审核 1.0.9 M2): key words all there, in order; the example is shown as reference.
-        const g = gradePatSentence(input, q.patKeys, q.answer!);
-        return { ok: g.ok, notes: g.ok ? (g.exact ? [] : [`原句：${q.answer}`]) : [`关键词要齐全、按顺序：${q.patKeys.join(' … ')}`, `原句：${q.answer}`], correct: g.ok ? input.trim() : q.answer!, word: g.ok ? b.word : undefined };
-      }
+      // 残句 3/3: a saying is said word for word.
       // 1.0.11 试玩: key words in order; sehr, gern/gerne and the like may be added or left out.
       const g = gradeWholeSentence(input, q.answer!, b.word, q.focus);
       const also = g.ok ? null : otherWording(q.answer!, input);
@@ -2503,7 +2471,8 @@ export function gradeQuestion(s: GameState, b: Battle, q: Question, input: strin
 
 export interface TurnReport {
   correct: boolean;
-  verdict: Verdict;
+  /** read: how a written sentence was taken (right, with a slip, by the player's word). */
+  verdict: Verdict & { read?: ReadResult };
   playerDamage: number;
   crit: boolean;
   newSpell: boolean;
@@ -2631,7 +2600,7 @@ function cutCheck(s: GameState, b: Battle, q: Question, input: string, ok: boole
   const p = s.words[w.id];
   // A typed cloze counts too when its answer is the word's dictionary form (nouns with der/die/das) and the
   // question doesn't show the word (no conjugated / declined form, no «(gehen)» hint).
-  const shown = normalize(`${q.prompt} ${q.focus ?? ''} ${q.frame ?? ''}`);
+  const shown = normalize(`${q.prompt} ${q.focus ?? ''}`);
   const clozeDict = q.type === 'cloze' && q.clozeMode !== 'pick' && q.answer === fullForm(w) && !shown.includes(normalize(w.de));
   // 句中默写 (练中学): its answer is the slot's form (einen Tee), shown nowhere on screen.
   const plainTyped = (((q.type === 'typed' || clozeDict) && q.answer === fullForm(w)) || !!q.dict) && !q.whispered && !b.phrase && !q.scrambled;
@@ -2664,7 +2633,7 @@ function cutCheck(s: GameState, b: Battle, q: Question, input: string, ok: boole
   }
   // Anything that put the spelling on screen (the question itself, or a wrong answer's correction).
   // 审查修订: the full sentence shown after a right answer counts as having seen the spelling too.
-  if (SHOWS_SPELLING.has(q.type) || (q.type === 'cloze' && q.clozeMode === 'pick') || !ok || q.whispered || (ok && !!(q.full || q.gram?.full))) b.spellSeen = true;
+  if (SHOWS_SPELLING.has(q.type) || (q.type === 'cloze' && q.clozeMode === 'pick') || !ok || q.whispered || (ok && !!(q.full || q.gram?.full)) || (q.read && q.read.as !== 'right')) b.spellSeen = true;
   for (const x of [q.full, q.gram?.full]) if (x) (b.seenLines ??= []).push(lineKey(x));
   // 1.0.54: the result shows these whole (the line comes back whole after a right answer), so no writing question takes them again.
   for (const x of [q.full, q.gram?.full, b.intent?.full]) if (x) (b.shownLines ??= []).push(lineKey(x));
@@ -2750,7 +2719,7 @@ export function resolveTurn(
   const dmgMult = packDamageMult(alive0.length);
   // 药片 (物品栏): no answer this turn; the monsters act as after a right one (a charged hit still lands).
   const itemTurn = move === 'item';
-  const verdict: Verdict & { word?: Word } = itemTurn ? { ok: true, correct: '', notes: [] } : gradeQuestion(s, b, q, input);
+  const verdict: Verdict & { word?: Word; read?: ReadResult } = itemTurn ? { ok: true, correct: '', notes: [] } : gradeQuestion(s, b, q, input);
   const m = b.monster;
   const intent = b.intent;
   const ok = verdict.ok;
@@ -2761,17 +2730,20 @@ export function resolveTurn(
   const clozeTyped = q.type === 'cloze' && q.clozeMode !== 'pick';
   // 墨水风暴 with every form right counts as written (rev 234: it can be the 归名 blow).
   const stormAll = q.type === 'storm' && !!q.forms && verdict.word?.id === b.word.id;
+  // 写整句 (1.0.115): right with a slip or two, or right by the player's own word. A hit, but no proof of anything.
+  const near = verdict.read?.as === 'near';
+  const unsure = near || verdict.read?.as === 'mine';
   // 审查修订 A6/A11: 排句 and 连句 show the words on screen: copying them is not 会写, 用过 or the 归名 blow.
-  const shownWords = q.write === 'order' || q.write === 'link' || !!q.scrambled; // 精英 2.0 碎名: the letters were shown
+  const shownWords = q.write === 'order' || q.write === 'link' || !!q.scrambled || unsure; // 精英 2.0 碎名: the letters were shown
   const typedQ = !q.voiced && !shownWords && (q.type === 'typed' || q.type === 'sentence' || q.type === 'conj' || q.type === 'plural' || clozeTyped || stormAll);
   // 先认后写: its own word written right (with or without a hint) opens the killing blow.
   if (ok && typedQ && !q.review && !q.partner && (q.type !== 'sentence' || verdict.word?.id === b.word.id)) b.wrote = true;
   // 认过的词自动选相 (1.0.26): its own noun written with a right-gender article proves the gender; a wrong-gender one
   // (das Tisch, einen Tasse) takes the proof back. A case slip (der/den) is neither.
-  if (typedQ && b.word.art && !b.pluralMon && !q.whispered && !q.review && !q.partner && (q.type !== 'sentence' || !verdict.word || verdict.word.id === b.word.id)) {
+  if ((typedQ || near) && b.word.art && !b.pluralMon && !q.whispered && !q.review && !q.partner && (q.type !== 'sentence' || !verdict.word || verdict.word.id === b.word.id)) {
     const art = typedArticle(input, b.word);
     if (art && genderSlip(b.word, art)) setArtKnown(s, b.word, false);
-    else if (ok && art) {
+    else if (ok && art && !near) {
       setArtKnown(s, b.word, true);
       // 包含关系 (Lucas 2026-12-16): written with its article this fight = its gender is proven for the rest of it,
       // even on a first meeting (no word-book entry yet), so the stance is filled in from the next turn.
@@ -2783,6 +2755,8 @@ export function resolveTurn(
   // 写出的冠词就算选相 (1.0.108): decided on the question as it was asked; byWriting = this answer set the stance.
   const writes = ok && !itemTurn && writesStance(q, b);
   let byWriting = false;
+  // A sentence whose slip is this very article neither picks the stance nor is punished for it on top of the slip.
+  const artOff = writes && unsure && !b.phase && articleOff(input, verdict.read?.fix, b.word);
   const kills: Battle[] = [];
   let lastHitter: Battle | null = null;
   let playerDamage = 0;
@@ -2813,7 +2787,7 @@ export function resolveTurn(
     // 按需出语法 (1.0.50): right / asked per grammar, so weak and long-unseen grammar comes first.
     if (q.gram && !q.gram.pb && !q.whispered && GRAM_LV[q.gram.sys] !== undefined) noteGram(s, q.gram.sys, ok);
     // 规律书 2.0 (1.0.78): the same answer counted on its book entry (我的语法、三档、弱项).
-    if (!q.whispered) noteBook(s, bookEntryOfQuestion(q, b.word), ok);
+    if (!q.whispered && !unsure) noteBook(s, bookEntryOfQuestion(q, b.word), ok);
     if (q.gram?.sys === 'notice' && b.notice) {
       // C1 文章: which content questions were answered right (a hint or a miss ends the article bonus).
       const n = noticeById(b.notice.id);
@@ -2843,7 +2817,8 @@ export function resolveTurn(
       }
     }
     if (q.board) markBoard(s, q.board.sys);
-    if (q.ult) b.ultUsed = true;
+    if (q.big || q.prompt97) b.ultUsed = true;
+    if (q.whole) s.flags.wholeDone = countKind(String(s.flags.wholeDone ?? ''), q.whole.kind);
     if (q.echo) {
       b.echoDone = true;
       notePron(s, q.echo.cat, ok);
@@ -2860,7 +2835,7 @@ export function resolveTurn(
     }
     // 审查修订: the 先教后考 turn (the answer was on screen) is teaching only: not 认得, not part of 全对跳阶.
     const taughtNow = !!b.phaseTaught && b.phaseTaught === b.turn;
-    if (!taughtNow && !q.review && !q.partner && q.type !== 'saying' && (!ok || q.whispered)) b.flawed = true;
+    if (!taughtNow && !q.review && !q.partner && q.type !== 'saying' && (!ok || q.whispered || near)) b.flawed = true;
     if (!taughtNow && !q.review && !q.partner && q.type !== 'saying' && !ok) b.wrongs = (b.wrongs ?? 0) + 1;
     if (ok && !q.whispered && !q.review && !q.partner && q.type === 'cloze' && !shownWords) b.usedOk = true;
     // 介词空 right: one review of the word and 会用 (not 会写).
@@ -2995,11 +2970,15 @@ export function resolveTurn(
         if (q.prompt97) {
           const full = b.ultHits === 2;
           mult *= full ? ULT97.full : ULT97.target;
-          log.push({ text: full ? `提示词造句：三个词都用上了，×${ULT97.full}，横扫！` : `提示词造句：只用上了它的词，×${ULT97.target}。`, tone: 'good' });
-        } else if (q.ult) {
-          const full = b.ultHits === 2;
-          mult *= full ? CONFIG.ultimate.both : CONFIG.ultimate.one;
-          log.push({ text: full ? `终极技能：两个空都对，×${CONFIG.ultimate.both}。` : `终极技能：对了一个空，×${CONFIG.ultimate.one}。`, tone: 'good' });
+          const text = near ? '有小错' : full ? (q.prompt97.link ? '写得没错' : '三个词都用上了') : '只用上了它的词';
+          log.push({ text: `${q.prompt97.link ? '小段落' : '提示词造句'}：${text}，×${full ? `${ULT97.full}，横扫！` : `${ULT97.target}。`}`, tone: 'good' });
+        } else if (q.big) {
+          const x = unsure ? CONFIG.ultimate.near : CONFIG.ultimate.right;
+          mult *= x;
+          log.push({ text: `终极技能：${near ? '有小错' : unsure ? '你判自己写对了' : '整句写对了'}，×${x}。`, tone: 'good' });
+        } else if (near) {
+          mult *= CONFIG.nearMiss;
+          log.push({ text: `有小错：这一击 ×${CONFIG.nearMiss}。`, tone: 'info' });
         }
         if (b.fx.doubleNext) {
           mult *= 2;
@@ -3039,7 +3018,7 @@ export function resolveTurn(
         } else if (b.stage === 0 && b.kind === 'new' && !b.firstCorrectDone) {
           crit = true;
           newSpell = true;
-        } else if (perfectSpell(s, q, input, ok)) {
+        } else if (!unsure && perfectSpell(s, q, input, ok)) {
           // 完美言灵 (B1 起): a flawless sentence with a clause or a modifier — a sure crit at ×2.5.
           crit = true;
           perfect = true;
@@ -3062,7 +3041,7 @@ export function resolveTurn(
         } else if (crit) mult *= critMultFor();
         // 护甲和破甲: a hard question (or writing through a guard) breaks the armor for this hit and the next two.
         const stanceMove = move === 'attack' || move === 'inscribe' || move === 'whisper' || move === 'chorus' || move === 'sentence';
-        if (stanceMove && needsPhase(b)) {
+        if (stanceMove && needsPhase(b) && !artOff) {
           const pc = phaseCase(b);
           // Not punished yet: Lv1–5, and the first level of each case (acc at 7, dat at 15).
           const soft = (b.perfekt && s.level <= CONFIG.perfekt.softUntil) || s.level <= CONFIG.phase.softUntil || (pc === 'acc' && s.level === CONFIG.phase.accFrom) || (pc === 'dat' && s.level === CONFIG.phase.datFrom);
@@ -3839,10 +3818,10 @@ function talentDamage(s: GameState, b: Battle, q: Question, c: { typedLike: bool
   if (s.hp < maxHp(s) * 0.3) add += 0.2 * r('gangyi');
   // 言辞
   if (isFinisher(q)) add += 0.05 * r('chengju');
-  if (q.write === 'link') add += 0.08 * r('lianci');
+  if (q.write === 'link' || q.whole?.conj) add += 0.08 * r('lianci');
   if (q.spoken) add += 0.15 * r('kaikou');
   if (c.typedLike && (tf.glow ?? 0) > 0) add += 0.05 * r('yuyun');
-  if (q.ult) add += 0.1 * r('juxing');
+  if (q.big || q.prompt97) add += 0.1 * r('juxing');
   if (q.pool === 'colloc') add += 0.1 * r('cikuai') / (MULT.colloc ?? 1.6); // ×1.6 → ×1.7/×1.8
   // 秩序
   const cq = caseQ(b, q) || conjQ(b, q);
@@ -3973,7 +3952,7 @@ export const VOICE = { from: 34, required: 83 };
 
 export function voiceOpen(s: GameState, b: Battle, q: Question): boolean {
   if (s.level < VOICE.from || b.curse === 'silence' || s.settings.quiet) return false;
-  return !q.options && !q.boxes?.length && !q.ult && !q.echo && !q.mates?.length && !q.directName;
+  return !q.options && !q.boxes?.length && !q.prompt97 && !q.echo && !q.mates?.length && !q.directName;
 }
 
 /** The recogniser's alternatives: one that matches the answer (ignoring case and punctuation) wins, else the first. */

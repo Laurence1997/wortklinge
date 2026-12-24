@@ -42,9 +42,10 @@ export function saidLine(de: string, zh: string, o: SaidOpts): SaidLine {
   const spoken = o.spoken ?? de;
   const el = h('div.said');
   let open = false;
-  let zhOpen = !!zh && !o.closed && (o.level < HEAR_FIRST || o.settings.autoZh);
+  let zhOpen = !!zh && (o.settings.autoZh || (!o.closed && o.level < HEAR_FIRST));
   let timer = 0;
-  const again = () => o.speak(spoken);
+  // Asked for again before it was through: the new sound opens the line at its end, the old one no longer reports.
+  const again = () => o.speak(spoken, open ? undefined : show);
   const draw = () => {
     if (!open) {
       el.replaceChildren(h('button.btn.ghost.said-wait', { onclick: show, title: '声音念完就出德语字' }, pxIcon('sound'), '在说……　点一下直接看字 ↓'));

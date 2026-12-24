@@ -44,7 +44,7 @@ export const QTYPES: Record<QKey, QTypeRow> = {
   gramTyped: { zh: '语法 · 打字', tier: 1, res: 1 },
   gramHard: { zh: '语法 · 难题', tier: 2, res: 2 },
   // Spenders and class moves earn nothing.
-  sentence: { zh: '终结技 · 看中文写整句', tier: 2, res: 0 },
+  sentence: { zh: '终结技 · 写一句话', tier: 2, res: 0 },
   storm: { zh: '墨水风暴', tier: 1, res: 0 },
   skill: { zh: '技能（整句）', tier: 1, res: 0 },
   link: { zh: '终结技 · 连句', tier: 2, res: 0 },

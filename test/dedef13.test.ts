@@ -125,7 +125,7 @@ describe('combat prompts', () => {
       b.directOffer = false;
       const q = makeQuestion(s, b, 'sentence', makeRng(5));
       if (q.type !== 'sentence' || q.write || !q.defDe) continue;
-      // Lv121+ words have no 句型, so this is the example-sentence finisher with the gloss masked.
+      // The sentence from the Chinese, with the word's own gloss masked.
       expect(q.focus).toContain(`〔${defDe(w)}〕`);
       expect(q.defHint).toBe(`原形 ${defHintLine(w)}`);
       expect(q.zhHidden).toBeTruthy();
@@ -135,7 +135,7 @@ describe('combat prompts', () => {
     expect(whole).toBeGreaterThan(10);
   });
 
-  it('终极技能 · 句型填空 (two blanks, the first finisher at Lv121+) never shows a de-tier word Chinese', () => {
+  it('终极技能 (the first finisher of a fight at Lv121+) never shows a de-tier word Chinese', () => {
     const s = newGame('T', 'student');
     s.level = 130;
     let seen = 0;
@@ -144,19 +144,24 @@ describe('combat prompts', () => {
       const b = startBattle(s, w, makeRng(1));
       b.directOffer = false;
       const q = makeQuestion(s, b, 'sentence', makeRng(5));
-      if (q.type !== 'sentence' || !q.ult || q.ult.length !== 2 || !q.frame?.includes('___')) continue;
+      if (q.type !== 'sentence' || !q.big || !q.whole) continue;
+      // A translation that says it another way has nothing to mask.
+      if (!q.defDe) {
+        expect(q.focus).not.toContain(w.zh);
+        continue;
+      }
       expect(q.focus).toContain(`〔${defDe(w)}〕`);
       expect(q.defHint).toContain(`原形 ${defHintLine(w)}`);
       expect(q.zhHidden).toBeTruthy();
       expect(q.zhHidden).not.toBe(q.focus);
       seen++;
     }
-    expect(seen).toBeGreaterThan(5);
+    expect(seen).toBeGreaterThan(20);
   });
 
-  it('终结技 句型 (看中文写整句 with a pattern) under 德语优先 puts the definition in the slot', () => {
+  it('终结技 句型 (看中文写整句 with a pattern, below 30) under 德语优先 puts the definition in the slot', () => {
     const s = newGame('T', 'student');
-    s.level = 130;
+    s.level = 20;
     s.settings.defLang = 'de';
     let seen = 0;
     for (const w of WORDS.filter((x) => LEX_DEF_DE[x.id] && !!x.art && !x.digit)) {
@@ -185,8 +190,8 @@ describe('combat prompts', () => {
       b.ultUsed = true;
       b.directOffer = false;
       const q = makeQuestion(s, b, 'sentence', makeRng(12));
-      if (q.type !== 'sentence' || !q.pattern || q.write) continue;
-      expect(q.focus).toContain(w.zh);
+      if (q.type !== 'sentence' || !q.whole || q.write) continue;
+      expect(q.focus).toBe(q.whole.zh);
       expect(q.zhHidden).toBeUndefined();
       seen++;
     }

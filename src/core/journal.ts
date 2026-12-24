@@ -61,9 +61,9 @@ const COMPARE: Record<string, [string, string]> = {
 /** Umlaut the last a / o / u / au of a normalized stem (alt → aelt, jung → jueng, laut → laeut is never needed but harmless). */
 const umlaut = (x: string) => x.replace(/(au|a|o|u)([^aeiou]*)$/, (_, v: string, rest: string) => `${v === 'au' ? 'aeu' : `${v}e`}${rest}`);
 
-/** The stem the endings go on when it is not the word itself: teuer → teur-, dunkel → dunkl-, and leise → leis-, böse →
- *  bös-, letzte → letzt- (1.0.115: leiser, müden, letzten were not found). */
-const shortStem = (bare: string) => (/e$/.test(bare) && bare.length >= 3 ? bare.slice(0, -1) : bare.replace(/e([lr])$/, '$1'));
+/** The stem the endings go on when it is not the word itself: teuer → teur-, dunkel → dunkl-, hoch → hoh-, and leise →
+ *  leis-, böse → bös-, letzte → letzt- (1.0.115: leiser, müden, letzten, hohen were not found). */
+const shortStem = (bare: string) => (/e$/.test(bare) && bare.length >= 3 ? bare.slice(0, -1) : bare.replace(/e([lr])$/, '$1').replace(/hoch$/, 'hoh'));
 
 /** Comparative / superlative forms of an adjective, with any ending (größer, älteste, teurer, dunkleren, besser). */
 function compareForms(bare: string): Array<(t: string) => boolean> {

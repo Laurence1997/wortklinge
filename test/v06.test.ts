@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
 import { makeRng } from '../src/core/rng';
 import { WORD_BY_ID, WORDS } from '../src/data/words';
-import { startBattle, makeQuestion, resolveTurn } from '../src/core/combat';
+import { startBattle, gradeQuestion, makeQuestion, resolveTurn } from '../src/core/combat';
 import { a1Complete, answerExam, BREAK, examPassed, grammarQs, startExam, startGrammarExam, type ExamQ } from '../src/core/breakthrough';
 import { usesDu, weberQuestions } from '../src/data/weber';
 import { PARTICLE_SENTENCES } from '../src/data/particles';
@@ -52,7 +52,7 @@ describe('0.6 Lv21–30 systems', () => {
     expect(a1Complete({ a1Passed: true, a1Grammar: true })).toBe(true);
   });
 
-  it('终极技能: first finisher at 30 is a two-blank frame; both right ×3, one right still hits', () => {
+  it('终极技能: from 30 the first finisher of a fight is a whole sentence for ×3, ×1.5 with a slip in it', () => {
     const s = newGame('T', 'student', T0);
     s.level = 30;
     s.words['tee'] = { ...met };
@@ -68,45 +68,40 @@ describe('0.6 Lv21–30 systems', () => {
       b.cfx.res = 5;
       return b;
     };
-    const b = fight();
-    const q = makeQuestion(s, b, 'sentence', makeRng(1));
-    expect(q.ult?.length).toBe(2);
-    expect(q.frame).toContain('___ und ___');
-    const r2 = resolveTurn(s, b, 'sentence', q, q.ult!.join('|'), makeRng(2));
-    expect(r2.correct).toBe(true);
-    const dmgBoth = b.monster.maxHp - b.monster.hp;
-    // Used once per fight: the next finisher is the normal one.
-    b.cfx.res = 5;
-    expect(makeQuestion(s, b, 'sentence', makeRng(1)).ult).toBeUndefined();
-    const c = fight();
-    const q1 = makeQuestion(s, c, 'sentence', makeRng(1));
-    const r1 = resolveTurn(s, c, 'sentence', q1, `${q1.ult![0]}|falsch`, makeRng(2));
-    expect(r1.correct).toBe(true);
-    const dmgOne = c.monster.maxHp - c.monster.hp;
-    expect(dmgBoth).toBeGreaterThan(dmgOne * 1.5);
-    // Below 30 the finisher stays the whole sentence.
+    const hit = (as: 'right' | 'near' | 'wrong', first = true) => {
+      const b = fight();
+      b.ultUsed = !first;
+      const q = makeQuestion(s, b, 'sentence', makeRng(1));
+      expect(!!q.big).toBe(first);
+      expect(q.whole).toBeTruthy();
+      q.read = { as, notes: [] };
+      const r = resolveTurn(s, b, 'sentence', q, q.answer!, makeRng(2));
+      expect(r.correct).toBe(as !== 'wrong');
+      expect(b.ultUsed).toBe(true);
+      return b.monster.maxHp - b.monster.hp;
+    };
+    const big = hit('right'), slip = hit('near'), plain = hit('right', false), plainSlip = hit('near', false);
+    expect(big / slip).toBeCloseTo(2, 1);
+    expect(plain / plainSlip).toBeCloseTo(2, 1);
+    expect(big).toBeGreaterThan(plain * 2);
+    expect(hit('wrong')).toBe(0);
+    // Below 30 there is no big one.
     s.level = 29;
-    expect(makeQuestion(s, fight(), 'sentence', makeRng(1)).ult).toBeUndefined();
+    expect(makeQuestion(s, fight(), 'sentence', makeRng(1)).big).toBeFalsy();
   });
 
-  it('终极技能 also works for region-3 words from their example sentences', () => {
+  it('every word of region 3 has a sentence to write, and its own sentence is right', () => {
     const s = newGame('T', 'student', T0);
     s.level = 30;
     for (const w of WORDS) s.words[w.id] = { ...met };
-    let got = 0;
-    const r3 = WORDS.filter((w) => w.region === 3);
-    for (const w of r3) {
+    for (const w of WORDS.filter((w) => w.region === 3)) {
       const b = startBattle(s, w, makeRng(1));
       b.cfx.res = 5;
       const q = makeQuestion(s, b, 'sentence', makeRng(2));
-      if (!q.ult) continue;
-      got++;
-      expect(q.frame!.split('___').length).toBe(3);
-      // Filling the two blanks gives back the whole sentence.
-      const parts = q.frame!.split('___');
-      expect(parts[0] + q.ult[0] + parts[1] + q.ult[1] + parts[2]).toBe(q.answer);
+      expect(q.type, w.de).toBe('sentence');
+      expect(q.answer!.split(' ').length, w.de).toBeGreaterThan(1);
+      expect(gradeQuestion(s, b, q, q.answer!), w.de).toMatchObject({ ok: true });
     }
-    expect(got / r3.length).toBeGreaterThan(0.8);
   });
 
   it('Frau Weber: name first, 5 questions, du detected', () => {
