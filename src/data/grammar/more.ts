@@ -10,6 +10,8 @@ import type { GapItem } from './gaps';
 const c = (keys: string[], zh: string, focus: string, ans: string, wrong: string[]): GapItem => ({ keys, zh, focus, ans, wrong });
 const t = (keys: string[], zh: string, focus: string, ans: string, hint: string, alts?: string[]): GapItem => ({ keys, zh, focus, ans, hint, alts });
 const s = (keys: string[], zh: string, ans: string, wrong: string[]): GapItem => ({ keys, zh, ans, wrong });
+/** nomAdj without etwas / nichts in front (der Kranke, ein Bekannter): the ending is the adjective's, not always -es. */
+const like = (x: GapItem): GapItem => ({ ...x, prompt: '形容词变名词：大写，词尾照形容词变' });
 
 export const GAP_MORE: Record<string, GapItem[]> = {
   subConj: [
@@ -110,14 +112,14 @@ export const GAP_MORE: Record<string, GapItem[]> = {
   ],
   condV1: [
     s(['Lust'], '要是你有兴趣，就一起来吧。', 'Hast du Lust, dann komm doch mit.', ['Wenn hast du Lust, dann komm doch mit.', 'Hast du Lust, dann du kommst mit.']),
-    s(['wissen'], '要是我早知道，就告诉你了。', 'Hätte ich das gewusst, hätte ich es dir gesagt.', ['Ich hätte das gewusst, hätte ich es dir gesagt.', 'Hätte ich das gewusst, ich hätte es dir gesagt hätte.']),
+    s(['wissen'], '要是我早知道，就告诉你了。', 'Hätte ich das gewusst, hätte ich es dir gesagt.', ['Ich hätte das gewusst, hätte ich es dir gesagt.', 'Wenn hätte ich das gewusst, hätte ich es dir gesagt.']),
     s(['Problem'], '万一出现问题，请联系我们。', 'Sollte es Probleme geben, kontaktieren Sie uns bitte.', ['Es sollte Probleme geben, kontaktieren Sie uns bitte.', 'Sollte es Probleme geben, Sie kontaktieren uns bitte.']),
-    s(['reich'], '要是我有钱，我就买栋房子。', 'Wäre ich reich, würde ich ein Haus kaufen.', ['Ich wäre reich, würde ich ein Haus kaufen.', 'Wäre ich reich, ich würde ein Haus kaufen würde.']),
+    s(['reich'], '要是我有钱，我就买栋房子。', 'Wäre ich reich, würde ich ein Haus kaufen.', ['Ich wäre reich, würde ich ein Haus kaufen.', 'Wenn wäre ich reich, würde ich ein Haus kaufen.']),
     s(['Zug', 'pünktlich'], '要是火车准点，我们就能赶上。', 'Wäre der Zug pünktlich, würden wir es schaffen.', ['Der Zug wäre pünktlich, würden wir es schaffen.', 'Wenn wäre der Zug pünktlich, würden wir es schaffen.']),
     s(['Interesse'], '如果您感兴趣，请给我们写信。', 'Haben Sie Interesse, dann schreiben Sie uns.', ['Wenn haben Sie Interesse, dann schreiben Sie uns.', 'Haben Sie Interesse, dann Sie schreiben uns.']),
-    s(['früh', 'aufstehen'], '要是我早点起床，就不会迟到了。', 'Wäre ich früher aufgestanden, wäre ich nicht zu spät gekommen.', ['Ich wäre früher aufgestanden, wäre ich nicht zu spät gekommen.', 'Wäre ich früher aufgestanden, ich wäre nicht zu spät gekommen.']),
+    s(['früh', 'aufstehen'], '要是我早点起床，就不会迟到了。', 'Wäre ich früher aufgestanden, wäre ich nicht zu spät gekommen.', ['Ich wäre früher aufgestanden, wäre ich nicht zu spät gekommen.', 'Wenn wäre ich früher aufgestanden, wäre ich nicht zu spät gekommen.']),
     s(['Zeit'], '万一您没时间，请提前告诉我们。', 'Sollten Sie keine Zeit haben, sagen Sie uns bitte vorher Bescheid.', ['Sie sollten keine Zeit haben, sagen Sie uns bitte vorher Bescheid.', 'Wenn sollten Sie keine Zeit haben, sagen Sie uns bitte vorher Bescheid.']),
-    s(['Auto'], '要是我有车，就开车去了。', 'Hätte ich ein Auto, würde ich fahren.', ['Ich hätte ein Auto, würde ich fahren.', 'Hätte ich ein Auto, ich würde fahren.']),
+    s(['Auto'], '要是我有车，就开车去了。', 'Hätte ich ein Auto, würde ich fahren.', ['Ich hätte ein Auto, würde ich fahren.', 'Wenn hätte ich ein Auto, würde ich fahren.']),
     s(['krank'], '万一你病了，就待在家里。', 'Solltest du krank werden, bleib zu Hause.', ['Du solltest krank werden, bleib zu Hause.', 'Wenn solltest du krank werden, bleib zu Hause.']),
     s(['Hilfe'], '要是你帮我，我们就快一点。', 'Hilfst du mir, sind wir schneller fertig.', ['Du hilfst mir, sind wir schneller fertig.', 'Hilfst du mir, wir sind schneller fertig.']),
     s(['Fehler'], '万一您发现错误，请告诉我们。', 'Sollten Sie einen Fehler finden, informieren Sie uns bitte.', ['Sie sollten einen Fehler finden, informieren Sie uns bitte.', 'Sollten Sie einen Fehler finden, Sie informieren uns bitte.']),
@@ -226,24 +228,24 @@ export const LINE_MORE: Record<LineMoreSys, GapItem[]> = {
     c(['wissen'], '他没说什么我不知道的事。', 'Er hat nichts gesagt, ___ ich nicht schon wusste.', 'was', ['das', 'wo']),
     c(['schön'], '这是我见过的最美的东西。', 'Das ist das Schönste, ___ ich je gesehen habe.', 'was', ['das', 'wo']),
     c(['kommen'], '他没来，这让我很生气。', 'Er ist nicht gekommen, ___ mich sehr geärgert hat.', 'was', ['das', 'der']),
-    c(['kaufen'], '我买了一些我不需要的东西。', 'Ich habe etwas gekauft, ___ ich nicht brauche.', 'was', ['das', 'die']),
+    c(['kaufen'], '我买了一些我不需要的东西。', 'Ich habe etwas gekauft, ___ ich nicht brauche.', 'was', ['wo', 'die']), // etwas, das … is right too
     c(['Buch'], '这是我昨天买的书。', 'Das ist das Buch, ___ ich gestern gekauft habe.', 'das', ['was', 'wo']),
     c(['tun'], '你能做的你都做了。', 'Du hast alles getan, ___ du konntest.', 'was', ['das', 'wie']),
   ],
   nomAdj: [
     t(['neu'], '有什么新鲜事吗？', 'Gibt es etwas ___?', 'Neues', 'neu'),
-    t(['gut'], '祝你一切都好！', 'Alles ___!', 'Gute', 'gut'),
+    like(t(['gut'], '祝你一切都好！', 'Alles ___!', 'Gute', 'gut')),
     t(['interessant'], '电视上没什么有意思的。', 'Im Fernsehen gibt es nichts ___.', 'Interessantes', 'interessant'),
     t(['süß'], '我想吃点甜的。', 'Ich möchte etwas ___ essen.', 'Süßes', 'süß'),
     t(['schön'], '我们在柏林看到了很多美好的东西。', 'Wir haben in Berlin viel ___ gesehen.', 'Schönes', 'schön'),
-    t(['deutsch'], '我的邻居是德国人。（男）', 'Mein Nachbar ist ___.', 'Deutscher', 'deutsch'),
-    t(['deutsch'], '我认识一个德国女人。', 'Ich kenne eine ___.', 'Deutsche', 'deutsch'),
-    t(['krank'], '医生在照看病人。（复数）', 'Der Arzt kümmert sich um die ___.', 'Kranken', 'krank'),
-    t(['bekannt'], '他是我的一个熟人。', 'Er ist ein ___ von mir.', 'Bekannter', 'bekannt'),
-    t(['erwachsen'], '大人们在厨房里聊天。', 'Die ___ unterhalten sich in der Küche.', 'Erwachsenen', 'erwachsen'),
-    t(['wichtig'], '最重要的是健康。', 'Das ___ ist die Gesundheit.', 'Wichtigste', 'wichtig'),
+    like(t(['deutsch'], '我的邻居是德国人。（男）', 'Mein Nachbar ist ___.', 'Deutscher', 'deutsch')),
+    like(t(['deutsch'], '我认识一个德国女人。', 'Ich kenne eine ___.', 'Deutsche', 'deutsch')),
+    like(t(['krank'], '医生在照看病人。（复数）', 'Der Arzt kümmert sich um die ___.', 'Kranken', 'krank')),
+    like(t(['bekannt'], '他是我的一个熟人。', 'Er ist ein ___ von mir.', 'Bekannter', 'bekannt')),
+    like(t(['erwachsen'], '大人们在厨房里聊天。', 'Die ___ unterhalten sich in der Küche.', 'Erwachsenen', 'erwachsen')),
+    like(t(['wichtig'], '最重要的是健康。', 'Das ___ ist die Gesundheit.', 'Wichtigste', 'wichtig，最高级')),
     t(['falsch'], '我没做错什么。', 'Ich habe nichts ___ gemacht.', 'Falsches', 'falsch'),
-    t(['arbeitslos'], '失业的人可以得到帮助。', '___ bekommen Hilfe.', 'Arbeitslose', 'arbeitslos'),
+    like(t(['arbeitslos'], '失业的人可以得到帮助。', '___ bekommen Hilfe.', 'Arbeitslose', 'arbeitslos')),
   ],
   ohneZu: [
     c(['Frühstück'], '他没吃早饭就走了。', 'Er ist gegangen, ___ zu frühstücken.', 'ohne', ['statt', 'um']),

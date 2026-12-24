@@ -106,9 +106,10 @@ const MORE_BY_WORD = new Map<LineMoreSys, Map<string, GapItem[]>>(
 export const LINE_MORE_SYSTEMS = Object.keys(LINE_MORE) as LineMoreSys[];
 
 export function lineMoreTask(sys: LineMoreSys, it: GapItem, text: { prompt: string; rule: string }, wordId?: string): GramTask {
+  const prompt = it.prompt ?? text.prompt;
   return {
     sys,
-    prompt: it.focus ? `${text.prompt}${it.hint ? `（${it.hint}）` : ''} · ${it.zh}` : text.prompt,
+    prompt: it.focus ? `${prompt}${it.hint ? `（${it.hint}）` : ''} · ${it.zh}` : prompt,
     focus: it.focus ?? it.zh,
     answer: it.ans,
     alts: it.alts,
