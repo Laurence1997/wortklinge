@@ -4,11 +4,13 @@
 //
 // 暂定 (not in the doc): how often a monster opens with a claim, and what the verdict does — a sound answer starts the
 // fight with the monster at half health, a weak one lets it strike first.
+// 1.0.115: an answer the rule can't place (no known opener, no known joining word) goes to the AI; without the AI nobody
+// is hit for it, the fight just starts.
 
 import type { GameState } from './state';
 import type { Word } from './types';
 
-export const OPINION = { from: 121, chance: 0.12, hpCut: 0.5, minWords: 8 };
+export const OPINION = { from: 121, chance: 0.12, hpCut: 0.5, minWords: 6 };
 
 /** B1 topics until the B2 ones come with the regions (0.9). */
 export const CLAIMS: Array<{ de: string; zh: string }> = [
@@ -35,12 +37,27 @@ export const CLAIMS: Array<{ de: string; zh: string }> = [
 ];
 
 // (?!\p{L}) instead of a closing \b: JS \b counts ü as a non-letter, so "dafür," would never end a match.
-const OPENERS = /\b(ich bin der (ansicht|meinung|auffassung|überzeugung)|meiner (meinung|ansicht) nach|meines erachtens|ich finde|ich denke|ich glaube|ich meine|ich bin (davon )?überzeugt|ich halte|aus meiner sicht|ich stimme|ich bin (nicht )?einverstanden|ich bin (dafür|dagegen|fürs?|gegen)|ich sehe das)(?!\p{L})/iu;
-// "z. B." ends in a dot, so it sits outside the \b group (a \b after the dot needs a letter right behind it).
-const REASONS = /\b(weil|denn|da|deshalb|deswegen|darum|zum beispiel|einerseits|außerdem|trotzdem|obwohl)\b|\bz\.\s?b\./i;
+const OPENERS = new RegExp(
+  '(?<!\\p{L})(' +
+    [
+      'ich bin (?:der|auch der|ganz|da|völlig|anderer) ?(?:ansicht|meinung|auffassung|überzeugung)', '(?:da |hier )?bin ich (?:da |hier )?(?:ganz |völlig )?(?:anderer|der gleichen|derselben|der) (?:ansicht|meinung|auffassung)', 'ich habe (?:da )?eine andere meinung',
+      'meiner (?:meinung|ansicht|auffassung) nach', 'nach meiner (?:meinung|ansicht)', 'meines erachtens', 'aus meiner sicht', 'in meinen augen', 'für mich (?:ist|stimmt|klingt)', 'stimmt,', 'ich persönlich',
+      'ich (?:finde|denke|glaube|meine|halte|stimme|bezweifle|befürworte|unterstütze|widerspreche)', '(?:das|so) (?:finde|sehe|denke|glaube) ich', 'ich sehe (?:das|es)', 'da stimme ich', 'dem stimme ich', 'dem kann ich', 'dem muss ich', 'da muss ich', 'ich kann (?:dem|da|dir|ihnen)',
+      'ich bin (?:davon |fest )?überzeugt', 'ich bin (?:damit |nicht |ganz |voll )*einverstanden', '(?:damit|da) bin ich (?:nicht )?einverstanden', 'ich bin (?:auch |total |ganz |klar |nicht )?(?:dafür|dagegen|fürs?|gegen)', '(?:da|hier) bin ich (?:auch |total |ganz |klar |nicht )?(?:dafür|dagegen)',
+      'das (?:stimmt|ist) (?:so |schon |leider |teilweise |nur teilweise |zum teil |überhaupt |gar )*(?:nicht|falsch|richtig|wahr|unsinn|quatsch|eine gute idee|keine gute idee)?', 'das kann man so nicht sagen', 'das kommt (?:ganz )?darauf an', 'das hängt davon ab', 'im prinzip', 'grundsätzlich', 'im großen und ganzen', 'einerseits',
+      'nicht (?:immer|unbedingt|ganz|jeder|alle)', 'ja,', 'nein,', 'doch,', 'du hast (?:nicht )?recht', 'sie haben (?:nicht )?recht',
+    ].join('|') +
+    ')(?!\\p{L})',
+  'iu',
+);
+// "z. B." ends in a dot, so it sits outside the \b group (a \b after the dot needs a letter right behind it). «da» counts
+// when it opens a clause with its verb at the end (…, da man …), not in «Da bin ich dagegen».
+const REASONS = /\b(weil|denn|deshalb|deswegen|darum|daher|nämlich|damit|sonst|dadurch|schließlich|zum beispiel|beispielsweise|einerseits|außerdem|trotzdem|obwohl|wegen|der grund|aus diesem grund)\b|, da (?!bin|sehe|stimme|muss|kann|haben|hast|ist|sind)|^da (?:ich|man|es|er|sie|wir|viele|die|der|das|ein|eine|kinder|menschen) |\bum [^.,!?]*\bzu\b|\bz\.\s?b\./i;
 
 export interface OpinionCheck {
   ok: boolean;
+  /** Long enough, but the rule finds no opinion or no reason in it: the AI decides, and without it nothing happens. */
+  unsure?: boolean;
   /** What is missing, in Chinese, when not ok. */
   why?: string;
 }
@@ -49,9 +66,9 @@ export interface OpinionCheck {
 export function opinionRule(reply: string): OpinionCheck {
   const t = reply.trim();
   const words = t.split(/\s+/).filter(Boolean).length;
-  if (!OPENERS.test(t)) return { ok: false, why: '先用一个观点句式开头（Ich bin der Ansicht, dass … / Meiner Meinung nach … / Ich finde, …）。' };
-  if (!REASONS.test(t)) return { ok: false, why: '还要给一个理由（weil …, denn …, zum Beispiel …）。' };
-  if (words < OPINION.minWords) return { ok: false, why: `说得太短了，至少 ${OPINION.minWords} 个词。` };
+  if (words < OPINION.minWords) return { ok: false, why: `说得太短了，至少 ${OPINION.minWords} 个词：表态，再给一个理由。` };
+  if (!OPENERS.test(t)) return { ok: false, unsure: true, why: '没看出你赞成还是反对。可以这样开头：Ich bin der Ansicht, dass … / Das sehe ich anders, … / Da bin ich dagegen, …' };
+  if (!REASONS.test(t)) return { ok: false, unsure: true, why: '没看出理由。可以接 weil …, denn …, zum Beispiel …' };
   return { ok: true };
 }
 

@@ -233,8 +233,8 @@ export function gradeMoechte(input: string, known: Word[]): SentenceVerdict {
 const NUM_WORDS = ['zwei', 'drei', 'vier', 'fuenf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwoelf'];
 const NUM_DE = ['zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'];
 
-/** Drinks and ices are ordered in the singular behind a number. */
-const ORDERED = /(bier|kaffee|tee|wasser|cola|saft|wein|milch|espresso|cappuccino|limo|limonade|schorle|eis|kakao|schnaps|sekt|whisky|wodka)$/i;
+/** Drinks and ices are ordered in the singular behind a number (zwei Bier, drei Kaffee). */
+export const ORDERED = /(bier|kaffee|tee|wasser|cola|saft|wein|milch|espresso|cappuccino|limo|limonade|schorle|eis|kakao|schnaps|sekt|whisky|wodka)$/i;
 
 /**
  * Region 2 sentence: "Ich nehme zwei Äpfel." (number + plural) or "Ich nehme einen Apfel."

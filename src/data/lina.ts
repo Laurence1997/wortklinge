@@ -48,7 +48,7 @@ const Q: BossQuestion[] = [
     id: 'wohin',
     ask: ['Wohin fahren Sie?', 'Und wohin fahren Sie?', 'Wohin geht die Reise?'],
     zh: '问你去哪儿',
-    accept: [/^(ich fahre |wir fahren )?(nach|zum|zur|in die|in den|ins) .+$/],
+    accept: [/^((ich|wir) (fahre|fahren|moechte|moechten|will|wollen|reise|reisen|muss) (heute |jetzt |gern |nur )*)?(nach|zum|zur|in die|in den|ins|ans|an die) .+$/],
     model: 'Ich fahre nach Brotmarkt.',
     traps: [[/^(ich )?fahre [a-z]+$/, '地名前面要加 nach：Ich fahre nach …']],
   },

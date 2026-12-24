@@ -6,7 +6,7 @@ import type { Verdict } from './grading';
 import { makeItem } from './loot';
 import type { Rng } from './rng';
 import { shopFactor } from './solve';
-import { gradeShopBuy, gradeShopSell, saidPrice, saidSellPrice, type ShopNoun } from './shopTalk';
+import { gradeShopBuy, gradeShopSell, saidPrice, saidSellPrice, type ShopNoun, type ShopVerdict } from './shopTalk';
 import type { GameState } from './state';
 import type { AffixKey, Item, Quality, Slot } from './types';
 
@@ -108,20 +108,21 @@ export function refresh(s: GameState, rng: Rng): boolean {
 }
 
 /** The German buying sentence for this slot at this level (shopTalk). */
-export function gradeBuy(input: string, slot: Slot, level: number): Verdict {
+export function gradeBuy(input: string, slot: Slot, level: number): ShopVerdict {
   return gradeShopBuy(input, level, SLOT_NOUN[slot].noun);
 }
 
 export interface BuyResult {
   ok: boolean;
   /** Only when a sentence was given. */
-  verdict?: Verdict;
+  verdict?: ShopVerdict;
   paid: number;
   said: boolean;
   reason?: 'gold' | 'bag' | 'sentence';
 }
 
-/** A plain buy when `sentence` is null; with a sentence it must be right, and then it is 10% off. */
+/** A plain buy when `sentence` is null; with a sentence it must be right, and then it is 10% off (15% in the words of the
+ *  player's own level). */
 export function buy(s: GameState, index: number, sentence: string | null, bagSize: number): BuyResult {
   const shop = ensureShop(s);
   const it = shop.items[index];
@@ -129,12 +130,12 @@ export function buy(s: GameState, index: number, sentence: string | null, bagSiz
   if (sentence !== null) {
     const verdict = gradeBuy(sentence, it.slot, s.level);
     if (!verdict.ok) return { ok: false, verdict, paid: saidPrice(full), said: true, reason: 'sentence' };
-    return finish(s, index, saidPrice(full), true, bagSize, verdict);
+    return finish(s, index, saidPrice(full, verdict.own), true, bagSize, verdict);
   }
   return finish(s, index, full, false, bagSize);
 }
 
-function finish(s: GameState, index: number, paid: number, said: boolean, bagSize: number, verdict?: Verdict): BuyResult {
+function finish(s: GameState, index: number, paid: number, said: boolean, bagSize: number, verdict?: ShopVerdict): BuyResult {
   const shop = ensureShop(s);
   if (s.gold < paid) return { ok: false, verdict, paid, said, reason: 'gold' };
   if (s.bag.length >= bagSize) return { ok: false, verdict, paid, said, reason: 'bag' };

@@ -5,7 +5,7 @@
 import { hourGold } from './classes';
 import { CONFIG } from './config';
 import type { Verdict } from './grading';
-import { gradeShopBuy, saidPrice, type ShopNoun } from './shopTalk';
+import { gradeShopBuy, saidPrice, type ShopNoun, type ShopVerdict } from './shopTalk';
 import type { Rng } from './rng';
 import { shopFactor } from './solve';
 import { hintsPerFight, maxHp, type GameState } from './state';
@@ -93,19 +93,17 @@ export function itemPrice(s: GameState, k: Consumable): number {
   return Math.max(1, Math.round(hourGold(s) * (k === 'hint' ? CONFIG.items.hintPrice : CONFIG.items.tabletPrice) * shopFactor(s)));
 }
 
-export type BuyItemResult = { ok: true; paid: number; said: boolean } | { ok: false; reason: 'sentence' | 'gold' | 'full'; paid: number; verdict?: Verdict };
+export type BuyItemResult = { ok: true; paid: number; said: boolean; verdict?: ShopVerdict } | { ok: false; reason: 'sentence' | 'gold' | 'full'; paid: number; verdict?: Verdict };
 
-/** A plain buy without a sentence; said right in German (shopTalk, by level) it is 10% off. */
+/** A plain buy without a sentence; said right in German (shopTalk) it is 10% off, in the words of the player's level 15%. */
 export function buyConsumable(s: GameState, k: Consumable, sentence?: string): BuyItemResult {
   const said = sentence !== undefined;
-  const paid = said ? saidPrice(itemPrice(s, k)) : itemPrice(s, k);
-  if (said) {
-    const verdict = gradeShopBuy(sentence, s.level, CONSUMABLE[k].noun);
-    if (!verdict.ok) return { ok: false, reason: 'sentence', paid, verdict };
-  }
+  const verdict = said ? gradeShopBuy(sentence, s.level, CONSUMABLE[k].noun) : undefined;
+  const paid = verdict ? saidPrice(itemPrice(s, k), verdict.own) : itemPrice(s, k);
+  if (verdict && !verdict.ok) return { ok: false, reason: 'sentence', paid, verdict };
   if (count(s, k) >= cap(s, k)) return { ok: false, reason: 'full', paid };
   if (s.gold < paid) return { ok: false, reason: 'gold', paid };
   s.gold -= paid;
   addItem(s, k);
-  return { ok: true, paid, said };
+  return { ok: true, paid, said, ...(verdict ? { verdict } : {}) };
 }

@@ -671,7 +671,7 @@ describe('classes and talents', () => {
 });
 
 describe('Mira shop', () => {
-  it('buys with a click or a German sentence (10% off), sells for a fifth', async () => {
+  it('buys with a click or a German sentence (15% off in the words of the level), sells for a fifth', async () => {
     const shop = await import('../src/core/shop');
     const rng = makeRng(9);
     const s = newGame('T', 'student');
@@ -686,7 +686,7 @@ describe('Mira shop', () => {
     const p = shop.price(s, it);
     const r = shop.buy(s, 0, `ich nehme ${n.acc}.`, 30);
     expect(r.ok).toBe(true);
-    expect(r.paid).toBe(Math.round(p * 0.9));
+    expect(r.paid).toBe(Math.round(p * 0.85));
     expect(s.bag[0].id).toBe(it.id);
     expect(shop.sell(s, it.id).gold).toBe(Math.max(1, Math.round(p * 0.2)));
     expect(shop.gradeBuy('Ich nehme der Stift', 'pen', 12).notes[0]).toContain('den');

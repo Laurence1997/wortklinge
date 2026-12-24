@@ -159,6 +159,14 @@ export function clausesOf(text: string): Clause[] {
   return out;
 }
 
+let FIN_KEYS: Set<string> | null = null;
+/** Normalized text that opens with a finite verb (…, wohnte ich in Shanghai): what stands behind a side clause. */
+export function verbFirst(normalized: string): boolean {
+  FIN_KEYS ??= new Set([...finiteSet()].map(k));
+  const [verb, next] = normalized.trim().split(' ');
+  return !!next && FIN_KEYS.has(verb);
+}
+
 export interface PersonSlip {
   /** The two words as they stand in the text (ich wohnst, gehst ich). */
   bad: string;

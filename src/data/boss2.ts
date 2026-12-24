@@ -7,7 +7,7 @@ import type { BossQuestion } from './boss';
 import { BOSS_QUESTIONS } from './boss';
 import { pick, type Rng } from '../core/rng';
 import { articlesOf, pluralsOf } from '../core/bothRight';
-import { normalize } from '../core/grading';
+import { normalize, ORDERED } from '../core/grading';
 import { WORDS } from './words';
 import type { Word } from '../core/types';
 
@@ -54,14 +54,15 @@ export function priceTag(cents: number): string {
   return `${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')} €`;
 }
 
-/** Regex (on normalized text) for a spoken price, forgiving einen/ein, "und", "Cent". */
+/** Regex (on normalized text) for a spoken price, forgiving einen/ein, "und", "Cent"; in front of cents the word Euro may
+ *  stay out, as people say it (drei fünfzig, eins zwanzig). */
 function priceRe(cents: number): string {
   const e = Math.floor(cents / 100);
   const c = cents % 100;
   const n = (x: number) => normalize(numDe(x));
   if (!e) return `${n(c)} cent`;
   const eu = e === 1 ? '(ein|einen|eins) euro' : `${n(e)} euro`;
-  return c ? `${eu} (und )?${n(c)}( cent)?` : `${eu}`;
+  return c ? `(${eu}|${e === 1 ? 'eins' : n(e)}) (und )?${n(c)}( cent)?` : `${eu}`;
 }
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -91,7 +92,7 @@ function priceQuestion(rng: Rng): BossQuestion {
     ask: [`Was kostet ${w.art} ${w.de}?`, `Wie viel kostet ${w.art} ${w.de}?`],
     zh: `问${foodZh(w)}多少钱`,
     visual: `${w.art} ${w.de} · ${priceTag(cents)}`,
-    accept: [new RegExp(`^((${nounRe}|es|das|er|sie) )?(kostet )?${priceRe(cents)}$`)],
+    accept: [new RegExp(`^((${nounRe}|es|das|er|sie|der|die) )?((kostet|macht)( nur| genau| heute)? )?${priceRe(cents)}( das stueck| pro stueck| das kilo| bitte)?$`), new RegExp(`^${priceRe(cents)} (kostet|macht) (${nounRe}|es|das|er|sie|der|die)$`)],
     model: `${cap(w.art!)} ${w.de} kostet ${priceDe(cents)}.`,
     traps: [[/\d/, `数字要写成单词：${priceDe(cents)}`], [/kosten /, '单数用 kostet：Das Brot kostet …']],
   };
@@ -101,13 +102,16 @@ function countQuestion(rng: Rng): BossQuestion {
   // 试玩 #24: counted by the piece (no «fünf Salze», «drei Öle»).
   const w = pick(rng, foods().filter((x) => x.pl && x.pl !== '-' && x.pl !== x.de && !['salz', 'oel', 'schokolade', 'nudel'].includes(x.id)));
   const n = 2 + Math.floor(rng() * 8);
-  const pl = `(${pluralsOf(w).map((x) => normalize(x)).join('|')})`;
+  // drei Kaffees and, as one orders them, drei Kaffee
+  const pl = `(${[...pluralsOf(w), ...(ORDERED.test(w.de) ? [w.de] : [])].map((x) => normalize(x)).join('|')})`;
+  const num = normalize(numDe(n));
   return {
     id: `count-${w.id}`,
     ask: [`Wie viele ${w.pl} möchtest du?`, `Wie viele ${w.pl} nimmst du?`],
     zh: `问你要多少${foodZh(w)}`,
     visual: `${foodZh(w)} × ${n}`,
-    accept: [new RegExp(`^(ich ((moechte|nehme|kaufe)( gerne?)?|haette gerne?)( bitte)? )?${normalize(numDe(n))} ${pl}( bitte)?$`)],
+    accept: [new RegExp(`^((ich ((moechte|nehme|kaufe|brauche|will)( gerne?)?|haette gerne?)|geben sie mir|gib mir|fuer mich)( bitte| heute| nur)* )?${num} ${pl}( bitte)?$`)],
+    tips: [[new RegExp(`^((ich (moechte|nehme|brauche)|geben sie mir|gib mir) )?${num}( stueck)?( davon)?( bitte)?$`), `这样答就行。完整的说法：Ich möchte ${numDe(n)} ${w.pl}.`]],
     model: `Ich möchte ${numDe(n)} ${w.pl}.`,
     traps: [[new RegExp(` ${normalize(w.de)}$`), `数字后面要用复数：${w.pl}`], [/\d/, '数字要写成单词']],
   };
@@ -124,7 +128,7 @@ function totalQuestion(rng: Rng): BossQuestion {
     ask: ['Was kostet das zusammen?', 'Wie viel macht das zusammen?'],
     zh: '问一共多少钱',
     visual: `${a.de} ${priceTag(pa)}  +  ${b.de} ${priceTag(pb)}`,
-    accept: [new RegExp(`^((das|es) )?((kostet|macht) )?(zusammen )?${priceRe(sum)}( zusammen)?$`)],
+    accept: [new RegExp(`^((das|es|alles|beides|zusammen|insgesamt) )*((kostet|macht|sind|ist) )?((das|es|alles|dann|genau|zusammen|insgesamt) )*${priceRe(sum)}( zusammen| insgesamt| bitte)*$`)],
     model: `Das macht zusammen ${priceDe(sum)}.`,
     traps: [[/\d/, '数字要写成单词']],
   };

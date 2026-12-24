@@ -22,13 +22,17 @@ export interface BossQuestion {
 }
 
 const WORD = "[a-z]+";
+/** An age: digits, or the number as a word. */
+const AGE = '(?:[0-9]{1,3}|[a-z]*(?:zehn|elf|zwoelf|zig|ssig))';
+/** Words that may slip in between (Ich wohne jetzt schon lange in …). */
+const NOW = '(?:(?:jetzt|zurzeit|im moment|momentan|gerade|aktuell|noch|auch|schon|hier|seit \\S+(?: \\S+)?) )*';
 
 export const BOSS_QUESTIONS: BossQuestion[] = [
   {
     id: 'greet',
     ask: ['Guten Tag!', 'Hallo!', 'Guten Abend!'],
     zh: '打招呼',
-    accept: [/^(guten (tag|morgen|abend)|hallo|hi|moin|servus|gruess gott)( |$)/],
+    accept: [/^((einen )?(schoenen )?guten (tag|morgen|abend)|tag|hallo|hallihallo|hi|hey|moin|servus|gruezi|gruess (gott|dich|sie))( |$)/],
     model: 'Guten Tag!',
   },
   {
@@ -43,7 +47,7 @@ export const BOSS_QUESTIONS: BossQuestion[] = [
     id: 'origin',
     ask: ['Woher kommen Sie?', 'Woher kommst du?', 'Und woher kommen Sie?'],
     zh: '问你从哪里来',
-    accept: [new RegExp(`^ich komme aus ${WORD}`), new RegExp(`^aus ${WORD}`)],
+    accept: [new RegExp(`^(ich komme|urspruenglich komme ich) (urspruenglich |eigentlich |auch )?aus ${WORD}`), new RegExp(`^aus ${WORD}`)],
     model: 'Ich komme aus China.',
     traps: [[/^ich komme von /, '从某个国家来用 aus：Ich komme aus …']],
     tips: [[/^ich bin aus /, '也对，不过更常说：Ich komme aus …']],
@@ -52,16 +56,17 @@ export const BOSS_QUESTIONS: BossQuestion[] = [
     id: 'home',
     ask: ['Wo wohnen Sie?', 'Wo wohnst du?', 'Und wo wohnen Sie jetzt?'],
     zh: '问你住在哪里',
-    accept: [new RegExp(`^ich wohne (jetzt )?(in|hier|im|bei) ?${WORD}?`), new RegExp(`^in ${WORD}`)],
+    accept: [new RegExp(`^(ich wohne|(jetzt|zurzeit|im moment|momentan) wohne ich) ${NOW}(in|hier|im|bei|am|an|auf|neben|gegenueber|da|dort)( |$)`), /^ich wohne .*\b(hier|da|dort|nebenan|gegenueber)$/, new RegExp(`^(in|im|hier in) ${WORD}`)],
     model: 'Ich wohne in Berlin.',
-    tips: [[/^ich lebe (jetzt )?(in|hier|im|bei)( |$)/, 'leben 也对。别人用 wohnen 问，就常用 wohnen 答：Ich wohne in …']],
+    tips: [[new RegExp(`^(ich lebe|(jetzt|zurzeit|im moment|momentan) lebe ich) ${NOW}(in|hier|im|bei|am|auf)( |$)`), 'leben 也对。别人用 wohnen 问，就常用 wohnen 答：Ich wohne in …']],
   },
   {
     id: 'lang',
     ask: ['Welche Sprachen sprechen Sie?', 'Sprechen Sie Deutsch?', 'Sprichst du Englisch?'],
     zh: '问你会说什么语言',
     accept: [
-      new RegExp(`^(ja |nein )?(ich spreche) ${WORD}`),
+      new RegExp(`^(ja |nein )?ich (spreche|kann|verstehe|lerne) ${WORD}`),
+      /^([a-z]+isch|deutsch)( |$)/,
       /^(ja|nein) \S+/  /* 1.0.57: a bare Ja. is not a sentence */,
       /^(ein bisschen|ein wenig)/,
     ],
@@ -74,8 +79,9 @@ export const BOSS_QUESTIONS: BossQuestion[] = [
     zh: '问你的职业',
     accept: [
       new RegExp(`^ich bin ${WORD}`),
-      new RegExp(`^ich arbeite (als|bei|in) ${WORD}`),
-      new RegExp(`^ich (studiere|lerne)`),
+      new RegExp(`^ich arbeite (${WORD} ){0,2}(als|bei|in|im|an|am|auf|fuer)( |$)`),
+      /^ich (studiere|lerne|suche|unterrichte|mache (gerade |zurzeit )?(eine|ein)|gehe (noch |auch )?(zur|in die) schule|habe (gerade |zurzeit |noch |im moment )*keine arbeit)/,
+      new RegExp(`^(von beruf|zurzeit|im moment|noch) bin ich ${WORD}`),
     ],
     model: 'Ich bin Student. / Ich bin Studentin.',
     traps: [[/^ich bin ein (student|lehrer|arzt|koch|ingenieur)/, '说职业不加 ein：Ich bin Student.']],
@@ -84,7 +90,7 @@ export const BOSS_QUESTIONS: BossQuestion[] = [
     id: 'age',
     ask: ['Wie alt sind Sie?', 'Wie alt bist du?'],
     zh: '问你几岁',
-    accept: [/^ich bin ([0-9]+|[a-z]+) (jahre alt|jahre)?$/, /^ich bin ([0-9]+|[a-z]+)$/, /^([0-9]+|[a-z]+zig|[a-z]+zehn)( jahre( alt)?)?$/],
+    accept: [new RegExp(`^(ich bin )?(schon |erst |fast |jetzt |gerade |noch )*${AGE}( jahre?( alt| jung)?)?( geworden)?$`), new RegExp(`^ich werde (bald |dieses jahr |naechste woche |im \\S+ )*${AGE}`)],
     model: 'Ich bin 24 Jahre alt.',
     traps: [[/^ich habe /, '年龄用 sein：Ich bin … Jahre alt.']],
   },
@@ -93,7 +99,7 @@ export const BOSS_QUESTIONS: BossQuestion[] = [
     ask: ['Wie ist Ihre Telefonnummer?', 'Haben Sie eine Telefonnummer?'],
     zh: '问你的电话号码',
     // 1.0.11 试玩: any number of 3+ digits in the sentence counts (Meine Handynummer ist 0176 1234567.)
-    accept: [/^(meine (telefon)?nummer ist |ja |die nummer ist )?[0-9 ]{3,}$/, /^((null|eins|zwei|drei|vier|fuenf|sechs|sieben|acht|neun) ?){3,}$/, /[0-9]{3,}/],
+    accept: [/^(meine (telefon)?nummer ist |ja |die nummer ist )?[0-9 ]{3,}$/, /(^| )((null|eins|zwei|zwo|drei|vier|fuenf|sechs|sieben|acht|neun)( |$)){3,}/, /[0-9]{3,}/, /^ich habe (noch |leider |hier |im moment )+keine/, /^ich habe .*kein (handy|telefon)/],
     model: 'Meine Nummer ist 0176 123 456.',
   },
   {
@@ -110,7 +116,7 @@ export const BOSS_QUESTIONS: BossQuestion[] = [
     ask: ['Haben Sie Geschwister?', 'Hast du Geschwister?'],
     zh: '问你有没有兄弟姐妹',
     // 1.0.11 试玩: also Ich bin Einzelkind. / Ich habe zwei Geschwister. / Keine Geschwister.
-    accept: [/^(ja|nein) \S+/  /* 1.0.57: a bare Ja. is not a sentence */, /^ich habe (einen|eine|zwei|drei|vier|keine) /, /einzelkind/, /^ich habe (?!kein geschwister).*geschwister/, /^keine geschwister/],
+    accept: [/^(ja|nein) \S+/  /* 1.0.57: a bare Ja. is not a sentence */, /^(ich habe )?(nur |auch |noch )*(einen|eine|zwei|drei|vier|fuenf|keine) ([a-z]+ )?(bruder|schwester|brueder|schwestern|geschwister|halb[a-z]+|zwillings[a-z]+)/, /^ich habe (einen|eine|zwei|drei|vier|keine) /, /einzelkind/, /^ich habe (?!kein geschwister).*geschwister/, /^keine geschwister/],
     model: 'Ja, ich habe einen Bruder. / Nein, ich habe keine Geschwister.',
     traps: [[/^ich habe kein geschwister/, 'Geschwister 是复数：keine Geschwister'], [/^(ja|nein)$/, '说一整句：Ja, ich habe einen Bruder. / Nein, ich habe keine Geschwister.']],
   },
@@ -118,7 +124,7 @@ export const BOSS_QUESTIONS: BossQuestion[] = [
     id: 'mood',
     ask: ['Wie geht es Ihnen?', 'Wie geht’s?'],
     zh: '问你好不好',
-    accept: [/(gut|super|toll|es geht|nicht so gut|schlecht|muede|krank|okay|ok|prima)/],
+    accept: [/(gut|super|toll|es geht|geht so|schlecht|muede|krank|okay|ok|prima|bestens|wunderbar|alles klar|kann nicht klagen|so lala|perfekt|zufrieden|besser)/],
     model: 'Gut, danke! Und Ihnen?',
   },
 ];

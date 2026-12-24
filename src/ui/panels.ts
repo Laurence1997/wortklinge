@@ -74,7 +74,7 @@ import { CONSUMABLE, cap as itemCap, count as itemCount, itemPrice, type Consuma
 import { matchRows, mergeImport, readTable } from '../core/wordImport';
 import { checkJournal, type JournalHint } from '../core/journal';
 import { ensureShop, price, refreshCost, sellPrice, SLOT_NOUN } from '../core/shop';
-import { buyPattern, saidPrice, saidSellPrice, SELL_PATTERN } from '../core/shopTalk';
+import { buyPattern, saidPrice, saidSellPrice, SELL_PATTERN, type ShopVerdict } from '../core/shopTalk';
 import { solveBody, solveTitle, type SolveView } from './solveUi';
 import { regionSolveList, shopFactor } from '../core/solve';
 
@@ -1917,7 +1917,7 @@ export class Panels {
         h('span', `金币 `, h('b', String(s.gold))),
         h('button.btn.small', { disabled: s.gold < rc, onclick: () => { this.ctrl.shopRefresh(); } }, rc ? `刷新货架（${rc} 金币）` : '刷新货架（这小时免费）'),
       ),
-      h('p.small.muted', '直接点就能买卖。点「用德语说」，说对了买打九折、卖多给一成。'),
+      h('p.small.muted', '直接点就能买卖。点「用德语说」：说对了买打九折，用上你这一级的说法打八五折；卖多给一成。'),
       shopFactor(s) < 1 ? h('p.small', `有人替你说了话：本区再打 ${Math.round(shopFactor(s) * 100) / 10} 折，已算进价格。`) : '',
     );
     // Wishlist.
@@ -1940,7 +1940,7 @@ export class Panels {
         const r = this.ctrl.buyConsumable(k, text);
         if (r.ok) {
           this.saying = null;
-          this.shopMsg = { text: `Mira：「${r.said ? 'Gern, für Sie zehn Prozent billiger!' : 'Bitte schön!'}」花了 ${r.paid} 金币，现在有 ${itemCount(s, k)} 个${c.zh}。`, tone: 'ok' };
+          this.shopMsg = { text: `Mira：「${miraSays(r.verdict)}」花了 ${r.paid} 金币，现在有 ${itemCount(s, k)} 个${c.zh}。${r.verdict?.notes.join(' ') ?? ''}`, tone: 'ok' };
         } else if (r.reason === 'sentence') this.shopMsg = { text: `Mira 没听懂。可以说：${r.verdict?.correct ?? ''} ${r.verdict?.notes.join(' ') ?? ''}`, tone: 'no' };
         else if (r.reason === 'full') this.shopMsg = { text: `${c.zh}已经带满了（上限 ${itemCap(s, k)}）。`, tone: 'no' };
         else this.shopMsg = { text: `钱不够：要 ${r.paid} 金币。`, tone: 'no' };
@@ -1951,8 +1951,8 @@ export class Panels {
         h(
           'div.item.buy',
           h('div', h('b', `${c.zh}（${c.de}）`), h('div.small', c.use), h('div.small', `现有 ${itemCount(s, k)} / ${itemCap(s, k)}`)),
-          h('div.acts', h('button.btn', { onclick: () => buyIt() }, `买 ${full}`), h('button.btn.ghost', { onclick: () => this.toggleSay(key) }, `用德语说 ${saidPrice(full)}`)),
-          this.saying === key ? this.sayBox(`${endZh(pat.show)}东西：${c.de}`, '买 ↵', (t) => buyIt(t)) : null,
+          h('div.acts', h('button.btn', { onclick: () => buyIt() }, `买 ${full}`), h('button.btn.ghost', { onclick: () => this.toggleSay(key) }, `用德语说 ${saidPrice(full, true)} 起`)),
+          this.saying === key ? this.sayBox(`${endZh(pat.show)}东西：${c.de}。别的说法说对了也打九折。`, '买 ↵', (t) => buyIt(t)) : null,
         ),
       );
     }
@@ -1966,7 +1966,7 @@ export class Panels {
         const r = this.ctrl.shopBuy(i, text);
         if (r.ok) {
           this.saying = null;
-          this.shopMsg = { text: `Mira：「${r.said ? 'Gern, für Sie zehn Prozent billiger!' : 'Bitte schön!'}」花了 ${r.paid} 金币，${it.name} 放进了背包。`, tone: 'ok' };
+          this.shopMsg = { text: `Mira：「${miraSays(r.verdict)}」花了 ${r.paid} 金币，${it.name} 放进了背包。${r.verdict?.notes.join(' ') ?? ''}`, tone: 'ok' };
         } else if (r.reason === 'sentence') this.shopMsg = { text: `Mira 没听懂。正确说法：${r.verdict?.correct ?? ''} ${r.verdict?.notes.join(' ') ?? ''}`, tone: 'no' };
         else if (r.reason === 'gold') this.shopMsg = { text: `钱不够：要 ${r.paid} 金币。`, tone: 'no' };
         else this.shopMsg = { text: '背包满了，先卖掉一些。', tone: 'no' };
@@ -1977,10 +1977,10 @@ export class Panels {
         h(
           `div.item.shopc.${it.quality}`,
           h('div', this.itemBody(it)),
-          h('div.acts', h('button.btn', { disabled: s.gold < p, onclick: () => buyIt(null) }, `买 ${p}`), h('button.btn.ghost', { onclick: () => this.toggleSay(key) }, `用德语说 ${saidPrice(p)}`)),
+          h('div.acts', h('button.btn', { disabled: s.gold < p, onclick: () => buyIt(null) }, `买 ${p}`), h('button.btn.ghost', { onclick: () => this.toggleSay(key) }, `用德语说 ${saidPrice(p, true)} 起`)),
         ),
       );
-      if (this.saying === key) shelf.append(this.sayBox(`用德语说「我要这个${n.zh}」：${endZh(pat.show)}东西：${n.nom}。说对了只要 ${saidPrice(p)} 金币。`, '买 ↵', (t) => buyIt(t), true));
+      if (this.saying === key) shelf.append(this.sayBox(`用德语说「我要这个${n.zh}」：${endZh(pat.show)}东西：${n.nom}。这样说只要 ${saidPrice(p, true)} 金币，别的说法说对了 ${saidPrice(p)}。`, '买 ↵', (t) => buyIt(t), true));
     });
     if (!shop.items.length) shelf.append(h('p.muted.small', '货架空了。刷新一下吧。'));
     wrap.append(h('h3', '货架'), shelf);
@@ -2972,6 +2972,11 @@ export class Panels {
 /** A hint that already ends in ?/!/. gets no extra 「。」 (Könnten Sie … geben?。, 试玩 80). */
 function endZh(t: string): string {
   return /[。.！!？?]$/.test(t) ? t + ' ' : t + '。';
+}
+
+/** Mira at the till: a sentence of the player's own level gets the bigger discount. */
+function miraSays(v?: ShopVerdict): string {
+  return !v ? 'Bitte schön!' : v.own ? 'Sehr gern! Für Sie fünfzehn Prozent billiger!' : 'Gern, für Sie zehn Prozent billiger!';
 }
 
 /** 篝火日记 draft key: the day's given words. */

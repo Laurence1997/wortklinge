@@ -785,7 +785,8 @@ export class Controller {
   }
 
   /** 开口表达观点 (121): the monster throws out a claim before the fight. A sound answer (rule check, then the AI when
-   *  logged in) starts the fight with it at half health; a weak one lets it strike first. */
+   *  logged in) starts the fight with it at half health; a weak one lets it strike first. An answer nobody could judge
+   *  (the rule is unsure, no AI) just starts the fight. */
   opinion(m: MonsterEntity): void {
     if (this.battle || this.ambushing) return;
     this.ambushing = true;
@@ -794,7 +795,7 @@ export class Controller {
     m.opinion = false;
     this.milestone('m_opinion');
     // `ambushing` stays on (and uiBlocking() with it) until the verdict is in, so no plain fight starts meanwhile.
-    const go = (ok: boolean, lines: Line[], skipped = false) => {
+    const go = (ok: boolean | null, lines: Line[], skipped = false) => {
       this.ambushing = false;
       const start = () => {
         if (this.battle) return;
@@ -804,6 +805,8 @@ export class Controller {
         if (ok) {
           b.monster.hp = Math.max(1, Math.round(b.monster.hp * (1 - OPINION.hpCut)));
           b.log.push({ text: '开口表达观点：说得通，它的气势弱了一半。', tone: 'good' });
+        } else if (ok === null) {
+          b.log.push({ text: '开口表达观点：这次没有裁判，直接开打。', tone: 'info' });
         } else {
           const d = Math.max(1, b.monster.dmg);
           s.hp = Math.max(1, s.hp - d);
@@ -813,30 +816,33 @@ export class Controller {
       if (lines.length) say(lines, start);
       else start();
     };
-    const ruleOk = '这次先按规则判：句式和理由都有。';
     this.panels.ask('开口表达观点', `「${c.de}」\n（${c.zh}）\n用德语回应：表态 + 理由（Ich bin der Ansicht, dass … weil …）。不回答，它先动手。`, (text: string) => {
       const t = text.trim();
       if (!t) return go(false, [], true);
       const rule = opinionRule(t);
-      if (!rule.ok) return go(false, [{ who: SYS, text: rule.why! }]);
-      if (!s.owner) return go(true, [{ who: SYS, text: '句式和理由都有（没登录，这次不请 AI 判）。' }]);
-      waitToast('裁判在想……');
+      if (!rule.ok && !rule.unsure) return go(false, [{ who: SYS, text: rule.why! }]);
       // The world is frozen while we wait, so a request that never comes back must not keep it frozen.
       let done = false;
-      const verdict = (ok: boolean, lines: Line[]) => {
+      let timer = 0;
+      const verdict = (ok: boolean | null, lines: Line[]) => {
         if (done) return;
         done = true;
         window.clearTimeout(timer);
         go(ok, lines);
       };
-      const timer = window.setTimeout(() => verdict(true, [{ who: SYS, text: `AI 没及时回应，${ruleOk}` }]), 20000);
+      // Without the AI: what the rule recognizes counts, the rest is neither won nor lost.
+      const alone = (why: string) =>
+        rule.ok ? verdict(true, [{ who: SYS, text: `${why}这次先按规则判：句式和理由都有。` }]) : verdict(null, [{ who: SYS, text: `${why}光靠规则判不准这一句，不算输赢，直接开打。${rule.why}` }]);
+      if (!s.owner) return alone('没登录，这次不请 AI 判。');
+      waitToast('裁判在想……');
+      timer = window.setTimeout(() => alone('AI 没及时回应。'), 20000);
       void aiOpinion(c.de, t, s.level, knownWords(s))
         .then((r) => {
-          if ('error' in r) return verdict(true, [{ who: SYS, text: r.error === 'model' ? `AI 暂时不可用，${ruleOk}` : `${aiErrorZh(r.error)}${ruleOk}` }]);
+          if ('error' in r) return alone(r.error === 'model' ? 'AI 暂时不可用。' : aiErrorZh(r.error));
           const lines: Line[] = [{ who: '裁判', text: r.note || (r.ok ? '说得通。' : '说不通。') }, ...(r.errors ?? []).map((x) => ({ who: '批改', text: x.bad ? `「${x.bad}」→「${x.fix}」：${x.why}` : x.why })), ...(r.better ? [{ who: '批改', text: `可以这样说：${r.better}` }] : [])];
           verdict(!!r.ok, lines);
         })
-        .catch(() => verdict(true, [{ who: SYS, text: `AI 暂时不可用，${ruleOk}` }]));
+        .catch(() => alone('AI 暂时不可用。'));
     });
   }
 
@@ -2057,7 +2063,7 @@ export class Controller {
       say(
         [
           { who: MIRA, text: (s.region ?? 1) === 1 ? 'Hallo! 集市回不去，我先在火边摆个摊。笔、外套、护符、词典。要什么？' : 'Hallo! 笔、外套、护符、词典。要什么？' },
-          { who: MIRA, text: `看中了就直接点「买」。想便宜一成？用德语跟我说：「${buyModel(s.level, SLOT_NOUN.pen.noun)}」` },
+          { who: MIRA, text: `看中了就直接点「买」。想便宜点？用德语跟我说：「${buyModel(s.level, SLOT_NOUN.pen.noun)}」。说得简单些也行，听得懂就给你打九折。` },
           { who: MIRA, text: 'der Stift 做宾语要变 den Stift，die 和 das 不变。卖东西也一样，说「Ich möchte den Stift verkaufen.」，我多给一成。' },
         ],
         open,
