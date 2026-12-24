@@ -6,7 +6,8 @@
 //     then those that only use it in an example or an explanation.
 //   · A German word matches whole words, then beginnings; inside another word (gen in irgend) only when nothing else does.
 //   · Words around the question are left out («als和wenn的区别», «lassen 怎么用»), long words are cut («动词第三格»,
-//     «Reflexivverben», «reinkommen»), a term typed wrong is taken for the nearest one («Konjuktiv»).
+//     «Reflexivverben», «reinkommen»), a term typed wrong is taken for the nearest one («Konjuktiv»), and a phrase
+//     inside a longer query counts («um zu lernen»). A verb form names its verb («trank», verbForm.ts).
 import { levenshtein } from '../core/grading';
 import { BOOK_INDEX } from '../data/rulesBookIndex';
 import { allEntries, boardsOf, entryById, type Entry } from './rulesBook';
@@ -370,6 +371,19 @@ export function soundHits<T extends { names?: string[] }>(query: string, pages: 
   const keys = [raw, coreOf(raw)].map((x) => x.map(foldDe).join(' '));
   return raw.length ? pages.filter((p) => p.names?.some((n) => keys.includes(keyOf(n)))) : [];
 }
+
+/** What the search box shows, on the computer and on the phone: the entries that teach it, those that only use it, and
+ *  the pronunciation pages. These go first unless an entry has the query in its name (词尾: the endings, then how they
+ *  sound; 重音: how it sounds, then the prefixes). */
+export function searchAll<T extends { names?: string[] }>(query: string, soundPages: T[]): { teach: BookHit[]; rest: BookHit[]; sounds: T[]; soundFirst: boolean } {
+  const hits = searchBook(query);
+  const teach = hits.filter((x) => x.teaches);
+  const sounds = soundHits(query, soundPages);
+  return { teach, rest: hits.filter((x) => !x.teaches), sounds, soundFirst: sounds.length > 0 && !(teach.length && isAbout(teach[0].e, query)) };
+}
+
+/** The line on top of an entry opened from a verb form: 「trank：trinken 的过去式（trinken · trank · getrunken）」. */
+export const formNote = (query: string, id: string): string => verbForms(tokens(query)).find((v) => v.page === id)?.note ?? '';
 
 /** The entries only (tests). */
 export const searchEntries = (query: string): Entry[] => searchBook(query).map((x) => x.e);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOOK_INDEX } from '../src/data/rulesBookIndex';
-import { bookNames, foldDe, isAbout, searchBook, searchEntries, soundHits } from '../src/ui/bookSearch';
+import { bookNames, foldDe, formNote, isAbout, searchAll, searchBook, searchEntries, soundHits } from '../src/ui/bookSearch';
 import { allEntries, boardsOf, entryById } from '../src/ui/rulesBook';
 import { SOUND_PAGES, cellGerman } from '../src/ui/rulesBoard';
 // Queries written down the way they come to mind, before looking at the results («als和wenn的区别», «去德国», «Verneinung»).
@@ -372,6 +372,10 @@ describe('语法书搜索', () => {
     expect(top('hat getrunken')).toEqual(['perfekt', 'hat getrunken：trinken 的完成时']);
     expect(top('wurde operiert')?.[0]).toBe('passive');
     expect(top('ist geschlossen')).toEqual(['passive', 'ist geschlossen：schließen 的状态被动']);
+    // The entry opened from it says it again on top; other entries and other words say nothing.
+    expect(formNote('trank', 'praet')).toBe(top('trank')?.[1]);
+    expect(formNote('trank', 'perfekt')).toBe('');
+    expect(formNote('Dativ', 'c3')).toBe('');
     // A word the book teaches under that very name stays first.
     expect(top('gefallen')?.[0]).toBe('c3');
     expect(top('wäre')?.[0]).toBe('k2');
@@ -386,6 +390,10 @@ describe('语法书搜索', () => {
     expect(ids('Dativ')).toEqual([]);
     expect(ids('')).toEqual([]);
     for (const p of SOUND_PAGES) expect(p.names?.length, p.id).toBeGreaterThan(0);
+    // Before the entries that only mention it, after an entry that has it in its name.
+    expect(searchAll('重音', SOUND_PAGES).soundFirst).toBe(true);
+    expect(searchAll('词尾', SOUND_PAGES)).toMatchObject({ soundFirst: false, sounds: [{ id: 's8' }] });
+    expect(searchAll('Dativ', SOUND_PAGES).soundFirst).toBe(false);
   });
 
   it('a row of the long table counts only with every word in it', () => {

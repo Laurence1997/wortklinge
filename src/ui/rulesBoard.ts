@@ -7,7 +7,7 @@ import { pxIcon } from './pixelIcons';
 import { speak } from '../game/audio';
 import { ruleById, ruleStats } from '../core/genderRules';
 import { CHAPTERS, allEntries, boardsOf, entryById, lvLabel, type Entry } from './rulesBook';
-import { TEACH_MAX, bookNames, isAbout, markHits, searchBook, soundHits, type BookHit } from './bookSearch';
+import { TEACH_MAX, bookNames, formNote, isAbout, markHits, searchAll, type BookHit } from './bookSearch';
 import type { GameState } from '../core/state';
 import { BOOK_CFG, STATE_ZH, bookCounts, bookState, homeGroups, markRead, unreadLit } from '../core/gram/bookStat';
 import { PRACTICE_N, canPractice, notePractice, practiceTasks } from '../core/gram/bookPractice';
@@ -415,16 +415,15 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
       tocList.replaceChildren();
       if (query.trim()) {
         // 1.0.114 (语法书补全和搜索): the pages that teach the word first, the ones that only use it folded below.
-        const hits = searchBook(query);
+        const { teach, rest, sounds, soundFirst } = searchAll(query, SOUND_PAGES);
         const btn = (x: BookHit) => itemBtn(x.e, `${posOf(x.e)} ${x.e.tab}`, x);
-        const teach = hits.filter((x) => x.teaches);
-        const rest = hits.filter((x) => !x.teaches);
-        const sounds = soundHits(query, SOUND_PAGES);
-        if (!hits.length && !sounds.length) tocList.append(h('p.small.muted', '语法书里没有。这里只搜语法，查单词请到「图鉴」。'));
+        const soundRows = sounds.map((p) => h('button.rb-it', { onclick: () => ((kind = 'sound'), (pageId = p.id), render()) }, h('span', `发音 · ${p.title}`), h('span.rb-tag', '发音')));
+        if (!teach.length && !rest.length && !sounds.length) tocList.append(h('p.small.muted', '语法书里没有。这里只搜语法，查单词请到「图鉴」。'));
+        if (soundFirst) tocList.append(...soundRows);
         tocList.append(...teach.slice(0, TEACH_MAX).map(btn));
         if (teach.length > TEACH_MAX) tocList.append(h('details.rb-more', h('summary', `还有 ${teach.length - TEACH_MAX} 条也讲到`), ...teach.slice(TEACH_MAX).map(btn)));
         if (rest.length) tocList.append(h('details.rb-more', { open: !teach.length }, h('summary', `只在例句或说明里出现（${rest.length} 条）`), ...rest.map(btn)));
-        for (const p of sounds) tocList.append(h('button.rb-it', { onclick: () => ((kind = 'sound'), (pageId = p.id), render()) }, h('span', `发音 · ${p.title}`), h('span.rb-tag', '发音')));
+        if (!soundFirst) tocList.append(...soundRows);
         return;
       }
       const shownCh = openCh ?? e?.ch ?? null;
@@ -465,7 +464,9 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
     wrap.replaceChildren(kinds, h('div.rb-book', toc, main));
     main.scrollTop = 0;
     const line = e && found ? markHits(main, found) : null;
-    if (line && !isAbout(e!, found)) main.scrollTop = line.getBoundingClientRect().top - main.getBoundingClientRect().top - main.clientHeight / 4;
+    const form = e && found ? formNote(found, e.id) : '';
+    if (form) main.prepend(h('p.rb-form', form));
+    else if (line && !isAbout(e!, found)) main.scrollTop = line.getBoundingClientRect().top - main.getBoundingClientRect().top - main.clientHeight / 4;
   };
   render();
   return wrap;

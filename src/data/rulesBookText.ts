@@ -6226,7 +6226,7 @@ export const BOOK_TEXT: Record<string, BookText> = {
           "In was für einer Wohnung wohnt ihr?|你们住什么样的房子？",
           "Was für Musik hörst du gern?|你喜欢听什么音乐？"
         ],
-        "exc": "感叹也这样说：Was für ein schöner Tag!（今天天气真好！）",
+        "exc": "感叹也这样说：Was für ein schöner Tag!（多好的一天啊！）",
         "table": [
           [
             "问法",

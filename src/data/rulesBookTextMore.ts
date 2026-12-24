@@ -476,7 +476,7 @@ export const EXTRA_ITEMS_MORE: Record<string, Item[]> = {
       ex: ['Sie spielt gut Klavier.|她钢琴弹得好。', 'Ich fahre nicht gern Auto.|我不喜欢开车。', 'Er spielt jeden Samstag Fußball.|他每周六踢足球。'],
     },
     {
-      head: '河、湖、海、街、季节和月份：要加 der',
+      head: '河、湖、海、街、季节和月份：要加冠词',
       body: '这些名字和城市相反，前面一直带着冠词。',
       ex: ['Köln liegt am Rhein.|科隆在莱茵河边。', 'Im Sommer fahren wir an die Nordsee.|夏天我们去北海边。', 'Die Goethestraße ist gleich um die Ecke.|歌德街拐个弯就到。', 'Der August war sehr heiß.|八月非常热。'],
     },

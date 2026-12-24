@@ -94,6 +94,7 @@ a { color: var(--red); }
 .m-book-it .m-where { display: block; white-space: normal; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
 .m-book-more > summary { padding: 12px 4px; color: var(--muted); }
 .m-book .rb-hit { background: rgba(242, 194, 48, .5); color: inherit; border-radius: 2px; }
+.m-book .m-book-form { margin: 0; padding: 8px 12px; background: rgba(242, 194, 48, .28); border-radius: 8px; overflow-wrap: anywhere; }
 .m-book details summary { cursor: pointer; font-weight: 600; }
 .m-tag { display: inline-block; font-size: 12px; padding: 0 6px; margin-right: 6px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
 .m-ex { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

@@ -995,6 +995,7 @@ button.wb-tile.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--
 .rules-board .rb-more > summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 2px; }
 .rules-board .rb-more .rb-it { width: 100%; }
 .rules-board .rb-hit { background: rgba(242, 194, 48, .5); color: inherit; border-radius: 2px; }
+.rules-board .rb-form { margin: 0 0 8px; padding: 6px 10px; line-height: 1.5; background: rgba(242, 194, 48, .28); border-radius: 4px; overflow-wrap: anywhere; }
 .rules-board .rb-aka { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
 .rules-board details.rb-item > summary { cursor: pointer; display: list-item; }
 .rules-board details.rb-item > summary > b { display: inline; }
