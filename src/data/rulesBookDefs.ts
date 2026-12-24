@@ -112,13 +112,15 @@ export const ENTRY_DEFS: EntryDef[] = [
   { id: 'brauchenZu', ch: 3, tab: 'brauchen nicht zu、scheinen zu', title: '「不必」和「好像」：nicht brauchen zu、scheinen zu', cefr: 'B1', lv: 88, boards: ['brauchenZu'], see: ['modal', 'zuInf'] },
   { id: 'k1', ch: 3, tab: '第一虚拟式', title: '第一虚拟式：转述别人的话', cefr: 'B2', lv: 121, boards: ['k1'] },
   { id: 'modalSubj', ch: 3, tab: '情态动词表推测', title: '情态动词表推测：Er muss krank sein', cefr: 'B2', lv: 121, boards: ['modalGuess'], see: ['modal', 'futur2'] },
-  { id: 'k2Strong', ch: 3, tab: 'käme、gäbe、wüsste', title: '强变化动词的第二虚拟式：käme、gäbe、wüsste', cefr: 'B2', lv: 123, boards: ['k2Strong'], see: ['k2', 'k2Past', 'condV1'] },
-  { id: 'fvg', ch: 3, tab: '功能动词结构', title: '功能动词结构：名词定动词', cefr: 'B2', lv: 125, boards: ['fvg'] },
+  { id: 'k2Strong', ch: 3, tab: 'käme、gäbe、wüsste', title: '强变化动词的第二虚拟式：käme、gäbe、wüsste', cefr: 'B2', lv: 123, boards: ['k2Strong'], see: ['k2', 'k2Past', 'condV1', 'alsOb'] },
+  // 1.0.114 语法书补全 (Lucas 2026-12-24): was one item each in k2Strong and k2Past
+  { id: 'alsOb', ch: 3, tab: 'als ob、als hätte', title: '好像：als ob … / als hätte …', cefr: 'B2', lv: 126, boards: ['alsOb'], see: ['k2', 'k2Past', 'brauchenZu'] },
+  { id: 'fvg', ch: 3, tab: '功能动词结构', title: '功能动词结构：名词定动词', cefr: 'B2', lv: 125, boards: ['fvg'], see: ['comboTable', 'nominal'] },
   { id: 'passAlt', ch: 3, tab: '不用 werden 的被动', title: '不用 werden 的被动', cefr: 'B2', lv: 131, boards: ['passAlt'], see: ['passive'] },
   { id: 'zuPerf', ch: 3, tab: 'zu 不定式完成、被动', title: 'zu 不定式的完成式和被动：gefunden zu haben、eingeladen zu werden', cefr: 'B2', lv: 133, boards: ['zuPerf'], see: ['zuInf', 'perfekt', 'passive'] },
   { id: 'futur2', ch: 3, tab: '将来完成时', title: '将来完成时：猜已经发生的事', cefr: 'B2', lv: 141, boards: ['fut2'], see: ['future', 'modalSubj'] },
   { id: 'modalPerf', ch: 3, tab: 'hätte … sollen', title: '情态动词的完成时：hätte … machen sollen', cefr: 'B2', lv: 151, boards: ['modalPerf'], see: ['modalCombo', 'k2Past'] },
-  { id: 'k2Past', ch: 3, tab: '虚拟式过去时', title: '第二虚拟式过去时：本来会……', cefr: 'B1', lv: 101, boards: ['k2Past'], see: ['k2', 'passK2'] },
+  { id: 'k2Past', ch: 3, tab: '虚拟式过去时', title: '第二虚拟式过去时：本来会……', cefr: 'B1', lv: 101, boards: ['k2Past'], see: ['k2', 'passK2', 'alsOb'] },
   { id: 'passK2', ch: 3, tab: 'worden wäre', title: '被动的虚拟式：wäre … worden', cefr: 'B2', lv: 161, boards: ['passK2'], see: ['k2Past', 'passive'] },
 
   // 四 构词
@@ -128,10 +130,14 @@ export const ENTRY_DEFS: EntryDef[] = [
   { id: 'nominal', ch: 4, tab: '名词化（书面语）', title: '名词化：Weil es regnete → Wegen des Regens', cefr: 'B2', lv: 145, boards: ['nominal'], see: ['nomPrep', 'fvg', 'suffix'] },
 
   // 五 副词和小词 (语法补全 9)
-  { id: 'adverbs', ch: 5, tab: '副词总览', title: '副词：不变形的小词', cefr: 'A1', lv: 1, see: ['negAdv', 'particles', 'hinHer', 'connAdv'] },
-  { id: 'negAdv', ch: 5, tab: '还没和不再', title: 'noch nicht、nicht mehr、noch kein', cefr: 'A2', lv: 45, boards: ['negAdv'], see: ['nicht'] },
+  { id: 'adverbs', ch: 5, tab: '副词总览', title: '副词：不变形的小词', cefr: 'A1', lv: 1, see: ['timeAdv', 'degree', 'negWord', 'negAdv', 'particles', 'hinHer', 'connAdv'] },
+  // 1.0.114 语法书补全 (Lucas 2026-12-24): what is said every day and had no page
+  { id: 'timeAdv', ch: 5, tab: '每天、下周、第一次', title: '时间和次数：morgens、heute Abend、zum ersten Mal', cefr: 'A2', lv: 39, boards: ['timeAdv'], see: ['p4', 'timePrep', 'ordinal'] },
+  { id: 'degree', ch: 5, tab: 'sehr、viel、zu、genug', title: '程度：sehr、viel、zu、genug', cefr: 'A2', lv: 43, boards: ['degree'], see: ['compare', 'adverbs'] },
+  { id: 'negAdv', ch: 5, tab: '还没和不再', title: 'noch nicht、nicht mehr、noch kein', cefr: 'A2', lv: 45, boards: ['negAdv'], see: ['nicht', 'negWord'] },
+  { id: 'negWord', ch: 5, tab: 'nichts、nie、gar nicht', title: '否定词：nichts、nie、niemand、gar nicht', cefr: 'A2', lv: 47, boards: ['negWord'], see: ['kein', 'nicht', 'negAdv', 'man'] },
   { id: 'particles', ch: 5, tab: '语气词', title: '语气词：doch、mal、ja、denn', cefr: 'A2', lv: 45, boards: ['particles'] },
-  { id: 'hinHer', ch: 5, tab: 'hin 和 her', title: 'hin 和 her：离开还是过来', cefr: 'B2', lv: 141, boards: ['hinHer'] },
+  { id: 'hinHer', ch: 5, tab: 'hin 和 her', title: 'hin 和 her：离开还是过来', cefr: 'A2', lv: 53, boards: ['hinHer'], see: ['g8', 'sep'] },
 
   // 六 格由谁决定
   { id: 'parts', ch: 6, tab: '句子成分', title: '句子成分：谁做、做什么、给谁', cefr: 'A1', lv: 1, see: ['c0', 'c3', 'c4', 'genitive'] },
@@ -147,8 +153,9 @@ export const ENTRY_DEFS: EntryDef[] = [
   { id: 'p1', ch: 7, tab: '三格介词', cefr: 'A1', lv: 15, boards: ['prepDat'], see: ['p2', 'p3'] },
   { id: 'p2', ch: 7, tab: '四格介词', cefr: 'A1', lv: 15, boards: ['prepAcc'], see: ['p1', 'p3'] },
   { id: 'p3', ch: 7, tab: '双向介词', cefr: 'A2', lv: 32, boards: ['twoway', 'posVerb'], see: ['p1', 'p2'] },
-  { id: 'p5', ch: 7, tab: '动词配介词', cefr: 'A2', lv: 41, boards: ['prep'], see: ['daWo', 'adjPrep'] },
-  { id: 'adjPrep', ch: 7, tab: '形容词名词配介词', title: '形容词和名词配介词：stolz auf、Angst vor', cefr: 'B1', lv: 85, boards: ['adjPrep'], see: ['p5', 'daWo'] },
+  { id: 'p5', ch: 7, tab: '动词配介词', cefr: 'A2', lv: 41, boards: ['prep'], see: ['daWo', 'adjPrep', 'comboTable'] },
+  { id: 'adjPrep', ch: 7, tab: '形容词名词配介词', title: '形容词和名词配介词：stolz auf、Angst vor', cefr: 'B1', lv: 85, boards: ['adjPrep'], see: ['p5', 'daWo', 'comboTable'] },
+  { id: 'comboTable', ch: 7, tab: '固定搭配总表', title: '固定搭配总表：动词、形容词、名词配哪个介词', cefr: 'B1', lv: 41, see: ['p5', 'adjPrep', 'fvg'] },
   { id: 'p6', ch: 7, tab: '二格介词', cefr: 'B1', lv: 91, boards: ['genPrep'], see: ['genitive', 'nomPrep'] },
   { id: 'postPrep', ch: 7, tab: '放在后面的介词', title: '放在后面的介词：meiner Meinung nach', cefr: 'B1', lv: 93, boards: ['postPrep'], see: ['p1', 'p6'] },
   { id: 'nomPrep', ch: 7, tab: '书面介词', title: '书面介词：aufgrund、infolge', cefr: 'B2', lv: 135, boards: ['nomPrep'], see: ['p6'] },
@@ -160,9 +167,9 @@ export const ENTRY_DEFS: EntryDef[] = [
   { id: 'klammer', ch: 8, tab: '句框', title: '句框：另一半动词放句尾', cefr: 'A1', lv: 9, boards: ['klammer'], see: ['modal', 'sep', 'perfekt'] },
   { id: 'nicht', ch: 8, tab: 'nicht 放哪里', title: 'nicht 放哪里', cefr: 'A1', lv: 5, boards: ['nicht'], see: ['kein', 'doch'] },
   { id: 'doch', ch: 8, tab: 'ja、nein、doch', title: 'ja、nein、doch：回答否定问句', cefr: 'A1', lv: 19, boards: ['doch'], see: ['nicht'] },
-  { id: 'conj', ch: 8, tab: '连词总表', title: '连词总表：动词放哪里分三类', cefr: 'A2', lv: 23, boards: ['conjA'], see: ['subClause', 'connAdv', 'dblConj'] },
+  { id: 'conj', ch: 8, tab: '连词总表', title: '连词总表：动词放哪里分三类', cefr: 'A2', lv: 23, boards: ['conjA'], see: ['subClause', 'connAdv', 'dblConj', 'connTable'] },
   { id: 'subClause', ch: 8, tab: '从句动词放最后', title: '从句：变位动词放最后', cefr: 'A2', lv: 23, boards: ['subOrder'], see: ['conj', 'relative', 'indirect'] },
-  { id: 'connAdv', ch: 8, tab: 'deshalb、trotzdem', title: 'deshalb、trotzdem：句首副词', cefr: 'A2', lv: 45, boards: ['connAdv'], see: ['conj'] },
+  { id: 'connAdv', ch: 8, tab: 'deshalb、trotzdem', title: 'deshalb、trotzdem：句首副词', cefr: 'A2', lv: 45, boards: ['connAdv'], see: ['conj', 'connTable'] },
   { id: 'alsWenn', ch: 8, tab: 'als 还是 wenn', title: 'als 还是 wenn', cefr: 'B1', lv: 71, boards: ['alsWenn'], see: ['conj'] },
   { id: 'nachdem', ch: 8, tab: 'nachdem、bevor', title: 'nachdem 和 bevor', cefr: 'B1', lv: 71, boards: ['nachdem'], see: ['plq'] },
   { id: 'indirect', ch: 8, tab: '间接疑问句', title: '间接疑问句：ob 和 w- 词', cefr: 'A2', lv: 73, boards: ['indirect'], see: ['subClause'] },
@@ -172,9 +179,14 @@ export const ENTRY_DEFS: EntryDef[] = [
   { id: 'mittelfeld', ch: 8, tab: '句子中间的顺序', title: '句子中间的顺序：时间、原因、方式、地点', cefr: 'B1', lv: 81, boards: ['mittelfeld'], see: ['c4', 'nicht'] },
   { id: 'condV1', ch: 8, tab: '省掉 wenn 的条件句', title: '不用 wenn 的条件句：Hätte ich Zeit, …', cefr: 'B2', lv: 105, boards: ['condV1'], see: ['k2', 'conj', 'k2Strong'] },
   { id: 'dblConj', ch: 8, tab: '成对的连词', title: '成对的连词：entweder … oder', cefr: 'B1', lv: 85, boards: ['dblConj'], see: ['conj'] },
-  { id: 'tempClause', ch: 8, tab: 'während、seit、bis', title: '时间从句：während、seit、bis', cefr: 'B1', lv: 89, boards: ['tempClause'] },
+  { id: 'tempClause', ch: 8, tab: 'während、seit、bis', title: '时间从句：während、seit、bis', cefr: 'B1', lv: 89, boards: ['tempClause'], see: ['nachdem', 'contrast'] },
+  { id: 'concess', ch: 8, tab: '虽然……但是', title: '让步：zwar … aber、einerseits … andererseits', cefr: 'B1', lv: 105, boards: ['concess'], see: ['contrast', 'connTable'] },
   { id: 'longAttr', ch: 8, tab: '长分词定语', title: '长分词定语：der von ihm geschriebene Brief', cefr: 'B2', lv: 121, boards: ['longAttr'], see: ['partAdj', 'relative'] },
   { id: 'partPhrase', ch: 8, tab: '分词短语、zu + 分词', title: '分词短语和 zu + 分词：die zu erledigende Arbeit', cefr: 'B2', lv: 137, boards: ['partPhrase'], see: ['partAdj', 'longAttr'] },
-  { id: 'b2Conj', ch: 8, tab: 'sofern、indem', title: 'sofern、indem、soweit', cefr: 'B2', lv: 165, boards: ['b2Conj'] },
-  { id: 'concess', ch: 8, tab: '虽然……但是', title: '让步：zwar … aber、einerseits … andererseits', cefr: 'B1', lv: 105, boards: ['concess'] },
+  { id: 'b2Conj', ch: 8, tab: 'sofern、indem', title: 'sofern、indem、soweit', cefr: 'B2', lv: 165, boards: ['b2Conj'], see: ['connTable'] },
+  // 1.0.114 语法书补全 (Lucas 2026-12-24): B2 the textbooks teach and the book had no page for; connTable is the map of them all
+  { id: 'contrast', ch: 8, tab: '对比：dagegen', title: '对比：während、dagegen、stattdessen、im Gegensatz zu', cefr: 'B2', lv: 127, boards: ['contrast'], see: ['tempClause', 'concess', 'ohneZu', 'connTable'] },
+  { id: 'condAlt', ch: 8, tab: '条件：je nachdem', title: '条件的其他说法：bei、ansonsten、je nachdem、vorausgesetzt', cefr: 'B2', lv: 129, boards: ['condAlt'], see: ['k2', 'condV1', 'subConj', 'connTable'] },
+  { id: 'textLink', ch: 8, tab: '把句子连成文章', title: '把句子连成文章：dieser、dabei、dadurch', cefr: 'B2', lv: 139, boards: ['textLink'], see: ['daWo', 'connAdv', 'v2', 'connTable'] },
+  { id: 'connTable', ch: 8, tab: '连接词：按意思查', title: '连接词总表：按意思查（原因、结果、对比……）', cefr: 'B2', lv: 121, see: ['conj', 'connAdv', 'sodass', 'concess', 'contrast', 'condAlt', 'b2Conj', 'tempClause'] },
 ];

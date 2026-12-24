@@ -602,7 +602,7 @@ function home(note = ''): void {
           h('button.m-btn', { disabled: !(open || placed), onclick: () => startRound(false) }, h('b', `只做复习题（${CAMP.round} 题）`), h('small', '不回想新词、不预习')),
           h('div.m-row.m-two', h('button.m-btn', { onclick: () => startDrill('review') }, h('b', '单词复习'), h('small', '学过的词 · 补元音和听写')), h('button.m-btn', { onclick: () => startDrill('preview') }, h('b', '新词预习'), h('small', '游戏里接下来要遇到的'))),
           h('div.m-row.m-two', h('button.m-btn', { onclick: () => listen() }, h('b', '🎧 听着复习'), h('small', listenedToday() ? `今天听了 ${listenedToday()} 个` : '先听、想 3 秒、再看；也可以只听')), h('button.m-btn', { onclick: () => lookup() }, h('b', '🔍 查词'), h('small', '学过的词：中文、例句、读音'))),
-          h('button.m-btn', { onclick: () => book() }, '📖 语法书（7 章 86 条，可以搜，带练习）'),
+          h('button.m-btn', { onclick: () => book() }, '📖 语法书（可以搜，带练习）'),
         ),
       ),
       h('details.m-more', h('summary', '设置和提醒'), settings),

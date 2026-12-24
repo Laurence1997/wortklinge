@@ -88,15 +88,40 @@ a { color: var(--red); }
 .m-book-it small { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .m-book-it.off span { color: var(--muted); }
 .m-book .m-card p { margin: 6px 0 0; }
+/* 语法书搜索 (1.0.114): where a result was found, the folded rest, the words marked in an opened entry. */
+.m-book-groups { display: flex; flex-direction: column; gap: 12px; }
+.m-book-groups[hidden], .m-book-groups:empty { display: none; }
+.m-book-it .m-where { display: block; white-space: normal; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.m-book-more > summary { padding: 12px 4px; color: var(--muted); }
+.m-book .rb-hit { background: rgba(242, 194, 48, .5); color: inherit; border-radius: 2px; }
+.m-book .m-book-form { margin: 0; padding: 8px 12px; background: rgba(242, 194, 48, .28); border-radius: 8px; overflow-wrap: anywhere; }
 .m-book details summary { cursor: pointer; font-weight: 600; }
 .m-tag { display: inline-block; font-size: 12px; padding: 0 6px; margin-right: 6px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
 .m-ex { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .m-ex-w { display: inline-flex; flex-direction: column; align-items: flex-start; font: inherit; font-size: 16px; color: var(--fg); background: var(--btn); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; text-align: left; }
 .m-ex-w small { font-size: 12px; color: var(--muted); }
-.m-table-wrap { overflow-x: auto; margin-top: 8px; }
+.m-table-wrap { overflow-x: auto; margin-top: 8px; --edge: color-mix(in srgb, var(--fg) 30%, transparent); }
+/* A table wider than the screen has a shadow on the side where it goes on (1.0.114); the first two layers move along with
+   the table and cover the shadow at its ends. */
+.m-table-wrap {
+  background:
+    linear-gradient(90deg, var(--card) 45%, transparent) 0 0 / 30px 100% local,
+    linear-gradient(270deg, var(--card) 45%, transparent) 100% 0 / 30px 100% local,
+    linear-gradient(90deg, var(--edge), transparent) 0 0 / 12px 100%,
+    linear-gradient(270deg, var(--edge), transparent) 100% 0 / 12px 100%;
+  background-repeat: no-repeat;
+}
 .m-table { border-collapse: collapse; font-size: 15px; }
 .m-table th, .m-table td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; white-space: nowrap; }
 .m-table thead th { color: var(--muted); font-weight: 600; }
+.m-table .m-td-long { white-space: normal; min-width: 190px; }
+/* 固定搭配总表 (1.0.114): three columns are too wide for a phone. A row is the pair with its meaning, the sentence below. */
+.m-stack, .m-stack tbody, .m-stack tr { display: block; }
+.m-stack thead { display: none; }
+.m-stack tr { padding: 8px 0; border-top: 1px solid var(--line); }
+.m-stack th, .m-stack td { display: inline; padding: 0; border: 0; white-space: normal; }
+.m-stack td { margin-left: 10px; color: var(--muted); }
+.m-stack td:last-child { display: block; margin: 4px 0 0; color: inherit; }
 .m-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .m-chip { font: inherit; font-size: 14px; min-height: 36px; padding: 4px 10px; border-radius: 18px; border: 1px solid var(--line); background: var(--btn); color: var(--fg); }
 .m-chip.on { background: var(--red); border-color: var(--red); color: #fff; }

@@ -1,10 +1,11 @@
-// 手机看语法书 (1.0.48, Lucas 2026-12-04 选 6): the computer's grammar book (src/ui/rulesBook.ts, 7 chapters / 86 entries)
-// and the pronunciation pages, read-only, laid out for a phone: contents → entry, with a search box. Same content as the
-// 规律 panel; grey entries are not asked in battles yet but always open.
-import { CHAPTERS, allEntries, boardsOf, entryById, entryText, lvLabel, type Entry } from '../ui/rulesBook';
+// 手机看语法书 (1.0.48, Lucas 2026-12-04 选 6): the computer's grammar book (src/ui/rulesBook.ts) and the pronunciation
+// pages, read-only, laid out for a phone: contents → entry, with the computer's search (src/ui/bookSearch.ts). Same
+// content as the 规律 panel; grey entries are not asked in battles yet but always open.
+import { CHAPTERS, allEntries, boardsOf, entryById, lvLabel, type Entry } from '../ui/rulesBook';
+import { TEACH_MAX, bookNames, formNote, isAbout, markHits, searchAll, type BookHit } from '../ui/bookSearch';
 import { STATE_MARK, STATE_ZH, bookCounts, bookState, homeGroups } from '../core/gram/bookStat';
 import { PRACTICE_N, canPractice, practiceTasks as bookTasks } from '../core/gram/bookPractice';
-import { SOUND_PAGES, type Item, type Page } from '../ui/rulesBoard';
+import { SOUND_PAGES, cellGerman, type Item, type Page } from '../ui/rulesBoard';
 import { clear, h, umlautButtons } from '../ui/dom';
 import { gradeGram } from '../core/gram/task';
 import type { GameState } from '../core/state';
@@ -43,18 +44,46 @@ function toc(ctx: BookCtx): void {
   const c = bookCounts(ctx.state);
   const list = h('div.m-book-list');
   const search = h('input.m-input', { type: 'search', placeholder: '搜：Dativ、weil、-ung、第三格……', value: at.q, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search' }) as HTMLInputElement;
-  const row = (e: Entry) => {
+  const row = (e: Entry, hit?: BookHit) => {
     const ch = all.filter((x) => x.ch === e.ch);
     const st = bookState(e, ctx.state);
-    return h(`button.m-book-it${st === 'todo' ? '.off' : ''}`, { onclick: () => entry(ctx, e.id) }, h('span', `${STATE_MARK[st]} ${CH_NUM[e.ch]}·${ch.indexOf(e) + 1} ${e.tab}`), h('small', `${e.cefr} · ${e.lv <= 1 ? '一开始' : `${e.lv} 级`}`));
+    return h(
+      `button.m-book-it${st === 'todo' ? '.off' : ''}`,
+      { onclick: () => entry(ctx, e.id, hit ? at.q : '') },
+      h('span', `${STATE_MARK[st]} ${CH_NUM[e.ch]}·${ch.indexOf(e) + 1} ${e.tab}`, hit?.where && hit.where !== e.tab ? h('small.m-where', hit.where) : ''),
+      h('small', `${e.cefr} · ${e.lv <= 1 ? '一开始' : `${e.lv} 级`}`),
+    );
   };
+  const groups = h(
+    'div.m-book-groups',
+    ...homeGroups(ctx.state).map((g) =>
+      h(
+        'div.m-card',
+        h('b', `★ ${g.head}`),
+        h('p.m-muted', g.sub),
+        ...g.rows.map((r) => {
+          const x = entryById(r.id);
+          return x ? h('button.m-book-it', { onclick: () => entry(ctx, x.id) }, h('span', `${STATE_MARK[bookState(x, ctx.state)]} ${x.tab}`), h('small', r.note)) : '';
+        }),
+      ),
+    ),
+  );
   const draw = () => {
     at.q = search.value;
-    const q = search.value.trim().toLowerCase();
+    const searching = !!at.q.trim();
+    groups.hidden = searching;
     clear(list);
-    if (q) {
-      const hits = all.filter((e) => entryText(e).includes(q));
-      list.append(hits.length ? h('div', ...hits.map(row)) : h('p.m-muted', '没找到。换个词试试，德语或中文都可以。'));
+    if (searching) {
+      // 1.0.114 (语法书补全和搜索): the pages that teach the word first, the ones that only use it folded below.
+      const { teach, rest, sounds, soundFirst } = searchAll(at.q, SOUND_PAGES);
+      const rows = (xs: BookHit[]) => xs.map((x) => row(x.e, x));
+      const soundRows = sounds.map((p) => h('button.m-book-it', { onclick: () => sound(ctx, p.id) }, h('span', `发音 · ${p.title}`), h('small', '发音')));
+      if (!teach.length && !rest.length && !sounds.length) list.append(h('p.m-muted', '语法书里没有。这里只搜语法，查单词请用首页的「查词」。'));
+      if (soundFirst) list.append(...soundRows);
+      list.append(...rows(teach.slice(0, TEACH_MAX)));
+      if (teach.length > TEACH_MAX) list.append(h('details.m-book-more', h('summary', `还有 ${teach.length - TEACH_MAX} 条也讲到`), ...rows(teach.slice(TEACH_MAX))));
+      if (rest.length) list.append(h('details.m-book-more', { open: !teach.length }, h('summary', `只在例句或说明里出现（${rest.length} 条）`), ...rows(rest)));
+      if (!soundFirst) list.append(...soundRows);
       return;
     }
     let part = '';
@@ -72,28 +101,20 @@ function toc(ctx: BookCtx): void {
           h('small', `${n}/${es.length} ${open ? '▴' : '▾'}`),
         ),
       );
-      if (open) list.append(h('p.m-muted', c.sub), h('div', ...es.map(row)));
+      if (open) list.append(h('p.m-muted', c.sub), h('div', ...es.map((e) => row(e))));
     }
   };
   search.addEventListener('input', draw);
+  // 搜索 on the phone's keyboard puts it away, so the results are in view.
+  search.addEventListener('keydown', (ev) => ev.key === 'Enter' && search.blur());
   draw();
   shell(
     ctx,
     h('div.m-row', h('button.m-btn.m-ghost', { onclick: () => ctx.back() }, '← 回首页'), h('button.m-btn', { onclick: () => sound(ctx) }, '发音')),
     h('div.m-big', '语法书'),
     h('p.m-muted', `和电脑上的语法书同一份。● 掌握 ${c.master} · ◐ 在练 ${c.practice} · ○ 还没考 ${c.todo}；灰色的也能看。点德语听读音。章名旁是「掌握 / 共几条」。`),
-    ...homeGroups(ctx.state).map((g) =>
-      h(
-        'div.m-card',
-        h('b', `★ ${g.head}`),
-        h('p.m-muted', g.sub),
-        ...g.rows.map((r) => {
-          const x = entryById(r.id);
-          return x ? h('button.m-book-it', { onclick: () => entry(ctx, x.id) }, h('span', `${STATE_MARK[bookState(x, ctx.state)]} ${x.tab}`), h('small', r.note)) : '';
-        }),
-      ),
-    ),
     search,
+    groups,
     list,
   );
 }
@@ -108,6 +129,8 @@ function entryBody(ctx: BookCtx, e: Entry): Array<HTMLElement | string> {
     h('div.m-big', e.title),
     h('p.m-muted', `${e.cefr} · ${lvLabel(e)} · ${STATE_MARK[bookState(e, ctx.state)]} ${STATE_ZH[bookState(e, ctx.state)]}${bookState(e, ctx.state) === 'todo' ? '（还没学到，也能看）' : ''}`),
   ];
+  const names = bookNames(e);
+  if (names.length) kids.push(h('p.m-muted', `课本里叫：${names.join('、')}`));
   if (e.intro) kids.push(h('p', e.intro));
   if (e.one) kids.push(h('div.m-card.m-ok', h('b', e.one)));
   if (e.why) kids.push(h('div.m-card', h('b', '为什么'), h('p', e.why)));
@@ -120,7 +143,8 @@ function entryBody(ctx: BookCtx, e: Entry): Array<HTMLElement | string> {
   return kids;
 }
 
-function entry(ctx: BookCtx, id: string): void {
+/** `found` = the query it was opened from: its words are marked and the page opens at the best line. */
+function entry(ctx: BookCtx, id: string, found = ''): void {
   const e = entryById(id);
   if (!e) return toc(ctx);
   at.view = 'entry';
@@ -140,6 +164,11 @@ function entry(ctx: BookCtx, id: string): void {
     ),
   );
   shell(ctx, ...kids);
+  const book = ctx.app.querySelector<HTMLElement>('.m-book')!;
+  const line = found ? markHits(book, found) : null;
+  const form = found ? formNote(found, e.id) : '';
+  if (form) book.querySelector('.m-row')?.after(h('p.m-book-form', form));
+  else if (line && !isAbout(e, found)) line.scrollIntoView({ block: 'center' });
 }
 
 /** One entry laid over a review question (三档判分, 手机复习页教学评估 1): its text with 「回到题目」 at the top and
@@ -172,10 +201,16 @@ function sound(ctx: BookCtx, id?: string): void {
   );
 }
 
+/** A table cell: a tap reads its German; a cell that is only Chinese is plain text. A sentence may take several lines. */
+function cellEl(ctx: BookCtx, c: string, tag = 'td'): HTMLElement {
+  const said = cellGerman(c);
+  return h(c.length > 24 ? `${tag}.m-td-long` : tag, said ? { onclick: () => ctx.say(said) } : {}, c);
+}
+
 function itemEl(ctx: BookCtx, it: Item): HTMLElement {
-  const el = h('div.m-card.m-book-item', h('b', it.head));
-  // 时态总览 (语法补全 9): a linked row's first cell opens that entry.
-  const rowHead = (c: string, id?: string) => (id && entryById(id) ? h('th', { onclick: () => entry(ctx, id) }, `${c} →`) : h('th', c));
+  const el = it.fold ? h('details.m-card.m-book-item', h('summary', it.head)) : h('div.m-card.m-book-item', h('b', it.head));
+  // 时态总览 (语法补全 9): a linked row's first cell opens that entry. In a folded list (固定搭配总表) it is read aloud.
+  const rowHead = (c: string, id?: string) => (id && entryById(id) ? h('th', { onclick: () => entry(ctx, id) }, `${c} →`) : it.fold ? cellEl(ctx, c, 'th') : h('th', c));
   if (it.mean) el.append(h('p', h('span.m-tag', '意思'), it.mean));
   if (it.body) el.append(h('p', it.body));
   if (it.table) {
@@ -184,9 +219,9 @@ function itemEl(ctx: BookCtx, it: Item): HTMLElement {
       h(
         'div.m-table-wrap',
         h(
-          'table.m-table',
+          `table.m-table${it.fold ? '.m-stack' : ''}`,
           h('thead', h('tr', ...head.map((c) => h('th', c)))),
-          h('tbody', ...body.map((r, j) => h('tr', ...r.map((c, k) => (k === 0 ? rowHead(c, it.go?.[j]) : h('td', { onclick: () => ctx.say(c.replace(/\(.*?\)/g, '')) }, c)))))),
+          h('tbody', ...body.map((r, j) => h('tr', ...r.map((c, k) => (k === 0 ? rowHead(c, it.go?.[j]) : cellEl(ctx, c)))))),
         ),
       ),
     );

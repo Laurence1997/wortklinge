@@ -8,6 +8,7 @@
 
 import { GAP2_BANKS, type Gap2Sys } from './gaps2';
 import { GAP3_BANKS, type Gap3Sys } from './gaps3';
+import { GAP4_BANKS, type Gap4Sys } from './gaps4';
 import { GAP_MORE } from './more';
 
 /** One question. With `focus` the answer fills its ___; without it the options are whole sentences and the Chinese is
@@ -46,7 +47,8 @@ export type GapSys =
   | 'zuPerf'
   | 'partPhrase'
   | Gap2Sys
-  | Gap3Sys;
+  | Gap3Sys
+  | Gap4Sys;
 
 /** 正在 / 刚做完 / 马上: one verb, three sentences; each item asks one of the first two. */
 const GERADE: Array<[string[], string, string, string, string, string]> = [
@@ -68,6 +70,8 @@ export const GAP_BANKS: Record<GapSys, GapBank> = {
   ...GAP2_BANKS,
   // 考纲对照 第二版 7、8 (Lucas 2026-12-10)
   ...GAP3_BANKS,
+  // 语法书补全 (1.0.114, Lucas 2026-12-24)
+  ...GAP4_BANKS,
   gerade: {
     lv: 22,
     prompt: '「正在」还是「刚……完」：选意思对的一句',

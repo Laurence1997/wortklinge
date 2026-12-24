@@ -710,7 +710,7 @@ svg.gm-path { display: block; width: 100%; height: auto; max-height: 420px; }
 .rules-board .rb-stat { font-size: 12px; color: var(--good); border: 1px solid currentColor; border-radius: 10px; padding: 0 7px; }
 .rules-board .rb-body { margin-top: 4px; line-height: 1.6; white-space: pre-line; }
 .rules-board .rb-ex { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.rules-board .rb-word { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 9px; border: 1px solid var(--line-hi); border-radius: 3px; background: transparent; color: var(--ink); cursor: pointer; font-size: 15px; }
+.rules-board .rb-word { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 9px; border: 1px solid var(--line-hi); border-radius: 3px; background: transparent; color: var(--ink); cursor: pointer; font-size: 15px; text-align: left; }
 .rules-board .rb-word:hover { border-color: var(--red); }
 .rules-board .rb-word::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 3px; vertical-align: -1px; background: var(--ic-sound) center / 100% 100% no-repeat; image-rendering: pixelated; }
 .rules-board .rb-de { font-weight: 600; }
@@ -736,12 +736,12 @@ svg.gm-path { display: block; width: 100%; height: auto; max-height: 420px; }
 #chat .chat-lines div:hover .chat-tools { visibility: visible; }
 #chat .chat-tools button, #chat .chat-unblock { background: none; border: none; color: #8a7a70; font-size: 12px; cursor: pointer; padding: 0 3px; }
 #chat .chat-tools button:hover, #chat .chat-unblock:hover { color: #ff8a7a; text-decoration: underline; }
-.rules-board .rb-lv { margin-left: 10px; font-size: 12px; font-weight: 400; color: var(--muted, var(--ink)); opacity: .75; border: 1px solid var(--line-hi); border-radius: 10px; padding: 0 7px; vertical-align: middle; }
+.rules-board .rb-lv { display: inline-block; margin-left: 10px; font-size: 12px; font-weight: 400; color: var(--muted, var(--ink)); opacity: .75; border: 1px solid var(--line-hi); border-radius: 10px; padding: 0 7px; vertical-align: middle; }
 .rules-board .rb-table { border-collapse: collapse; margin-top: 6px; font-size: 14px; }
 .rules-board .rb-table th, .rules-board .rb-table td { border: 1px solid var(--line); padding: 3px 8px; text-align: left; }
 .rules-board .rb-table thead th { font-weight: 400; opacity: .75; }
 .rules-board .rb-table tbody th { font-weight: 400; opacity: .75; white-space: nowrap; }
-.rules-board .rb-cell { background: transparent; border: 0; padding: 0; color: var(--ink); font-weight: 600; cursor: pointer; font-size: 14px; }
+.rules-board .rb-cell { background: transparent; border: 0; padding: 0; color: var(--ink); font-weight: 600; cursor: pointer; font-size: 14px; text-align: left; }
 .rules-board .rb-cell:hover { color: var(--red); }
 .rules-board .rb-go { color: var(--red); font-weight: 600; }
 .rules-board .rb-mean { margin-top: 4px; line-height: 1.6; }
@@ -989,6 +989,16 @@ button.wb-tile.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--
 .lb-mine.lb-away { visibility: hidden; }
 .rules-board .rb-later { margin-bottom: 8px; }
 .rules-board .rb-later > summary { cursor: pointer; color: var(--muted); margin: 2px 0 8px; }
+/* 语法书搜索 (1.0.114): where a result was found, the folded rest, the words marked in an opened entry. */
+.rules-board .rb-where { display: block; font-size: 12px; font-weight: 400; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+.rules-board .rb-more { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 4px; }
+.rules-board .rb-more > summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 2px; }
+.rules-board .rb-more .rb-it { width: 100%; }
+.rules-board .rb-hit { background: rgba(242, 194, 48, .5); color: inherit; border-radius: 2px; }
+.rules-board .rb-form { margin: 0 0 8px; padding: 6px 10px; line-height: 1.5; background: rgba(242, 194, 48, .28); border-radius: 4px; overflow-wrap: anywhere; }
+.rules-board .rb-aka { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+.rules-board details.rb-item > summary { cursor: pointer; display: list-item; }
+.rules-board details.rb-item > summary > b { display: inline; }
 
 /* ---- 全量筛选 1.0.46: the prompt and a big input are the main area; rules behind 「?」 ---- */
 .scr-title { display: inline-flex; align-items: center; gap: 10px; }

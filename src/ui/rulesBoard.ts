@@ -6,7 +6,8 @@ import { h, umlautButtons } from './dom';
 import { pxIcon } from './pixelIcons';
 import { speak } from '../game/audio';
 import { ruleById, ruleStats } from '../core/genderRules';
-import { CHAPTERS, allEntries, boardsOf, entryById, lvLabel, searchEntries, type Entry } from './rulesBook';
+import { CHAPTERS, allEntries, boardsOf, entryById, lvLabel, type Entry } from './rulesBook';
+import { TEACH_MAX, bookNames, formNote, isAbout, markHits, searchAll, type BookHit } from './bookSearch';
 import type { GameState } from '../core/state';
 import { BOOK_CFG, STATE_ZH, bookCounts, bookState, homeGroups, markRead, unreadLit } from '../core/gram/bookStat';
 import { PRACTICE_N, canPractice, notePractice, practiceTasks } from '../core/gram/bookPractice';
@@ -34,6 +35,8 @@ export interface Item {
   later?: boolean;
   /** 语法补全 9 (时态总览): an entry id per table body row; the row's first cell jumps there. */
   go?: string[];
+  /** 固定搭配总表 (1.0.114): one group of a long list; closed until it is opened (or the search finds something in it). */
+  fold?: boolean;
 }
 
 export interface Page {
@@ -41,6 +44,8 @@ export interface Page {
   tab: string;
   title: string;
   intro?: string;
+  /** Pronunciation pages: what finds them in the search (soundHits). */
+  names?: string[];
   items: Item[];
 }
 
@@ -101,7 +106,7 @@ export const GENDER_PAGES: Page[] = [
       { head: '动词原形当名词', body: '任何动词原形大写就成了名词，一律 das。', ex: ['das Essen|饭', 'das Leben|生活', 'das Schwimmen|游泳', 'das Lesen|阅读'], exc: '本来就是名词、碰巧像动词的不算：der Laden、der Schaden、der Regen。' },
       { later: true, head: 'Ge- 开头的集合名词', mean: 'Ge- 把很多同类东西合成一个整体，或表示一个动作的结果：Berg 山 → Gebirge（山脉），bauen → Gebäude（建筑），trinken → Getränk（饮料）。', body: '把一堆东西说成一个整体的 Ge- 词常是 das，尤其是 Ge-…-e。', ex: ['das Gebäude|建筑', 'das Gemüse|蔬菜', 'das Gebirge|山脉', 'das Getränk|饮料'], exc: '这条例外很多，只当提示：die Geschichte、der Gedanke、die Gefahr、der Geschmack。' },
       { later: true, head: '-nis', mean: '动词或形容词变来，表示结果、状态或地方：ergeben → Ergebnis（结果），erlauben → Erlaubnis（许可），geheim → Geheimnis（秘密）。', body: '大约三分之二是 das。', ex: ['das Ergebnis|结果', 'das Zeugnis|成绩单', 'das Geheimnis|秘密'], exc: '不少是 die：die Erlaubnis、die Kenntnis、die Erkenntnis、die Wildnis。' },
-      { later: true, head: '-o（多是外来词的缩写）', mean: '多是长词的缩写或意大利语、西班牙语借词：Auto ← Automobil，Foto ← Fotografie，Kino ← Kinematograph；跟着原词的词性走。', body: '大约七成是 das。', ex: ['das Auto|汽车', 'das Büro|办公室', 'das Kino|电影院', 'das Foto|照片', 'das Radio|收音机'], exc: 'der Euro、der Zoo、der Kakao、der Espresso；die Disco、die Demo、die Info（原词是阴性）。' },
+      { later: true, head: '-o（多是外来词的缩写）', mean: '多是长词的缩写，或者意大利语、西班牙语来的词：Auto ← Automobil，Foto ← Fotografie，Kino ← Kinematograph。', body: '大约七成是 das，缩写也多半是 das，不看原词（die Fotografie，可是 das Foto）。少数跟原词走：die Demo、die Disco、die Info。', ex: ['das Auto|汽车', 'das Büro|办公室', 'das Kino|电影院', 'das Foto|照片', 'das Radio|收音机'], exc: 'der Euro、der Zoo、der Kakao、der Espresso。' },
     ],
   },
   {
@@ -147,7 +152,7 @@ export const GENDER_PAGES: Page[] = [
     items: [
       { head: '最后一个词决定一切', ex: ['das Haus + die Tür = die Haustür', 'die Hand + der Schuh = der Handschuh', 'die Kinder + der Garten = der Kindergarten', 'die Stadt + der Plan = der Stadtplan'] },
       { head: '中间加的 -s-、-n- 不影响', body: '拼起来时常多一个连接音，冠词照样看最后一个词。', ex: ['die Geburt + der Tag = der Geburtstag', 'die Sonne + die Brille = die Sonnenbrille', 'das Schwein + das Fleisch = das Schweinefleisch'] },
-      { head: '缩写跟原词走', ex: ['die Uni ← die Universität', 'das Labor ← das Laboratorium', 'die Kita ← die Kindertagesstätte', 'der Pkw ← der Personenkraftwagen'] },
+      { head: '缩写跟原词走', ex: ['die Uni ← die Universität', 'das Labor ← das Laboratorium', 'die Kita ← die Kindertagesstätte', 'der Pkw ← der Personenkraftwagen'], exc: 'das Foto 和 das Kino 不跟：原词是 die Fotografie、der Kinematograph。' },
       { head: '少数例外', exc: '最常见的两个：der Mittwoch（虽然最后是 die Woche，星期都是 der）、die Antwort（虽然最后是 das Wort）。der Teil 和 das Teil 意思不同（见「同一个词，冠词不同，意思不同」页）。' },
     ],
   },
@@ -203,6 +208,7 @@ export const GENDER_PAGES: Page[] = [
 export const SOUND_PAGES: Page[] = [
   {
     id: 's1',
+    names: ['发音', '读音', '怎么读', 'Aussprache', 'Phonetik', '字母', '字母表', 'Alphabet', '元音', '长音', '短音', '长短音', 'Vokal', 'Vokale', 'lange Vokale', 'kurze Vokale'],
     tab: '元音长短',
     title: '元音读长还是读短',
     intro: '德语元音分长短，长短不同就是不同的词。基本看元音后面跟几个辅音。',
@@ -219,6 +225,7 @@ export const SOUND_PAGES: Page[] = [
   },
   {
     id: 's2',
+    names: ['变音', '变音字母', 'Umlaut', 'Umlaute', 'ä', 'ö', 'ü', 'ä ö ü'],
     tab: 'ä ö ü',
     title: '变音字母 ä、ö、ü',
     intro: '打字时写不出来可以用 ae、oe、ue，但读音一定要分清，换一个字母就是另一个词（schon / schön，Mutter / Mütter）。',
@@ -232,6 +239,7 @@ export const SOUND_PAGES: Page[] = [
   },
   {
     id: 's3',
+    names: ['双元音', 'Diphthong', 'Diphthonge', 'ei', 'ie', 'ei ie', 'eu', 'äu', 'au', 'ai'],
     tab: 'ei ie eu',
     title: '双元音和 ei / ie',
     intro: 'ei 和 ie 最容易搞反。口诀：读第二个字母的英语字母名。ei 读 i 的名字「爱」，ie 读 e 的名字「伊」。',
@@ -245,6 +253,7 @@ export const SOUND_PAGES: Page[] = [
   },
   {
     id: 's4',
+    names: ['ch', 'ich-Laut', 'ach-Laut', 'chs'],
     tab: 'ch',
     title: 'ch 的两种读法',
     intro: 'ch 不读汉语的「吃」。看它前面是什么元音。',
@@ -259,6 +268,7 @@ export const SOUND_PAGES: Page[] = [
   },
   {
     id: 's5',
+    names: ['s', 'ß', 'sch', 'sp', 'st', 'tsch', 'Eszett'],
     tab: 's sp st sch',
     title: 's、ß、sch、sp、st',
     items: [
@@ -273,6 +283,7 @@ export const SOUND_PAGES: Page[] = [
   },
   {
     id: 's6',
+    names: ['z', 'v', 'w', 'j', 'qu', 'pf', '辅音', 'Konsonant', 'Konsonanten'],
     tab: 'z v w j',
     title: '和英语、拼音不一样的辅音',
     intro: '中国学生最容易按英语或拼音读错的几个字母。',
@@ -291,6 +302,7 @@ export const SOUND_PAGES: Page[] = [
   },
   {
     id: 's7',
+    names: ['r', '小舌音'],
     tab: 'r',
     title: 'r 的读法',
     items: [
@@ -301,6 +313,7 @@ export const SOUND_PAGES: Page[] = [
   },
   {
     id: 's8',
+    names: ['词尾', '词尾发音', 'Auslautverhärtung', '清化'],
     tab: '词尾',
     title: '词尾的读法',
     items: [
@@ -315,6 +328,7 @@ export const SOUND_PAGES: Page[] = [
   },
   {
     id: 's9',
+    names: ['重音', 'Betonung', 'Wortakzent', 'Akzent'],
     tab: '重音',
     title: '重音落在哪',
     intro: '重音读错，德国人常常听不懂，比个别音读错影响大。',
@@ -348,9 +362,10 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
   let openCh: number | null = null;
   let query = '';
   let practising = false;
-  const go = (id: string) => ((pageId = id), (openCh = null), (practising = false), render());
+  /** `found` = the query the entry was opened from: its words are marked and the page opens at the best line. */
+  const go = (id: string, found = '') => ((pageId = id), (openCh = null), (practising = false), render(found));
   const posOf = (x: Entry) => `${CH_NUM[x.ch]}·${ENTRIES.filter((y) => y.ch === x.ch).indexOf(x) + 1}`;
-  const render = () => {
+  const render = (found = '') => {
     start.kind = kind;
     const c = bookCounts(s);
     const kinds = h(
@@ -384,12 +399,12 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
       start.page = e.id;
     } else start.page = undefined;
     const unread = new Set(unreadLit(s).map((x) => x.id));
-    const itemBtn = (x: Entry, label: string) => {
+    const itemBtn = (x: Entry, label: string, hit?: BookHit) => {
       const st = bookState(x, s);
       return h(
         `button.rb-it${e && x.id === e.id ? '.cur' : ''}${st === 'todo' ? '.off' : ''}`,
-        { title: `${STATE_ZH[st]}${st === 'todo' ? ` · ${x.lv} 级起点亮，现在也能看` : ''}`, onclick: () => go(x.id) },
-        h('span', h(`span.rb-mark.${st}`, { title: STATE_ZH[st] }), ` ${label}`, unread.has(x.id) ? h('span.rb-dot', { title: '新点亮，还没看过' }) : ''),
+        { title: `${STATE_ZH[st]}${st === 'todo' ? ` · ${x.lv} 级起点亮，现在也能看` : ''}`, onclick: () => go(x.id, hit ? query : '') },
+        h('span', h(`span.rb-mark.${st}`, { title: STATE_ZH[st] }), ` ${label}`, unread.has(x.id) ? h('span.rb-dot', { title: '新点亮，还没看过' }) : '', hit?.where && hit.where !== x.tab ? h('small.rb-where', hit.where) : ''),
         h('span.rb-tag', `${x.cefr}·${x.lv}`),
       );
     };
@@ -398,10 +413,17 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
     const tocList = h('div.rb-toc-list');
     const drawToc = () => {
       tocList.replaceChildren();
-      const q = query.trim().toLowerCase();
-      if (q) {
-        const hits = searchEntries(q, ENTRIES);
-        tocList.append(hits.length ? h('div', ...hits.map((x) => itemBtn(x, `${posOf(x)} ${x.tab}`))) : h('p.small.muted', '没找到。换个词试试，德语或中文都可以。'));
+      if (query.trim()) {
+        // 1.0.114 (语法书补全和搜索): the pages that teach the word first, the ones that only use it folded below.
+        const { teach, rest, sounds, soundFirst } = searchAll(query, SOUND_PAGES);
+        const btn = (x: BookHit) => itemBtn(x.e, `${posOf(x.e)} ${x.e.tab}`, x);
+        const soundRows = sounds.map((p) => h('button.rb-it', { onclick: () => ((kind = 'sound'), (pageId = p.id), render()) }, h('span', `发音 · ${p.title}`), h('span.rb-tag', '发音')));
+        if (!teach.length && !rest.length && !sounds.length) tocList.append(h('p.small.muted', '语法书里没有。这里只搜语法，查单词请到「图鉴」。'));
+        if (soundFirst) tocList.append(...soundRows);
+        tocList.append(...teach.slice(0, TEACH_MAX).map(btn));
+        if (teach.length > TEACH_MAX) tocList.append(h('details.rb-more', h('summary', `还有 ${teach.length - TEACH_MAX} 条也讲到`), ...teach.slice(TEACH_MAX).map(btn)));
+        if (rest.length) tocList.append(h('details.rb-more', { open: !teach.length }, h('summary', `只在例句或说明里出现（${rest.length} 条）`), ...rest.map(btn)));
+        if (!soundFirst) tocList.append(...soundRows);
         return;
       }
       const shownCh = openCh ?? e?.ch ?? null;
@@ -425,6 +447,7 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
       }
     };
     search.addEventListener('input', () => ((query = search.value), drawToc()));
+    search.addEventListener('keydown', (ev) => ev.key === 'Enter' && tocList.querySelector<HTMLButtonElement>('.rb-it')?.click());
     drawToc();
     const tree = pageId === TREE;
     const toc = h(
@@ -440,6 +463,10 @@ export function rulesBoard(start: { kind: RulesKind; page?: string } = { kind: '
     else main.append(...entryEls(e, s, go, posOf, () => ((practising = true), render())));
     wrap.replaceChildren(kinds, h('div.rb-book', toc, main));
     main.scrollTop = 0;
+    const line = e && found ? markHits(main, found) : null;
+    const form = e && found ? formNote(found, e.id) : '';
+    if (form) main.prepend(h('p.rb-form', form));
+    else if (line && !isAbout(e!, found)) main.scrollTop = line.getBoundingClientRect().top - main.getBoundingClientRect().top - main.clientHeight / 4;
   };
   render();
   return wrap;
@@ -554,6 +581,8 @@ function entryEls(e: Entry, s: GameState, go: (id: string) => void, posOf: (x: E
       h(`span.rb-lv.rb-st.${st}`, { title: stat ? `这条的题对 ${stat[0]} / ${stat[1]}` : '' }, h(`span.rb-mark.${st}`), ` ${STATE_ZH[st]}${stat ? ` · 对 ${stat[0]}/${stat[1]}` : ''}`),
     ),
   );
+  const names = bookNames(e);
+  if (names.length) out.push(h('div.rb-aka', `课本里叫：${names.join('、')}`));
   if (e.intro) out.push(h('p.rb-intro', e.intro));
   if (e.one) out.push(h('div.rb-one', e.one));
   if (e.why) out.push(h('div.rb-card.rb-why', h('b', '为什么'), h('div', e.why)));
@@ -680,8 +709,8 @@ export function entryBrief(id: string): HTMLElement | null {
 }
 
 function itemEl(it: Item, go?: (id: string) => void): HTMLElement {
-  const el = h('div.rb-item');
-  const head = h('div.rb-head', h('b', it.head));
+  const el = h(it.fold ? 'details.rb-item' : 'div.rb-item');
+  const head = h(it.fold ? 'summary.rb-head' : 'div.rb-head', h('b', it.head));
   if (it.rule) {
     const r = ruleById(it.rule);
     if (r) {
@@ -692,25 +721,42 @@ function itemEl(it: Item, go?: (id: string) => void): HTMLElement {
   el.append(head);
   if (it.mean) el.append(h('div.rb-mean', h('span.rb-mean-tag', '意思'), it.mean));
   if (it.body) el.append(h('div.rb-body', it.body));
-  if (it.table) el.append(tableEl(it.table, go ? it.go : undefined, go));
+  if (it.table) el.append(tableEl(it.table, go ? it.go : undefined, go, it.fold));
   if (it.ex?.length) el.append(h('div.rb-ex', ...it.ex.map(exEl)));
   if (it.exc) el.append(h('div.rb-exc', h('span.rb-exc-tag', '例外'), it.exc));
   return el;
 }
 
-function tableEl(rows: string[][], links?: string[], go?: (id: string) => void): HTMLElement {
+function tableEl(rows: string[][], links?: string[], go?: (id: string) => void, list = false): HTMLElement {
   const [head, ...body] = rows;
-  // 时态总览 (语法补全 9): the first cell of a linked row opens that entry.
+  // 时态总览 (语法补全 9): the first cell of a linked row opens that entry. In a folded list (固定搭配总表) it is read aloud.
   const first = (c: string, k: number) => {
     const id = links?.[k];
     const x = id ? entryById(id) : undefined;
-    return x && go ? h('th', h('button.rb-cell.rb-go', { title: `打开「${x.tab}」`, onclick: () => go(x.id) }, `${c} →`)) : h('th', c);
+    if (x && go) return h('th', h('button.rb-cell.rb-go', { title: `打开「${x.tab}」`, onclick: () => go(x.id) }, `${c} →`));
+    return list ? cellEl(c, 'th') : h('th', c);
   };
   return h(
     'table.rb-table',
     h('thead', h('tr', ...head.map((c) => h('th', c)))),
-    h('tbody', ...body.map((r, k) => h('tr', ...r.map((c, i) => (i === 0 ? first(c, k) : h('td', h('button.rb-cell', { title: '点一下听读音', onclick: () => speak(c.replace(/\(.*?\)/g, ''), true, 0.8) }, c))))))),
+    h('tbody', ...body.map((r, k) => h('tr', ...r.map((c, i) => (i === 0 ? first(c, k) : cellEl(c)))))),
   );
+}
+const cellEl = (c: string, tag = 'td') => {
+  const said = cellGerman(c);
+  return h(tag, said ? h('button.rb-cell', { title: '点一下听读音', onclick: () => speak(said, true, 0.8) }, c) : c);
+};
+
+/** The German of a table cell, to be read aloud («auf + 四格» → «auf», «jdn./etw. bitten um + A» → «jemanden oder etwas
+ *  bitten um»); '' = the cell is only Chinese, plain text. */
+export function cellGerman(c: string): string {
+  const de = c
+    .replace(/ \+ [ADGN]$/, '')
+    .replace('jdn./etw.', 'jemanden oder etwas')
+    .replace('jdm.', 'jemandem')
+    .replace(/（.*?）|\(.*?\)/g, ' ')
+    .replace(/[\u3400-\u9fff、，。：；「」？！+·]+/g, ', ');
+  return /[A-Za-zÀ-ÿ]/.test(de) ? de.replace(/(\s*,\s*)+/g, ', ').replace(/^[\s,]+|[\s,]+$/g, '') : '';
 }
 
 /** "der Tag|天" → a play button saying «der Tag». Arrows and pluses are read part by part. */

@@ -127,7 +127,7 @@ export const USE_RE: Record<string, RegExp> = {
   subClause: /, (weil|dass|wenn|ob|obwohl|bevor|nachdem|damit|sobald)\b/i,
   relative: /, (der|die|das|den|dem|denen|dessen|deren) [^,.!?]* [a-zäöüß]+[,.!?]/,
   zuInf: /\bzu [a-zäöüß]{3,}en\b|\b[a-zäöüß]+zu[a-zäöüß]{3,}en\b/,
-  connAdv: /\b(deshalb|deswegen|trotzdem|darum|sonst)\b/i,
+  connAdv: /\b(deshalb|deswegen|trotzdem|darum|daher|sonst|außerdem|zudem)\b/i,
   k2: /\b(würde|würdest|würden|hätte|hättest|hätten|wäre|wärst|wären|könnte|könnten)\b/i,
   future: /\b(werde|wirst|wird|werden|werdet) [^.!?,]* [a-zäöüß]{3,}en\b/,
   passive: /\b(wird|werden|wurde|wurden) [^.!?,]*\bge[a-zäöüß]+(t|en)\b/,
@@ -149,10 +149,18 @@ export const USE_RE: Record<string, RegExp> = {
   nominal: /\b(wegen|trotz|nach|vor|während|seit|bei|dank) (des|der|dem|meines|meiner|meinem|unseres|unserer|unserem|seines|seiner|seinem)\b/i,
   modalPerf: /\b(hätte|hätten|hättest|habe|hat|haben) [^,.!?]*[a-zäöüß]+en (müssen|können|sollen|dürfen|wollen)\b/,
   k2Past: /\b(hätte|hätten|hättest|wäre|wären|wärst) [^.!?]*\b(ge[a-zäöüß]+(t|en)|worden)\b/,
-  concess: /\b(zwar|einerseits|wenngleich)\b/i,
+  concess: /\b(zwar|einerseits|wenngleich|dennoch|selbst wenn)\b/i,
   b2Conj: /\b(indem|sofern|soweit|wohingegen)\b/i,
   nomPrep: /\b(aufgrund|infolge|angesichts|mithilfe|anhand|bezüglich|hinsichtlich)\b/i,
   irgend: /\birgend(wo|wann|wie|was|etwas|jemand|ein)/i,
+  // 1.0.114 语法书补全 (degree is left out: every text has a sehr).
+  timeAdv: /\b(jede[nsr]? (Tag|Morgen|Abend|Monat|Woche|Jahr|Wochenende|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag)|(letzte|nächste)[ns]? (Monat|Woche|Jahr|Wochenende|Mal)|morgens|abends|montags|zum (ersten|letzten|zweiten) Mal|[a-zäöüß]+mal (pro|am|in der|im))\b/i,
+  negWord: /\b(nichts|niemand(en|em)?|nie|niemals|nirgends|nirgendwo|(gar|überhaupt) (nicht|kein[a-z]*)|nicht einmal|nicht mal|auch (nicht|kein[a-z]*)|kaum)\b/i,
+  alsOb: /\bals (ob|wenn)\b[^.!?]*\b(wäre|hätte|würde|könnte|wüsste|käme|müsste)|\bals (wäre|hätte|würde|könnte|wüsste|käme|gäbe|ginge|müsste|sei)/i,
+  // dagegen only where it compares (Er dagegen trinkt Tee. Dagegen ist es im Süden warm.), not „ich habe nichts dagegen“.
+  contrast: /\b(hingegen|wohingegen|stattdessen|im (Gegensatz|Vergleich|Unterschied) (zu|zum|zur)|anders als)\b|\b(ich|du|er|sie|wir|ihr|man) dagegen [a-zäöüß]+|(?:^|[.!?] )dagegen (?!bin|habe|hat|haben|spricht|stimm)[a-zäöüß]+|\bwährend (ich|du|er|sie|es|wir|ihr|man|der|die|das|viele|manche|andere|mein[a-z]*|in|im)\b/i,
+  condAlt: /\b(ansonsten|andernfalls|je nach|je nachdem|vorausgesetzt,? dass|es sei denn|unter der Bedingung)\b/i,
+  textLink: /(?:^|[.!?] )(Dabei|Dadurch|Damit(?! (ich|du|er|sie|es|wir|ihr|man)\b)|Danach|Dort|Darin|Darüber|Außerdem|Allerdings|Dies|Diese[rs]?) /,
 };
 
 /** Grammar points a text can be asked to use: checkable, learned (lit), and from level 40 not the too-early ones. */

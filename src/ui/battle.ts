@@ -1281,29 +1281,31 @@ export class BattleUI {
       const text = q.gram.passage;
       const title = q.gram.sys === 'notice' && !text.startsWith(q.focus ?? '') ? q.focus : '';
       const box = h('div.bd-text', title ? h('b.bd-title', title) : '', text);
-      const more = h('div.bd-more', '↓ 往下滚动看全文');
-      const sync = () => (more.hidden = box.scrollTop + box.clientHeight >= box.scrollHeight - 4);
-      box.addEventListener('scroll', () => {
-        this.passageAt = { text, top: box.scrollTop };
-        sync();
-      });
+      box.addEventListener('scroll', () => (this.passageAt = { text, top: box.scrollTop }));
       window.setTimeout(() => {
         if (this.passageAt?.text === text) box.scrollTop = this.passageAt.top;
-        sync();
       }, 0);
-      return h('div.bt-board', box, more);
+      return h('div.bt-board', box, this.moreBelow(box));
     }
-    if (q.board && this.phase === 'answer')
-      return h(
-        'div.bt-board.rule',
-        h(
-          'div.bd-text',
-          h('b.bd-title', q.board.title),
-          ...q.board.lines.map((l) => h('div', l)),
-          ...(q.board.examples.length ? [h('div.bd-ex.first', '你见过的句子：'), ...q.board.examples.map((x) => h('div.bd-ex', x))] : []),
-        ),
+    if (q.board && this.phase === 'answer') {
+      const box = h(
+        'div.bd-text',
+        h('b.bd-title', q.board.title),
+        ...q.board.lines.map((l) => h('div', l)),
+        ...(q.board.examples.length ? [h('div.bd-ex.first', '你见过的句子：'), ...q.board.examples.map((x) => h('div.bd-ex', x))] : []),
       );
+      return h('div.bt-board.rule', box, this.moreBelow(box));
+    }
     return null;
+  }
+
+  /** 「↓ 往下滚动看全文」 under a board higher than the stage (long texts, rules in a small window); gone at its end. */
+  private moreBelow(box: HTMLElement): HTMLElement {
+    const more = h('div.bd-more', '↓ 往下滚动看全文');
+    const sync = () => (more.hidden = box.scrollTop + box.clientHeight >= box.scrollHeight - 4);
+    box.addEventListener('scroll', sync);
+    window.setTimeout(sync, 0);
+    return more;
   }
 
   // ---- the paper -----------------------------------------------------------------------------------
