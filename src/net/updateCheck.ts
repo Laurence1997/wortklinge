@@ -130,13 +130,16 @@ export function watchVersion(o: WatchOpts): void {
  *  so the fresh start compares this computer's progress with the cloud before anything goes up. At most once every
  *  5 minutes by itself; after that the banner's button does it. */
 const RECONNECT = 'wk-reconnect-at';
-export function reloadWhenCalm(o: Omit<WatchOpts, 'current'>): void {
-  let recent = false;
+/** Did this tab reload within the last `ms` because the network was back? */
+export function justReconnected(ms = 60_000): boolean {
   try {
-    recent = Date.now() - Number(sessionStorage.getItem(RECONNECT) ?? 0) < 5 * 60_000;
+    return Date.now() - Number(sessionStorage.getItem(RECONNECT) ?? 0) < ms;
   } catch {
-    /* no loop guard */
+    return false; // storage blocked: no loop guard
   }
+}
+export function reloadWhenCalm(o: Omit<WatchOpts, 'current'> & { calm?: number }): void {
+  const recent = justReconnected(5 * 60_000);
   let going = false;
   const go = async () => {
     if (going) return;
@@ -161,6 +164,6 @@ export function reloadWhenCalm(o: Omit<WatchOpts, 'current'>): void {
     if (going || savesBlocked()) return window.clearInterval(t);
     if (!o.safe() || typing()) return void (calmSince = 0);
     calmSince ||= Date.now();
-    if (Date.now() - calmSince >= UPDATE.calm) void go();
+    if (Date.now() - calmSince >= (o.calm ?? UPDATE.calm)) void go();
   }, UPDATE.tick);
 }
