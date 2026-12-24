@@ -128,7 +128,15 @@ export type GramSys =
   | 'modalGuess'
   | 'fut2'
   | 'passK2'
-  | 'longAttr';
+  | 'longAttr'
+  // 语法书补全 (1.0.114, Lucas 2026-12-24「12345全做」): src/data/grammar/gaps4.ts; alsOb from example sentences + more.ts
+  | 'timeAdv'
+  | 'degree'
+  | 'negWord'
+  | 'alsOb'
+  | 'contrast'
+  | 'condAlt'
+  | 'textLink';
 
 export interface GramTask {
   sys: GramSys;

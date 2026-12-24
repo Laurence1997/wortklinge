@@ -23,6 +23,7 @@ import { mirrorTask } from './gram/mirror';
 import { praetTask } from './gram/praet';
 import type { GramSys, GramTask } from './gram/task';
 import { entryForSys } from './gram/bookStat';
+import { gapTaskOn } from './gram/gaps';
 import type { TrialAnswer } from './gram/trialReport';
 
 export const BREAK = { from: 30, perPart: 8, pass: 5 };
@@ -252,8 +253,9 @@ const L = (k: keyof typeof LINE_GENS): ItemGen => (w, rng) => LINE_GENS[k]!(w, r
 export const STAGE_GRAMMAR: Record<'A2' | 'B1' | 'B2', ItemGen[]> = {
   A2: [(w, rng) => one(adjAll)(w, rng, 80), L('twoway'), (w, rng) => mirrorTask(w, rng, 80), one(praetModalAll), L('k2'), L('relative'), L('passive'), L('plq')],
   B1: [praetTask, L('passPast'), L('genitive'), L('genPrep'), (w, rng) => (w.pos === 'v' ? mirrorTask(w, rng, 120) : null), L('nDecl'), praetTask, L('genitive')],
-  // B2 (160): the 121–141 rules opened by then, plus two from 101–111 while the B2 sentences are few (暂定).
-  B2: [L('k1'), L('passAlt'), L('hinHer'), L('fvg'), L('nomPrep'), L('passAlt'), L('k1'), L('dblConj')],
+  // B2 (160): the 121–141 rules opened by then, plus two from 101–111 while the B2 sentences are few (暂定). 1.0.114: hin / her
+  // became an A2 rule (53), 对比 (127) took its place.
+  B2: [L('k1'), L('passAlt'), (w, rng) => gapTaskOn('contrast', w, rng), L('fvg'), L('nomPrep'), L('passAlt'), L('k1'), L('dblConj')],
 };
 
 export function stageGrammarQs(s: GameState, rng: Rng, stage: 'A2' | 'B1' | 'B2', words: Word[]): ExamQ[] {

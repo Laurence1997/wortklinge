@@ -3,7 +3,7 @@
 // are wrong for a reason the entry teaches, every item hangs on the words in `keys`.
 //   · GAP_MORE: more items for the hand-written banks of gaps.ts (appended there);
 //   · LINE_MORE: hand-written items for grammars that were found only in example sentences (plq, lassen, irgend, relWas,
-//     nomAdj, ohneZu): asked next to the found ones, with the same prompt and rule.
+//     nomAdj, ohneZu, and since 1.0.114 hinHer, alsOb): asked next to the found ones, with the same prompt and rule.
 
 import type { GapItem } from './gaps';
 
@@ -163,7 +163,7 @@ export const GAP_MORE: Record<string, GapItem[]> = {
   ],
 };
 
-export type LineMoreSys = 'plq' | 'lassen' | 'irgend' | 'relWas' | 'nomAdj' | 'ohneZu';
+export type LineMoreSys = 'plq' | 'lassen' | 'irgend' | 'relWas' | 'nomAdj' | 'ohneZu' | 'hinHer' | 'alsOb';
 
 /** Prompt and rule are the found questions' own (lines.ts), so a player sees one grammar, not two. */
 export const LINE_MORE: Record<LineMoreSys, GapItem[]> = {
@@ -260,5 +260,47 @@ export const LINE_MORE: Record<LineMoreSys, GapItem[]> = {
     c(['nachdenken'], '别想都不想就回答。', 'Antworte nicht, ___ nachzudenken.', 'ohne', ['statt', 'um']),
     c(['fit', 'bleiben'], '为了保持健康，他每天跑步。', 'Er joggt jeden Tag, ___ fit zu bleiben.', 'um', ['ohne', 'statt']),
     c(['fernsehen', 'lesen'], '她不看电视，而是看书。', '___ fernzusehen, liest sie ein Buch.', 'Statt', ['Ohne', 'Um']),
+  ],
+  // 1.0.114 (Lucas 2026-12-24): hinHer opens at 53 now, so it asks what is said every day; alsOb has its own entry.
+  hinHer: [
+    c(['kommen'], '请进！（我在屋里）', 'Kommen Sie bitte ___!', 'herein', ['hinein', 'heraus']),
+    c(['gehen'], '我们出去吧？', 'Gehen wir ___?', 'raus', ['rein', 'rauf']),
+    c(['Müll'], '你能把垃圾拿出去吗？', 'Kannst du den Müll ___bringen?', 'raus', ['rein', 'rauf']),
+    c(['Treppe', 'fallen'], '小心，别从楼梯上摔下来！', 'Vorsicht, fall nicht die Treppe ___!', 'runter', ['rauf', 'rein']),
+    c(['Keller'], '我在地下室，你下来一下！', 'Ich bin im Keller. Komm mal ___!', 'runter', ['rauf', 'raus']),
+    c(['oben'], '我在楼上，你上来吧！', 'Ich bin oben. Komm doch ___!', 'rauf', ['runter', 'raus']),
+    c(['regnen'], '下雨了，快进来！', 'Es regnet, komm schnell ___!', 'rein', ['raus', 'runter']),
+    c(['Bus', 'fahren'], '我们坐公交车去那儿。', 'Wir fahren mit dem Bus ___.', 'hin', ['her', 'rauf']),
+    c(['zeigen'], '你过来一下，我给你看个东西。', 'Komm mal ___, ich zeige dir etwas.', 'her', ['hin', 'raus']),
+    c(['Fenster'], '她从窗户往外看。', 'Sie schaut aus dem Fenster ___.', 'hinaus', ['hinein', 'herein']),
+    c(['gehen'], '你要去哪儿？', 'Wo gehst du ___?', 'hin', ['her', 'rauf']),
+    c(['kommen'], '你是哪里人？', 'Wo kommst du ___?', 'her', ['hin', 'rein']),
+    c(['Lärm'], '这噪音是从哪儿来的？', 'Wo kommt der Lärm ___?', 'her', ['hin', 'rauf']),
+    c(['Stuhl', 'stellen'], '椅子我该放到哪儿？', 'Wo soll ich den Stuhl ___?', 'hinstellen', ['herstellen', 'hinkommen']),
+    c(['müde', 'legen'], '你累了，去躺一会儿吧。', 'Du bist müde. Leg dich ein bisschen ___.', 'hin', ['raus', 'rein']),
+    c(['Katze', 'Baum'], '猫往树上爬。', 'Die Katze klettert den Baum ___.', 'hinauf', ['hinunter', 'hinein']),
+    c(['Schlüssel', 'Tasche'], '我把钥匙从包里拿出来。', 'Ich hole den Schlüssel aus der Tasche ___.', 'heraus', ['herein', 'hinein']),
+  ],
+  alsOb: [
+    s(['Zeit'], '他装作没时间。', 'Er tut so, als hätte er keine Zeit.', ['Er tut so, als er keine Zeit hätte.', 'Er tut so, als ob hätte er keine Zeit.']),
+    s(['krank'], '他装病。', 'Er tut so, als ob er krank wäre.', ['Er tut so, als ob er wäre krank.', 'Er tut so, als er krank wäre.']),
+    s(['wissen'], '她说得好像什么都知道。', 'Sie redet, als wüsste sie alles.', ['Sie redet, als sie alles wüsste.', 'Sie redet, als ob wüsste sie alles.']),
+    s(['riechen'], '闻起来好像有什么东西烧焦了。', 'Es riecht, als ob etwas angebrannt wäre.', ['Es riecht, als ob etwas wäre angebrannt.', 'Es riecht, als etwas angebrannt wäre.']),
+    s(['warten'], '你看起来像等了很久。', 'Du siehst aus, als hättest du lange gewartet.', ['Du siehst aus, als du lange gewartet hättest.', 'Du siehst aus, als ob hättest du lange gewartet.']),
+    t(['regnen'], '看样子马上要下雨了。', 'Es sieht aus, als ___ es gleich regnen.', 'würde', 'werden'),
+    t(['schlafen'], '我感觉好像一夜没睡。', 'Ich fühle mich, als ___ ich gar nicht geschlafen.', 'hätte', 'haben'),
+    t(['hören'], '她装作什么都没听见。', 'Sie tut so, als ___ sie nichts gehört.', 'hätte', 'haben'),
+    t(['Kind'], '他对我就像我还是个孩子。', 'Er behandelt mich, als ___ ich noch ein Kind.', 'wäre', 'sein'),
+    t(['Gespenst', 'sehen'], '你脸色这么白，像见了鬼一样。', 'Du bist so blass, als ___ du ein Gespenst gesehen.', 'hättest', 'haben'),
+    t(['gehören'], '他表现得好像这房子是他的。', 'Er benimmt sich, als ___ ihm das Haus gehören.', 'würde', 'werden'),
+    t(['müde'], '听起来你好像累了。', 'Es klingt, als ob du müde ___.', 'wärst', 'sein', ['wärest']),
+    t(['passieren'], '他接着吃，好像什么事都没发生。', 'Er isst weiter, als ob nichts passiert ___.', 'wäre', 'sein'),
+    t(['kennen'], '他们聊得好像认识很多年了。', 'Sie unterhalten sich, als ob sie sich seit Jahren kennen ___.', 'würden', 'werden'),
+    t(['Traum'], '我感觉像在梦里一样。', 'Ich fühle mich, als ___ ich in einem Traum.', 'wäre', 'sein'),
+    t(['verstehen'], '他点点头，好像全听懂了。', 'Er nickte, als ___ er alles verstanden.', 'hätte', 'haben'),
+    t(['Geld', 'ausgeben'], '他花钱的样子，好像自己是百万富翁。', 'Er gibt Geld aus, als ___ er Millionär.', 'wäre', 'sein'),
+    t(['bleiben', 'Zeit'], '时间好像停住了。', 'Es war, als ob die Zeit stehen geblieben ___.', 'wäre', 'sein'),
+    c(['schlafen'], '他睡得像个婴儿。', 'Er schläft ___ ein Baby.', 'wie', ['als ob', 'als wäre']),
+    c(['scheinen'], '他好像病了。（我猜是真的）', 'Er ___ krank zu sein.', 'scheint', ['tut', 'klingt']),
   ],
 };
