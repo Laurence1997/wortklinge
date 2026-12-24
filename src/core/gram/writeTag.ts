@@ -157,9 +157,10 @@ export const USE_RE: Record<string, RegExp> = {
   timeAdv: /\b(jede[nsr]? (Tag|Morgen|Abend|Monat|Woche|Jahr|Wochenende|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag)|(letzte|nächste)[ns]? (Monat|Woche|Jahr|Wochenende|Mal)|morgens|abends|montags|zum (ersten|letzten|zweiten) Mal|[a-zäöüß]+mal (pro|am|in der|im))\b/i,
   negWord: /\b(nichts|niemand(en|em)?|nie|niemals|nirgends|nirgendwo|(gar|überhaupt) (nicht|kein[a-z]*)|nicht einmal|nicht mal|auch (nicht|kein[a-z]*)|kaum)\b/i,
   alsOb: /\bals (ob|wenn)\b[^.!?]*\b(wäre|hätte|würde|könnte|wüsste|käme|müsste)|\bals (wäre|hätte|würde|könnte|wüsste|käme|gäbe|ginge|müsste|sei)/i,
-  contrast: /\b(dagegen|hingegen|wohingegen|stattdessen|im (Gegensatz|Vergleich|Unterschied) (zu|zum|zur)|anders als)\b|\bwährend (ich|du|er|sie|es|wir|ihr|man|der|die|das|viele|manche|andere|mein[a-z]*|in|im)\b/i,
-  condAlt: /\b(ansonsten|andernfalls|je nach|je nachdem|vorausgesetzt|es sei denn|unter der Bedingung)\b/i,
-  textLink: /(?:^|[.!?] )(Dabei|Dadurch|Damit|Danach|Dort|Darin|Darüber|Außerdem|Allerdings|Dies|Diese[rs]?) /,
+  // dagegen only where it compares (Er dagegen trinkt Tee. Dagegen ist es im Süden warm.), not „ich habe nichts dagegen“.
+  contrast: /\b(hingegen|wohingegen|stattdessen|im (Gegensatz|Vergleich|Unterschied) (zu|zum|zur)|anders als)\b|\b(ich|du|er|sie|wir|ihr|man) dagegen [a-zäöüß]+|(?:^|[.!?] )dagegen (?!bin|habe|hat|haben|spricht|stimm)[a-zäöüß]+|\bwährend (ich|du|er|sie|es|wir|ihr|man|der|die|das|viele|manche|andere|mein[a-z]*|in|im)\b/i,
+  condAlt: /\b(ansonsten|andernfalls|je nach|je nachdem|vorausgesetzt,? dass|es sei denn|unter der Bedingung)\b/i,
+  textLink: /(?:^|[.!?] )(Dabei|Dadurch|Damit(?! (ich|du|er|sie|es|wir|ihr|man)\b)|Danach|Dort|Darin|Darüber|Außerdem|Allerdings|Dies|Diese[rs]?) /,
 };
 
 /** Grammar points a text can be asked to use: checkable, learned (lit), and from level 40 not the too-early ones. */

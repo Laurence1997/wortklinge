@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
 import { WORDS } from '../src/data/words';
+import { EXAMPLES, parse } from '../src/core/cloze';
 import { BOARDS } from '../src/core/gram/boards';
 import { GRAM_LV, gramTaskOf } from '../src/core/gram/hook';
 import { entryForSys } from '../src/core/gram/bookStat';
@@ -126,5 +127,51 @@ describe('语法书补全：条目', () => {
     expect(text('werdenAll')).toContain('✗ Ich habe müde geworden.（想说「我变累了」）→ ✓ Ich bin müde geworden.');
     expect(text('g3')).toContain('die Fotografie，可是 das Foto');
     expect(GAP3_BANKS.quantDet.items.flatMap((it) => (it.focus?.startsWith('Manche ___') ? it.wrong : []))).not.toContain('alte');
+  });
+});
+
+// The two sentences under a rule board (你见过的句子) have to show that rule: until 1.0.113 the passive board could say
+// Das ist der Nachbar. and the 过去的过去 board Am Nachmittag hatte ich frei und bin in die Stadt gefahren.
+describe('规则板：你见过的句子', () => {
+  const shown = (sys: GramSys, de: string) => BOARDS[sys]!.shows!.test(de) && !BOARDS[sys]!.not?.test(de);
+
+  it('never a look-alike of the rule', () => {
+    const wrong: Partial<Record<GramSys, string[]>> = {
+      passAlt: ['Das ist der Nachbar.', 'Mein Nachbar hat mein Paket angenommen, als ich nicht da war.', 'Er wollte einen Termin beim Arzt vereinbaren.'],
+      future: ['Wie wird dein Familienname geschrieben?'],
+      plq: ['Am Nachmittag hatte ich frei und bin in die Stadt gefahren.', 'Die Feuerwehr war schon nach fünf Minuten da und hat das Feuer gelöscht.', 'Die Party gestern war total abgefahren, so etwas habe ich noch nie erlebt!'],
+      dblConj: ['Das ist das beste Essen, das ich je gegessen habe.', 'Hast du je allein gewohnt?'],
+      fvg: ['Nach Deutschland zu ziehen war die richtige Entscheidung.', 'Ich halte das für keine gute Entscheidung.'],
+      subConj: ['Da ist ein Loch in der Decke.', 'Da sind ein Mann und eine Frau.'],
+      condV1: ['Wäre es möglich, meine Reservierung jetzt zu ändern?', 'Wären Sie so nett, mir Ihre Telefonnummer mitzuteilen?'],
+      zuPerf: ['Ich bin froh, mit dir zusammen zu sein.', 'Das Bedürfnis, recht zu haben, ist das Kennzeichen von einem gewöhnlichen Geist.'],
+      partPhrase: ['Sie beschlossen, die Diskussion zu beenden.', 'Tom sagt oft zu unpassenden Zeiten Dummheiten.'],
+      quantAdj: ['In Deutschland gibt es so viele Sorten Brot, unglaublich!', 'Alle meine Geschwister sind größer als ich.'],
+      demPron: ['Die weiße Kette passt zu dem blauen Kleid.'],
+      wissen: ['Die weiße Kette passt zu dem blauen Kleid.'],
+      datPron: ['Ich will mit dir zusammen Brot kaufen gehen.', 'Mir ist das Handy auf den Boden gefallen.'],
+      twoway: ['Ich warte auf den Bus.', 'Er denkt an den Urlaub.'],
+      daWo: ['Bitte sorgen Sie für ausreichend Platz, damit der Krankenwagen durchfahren kann.'],
+      gerade: ['Geduld ist nicht gerade meine größte Stärke.'],
+      modalGuess: ['Das Mehl muss ganz fein sein, sonst wird der Kuchen nichts.'],
+      indirect: ['Guten Tag, wie kann ich Ihnen helfen?'],
+      contrast: ['Ich habe nichts dagegen, wenn du deine Freunde mitbringst.', 'Die Mehrheit ist dagegen.'],
+      condAlt: ['Für diese Stelle werden gute Kenntnisse in Englisch und Deutsch vorausgesetzt.', 'Ansonsten habe ich heute noch nichts vor.'],
+      textLink: ['Dieser rote Pullover steht dir gut.', 'Damit kommst du nicht durch!'],
+    };
+    for (const [sys, xs] of Object.entries(wrong) as [GramSys, string[]][]) for (const de of xs) expect(shown(sys, de), `${sys}: ${de}`).toBe(false);
+  });
+
+  it('still finds sentences for every rule that looks for them', () => {
+    const all = [...new Set(Object.values(EXAMPLES).flat())].flatMap((l) => {
+      const p = parse(l);
+      return p ? [`${p.before}${p.blank}${p.after}`.replace(/\s+/g, ' ').trim()] : [];
+    });
+    // No example sentence has a date in words, one has wäre … worden, two have a long attribute.
+    const few: Partial<Record<GramSys, number>> = { datum: 0, passK2: 1 };
+    for (const [sys, b] of Object.entries(BOARDS) as [GramSys, (typeof BOARDS)[GramSys]][]) {
+      if (!b?.shows) continue;
+      expect(all.filter((de) => shown(sys, de)).length, sys).toBeGreaterThanOrEqual(few[sys] ?? 2);
+    }
   });
 });
