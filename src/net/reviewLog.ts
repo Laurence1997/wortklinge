@@ -32,6 +32,19 @@ export async function reviewsSince(seq: number, page = 1000): Promise<ReviewEven
   }
 }
 
+/** The answers given from `at` on that the server has, also those the computer has folded already (1.0.113). null =
+ *  could not read. */
+export async function answersFrom(at: number): Promise<ReviewEvent[] | null> {
+  const id = cloud.session?.user.id;
+  if (!id) return null;
+  try {
+    const { data, error } = await sb.from('review_log').select('id, word, result, at').eq('user_id', id).gte('at', new Date(at).toISOString()).order('id', { ascending: false }).limit(1000).abortSignal(limit(10_000));
+    return error ? null : (data as Row[]).map(toEvent);
+  } catch {
+    return null;
+  }
+}
+
 /** One answer from the phone. Returns the row id, null when it could not be written (the phone queues it), or
  *  'rejected' when the server refused the row itself (e.g. a 'preview' row before the table allowed it): dropping it
  *  keeps the rows behind it moving. */
@@ -39,7 +52,8 @@ export async function addReview(word: string, result: ReviewResult, at: number):
   const id = cloud.session?.user.id;
   if (!id) return null;
   try {
-    const { data, error } = await sb.from('review_log').insert({ user_id: id, word, result, at: new Date(at).toISOString() }).select('id').single();
+    // Given up after 15 s (1.0.113): one left hanging in a dead network would hold up all the answers behind it.
+    const { data, error } = await sb.from('review_log').insert({ user_id: id, word, result, at: new Date(at).toISOString() }).select('id').abortSignal(limit(15_000)).single();
     if (error) return error.code === '23514' ? 'rejected' : null;
     return Number((data as { id: number }).id);
   } catch {

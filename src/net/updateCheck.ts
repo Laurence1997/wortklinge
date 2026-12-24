@@ -18,6 +18,8 @@ export interface WatchOpts {
   save: () => void | Promise<void>;
   /** Shown when a new version is found: when the reload will happen. */
   when: string;
+  /** Shown when such a reload came back as the old page: what to do (default: the computer's shortcut). */
+  again?: string;
 }
 
 /** Is the user typing in a box (chat, an answer, a form)? */
@@ -108,7 +110,7 @@ export function watchVersion(o: WatchOpts): void {
     found = v;
     if (savesBlocked()) return; // taken over by a newer tab: its cover already offers the reload
     if (triedRecently(v)) {
-      showBanner(`有新版本 v${v}，但浏览器还在用旧缓存。请按 Ctrl+Shift+R（Mac：Cmd+Shift+R）刷新。`, () => void reload(v));
+      showBanner(`有新版本 v${v}，${o.again ?? '但浏览器还在用旧缓存。请按 Ctrl+Shift+R（Mac：Cmd+Shift+R）刷新。'}`, () => void reload(v));
       found = `${v}#manual`;
       return;
     }
