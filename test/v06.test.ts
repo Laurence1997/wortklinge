@@ -19,7 +19,7 @@ describe('0.6 Lv21–30 systems', () => {
     const s = newGame('T', 'student', T0);
     s.level = 30;
     for (const w of WORDS.filter((x) => (x.region ?? 1) <= 3)) s.words[w.id] = { ...met };
-    const right = (q: ExamQ) => (q.blanks ? q.blanks.join('|') : q.part === 'write' ? `${q.word.art ? q.word.art + ' ' : ''}${q.word.de}` : q.answer);
+    const right = (q: ExamQ) => (q.blanks ? q.blanks.join('|') : q.part === 'write' && !q.whole ? `${q.word.art ? q.word.art + ' ' : ''}${q.word.de}` : q.answer);
     const e = startExam(s, makeRng(3));
     expect(e.qs.length).toBe(4 * BREAK.perPart);
     for (const q of e.qs) answerExam(e, right(q));

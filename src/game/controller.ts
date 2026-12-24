@@ -79,6 +79,7 @@ import { noteEliteWin, noteFieldWin, type ElitePick } from '../core/elite';
 import { ELITE_RULES } from '../core/eliteRules';
 import type { Item, Move, Quality, Slot, Word, ZoneId } from '../core/types';
 import { has, UNLOCK, UNLOCK_TEXT, unlockHead } from '../core/unlocks';
+import { draftOf, essayLine, essayWords, essayXp, keepEssay, marksOf, pickEssay, repaired, reworked, tooShort, wordsUsed } from '../core/essay';
 import { checkJournal, isMistake, JOURNAL_KEEP, JOURNAL_WORDS, JOURNAL_XP_SHARE, journalWords, usesWord, type JournalEntry } from '../core/journal';
 import { BOSS } from '../data/boss';
 import { BOSS2 } from '../data/boss2';
@@ -95,7 +96,7 @@ import { OPINION, opinionRule, pickClaim } from '../core/opinion';
 import { addGearKill, shardRegion, stampTiers } from '../core/state';
 import { bossRed, rollSetDrop, salvage, shardBalance, tradeInfo, tradeShards, tradesOpen } from '../core/forge';
 import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, aiGradeText, duelTurn, knownWords, persuadeTurn, OFFLINE_AI, type AiGrade } from '../net/aiTutor';
-import { duelGoal, essayTargets, goalHits, noteWriting, targetsUsed, type DuelGoal } from '../core/gram/writeTag';
+import { duelGoal, essayTargets, goalHits, noteWriting, type DuelGoal } from '../core/gram/writeTag';
 import { ENTRY_DEFS as BOOK_DEFS } from '../data/rulesBookDefs';
 import { DUEL, duelTurns, type DuelScene } from '../data/grammar/duels';
 import { scriptPrompt, scriptsFor, type Script } from '../data/grammar/scripts';
@@ -131,6 +132,7 @@ import { MAIN_CHAPTERS } from '../data/mainline';
 import { placeLabel } from './nodes';
 import { hideLoading } from '../ui/loading';
 import { menuFor } from '../ui/menu';
+import { newEssayPage, type EssayPage } from '../ui/essayPage';
 import { Panels } from '../ui/panels';
 import { $, h, isTyping } from '../ui/dom';
 import { pxIcon, type PxIcon } from '../ui/pixelIcons';
@@ -2944,7 +2946,7 @@ export class Controller {
     if (!s.owner) return say([{ who: SYS, text: 'AI 对话要先登录。' }]);
     const modes = [
       ...(s.level >= AI_TUTOR.grade ? [{ icon: 'word' as const, label: '批改造句：用一个词写一句', act: () => this.openAiSentence() }] : []),
-      ...(s.level >= AI_TUTOR.essay ? [{ icon: 'note' as const, label: '小作文：用 3 个词写 3–5 句', act: () => this.openEssay() }] : []),
+      ...(s.level >= AI_TUTOR.essay ? [{ icon: 'note' as const, label: this.essaying?.text.trim() || s.essay?.now?.text.trim() ? '小作文：接着写上次那篇' : '小作文：便条、邮件、论坛，自己改一遍', act: () => this.openEssay() }] : []),
       ...(s.level >= PERSUADE.from ? [{ icon: 'talk' as const, label: '说服：用德语说服一个人', act: () => this.openPersuade() }] : []),
     ];
     say([{ who: SYS, text: '选一种。想和人聊天，就去找地图上挂「AI」牌子的冒险者。' }], undefined, [...modes, { label: '先不了', act: () => undefined }]);
@@ -3538,49 +3540,102 @@ export class Controller {
     });
   }
 
-  /** 小作文 (20): 3–5 sentences with 3 learned-but-not-mastered words. Each word used in a text judged right = reviewed. */
+  /** The 小作文 on the table, from the task to the text put right; it stays there while its page is closed. */
+  private essaying: EssayPage | null = null;
+
+  /** 小作文 (20; 1.0.115 分文体、自己改一遍): goes on with the unfinished one, else a new task. */
   openEssay(): void {
     const s = this.state;
     if (s.level < AI_TUTOR.essay) return;
     if (!s.owner) return say([{ who: SYS, text: '小作文要先登录。' }]);
-    const words = drawPractice(s, 3, this.rng);
-    if (words.length < 2) return say([{ who: SYS, text: '现在要练的词不够，先去打几只怪。' }]);
-    const list = words.map((w) => wordCue(w, s.settings)).join('、'); // 审查修订: given in Chinese (德语释义 1.0.12: or the definition + first letter)
-    // 1.0.78 写作接语法: from 81, two learned grammar points to try (only a suggestion).
-    const targets = essayTargets(s, this.rng);
-    const tryLine = targets.length ? `\n这次试着用上：${targets.map((e) => `「${e.tab}」`).join('、')}（不用也照常批改）。` : '';
-    this.panels.ask('小作文', `用 ${list} 写 3–5 句，写什么都行。AI 只改错、不打分。${tryLine}`, (text) => {
-      if (!text.trim()) return;
-      waitToast('批改中……');
-      void aiEssay(text.trim(), words, '小作文：用给的词写 3–5 句', s.level, knownWords(s)).then((r) => {
-        if ('error' in r) return say([{ who: SYS, text: aiErrorZh(r.error) }]);
-        // 审核 1.0.10: given words the text skipped are named (in Chinese, so the hint gives nothing away); with
-        // skipped words the verdict says 「语法没问题」, not 「写得对」, and the day's XP needs at least two words used.
-        // 1.0.95: the game's own check decides which words were used (the AI function's rule is simpler).
-        const skipped = words.filter((w) => !usesWord(text, w));
-        const done = words.filter((w) => usesWord(text, w));
-        const lines = gradeLines(r, text.trim(), skipped.length ? '语法没问题' : undefined);
-        if (skipped.length && done.length) lines.push({ who: '批改', text: `还没用到 ${skipped.map((w) => wordCue(w, s.settings)).join('、')}。` });
-        if (targets.length) {
-          const { used, missed } = targetsUsed(text, targets);
-          lines.push({ who: '语法', text: `${used.length ? `用上了：${used.map((e) => `「${e.tab}」`).join('、')}。` : ''}${missed.length ? `没看到：${missed.map((e) => `「${e.tab}」`).join('、')}。` : ''}` });
-        }
-        lines.push(...this.writingGramLines(r.errors));
-        if (r.ok) {
-          const credited = done.filter((w) => reviewedByWriting(s, w));
-          const today = dayKey(now(s));
-          if (s.flags.essayDay !== today) {
-            if (done.length >= Math.min(2, words.length)) {
-              s.flags.essayDay = today;
-              this.diaryXp(Math.max(1, Math.round(xpToNext(s.level) * JOURNAL_XP_SHARE)), '写了小作文');
-            } else lines.push({ who: SYS, text: '至少用上两个给的词，才算今天的小作文。' });
-          }
-          if (credited.length) lines.push({ who: SYS, text: `${credited.map((w) => w.de).join('、')} 算复习了一次。` });
-        }
-        this.persist();
-        say(lines);
-      });
-    }, true);
+    const d = this.essaying ? null : draftOf(s);
+    this.showEssay(this.essaying ?? (d ? newEssayPage(d.task, d.words, essayTargets(s, this.rng), d.text) : this.newEssay()));
+  }
+
+  private newEssay(skipped: string[] = []): EssayPage {
+    const s = this.state;
+    const task = pickEssay(s, this.rng, skipped);
+    return newEssayPage(task, essayWords(s, task, this.rng), essayTargets(s, this.rng), '', skipped);
+  }
+
+  private showEssay(p: EssayPage): void {
+    const s = this.state;
+    this.essaying = p;
+    const draft = (text: string) => {
+      p.text = text;
+      (s.essay ??= {}).now = { id: p.task.id, words: p.words.map((w) => w.id), text };
+    };
+    if (p.step !== 'done') draft(p.text);
+    this.panels.essay(
+      p,
+      {
+        draft,
+        send: () => this.sendEssay(p),
+        check: () => {
+          p.err = tooShort(p.task, p.text) ?? '';
+          if (p.err) return this.showEssay(p);
+          p.repairs = p.marks.map((m) => repaired(p.sent, p.text, m));
+          this.essayDone(p);
+          this.showEssay(p);
+        },
+        mend: () => ((p.step = p.marks.length ? 'mend' : 'write'), this.showEssay(p)),
+        swap: () => this.showEssay(this.newEssay([...p.skipped, p.task.id])),
+        next: () => this.showEssay(this.newEssay()),
+        leave: () => this.panels.close(),
+      },
+      () => {
+        if (p.step === 'done' && !p.busy) this.essaying = null;
+        else if (p.text.trim() && !p.busy) toast('写的留着，回篝火接着写。');
+      },
+    );
+  }
+
+  private sendEssay(p: EssayPage): void {
+    const s = this.state;
+    const text = p.text.trim();
+    p.err = tooShort(p.task, text) ?? '';
+    if (p.err) return this.showEssay(p);
+    p.busy = true;
+    this.showEssay(p);
+    // Only the words the text uses go along: nobody has to use them.
+    void aiEssay(text, p.words.filter((w) => usesWord(text, w)), essayLine(p.task), s.level, knownWords(s), p.task.points).then((r) => {
+      p.busy = false;
+      if ('error' in r) p.err = `${aiErrorZh(r.error)}写的还在。`;
+      else {
+        p.sent = text;
+        p.said = r;
+        p.marks = marksOf(text, r.errors);
+        p.opened.clear();
+        p.repairs = [];
+        p.notes = this.writingGramLines(r.errors).map((l) => l.text);
+        if (p.marks.length) p.step = 'mend';
+        else this.essayDone(p);
+      }
+      this.persist();
+      if (this.panels.open === 'essay') this.showEssay(p);
+      else toast(p.err ? '小作文没批改成，写的还在，回篝火再交一次。' : '小作文批改好了，回篝火看。');
+    });
+  }
+
+  /** The text is done with, for now: kept, the day's XP when half of the mistakes were dealt with, its words reviewed. */
+  private essayDone(p: EssayPage): void {
+    const s = this.state;
+    const today = dayKey(now(s));
+    keepEssay(s, p.task, p.text, today, p.kept);
+    p.kept = true;
+    p.step = 'done';
+    if (s.flags.essayDay !== today) {
+      if (reworked(p.repairs)) {
+        s.flags.essayDay = today;
+        const xp = Math.max(1, Math.round(xpToNext(s.level) * essayXp(p.task)));
+        p.notes.push(`今天的小作文写完了，经验 +${xp}。`);
+        this.diaryXp(xp, '写了小作文');
+      } else p.notes.push('标出来的地方改好一半，才算今天的小作文。');
+    }
+    const counted = wordsUsed(p.text, p.words, p.marks, p.repairs).filter((w) => !p.credited.has(w.id) && reviewedByWriting(s, w));
+    for (const w of counted) p.credited.add(w.id);
+    if (counted.length) p.notes.push(`${counted.map((w) => fullForm(w)).join('、')} 算复习了一次。`);
+    this.persist();
   }
 
   /** 写作接语法 (1.0.78): count the AI's corrections on their 语法书 entries; one line naming them, or none. */

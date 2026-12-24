@@ -43,6 +43,9 @@ export interface WholeCtx {
   /** Has this fight shown the sentence already? */
   seen: (answer: string) => boolean;
   rng: Rng;
+  /** 突破试炼: all words are given, the asked one too (nobody can know which of two synonyms is meant), and there is no
+   *  sentence rather than one that is too long or has grammar from beyond this level. */
+  exam?: boolean;
 }
 
 /** The connectors that can be asked for and the level that opens them. */
@@ -71,10 +74,10 @@ function lines(w: Word): Line[] {
   return out;
 }
 
-/** How much harder than plain present-tense German this one is for the player: grammar not open yet, words never met. */
-function strain(l: Line, c: Cues, ctx: WholeCtx): number {
+/** Grammar in the sentence that is not open yet at this level. */
+function ahead(l: Line, c: Cues, level: number): number {
   const s = ` ${l.answer.toLowerCase()} `;
-  const before = (level: number, there: boolean) => (ctx.level < level && there ? 2 : 0);
+  const before = (from: number, there: boolean) => (level < from && there ? 2 : 0);
   const conj = CONJ.find(([, x]) => new RegExp(`(^ |, )${x} `).test(s));
   return (
     before(15, / (dem|einem|meinem|deinem|seinem|ihrem|unserem|mir|dir|ihm|ihnen|im|am|zum|zur|beim|vom) /.test(s)) +
@@ -85,10 +88,12 @@ function strain(l: Line, c: Cues, ctx: WholeCtx): number {
     before(67, / zu [a-zäöüß]+en[ ,.]| (um|ohne|statt) .* [a-zäöüß]*zu[a-zäöüß]+en[ .]/.test(s)) +
     before(71, c.tense === 'plusq') +
     before(81, c.tense === 'praet' || / (des|eines|meines|deines|seines|ihres|unseres) /.test(s)) +
-    (conj ? before(conj[0], true) : 0) +
-    c.cues.reduce((n, x) => n + (x.small ? 0 : !x.w ? 1.5 : ctx.met(x.w.id) ? 0 : 1), 0)
+    (conj ? before(conj[0], true) : 0)
   );
 }
+/** How much harder than plain present-tense German this one is for the player: grammar still ahead, words never met. */
+const strain = (l: Line, c: Cues, ctx: WholeCtx): number =>
+  ahead(l, c, ctx.level) + c.cues.reduce((n, x) => n + (x.small ? 0 : !x.w ? 1.5 : ctx.met(x.w.id) ? 0 : 1), 0);
 
 /** The connector the sentence turns on: its one side clause (verb last), aber / denn / sondern, um … zu. */
 function conjOf(answer: string): [level: number, conj: string] | null {
@@ -133,10 +138,10 @@ function fits(answer: string, kind: WholeKind, level: number): boolean {
   return level < 121 ? n >= 5 && n <= 14 && commas(answer) <= 1 : n >= 6 && n <= 16;
 }
 
-/** What is given beside the Chinese. The word itself never is: that is what the monster asks for. */
+/** What is given beside the Chinese. In a fight the word itself never is: that is what the monster asks for. */
 function given(c: Cues, w: Word, ctx: WholeCtx, skip: string): { cues: string[]; all: string[] } {
   const done = new Set(cuesOf(`${skip}.`).cues.map((x) => x.de));
-  const rest = c.cues.filter((x) => x.w !== w && !done.has(x.de) && x.de !== skip);
+  const rest = c.cues.filter((x) => (ctx.exam || x.w !== w) && !done.has(x.de) && x.de !== skip);
   const names = (l: Cue[]) => [...new Set(l.map((x) => x.de))];
   // Everything at first; then only what is in no word book, and no small words with it.
   return { all: names(rest), cues: names(ctx.level < 15 ? rest : rest.filter((x) => !x.small && !(x.w && ctx.met(x.w.id)))) };
@@ -163,17 +168,19 @@ export function pickWhole(w: Word, kind: WholeKind, ctx: WholeCtx): Whole | null
     });
   let pool = rows.filter((l) => fits(l.answer, kind, ctx.level));
   // Every word gets a sentence of its own to write; with a connector or an opening only when one fits.
-  if (!pool.length && (kind === 'short' || kind === 'zh') && rows.length) {
+  if (!pool.length && !ctx.exam && (kind === 'short' || kind === 'zh') && rows.length) {
     const n = Math.min(...rows.map((l) => wordsIn(l.answer)));
     pool = rows.filter((l) => wordsIn(l.answer) === n);
   }
   const fresh = pool.filter((l) => !ctx.seen(l.answer));
   if (fresh.length) pool = fresh;
-  if (!pool.length) return null;
-  const scored = pool.map((l) => {
-    const c = cuesOf(l.answer);
-    return { l, c, n: strain(l, c, ctx) };
-  });
+  const scored = pool
+    .map((l) => {
+      const c = cuesOf(l.answer);
+      return { l, c, n: strain(l, c, ctx) };
+    })
+    .filter((x) => !ctx.exam || !ahead(x.l, x.c, ctx.level));
+  if (!scored.length) return null;
   const least = Math.min(...scored.map((x) => x.n));
   const { l, c } = pick(ctx.rng, scored.filter((x) => x.n <= least + 1));
   return { kind, zh: l.zh, answer: l.answer, ...given(c, w, ctx, l.front ?? l.conj ?? ''), tense: c.tense ? TENSE_ZH[c.tense] : undefined, conj: l.conj, front: l.front };

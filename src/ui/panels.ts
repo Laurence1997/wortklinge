@@ -79,9 +79,11 @@ import { solveBody, solveTitle, type SolveView } from './solveUi';
 import { replyBox } from './replyBox';
 import { HEAR_FIRST } from './saidLine';
 import { talkPage, type TalkPage } from './talkPage';
+import { essayPage, type EssayActs, type EssayPage } from './essayPage';
+import { KIND_ZH } from '../data/essayTasks';
 import { regionSolveList, shopFactor } from '../core/solve';
 
-export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'talk' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today';
+export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'talk' | 'essay' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today';
 
 /** UI 到 7 分 (1.0.90): the pixel icon of each tab (the same icons as the top menu). */
 
@@ -178,6 +180,11 @@ export class Panels {
       this.talking = null;
       t.asking = !t.over; // from now on, before the question is even up: what comes in waits
       window.setTimeout(() => (t.over ? t.over.then?.() : t.onLeave()), 0);
+    }
+    if (this.open === 'essay' && this.essaying) {
+      const { away } = this.essaying;
+      this.essaying = null;
+      window.setTimeout(away, 0);
     }
     if (this.open === 'journal' && this.journalState) {
       // 审核 1.0.10: closing an unsaved entry keeps the draft (per session, for the same words).
@@ -332,6 +339,15 @@ export class Panels {
       window.setTimeout(() => (el.querySelector('textarea.ask, button.duel-next') as HTMLElement | null)?.focus(), 0);
       return;
     }
+    if (this.open === 'essay' && this.essaying) {
+      const { page, acts } = this.essaying;
+      panel.append(h('h2', h('span', `小作文 · ${KIND_ZH[page.task.kind]}`), h('button.btn.ghost', { onclick: () => this.close() }, page.step === 'done' ? '好 Esc' : '先放着 Esc')), essayPage(page, this.ctrl.state, (w) => this.wordTag(w), acts));
+      clear(el).append(panel);
+      el.onclick = null;
+      // The top stays in view: what the AI said comes before the box.
+      window.setTimeout(() => (el.querySelector('textarea.ask, button.duel-next') as HTMLElement | null)?.focus({ preventScroll: true }), 0);
+      return;
+    }
     if (this.open === 'quiz' && this.quiz) {
       panel.append(h('h2', h('span', this.quiz.title), h('button.btn.ghost', { onclick: () => this.close() }, this.quiz.queue.length ? '先不教 Esc' : '完成 Esc')), this.quizBody());
       clear(el).append(panel);
@@ -396,7 +412,7 @@ export class Panels {
     const shown = menuFor(this.ctrl.state.level, document.body.classList.contains('opening'));
     const tabs = h('div.tabs', ...MENU.filter((m) => m === here || shown.includes(m)).map((m) => h(`button.btn${m === here ? '.on' : ''}`, { onclick: () => this.show(m.id) }, pxIcon(m.icon, 18), m.zh)));
     panel.append(h('h2', h('span', pxIcon(here.icon, 28), here.zh), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
-    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), talk: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), today: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, { state: this.ctrl.state, persist: () => this.ctrl.persist() }), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
+    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), talk: () => h('div'), essay: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), today: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, { state: this.ctrl.state, persist: () => this.ctrl.persist() }), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
     panel.append(body);
     clear(el).append(panel);
     if (keepTop) panel.scrollTop = keepTop;
@@ -1115,6 +1131,14 @@ export class Panels {
     if (this.open !== 'talk') return;
     this.talking = null;
     this.close();
+  }
+
+  private essaying: { page: EssayPage; acts: EssayActs; away: () => void } | null = null;
+
+  /** 小作文 (1.0.115): the page of a text, opened or drawn again after each step. `away` runs once it is closed. */
+  essay(page: EssayPage, acts: EssayActs, away: () => void): void {
+    this.essaying = { page, acts, away };
+    this.show('essay');
   }
 
   private quiz: { title: string; intro: string; queue: Word[]; done: Word[]; last?: { ok: boolean; text: string; word?: Word; tail?: string; syn?: boolean }; onDone: () => void } | null = null;

@@ -73,7 +73,7 @@ interface Unit {
 const set = (s: string) => new Set(s.split(' '));
 const PRON = set('ich du er sie es wir ihr man mich dich ihn uns euch mir dir ihm ihnen sich einander');
 const NOM = set('ich du er wir man');
-const TIME = set('heute morgen gestern vorgestern übermorgen jetzt bald später früher abends morgens mittags nachts vormittags nachmittags damals neulich kürzlich derzeit momentan zurzeit sonntags montags dienstags mittwochs donnerstags freitags samstags täglich wöchentlich jährlich sofort danach zuerst vorher nachher inzwischen');
+const TIME = set('heute morgen gestern vorgestern übermorgen jetzt bald endlich später früher abends morgens mittags nachts vormittags nachmittags damals neulich kürzlich derzeit momentan zurzeit sonntags montags dienstags mittwochs donnerstags freitags samstags täglich wöchentlich jährlich sofort danach zuerst vorher nachher inzwischen');
 const OFTEN = set('immer oft nie niemals manchmal selten meistens meist häufig ständig jemals');
 const ADV = set('hier dort draußen drinnen oben unten überall irgendwo nirgendwo unterwegs zusammen gemeinsam allein alleine leider vielleicht wahrscheinlich natürlich hoffentlich normalerweise glücklicherweise plötzlich online kostenlos bitte');
 /** hier, dort against leider, vielleicht (about the whole sentence): only the first may stand behind a new thing. */

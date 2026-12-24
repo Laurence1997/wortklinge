@@ -16,6 +16,8 @@ export interface ReplyOpts {
   /** Offers 按住说: hold to speak German (Chrome's recognition); the text lands in the box to check before sending. */
   voice?: boolean;
   send?: string;
+  /** Lines it grows to before it scrolls. */
+  lines?: number;
 }
 
 export function replyBox(o: ReplyOpts): { input: HTMLTextAreaElement; el: HTMLElement } {
@@ -26,7 +28,7 @@ export function replyBox(o: ReplyOpts): { input: HTMLTextAreaElement; el: HTMLEl
     placeholder: o.multi ? 'Ich …（Enter 换行，Ctrl + Enter 交）' : 'Ich …（Enter 发送，Shift + Enter 换行）',
     style: 'width:100%;box-sizing:border-box;font-size:18px;line-height:1.5;resize:vertical',
   }) as HTMLTextAreaElement;
-  autoGrow(input);
+  autoGrow(input, o.lines);
   let heard = '';
   const go = () => {
     if (input.value.trim()) o.onSend(input.value, !!heard && input.value.trim() === heard);

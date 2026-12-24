@@ -12,7 +12,11 @@
 // 冒险者 in the world chat ('world'): one short German line. An answer to an @ takes quota 'duel'; an unprompted line
 // (sent by whichever client leads the chat, about every 30 minutes) is not billed to that player (审核 1.0.10): it only
 // needs a valid login and is throttled per user here.
-// 小作文 ('essay'): 3–5 sentences with the given words, graded like 'grade'.
+// 小作文 ('essay'): a whole text, graded like 'grade'. 1.0.115 (游戏设计「小作文分文体、自己改一遍」): with `points` (what the text
+// has to say) the reply also tells which of them are covered and has a line on the tone and one on how the text hangs
+// together. The player mends the text before seeing the corrections, so `bad` must be copied from the text, `fix` replaces
+// just that, and `why` must not give it away. Up to 2,400 letters; five corrections, eight from level 121. Older clients
+// and the bonfire diary send no points and get what they always got.
 // `known`: the player's learned words; the model is told to stay inside them (and simple patterns) when it writes.
 // Every model call (but an unprompted world line) takes one use of the player's daily quota (public.ai_take; caps are settings, migration 0004).
 // Secrets (Supabase dashboard → Edge Functions → Secrets): DEEPSEEK_API_KEY and/or OPENAI_API_KEY; optional DEEPSEEK_MODEL, AI_MODEL (OpenAI).
@@ -123,6 +127,8 @@ interface EssayReq {
   task?: string;
   level?: number;
   known?: string[];
+  /** 1.0.115: what the text has to say, in Chinese, in order. */
+  points?: string[];
 }
 interface DuelReq {
   mode: 'duel';
@@ -254,7 +260,7 @@ async function languageTool(text: string): Promise<Array<{ msg: string; bad: str
     return (j.matches ?? [])
       .map((m: any) => ({ msg: m.message, bad: text.substr(m.offset, m.length), fix: m.replacements?.[0]?.value }))
       .filter((m: { bad: string; fix?: string }) => !m.fix || norm(m.fix) !== norm(m.bad))
-      .slice(0, 6);
+      .slice(0, 10);
   } catch {
     return [];
   }
@@ -284,17 +290,30 @@ async function chat(system: string, user: string): Promise<{ json: any; model: s
   return null;
 }
 
-const GRADE_SYS = `你是德语老师，批改一款给中国人学德语的游戏里玩家写的一句德语（A1–B1）。
+/** The level a text is measured by. */
+const BY_LEVEL = '按玩家的等级看：1–30 级 A1，31–80 级 A2，81–120 级 B1，121 级以上 B2';
+
+const GRADE_SYS = `你是德语老师，批改一款给中国人学德语的游戏里玩家写的一句德语。${BY_LEVEL}。
 先看是否完成了任务，再看语法、拼写、冠词、格、变位、语序。LanguageTool 的提示仅供参考，可能误报。
 大小写、ae/oe/ue/ss 代替 ä/ö/ü/ß 都不算错，不要列出。要用的词以任何变形出现都算用上了（变位、过去式、完成时、可分动词前缀分开、复数、变格、比较级、反身代词），不要因为形式不是原形就说没用上。
 标准德语里正确、自然的说法就算对，不要挑风格；只指出真正的错误，最多 3 条，用中文简短说明。
 只输出 JSON：{"ok":true|false,"errors":[{"bad":"错的部分","fix":"改法","why":"中文一句话"}],"better":"改好的整句（ok 时可给更自然的说法或空字符串）"}`;
 
-const ESSAY_SYS = `你是德语老师，批改一款给中国人学德语的游戏里玩家写的小作文（3–5 句，A1–B1）。
-看语法、拼写、冠词、格、变位、语序，以及给的词用得对不对。LanguageTool 的提示仅供参考，可能误报。
-大小写、ae/oe/ue/ss 代替 ä/ö/ü/ß 都不算错，不要列出。要用的词以任何变形出现都算用上了（变位、过去式、完成时、可分动词前缀分开、复数、变格、比较级、反身代词），不要因为形式不是原形就说没用上。
-只指出真正的错误，最多 5 条，用中文简短说明；改写时只用玩家学过的词。不打分。
-只输出 JSON：{"ok":true|false,"errors":[{"bad":"错的部分","fix":"改法","why":"中文一句话"}],"better":"改好的全文（ok 时可为空字符串）"}`;
+/** `n`: how many corrections at most; `points`: the text has points to cover. */
+const essaySys = (n: number, points: boolean) => `你是德语老师，批改一款给中国人学德语的游戏里玩家写的文章。${BY_LEVEL}；文体、写给谁和长度看任务。
+看语法、拼写、冠词、格、变位、语序和用词，以及给的词用得对不对。LanguageTool 的提示仅供参考，可能误报。
+大小写、标点、ae/oe/ue/ss 代替 ä/ö/ü/ß 都不算错，不要列出。给的词以任何变形出现都算用上了（变位、过去式、完成时、可分动词前缀分开、复数、变格、比较级、反身代词），不要因为形式不是原形就说没用上。
+标准德语里正确、自然的说法就算对，不要挑风格。只指出真正的错误，先列最影响理解的、这个水平应该会的，最多 ${n} 条，同一种错只列一次。每条这样写：
+- bad：从玩家的文章里原样抄出错的那几个词（连着的 1–6 个词，一个字母都不要改，不要抄整句）。
+- fix：只写这几个词改好的样子，能直接换掉 bad。语序错了就把要换位置的词都抄进 bad。
+- why：中文一句话说清楚错在哪条规则。玩家要先自己改，所以不要在 why 里写出改好的德语。
+better 是改好的全文：保留玩家自己的意思、句子和分段，只改必须改的地方，不替他补没写到的内容；改写时尽量只用玩家学过的词。不打分。
+ok 只看语言，没有错误就是 true。${points ? `
+任务里有要点，再看三样：
+- points：按给的顺序，每个要点写到了没有。写得简单也算写到（true），没提或者看不出来是 false。个数和要点一样多。
+- tone：语气合不合这种文体和收信人。合适就给空字符串；不合适用中文一句话指出是哪一处。有没有称呼、有没有结尾问候、du 和 Sie 有没有混用，游戏自己会查，不要说。
+- flow：句子和段落之间最值得改的一处，用中文一句话，说清楚在哪里、可以用什么词连。A1、A2 只看两句话怎么连起来；B1 起看理由、例子、转折和结论。写得好就给空字符串。` : ''}
+只输出 JSON：{"ok":true|false,"errors":[{"bad":"原文里错的几个词","fix":"改好的这几个词","why":"中文一句话"}],"better":"改好的全文（没有错误时可给更自然的写法，或空字符串）"${points ? ',"points":[true,false],"tone":"","flow":""' : ''}}`;
 
 const DUEL_SYS = `你在一款学德语的游戏里扮演场景里的人物，和玩家用简单德语对话（玩家水平 A1–B1，按给的等级调整用词；1–19 级用最短最简单的句子）。
 每次只说一两句，自然、口语化，推动对话往场景目标走；玩家还没用上的「要用的词」，用提问自然地引他说出来，但你自己不要先说出这些词。玩家的德语有错时，在 note 里用中文简短指出最重要的一处（没有错就留空）。
@@ -375,14 +394,14 @@ Deno.serve(async (req) => {
     if (!q) return Response.json({ error: 'quota' }, { status: 429, headers: h });
     // 2. LanguageTool hints. 3. The model.
     const lt = await languageTool(sentence);
-    const user = `任务：${clip(body.task, 200) || '用指定的词写一句德语'}\n必须用到的词：${forms.join(' / ') || '（无）'}\n玩家等级：${Number(body.level) || 10}\n${knownLine(body.known)}\n玩家的句子：${sentence}\nLanguageTool 提示：${lt.length ? lt.map((m) => `「${m.bad}」${m.msg}${m.fix ? ` → ${m.fix}` : ''}`).join('；') : '无'}`;
+    const user = `任务：${clip(body.task, 500) || '用指定的词写一句德语'}\n必须用到的词：${forms.join(' / ') || '（无）'}\n玩家等级：${Number(body.level) || 10}\n${knownLine(body.known)}\n玩家的句子：${sentence}\nLanguageTool 提示：${lt.length ? lt.map((m) => `「${m.bad}」${m.msg}${m.fix ? ` → ${m.fix}` : ''}`).join('；') : '无'}`;
     const out = await chat(GRADE_SYS, user);
     if (!out) return Response.json({ error: 'model' }, { status: 502, headers: h });
     return Response.json({ ok: !!out.json.ok, step: 'ai', errors: (Array.isArray(out.json.errors) ? out.json.errors : []).slice(0, 3), better: clip(out.json.better, 300), lt: lt.length, model: out.model }, { headers: h });
   }
 
   if (body.mode === 'essay') {
-    const text = clip(body.text, 1200).trim();
+    const text = clip(body.text, 2400).trim();
     const zhs = Array.isArray(body.zhs) ? body.zhs : [];
     const given = (Array.isArray(body.words) ? body.words : []).slice(0, 6).map((fs, i) => ({ forms: (Array.isArray(fs) ? fs : []).slice(0, 40).map((f) => clip(f, 40)).filter(Boolean), zh: clip(zhs[i], 40).trim() })).filter((g) => g.forms.length);
     const words = given.map((g) => g.forms);
@@ -399,10 +418,16 @@ Deno.serve(async (req) => {
     if (q === 'unauth') return Response.json({ error: 'login' }, { status: 401, headers: h });
     if (!q) return Response.json({ error: 'quota' }, { status: 429, headers: h });
     const lt = await languageTool(text);
-    const user = `任务：${clip(body.task, 200) || '用给的词写 3–5 句'}\n给的词：${words.map((fs) => fs[0]).join(' / ')}\n玩家等级：${Number(body.level) || 20}\n${knownLine(body.known)}\n玩家的作文：${text}\nLanguageTool 提示：${lt.length ? lt.map((m) => `「${m.bad}」${m.msg}${m.fix ? ` → ${m.fix}` : ''}`).join('；') : '无'}`;
-    const out = await chat(ESSAY_SYS, user);
+    const points = (Array.isArray(body.points) ? body.points : []).slice(0, 6).map((p) => clip(p, 80).trim()).filter(Boolean);
+    const level = Number(body.level) || 20;
+    const max = level >= 121 ? 8 : 5;
+    const asked = points.length ? `\n要点（按这个顺序判断）：${points.map((p, i) => `${i + 1}. ${p}`).join('　')}` : '';
+    const user = `任务：${clip(body.task, 600) || '用给的词写 3–5 句'}${asked}\n给的词：${words.map((fs) => fs[0]).join(' / ') || '（无）'}\n玩家等级：${level}\n${knownLine(body.known)}\n玩家的文章：\n${text}\nLanguageTool 提示：${lt.length ? lt.map((m) => `「${m.bad}」${m.msg}${m.fix ? ` → ${m.fix}` : ''}`).join('；') : '无'}`;
+    const out = await chat(essaySys(max, points.length > 0), user);
     if (!out) return Response.json({ error: 'model' }, { status: 502, headers: h });
-    return Response.json({ ok: !!out.json.ok, step: 'ai', errors: (Array.isArray(out.json.errors) ? out.json.errors : []).slice(0, 5), better: clip(out.json.better, 1500), missing, model: out.model }, { headers: h });
+    const got = points.length && Array.isArray(out.json.points) && out.json.points.length === points.length ? { points: out.json.points.map((x: unknown) => x === true || x === 'true') } : {};
+    const said = points.length ? { ...got, tone: clip(out.json.tone, 200).trim(), flow: clip(out.json.flow, 200).trim() } : {};
+    return Response.json({ ok: !!out.json.ok, step: 'ai', errors: (Array.isArray(out.json.errors) ? out.json.errors : []).slice(0, max), better: clip(out.json.better, 3000), missing, ...said, model: out.model }, { headers: h });
   }
 
   if (body.mode === 'duel') {

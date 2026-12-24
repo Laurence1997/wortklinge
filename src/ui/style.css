@@ -537,6 +537,33 @@ body.bright .hud-stats > div { background: rgba(120, 80, 30, .07); }
 .talk-now { margin: 4px 0 8px; }
 .talk-end { font-size: 16px; line-height: 1.6; }
 .talk-go { margin-top: 10px; }
+/* 小作文 (1.0.115): the task, the text with its mistakes numbered, and what became of them. */
+.essay > * + * { margin-top: 10px; }
+.essay [hidden] { display: none; }
+.es-task p { margin: 0 0 6px; font-size: 17px; line-height: 1.6; }
+.es-points { margin: 0 0 6px; padding-left: 20px; line-height: 1.7; }
+.es-points li::marker { color: var(--muted); }
+.es-points li.ok::marker { content: '✓ '; color: var(--good); }
+.es-points li.no::marker { content: '✗ '; color: var(--bad); }
+.es-points li b { color: var(--bad); }
+.es-verdict { padding: 8px 12px; border-left: 3px solid var(--line-hi); line-height: 1.6; }
+.es-verdict b { margin-right: 8px; color: var(--muted); }
+.es-text { padding: 10px 12px; border: 1px solid var(--line); font-size: 17px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.es-text mark { padding: 0 2px; color: inherit; background: rgba(224, 72, 72, .16); border-bottom: 2px solid var(--bad); }
+.es-text mark.ok { background: rgba(60, 160, 90, .16); border-color: var(--good); }
+.es-text sup { margin-left: 1px; font: 700 11px/1 var(--mono); color: var(--bad); }
+.es-marks { margin: 0; padding-left: 26px; line-height: 1.7; }
+.es-marks .btn, .es-fix { margin-left: 8px; }
+.es-marks .es-fix, .es-marks li.ok::marker { color: var(--good); }
+.es-marks li.same::marker { color: var(--bad); }
+.essay > .es-more, .es-mend .es-more { margin-top: 6px; }
+#modal .panel:has(.es-mend) { width: min(1180px, 100%); }
+.es-mend { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.es-mend .es-marks { margin-top: 10px; }
+@media (max-width: 900px) { .es-mend { grid-template-columns: minmax(0, 1fr); } }
+.es-count { min-width: 96px; }
+.es-phrases { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 4px 16px; line-height: 1.6; }
+.es-kept summary { cursor: pointer; line-height: 1.8; }
 #boss .said { margin: 0; text-align: center; }
 #boss .said-de { font-family: var(--mono); font-size: 30px; font-weight: 700; color: #eadfd2; }
 #boss .said-acts { justify-content: center; }
