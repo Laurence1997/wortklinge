@@ -36,7 +36,7 @@ import { answerBoss, bossPay, bossTally, EARLY_BOSS_LEVEL, startBoss, type BossF
 import { addItem, bonfireRefill, grantStarter, tabletHeal, useItem, CONSUMABLE, count as itemCount, buyConsumable, type Consumable } from '../core/items';
 import { activateClue, ERRAND_BY_ID, effectZh, favorOf, finishSolve, goTitle, grantFavor, noteWins, payCost, startFight, startGo, startTalk, takeSoup, soupReadyIn, takeService, serviceReadyIn, TIER_ZH, TROUBLE_BY_ID, tryGoal, SOLVE, type Tier } from '../core/solve';
 import { PERSUADE_SPOTS } from '../data/solve';
-import { alignPairs, dropLetter, phaseCase, canHint, hintOf, holdForCombo, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, sayName, shoutLine, startBattle, toDungeon, type Battle, type Question, type TurnReport, type Tutorial } from '../core/combat';
+import { alignPairs, dropLetter, phaseCase, canHint, hintOf, holdForCombo, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, setHeal, setStart, sayName, shoutLine, startBattle, toDungeon, type Battle, type LogLine, type Question, type TurnReport, type Tutorial } from '../core/combat';
 import { CONFIG, xpToNext } from '../core/config';
 import { favour, FAVOUR, KONRAD_WORDS, QUESTS, questEvent, questState, startQuest, type QuestEvent, type QuestId } from '../core/quests';
 import { bigWood, CHESTS, chestName, isEliteChest, lockWord, openChest, rollEliteChest, swapGear, type ChestResult, type HeldChest } from '../core/chest';
@@ -986,6 +986,8 @@ export class Controller {
     this.packEntities = [m];
     this.killer = null;
     if (!tutorial && !opts.trial) this.gatherPack(m);
+    const start = setStart(s, this.battle);
+    if (start) logLine(start, 'good');
     // 这一趟的强化 (1.0.119): like 连斩 they work in the field only.
     if (!tutorial && !opts.trial && !this.dungeon && !this.gramRun && !this.inRift) for (const x of this.pack) x.trip = true;
     this.scene.focusBattle(m);
@@ -1342,12 +1344,12 @@ export class Controller {
   /** A pre-fight dialog (开口表达观点) is open. */
   ambushing = false;
 
-  /** 即时战: the target's cast bar ran out — every monster standing acts. */
-  tick(): TurnReport | null {
+  /** 即时战: the target's cast bar ran out — every monster standing acts. `open`: the question it interrupts. */
+  tick(open?: Question | null): TurnReport | null {
     const s = this.state;
     const b = this.battle;
     if (!b || b.outcome) return null;
-    const r = resolveTurn(s, b, 'item', TICK_TURN, '', this.rng, this.pack, 'tick');
+    const r = resolveTurn(s, b, 'item', open?.gram ? { ...TICK_TURN, gram: open.gram } : TICK_TURN, '', this.rng, this.pack, 'tick');
     if (r.killer) this.killer = r.killer;
     if (r.parried) sfx.parry();
     if (r.monsterDamage > 0) {
@@ -1574,6 +1576,9 @@ export class Controller {
     b.lastKillTyped = true;
     // 审查修订: 斩杀 and 直接叫名 pay 3 shards (the kill's own 1 + 2), so learning fast never means weaker gear.
     addGearKill(this.state, shardRegion(this.state, b.word.region ?? 1), 1, 2);
+    const heals: LogLine[] = [];
+    setHeal(this.state, [b], heals);
+    for (const l of heals) logLine(l.text, 'good');
     sfx.crit();
     this.milestone('cut');
     if (this.pack.length > 1 && !this.fightOver()) {

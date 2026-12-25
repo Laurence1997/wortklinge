@@ -1,7 +1,8 @@
 import { runEnd, runMult } from './run';
 import { boonLure, boonsOnWin, clearBoons, gearReady, heldBoons, returnBoons, spendGear, type Boon, type BoonWin } from './boons';
 import { CHALLENGE_CFG, noteFirstTry } from './challenge';
-import { pityOrange } from './forge';
+import { pityOrange, setOn } from './forge';
+import { SET } from './sets';
 import { quickFightXp, type Battle } from './combat';
 import { CONFIG, levelGapMult } from './config';
 import { makeItem, rollQuality } from './loot';
@@ -150,7 +151,7 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
     delete s.flags.schweinNext;
   }
   gold = Math.round(gold * (1 + (b.fx.charm?.gold ?? 0))); // 秘术 Zeit ist Geld.
-  gold = Math.round(gold * runMult(s) * boon.gold); // 连斩, 这一趟的强化
+  gold = Math.round(gold * runMult(s) * boon.gold * (setOn(s, 'goldUp') ? 1 + SET.gold : 1)); // 连斩, 这一趟的强化, 套装 4 件
   const comboGold = comboMult > 1 ? gold - Math.round(gold / comboMult) : 0;
   if (b.fx.nextHalt) s.flags.nextHalt = true;
   let echoRecovered: WinResult['echoRecovered'] = null;

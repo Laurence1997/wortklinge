@@ -16,6 +16,8 @@ import { isPlaced, placedCheck, placedConfirm, regionFor } from './placement';
 import { blindLine, blindTask, LISTEN, passageFor, passageTask, rollListen } from './listening';
 import { fillGems, gemSum } from './gems';
 import { dictMain, PHONES_PER_TIER } from './loot';
+import { setOn } from './forge';
+import { SET } from './sets';
 import { itemTier } from './state';
 import { addGearKill, gear, gearRegion, shardRegion, affinityOf, affixTotal, attack, engraved, critChance, gearPen, maxHp, now, wearsLegend, type GameState } from './state';
 import type { Article, Element, Intent, Move, Word, WordProgress } from './types';
@@ -253,6 +255,8 @@ export interface PlayerFx {
   swap?: boolean;
   /** 秘术栏: what this fight's shouts set. */
   charm?: import('./charms').CharmFx;
+  /** 套装 4 件「每场第一次答错不扣血」: used. */
+  setSpared?: boolean;
 }
 
 /** Class resource for one fight (shared by a whole pack, like PlayerFx). */
@@ -342,6 +346,8 @@ export interface Battle {
   chainAt?: number;
   /** 即时战: the attack casting now will miss (set by a right answer during its cast). */
   parryReady?: boolean;
+  /** 即时战: your last answer during the cast that is running: right or not, its grammar, and whether 稳住 or 「定」 took the miss. */
+  rtAnswer?: { ok: boolean; sys?: GramTask['sys']; covered: boolean };
   /** 现在完成时 (0.6, region 3 Lv21+): a verb monster speaking in the Perfekt; its stance is haben / sein. */
   perfekt?: boolean;
   /** 复数怪 (0.5, Lv11+): a whole crowd of this word, die Äpfel. Only the die stance is right. */
@@ -2931,6 +2937,8 @@ export interface TurnReport {
   crit: boolean;
   newSpell: boolean;
   monsterDamage: number;
+  /** You missed, were hit and lost nothing: 稳住, 「定」 or a set took it. */
+  guarded?: boolean;
   parried: boolean;
   element: Element | null;
   log: LogLine[];
@@ -3301,6 +3309,17 @@ export function resolveTurn(
   let halfBlock = false;
   /** 稳住 covered this wrong answer: the monsters' hits this turn cost no HP. */
   let guarded = false;
+  /** 稳住, then the rift's 「定」, take this miss: no HP lost, the combo stays. */
+  const covers = (): boolean => {
+    if (b.cfx.guard) {
+      b.cfx.guard -= 1;
+      log.push({ text: `稳住护着你：这次答错不扣血、连击还在${b.cfx.guard ? `（还能护 ${b.cfx.guard} 次）` : ''}。`, tone: 'info' });
+    } else if (s.rift?.calmLeft) {
+      s.rift.calmLeft = false;
+      log.push({ text: '裂隙祝福「定」：这一层第一次答错，不扣血、连击还在。', tone: 'info' });
+    } else return false;
+    return true;
+  };
   let interrupted = false;
   const chorusStopped = new Set<Battle>();
   let cutFx: ReturnType<typeof cutCheck> = { notes: [], report: {} };
@@ -3577,7 +3596,7 @@ export function resolveTurn(
         } else if (speedCrit(s, q)) {
           crit = true;
         } else {
-          const chance = Math.min(CONFIG.player.critCap, critChance(s) + (tf.sharp ?? 0) + (b.fx.charm?.crit ?? 0) + (typedLike && wearsLegend(s, 'inkCrit') ? 0.1 : 0));
+          const chance = Math.min(CONFIG.player.critCap, critChance(s) + (tf.sharp ?? 0) + (b.fx.charm?.crit ?? 0) + (typedLike && wearsLegend(s, 'inkCrit') ? 0.1 : 0) + (typedLike && setOn(s, 'typedCrit') ? SET.crit : 0));
           crit = rng() < chance;
         }
         if (q.type !== 'saying') b.firstCorrectDone = true;
@@ -3819,21 +3838,16 @@ export function resolveTurn(
       if (move === 'skill' && q.type === 'steady') {
         cfx.guard = 1;
         log.push({ text: '「稳住」——没答对，只保得住下一次答错。', tone: 'info' });
-      } else if ((cfx.guard ?? 0) > 0) {
-        cfx.guard! -= 1;
+      } else if (covers()) {
         guarded = true;
-        log.push({ text: `稳住护着你：这次答错不扣血、连击还在${cfx.guard ? `（还能护 ${cfx.guard} 次）` : ''}。`, tone: 'info' });
-      } else if (s.rift?.calmLeft) {
-        s.rift.calmLeft = false;
-        guarded = true;
-        log.push({ text: '裂隙祝福「定」：这一层第一次答错，不扣血、连击还在。', tone: 'info' });
       } else if (b.fx.charm?.keepCombo) {
         b.fx.charm.keepCombo = false;
         log.push({ text: '「Keine Ahnung.」——这次答错，连击还在。', tone: 'info' });
-      } else if (starOf(s, q)) {
-        s.combo = Math.floor(s.combo / 2);
-        if (s.combo) log.push({ text: `星位：连击只减半（${s.combo}）。`, tone: 'info' });
-      } else s.combo = 0;
+      } else {
+        const half = starOf(s, q) ? '星位' : setOn(s, 'comboHalf');
+        s.combo = half ? Math.floor(s.combo / 2) : 0;
+        if (s.combo) log.push({ text: `${half}：连击只减半（${s.combo}）。`, tone: 'info' });
+      }
       b.wrongStreak += 1;
       // haben / sein picked wrong as well: said here and not asked again (of two, a second try is no question).
       if (b.perfekt && b.phase && !b.phaseAuto && needsPhase(b) && !phaseRight(b)) {
@@ -3867,6 +3881,9 @@ export function resolveTurn(
       }
     }
 
+    // A cast that this broke is over: the next one starts with nothing answered yet.
+    if (rt === 'act') b.rtAnswer = interrupted ? undefined : { ok, sys: q.gram?.sys, covered: guarded };
+
     for (const o of named) if (!o.outcome && nothingNew(s, o, true)) o.monster.hp = 0;
 
     // 这一趟的强化 (boons.ts): the streaks, 满墨, 硬骨头. A teaching turn, a review question and the like count for nothing.
@@ -3892,6 +3909,25 @@ export function resolveTurn(
     blocking = true;
     b.parryReady = false;
   }
+  // Do the hits that land now follow a miss? In 即时战 a cast that ran out before a right answer is one (1.0.123: its hits
+  // used to count as after a right answer, so glasses, 守心, 稳住 and all else that softens a miss did nothing there).
+  const last = rt === 'tick' ? b.rtAnswer : undefined;
+  if (rt === 'tick') b.rtAnswer = undefined;
+  const missed = rt === 'tick' ? !blocking && !last?.ok : !ok;
+  const missSys = last ? last.sys : q.gram?.sys;
+  let struck = false;
+  /** Does this miss cost no HP? Asked when a hit is about to land, so a monster that only talks uses nothing up. */
+  const spared = (): boolean => {
+    if (last?.covered) log.push({ text: '刚才那次答错被护住了：这一下不扣血。', tone: 'good' });
+    else if (rt !== 'tick' || last || !covers()) {
+      // 套装 4 件 「每场第一次答错不扣血」: everything that hits you for that one miss.
+      const set = b.fx.setSpared ? '' : setOn(s, 'firstMissFree');
+      if (!set) return false;
+      b.fx.setSpared = true;
+      log.push({ text: `${set}：这次答错不扣血。`, tone: 'good' });
+    }
+    return true;
+  };
   if (rt !== 'act')
     for (const actor of pack) {
       if (actor.outcome) continue;
@@ -3903,9 +3939,9 @@ export function resolveTurn(
     const say = (l: LogLine) => log.push(multi ? { ...l, text: `${tagOf(b)}：${l.text}` } : l);
   const monsterCrit = target.wrongStreak >= 2;
   // 眼镜 (系统审查 2026-11-26): its main stat adds to the 答错受伤 affix.
-  const wrongReduce = ok ? 0 : Math.min(0.8, affixTotal(s, 'wrongDmgReduce') + (gear(s).glasses?.main ?? 0));
+  const wrongReduce = !missed ? 0 : Math.min(0.8, affixTotal(s, 'wrongDmgReduce') + (gear(s).glasses?.main ?? 0));
   // 铁壁: the turn the right stance landed, hits on you are lighter.
-  const takenMult = (phaseFx === 'right' ? 1 - 0.05 * rank(s, 'tiebi') : 1) * (!ok && !itemTurn ? 1 - Math.min(0.5, gemSum(s, q.gram?.sys, 'guard')) : 1);
+  const takenMult = (phaseFx === 'right' ? 1 - 0.05 * rank(s, 'tiebi') : 1) * (missed ? 1 - Math.min(0.5, gemSum(s, missSys, 'guard')) : 1);
   const chillMult = (m.chilled ? CONFIG.status.iceDamageMult : 1) * (1 + CONFIG.armor.monsterDmgPerLevelBelow * Math.max(0, m.lvl - s.level));
 
   // 答对不挨打 (游戏性评估 2026-12-09): turn-based only. A right answer (not a 药片 turn) makes the target's action miss;
@@ -3915,7 +3951,9 @@ export function resolveTurn(
   const parryRight = turnBased && ok && !itemTurn && b.tutorial !== 'loss'; // the scripted Lv4 loss must still land
   const wrongTurnMult = turnBased && !itemTurn ? CONFIG.monster.wrongMult * runMult(s) : 1;
   const hitPlayer = (raw: number) => {
-    let d = Math.max(1, Math.round(raw * (1 - wrongReduce) * (ok ? 1 : wrongHitShare(s) * wrongTurnMult) * (b.fx.cheap ? 0.5 : 1) * takenMult * charmTaken(target, ok) * boonHurt(s, target)));
+    let d = Math.max(1, Math.round(raw * (1 - wrongReduce) * (missed ? wrongHitShare(s) * wrongTurnMult : 1) * (b.fx.cheap ? 0.5 : 1) * takenMult * charmTaken(target, !missed) * boonHurt(s, target)));
+    struck = true;
+    if (missed) guarded ||= spared();
     if (guarded) d = 0;
     if (d > 0 && (warded ??= boonBlocks(s, target, log))) d = 0;
     const tfx = target.cfx.tf;
@@ -3991,7 +4029,7 @@ export function resolveTurn(
           say({ text: `你挡下一半大招，受到 ${monsterDamage} 点伤害。`, tone: 'bad' });
         } else {
           hitPlayer(heavy);
-          say({ text: `憋了很久的那一下砸在你身上：${monsterDamage}！`, tone: 'bad' });
+          say(monsterDamage ? { text: `憋了很久的那一下砸在你身上：${monsterDamage}！`, tone: 'bad' } : { text: '憋了很久的那一下砸下来，没伤到你。', tone: 'good' });
         }
         break;
       }
@@ -4044,7 +4082,7 @@ export function resolveTurn(
     s.hp = Math.min(maxHp(s), s.hp + Math.round(maxHp(s) * 0.25));
     log.push({ text: `「Kopf hoch!」——回了 ${s.hp - before} 点生命。`, tone: 'good' });
   }
-  if (!ok && !itemTurn && cfe) {
+  if (missed && (rt !== 'tick' || last || struck) && cfe) {
     cfe.firstWrongDone = true;
     cfe.backfire = false;
   }
@@ -4121,7 +4159,7 @@ export function resolveTurn(
   }
   syncShared(b, pack);
   const outcome: Battle['outcome'] = pack.every((x) => x.outcome === 'win') ? 'win' : s.hp <= 0 ? 'lose' : b.outcome;
-  return finish(s, b, { correct: ok, verdict, playerDamage, crit, newSpell, monsterDamage, parried, element, log, outcome, readRight, kills, killer, phase: phaseFx, ...cutFx.report, review: reviewFx });
+  return finish(s, b, { correct: ok, verdict, playerDamage, crit, newSpell, monsterDamage, guarded: struck && guarded, parried, element, log, outcome, readRight, kills, killer, phase: phaseFx, ...cutFx.report, review: reviewFx });
 }
 
 /** 精英 2.0 三词合击: the last part of a scene elite stops at 1 HP until the combo was asked (once). */
@@ -4199,9 +4237,24 @@ function directTurn(s: GameState, b: Battle, q: Question, input: string): TurnRe
   return finish(s, b, { correct: verdict.ok, verdict, playerDamage: 0, crit: false, newSpell: false, monsterDamage: 0, parried: false, element: null, log, outcome: b.outcome, readRight: false, kills: [], killer: null, cut });
 }
 
-function finish(_s: GameState, b: Battle, r: TurnReport): TurnReport {
+function finish(s: GameState, b: Battle, r: TurnReport): TurnReport {
+  setHeal(s, r.kills, r.log);
   b.log.push(...r.log);
   return r;
+}
+
+/** 套装 4 件 「每打倒一只怪回 8% 生命」: every monster of a pack, an elite once (its first parts are not down yet). */
+export function setHeal(s: GameState, kills: Battle[], log: LogLine[]): void {
+  const n = kills.filter((k) => !k.elite || k.elite.seg === k.elite.words.length - 1).length;
+  const set = n && s.hp > 0 ? setOn(s, 'killHeal') : '';
+  if (set) heal(s, SET.heal * n, set, log);
+}
+
+/** 套装 4 件 「每场开打时言灵 +1」: called once a fight (the three parts of an elite are one). Returns its log line, if any. */
+export function setStart(s: GameState, b: Battle): string {
+  const set = b.cfx.res < resMax(s) ? setOn(s, 'startRes') : '';
+  if (set) b.cfx.res += SET.res;
+  return set && `${set}：${resName(s)} +${SET.res}。`;
 }
 
 /** 快速通道: a placed player's word in a region before the one the test put them in, not yet 归名 or retired. */
