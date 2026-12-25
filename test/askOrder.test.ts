@@ -9,7 +9,8 @@
 // those shows up here too.
 //
 // Kept on purpose, with the numbers of the design doc:
-//   ① right after the page of a new word, and after a miss, the same word is asked at once, in another sentence;
+//   ① right after the page of a new word, and after a miss, the same word is asked at once, in another sentence (a new
+//     word of an article has no page: the question for its meaning in there stands for it);
 //   ② moves the player picks (技能, 终结技) ask what they say they ask;
 //   ③ special monsters ask questions of their own (notices, listening, 镜像 …), each still only until it is right;
 //   ④ 残句: a missed whole sentence goes back to its half, then whole again;
@@ -19,13 +20,14 @@
 //   After a miss with nothing else left, 听整句选意思 (a choice) stands between the two tries.
 //
 // More fights: ASK_N=20 npx vitest run test/askOrder.test.ts
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { assignRule, ELITE_RULES, type EliteRule } from '../src/core/eliteRules';
 import { B2_MON, type B2Mon } from '../src/core/b2mons';
+import { lineBack } from '../src/core/askOrder';
 import { EXAMPLES, parse } from '../src/core/cloze';
 import {
   alignPairs, autoPhase, availableMoves, chorusMates, lineLeaks, linkPack, makeQuestion, meet, meetDue, meetPage, monsterStats, moveReady, needsPhase, phaseRight, phaseShown, phraseCards,
-  poolReady, resolveTurn, rollSaying, shoutLine, stanceFirst, stancesFor, startBattle, startPhraseBattle, type Battle, type Question,
+  poolReady, resolveTurn, rollSaying, shoutLine, stanceFirst, stancesFor, startBattle, startPhraseBattle, toDungeon, type Battle, type Question,
 } from '../src/core/combat';
 import { floorRun, floorsOf, type DungeonKind } from '../src/core/gram/dungeons';
 import { normalize } from '../src/core/grading';
@@ -36,7 +38,12 @@ import { isPattern } from '../src/core/satzmuster';
 import { combatSkills } from '../src/core/skillPool';
 import { newGame, type GameState } from '../src/core/state';
 import type { Move, RegionNo, Word } from '../src/core/types';
-import { fullForm, WORD_BY_ID, WORDS } from '../src/data/words';
+import { loadArticlesB1, loadArticlesB2, loadArticlesC1 } from '../src/data/articlesB2';
+import { loadPassages } from '../src/data/passages';
+import { fullForm, hasArticleQuestion, WORD_BY_ID, WORDS } from '../src/data/words';
+import { hasMirror } from '../src/core/gram/mirror';
+import { pronMonOk } from '../src/core/pron';
+import { hasWordIn } from './wordIn';
 
 const SCALE = Number(import.meta.env.ASK_N ?? 1);
 const DAY = 864e5;
@@ -105,23 +112,27 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
       const p = parse(x);
       return !!p && flat(p.before + p.blank + p.after) === flat(line);
     });
-    if (!own && !findUse(line, w)) bad(`1 语法题的句子里没有这个词：${line}`);
+    if (!own && !hasWordIn(line, w)) bad(`1 语法题的句子里没有这个词：${line}`);
   }
   if (picked(move)) return;
   const same = face(q);
-  if (m.right.has(same)) bad('2 答对过的同一题又问');
+  if (m.right.has(same) && !b.phrase) bad('2 答对过的同一题又问'); // ④
   const last = m.last;
   const oneLeft = !!b.notice && q.gram?.sys === 'notice'; // ⑧
   if (last?.face === same && !last.ok && !oneLeft && !q.whispered) bad('2 刚答错的同一题马上原样再问');
   const typed = !q.options && !q.write && q.type !== 'sentence' && !q.pat && !!q.answer;
+  const samePlural = q.type === 'plural' && w.pl === w.de; // der Besucher, die Besucher: the letters are not the question
   if (typed && !ownKind(b, q)) {
     const f = form(w, q.gram?.answer ?? q.answer!);
-    if (m.forms.has(f)) bad(`2 已经写对的「${f}」又要写一遍`);
+    if (m.forms.has(f) && !samePlural) bad(`2 已经写对的「${f}」又要写一遍`);
     // ① a miss, or the page of a new word, may be followed by the same word.
-    if (last?.ok && holds(m.page, flat(q.answer))) bad(`3 答案「${q.answer}」刚在上一页露过`);
+    if (last?.ok && !samePlural && holds(m.page, flat(q.answer))) bad(`3 答案「${q.answer}」刚在上一页露过`);
   }
-  if (line && !b.phrase && m.lines.includes(flat(line))) bad(`3 这句话刚在上一页整句露过：${line}`);
-  if (typed && !q.gram && !q.whispered && !q.scrambled && w.pl !== w.de) {
+  if (q.gram?.lock) {
+    // 锁链: three questions on one sentence, each only while its answer has not been read.
+    if (last?.ok && holds(m.page, flat(q.answer))) bad(`3 答案「${q.answer}」刚在上一页露过`);
+  } else if (line && !b.phrase && m.lines.includes(flat(line))) bad(`3 这句话刚在上一页整句露过：${line}`);
+  if (typed && !q.gram && !q.pron && !q.whispered && !q.scrambled && w.pl !== w.de) {
     if (holds(flat(`${q.prompt} ${q.focus}`), flat(q.answer))) bad(`3 答案「${q.answer}」就写在题面上`);
     if (!lineLeaks(b.intent.line, q) && holds(flat(b.intent.line), flat(q.answer))) bad(`3 答案「${q.answer}」就在怪说的话里`);
   }
@@ -211,6 +222,7 @@ function fight(p: Play, pack: Battle[], name: string): void {
       m.article = !!b.word.art;
       m.page = [page.de, page.ex?.de, page.pl].map(flat).join(' ¦ ');
       m.lines = page.ex ? [flat(page.ex.de)] : [];
+      m.last = undefined; // ①
       m.story.push(`先看一页：${page.de} · ${page.ex?.de ?? ''}`);
     }
     for (const k of kindNames(b)) met.add(k);
@@ -244,7 +256,8 @@ function fight(p: Play, pack: Battle[], name: string): void {
     check(b, q, move, m, stance);
     const r = resolveTurn(s, b, move, q, input, rng, pack);
     m.story[m.story.length - 1] += ok === r.correct ? (ok ? ' ✓' : ' ✗') : r.correct ? ' ✓（判对）' : ' ✗（示范答案判错）';
-    note(b, q, m, r.correct, line0.full);
+    note(b, q, move, m, r.correct, line0.full, line0.line);
+    if (b.artCtx && q.type === 'pickZh' && !q.listen) m.last = undefined; // ①
     for (const id of r.correct && q.mates ? b.chorusHits ?? [] : []) {
       const o = seen.get(pack.find((x) => x.word.id === id)!);
       if (o) (o.wrote = true), (o.article = true), o.forms.add(flat(fullForm(WORD_BY_ID[id]))), o.forms.add(flat(WORD_BY_ID[id].de));
@@ -253,11 +266,12 @@ function fight(p: Play, pack: Battle[], name: string): void {
 }
 
 /** What the player has seen and done after this answer. */
-function note(b: Battle, q: Question, m: Seen, ok: boolean, whole: string | undefined): void {
+function note(b: Battle, q: Question, move: Move, m: Seen, ok: boolean, whole: string | undefined, said: string | undefined): void {
   const w = b.word, a = flat(q.answer);
-  const sentences = [q.full, q.gram?.full, q.type === 'sentence' || q.write === 'order' || q.write === 'slot' ? q.answer : undefined, ok ? whole : undefined].filter((x): x is string => !!x);
+  // (Which answers give the monster's sentence back is the screen's own rule.)
+  const sentences = [q.full, q.gram?.full, q.type === 'sentence' || q.write === 'order' || q.write === 'slot' ? q.answer : undefined, lineBack(b, q, ok) ? whole : undefined].filter((x): x is string => !!x);
   m.lines = sentences.map(flat);
-  m.page = [...m.lines, flat(q.focus), a].join(' ¦ ');
+  m.page = [...m.lines, flat(q.focus), a, flat(said)].join(' ¦ ');
   m.last = { face: face(q), ok };
   const mine = !q.gram && !q.echo && !q.scrambled;
   if (w.art && ['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'eines'].some((x) => holds(m.page, `${x} ${flat(w.de)}`))) m.article = true;
@@ -267,9 +281,11 @@ function note(b: Battle, q: Question, m: Seen, ok: boolean, whole: string | unde
   if (mine && typed && !b.phrase) {
     const f = form(w, q.answer ?? '');
     m.forms.add(f).add(noArticle(f));
-    if (findUse(a, w) || f === flat(fullForm(w)) || noArticle(f) === flat(w.de)) m.wrote = true;
+    // A noun is written once it stands there with its article.
+    const whole = !hasArticleQuestion(w) || f !== noArticle(f);
+    if (whole && (findUse(a, w) || f === flat(fullForm(w)) || noArticle(f) === flat(w.de))) m.wrote = true;
   }
-  if (!ownKind(b, q) && !q.pool) m.top = Math.max(m.top, step(w, q));
+  if (!ownKind(b, q) && !picked(move)) m.top = Math.max(m.top, step(w, q)); // ②
 }
 
 // ---- the worlds ----------------------------------------------------------------------------------------
@@ -334,6 +350,9 @@ const times = (n: number, f: (i: number) => void): void => {
 const STAGES = [1, 3, 5, 7, 9, 12, 14, 17, 22, 25, 31, 35, 45, 60, 85, 100, 130, 165];
 
 describe('一场里的出题顺序：四条规矩', () => {
+  // The game loads these after its first screen.
+  beforeAll(() => Promise.all([loadPassages(), loadArticlesB1(), loadArticlesB2(), loadArticlesC1()]));
+
   for (const lv of STAGES)
     it(`${lv} 级：没见过的词，连着三场`, () =>
       kept(() => {
@@ -468,7 +487,7 @@ describe('一场里的出题顺序：四条规矩', () => {
               if (p.rng() < 0.7) known(p.s, w, 'due', p.rng);
               const b = startBattle(p.s, w, p.rng);
               if (b.letterMon) continue;
-              b.gramDungeon = { kind, floor: f.id === 'fam' ? '' : f.id };
+              toDungeon(b, kind, f.id === 'fam' ? '' : f.id);
               b.directOffer = false;
               b.monster.hp = b.monster.maxHp = monsterStats(p.s.level, b.stage, b.kind, b.overdue).hp;
               fight(p, [b], `秘境 ${kind} ${f.id}`);
@@ -499,6 +518,9 @@ describe('一场里的出题顺序：四条规矩', () => {
       kept(() => {
         const p = world(lv, lv + 9, region);
         const fresh = zh === '带文章的新词';
+        // Two kinds that few words can be: from the whole list, not one region.
+        const can = zh === '镜像怪' ? hasMirror : zh === '发音怪' ? pronMonOk : null;
+        if (can) p.words = WORDS.filter((w) => (w.region ?? 1) <= p.region && w.pos !== 'phr' && can(w));
         times(12, () => {
           for (let i = 0; i < 4000; i++) {
             const w = choose(p.rng, p.words);

@@ -21,7 +21,8 @@ import { CHARM, equippedCharms } from '../core/charms';
 import { listenRate } from '../core/listening';
 import { bestHeard, lineLeaks, plateZh, castMs, gcdMs, realtimeOn, voiceOpen } from '../core/combat';
 import { bookEntryOfQuestion } from '../core/combat';
-import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stanceFirst, stancesFor, phaseRight, phaseShown, autoPhase, meet, meetDue, meetPage, readTarget, readRecall, phaseWrongWhy, stanceZh, stanceRuleNote, nameStanceWhy, shieldUp } from '../core/combat';
+import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stanceFirst, stancesFor, phaseRight, phaseShown, autoPhase, meet, meetDue, meetPage, readTarget, readRecall, phaseWrongWhy, stanceZh, stanceRuleNote, nameStanceWhy, shieldUp, writeItFirst } from '../core/combat';
+import { lineBack } from '../core/askOrder';
 import { articleSlip, clarity, shadowOk } from '../core/shadow';
 import { has } from '../core/unlocks';
 import { CONFIG } from '../core/config';
@@ -628,9 +629,10 @@ export class BattleUI {
     // 归名的奖励: a right answer gives the mumbled sentence back whole, read aloud.
     // Reading its page aloud is no answer yet: the sentence stays open for the question that comes next.
     const { aloud } = this.question;
-    this.voicedFull = this.report.correct && voiced.full && !aloud ? `${voiced.full}（${voiced.fullZh}）` : '';
+    const back = !aloud && lineBack(target, this.question, this.report.correct) ? voiced.full ?? '' : '';
+    this.voicedFull = back ? `${back}（${voiced.fullZh}）` : '';
     if (this.voicedFull && this.question.type !== 'cloze' && !asked) this.ctrl.speak(voiced.full!);
-    this.shadowText = this.report.correct && !aloud ? asked || (voiced.full ?? '') : '';
+    this.shadowText = this.report.correct && !aloud ? asked || back : '';
     this.shadowMsg = '';
     this.render();
     this.hitFx(this.report, target, intentBefore, hpBefore);
@@ -2046,7 +2048,7 @@ export class BattleUI {
               const sk = POOL[id];
               const cd = b.poolCd[id] ?? 0;
               const off = !poolReady(s, b, id);
-              keys.append(this.key(BattleUI.SKILL_KEYS[i], sk.zh, { on: now === 'skill' && this.skillId === id, off, n: cd || '', tip: `${sk.zh}：${sk.asks}。${sk.effect}（冷却 ${sk.cd} 回合）${off && !cd ? '。这只怪用不了' : ''}` }, () => this.pickMove('skill', id)));
+              keys.append(this.key(BattleUI.SKILL_KEYS[i], sk.zh, { on: now === 'skill' && this.skillId === id, off, n: cd || '', tip: `${sk.zh}：${sk.asks}。${sk.effect}（冷却 ${sk.cd} 回合）${off && !cd ? (writeItFirst(b, id) ? '。先写对它的名字才能用' : '。这只怪用不了') : ''}` }, () => this.pickMove('skill', id)));
             });
             continue;
           }
@@ -2206,7 +2208,7 @@ export class BattleUI {
     const el = pb.elite;
     if (pb.intent.kind === 'charge' && !pb.outcome) out.push({ zh: '蓄力 · 答对打断', hot: true });
     if (pb.cutReady && !pb.outcome) out.push({ zh: pb.cutPend ? '一下打死' : '可斩杀', hot: true });
-    if (shieldUp(pb)) out.push({ zh: '护盾 · 选对冠词才破', tip: ELITE_RULES.shield.tip, hot: true });
+    if (shieldUp(pb)) out.push({ zh: '护盾 · 冠词对了才破', tip: ELITE_RULES.shield.tip, hot: true });
     if (el) out.push({ zh: `◈ ${el.rule ? `${ELITE_RULES[el.rule].zh} ` : '精英 '}${el.seg + 1}/${el.words.length}${pb.eliteCombo === 'due' ? ' · 三词合击' : ''}`, tip: el.rule ? ELITE_RULES[el.rule].tip : undefined });
     if (pb.verify && !pb.verifyDone) out.push(pb.verify === 'recheck' ? { zh: '抽查 · 写对永久斩杀' } : { zh: '待验证 · 写对就斩杀' });
     if (pb.curse) out.push(pb.curse === 'forget' ? { zh: '诅咒 · 遗忘', tip: '没有提示和中文，答对一道难题就破' } : { zh: '诅咒 · 沉默', tip: '不能读出来和跟读，答对一道难题就破' });

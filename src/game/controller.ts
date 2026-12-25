@@ -36,7 +36,7 @@ import { answerBoss, bossPay, bossTally, EARLY_BOSS_LEVEL, startBoss, type BossF
 import { addItem, bonfireRefill, grantStarter, tabletHeal, useItem, CONSUMABLE, count as itemCount, buyConsumable, type Consumable } from '../core/items';
 import { activateClue, ERRAND_BY_ID, effectZh, favorOf, finishSolve, goTitle, grantFavor, noteWins, payCost, startFight, startGo, startTalk, takeSoup, soupReadyIn, takeService, serviceReadyIn, TIER_ZH, TROUBLE_BY_ID, tryGoal, SOLVE, type Tier } from '../core/solve';
 import { PERSUADE_SPOTS } from '../data/solve';
-import { alignPairs, dropLetter, phaseCase, canHint, hintOf, holdForCombo, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, shoutLine, startBattle, type Battle, type Question, type TurnReport, type Tutorial } from '../core/combat';
+import { alignPairs, dropLetter, phaseCase, canHint, hintOf, holdForCombo, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, shoutLine, startBattle, toDungeon, type Battle, type Question, type TurnReport, type Tutorial } from '../core/combat';
 import { CONFIG, xpToNext } from '../core/config';
 import { favour, FAVOUR, KONRAD_WORDS, QUESTS, questEvent, questState, startQuest, type QuestEvent, type QuestId } from '../core/quests';
 import { CHEST_ZH, CHESTS, lockWord, openChest, type ChestKind } from '../core/chest';
@@ -3706,7 +3706,7 @@ export class Controller {
     this.encounter(m);
     if (!this.battle) return;
     const b = this.battle;
-    b.gramDungeon = { kind: r.kind, floor: r.floor.id === 'fam' ? '' : r.floor.id };
+    toDungeon(b, r.kind, r.floor.id === 'fam' ? '' : r.floor.id);
     // Every fight stands at your level, whatever the word's own level (零号站台 frame).
     const mon = b.monster;
     const st = monsterStats(s.level, b.stage, b.kind, b.overdue);

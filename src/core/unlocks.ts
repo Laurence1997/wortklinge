@@ -190,7 +190,7 @@ GRAM_UNLOCK_TEXT[3] = [...(GRAM_UNLOCK_TEXT[3] ?? []), '短句卡：打散残句
 GRAM_UNLOCK_TEXT[33] = [...(GRAM_UNLOCK_TEXT[33] ?? []), '短句和俚语：喊了不再占回合'];
 GRAM_UNLOCK_TEXT[50] = [...(GRAM_UNLOCK_TEXT[50] ?? []), '俚语：只对写明的场合管用，用错会反噬'];
 GRAM_UNLOCK_TEXT[21] = [...(GRAM_UNLOCK_TEXT[21] ?? []), '说服（AI 对话，要登录）：用德语说服房东、书记员、室友'];
-GRAM_UNLOCK_TEXT[34] = [...(GRAM_UNLOCK_TEXT[34] ?? []), '耳机：第 6 件装备，听力题伤害更高', '听段怪：先播一段话，不给文字，听懂了回答问题'];
+GRAM_UNLOCK_TEXT[34] = [...(GRAM_UNLOCK_TEXT[34] ?? []), '耳机：第 6 件装备，听力题伤害更高', '听段怪：写出它的词，它就放一段话，不给文字，听懂了回答问题'];
 GRAM_UNLOCK_TEXT[91] = [...(GRAM_UNLOCK_TEXT[91] ?? []), '盲听：它说一句话不给文字，写出缺的词'];
 GRAM_UNLOCK_TEXT[62] = [...(GRAM_UNLOCK_TEXT[62] ?? []), '言石：在篝火用碎片合成，每颗刻一条学过的语法，镶进紫装或橙装'];
 // 小作文分文体 (1.0.115): the kinds of text grow with the level, see data/essayTasks.ts.

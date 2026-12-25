@@ -55,8 +55,8 @@ export const ELITE_RULES: Record<EliteRule, EliteRuleDef> = {
   shield: {
     zh: '护盾',
     from: 9,
-    tip: '每段开始带盾：冠词选错打不进去，选对打中一下就破（技能只有一半伤害）',
-    short: '选对冠词才破盾',
+    tip: '每段开始带盾：冠词选对或写对，打中一下就破；选错打不进去（技能只有一半伤害）',
+    short: '冠词对了才破盾',
     fits: (ws) => ws.every((w) => hasArticleQuestion(w)),
   },
   ask: {

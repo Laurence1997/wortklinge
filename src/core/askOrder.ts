@@ -44,7 +44,7 @@ export function askKey(q: Question): string {
   if (q.pat) return `${q.options ? 'pick' : 'pat'}|${flat(q.full)}`;
   if (q.type === 'cloze') return `${q.options ? 'pick' : 'gap'}|${flat(q.full)}|${flat(q.answer)}`;
   if (q.type === 'pickDe') return q.listen ? 'listenDe' : 'pickDe';
-  if (q.listen && (q.type === 'pickZh' || q.type === 'steady')) return `hear|${flat(q.listen)}`;
+  if (q.full && (q.type === 'pickZh' || q.type === 'steady')) return `hear|${flat(q.listen ?? q.full)}`;
   if (q.scrambled) return 'scrambled';
   if (q.pool) return `skill|${q.pool}`;
   return q.type;
@@ -123,8 +123,8 @@ export function written(b: Battle): Set<string> {
     out.add(a.f);
     const bare = a.f.replace(/^(der|die|das|den|dem|des) /, '');
     if (hasArticleQuestion(b.word)) out.add(bare);
-    // den Räumen has die Räume in it.
-    if (b.word.pl && a.f.startsWith('den ') && bare === flat(`${b.word.pl}n`)) out.add(flat(`die ${b.word.pl}`)).add(flat(b.word.pl));
+    // zwei Räume and den Räumen have die Räume in them.
+    if (b.word.pl && !b.word.plOnly && b.word.pl !== b.word.de && (bare === flat(b.word.pl) || (a.f.startsWith('den ') && bare === flat(`${b.word.pl}n`)))) out.add(flat(`die ${b.word.pl}`)).add(flat(b.word.pl));
   }
   if (ownDone(b)) for (const x of [fullForm(b.word), b.word.de]) out.add(flat(x));
   return out;
@@ -177,12 +177,17 @@ export function mayAsk(b: Battle, q: Question): boolean {
  *  After a miss the same word in another sentence is the point, so a form alone doesn't count there. */
 export function justGave(b: Battle, q: Question): boolean {
   const shown = b.justShown ?? [];
-  if (!shown.length) return false;
-  const full = flat(q.full ?? q.gram?.full ?? (q.write === 'order' || q.type === 'sentence' ? q.answer : undefined));
-  if (full && shown.includes(full)) return true;
+  const full = flat(q.listen ?? q.full ?? q.gram?.full ?? (q.write === 'order' || q.type === 'sentence' ? q.answer : undefined));
+  if (full && (shown.includes(full) || full === b.justHeard)) return true;
   if (!lastAsk(b)?.ok || q.options) return false;
   const a = formOf(b.word, q) ? flat(q.answer) : '';
   return !!a && shown.some((x) => ` ${x} `.includes(` ${a} `));
+}
+
+/** A right answer gives the sentence on its lips back whole (归名的奖励): only when its word was written, or picked, in this
+ *  fight. The sentence has the word in it, and an article picked, a notice or a sentence understood still leave it to write. */
+export function lineBack(b: Battle, q: Question, ok: boolean): boolean {
+  return ok && (ownDone(b) || (!!q.options && !q.echo && (q.type === 'pickDe' || q.type === 'cloze')));
 }
 
 /** Text left on screen by an answered question, for justGave. */
