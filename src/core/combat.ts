@@ -1784,6 +1784,8 @@ const plainForm = (w: Word, q: Question): boolean => flat(q.answer) === flat(w.d
  */
 function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, inPack = false, mates: Battle[] = []): { next: () => Question | null; again: () => Question } {
   const w = b.word;
+  /** The fight as it stands. `again` goes on with a copy in which less has been on screen. */
+  const page = b;
   lookAt(b);
   const isNoun = hasArticleQuestion(w);
   const canType = has(s.level, 'typing');
@@ -1832,7 +1834,9 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     };
     const left = own.filter((x) => (again || (newAsk(b, ask(x)) && !lineDone(b, flat(x.de)))) && (any || !justGave(b, ask(x))));
     if (!left.length) return null;
-    const x = left.find((y) => !seenNow.has(lineKey(y.de))) ?? pick(rng, left);
+    // (All of them on the last page: rather one that was only said there, its word swallowed, than one that stands there whole.)
+    const quiet = left.filter((y) => !onPage(page, flat(y.de))), from = quiet.length ? quiet : left;
+    const x = from.find((y) => !seenNow.has(lineKey(y.de))) ?? pick(rng, from);
     const wrong = shuffle(rng, own.filter((y) => y.zh !== x.zh).map((y) => y.zh));
     for (let i = 0; i < 60 && wrong.length < 2; i++) {
       const o = pick(rng, ownLines(pick(rng, WORDS)).concat({ de: '', zh: '' })).zh;
@@ -1946,7 +1950,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     if (q) return q;
     // Nothing stands between any more: what was missed once more, with a hint. Its sentences may have been on screen, but
     // only a missed one may come from the last page.
-    const page = b, asks = b.asks ?? [], lost = new Set(asks.filter((a) => !a.ok).map((a) => a.k));
+    const asks = b.asks ?? [], lost = new Set(asks.filter((a) => !a.ok).map((a) => a.k));
     const talk = [...lost].some((k) => /^gram\|(listen|blind)\|/.test(k)) ? { listenDone: false } : {};
     for (const justShown of [b.justShown ?? [], []]) {
       b = { ...b, ...talk, asks: asks.filter((a) => a.ok), justShown, ...(justShown.length ? {} : { justHeard: [], justSaid: undefined }), shownLines: [], saidLines: [], gramAsked: 0, ...(b.notice ? { notice: { ...b.notice, last: undefined } } : {}) };

@@ -233,11 +233,13 @@ export const lineOf = (q: Question): string => flat(q.listen ?? q.full ?? q.gram
 /** These words stand in the text one after the other (both as flat() gives them). */
 const holds = (text: string, part: string): boolean => ` ${text} `.includes(` ${part} `);
 
-/** The answer of a grammar gap between its neighbours: Ein ___ Wasser, bitte. → ein glas wasser. */
+/** The answer of a grammar gap between its neighbours: Ein ___ Wasser, bitte. → ein glas wasser; where a sentence begins or
+ *  ends with it, beside the one it has: ___ Abend lese ich. → am abend. */
 function spotOf(q: Question): string {
-  const [before, after, more] = q.gram?.answer ? q.gram.focus.split(/_{3,}/) : [];
-  const a = flat(before).split(' ').pop(), z = flat(after).split(' ')[0];
-  return a && z && more === undefined ? `${a} ${flat(q.answer)} ${z}` : '';
+  const [before, after, more] = q.gram?.answer ? q.gram.focus.replace(/（[^）]*）/g, '').split(/_{3,}/) : [];
+  if (before === undefined || after === undefined || more !== undefined) return '';
+  const a = /[.?!:–—]\s*$/.test(before) ? '' : flat(before).split(' ').pop(), z = /^\s*[.?!]/.test(after) ? '' : flat(after).split(' ')[0];
+  return a || z ? `${a} ${flat(q.answer)} ${z}`.trim() : '';
 }
 
 /** This sentence was an answer as a whole in this fight: its blocks put in order, nicht put in its place, all of it

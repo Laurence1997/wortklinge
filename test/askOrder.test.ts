@@ -120,6 +120,8 @@ interface Seen {
   /** Printed when a rule is broken. */
   story: string[];
   right: Set<string>;
+  /** Questions that were missed. */
+  wrong: Set<string>;
   forms: Set<string>;
   /** Sentences that were a right answer as a whole (put in order, written, nicht put in its place). */
   whole: Set<string>;
@@ -232,14 +234,20 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
   }
   // Kann ich bitte ein Glas Wasser haben? is on the page: no 「Ein ___ Wasser, bitte.」
   const [left, right, more] = q.gram ? q.gram.focus.split(/_{3,}/) : [];
-  const spot = right !== undefined && more === undefined ? [flat(left).split(' ').pop(), flat(q.answer), flat(right).split(' ')[0]] : [];
+  // (Nor after 「Er möchte am Abend Gitarre spielen.」 a 「___ Abend lese ich.」: at the edge of a sentence one neighbour is enough.)
+  const bare = (x: string): string => x.replace(/（[^）]*）/g, '').trim();
+  const spot = right !== undefined && more === undefined
+    ? [/[.?!:–—]$/.test(bare(left)) ? '' : flat(bare(left)).split(' ').pop()!, flat(q.answer), /^[.?!]/.test(bare(right)) ? '' : flat(bare(right)).split(' ')[0]].filter(Boolean)
+    : [];
   // Er kann sich ___ kaufen. → kein Auto. After that no 「Er kann sich ___ Auto kaufen.」, nor 「Wir haben ___ Auto.」 → kein.
   if (right !== undefined && !ownKind(b, q)) {
     const a = flat(q.answer), next = `${a} ${flat(right).split(' ')[0]}`;
     if (m.gaps.some((x) => (!!line && x.line === flat(line) && holds(x.a, a)) || (next !== `${a} ` && holds(x.a, next)))) bad(`2 写对过的空，又问其中的「${q.answer}」`);
   }
-  const hintAgain = !!q.whispered && last?.ok === false && (move !== 'whisper' || last.face === same); // nothing else left: one that was missed, with a hint
-  if (spot[0] && spot[2] && !hintAgain && holds(m.page, spot.join(' '))) bad(`3 要填的「${spot.join(' ')}」刚在上一页露过`);
+  // Nothing else left: one that was missed, with a hint. (When the player asks for the hint, it looks the same with a word
+  // that has one sentence: its 改成完成时 was missed, then 墨水风暴 on the very sentence.)
+  const hintAgain = !!q.whispered && last?.ok === false && (move !== 'whisper' || last.face === same || ((EXAMPLES[w.id] ?? []).length < 2 && m.wrong.has(same)));
+  if (spot.length > 1 && !hintAgain && holds(m.page, spot.join(' '))) bad(`3 要填的「${spot.join(' ')}」刚在上一页露过`);
   // Ich komme auch mit. was just put in order: all of Ich komme auch. stands in it.
   const wrote = q.write === 'order' || q.type === 'sentence' ? flat(q.answer) : '';
   if (last?.ok && wrote && !b.phrase && m.lines.some((x) => holds(x, wrote))) bad(`3 要写的整句「${q.answer}」刚在上一页露过`);
@@ -326,7 +334,7 @@ function fight(p: Play, pack: Battle[], name: string): void {
   const acc = p.acc ?? 0.8;
   const seen = new Map<Battle, Seen>();
   for (const b of pack) {
-    seen.set(b, { story: [`${b.word.id} · ${name} · ${s.level} 级 · ${kindNames(b).join('、')}`], right: new Set(), forms: new Set(), whole: new Set(), heard: new Set(), gaps: [], top: 0, wrote: false, article: false, level: s.level, typing: has(s.level, 'typing'), page: '', lines: [], paper: [] });
+    seen.set(b, { story: [`${b.word.id} · ${name} · ${s.level} 级 · ${kindNames(b).join('、')}`], right: new Set(), wrong: new Set(), forms: new Set(), whole: new Set(), heard: new Set(), gaps: [], top: 0, wrote: false, article: false, level: s.level, typing: has(s.level, 'typing'), page: '', lines: [], paper: [] });
   }
   const standing = () => pack.filter((x) => !x.outcome && !x.cutReady); // 可斩杀: one key ends it
   let turns = 0;
@@ -432,7 +440,10 @@ function note(b: Battle, q: Question, move: Move, m: Seen, ok: boolean, whole: s
   m.last = { face: face(q), ok };
   if (w.art && ['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'eines'].some((x) => holds(m.page, `${x} ${flat(w.de)}`))) m.article = true;
   if (auxOn(b, m.page) || (q.type === 'steady' && !!q.options?.includes('der'))) m.article = true;
-  if (!ok) return;
+  if (!ok) {
+    m.wrong.add(face(q));
+    return;
+  }
   m.right.add(face(q));
   if (q.options && (q.type === 'pickZh' || q.type === 'steady')) m.heard.add(flat(q.listen ?? q.full));
   if (!q.write && !q.forms) m.gaps.push({ line: flat(q.gram?.full ?? q.full), a });
