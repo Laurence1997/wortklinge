@@ -2227,7 +2227,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     const n = p.blanks.length;
     const q = { type: 'cloze' as const, pat: true, focus: p.shown, full: p.full, clozeZh: p.zh };
     return canType
-      ? { ...q, clozeMode: 'base', prompt: `${head}句型怪：${n > 1 ? `按顺序打出 ${n} 个空的关键词，用空格隔开` : '打出空里的关键词'} · ${p.zh}`, answer: p.answer }
+      ? { ...q, clozeMode: 'base', prompt: `${head}句型怪：${n > 1 ? `按顺序打出 ${n} 个空里的词` : '打出空里的关键词'} · ${p.zh}`, answer: p.answer }
       : { ...q, clozeMode: 'pick', prompt: `句型怪：选出填进空里的关键词 · ${p.zh}`, answer: optionText(p), options: patOptions(w, p, rng) };
   }
   /** The key words once (after a miss in another sentence), then its other sentences whole, from the Chinese. */

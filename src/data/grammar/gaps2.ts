@@ -22,6 +22,11 @@ const c = (keys: string[], zh: string, focus: string, ans: string, wrong: string
 const t = (keys: string[], zh: string, focus: string, ans: string, hint: string, alts?: string[]): GapItem => ({ keys, zh, focus, ans, hint, alts });
 const s = (keys: string[], zh: string, ans: string, wrong: string[]): GapItem => ({ keys, zh, ans, wrong });
 
+/** 数字和钟点: the reasons its general rule leaves out. */
+const HALB = 'halb 放在名词前面，词尾跟形容词一样变：ein halbes Kilo（das），eine halbe Stunde（die），ein halber Liter（der）。';
+const WIE_SPAET = '问几点：Wie spät ist es? 也可以说 Wie viel Uhr ist es?。问几点做一件事：Um wie viel Uhr …?';
+const TEENS = '16、17、60、70 少几个字母：sechzehn、siebzehn、sechzig、siebzig。30 用 ß：dreißig。';
+
 export const GAP2_BANKS: Record<Gap2Sys, Bank2> = {
   uhr: {
     lv: 10,
@@ -41,27 +46,27 @@ export const GAP2_BANKS: Record<Gap2Sys, Bank2> = {
       c(['Stunde', 'warten'], '我等了两个小时。', 'Ich habe zwei ___ gewartet.', 'Stunden', ['Uhr', 'Stunde']),
       c(['Film', 'anfangen'], '电影八点开始。', 'Der Film fängt um acht ___ an.', 'Uhr', ['Stunden', 'Stunde']),
       c(['Kurs', 'dauern'], '这门课上一个半小时。', 'Der Kurs dauert eineinhalb ___.', 'Stunden', ['Uhr', 'Stunde']),
-      c(['spät'], '现在几点？', 'Wie ___ ist es?', 'spät', ['viel', 'lang']),
-      c(['Zug', 'abfahren'], '火车几点开？', 'Um wie viel ___ fährt der Zug ab?', 'Uhr', ['Stunde', 'Zeit']),
-      c(['Kilo', 'Tomate'], '请给我半公斤西红柿。', 'Ich hätte gern ein ___ Kilo Tomaten.', 'halbes', ['halb', 'halbe']),
-      c(['Stunde', 'warten'], '我已经等了半个小时了。', 'Ich warte schon eine ___ Stunde.', 'halbe', ['halb', 'halben']),
+      { ...c(['spät'], '现在几点？', 'Wie ___ ist es?', 'spät', ['viel', 'lang']), why: WIE_SPAET },
+      { ...c(['Zug', 'abfahren'], '火车几点开？', 'Um wie viel ___ fährt der Zug ab?', 'Uhr', ['Stunde', 'Zeit']), why: WIE_SPAET },
+      { ...c(['Kilo', 'Tomate'], '请给我半公斤西红柿。', 'Ich hätte gern ein ___ Kilo Tomaten.', 'halbes', ['halb', 'halbe']), why: HALB },
+      { ...c(['Stunde', 'warten'], '我已经等了半个小时了。', 'Ich warte schon eine ___ Stunde.', 'halbe', ['halb', 'halben']), why: HALB },
       c(['Viertel'], '现在差一刻三点（2:45）。', 'Es ist ___ drei.', 'Viertel vor', ['Viertel nach', 'halb']),
       c(['Zahl'], '46 怎么说？', 'Die Zahl 46 heißt ___.', 'sechsundvierzig', ['vierzigsechs', 'vierundsechzig']),
       c(['Zahl'], '68 怎么说？', 'Die Zahl 68 heißt ___.', 'achtundsechzig', ['sechsundachtzig', 'sechzigacht']),
-      c(['Zahl'], '17 怎么说？', 'Die Zahl 17 heißt ___.', 'siebzehn', ['siebenzehn', 'siebzig']),
-      c(['Zahl'], '16 怎么说？', 'Die Zahl 16 heißt ___.', 'sechzehn', ['sechszehn', 'sechzig']),
-      c(['Zahl'], '30 怎么说？', 'Die Zahl 30 heißt ___.', 'dreißig', ['dreizig', 'dreizehn']),
+      { ...c(['Zahl'], '17 怎么说？', 'Die Zahl 17 heißt ___.', 'siebzehn', ['siebenzehn', 'siebzig']), why: TEENS },
+      { ...c(['Zahl'], '16 怎么说？', 'Die Zahl 16 heißt ___.', 'sechzehn', ['sechszehn', 'sechzig']), why: TEENS },
+      { ...c(['Zahl'], '30 怎么说？', 'Die Zahl 30 heißt ___.', 'dreißig', ['dreizig', 'dreizehn']), why: TEENS },
       t(['Jahr', 'alt'], '我 21 岁。', 'Ich bin ___ Jahre alt.', 'einundzwanzig', '21'),
       t(['Zimmer', 'Nummer'], '房间号是 35。', 'Das Zimmer hat die Nummer ___.', 'fünfunddreißig', '35'),
       t(['Jacke', 'Euro'], '这件外套 89 欧元。', 'Die Jacke kostet ___ Euro.', 'neunundachtzig', '89'),
-      t(['Klasse', 'Schüler'], '我们班有 17 个学生。', 'In unserer Klasse sind ___ Schüler.', 'siebzehn', '17'),
+      { ...t(['Klasse', 'Schüler'], '我们班有 17 个学生。', 'In unserer Klasse sind ___ Schüler.', 'siebzehn', '17'), why: TEENS },
       t(['Linie'], '我坐 12 路车。', 'Ich fahre mit der Linie ___.', 'zwölf', '12'),
       t(['Telefonnummer'], '我的电话号码最后两位是 76。', 'Meine Telefonnummer endet auf ___.', 'sechsundsiebzig', '76'),
       t(['Miete', 'Monat'], '房租每月 650 欧元。', 'Die Miete beträgt ___ Euro im Monat.', 'sechshundertfünfzig', '650'),
       t(['Buch', 'Seite'], '这本书有 300 页。', 'Das Buch hat ___ Seiten.', 'dreihundert', '300'),
       t(['Oma'], '我奶奶 92 岁了。', 'Meine Oma ist ___ Jahre alt.', 'zweiundneunzig', '92'),
-      t(['Kurs', 'Teilnehmer'], '这门课有 16 个学员。', 'Der Kurs hat ___ Teilnehmer.', 'sechzehn', '16'),
-      t(['Opa'], '我爷爷下周满 70 岁。', 'Mein Opa wird nächste Woche ___.', 'siebzig', '70'),
+      { ...t(['Kurs', 'Teilnehmer'], '这门课有 16 个学员。', 'Der Kurs hat ___ Teilnehmer.', 'sechzehn', '16'), why: TEENS },
+      { ...t(['Opa'], '我爷爷下周满 70 岁。', 'Mein Opa wird nächste Woche ___.', 'siebzig', '70'), why: TEENS },
       t(['Fahrrad'], '这辆自行车差不多花了 1000 欧元。', 'Das Fahrrad hat fast ___ Euro gekostet.', 'tausend', '1000', ['eintausend']),
       t(['geboren'], '我 1997 年出生。', 'Ich bin ___ geboren.', 'neunzehnhundertsiebenundneunzig', '1997'),
       t(['Deutschland'], '我们 2024 年来到德国。', 'Wir sind ___ nach Deutschland gekommen.', 'zweitausendvierundzwanzig', '2024'),

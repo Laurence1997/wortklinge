@@ -1523,8 +1523,9 @@ export class Controller {
     }
     // Tutorial bookkeeping.
     // 前 10 级连错 2 次自动给中文提示
-    // 试玩 #46: not when the question already gave the whole Chinese sentence (句中默写, 完形填空) or the word's Chinese.
-    if (!r.correct && b.wrongStreak >= 2 && s.level <= 10 && !q.clozeZh && !q.focus?.includes(b.word.zh)) r.verdict.notes.push(`提示：${b.word.zh}`);
+    // 试玩 #46: not when the question already gave the whole Chinese sentence (句中默写, 完形填空) or the word's Chinese,
+    // nor after a grammar question, which does not ask for the word.
+    if (!r.correct && b.wrongStreak >= 2 && s.level <= 10 && !q.gram && !q.clozeZh && !q.focus?.includes(b.word.zh)) r.verdict.notes.push(`提示：${b.word.zh}`);
     this.refresh();
     if (!momentsPending()) releaseMoments();
     return r;
