@@ -39,6 +39,7 @@ import { isPattern } from '../src/core/satzmuster';
 import { combatSkills } from '../src/core/skillPool';
 import { newGame, type GameState } from '../src/core/state';
 import type { Move, RegionNo, Word } from '../src/core/types';
+import { has } from '../src/core/unlocks';
 import { loadArticlesB1, loadArticlesB2, loadArticlesC1 } from '../src/data/articlesB2';
 import { loadPassages } from '../src/data/passages';
 import { PERFEKT } from '../src/data/perfekt';
@@ -110,6 +111,8 @@ interface Seen {
   last?: { face: string; ok: boolean };
   /** What was missed before the 选德语 that stands between two tries. */
   retry?: string;
+  /** The page of a new word was just read, and this level can type. */
+  fresh?: boolean;
 }
 
 const broken: string[] = [];
@@ -155,6 +158,7 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
   if (stance && m.article) bad(b.perfekt ? '3 haben / sein 刚露过，又要选' : '4 冠词写过或看过，又要选冠词');
   if (ownKind(b, q)) return;
   const at = step(w, q);
+  if (at === 0 && m.fresh) bad('4 刚看完新词这一页，又出选择题');
   if (at === 0 && m.wrote && last?.ok) bad('4 写对这个词以后又出选择题');
   if (at === 1 && m.wrote) bad('4 写对这个词以后又写它本身');
   if (at < 3 && m.top === 3 && last?.ok) bad('4 做过句子又回到单词');
@@ -239,6 +243,7 @@ function fight(p: Play, pack: Battle[], name: string): void {
       m.article = !!b.word.art || auxOn(b, m.page);
       m.lines = page.ex ? [flat(page.ex.de)] : [];
       m.last = undefined; // ①
+      m.fresh = has(s.level, 'typing');
       m.story.push(`先看一页：${page.de} · ${page.ex?.de ?? ''}`);
     }
     for (const k of kindNames(b)) met.add(k);
@@ -270,8 +275,15 @@ function fight(p: Play, pack: Battle[], name: string): void {
     const what = `${m.story.length}. ${stance ? '先选冠词，' : ''}${move === 'attack' ? '' : `【${skill ?? move}】`}${q.prompt} | ${(q.focus ?? '').replace(/\n/g, ' ')} → ${q.answer}`;
     m.story.push(`${what}${line0.line ? `（怪说：${line0.line}）` : ''}`);
     check(b, q, move, m, stance);
+    m.fresh = false;
     if (stance && b.perfekt) m.article = true; // of two, the wrong one says which is right
+    const logged = b.log.length;
     const r = resolveTurn(s, b, move, q, input, rng, pack);
+    // The log names no monster whose word this fight has not spelled out yet: it is still to be written.
+    const said = flat(b.log.slice(logged).map((l) => l.text).join(' ¦ '));
+    for (const o of pack) {
+      if (o !== b && !o.spellSeen && !o.wrote && !o.outcome && !q.mates?.includes(o.word.id) && flat(q.focus).indexOf(flat(o.word.de)) < 0 && holds(said, flat(o.word.de))) broken.push(`记录里写着还没写过的 ${o.word.de}：${said}`);
+    }
     m.story[m.story.length - 1] += ok === r.correct ? (ok ? ' ✓' : ' ✗') : r.correct ? ' ✓（判对）' : ' ✗（示范答案判错）';
     note(b, q, move, m, r.correct, line0.full, line0.line);
     if (!ok) m.last!.ok = false;
@@ -283,22 +295,26 @@ function fight(p: Play, pack: Battle[], name: string): void {
   }
 }
 
+/** A question about the word as such (not a sentence's grammar, a pair by ear or its letters shuffled). */
+const mine = (q: Question): boolean => !q.gram && !q.echo && !q.scrambled;
+
 /** What the player has seen and done after this answer. */
 function note(b: Battle, q: Question, move: Move, m: Seen, ok: boolean, whole: string | undefined, said: string | undefined): void {
   const w = b.word, a = flat(q.answer);
   // (Which answers give the monster's sentence back is the screen's own rule.)
   const sentences = [q.full, q.gram?.full, q.type === 'sentence' || q.write === 'order' || q.write === 'slot' ? q.answer : undefined, lineBack(b, q, ok) ? whole : undefined].filter((x): x is string => !!x);
   m.lines = sentences.map(flat);
-  m.page = [...m.lines, flat(q.focus), a, flat(said)].join(' ¦ ');
+  // A word picked from a list, or by ear, is given back with its article (die Rechnung).
+  const named = q.type === 'pickDe' && mine(q) && hasArticleQuestion(w) ? flat(fullForm(w)) : '';
+  m.page = [...m.lines, flat(q.focus), a, flat(said), named].filter(Boolean).join(' ¦ ');
   m.retry = q.type === 'pickDe' && !q.listen && m.last?.ok === false ? m.last.face : undefined;
   m.last = { face: face(q), ok };
-  const mine = !q.gram && !q.echo && !q.scrambled;
   if (w.art && ['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'eines'].some((x) => holds(m.page, `${x} ${flat(w.de)}`))) m.article = true;
   if (auxOn(b, m.page)) m.article = true;
   if (!ok) return;
   m.right.add(face(q));
   const typed = !q.options && !q.write && q.type !== 'sentence' && !q.pat && !q.pool;
-  if (mine && typed && !b.phrase) {
+  if (mine(q) && typed && !b.phrase) {
     const f = form(w, q.answer ?? '');
     m.forms.add(f).add(noArticle(f));
     // A noun is written once it stands there with its article.

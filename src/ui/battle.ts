@@ -19,7 +19,7 @@ import type { Battle, Question, TurnReport } from '../core/combat';
 import { count as itemCount, itemsOpen, tabletHeal } from '../core/items';
 import { CHARM, equippedCharms } from '../core/charms';
 import { listenRate } from '../core/listening';
-import { bestHeard, lineLeaks, plateZh, castMs, gcdMs, realtimeOn, voiceOpen } from '../core/combat';
+import { bestHeard, lineLeaks, logName, plateZh, castMs, gcdMs, realtimeOn, voiceOpen } from '../core/combat';
 import { bookEntryOfQuestion } from '../core/combat';
 import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stanceFirst, stancesFor, phaseRight, phaseShown, autoPhase, meet, meetDue, meetPage, readTarget, readRecall, phaseWrongWhy, stanceZh, stanceRuleNote, nameStanceWhy, shieldUp, writeItFirst } from '../core/combat';
 import { lineBack } from '../core/askOrder';
@@ -740,7 +740,7 @@ export class BattleUI {
 
   /** 记录: one line per answer (question, your answer, the right one, damage), then the fight's own log lines. */
   private logTurn(b: Battle, q: Question, value: string, r: TurnReport, from: number): void {
-    const name = b.spellSeen || b.verifyDone || b.outcome ? fullForm(b.word) : nameGlyph(b);
+    const name = logName(b, nameGlyph(b));
     const said = q.focus?.replace(/^[🔊🎧]\s*(……|…|？)?/u, '') ?? '';
     const ask = said ? `「${said}」` : q.focus ? '听题' : '';
     // 1.0.10 (Lucas: 「你答 das Bar ✗，正确：das Bar」): 造句 / 句式题 have no single right answer — q.answer is only

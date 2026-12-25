@@ -2164,9 +2164,12 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     const rule = b.elite!.rule === 'echo' && !ears ? null : b.elite!.rule ?? null;
     if (seg === 0 || !canType) {
       if (canType && ownDone(b)) return null; // written already: a choice would be a step back
-      if (rule === 'echo') return [listenDe(), hearQ()].find((q): q is Question => !!q && newAsk(b, q)) ?? chooseQ();
+      // A word never met was on its page a moment ago: a choice would only copy it, so it is written (by ear, from its letters).
+      const fresh = canType && !!b.met;
+      if (rule === 'echo') return fresh ? echoedQ() ?? writeWord() : [listenDe(), hearQ()].find((q): q is Question => !!q && newAsk(b, q)) ?? chooseQ();
       const q = rule === 'scramble' && canType ? scrambledQ() : null;
-      return q && newAsk(b, q) ? q : q && !missed ? null : (q && hearQ()) ?? chooseQ();
+      if (q && newAsk(b, q)) return q;
+      return q && !missed ? null : fresh ? writeWord() : (q && hearQ()) ?? chooseQ();
     }
     const ruled = rule === 'shift' ? shiftedQ() : rule === 'echo' ? echoedQ() : rule === 'syn' && seg === 1 && !ownDone(b) ? synQ() : null;
     if (ruled) return ruled;
@@ -2180,7 +2183,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
   // 精英 2.0 规则 (1.0.79, src/core/eliteRules.ts). 护盾 asks nothing of its own: the article is asked on the stance.
   /** 变形者: the form the sentence needs — case and article for a noun, the person form for a verb. */
   function shiftedQ(): Question | null {
-    const fs = forms().map((x) => x.q);
+    const fs = floorOf(b) < 3 ? forms().map((x) => x.q) : [];
     const q = fs.find((x) => x.type === 'conj' || (x.dict && x.clozeMode === 'form')) ?? fs.find((x) => x.dict);
     return q ? { ...q, prompt: `变形者：${q.prompt}` } : null;
   }
@@ -2812,6 +2815,15 @@ export function comboTier(combo: number): string | null {
 
 const ELEMENT_BY_GENDER: Record<'m' | 'f' | 'n' | 'pl', Element> = { m: 'ice', f: 'fire', n: 'poison', pl: 'lightning' };
 
+/** What the log calls a monster (一场里的出题顺序: no line names a word that is still to be written): with its article once
+ *  that was on screen in this fight, the bare word once its spelling was, before that `zh`, its meaning. */
+export function logName(b: Battle, zh: string): string {
+  const over = !!b.outcome || !!b.verifyDone;
+  if (!b.spellSeen && !b.wrote && !over) return zh;
+  if (b.pluralMon && b.word.pl) return `die ${b.word.pl}`;
+  return over || b.wrote || b.artSeen || !hasArticleQuestion(b.word) ? fullForm(b.word) : b.word.de;
+}
+
 /**
  * 墨水风暴 overkill in a pack spills once onto the next monster (charging first, then lowest HP),
  * under that monster's own intent. It never kills:
@@ -2821,12 +2833,12 @@ export function spillStorm(s: GameState, pack: Battle[], from: Battle, overkill:
   const rest = pack.filter((x) => x !== from && !x.outcome && x.monster.hp > 1);
   if (!rest.length) return 0;
   const next = rest.find((x) => x.intent.kind === 'charge') ?? rest.reduce((a, x) => (x.monster.hp < a.monster.hp ? x : a));
-  void typedLike, s; // kept for the call sites
+  void typedLike; // kept for the call sites
   let d = overkill;
   d = Math.min(Math.round(d), next.monster.hp - 1);
   if (d <= 0) return 0;
   next.monster.hp -= d;
-  log.push({ text: `墨水溅到 ${fullForm(next.word)} 身上：${d}。最后一下，得写它自己的名字。`, tone: 'good' });
+  log.push({ text: `墨水溅到${next.word.erode ? '旁边那只' : ` ${logName(next, plateMeaning(next.word, s.settings))} `}身上：${d}。最后一下，得写它自己的名字。`, tone: 'good' });
   return d;
 }
 
@@ -2972,7 +2984,8 @@ function noteAsk(b: Battle, q: Question, lv: Asked['lv'], ok: boolean, correct: 
   (b.asks ??= []).push({ k: askKey(q), ...(f ? { f } : {}), lv, ok });
   const lines = [q.full, q.gram?.full, whole, lineBack(b, q, ok) ? b.intent?.full : undefined].filter((x): x is string => !!x);
   for (const x of [...lines, ...(q.listen ? [q.listen] : [])]) (b.shownLines ??= []).push(lineKey(x));
-  const page = [...lines, q.focus, correct, b.intent?.line];
+  // (A word picked from a list, or by ear, stands on its result page with its article: die Rechnung.)
+  const page = [...lines, q.focus, correct, b.intent?.line, ...(q.type === 'pickDe' && !q.gram && hasArticleQuestion(w) ? [fullForm(w)] : [])];
   b.justShown = shownBy(page);
   const shout = b.saying && b.intent.line === shoutLine(b.saying).line ? `${b.saying.a} ${b.saying.b}` : undefined;
   b.justHeard = q.listen || shout ? flat(q.listen ?? shout) : undefined;
@@ -3054,7 +3067,7 @@ export function resolveTurn(
   b.directOffer = false; // the offer stands only before the first question
   const log: LogLine[] = [];
   const multi = pack.length > 1;
-  const tagOf = (x: Battle) => (multi ? `${x.spellSeen ? fullForm(x.word) : x.word.erode ? '它' : plateMeaning(x.word, s.settings)} ` : '它');
+  const tagOf = (x: Battle) => (multi ? `${logName(x, x.word.erode ? '它' : plateMeaning(x.word, s.settings))} ` : '它');
   const alive0 = pack.filter((x) => !x.outcome);
   const dmgMult = packDamageMult(alive0.length);
   // 药片 (物品栏): no answer this turn; the monsters act as after a right one (a charged hit still lands).
@@ -3569,7 +3582,7 @@ export function resolveTurn(
             if (o.intent.kind === 'charge' || o.intent.kind === 'flee') chorusStopped.add(o);
             o.phaseHit = true;
             if (nothingNew(s, o, true)) o.monster.hp = 0;
-            hitOthers.push(`${o.named || o.stage > 0 ? fullForm(o.word) : '另一只'} ${d}${chorusStopped.has(o) ? '（打断）' : ''}`);
+            hitOthers.push(`${logName(o, o.word.erode ? '另一只' : plateMeaning(o.word, s.settings))} ${d}${chorusStopped.has(o) ? '（打断）' : ''}`);
           }
           if (hitOthers.length) log.push({ text: `齐鸣：${hitOthers.join('，')}。`, tone: 'good' });
         }
