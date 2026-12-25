@@ -2261,6 +2261,8 @@ export class BattleUI {
       this.num(me, '躲开', '.miss');
       window.setTimeout(() => heroPlay(me, 'dodge'), moveMs('strike'));
     }
+    // 强化「护身」 took the blow (it is used up, so it is not the turn that earned it).
+    if (target.boonHit?.includes('guard') && !heldBoons(s).some((x) => x.id === 'guard' && x.on)) window.setTimeout(() => this.num(me, '挡住', '.miss'), r.correct ? 520 : 200);
     for (const k of r.kills) {
       const body = st.querySelectorAll<HTMLElement>('.st-foe')[this.stagePack.indexOf(k)];
       if (!body) continue;
