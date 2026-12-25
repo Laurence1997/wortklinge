@@ -1,12 +1,11 @@
 import { starWords } from '../core/mainline';
-import { nearestScene, neighbours, SCENES, scenesOf } from '../data/world';
+import { nearestScene, neighbours, routeTo, SCENE_BY_ID, SCENES, scenesOf } from '../data/world';
 import { accentOf, applyTheme } from '../ui/theme';
 import { setMusicMood } from './audio';
 import { RED, redAsleep, redEligible } from '../core/redname';
 import { OPINION, opinionEligible } from '../core/opinion';
-import { elitePick, noteEliteRule, resetRhythm, rhythmDue, type ElitePick } from '../core/elite';
+import { eliteFor, noteEliteRule, rhythmDue, type ElitePick } from '../core/elite';
 import { ELITE_RULES, eliteLabel } from '../core/eliteRules';
-import { shuffle } from '../core/rng';
 import { toast } from '../ui/feedback';
 import Phaser from 'phaser';
 import { kindOf, needsVerify, stageOf, type Stage } from '../core/srs';
@@ -365,6 +364,7 @@ export class WorldScene extends Phaser.Scene {
     this.monsters = [];
     for (const z of this.zones) if (z.monsters) this.fillZone(z.id);
     this.placeEcho();
+    this.placeElite();
     this.ctrl.afterSpawnAll(this);
   }
 
@@ -397,6 +397,13 @@ export class WorldScene extends Phaser.Scene {
     }
     this.maybeRare(zone, picks.length, tiles);
     this.maybePhrase(zone, picks.length, tiles);
+  }
+
+  /** Bring a zone back to its usual count, some seconds after a monster fell or when you walk on; an elite that is owed
+   *  comes too, also when the zone is full. */
+  refill(zone: ZoneId) {
+    this.fillZone(zone);
+    this.placeElite();
   }
 
   /** 小世界: fill free slots of this zone's scenes (1.0.28: the one you stand in too). Hidden scenes are lucky. */
@@ -466,37 +473,40 @@ export class WorldScene extends Phaser.Scene {
     const spot = () => nav.spot(zone, true);
     this.maybeRare(zone, added, [], spot);
     this.maybePhrase(zone, added, [], spot);
-    this.maybeElite(zone);
     nav.touch();
   }
 
-  /** 场景精英 (9 级): at most one per field; it stands in its own scene (one slot over the usual count).
-   *  精英 2.0 按节奏 (1.0.79): after 12–15 field wins the next refill sends one even when no scene's own condition
-   *  holds (three words of a revealed scene you have met), and says where. Any elite that comes restarts the count. */
-  maybeElite(zone: ZoneId) {
+  /** 精英按节奏出现 (9 级; 1.0.118, Lucas 2026-12-25「刷10-15个普通怪会出精英怪」): once enough monsters are beaten one elite
+   *  stands on the map until it is beaten. It comes to the field you last fought in, to the scene nearest to you that has
+   *  words for it (one more than the scene's usual count), and says where. */
+  placeElite(): void {
     const nav = this.nodes;
     const s = this.ctrl.state;
-    if (!nav || !has(s.level, 'elite') || this.monsters.some((m) => m.elite && m.zone === zone)) return;
-    const taken = this.aliveIds();
-    const due = rhythmDue(s);
-    const scenes = scenesOf(this.map.region).filter((sc) => sc.zone === zone && sc.type === 'field' && sc !== nav.here && nav.revealed(sc));
-    for (const rhythm of due ? [false, true] : [false]) {
-      for (const sc of rhythm ? shuffle(Math.random, scenes) : scenes) {
-        const pick = elitePick(s, sc, taken, undefined, Math.random, { rhythm });
-        if (!pick) continue;
-        const sp = nav.spot(zone, true, pick.words[0]);
-        if (!sp || sp.sc.id !== sc.id) continue;
-        const w = WORD_BY_ID[pick.words[0]];
-        const m = this.addMonster(w, pick.review ? 'due' : 'new', zone, sp.x, sp.y);
-        m.node = sc.id;
-        m.elite = pick;
-        this.styleMonster(m);
-        resetRhythm(s, Math.random);
-        noteEliteRule(s, pick.rule);
-        if (due) toast(`◈ 精英出现在「${sc.zh}」${pick.rule ? `：${ELITE_RULES[pick.rule].zh}（${ELITE_RULES[pick.rule].short}）` : ''}`, 'gold');
-        return;
-      }
-    }
+    if (!nav || !rhythmDue(s) || this.monsters.some((m) => m.elite)) return;
+    const fields = scenesOf(this.map.region)
+      .filter((sc) => sc.type === 'field' && sc.zone && nav.revealed(sc) && nav.open(sc))
+      .map((sc) => ({ sc, hops: routeTo(nav.here.id, sc.id, (x) => nav.revealed(x))?.length ?? Infinity }))
+      .sort((a, b) => a.hops - b.hops)
+      .map((x) => x.sc);
+    const zone = fields.find((sc) => sc.zone === s.flags.eliteZone)?.zone ?? fields[0]?.zone;
+    const pick = eliteFor(s, fields.filter((sc) => sc.zone === zone), this.aliveIds(), now(s), Math.random);
+    if (!pick || !zone) return;
+    const sc = SCENE_BY_ID[pick.scene];
+    const sp = nav.freeSpotIn(sc);
+    const m = this.addMonster(WORD_BY_ID[pick.words[0]], pick.review ? 'due' : 'new', zone, sp.x, sp.y, { elite: pick });
+    m.node = sc.id;
+    noteEliteRule(s, pick.rule);
+    nav.touch();
+    this.time.delayedCall(50, () => this.sayElite()); // a new day fills the map a second time right away
+  }
+
+  /** Each elite is announced once; after that the status box shows where it stands. */
+  private sayElite(): void {
+    const s = this.ctrl.state;
+    const el = this.monsters.find((m) => m.elite)?.elite;
+    if (!el || s.flags.eliteSaid) return;
+    s.flags.eliteSaid = true;
+    toast(`◈ 精英出现在「${SCENE_BY_ID[el.scene].zh}」${el.rule ? `：${ELITE_RULES[el.rule].zh}（${ELITE_RULES[el.rule].short}）` : ''}`, 'gold');
   }
 
   /** 场景刷空: a backfill slot meant for a 残句 (removed again when the field already has one). */
@@ -567,7 +577,7 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  addMonster(word: Word, kind: MonsterEntity['kind'], zone: ZoneId, x: number, y: number, opts: { isEcho?: boolean; scripted?: 'loss' | 'trial' } = {}): MonsterEntity {
+  addMonster(word: Word, kind: MonsterEntity['kind'], zone: ZoneId, x: number, y: number, opts: { isEcho?: boolean; scripted?: 'loss' | 'trial'; elite?: ElitePick } = {}): MonsterEntity {
     const plate = this.add.graphics();
     const num = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '9px', fontStyle: 'bold', color: '#ffffff', resolution: 4 }).setOrigin(0.5);
     const label = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '9px', fontStyle: 'bold', color: this.bright ? '#2d2118' : '#f1e6d8', resolution: 4 }).setOrigin(0, 0.5);
@@ -588,6 +598,7 @@ export class WorldScene extends Phaser.Scene {
       zone,
       isEcho: !!opts.isEcho,
       scripted: opts.scripted,
+      elite: opts.elite,
       x,
       y,
       tx: x,
@@ -602,10 +613,11 @@ export class WorldScene extends Phaser.Scene {
       body,
       stage: stageOf(this.ctrl.state, word),
     };
+    const plain = !opts.isEcho && !opts.scripted && !opts.elite && kind !== 'shadow';
     // 红名怪 (81): some met verbs in the field come as born red-name 结构魔.
-    if (!opts.isEcho && !opts.scripted && kind !== 'shadow' && redEligible(this.ctrl.state, word) && Math.random() < RED.chance) m.red = true;
+    if (plain && redEligible(this.ctrl.state, word) && Math.random() < RED.chance) m.red = true;
     // 开口表达观点 (121): some monsters you have met open with a claim.
-    else if (!opts.isEcho && !opts.scripted && kind !== 'shadow' && !m.elite && opinionEligible(this.ctrl.state, word) && Math.random() < OPINION.chance) m.opinion = true;
+    else if (plain && opinionEligible(this.ctrl.state, word) && Math.random() < OPINION.chance) m.opinion = true;
     this.styleMonster(m);
     this.monsters.push(m);
     this.nodes?.touch();
@@ -811,7 +823,7 @@ export class WorldScene extends Phaser.Scene {
       this.respawnTimers[m.zone] = (this.respawnTimers[m.zone] ?? 0) + 1;
       this.time.delayedCall(CONFIG.map.respawnMs[0] + Math.random() * CONFIG.map.respawnMs[1], () => { // 1.0.35: 5–8 s (was 9–15)
         this.respawnTimers[m.zone] = Math.max(0, (this.respawnTimers[m.zone] ?? 1) - 1);
-        if (this.scene.isActive()) this.fillZone(m.zone);
+        if (this.scene.isActive()) this.refill(m.zone);
       });
     }
   }

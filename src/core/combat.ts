@@ -536,7 +536,7 @@ export function startBattle(
   s: GameState,
   word: Word,
   rng: Rng,
-  opts: { isEcho?: boolean; tutorial?: Tutorial; trial?: string; rare?: boolean; elite?: boolean; challenge?: boolean; struct?: boolean; c1?: boolean } = {},
+  opts: { isEcho?: boolean; tutorial?: Tutorial; trial?: string; rare?: boolean; elite?: boolean; challenge?: boolean; struct?: boolean; c1?: boolean; /** An elite's old word: it stands at least at this level. */ minLvl?: number } = {},
 ): Battle {
   const t = now(s);
   // 快速通道: a 推定会 word comes as a new monster with the 「我认识它」 offer; its entry is dropped (missed unless named).
@@ -558,7 +558,7 @@ export function startBattle(
   // C1 fields (161+, Lucas 2026-11-28「按推荐」): the known words that fill them stand at your level, as 复习怪 do, so
   // the level gap no longer cuts them to 1 XP; HP and damage are those of any monster of your level (src/core/c1.ts).
   const c1 = !!opts.c1 && !opts.isEcho && !opts.tutorial && !opts.trial;
-  const lvl = c1 ? Math.max(lvl0, s.level) : lvl0;
+  const lvl = Math.max(lvl0, c1 ? s.level : 0, opts.minLvl ?? 0);
   const overdue = overdueSteps(s, word, t);
   // 锈名 (27 级): 审查修订 — only the look of 越久越肥 layers 3–4 (3+ intervals overdue); the HP comes from 越久越肥.
   const rusty = isReview && overdue >= CONFIG.rusty.overdue && s.level >= CONFIG.rusty.from && !opts.tutorial && !opts.elite;

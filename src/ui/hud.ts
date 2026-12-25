@@ -14,11 +14,30 @@ import { chapterOf, currentTask, isDone, taskProgress, MAIN_TASKS } from '../cor
 import { RUN, runBonus, runWins } from '../core/run';
 import { bankedGold } from '../core/outcomes';
 import { has } from '../core/unlocks';
+import { rhythmDue, rhythmState } from '../core/elite';
 
 /** 学习主线 (1.0.31): what clicking the tracker line does (the controller opens the J panel's 学习主线 page). */
 let mainClick: (() => void) | null = null;
 export function onHudMain(fn: () => void): void {
   mainClick = fn;
+}
+
+/** 精英按节奏 (1.0.118): what clicking the elite line does (the controller walks there). */
+let eliteClick: (() => void) | null = null;
+export function onHudElite(fn: () => void): void {
+  eliteClick = fn;
+}
+
+/** How far the next elite is, or where the one on this map stands (`at`). */
+function eliteRow(s: GameState, at?: string): HTMLElement | string {
+  if (!has(s.level, 'elite')) return '';
+  if (rhythmDue(s)) {
+    return at
+      ? h('div.hud-elite.here', { onclick: () => eliteClick?.(), title: '精英在这儿等你，点一下走过去。装备在它掉的宝箱里' }, `◈ 精英在「${at}」`)
+      : h('div.hud-elite', '◈ 精英快到了');
+  }
+  const { kills, need } = rhythmState(s);
+  return kills ? h('div.hud-elite', { title: `再打倒 ${need - kills} 只怪来一只精英。装备在它掉的宝箱里` }, `◈ 精英 ${kills}/${need}`) : '';
 }
 
 /** The one-line tracker under the status box: chapter, task, what is left. */
@@ -42,7 +61,7 @@ function mainLine(s: GameState): HTMLElement | string {
  *  Remembered per browser (localStorage, never in the save); blocked storage just starts it open. */
 const HUD_MIN_KEY = 'wortklinge.hudMin';
 let hudMin: boolean | null = null;
-let lastArgs: [GameState, string | undefined] | null = null;
+let lastArgs: [GameState, string | undefined, string | undefined] | null = null;
 function readHudMin(): boolean {
   if (hudMin === null) {
     try {
@@ -63,13 +82,14 @@ function toggleHudMin(): void {
   if (lastArgs) renderHud(...lastArgs);
 }
 
-/** place: on the scene map, the scene you stand in (1.0.12 试玩 #101); otherwise the street map's zone. */
+/** place: on the scene map, the scene you stand in (1.0.12 试玩 #101); otherwise the street map's zone. eliteAt: the
+ *  scene the elite on this map stands in. */
 const chipSeen = new Map<string, string>();
 
-export function renderHud(s: GameState, place?: string): void {
+export function renderHud(s: GameState, place?: string, eliteAt?: string): void {
   document.body.classList.toggle('calm', !!s.settings.lessMotion); // UI 到 7 分: CSS animations follow 「减少动效」
   const el = $('hud');
-  lastArgs = [s, place];
+  lastArgs = [s, place, eliteAt];
   const min = readHudMin();
   el.className = min ? 'panel min' : 'panel';
   const p = progressSummary(s, WORDS);
@@ -121,6 +141,7 @@ export function renderHud(s: GameState, place?: string): void {
           'div.hud-sub',
           h('span.hud-zone', place ?? (zone ? `${zone.zh} · ${zone.levels}` : '浓雾边缘')),
           s.echo ? h('span.gold', '回响未取回') : '',
+          eliteRow(s, eliteAt),
           tripRow(s),
           mainLine(s),
         ),

@@ -115,7 +115,10 @@ export function eliteFor(s: GameState, scenes: SceneDef[], taken: Set<string>, t
     if (own) return own;
   }
   const n = CONFIG.elite.segs;
-  const send = (sc: SceneDef, words: Word[]): ElitePick => withRule(s, { scene: sc.id, words: words.slice(0, n).map((w) => w.id), review: words.slice(0, n).every((w) => !!s.words[w.id]) }, rng);
+  const send = (sc: SceneDef, ws: Word[]): ElitePick => {
+    const words = ws.slice(0, n);
+    return withRule(s, { scene: sc.id, words: words.map((w) => w.id), review: words.every((w) => reviewMon(s.words[w.id], t)) }, rng);
+  };
   // Due monsters first (the most overdue), then the lowest stage, then the longest not seen.
   const order = by((w) => (kindOf(s, w, t) === 'due' ? [0, s.words[w.id].due, 0] : [1, s.words[w.id]?.stage ?? 0, s.words[w.id]?.lastSeen ?? 0]));
   const known = (ws: Word[]) => ws.filter((w) => free(s, w, taken, t) && met(s, w)).sort(order);
@@ -190,4 +193,5 @@ export function eliteBeaten(s: GameState, rng: () => number): void {
   const need = rollNeed(rng);
   s.flags.eliteNext = need;
   s.flags.eliteTick = Math.min(Math.max(0, r.kills - r.need), need);
+  delete s.flags.eliteSaid; // the next one is announced again (WorldScene.placeElite)
 }

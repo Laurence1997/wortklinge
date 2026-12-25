@@ -39,17 +39,18 @@ import { PERSUADE_SPOTS } from '../data/solve';
 import { alignPairs, dropLetter, phaseCase, canHint, hintOf, holdForCombo, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, shoutLine, startBattle, type Battle, type Question, type TurnReport, type Tutorial } from '../core/combat';
 import { CONFIG, xpToNext } from '../core/config';
 import { favour, FAVOUR, KONRAD_WORDS, QUESTS, questEvent, questState, startQuest, type QuestEvent, type QuestId } from '../core/quests';
-import { CHEST_ZH, CHESTS, lockWord, openChest, type ChestKind } from '../core/chest';
-import { playChest } from '../ui/chestFx';
+import { bigWood, CHESTS, chestName, isEliteChest, lockWord, openChest, rollEliteChest, swapGear, type ChestResult, type HeldChest } from '../core/chest';
+import { lootLine, playChest } from '../ui/chestFx';
+import { chestCanvas } from '../ui/chestArt';
 import { gradeTyped } from '../core/grading';
 import { buy as buyItem, openShop, refresh as refreshShop, sell as sellItem, SLOT_NOUN } from '../core/shop';
 import { buyModel } from '../core/shopTalk';
 import { autoTalents, hourGold, resetOldTree, resMax, respec, respecCost, spent, talentPoints } from '../core/classes';
 import { noteVisit } from '../core/redname';
 import { BLESSINGS, blessCount, blessScale, bossFloor, canDescend, descend, endRift, offerBlessings, RIFT, riftAct, riftItemLevel, riftOpen, riftWord, silenceLeft, startRift, takeBlessing } from '../core/rift';
-import { makeItem, slotsAt, QUALITY_ZH, rollQuality, SLOT_ZH } from '../core/loot';
+import { makeItem, slotsAt, QUALITY_ZH, SLOT_ZH } from '../core/loot';
 import { RUN, runEnd, runWin, runWins } from '../core/run';
-import { applyLoss, applyWin, bankGold, bringsNameBack, lossTutorialDue, postFightHeal } from '../core/outcomes';
+import { applyLoss, applyWin, bankGold, bringsNameBack, eliteLuck, lossTutorialDue, postFightHeal } from '../core/outcomes';
 import { defaultRng, type Rng } from '../core/rng';
 import { gradeLines } from '../core/aiVerdict';
 import { atLeastHalfShare, countAnswer, flushSkill, gapZh, instantGuiming, kindOf, progressSummary, recordAnswer, reviewedByWriting, stageOf, writingCounts } from '../core/srs';
@@ -75,9 +76,9 @@ import {
   type GameState,
 } from '../core/state';
 import { shadowScore } from '../core/shadow';
-import { noteEliteWin, noteFieldWin, type ElitePick } from '../core/elite';
+import { eliteBeaten, noteEliteWin, type ElitePick } from '../core/elite';
 import { ELITE_RULES } from '../core/eliteRules';
-import type { Item, Move, Quality, Slot, Word, ZoneId } from '../core/types';
+import type { Move, Quality, Slot, Word, ZoneId } from '../core/types';
 import { has, UNLOCK, UNLOCK_TEXT, unlockHead } from '../core/unlocks';
 import { draftOf, essayLine, essayWords, essayXp, keepEssay, marksOf, pickEssay, repairsOf, reworked, tooShort, wordsUsed } from '../core/essay';
 import { checkJournal, isMistake, JOURNAL_KEEP, JOURNAL_WORDS, JOURNAL_XP_SHARE, journalWords, usesWord, type JournalEntry } from '../core/journal';
@@ -85,7 +86,7 @@ import { BOSS } from '../data/boss';
 import { BOSS2 } from '../data/boss2';
 import { BOSS3 } from '../data/boss3';
 import { LATER_BOSS, laterBossGold, laterBossXp } from '../data/bossesLater';
-import { ERODE_DEF, ERODE_DEFS, REGION_DEF } from '../data/zones';
+import { ERODE_DEF, ERODE_DEFS, REGION_DEF, regionLevels } from '../data/zones';
 import { erodeOpen } from '../core/erosion';
 import { capAdvice, examinerTrial, levelCapFor, STAGE_DEF, stagePassFlag, stagePassed, type Stage } from '../core/stages';
 import { LINA } from '../data/lina';
@@ -93,7 +94,7 @@ import { WEBER, WEBER_POOL, usesDu } from '../data/weber';
 import { answerExam, BREAK, BREAK_EARLY, examPassed, PART_ZH, startExam, startGrammarExam, type Exam } from '../core/breakthrough';
 import { DUNGEON, RULES, type Rule } from '../data/dungeon';
 import { OPINION, opinionRule, pickClaim } from '../core/opinion';
-import { addGearKill, shardRegion, stampTiers } from '../core/state';
+import { addGearKill, gearRegion, shardRegion, stampTiers } from '../core/state';
 import { bossRed, rollSetDrop, salvage, shardBalance, tradeInfo, tradeShards, tradesOpen } from '../core/forge';
 import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, aiGradeText, duelTurn, knownWords, persuadeTurn, OFFLINE_AI, type AiGrade } from '../net/aiTutor';
 import { duelGoal, essayTargets, goalHits, noteWriting, type DuelGoal } from '../core/gram/writeTag';
@@ -103,7 +104,7 @@ import { scriptPrompt, scriptsFor, type Script } from '../data/grammar/scripts';
 import { drawPractice, duelShare } from '../core/aiPractice';
 import { noticeById } from '../core/gram/notice';
 import { partnerChoices, partnerOf, setPartner } from '../core/gram/partner';
-import { allGems, craftGem, fillWornGems, recarve, recarveChoices, GEM, GEM_KIND_ZH, gemChoiceLabel, gemGrammars, gemItems, gemText, gemTitle, rankGemGrammars, setGem, unsetGem, wornGems } from '../core/gems';
+import { allGems, craftGem, recarve, recarveChoices, GEM, GEM_KIND_ZH, gemChoiceLabel, gemGrammars, gemItems, gemText, gemTitle, rankGemGrammars, setGem, unsetGem } from '../core/gems';
 import type { GramSys } from '../core/gram/task';
 import { PERSUADE, PERSUADE_SCENES, type PersuadeScene } from '../core/persuade';
 import { REGION_PERSUADE, regionPersuade } from '../data/persuadeRegions';
@@ -126,7 +127,7 @@ import { ACHIEVEMENTS, NOTES } from '../data/achievements';
 import { AREAS, SCENES, SCENE_BY_ID } from '../data/world';
 import { dropPages, pageNo, pageRegion, readPage, regionRestored, restorePage } from '../core/diary';
 import { SAYING_CFG, SAYINGS } from '../data/sayings';
-import { onHudMain, renderHud } from '../ui/hud';
+import { onHudElite, onHudMain, renderHud } from '../ui/hud';
 import { answerMain, canDoLine, doneSentence, finishTask, MAIN_BY_ID, mainTick, noteMainGram, startCheck, startFinale, targetScene, type MainRun } from '../core/mainline';
 import { MAIN_CHAPTERS } from '../data/mainline';
 import { placeLabel } from './nodes';
@@ -177,6 +178,7 @@ export class Controller {
 
   constructor(state: GameState, dev: boolean) {
     onHudMain(() => this.panels.showMain());
+    onHudElite(() => this.scene?.nodes?.toElite());
     // 告示牌没声音 (Lucas 2026-11-28): when a German line cannot be read aloud, say why once per page load.
     let toldSpeech = false;
     onSpeechTrouble((t) => {
@@ -279,7 +281,7 @@ export class Controller {
       for (const ch of r.chapters) {
         const c = MAIN_CHAPTERS.find((x) => x.ch === ch);
         toast(`主线第 ${ch} 章「${c?.zh ?? ''}」完成：铁箱一个`, 'gold');
-        this.gotChest('iron', s.level);
+        this.gotChest({ kind: 'iron', ilvl: s.level });
       }
       for (const a of r.achievements) this.achieve(a);
       for (const x of r.side) {
@@ -494,6 +496,7 @@ export class Controller {
     } else {
       this.welcomeBack();
       this.askPlacementLater();
+      this.chestSoon(); // one that was not opened yet when the page was closed
     }
     hideLoading();
   }
@@ -578,7 +581,8 @@ export class Controller {
       this.mainTickNow();
       this.gramBandTick();
     }
-    renderHud(this.state, here ? placeLabel(here) : undefined);
+    const elite = this.scene?.monsters.find((m) => m.elite);
+    renderHud(this.state, here ? placeLabel(here) : undefined, elite && SCENE_BY_ID[elite.elite!.scene]?.zh);
     this.showOpening();
     if (this.menuNow() !== this.menuSig) this.renderMenu(); // a new level brings its button
     this.talentDot();
@@ -898,9 +902,16 @@ export class Controller {
       if (!s.flags.eliteTaught) {
         s.flags.eliteTaught = true;
         lesson.push(
-          { who: SYS, text: '【精英】它把这一格的 3 个词攥在一起来考你。' },
+          { who: SYS, text: '【精英】它把 3 个词攥在一起来考你。' },
           { who: SYS, text: '分 3 段，一段一个词。最后一下是「三词合击」：用里面至少 2 个词写一句话，写错也不罚。' },
-          { who: SYS, text: '打赢必掉一件好一档的装备，每天前 3 只还掉铁箱。' },
+        );
+      }
+      // 装备从哪里来 (1.0.118): also once for whoever met elites before the chests.
+      if (!s.flags.eliteChestTaught) {
+        s.flags.eliteChestTaught = true;
+        lesson.push(
+          { who: SYS, text: '【精英宝箱】打赢必掉一个。箱子有三种，上面的 ◈ 越多，里面越可能有装备，品质也越好。一题都没答错，更容易掉好箱子。' },
+          { who: SYS, text: '输了或逃了它还会再来，不用重新打那 10–15 只怪。' },
         );
       }
       // 精英 2.0 规则 (1.0.79): the first meeting with each rule says what it changes.
@@ -1002,8 +1013,13 @@ export class Controller {
 
   /** 场景精英: the battle for one part. Never rusty, plural or cursed; hits ×1.2; statuses and hints carry over. */
   private eliteBattle(pick: ElitePick, seg: number, prev?: Battle, c1 = false): Battle {
-    const b = startBattle(this.state, WORD_BY_ID[pick.words[seg]], this.rng, { elite: true, c1 });
-    b.elite = { scene: pick.scene, words: pick.words, seg, review: pick.review, rule: pick.rule ?? null };
+    const w = WORD_BY_ID[pick.words[seg]];
+    const region = SCENE_BY_ID[pick.scene]?.region ?? 1;
+    // A word brought in from an earlier region stands like this region's monsters, not at its own low level.
+    const minLvl = (w.region ?? 1) < region ? Math.min(this.state.level, regionLevels(region)[1]) : 0;
+    const b = startBattle(this.state, w, this.rng, { elite: true, c1, minLvl });
+    const slips = prev ? (prev.elite?.slips ?? 0) + (prev.wrongs ?? 0) : 0;
+    b.elite = { scene: pick.scene, words: pick.words, seg, review: pick.review, rule: pick.rule ?? null, slips };
     // 挑战怪 in the 3rd part (rev 342): same elite level, but ×1.75 XP and the quick 斩杀 if written unseen.
     if (pick.challengeSeg === seg) b.challenge = true;
     b.monster.dmg = Math.max(1, Math.round(b.monster.dmg * CONFIG.elite.dmgMult));
@@ -1134,7 +1150,7 @@ export class Controller {
     const s = this.state;
     const b = dailyBonus(s);
     toast(`今天的三件事都做完了：铁箱一个${b.letter ? '，信使多送来一封信' : b.ember ? '，火种一颗' : ''}`, 'gold');
-    this.gotChest('iron', s.level);
+    this.gotChest({ kind: 'iron', ilvl: s.level });
     if (b.letter) logLine(`信使送来遗书「${b.letter.title}」，回篝火按 L 读`, 'good');
     this.scene?.nodes?.draw();
   }
@@ -1231,7 +1247,7 @@ export class Controller {
     if (!n) return say([{ who: SYS, text: `还没有火种。${how}` }]);
     const nx = nextLetter(s);
     say([{ who: '守火人', text: `你带回了 ${n} 颗火种。用一颗？` }, { who: SYS, text: how }], undefined, [
-      { label: '换一个铁箱', act: () => { if (spendEmber(s)) { this.gotChest('iron', s.level); this.persist(); this.scene?.nodes?.draw(); } } },
+      { label: '换一个铁箱', act: () => { if (spendEmber(s)) { this.gotChest({ kind: 'iron', ilvl: s.level }); this.persist(); this.scene?.nodes?.draw(); } } },
       ...(nx ? [{ label: `让信使提前送一封（「${nx.title}」）`, act: () => { if (spendEmber(s)) { const l = extraLetter(s); this.persist(); this.scene?.nodes?.draw(); if (l) this.panels.showLetter(l.id); } } }] : []),
       { label: '先留着', act: () => undefined },
     ]);
@@ -1676,12 +1692,19 @@ export class Controller {
         for (const k of res.items) toast(`捡到：${CONSUMABLE[k].zh}（现有 ${itemCount(s, k)}）`);
         if (res.gearUp) {
           afterMoment(() => sfx.loot());
-          toast(`装备升到第 ${res.gearUp} 档：伤害 +${Math.round(CONFIG.gear.dmg * 100 * res.gearUp)}%，破甲 ${Math.round(CONFIG.gear.pen * 100 * res.gearUp)}%`, 'gold');
+          toast(`碎片攒到第 ${res.gearUp} 档：回篝火「碎片换档」，第一件免费（笔到这一档伤害 +${Math.round(CONFIG.gear.dmg * 100 * res.gearUp)}%）`, 'gold');
         }
-        if (res.chest) this.gotChest(res.chest, b.monster.lvl);
-        // 精英 2.0 (1.0.79): the combo bonus, and the item-or-gems choice (62+, gems worn).
+        if (res.chest) {
+          if (isEliteChest(res.chest.kind)) toast(`掉落：${chestName(res.chest)}`, 'gold', chestCanvas(res.chest.kind, { open: false }, 1));
+          this.gotChest(res.chest);
+        }
+        // 精英 2.0 (1.0.79): the combo bonus.
         if (res.combo) toast(`三词合击：+${res.combo.xp} 经验 · +${res.combo.gold} 金币`, 'gold');
-        if (res.eliteGear) this.eliteGearChoice(res.eliteGear);
+        // 装备从哪里来 (1.0.118): once, for a save that was past 9 级 already (the 9 级 card says it to the others).
+        if (!b.elite && has(s.level, 'elite') && !s.flags.gearSourceTold && !res.levelUp.levels.includes(UNLOCK.elite)) {
+          s.flags.gearSourceTold = true;
+          say([{ who: SYS, text: '【装备】普通怪只给经验、金币和碎片，不掉装备。每打倒 10–15 只怪来一只精英 ◈，装备在它掉的宝箱里。还差几只，看状态栏。' }]);
+        }
         if (b.word.family === 'krume') this.questFire('krumeKill');
         this.dailyTick(m.zone, false);
         for (const lv of res.levelUp.levels) this.onLevelUp(lv);
@@ -1695,34 +1718,6 @@ export class Controller {
         }
       }
     }
-  }
-
-  /** 精英 2.0 专属奖励 (62+, gems worn): take the elite's item, or every worn gem one answer further. */
-  private eliteGearChoice(it: Item): void {
-    const s = this.state;
-    const full = s.bag.length >= CONFIG.loot.bagSize;
-    const n = wornGems(s).length;
-    say([{ who: SYS, text: `【精英的奖励】二选一：拿这件${QUALITY_ZH[it.quality]}装备「${it.name}」，或者让身上的 ${n} 颗言石各多刻 1 题。` }], undefined, [
-      {
-        label: full ? '拿装备（背包满了，先整理）' : `拿装备：${it.name}`,
-        disabled: full,
-        act: () => {
-          s.bag.push(it);
-          toast(`拿到：${it.name}（${QUALITY_ZH[it.quality]}）`, it.quality === 'white' ? '' : 'gold', icon(SLOT_TILE[it.slot], 1, false, `slot-icon q-${it.quality}`));
-          this.persist();
-          this.refresh();
-        },
-      },
-      {
-        label: `言石各刻 1 题（${n} 颗）`,
-        act: () => {
-          const filled = fillWornGems(s);
-          toast(filled.length ? `${n} 颗言石各刻了 1 题，其中 ${filled.length} 颗刻满了，可以免费重刻` : `${n} 颗言石各多刻了 1 题`, 'gold');
-          this.persist();
-          this.refresh();
-        },
-      },
-    ]);
   }
 
   finishBattle(): void {
@@ -1763,8 +1758,8 @@ export class Controller {
       this.scene.restyleAll();
       if (this.dungeon) this.dungeonNext(won);
       else if (this.gramRun) this.gramRunNext(won);
-      else if (this.inRift) this.riftNext(won, lost);
-      if (b.outcome === 'fled' && b.flees && !lost) toast('它抱着铁箱跑了。下次，在它喊「Ich muss los!」之前。');
+      else if (this.inRift) this.riftNext(won, lost, b);
+      if (b.outcome === 'fled' && b.flees && !lost) toast('它抱着大木箱跑了。下次，在它喊「Ich muss los!」之前。');
       this.refresh();
       this.persist();
       this.nextChest();
@@ -1783,8 +1778,8 @@ export class Controller {
     const s = this.state;
     const streakWas = runWins(s);
     if (won && !this.dungeon && !this.gramRun && !this.inRift && !b.tutorial && !b.trial) runWin(s); // 连斩 (src/core/run.ts)
-    // 精英 2.0 按节奏 (1.0.79): field fights won toward the next elite (not elites, echoes, rares, sentence monsters).
-    if (won && !this.dungeon && !this.gramRun && !this.inRift && !b.tutorial && !b.trial && !b.elite && !m.isEcho && !m.rare && !m.phrase && !m.scripted) noteFieldWin(s, Math.random);
+    // The next elite comes to the field you last fought in (WorldScene.placeElite).
+    if (won && !this.dungeon && !this.gramRun && !this.inRift && !m.scripted) s.flags.eliteZone = m.zone;
     if (won) {
       if (b.tutorial === 'loss') s.flags.pendingLoss = false;
       if (pack.length > 1) {
@@ -1798,6 +1793,7 @@ export class Controller {
       }
       if (b.elite && m.elite) {
         noteEliteWin(s, b.elite.scene);
+        eliteBeaten(s, this.rng);
         this.milestone('elite');
         banner(b.elite.rule ? `精英 · ${ELITE_RULES[b.elite.rule].zh}` : '精英', `${SCENE_BY_ID[b.elite.scene]?.zh ?? ''} · ${b.elite.words.map((id) => fullForm(WORD_BY_ID[id])).join(' · ')}`);
       }
@@ -1828,63 +1824,88 @@ export class Controller {
       if (!this.inRift && b.tutorial !== 'loss') s.flags.diedOnce = true;
     } else {
       pack.forEach((x, i) => { if (!x.settled) this.scene.removeMonster(ents[i], 'flee'); });
-      if (!m.isEcho) this.scene.time.delayedCall(10, () => this.scene.fillZone(m.zone));
+      if (!m.isEcho) this.scene.time.delayedCall(10, () => this.scene.refill(m.zone));
     }
   }
 
   // ---- Chests -----------------------------------------------------------------------------
 
-  /** Locked chests (iron, gold) wait until the fight is over; the rest open on the spot. */
-  private chestQueue: Array<{ kind: ChestKind; ilvl: number }> = [];
-
-  private gotChest(kind: ChestKind, ilvl: number) {
-    if (CHESTS[kind].locked) {
-      this.chestQueue.push({ kind, ilvl });
+  /** A chest with a 言灵锁 waits in the save (state.chests) until the fight or the run is over; the others open on the spot. */
+  private gotChest(c: HeldChest): void {
+    const s = this.state;
+    if (CHESTS[c.kind].locked) {
+      (s.chests ??= []).push(c);
+      this.chestSoon();
       return;
     }
-    const r = openChest(this.state, kind, ilvl, this.rng);
+    const r = openChest(s, c, this.rng);
     if (r.gem) toast(`${QUALITY_ZH[r.gem.q]}${gemText(r.gem)}（在篝火镶嵌）`, 'gold');
-    if (this.state.settings.chestAnim !== false) {
-      afterMoment(() => playChest({ kind, title: CHEST_ZH[kind], result: r, calm: !!this.state.settings.lessMotion }, () => this.refresh(), this.chestSfx));
+    if (s.settings.chestAnim !== false) {
+      afterMoment(() => playChest({ kind: c.kind, title: chestName(c), result: r, calm: !!s.settings.lessMotion, big: (c.times ?? 1) > 1 }, () => this.refresh(), this.chestSfx));
       return;
     }
     afterMoment(() => sfx.loot());
-    banner(CHEST_ZH[kind], [...r.items.map((it) => it.name), r.gold ? `${r.gold} 金币` : ''].filter(Boolean).join('、') || '背包满了');
-    if (r.bagFull) toast('背包满了，有东西没装下');
+    banner(chestName(c), lootLine(r));
   }
 
   readonly chestSfx = { open: () => sfx.loot(), rune: (n: number) => sfx.chestRune(n), rise: (step: number) => sfx.chestRise(step), item: (q: Quality) => (q === 'orange' ? sfx.orange : q === 'white' ? () => {} : sfx.loot)() };
 
   private chestWait = 0;
-
-  private nextChest() {
-    if (this.battle || this.boss) return;
-    // 1.0.12 试玩 25: a locked chest waits until the dialog is read (Enter goes to the dialog, not to the lock).
-    if (this.chestQueue.length && dialogOpen()) {
-      window.clearTimeout(this.chestWait);
-      this.chestWait = window.setTimeout(() => this.nextChest(), 300);
-      return;
-    }
-    const c = this.chestQueue.shift();
-    if (!c) return;
-    const w = lockWord(this.state, WORDS[0]);
-    this.panels.showChest({ kind: c.kind, ilvl: c.ilvl, word: w });
+  private chestSoon(): void {
+    window.clearTimeout(this.chestWait);
+    this.chestWait = window.setTimeout(() => this.nextChest(), 300);
   }
 
-  /** 言灵锁: right = every item's quality is rolled twice (keep the better). Wrong still opens. */
-  openLockedChest(kind: ChestKind, ilvl: number, word: Word, input: string | null) {
+  /** The next waiting chest, once nothing else is on the screen (1.0.12 试玩 25: Enter goes to the dialog, not to the lock).
+   *  Not during a run (零号站台, 秘境, 裂隙): its end calls this again, as the end of a fight does. */
+  nextChest(): void {
+    window.clearTimeout(this.chestWait);
+    const s = this.state;
+    const c = s.chests?.[0];
+    if (!c || this.battle || this.boss || this.dungeon || this.gramRun || s.rift || this.panels.open === 'chest') return;
+    const fighting = !(document.getElementById('battle')?.hidden ?? true); // the stage stays up while a name is called
+    if (fighting || this.uiBlocking() || momentsPending() || document.body.classList.contains('chest-playing')) return this.chestSoon();
+    this.panels.showChest({ chest: c, word: lockWord(s, WORDS[0]) });
+  }
+
+  /** The elite's chest that was opened last: what follows a beaten elite waits until it is put away. */
+  private eliteOpened: string | null = null;
+
+  /** 言灵锁: right = every item's quality is rolled twice (keep the better), an elite's chest also gives twice the shards.
+   *  Wrong still opens. */
+  openLockedChest(c: HeldChest, word: Word, input: string | null): ChestResult & { ok: boolean } {
+    const s = this.state;
     const ok = input !== null && gradeTyped(input, word, hasArticleQuestion(word)).ok;
-    if (input !== null) recordAnswer(this.state, word, ok, 'write');
-    const r = openChest(this.state, kind, ilvl, this.rng, ok);
+    if (input !== null) recordAnswer(s, word, ok, 'write');
+    const r = openChest(s, c, this.rng, ok);
+    s.chests = (s.chests ?? []).filter((x) => x !== c);
+    this.eliteOpened = c.elite ?? null;
     // With the animation on, the sounds come with each item as it pops out (ui/chestFx).
-    if (this.state.settings.chestAnim === false) for (const it of r.items) (it.quality === 'orange' ? sfx.orange : sfx.loot)();
+    if (s.settings.chestAnim === false) for (const it of r.items) (it.quality === 'orange' ? sfx.orange : sfx.loot)();
     this.refresh();
     this.persist();
     return { ok, ...r };
   }
 
+  /** 62+: the piece of gear in an open elite chest given up for one question more on every worn 言石. */
+  swapChestGear(r: ChestResult): void {
+    if (!swapGear(this.state, r)) return;
+    sfx.loot();
+    this.refresh();
+    this.persist();
+  }
+
   chestClosed(): void {
+    const elite = this.eliteOpened;
+    this.eliteOpened = null;
+    if (elite) this.eliteDone(elite);
     this.nextChest();
+  }
+
+  /** A field elite is beaten and its chest is put away (once per elite, also when the page was reloaded in between).
+   *  Whatever follows an elite starts here (1.0.119 打完精英三选一): the chests still waiting hold back until it is closed. */
+  private eliteDone(_scene: string): void {
+    this.scene?.placeElite(); // monsters beaten while it stood there may have earned the next one already
   }
 
   // ---- Quests and Konrad -------------------------------------------------------------------
@@ -2100,7 +2121,7 @@ export class Controller {
   /** 言石 at the bonfire (62): craft behind a 言灵锁, set into a purple / orange item, take out for shards. */
   gemMenu(): void {
     const s = this.state;
-    const bal = s.shardBal?.[String(s.region ?? 1)] ?? 0;
+    const bal = shardBalance(s, gearRegion(s));
     const lines: Line[] = [];
     if (!s.flags.gemSeen) {
       s.flags.gemSeen = true;
@@ -2141,7 +2162,7 @@ export class Controller {
       ...gs.map((sys) => ({
         label: gemChoiceLabel(s, sys),
         act: () => {
-          const bal = s.shardBal?.[String(s.region ?? 1)] ?? 0;
+          const bal = shardBalance(s, gearRegion(s));
           if (bal < GEM.craftCost) return say([{ who: SYS, text: `碎片不够（要 ${GEM.craftCost} 片，本区余额 ${bal}）。` }]);
           this.singleTask = { kind: 'gem', itemId: '', sys };
           this.boss = startBoss(s, this.rng, 6); // 言灵锁: the most overdue word
@@ -2170,7 +2191,7 @@ export class Controller {
   /** 碎片换档 at the bonfire: pick a slot for a piece at the tier unlocked in this region. */
   private shardTrade(): void {
     const s = this.state;
-    const region = s.region ?? 1;
+    const region = gearRegion(s); // on a 蚀变 map the shards go to its segment, not to the map's own region
     const i = tradeInfo(s, region);
     const slots: Slot[] = slotsAt(s.level);
     const price = i.free ? '这次免费' : `花 ${i.cost} 片碎片（余额 ${shardBalance(s, region)}）`;
@@ -2396,13 +2417,14 @@ export class Controller {
     // 篝火日记 (Lv16+, 2026-11-22): once a day, write a few sentences with words fought today.
     const jw = this.journalOffer();
     // 碎片换装备 (九): a tier reached in this region can be traded for a piece here.
-    const free = tradesOpen(s, region);
-    const ti = tradeInfo(s, region);
+    const gr = gearRegion(s);
+    const free = tradesOpen(s, gr);
+    const ti = tradeInfo(s, gr);
     // 1.0.28: said once per newly unlocked tier; afterwards the choice button below is the way in.
-    const seenTier = (s.flags[`tradeSaid${region}`] as number) ?? 0;
+    const seenTier = (s.flags[`tradeSaid${gr}`] as number) ?? 0;
     if (free && ti.tier > seenTier) {
       lines.push({ who: SYS, text: `【碎片换档】本区开了第 ${ti.tier} 档，换一件免费${free > 1 ? `（还有 ${free} 次）` : ''}。` });
-      s.flags[`tradeSaid${region}`] = ti.tier;
+      s.flags[`tradeSaid${gr}`] = ti.tier;
     }
     const trades = ti.can;
     // 篝火「抽查和复习」(1.0.13): nothing is slipped into fights; the 守火人 asks here, when you choose.
@@ -3342,7 +3364,7 @@ export class Controller {
     banner(`${TIER_ZH[tier]}档 · ${what}`, got.join('、'));
     logLine(`完成${what}（${TIER_ZH[tier]}档）：${got.join('、')}`, 'good');
     if (e) this.achieve(e.achieve);
-    if (r.chest) this.gotChest(r.chest, s.level);
+    if (r.chest) this.gotChest({ kind: r.chest, ilvl: s.level });
     for (const lv of r.levelUp.levels) this.onLevelUp(lv);
     this.persist();
     this.refresh();
@@ -3727,7 +3749,7 @@ export class Controller {
     const lv = addXp(s, xp);
     banner(`${GRAM_DUNGEON.name[r.kind]} · ${r.floor.label}`, `打通 · ${xp} 经验`);
     if (first && r.kind === 'ablaut' && r.floor.id !== 'praet') say([{ who: SYS, text: `${r.floor.id} 族打通了：这些动词在野外也会考变音${s.level >= CONFIG.perfekt.irregularFrom ? '和完成时' : ''}。` }]);
-    if (first) this.gotChest('iron', s.level);
+    if (first) this.gotChest({ kind: 'iron', ilvl: s.level });
     for (const l of lv.levels) this.onLevelUp(l);
     this.persist();
     this.nextChest();
@@ -3796,7 +3818,7 @@ export class Controller {
     if (boss) toast(`第 ${r.floor} 层的首领站了起来`);
   }
 
-  private riftNext(won: boolean, lost: boolean): void {
+  private riftNext(won: boolean, lost: boolean, b: Battle): void {
     const s = this.state;
     this.inRift = false;
     const r = s.rift;
@@ -3813,9 +3835,11 @@ export class Controller {
       const il = riftItemLevel(s, s.level);
       const red = bossRed(s, this.rng, { riftFloor: r.floor });
       if (red && s.bag.length < CONFIG.loot.bagSize) (s.bag.push(red), sfx.orange(), banner('套装最高档', red.name));
-      this.gotChest(s.level >= RIFT.deepFrom && r.floor >= 10 ? 'gold' : 'iron', il);
+      // Any number of runs a day, so it follows the elites' rule (1.0.118): deep down at full level always a 水晶符文箱.
+      const { chest } = rollEliteChest(s, il, this.rng, { ...eliteLuck(b), kind: s.level >= RIFT.deepFrom && r.floor >= 10 ? 'crystal' : undefined });
+      this.gotChest(chest);
       this.persist();
-      return say([{ who: SYS, text: `第 ${r.floor} 层的首领倒下了，掉下一只宝箱。` }], undefined, [
+      return say([{ who: SYS, text: `第 ${r.floor} 层的首领倒下了，掉下一个${chestName(chest)}。出了裂隙再开。` }], undefined, [
         { label: '带着出口宝箱离开', act: () => this.riftLeave(false, true) },
         { label: '继续往下', act: () => this.riftDescend() },
       ]);
@@ -3865,11 +3889,15 @@ export class Controller {
     const il = riftItemLevel(s, s.level);
     const gold = r.gold;
     const depth = endRift(s);
-    if (exitChest) this.gotChest('gold', il);
+    const today = dayKey(now(s));
+    const exit: HeldChest | null = !exitChest ? null : s.flags.riftGoldDay === today ? bigWood(il) : { kind: 'gold', ilvl: il };
+    if (exit?.kind === 'gold') s.flags.riftGoldDay = today;
+    if (exit) this.gotChest(exit);
     s.hp = Math.min(s.hp, maxHp(s));
     this.persist();
     this.refresh();
-    say([{ who: SYS, text: `${dead ? '你倒在了裂隙里。' : '你从裂隙里走了出来。'}这一局到第 ${depth} 层${gold ? `，带回 ${gold} 金币` : ''}${exitChest ? '和出口宝箱' : ''}。祝福和药片都留在了里面。` }]);
+    say([{ who: SYS, text: `${dead ? '你倒在了裂隙里。' : '你从裂隙里走了出来。'}这一局到第 ${depth} 层${gold ? `，带回 ${gold} 金币` : ''}${exit ? `，出口给了一个${chestName(exit)}${exit.kind === 'gold' ? '' : '（金箱每天一个）'}` : ''}。祝福和药片都留在了里面。` }]);
+    this.nextChest();
   }
 
   // ---- 零号站台 地下城 (0.6 第 6 块, 28 级) ----------------------------------------------------
@@ -3968,7 +3996,7 @@ export class Controller {
     const gold = Math.round(CONFIG.gold.perKill(s.level) * DUNGEON.clearGoldKills * mult);
     const lv = addXp(s, xp);
     s.gold += gold;
-    if (daily) this.gotChest('gold', s.level);
+    if (daily) this.gotChest({ kind: 'gold', ilvl: s.level });
     banner('零号站台通关', `${xp} 经验 · ${gold} 金币${daily ? ' · 金箱' : ''}`);
     say([{ who: SYS, text: d.kept ? `规矩守住了（「${d.rule.de}」）：奖励 ×${d.rule.mult}。` : '这次破了规矩，只拿基础奖励。' }]);
     for (const l of lv.levels) this.onLevelUp(l);
@@ -4030,7 +4058,7 @@ export class Controller {
       this.achieve('order10');
     } else if (forms === WEBER.tiers[1]) {
       // 句子技能整类删除 (游戏设计 十): the tier-2 reward is a gold chest now.
-      this.gotChest('gold', s.level);
+      this.gotChest({ kind: 'gold', ilvl: s.level });
       lines.push({ who: SYS, text: '【秩序会声望 2 档】Frau Weber 给了你一个金箱。' });
     } else if (forms === WEBER.tiers[2]) {
       const it = makeItem(this.rng, s.level, 'purple', 'dict');
@@ -4139,8 +4167,8 @@ export class Controller {
     go();
   }
 
-  /** 审查修订 C5: a gold chest only on the very first kill; then an iron chest for the first 3 kills of a day; after
-   *  that it drops like a normal monster. Returns the chest kind, or null and maybe pushes one normal drop. */
+  /** 审查修订 C5: a gold chest only on the very first kill; then an iron chest for the first 3 boss kills of a day, all
+   *  bosses together (1.0.118: it was 3 of each, so the more bosses you knew the more gear); after that XP and gold only. */
   private bossChest(key: string, first = false): 'gold' | 'iron' | null {
     const s = this.state;
     const today = dayKey(now(s));
@@ -4148,16 +4176,16 @@ export class Controller {
       s.flags[`${key}Day`] = today;
       s.flags[`${key}DayN`] = 0;
     }
-    const n = ((s.flags[`${key}DayN`] as number) ?? 0) + 1;
-    s.flags[`${key}DayN`] = n;
+    s.flags[`${key}DayN`] = ((s.flags[`${key}DayN`] as number) ?? 0) + 1; // bossPay reads it
     if (first) return 'gold';
-    if (n <= CONFIG.boss.chestsPerDay) return 'iron';
-    if (this.rng() < CONFIG.loot.smallDropRate && s.bag.length < CONFIG.loot.bagSize) {
-      const it = makeItem(this.rng, s.level, rollQuality(this.rng, has(s.level, 'purple') ? 'orange' : 'green'));
-      s.bag.push(it);
-      toast(`掉落：${QUALITY_ZH[it.quality]}${SLOT_ZH[it.slot]}（今天的首领宝箱已经领完 ${CONFIG.boss.chestsPerDay} 次）`);
-    } else toast('今天的首领宝箱领完了，之后掉落同普通怪');
-    return null;
+    if (s.flags.bossChestDay !== today) {
+      s.flags.bossChestDay = today;
+      s.flags.bossChestN = 0;
+    }
+    const got = Number(s.flags.bossChestN ?? 0);
+    if (got >= CONFIG.boss.chestsPerDay) return null;
+    s.flags.bossChestN = got + 1;
+    return 'iron';
   }
 
   /** 晚点之王 rewards (as 吞秤者): gold chest on the first kill each day, orange + title 「准点者」 the first time,
@@ -4172,8 +4200,8 @@ export class Controller {
     const lv = addXp(s, xp);
     s.gold += gold;
     this.questFire('boss3');
-    if (chest) this.chestQueue.push({ kind: chest, ilvl: s.level });
-    this.bossRedDrop();
+    if (chest) this.gotChest({ kind: chest, ilvl: s.level });
+    this.bossRedDrop(!!chest);
     if (first) {
       const o = makeItem(this.rng, s.level, 'orange');
       if (s.bag.length < CONFIG.loot.bagSize) s.bag.push(o);
@@ -4229,8 +4257,8 @@ export class Controller {
     const lv = addXp(s, xp);
     s.gold += gold;
     this.questFire('boss2');
-    if (chest) this.chestQueue.push({ kind: chest, ilvl: s.level });
-    this.bossRedDrop();
+    if (chest) this.gotChest({ kind: chest, ilvl: s.level });
+    this.bossRedDrop(!!chest);
     if (first) {
       const o = makeItem(this.rng, s.level, 'orange');
       if (s.bag.length < CONFIG.loot.bagSize) s.bag.push(o);
@@ -4345,8 +4373,8 @@ export class Controller {
     const gold = bossPay(laterBossGold(b.level), first, s.flags[`boss${r}DayN`] as number, s.level, b.level);
     const lv = addXp(s, xp);
     s.gold += gold;
-    if (chest) this.chestQueue.push({ kind: chest, ilvl: s.level });
-    this.bossRedDrop();
+    if (chest) this.gotChest({ kind: chest, ilvl: s.level });
+    this.bossRedDrop(!!chest);
     if (first) {
       const o = makeItem(this.rng, s.level, 'orange');
       if (s.bag.length < CONFIG.loot.bagSize) s.bag.push(o);
@@ -4485,11 +4513,11 @@ export class Controller {
     return v;
   }
 
-  /** 套装 (101) and 套装最高档 (111, 原红装): a boss kill may drop a set piece of this region. */
-  private bossRedDrop(): void {
+  /** 套装最高档 (111, 原红装) from any boss kill; 套装 (101) from one that gives a chest: a set piece of this region. */
+  private bossRedDrop(chest: boolean): void {
     const s = this.state;
     const red = bossRed(s, this.rng);
-    const piece = red ?? rollSetDrop(s, s.region ?? 1, this.rng, true);
+    const piece = red ?? (chest ? rollSetDrop(s, s.region ?? 1, this.rng) : null);
     if (!piece || s.bag.length >= CONFIG.loot.bagSize) return;
     s.bag.push(piece);
     sfx.orange();

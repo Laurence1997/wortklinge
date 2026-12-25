@@ -12,7 +12,7 @@ import type { Item } from './types';
 import { has } from './unlocks';
 import { rollItemDrops, type Consumable } from './items';
 import { CONJ } from '../data/verbs';
-import { bigWood, CHEST_RATE, dropLuck, rollEliteChest, type HeldChest } from './chest';
+import { bigWood, CHEST_RATE, dropLuck, rollEliteChest, type EliteLuck, type HeldChest } from './chest';
 import { noticeById } from './gram/notice';
 import { c1ArticleAllRight, c1Hard, C1_CFG } from './c1';
 import { noteKill } from './elite';
@@ -41,6 +41,9 @@ export interface WinResult {
 
 /** What this fight showed about its word, for recordKill. */
 const killOpts = (b: Battle) => ({ used: b.usedOk, flaw: b.flawed || b.hinted, typed: (b.writeOk ?? 0) > 0, wrongs: b.wrongs });
+
+/** What the fight did for the chest that falls: no question missed, a short card or a slang line used in it. */
+export const eliteLuck = (b: Battle): EliteLuck => ({ clean: !b.elite?.slips && !b.wrongs, mult: (1 + (b.fx.charm?.drop ?? 0)) * (b.fx.charm?.eliteGear ?? 1) });
 
 /** 归名独占画面 (1.0.108): does this kill bring the word's name back (归名 or 斩杀)? Asked right after the blow, before the
  *  kill is settled, so the stage can keep the monster standing for its moment. Changes nothing: a dry run on a copy. */
@@ -89,8 +92,9 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
 
   let xp = b.kind === 'new' ? CONFIG.xp.newMonster : b.kind === 'due' ? CONFIG.xp.dueMonster : CONFIG.xp.shadowMonster;
   // C1 fields (161+, Lucas 2026-11-28「按推荐」): a known word there pays at least the due rate, even as a shadow
-  // (the kill still records as a shadow: no step on the ladder). src/core/c1.ts.
-  if (b.c1 && b.kind !== 'new') xp = Math.max(xp, CONFIG.xp.dueMonster);
+  // (the kill still records as a shadow: no step on the ladder). src/core/c1.ts. An elite's words too (1.0.118): it comes
+  // after every 10–15 monsters, with words you know when there is nothing else, and knowing more must not pay less.
+  if ((b.c1 || b.elite) && b.kind !== 'new') xp = Math.max(xp, CONFIG.xp.dueMonster);
   // C1 文章: an unread C1 article answered all right pays as a new word ×1.75 (the 挑战怪 rate), once per article.
   const c1Art = !b.tutorial && !b.trial && !b.phrase && !b.isEcho && c1ArticleAllRight(s, b);
   if (c1Art) {
@@ -192,8 +196,7 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
   // no question of the three parts was missed.
   let chest: HeldChest | null = null;
   if (b.elite) {
-    if (b.elite.seg === b.elite.words.length - 1 && b.tutorial !== 'loss')
-      chest = rollEliteChest(s, b.monster.lvl, rng, { clean: !b.elite.slips && !b.wrongs, mult: (1 + (b.fx.charm?.drop ?? 0)) * (b.fx.charm?.eliteGear ?? 1) }).chest;
+    if (b.elite.seg === b.elite.words.length - 1 && b.tutorial !== 'loss') chest = { ...rollEliteChest(s, b.monster.lvl, rng, eliteLuck(b)).chest, elite: b.elite.scene };
   } else if (has(s.level, 'chests') && b.tutorial !== 'loss' && !b.trial) {
     if (b.flees) chest = bigWood(b.monster.lvl);
     else if (rv && rng() < CHEST_RATE.forgotten) chest = { kind: 'forgotten', ilvl: b.monster.lvl };

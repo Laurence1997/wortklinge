@@ -11,7 +11,8 @@ import { levelCapFor, STAGE_DEF, type Stage } from '../core/stages';
 import { studySeries, studyTotals } from '../core/studyLog';
 import { AFFIX_ZH, itemScore, LEGENDARY, mainStatText, QUALITY_ZH, requiredLevel, SLOT_ZH } from '../core/loot';
 import { cutStatus, gapZh, kindOf, stageOf } from '../core/srs';
-import { affinityOf, attack, critChance, dayKey, maxHp, now } from '../core/state';
+import { affinityOf, attack, critChance, dayKey, gearRegion, maxHp, now } from '../core/state';
+import { shardBalance } from '../core/forge';
 import type { AffixKey, Item, Slot, Word, WordProgress } from '../core/types';
 import { has, UNLOCK } from '../core/unlocks';
 import { BLIND_FROM, blindBoxes, boxLabel, boxPrice, buyBox } from '../core/blindbox';
@@ -37,7 +38,7 @@ import { BREAK, examParts, examPassed, PART_ZH, type Exam } from '../core/breakt
 import { BATCH_ZH, pendingScenes, regionLeft, screenBatches, screenPool, type ScreenRun } from '../core/screen';
 import type { CampRun } from '../core/campCheck';
 import { bandRange, levelFor, PLACE, PLACE_CAP, regionFor, topPassed, type PickBoard, type PlaceRun } from '../core/placement';
-import { CHEST_ZH, isEliteChest, type ChestKind } from '../core/chest';
+import { chestName, isEliteChest, type ChestResult, type HeldChest } from '../core/chest';
 import { chestPicture, lockRule, lockSays, lootLine, noItemLine, playChest } from './chestFx';
 import { favour, FAVOUR, QUESTS, type QuestId } from '../core/quests';
 import { canCheck, chapterOf, chapterTasks, currentItem, currentTask, isDone, placedPast, isMust, MAIN, MAIN_TASKS, mainTaskOfScene, taskMinutes, taskProgress, upcoming, type MainRun } from '../core/mainline';
@@ -147,7 +148,7 @@ export class Panels {
 
   close(): void {
     hideTip();
-    let wasChest = this.open === 'chest';
+    let after: (() => void) | null = this.open === 'chest' ? () => this.ctrl.chestClosed() : null;
     if (this.open === 'rest' && this.restCard) {
       const done = this.restCard.done;
       this.restCard = null;
@@ -201,21 +202,24 @@ export class Panels {
       this.quiz = null;
       if (!q.queue.length) window.setTimeout(() => q.onDone(), 0);
     }
-    if (wasChest && this.chest && !this.chest.result) {
+    if (after && this.chest && !this.chest.result) {
       // Closing an unopened chest opens it without the lock bonus. 1.0.117: it is shown opening too (it used to slip
       // the items into the bag without a word); the next chest waits until it is over.
-      const { kind, ilvl, word } = this.chest;
-      const r = this.ctrl.openLockedChest(kind, ilvl, word, null);
-      if (this.ctrl.state.settings.chestAnim !== false) {
-        wasChest = false;
-        playChest({ kind, title: CHEST_ZH[kind], result: r, calm: !!this.ctrl.state.settings.lessMotion }, () => this.ctrl.chestClosed(), this.ctrl.chestSfx);
-      } else banner(CHEST_ZH[kind], r.items.map((it) => it.name).join('、') || '背包满了');
+      const c = this.chest;
+      const r = this.ctrl.openLockedChest(c.chest, c.word, null);
+      // Gear that can still be given up for the 言石 (62+): the page with that button comes after all.
+      const then = () => (r.swap ? this.showChest({ ...c, result: r, plain: true }) : this.ctrl.chestClosed());
+      if (this.ctrl.state.settings.chestAnim !== false) after = () => this.playChest(c.chest, r, chestName(c.chest), then);
+      else {
+        banner(chestName(c.chest), [...r.items.map((it) => it.name), lootLine(r), noItemLine(c.chest.kind, r)].filter(Boolean).join('、') || '背包满了');
+        after = then;
+      }
     }
     this.chest = null;
     this.open = null;
     $('modal').hidden = true;
     this.ctrl.persist();
-    if (wasChest) this.ctrl.chestClosed();
+    after?.();
   }
 
   toggle(name: PanelName): void {
@@ -234,7 +238,7 @@ export class Panels {
     const panel = h(this.popIn ? 'div.panel' : 'div.panel.still');
     this.popIn = false;
     if (this.open === 'chest' && this.chest) {
-      panel.append(h('h2', h('span', CHEST_ZH[this.chest.kind]), h('button.btn.ghost', { onclick: () => this.close() }, this.chest.result ? '收下 Esc' : '直接打开 Esc')), this.chestBody());
+      panel.append(h('h2', h('span', chestName(this.chest.chest)), h('button.btn.ghost', { onclick: () => this.close() }, this.chest.result ? '收下 Esc' : '直接打开 Esc')), this.chestBody());
       clear(el).append(panel);
       el.onclick = null;
       window.setTimeout(() => (el.querySelector('input.lock') as HTMLInputElement | null)?.focus(), 0);
@@ -588,7 +592,7 @@ export class Panels {
         ),
       );
       if (cur) det.append(h('div.pd-cur', h('div.small.muted', '身上的：'), this.itemBody(cur)));
-    } else det.append(h('p.small.muted', s.bag.length ? '点一件装备，这里比较它和身上那件。' : '还没有装备。打怪会掉，首领第一次打倒给金箱。'));
+    } else det.append(h('p.small.muted', s.bag.length ? '点一件装备，这里比较它和身上那件。' : has(s.level, 'elite') ? '还没有装备。精英的宝箱里有，首领第一次打倒给金箱。' : '还没有装备。打怪会掉，首领第一次打倒给金箱。'));
     wrap.append(det);
     if (s.bag.length) wrap.append(h('p.small.muted', has(s.level, 'shop') ? '不要的可以卖给商人 Mira。' : `${UNLOCK.shop} 级起，不要的可以卖给商人 Mira。`));
     return wrap;
@@ -1884,15 +1888,21 @@ export class Panels {
 
   // ---- Chest (言灵锁) -------------------------------------------------------------
 
-  private chest: { kind: ChestKind; ilvl: number; word: Word; result?: ReturnType<Controller['openLockedChest']>; syn?: string; seen?: boolean } | null = null;
+  /** `plain`: it was opened without trying the lock. */
+  private chest: { chest: HeldChest; word: Word; result?: ReturnType<Controller['openLockedChest']>; plain?: boolean; syn?: string; seen?: boolean } | null = null;
 
-  showChest(c: { kind: ChestKind; ilvl: number; word: Word }): void {
+  showChest(c: NonNullable<Panels['chest']>): void {
     this.chest = { ...c };
     this.show('chest');
   }
 
+  private playChest(c: HeldChest, result: ChestResult, title: string, done: () => void): void {
+    playChest({ kind: c.kind, title, result, calm: !!this.ctrl.state.settings.lessMotion }, done, this.ctrl.chestSfx);
+  }
+
   private chestBody(): HTMLElement {
     const c = this.chest!;
+    const { kind } = c.chest;
     const wrap = h('div');
     if (!c.result) {
       const input = h('input.lock', { type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: hasArticleQuestion(c.word) ? 'der / die / das + 名词' : '' }) as HTMLInputElement;
@@ -1904,11 +1914,11 @@ export class Panels {
           c.syn = `${input.value.trim()}：${SYN_NOTE}`;
           return this.render();
         }
-        c.result = this.ctrl.openLockedChest(c.kind, c.ilvl, c.word, input.value);
+        c.result = this.ctrl.openLockedChest(c.chest, c.word, input.value);
         this.render();
         // 精英宝箱 with the lock right and no item: the animation has said it all, so there is no second page to close.
-        const plain = c.result.ok && !!noItemLine(c.kind, c.result);
-        if (this.ctrl.state.settings.chestAnim !== false) playChest({ kind: c.kind, title: `${CHEST_ZH[c.kind]} · ${lockSays(c.kind, c.result.ok)}`, result: c.result, calm: !!this.ctrl.state.settings.lessMotion }, () => plain && this.chest === c && this.close(), this.ctrl.chestSfx);
+        const over = c.result.ok && !!noItemLine(kind, c.result);
+        if (this.ctrl.state.settings.chestAnim !== false) this.playChest(c.chest, c.result, `${chestName(c.chest)} · ${lockSays(kind, c.result.ok)}`, () => over && this.chest === c && this.close());
       };
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
@@ -1921,8 +1931,8 @@ export class Panels {
       c.seen = true;
       wrap.append(
         h('div.lock-top',
-          chestPicture(c.kind, still, (n) => this.ctrl.chestSfx.rune(n)),
-          h('div', h('p', lockRule(c.kind)), ...this.writeClue(c.word)),
+          chestPicture(kind, still, (n) => this.ctrl.chestSfx.rune(n)),
+          h('div', h('p', lockRule(kind)), ...this.writeClue(c.word)),
         ),
         c.syn ? h('div.note', { style: 'color:var(--gold, #ffcf4a)' }, c.syn) : '',
         h('div.typing', input, umlautButtons(input), h('button.btn.primary', { onclick: go }, '开锁 ↵')),
@@ -1930,13 +1940,15 @@ export class Panels {
       return wrap;
     }
     const r = c.result;
-    wrap.append(h(`div.feedback.${r.ok ? 'ok' : 'no'}`, r.ok ? '锁开了：' : '锁没认出来，正确是 ', nounEl(c.word), r.ok ? (isEliteChest(c.kind) ? '。碎片翻倍，品质掷了两次。' : '。品质各掷了两次。') : '。箱子还是开了。'));
+    if (!c.plain) wrap.append(h(`div.feedback.${r.ok ? 'ok' : 'no'}`, r.ok ? '锁开了：' : '锁没认出来，正确是 ', nounEl(c.word), r.ok ? (isEliteChest(kind) ? '。碎片翻倍，品质掷了两次。' : '。品质各掷了两次。') : '。箱子还是开了。'));
     if (lootLine(r)) wrap.append(h('p', lootLine(r)));
-    if (noItemLine(c.kind, r)) wrap.append(h('p.muted', `${noItemLine(c.kind, r)}。`));
+    if (noItemLine(kind, r)) wrap.append(h('p.muted', `${noItemLine(kind, r)}。`));
     const bag = h('div.bag');
     for (const it of r.items) bag.append(h(`div.item.${it.quality}`, h('div', this.itemBody(it))));
     if (r.bagFull) bag.append(h('p.small.muted', `背包满了，${r.bagFull} 件没装下。`));
     wrap.append(bag);
+    // 精英 2.0 专属奖励 (62+): the item, or every 言石 you wear one question further.
+    if (r.swap) wrap.append(h('div.acts', h('button.btn', { title: '这件装备就不要了', onclick: () => { this.ctrl.swapChestGear(r); this.render(); } }, `不要装备，${r.swap} 颗言石各 +1 题`)));
     return wrap;
   }
 
@@ -2080,7 +2092,7 @@ export class Panels {
       );
     }
     // Selling.
-    wrap.append(h('h3', `卖掉，或分解成 3 片碎片（本区有 ${s.shardBal?.[String(s.region ?? 1)] ?? 0} 片，在篝火换装备）`));
+    wrap.append(h('h3', `卖掉，或分解成 3 片碎片（现在有 ${shardBalance(s, gearRegion(s))} 片，在篝火换装备）`));
     // 三角度体检 7 (12-10): one click sells every plain white / green piece in the bag (never worn, set, engraved or gemmed).
     const junk = s.bag.filter((it) => (it.quality === 'white' || it.quality === 'green') && !it.set && !it.socket && !it.gem);
     if (junk.length) {
@@ -2963,6 +2975,17 @@ export class Panels {
           ...(s.level >= 81 ? [['即时战', '怪会读条出招，读条时答对它就落空。不想赶时间，就在设置里关掉。'] as [string, string]] : []),
         ],
       },
+      ...(has(s.level, 'elite')
+        ? [{
+            title: '装备',
+            items: [
+              ['精英 ◈', '每打倒 10–15 只怪来一只，状态栏写着还差几只。普通怪不掉装备，精英的宝箱里才有。'],
+              ['宝箱', '三种，◈ 越多，越可能有装备，品质也越好。打精英时一题都没答错，更容易掉好箱子。连着两箱没有，下一箱必有。'],
+              ['首领', '第一次打倒给金箱。之后每天前 3 次给铁箱，所有首领合在一起算。'],
+              ['碎片换档', '打怪攒碎片，每够一档就回篝火换一件高一档的，第一件免费。档位越高，伤害越高。'],
+            ] as Array<[string, string]>,
+          }]
+        : []),
       {
         title: '学习',
         items: [

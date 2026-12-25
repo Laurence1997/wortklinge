@@ -60,6 +60,8 @@ export interface HeldChest {
   times?: number;
   /** An elite's chest: the gear in it. Settled when it fell, with its first quality roll; null = none this time. */
   gear?: Quality | null;
+  /** It fell from the elite of this field scene: what follows a beaten elite starts once it is put away. */
+  elite?: string;
 }
 
 /** 大木箱: what a rare monster or a 宝箱怪 leaves. */
