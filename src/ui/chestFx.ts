@@ -82,7 +82,8 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
   const card = (it: Item, i: number, animate: boolean) => {
     const rolls = c.result.rolls[i] ?? [it.quality];
     const row = h(`div.cfx-item.q-${it.quality}${animate ? '.pop' : ''}`);
-    if (rolls.length > 1) {
+    // 保底 can lift an item above both of its rolls: then the rolls would contradict it, so they are left out.
+    if (rolls.length > 1 && rolls.includes(it.quality)) {
       // 言灵锁 written right: both rolls side by side, the better one stays lit.
       const keep = tier(rolls[1]) > tier(rolls[0]) ? 1 : 0;
       const pair = h('div.cfx-pair');
@@ -154,8 +155,8 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
     plan.order.forEach((i) => showItem(i, false));
     tail();
     hint.textContent = '任意键收下';
-    // Chests put themselves away (wood and forgotten come mid-grind; iron and gold leave their panel with the details).
-    at(top ? 2600 : grand ? 1600 : 900, close);
+    // Chests put themselves away; iron and gold leave their panel with the details.
+    at(plan.hold, close);
   };
 
   const close = () => {

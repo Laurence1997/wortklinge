@@ -15,6 +15,8 @@ export interface ChestPlan {
   /** One per item, in the order of `order`. */
   items: number[];
   end: number;
+  /** How long the result stays before the chest puts itself away. */
+  hold: number;
   /** Which item comes when: iron and gold keep the best for last. */
   order: number[];
 }
@@ -33,9 +35,11 @@ export function chestPlan(kind: ChestKind, qs: Quality[], calm: boolean): ChestP
   const grand = isGrand(kind);
   const order = qs.map((_, i) => i);
   if (grand) order.sort((a, b) => tier(qs[a]) - tier(qs[b]) || a - b);
-  if (calm) return { rises: [], hush: null, open: 0, items: qs.map(() => 0), end: 0, order };
-  const p = PACE[kind === 'iron' || kind === 'gold' ? kind : 'wood'];
   const best = Math.max(0, ...qs.map(tier));
+  // Wood and forgotten chests come mid-grind and never keep you longer, not even for an orange.
+  const hold = !grand ? 900 : best >= tier('orange') ? 2600 : 1600;
+  if (calm) return { rises: [], hush: null, open: 0, items: qs.map(() => 0), end: 0, hold, order };
+  const p = PACE[kind === 'iron' || kind === 'gold' ? kind : 'wood'];
   const rises: ChestPlan['rises'] = [];
   let t = p.start;
   let hush: number | null = null;
@@ -51,5 +55,5 @@ export function chestPlan(kind: ChestKind, qs: Quality[], calm: boolean): ChestP
   }
   const open = t;
   const first = open + 100;
-  return { rises, hush, open, items: qs.map((_, i) => first + i * p.item), end: first + Math.max(1, qs.length) * p.item, order };
+  return { rises, hush, open, items: qs.map((_, i) => first + i * p.item), end: first + Math.max(1, qs.length) * p.item, hold, order };
 }

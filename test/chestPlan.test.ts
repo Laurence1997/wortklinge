@@ -8,6 +8,7 @@ describe('开箱动画 2.0 (1.0.117)', () => {
       expect(p.end).toBeLessThanOrEqual(1000);
       expect(p.rises).toEqual([]);
       expect(p.hush).toBeNull();
+      expect(p.hold).toBe(900);
     }
   });
   it('the light climbs one quality at a time to the best one', () => {
