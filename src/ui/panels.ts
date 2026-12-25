@@ -1992,7 +1992,7 @@ export class Panels {
       return wrap;
     }
     const r = c.result;
-    if (!c.plain) wrap.append(h(`div.feedback.${r.ok ? 'ok' : 'no'}`, r.ok ? '锁开了：' : '锁没认出来，正确是 ', nounEl(c.word), r.ok ? (!isEliteChest(kind) ? '。品质各掷了两次。' : r.rolls.length ? '。碎片翻倍，品质掷了两次。' : '。碎片翻倍。') : '。箱子还是开了。'));
+    if (!c.plain) wrap.append(h(`div.feedback.${r.ok ? 'ok' : 'no'}`, r.ok ? '锁开了：' : '锁没认出来，正确是 ', nounEl(c.word), r.ok ? (!isEliteChest(kind) ? `。品质${r.rolls.length > 1 ? '各' : ''}掷了两次。` : r.rolls.length ? '。碎片翻倍，品质掷了两次。' : '。碎片翻倍。') : '。箱子还是开了。'));
     if (lootLine(r)) wrap.append(h('p', lootLine(r)));
     if (noItemLine(kind, r)) wrap.append(h('p.muted', `${noItemLine(kind, r)}。`));
     if (r.stone) wrap.append(h('p.stone-row', ...stoneRow()));
