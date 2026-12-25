@@ -1947,22 +1947,32 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
   }
 
   function again(): Question {
-    const q = between() ?? (ownDone(b) && has(s.level, 'sentence') ? ownWhole() : null);
-    if (q) return q;
-    // Nothing stands between any more: what was missed once more, with a hint. Its sentences may have been on screen, but
-    // only a missed one may come from the last page.
     const asks = b.asks ?? [], lost = new Set(asks.filter((a) => !a.ok).map((a) => a.k));
     const talk = [...lost].some((k) => /^gram\|(listen|blind)\|/.test(k)) ? { listenDone: false } : {};
-    for (const justShown of [b.justShown ?? [], []]) {
-      b = { ...b, ...talk, asks: asks.filter((a) => a.ok), justShown, ...(justShown.length ? {} : { justHeard: [], justSaid: undefined }), shownLines: [], saidLines: [], gramAsked: 0, ...(b.notice ? { notice: { ...b.notice, last: undefined } } : {}) };
+    /** What was missed once more, with a hint. Its sentences may have been on screen; `off` = also on the last page. */
+    const retry = (off: boolean, ear = true): Question | null => {
+      b = { ...page, ...talk, asks: asks.filter((a) => a.ok), ...(off ? { justShown: [], justHeard: [], justSaid: undefined } : {}), shownLines: [], saidLines: [], gramAsked: 0, ...(page.notice ? { notice: { ...page.notice, last: undefined } } : {}) };
       lookAt(b);
       for (let i = 0; i < 8; i++) {
-        const x = next() ?? hearQ();
-        if (!x) break;
+        const x = next() ?? (ear ? hearQ() : null);
+        if (!x) continue; // (its grammar is drawn)
         if (lost.has(askKey(x))) return whisperOf(x, w);
-        if (justShown.length || !justGave(page, x)) return x;
+        if (!off || !justGave(page, x)) return x;
       }
+      return null;
+    };
+    // One question by ear between two tries is enough. That one was missed too: back to what it stood between.
+    if (missed && canType && /^(hear\||pickDe$|listenDe$)/.test(lastAsk(b)!.k)) {
+      const q = retry(false, false);
+      if (q) return q;
+      b = page;
+      lookAt(b);
     }
+    const q = between() ?? (ownDone(b) && has(s.level, 'sentence') ? ownWhole() : null);
+    if (q) return q;
+    // Nothing stands between any more: only a missed one may come from the last page.
+    const x = retry(false) ?? retry(true);
+    if (x) return x;
     // (A word that was written is not written again.)
     const h = ownDone(b) ? hearQ(false, [], true) ?? hearQ(true, [], true) : null;
     return h && !lost.has(askKey(h)) ? h : whisperOf(h ?? (canType ? bareTyped() : pickDe()), w);
@@ -2311,7 +2321,11 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
   /** The key words once (after a miss in another sentence), then its other sentences whole, from the Chinese. */
   function patternQ(): Question | null {
     const lines = patLines(s, b);
-    if (!patDone(b)) return lines.map(patWords).find((q) => newAsk(b, q)) ?? null;
+    if (!patDone(b)) {
+      // (After a finisher that missed, its sentence stands on the page: another one, the one it is saying.)
+      const open = lines.map(patWords).filter((q) => newAsk(b, q));
+      return open.find((q) => !onPage(page, flat(q.full))) ?? open[0] ?? null;
+    }
     if (!has(s.level, 'sentence')) return null;
     const whole = lines.map((p): Question => ({ type: 'sentence', pat: true, patKeys: p.blanks, prompt: '句型怪：看中文写出整句（关键词齐全、顺序对就算对）', focus: p.zh, answer: p.full, full: p.full })).filter((q) => mayAsk(b, q));
     // One already on screen in this fight is not asked, unless it is the one that was missed.
