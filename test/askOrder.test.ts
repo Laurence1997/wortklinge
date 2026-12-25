@@ -31,7 +31,9 @@ import {
   alignPairs, autoPhase, availableMoves, chorusMates, lineLeaks, linkPack, makeQuestion, meet, meetDue, meetPage, monsterStats, moveReady, needsPhase, phaseRight, phaseShown, phraseCards,
   poolReady, resolveTurn, rollSaying, sayName, shoutLine, stanceFirst, stancesFor, startBattle, startPhraseBattle, toDungeon, type Battle, type Question,
 } from '../src/core/combat';
+import { markBoard } from '../src/core/gram/boards';
 import { floorRun, floorsOf, type DungeonKind } from '../src/core/gram/dungeons';
+import { GRAM_SYSTEMS, gramOwn } from '../src/core/gram/hook';
 import { normalize } from '../src/core/grading';
 import { findUse } from '../src/core/journal';
 import { applyWin } from '../src/core/outcomes';
@@ -399,6 +401,8 @@ function world(lv: number, seed: number, region = regionAt(lv)): Play & { words:
   s.level = lv;
   s.region = region;
   s.hp = 1e6;
+  // A grammar whose rule was never shown comes before all others: half of the worlds know them all, so any one may come.
+  if (seed % 2) for (const sys of GRAM_SYSTEMS) markBoard(s, sys);
   return { s, rng: makeRng(seed), words: field(region), region };
 }
 
@@ -679,7 +683,7 @@ describe('一场里的出题顺序：四条规矩', () => {
 describe('他截图里的三道题', () => {
   /** Fights of this word at this level, every answer right; `each` sees every question before it is answered. */
   const play = (id: string, lv: number, past: Past | null, each: (b: Battle, q: Question, n: number, stance: boolean) => void): void => {
-    for (let seed = 1; seed <= 40; seed++) {
+    for (let seed = 1; seed <= 80; seed++) {
       const p = world(lv, seed);
       const w = WORD_BY_ID[id];
       if (past) known(p.s, w, past, p.rng);
@@ -728,6 +732,22 @@ describe('他截图里的三道题', () => {
       play('weiterbildung', lv, 'learning', (_b, q) => {
         expect(q.gram?.sys).not.toBe('artSuffix');
       });
+  });
+  // The same: the word just written stood among the choices again, or in the sentence of the gap.
+  it('desto、das Stück：写对以后，不再从选项里选它', () => {
+    for (const [id, lv] of [['desto', 85], ['stueck', 45]] as Array<[string, number]>) {
+      let wrote = false;
+      play(id, lv, 'learning', (_b, q, n) => {
+        if (n === 0) wrote = false;
+        const own = flat(q.answer).split(' ').pop() === flat(WORD_BY_ID[id].de);
+        if (wrote && q.options) expect(own).toBe(false);
+        if (!q.options && own) wrote = true;
+      });
+    }
+  });
+  it('die Kultur：同一句里已经写着 neue，不再让填 neue', () => {
+    const p = world(85, 1);
+    for (let i = 0; i < 60; i++) for (const { task } of gramOwn(p.s, WORD_BY_ID.kultur, p.rng)) expect(`${task.sys} ${task.answer}`).not.toBe('adj neue');
   });
   it('还没写出来的词，暴击和重听都不念它的名字；写对以后才念', () => {
     const p = world(85, 3);
