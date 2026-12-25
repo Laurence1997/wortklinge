@@ -67,11 +67,12 @@ export function sentenceBox(o: { text: string; typed: (v: string) => void; send:
 }
 
 function enterSends<T extends HTMLInputElement | HTMLTextAreaElement>(el: T, send: (v: string) => void): T {
-  el.addEventListener('keydown', (e) => {
-    if ((e as KeyboardEvent).key !== 'Enter') return;
+  el.addEventListener('keydown', (ev) => {
+    const e = ev as KeyboardEvent;
+    if (e.key !== 'Enter' || e.isComposing) return; // Enter that commits an IME (pinyin) composition
     e.preventDefault();
     e.stopPropagation();
-    if (!(e as KeyboardEvent).repeat && el.value.trim()) send(el.value);
+    if (!e.repeat && el.value.trim()) send(el.value);
   });
   return el;
 }

@@ -2,7 +2,7 @@
 // the save.
 import { describe, expect, it } from 'vitest';
 import { AFFIX_RANGE, affixRange, makeItem } from '../src/core/loot';
-import { canReforge, counted, readStone, REFORGE, rollLines, rollStone, stones, stoneTask, stoneWritten, strike, takeLine, waiting, type StoneChest, type StoneTask } from '../src/core/reforge';
+import { canReforge, counted, readStone, REFORGE, rollLines, rollStone, stones, stoneTask, stoneWords, stoneWritten, strike, takeLine, waiting, type StoneChest, type StoneTask } from '../src/core/reforge';
 import { makeRng } from '../src/core/rng';
 import { dmgAffix, newGame, type GameState } from '../src/core/state';
 import type { Affix, AffixKey, Item, Quality, Slot } from '../src/core/types';
@@ -224,6 +224,18 @@ describe('写哪一句: the word that most needs a review', () => {
     }
   });
 
+  it('is a sentence, not a greeting (Kein Problem!); below level 30 a short one', () => {
+    for (const lv of [17, 29, 60]) {
+      const s = player(lv);
+      for (let i = 0; i < 60; i++) {
+        const t = stoneTask(s, makeRng(i))!, n = t.whole.answer.split(' ').length;
+        expect(n, t.whole.answer).toBeGreaterThan(2);
+        if (lv < 30) expect(n, t.whole.answer).toBeLessThan(7);
+        delete s.words[t.word.id];
+      }
+    }
+  });
+
   it('takes the most overdue one, and not the ones just asked', () => {
     const s = player(30);
     const got: string[] = [];
@@ -278,6 +290,10 @@ describe('怎么判', () => {
   it('ae, oe, ue and ss are no mistakes', () => {
     const u = task('Die Tür ist groß.', '门很大。');
     expect(readStone(u, 'die tuer ist gross').read).toBe('right');
+  });
+
+  it('knows the words of its sentence, for the AI to spell them right', () => {
+    expect(stoneWords(t).map((w) => w.de)).toEqual(expect.arrayContaining(['kaufen', 'heute', 'Tisch']));
   });
 
   it('the given connector and opening have to be used', () => {

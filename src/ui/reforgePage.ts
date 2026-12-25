@@ -145,10 +145,15 @@ export class ReforgePage {
     this.env.leave(this.id);
   }
 
-  /** The page is put away: an answer of the AI that still comes finds nobody. */
+  /** The page is put away. An answer of the AI that still comes finds nobody; a sentence that lay beside ours has shown it,
+   *  so another one comes. */
   pause(): void {
+    const shown = this.step() === 'judge';
     this.open = null;
     this.busy = false;
+    if (!shown) return;
+    stoneWritten(this.env.state(), this.task!, this.text, 'wrong');
+    this.next();
   }
 
   /** A number key. */
