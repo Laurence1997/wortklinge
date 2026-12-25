@@ -20,6 +20,7 @@ import { pickChallenge } from './challenge';
 import type { Rng } from './rng';
 import { assignRule, type EliteRule } from './eliteRules';
 import { quietOnes, sayEachOther } from './askOrder';
+import { isPattern } from './satzmuster';
 
 export interface ElitePick {
   scene: string;
@@ -39,7 +40,7 @@ export const ELITE_CHALLENGE = 0.3;
 function withChallenge(s: GameState, sc: SceneDef, pick: ElitePick, taken: Set<string>, rng?: Rng): ElitePick {
   if (!rng || !sc.zone || rng() >= ELITE_CHALLENGE) return pick;
   const seg = CONFIG.elite.segs - 1;
-  const c = pickChallenge(s, sc.zone, 1, new Set([...taken, ...pick.words]), rng).find((w) => eligible(s, w) && !pick.words.some((id) => sayEachOther(WORD_BY_ID[id], w)));
+  const c = pickChallenge(s, sc.zone, 1, new Set([...taken, ...pick.words]), rng).find((w) => eligible(s, w) && !isPattern(w) && !pick.words.some((id) => sayEachOther(WORD_BY_ID[id], w)));
   if (!c) return pick;
   const words = [...pick.words];
   words[seg] = c.id;
@@ -68,9 +69,10 @@ const JUST_SEEN = 5 * 60 * 1000;
 const justSeen = (s: GameState, w: Word, t: number): boolean => !!s.words[w.id] && t - s.words[w.id].lastSeen < JUST_SEEN;
 
 /** Can stand in an elite now: can be met at all, not on the map, not put off until tomorrow, not due to be verified (that
- *  has a fight of its own). Retired words can, but only `eliteFor` asks for them, last. */
+ *  has a fight of its own). Retired words can, but only `eliteFor` asks for them, last. A sentence pattern never: an elite
+ *  asks for a word and its forms, and 「Ab wann / Bis wann …?」 is no word to write down. */
 const free = (s: GameState, w: Word, taken: Set<string>, t: number): boolean =>
-  !w.tutorial && !taken.has(w.id) && eligible(s, w) && !pendingToday(s.words[w.id], t) && !needsVerify(s, w, t);
+  !w.tutorial && !isPattern(w) && !taken.has(w.id) && eligible(s, w) && !pendingToday(s.words[w.id], t) && !needsVerify(s, w, t);
 
 /** The words of a scene's elite: its group, and once its segment is open the 蚀变 one. */
 function groupWords(s: GameState, sc: SceneDef): Word[] {

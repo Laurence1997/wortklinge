@@ -4809,7 +4809,9 @@ export class Controller {
     // the fight underneath used to take the key, so only a click went on.
     if (dialogOpen() && e.key === 'Enter' && !e.isComposing && !dialogHasChoices() && (this.battle || this.boss)) {
       e.preventDefault();
+      if (e.repeat) return; // a held one (it ended the last fight) reads no page
       advance();
+      this.battleUI.uncover();
       return;
     }
     if (this.bossUI.onKey(e)) return;

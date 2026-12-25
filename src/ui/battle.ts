@@ -1077,6 +1077,12 @@ export class BattleUI {
     this.ctrl.panels.showRules('book', page);
   }
 
+  /** A page of the dialog on top was read: what lies under it counts as new from now on. A second Enter right after the
+   *  last page is a stray one (it sends no empty blank, it skips no new word's page), and the reading is no answer time. */
+  uncover(): void {
+    this.askedAt = performance.now();
+  }
+
   /** Keyboard: type, Enter sends. Esc leaves the text box, then the letters are keys: A Q E F R G T Y moves, W 提示,
    *  H 药片, S 说, V 再听, Z 中文, 1–9 options; Tab the next monster; Esc twice more leaves the fight. */
   onKey(e: KeyboardEvent): boolean {
@@ -1487,6 +1493,7 @@ export class BattleUI {
     (el as HTMLElement).addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
+        if (dialogOpen()) return; // the elite's lesson on top turns its page with it (controller.onKey), nothing is sent
         e.stopPropagation(); // the same Enter must not also press "continue"
         if (e.repeat) return;
         const all = [...this.mateBoxes, ...this.boxes];

@@ -34,6 +34,7 @@ const GRETA_ENG = { name: '导师 Greta · 刻字', de: 'Greta', healLine: '', h
 const single = (f: BossFight) => (f.current.id.startsWith('engrave-') ? GRETA_ENG : MIRA_ID);
 import type { Controller } from '../game/controller';
 import { $, bar, h, umlautButtons } from './dom';
+import { dialogOpen } from './feedback';
 
 export class BossUI {
   fight: BossFight | null = null;
@@ -321,6 +322,7 @@ export class BossUI {
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
+          if (dialogOpen()) return; // it turns the page of the dialog on top (controller.onKey)
           e.stopPropagation();
           this.submit(input.value);
         }
