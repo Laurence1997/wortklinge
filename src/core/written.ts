@@ -75,7 +75,7 @@ export function byPlayer(r: Reading, right: boolean): ReadResult {
 }
 
 /** What the AI is told; the server cuts it at 200 letters, so our own sentence comes last. */
-export function aiTask(q: Question): string {
+export function aiTask(q: Partial<Pick<Question, 'whole' | 'link' | 'zhHidden' | 'focus' | 'answer'>>): string {
   const must = q.whole?.conj ?? q.link?.conj;
   const zh = q.whole?.zh ?? q.link?.zh ?? q.zhHidden ?? q.focus;
   return `译成德语：「${zh}」。意思相同、德语正确就算对，不必和参考一样；意思不同时 why 以「意思不对」开头。${must ? `要用 ${must}。` : ''}参考：${q.answer}`.slice(0, 200);

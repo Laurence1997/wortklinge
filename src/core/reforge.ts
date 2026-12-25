@@ -9,6 +9,7 @@
 import { WORD_BY_ID, WORDS } from '../data/words';
 import { sentencesWithZh } from './cloze';
 import { CONFIG } from './config';
+import { cuesOf } from './cues';
 import type { ForgeSave } from './forge';
 import { usesWord } from './journal';
 import { AFFIX_RANGE, affixRange } from './loot';
@@ -110,13 +111,14 @@ export function rollLines(s: GameState, it: Item, line: number, n: number, rng: 
     .map(([key, lo, hi]) => ({ key, value: Math.round(between(rng, lo, hi)) / 100 }));
 }
 
-const find = (s: GameState, id: string): Item | undefined => [...Object.values(s.equipped), ...s.bag].find((x) => x?.id === id);
+/** A piece of gear you wear or carry. */
+export const gearById = (s: GameState, id: string): Item | undefined => [...Object.values(s.equipped), ...s.bag].find((x) => x?.id === id);
 
 /** The new lines you have not chosen from yet. When their piece is gone (sold, taken apart) the stone comes back. */
 export function waiting(s: GameState): (NewLines & { it: Item }) | null {
   const w = s.forge?.newLines;
   if (!w) return null;
-  const it = find(s, w.item);
+  const it = gearById(s, w.item);
   if (it?.affixes[w.line]) return { ...w, it };
   delete s.forge!.newLines;
   s.forge!.stones = stones(s) + 1;
@@ -125,7 +127,7 @@ export function waiting(s: GameState): (NewLines & { it: Item }) | null {
 
 /** The sentence is written: the stone is spent and the new lines come. False when there is nothing to do it with. */
 export function strike(s: GameState, id: string, line: number, as: ReadResult['as'], rng: Rng): boolean {
-  const it = find(s, id);
+  const it = gearById(s, id);
   if (as === 'wrong' || waiting(s) || !stones(s) || !it || !canReforge(it) || !it.affixes[line]) return false;
   const options = rollLines(s, it, line, as === 'near' ? REFORGE.lines.near : REFORGE.lines.right, rng);
   const f = forge(s);
@@ -163,7 +165,7 @@ export function stoneTask(s: GameState, rng: Rng): StoneTask | null {
   // Hardly any words met (a save set to a level by hand): one from the first region.
   for (const w of [...known.filter((x) => !late(x)), ...known.filter(late), ...WORDS.filter((x) => fit(x) && (x.region ?? 1) === 1)]) {
     const whole = wholeFor(w, kinds, ctx);
-    if (whole) return { word: w, whole };
+    if (whole && whole.answer.split(' ').length > 2) return { word: w, whole }; // Kein Problem! is no sentence to write
   }
   return null;
 }
@@ -173,6 +175,9 @@ export function readStone(t: StoneTask, input: string): Reading {
   const { answer, zh, conj, front } = t.whole;
   return readSentence(input, { answer, zh, conj, front, alts: sentencesWithZh(zh) });
 }
+
+/** The words of our own sentence. */
+export const stoneWords = (t: StoneTask): Word[] => cuesOf(t.whole.answer).cues.flatMap((x) => x.w ?? []);
 
 /** The sentence is read, and with that its answer is out. True when it counted as a review of the word (写对就算复习): it
  *  stands in the sentence, and not only the player says that is right. */

@@ -31,7 +31,7 @@ import type { RestSummary } from '../core/restSummary';
 import { EXAMPLES, parse } from '../core/cloze';
 import { fullForm, fullFormLong, genderOf, reflNote, hasArticleQuestion, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
 import type { Controller } from '../game/controller';
-import { $, autoGrow, clear, h, umlautButtons } from './dom';
+import { $, autoGrow, clear, h, isTyping, umlautButtons } from './dom';
 import { artMark, nounEl } from './noun';
 import { BREAK, examParts, examPassed, PART_ZH, type Exam } from '../core/breakthrough';
 import { BATCH_ZH, pendingScenes, regionLeft, screenBatches, screenPool, type ScreenRun } from '../core/screen';
@@ -79,13 +79,15 @@ import { solveBody, solveTitle, type SolveView } from './solveUi';
 import { replyBox } from './replyBox';
 import { HEAR_FIRST } from './saidLine';
 import { talkPage, type TalkPage } from './talkPage';
+import { canReforge, stones, waiting } from '../core/reforge';
+import { ReforgePage } from './reforgePage';
 import { askEl, essayPage, markedText, marksEl, saidEl, type EssayActs, type EssayPage } from './essayPage';
 import { essayLine, marksOf, sameText, tooShort } from '../core/essay';
 import { wholeNote } from '../core/whole';
 import { KIND_ZH, type EssayAsk } from '../data/essayTasks';
 import { regionSolveList, shopFactor } from '../core/solve';
 
-export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'talk' | 'essay' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today';
+export type PanelName = 'hero' | 'talents' | 'quests' | 'codex' | 'words' | 'data' | 'account' | 'settings' | 'help' | 'shop' | 'chest' | 'quiz' | 'screen' | 'bigmap' | 'diary' | 'ask' | 'talk' | 'essay' | 'exam' | 'journal' | 'place' | 'letter' | 'gram' | 'rules' | 'camp' | 'rest' | 'mainrun' | 'solve' | 'today' | 'reforge';
 
 /** UI 到 7 分 (1.0.90): the pixel icon of each tab (the same icons as the top menu). */
 
@@ -101,6 +103,7 @@ export class Panels {
     // 日记残页: hold S to read the current line (release ends it; battle.ts stops the hold on keyup).
     window.addEventListener('keydown', (e) => this.examKey(e));
     window.addEventListener('keydown', (e) => this.mainKey(e));
+    window.addEventListener('keydown', (e) => this.reforgeKey(e));
     window.addEventListener('keydown', (e) => {
       if (this.open !== 'diary' || e.repeat || e.key.toLowerCase() !== 's' || document.activeElement?.tagName === 'INPUT') return;
       e.preventDefault();
@@ -129,6 +132,7 @@ export class Panels {
 
   show(name: PanelName): void {
     hideTip();
+    if (name !== 'reforge') this.reforge?.pause();
     this.popIn = $('modal').hidden;
     this.open = name;
     this.dropAsk = null;
@@ -138,6 +142,7 @@ export class Panels {
 
   /** Esc, and the examiner's 「离开 Esc」: leaving a round of 筛选 shows its small summary first, in the same panel. */
   leave(): void {
+    if (this.open === 'reforge') return this.reforge!.back();
     const run = this.open === 'screen' ? this.screen : null;
     if (run && !run.over && (run.cut.length || run.skipped || run.wrong)) {
       run.over = true;
@@ -147,6 +152,7 @@ export class Panels {
 
   close(): void {
     hideTip();
+    this.reforge?.pause();
     let wasChest = this.open === 'chest';
     if (this.open === 'rest' && this.restCard) {
       const done = this.restCard.done;
@@ -363,6 +369,13 @@ export class Panels {
       window.setTimeout(() => (el.querySelector('input.quiz') as HTMLInputElement | null)?.focus(), 0);
       return;
     }
+    if (this.open === 'reforge' && this.reforge) {
+      panel.append(h('h2', h('span', pxIcon('reforge'), '重铸'), h('button.btn.ghost', { onclick: () => this.leave() }, '返回 Esc')), this.reforge.draw());
+      clear(el).append(panel);
+      el.onclick = null;
+      window.setTimeout(() => (el.querySelector('textarea.duel, button.duel-next') as HTMLElement | null)?.focus(), 0);
+      return;
+    }
     if (this.open === 'today' && this.todayView) {
       panel.append(h('h2', h('span', pxIcon('today'), '今天'), h('button.btn.ghost', { onclick: () => this.close() }, '出发 Esc')), this.todayView());
       clear(el).append(panel);
@@ -420,7 +433,7 @@ export class Panels {
     const shown = menuFor(this.ctrl.state.level, document.body.classList.contains('opening'));
     const tabs = h('div.tabs', ...MENU.filter((m) => m === here || shown.includes(m)).map((m) => h(`button.btn${m === here ? '.on' : ''}`, { onclick: () => this.show(m.id) }, pxIcon(m.icon, 18), m.zh)));
     panel.append(h('h2', h('span', pxIcon(here.icon, 28), here.zh), h('button.btn.ghost', { onclick: () => this.close() }, '关闭 Esc')), tabs);
-    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), talk: () => h('div'), essay: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), today: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, { state: this.ctrl.state, persist: () => this.ctrl.persist() }), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
+    const body = { gram: () => h('div'), letter: () => h('div'), journal: () => h('div'), exam: () => h('div'), ask: () => h('div'), talk: () => h('div'), essay: () => h('div'), diary: () => h('div'), bigmap: () => h('div'), shop: () => h('div'), chest: () => h('div'), quiz: () => h('div'), place: () => h('div'), screen: () => h('div'), camp: () => h('div'), rest: () => h('div'), mainrun: () => h('div'), solve: () => h('div'), today: () => h('div'), reforge: () => h('div'), hero: () => this.hero(), talents: () => this.talents(), quests: () => this.questsBody(), codex: () => this.wordbook(), words: () => this.wordbook(), rules: () => rulesBoard(this.rulesStart, { state: this.ctrl.state, persist: () => this.ctrl.persist() }), data: () => this.data(), account: () => this.account(), settings: () => this.settings(), help: () => this.help() }[this.open]();
     panel.append(body);
     clear(el).append(panel);
     if (keepTop) panel.scrollTop = keepTop;
@@ -508,8 +521,9 @@ export class Panels {
     this.seenBag = seen;
     if (this.invSel && !this.invSel.startsWith('eq:') && !s.bag.some((x) => x.id === this.invSel)) this.invSel = null;
     if (this.invSel?.startsWith('eq:') && !s.equipped[this.invSel.slice(3) as Slot]) this.invSel = null;
-    const flashSlot = this.justEquipped;
+    const flashSlot = this.justEquipped, newLine = this.newLine;
     this.justEquipped = null;
+    this.newLine = undefined;
 
     const slotCell = (slot: Slot) => {
       const it = s.equipped[slot];
@@ -535,6 +549,12 @@ export class Panels {
         h('div.pd-col', ...(['dict', 'glasses', 'phones'] as Slot[]).map(slotCell)),
       ),
     );
+
+    // 重铸石: nothing here until there is one, or new lines wait for a choice (then for that piece alone).
+    const wait = waiting(s);
+    if (wait) wrap.append(h('div.pd-stone', pxIcon('reforge'), h('span', `「${wait.it.name}」的新词缀还没选`), h('button.btn', { onclick: () => this.openReforge(wait.item) }, '去选')));
+    else if (stones(s)) wrap.append(h('div.pd-stone', pxIcon('reforge'), h('b', `重铸石 ${stones(s)}`), h('span', '点一件装备，换掉它的一条词缀')));
+    const reforgeBtn = (it: Item) => (!wait && stones(s) && canReforge(it) ? h('button.btn', { title: '用 1 颗重铸石换一条词缀，要写对一句德语', onclick: () => this.openReforge(it.id) }, '重铸') : '');
 
     wrap.append(h('h3.pd-h', h('span', `背包 ${s.bag.length} / ${CONFIG.loot.bagSize}`), h('span.small.muted', '点一下看属性，双击穿上')));
     const grid = h('div.pd-bag');
@@ -570,7 +590,7 @@ export class Panels {
       const it = s.equipped[slot]!;
       const full = s.bag.length >= CONFIG.loot.bagSize;
       det.classList.add(`q-${it.quality}`);
-      det.append(this.itemBody(it), h('div.acts', h('button.btn', { disabled: full, title: full ? '背包满了' : '', onclick: () => { this.invSel = null; this.ctrl.unequip(slot); } }, '卸下')));
+      det.append(this.itemBody(it, newLine), h('div.acts', h('button.btn', { disabled: full, title: full ? '背包满了' : '', onclick: () => { this.invSel = null; this.ctrl.unequip(slot); } }, '卸下'), reforgeBtn(it)));
     } else if (sel) {
       const it = s.bag.find((x) => x.id === sel)!;
       const cur = s.equipped[it.slot];
@@ -578,10 +598,11 @@ export class Panels {
       const tooHigh = requiredLevel(it) > s.level;
       det.classList.add(`q-${it.quality}`);
       det.append(
-        h('div', this.itemBody(it), this.compareLine(it, diff, tooHigh)),
+        h('div', this.itemBody(it, newLine), this.compareLine(it, diff, tooHigh)),
         h(
           'div.acts',
           h('button.btn.primary', { disabled: tooHigh, title: tooHigh ? `需要 ${requiredLevel(it)} 级` : '', onclick: () => { this.justEquipped = it.slot; this.invSel = `eq:${it.slot}`; this.ctrl.equip(it.id); } }, '穿上'),
+          reforgeBtn(it),
           this.dropAsk === it.id
             ? h('button.btn.danger', { title: '丢掉就找不回来了', onclick: () => { if (Date.now() - this.dropAt < 400) return; this.dropAsk = null; this.invSel = null; this.ctrl.discard(it.id); } }, '确定丢弃')
             : h('button.btn.ghost', { onclick: () => ((this.dropAsk = it.id), (this.dropAt = Date.now()), this.render()) }, '丢弃'),
@@ -592,6 +613,35 @@ export class Panels {
     wrap.append(det);
     if (s.bag.length) wrap.append(h('p.small.muted', has(s.level, 'shop') ? '不要的可以卖给商人 Mira。' : `${UNLOCK.shop} 级起，不要的可以卖给商人 Mira。`));
     return wrap;
+  }
+
+  private reforge: ReforgePage | null = null;
+  /** The line of the picked piece that a 重铸石 has just changed (flashes once). */
+  private newLine: number | undefined;
+
+  private openReforge(id: string): void {
+    this.reforge ??= new ReforgePage({
+      state: () => this.ctrl.state,
+      rng: this.ctrl.rng,
+      ...this.ctrl.reforge,
+      speak: (de) => this.ctrl.speak(de),
+      draw: () => this.render(),
+      leave: (at, line) => {
+        const slot = (Object.keys(this.ctrl.state.equipped) as Slot[]).find((x) => this.ctrl.state.equipped[x]?.id === at);
+        this.invSel = slot ? `eq:${slot}` : at;
+        this.newLine = line;
+        this.show('hero');
+      },
+    });
+    this.reforge.start(id);
+    this.show('reforge');
+  }
+
+  /** 1–4 pick a line, or say whether a sentence was right. */
+  reforgeKey(e: KeyboardEvent): boolean {
+    if (this.open !== 'reforge' || !/^[1-9]$/.test(e.key) || e.repeat || isTyping() || !this.reforge?.key(Number(e.key))) return false;
+    e.preventDefault();
+    return true;
   }
 
   private compareLine(it: Item, diff: number, tooHigh: boolean): HTMLElement | string {
@@ -2217,14 +2267,14 @@ export class Panels {
     next(0);
   }
 
-  private itemBody(it: Item): HTMLElement {
+  private itemBody(it: Item, flash = -1): HTMLElement {
     return h(
       'div',
       { style: 'flex:1' },
       h(`div.item-name.${it.quality}`, icon(SLOT_TILE[it.slot], 1, false, `slot-icon q-${it.quality}`), `${it.name}`, h('span.small.muted', `  ${QUALITY_ZH[it.quality]} · ${SLOT_ZH[it.slot]} · 物品等级 ${it.ilvl}`)),
       h('div.small', mainStatText(it)),
       it.tier ? h('div.small', { style: 'color:var(--gold, #ffcf4a)' }, `第 ${it.tier} 档（${it.region ?? '?'} 区）${it.slot === 'pen' ? `：伤害 +${Math.round(it.tier * CONFIG.gear.dmg * 100)}%` : it.slot === 'coat' ? `：生命 +${Math.round(it.tier * CONFIG.gear.hp * 100)}%` : it.slot === 'amulet' ? `：穿透 +${Math.round(it.tier * CONFIG.gear.pen * 100)}%` : ''}（在下一区减半，再往后不算）`) : '',
-      ...(it.unidentified ? [h('div.aff', { style: 'color:var(--muted)' }, `未鉴定：${it.affixes.length} 条词缀还没生效（找 Mira 鉴定）`)] : it.affixes.map((a) => h('div.aff', AFFIX_ZH[a.key](a.value)))),
+      ...(it.unidentified ? [h('div.aff', { style: 'color:var(--muted)' }, `未鉴定：${it.affixes.length} 条词缀还没生效（找 Mira 鉴定）`)] : it.affixes.map((a, i) => h(`div.aff${i === flash ? '.new' : ''}`, AFFIX_ZH[a.key](a.value)))),
       it.socket === undefined ? '' : h('div.aff', { style: 'color:var(--gold, #ffcf4a)' }, it.socket === '' ? '语气词孔：空的（找导师 Greta 刻 auch、denn，45 级起 mal、doch）' : it.socket === 'auch' ? '语气词 auch：齐鸣打到的其他怪伤害 +20%' : it.socket === 'denn' ? '语气词 denn：难题答对伤害 +20%' : it.socket === 'mal' ? '语气词 mal：终结技整句在请求句里用上 mal，伤害 +20%' : '语气词 doch：终结技整句里用上 doch，伤害 +20%'),
       it.gem ? h('div.aff', { style: 'color:#7fd6ff' }, `${QUALITY_ZH[it.gem.q]}${gemText(it.gem)}`) : '',
       it.legendary ? h('div.aff', { style: 'color:var(--q-orange)' }, `传说：${LEGENDARY[it.legendary].zh}——${LEGENDARY[it.legendary].fx}`) : '',
