@@ -11,6 +11,7 @@
 import { MAIN_A1, MAIN_CHAPTERS, MAIN_REGION_TITLE, type MainTask, type TalkLine } from '../data/mainline';
 import { SCENE_BY_ID, SCENES } from '../data/world';
 import { WORD_BY_ID } from '../data/words';
+import { flat } from './askOrder';
 import { CONFIG, xpToNext } from './config';
 import { EXAMPLES, parse } from './cloze';
 import { gradeQuestion, gramQuestion, reviewQuestion, type Battle, type Question } from './combat';
@@ -322,6 +323,8 @@ export interface MainItem {
   kind: 'listen' | 'chunk' | 'order' | 'gram' | 'talk';
   /** Asked from an earlier task (螺旋回收). */
   back?: boolean;
+  /** The word it is about. */
+  w?: string;
 }
 
 export interface MainRun {
@@ -371,10 +374,20 @@ function orderQ(w: Word, rng: Rng): Question | null {
   return { type: 'cloze', write: 'order', prompt: `说整句：用「${t.first}」开头，把词块排成一句，打出整句 · ${t.zh}`, focus: t.shown.join('  /  '), answer: t.answer, full: t.answer };
 }
 
-function build(s: GameState, kind: MainItem['kind'], ws: Word[], pool: Word[], rng: Rng): Question | null {
-  for (const w of shuffle(rng, ws)) {
-    const q = kind === 'listen' ? listenQ(w, pool, rng) : kind === 'chunk' ? chunkQ(s, w, rng) : orderQ(w, rng);
-    if (q) return q;
+/** The German sentence a question is about (its answer when it has none). */
+const lineOf = (q: Question): string => flat(q.full ?? q.answer);
+
+/** A question of this kind that the run has not had: another word while there is one, and never the same sentence twice
+ *  (1.0.120, 一场里的出题顺序; a generator picks one of the word's sentences at random, so it gets a few tries). */
+function build(s: GameState, kind: MainItem['kind'], ws: Word[], pool: Word[], rng: Rng, had: MainItem[]): MainItem | null {
+  const words = new Set(had.map((x) => x.w)), lines = new Set(had.map((x) => (x.q ? lineOf(x.q) : '')));
+  const order = shuffle(rng, ws);
+  for (const w of [...order.filter((x) => !words.has(x.id)), ...order.filter((x) => words.has(x.id))]) {
+    for (let i = 0; i < 4; i++) {
+      const q = kind === 'listen' ? listenQ(w, pool, rng) : kind === 'chunk' ? chunkQ(s, w, rng) : orderQ(w, rng);
+      if (!q) break;
+      if (!lines.has(lineOf(q))) return { q, kind, w: w.id };
+    }
   }
   return null;
 }
@@ -406,10 +419,11 @@ function gramItems(s: GameState, t: MainTask, n: number, rng: Rng): MainItem[] {
     if (!w) continue;
     for (const key of shuffle(rng, t.gram ?? [])) {
       const task = key === 'prepDat' || key === 'prepAcc' ? prepBlankTask(s, w, rng) : gramTaskOf(s, key as GramSys, w, rng);
-      if (!task || seen.has(task.focus)) continue;
+      const line = task && flat(task.full ?? task.focus);
+      if (!task || !line || seen.has(line)) continue;
       if ((key === 'prepDat' || key === 'prepAcc') && task.sys !== 'prepDat' && task.sys !== 'prepAcc') continue;
-      seen.add(task.focus);
-      out.push({ q: gramQuestion(task), kind: 'gram' });
+      seen.add(line);
+      out.push({ q: gramQuestion(task), kind: 'gram', w: id });
       break;
     }
   }
@@ -433,9 +447,9 @@ export function startFinale(s: GameState, t: MainTask, rng: Rng): MainRun | null
   const backAt = back.length ? Math.floor(rng() * 3) : -1;
   const items: MainItem[] = [];
   kinds.forEach((k, i) => {
-    const q = i === backAt ? build(s, k, back, back, rng) : build(s, k, own, pool, rng);
-    const q2 = q ?? build(s, k === 'order' ? 'chunk' : k, own, pool, rng);
-    if (q2) items.push({ q: q2, kind: k, back: i === backAt && !!q });
+    const x = i === backAt ? build(s, k, back, back, rng, items) : build(s, k, own, pool, rng, items);
+    const y = x ?? build(s, k === 'order' ? 'chunk' : k, own, pool, rng, items);
+    if (y) items.push({ ...y, kind: k, back: i === backAt && !!x });
   });
   if (!items.length) return null;
   return { task: t.id, mode: 'finale', items, at: 0, right: 0, wrong: 0, need: Math.min(MAIN.finaleNeed, items.length), max: MAIN.finaleMax };
@@ -449,12 +463,9 @@ export function startCheck(s: GameState, t: MainTask, rng: Rng): MainRun | null 
   else {
     const ws = taskWords(t, s, false);
     const kinds: MainItem['kind'][] = ['listen', 'chunk', 'order', 'listen', 'chunk', 'order'];
-    const used = new Set<string>();
     for (const k of kinds) {
-      const q = build(s, k, ws.filter((w) => !used.has(w.id)), ws, rng) ?? build(s, k, ws, ws, rng);
-      if (!q) continue;
-      used.add(q.review ?? q.answer ?? '');
-      items.push({ q, kind: k });
+      const x = build(s, k, ws, ws, rng, items);
+      if (x) items.push(x);
     }
   }
   if (items.length < MAIN.checkN) return null;
@@ -504,8 +515,8 @@ export function answerMain(s: GameState, run: MainRun, input: string, rng: Rng):
     // 答错不算失败: another one of the same kind (a talk line comes back after the others).
     if (it.talk) run.items.push(it);
     else {
-      const q = build(s, it.kind === 'gram' ? 'chunk' : it.kind, taskWords(t, s, true), taskWords(t, s, false), rng);
-      if (q) run.items.push({ q, kind: it.kind });
+      const x = build(s, it.kind === 'gram' ? 'chunk' : it.kind, taskWords(t, s, true), taskWords(t, s, false), rng, run.items);
+      if (x) run.items.push({ ...x, kind: it.kind });
     }
   }
   if (run.at >= run.items.length) run.over = run.right >= run.need ? 'pass' : 'fail';
