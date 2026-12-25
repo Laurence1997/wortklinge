@@ -5,17 +5,18 @@
 // better one. Any key or click jumps to the end; the screen flash is in reds, not white. The timing is in chestPlan.ts.
 // 精英宝箱 (1.0.118): the same climb. White light alone means gold and shards only; the first green says there is an item.
 
-import { isEliteChest, type ChestKind, type ChestResult } from '../core/chest';
+import { CHESTS, isEliteChest, type ChestKind, type ChestResult } from '../core/chest';
 import type { Item, Quality } from '../core/types';
 import { chestCanvas, runesOf } from './chestArt';
 import { chestPlan, isGrand, tier } from './chestPlan';
 import { icon, SLOT_TILE } from './icons';
 import { h } from './dom';
+import { pxIcon } from './pixelIcons';
 
 const Q_ZH: Record<Quality, string> = { white: '普通', green: '优秀', purple: '史诗', orange: '传说', red: '套装最高档' };
 const Q_COLOR: Record<Quality, string> = { white: '#e6ded4', green: '#5fdc7f', purple: '#b07cff', orange: '#ff9a3a', red: '#ff3a3a' };
 
-export type ChestLoot = Pick<ChestResult, 'items' | 'gold' | 'shards' | 'rolls' | 'carved' | 'nextSure'>;
+export type ChestLoot = Pick<ChestResult, 'items' | 'gold' | 'shards' | 'rolls' | 'carved' | 'nextSure' | 'stone'>;
 
 /** 「60 金币 · 10 片碎片」: what is in the chest besides items ('' = nothing). */
 export const lootLine = (r: ChestLoot): string => [r.gold ? `${r.gold} 金币` : '', r.shards ? `${r.shards} 片碎片` : ''].filter(Boolean).join(' · ');
@@ -26,6 +27,9 @@ export function noItemLine(kind: ChestKind, r: ChestLoot): string {
   const full = r.carved.full ? `，${r.carved.full} 颗刻满了，可以免费重刻` : '';
   return `${r.carved.n} 颗言石各 +1 题${full}${r.nextSure ? '，下一个必有装备' : ''}`;
 }
+
+/** A 重铸石 on top: what it is for, so nobody takes it for a 言石. */
+export const stoneRow = (): HTMLElement[] => [pxIcon('reforge'), h('b', '重铸石 ×1'), h('span.muted', '换掉装备的一条词缀，按 C 用')];
 
 export interface ChestShow {
   kind: ChestKind;
@@ -68,7 +72,8 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
   // The rows are reserved from the start, so the chest does not move up as they arrive.
   const loot = lootLine(c.result);
   const none = noItemLine(c.kind, c.result);
-  const rows = items.length + (loot ? 1 : 0) + (none ? 1 : 0);
+  const { stone } = c.result;
+  const rows = items.length + (loot ? 1 : 0) + (none ? 1 : 0) + (stone ? 1 : 0);
   list.style.minHeight = `${Math.max(1, rows) * 42 - 6}px`;
   const hint = h('div.cfx-hint', '任意键跳过');
   const panel = h('div.cfx-panel', h('div.cfx-title', c.title), scene, list, hint);
@@ -133,6 +138,10 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
   const tail = () => {
     showLoot(false);
     if (none) list.append(h('div.cfx-item.muted', none));
+    if (stone) {
+      list.append(h('div.cfx-item.pop', ...stoneRow()));
+      sfx.item('purple');
+    }
     if (!rows) list.append(h('div.cfx-item.small.muted', '空的'));
   };
 
@@ -189,7 +198,7 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
     tail();
     hint.textContent = '任意键收下';
     // Chests put themselves away; iron and gold leave their panel with the details.
-    at(plan.hold + (none && c.result.carved ? 900 : 0), close);
+    at(plan.hold + (none && c.result.carved ? 900 : 0) + (stone ? 900 : 0), close);
   };
 
   const close = () => {
@@ -234,7 +243,7 @@ export const lockRule = (kind: ChestKind): string =>
 /** The animation's title, read while the chest is still shut. An elite's chest may turn out to hold no gear, so its second
  *  quality roll is not promised here: the item's own line shows it. */
 export const lockSays = (kind: ChestKind, ok: boolean): string =>
-  !ok ? '锁没认出来，箱子照样打开' : isEliteChest(kind) ? '锁开了，碎片翻倍' : '锁开了，品质各掷两次';
+  !ok ? '锁没认出来，箱子照样打开' : isEliteChest(kind) ? '锁开了，碎片翻倍' : `锁开了，品质${CHESTS[kind].items > 1 ? '各' : ''}掷两次`;
 
 /** The chest on the 言灵锁 panel, so you see which one you got before you write. A 精英宝箱 lights its ◈ one by one. */
 export function chestPicture(kind: ChestKind, calm: boolean, rune: (n: number) => void): HTMLElement {

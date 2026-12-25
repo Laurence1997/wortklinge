@@ -45,6 +45,8 @@ import { reportButton } from './report';
 import { logLine } from './gamelog';
 import { dialogOpen } from './feedback';
 import { momentOpen, momentsPending, playMoments, releaseMoments, type MomentFigure } from './moment';
+import { heldBoons, type BoonId } from '../core/boons';
+import { boonChips } from './boonPick';
 import { canListen, lastConfidence, listenOnce, listening, stopHold, stopListening } from './listen';
 import { clipDef, defDe, defTier, letterHint, meaningLine, SYN_NOTE, synonymHit, type DefTier } from '../core/dedef';
 import { isRecording, judgePair, playRecording, pronReady, startRecording, stopRecording } from './phoneme';
@@ -2103,6 +2105,7 @@ export class BattleUI {
   /** 战斗舞台 (美术打磨 2026-12-03): hero on the left, the monster(s) big on the right, on the region's own backdrop. */
   private stageEl: HTMLElement | null = null;
   private stagePack: Battle[] = [];
+  private boons: { sig: string; el: HTMLElement; hit?: BoonId[] } | null = null;
   private stageKey = '';
   private stage(): HTMLElement {
     const s = this.ctrl.state;
@@ -2151,7 +2154,7 @@ export class BattleUI {
     if (resMax(s) && b.cfx.critReady) mine.push('必暴击');
     const tier = comboTier(s.combo);
     const res = resMax(s) ? ` · ${resName(s)} ${b.cfx.res}/${resMax(s)}` : '';
-    this.plate(st.querySelector('.st-me'), 'me', s.hp, maxHp(s), [], mine.length ? [mine.join(' · ')] : [], `${s.name} · Lv ${s.level}${res}${tier ? ` · ${tier}` : ''}`);
+    this.plate(st.querySelector('.st-me'), 'me', s.hp, maxHp(s), this.boonRow(), mine.length ? [mine.join(' · ')] : [], `${s.name} · Lv ${s.level}${res}${tier ? ` · ${tier}` : ''}`);
     st.querySelectorAll<HTMLElement>('.st-foe').forEach((f, i) => this.foePlate(f, this.stagePack[i]));
     // 连击: the number is right at every render; hitFx makes it pop.
     let c = st.querySelector<HTMLElement>(':scope > .st-combo');
@@ -2160,6 +2163,25 @@ export class BattleUI {
       if (!c) st.append((c = h('div.st-combo')));
       c.replaceChildren(h('b', String(s.combo)), ' 连击');
     }
+  }
+
+  /** 这一趟的强化 (1.0.119) over the hero's HP bar: the one that just went off jumps once. */
+  private boonRow(): HTMLElement[] {
+    const held = this.b.trip ? heldBoons(this.ctrl.state) : [];
+    if (!held.length) return [];
+    // The same element while nothing changed, or every render would start the jump again.
+    const sig = JSON.stringify(held);
+    if (sig !== this.boons?.sig) this.boons = { sig, el: boonChips(held), hit: this.boons?.hit };
+    const row = this.boons;
+    if (this.b.boonHit !== row.hit) {
+      row.hit = this.b.boonHit;
+      for (const x of row.el.children) {
+        x.classList.remove('hit');
+        void (x as HTMLElement).offsetWidth;
+        x.classList.toggle('hit', !!row.hit?.includes((x as HTMLElement).dataset.boon as BoonId));
+      }
+    }
+    return [row.el];
   }
 
   private foePlate(f: HTMLElement, pb: Battle): void {
@@ -2202,7 +2224,8 @@ export class BattleUI {
     let p = host.querySelector<HTMLElement>(':scope > .st-plate');
     if (!p) host.append((p = h('div.st-plate', h('div.st-name'), h(`div.st-hp.${cls}`, h('i'), h('b')), h('div.st-rt'), h('div.st-sub'))));
     p.title = title;
-    p.querySelector('.st-name')!.replaceChildren(...name.filter(Boolean));
+    const nm = p.querySelector('.st-name')!;
+    if (name.length !== 1 || nm.firstChild !== name[0]) nm.replaceChildren(...name.filter(Boolean));
     p.querySelector('.st-rt')!.replaceChildren(...(cast ? [cast] : []));
     p.querySelector('.st-sub')!.replaceChildren(...sub.filter(Boolean));
     p.querySelector<HTMLElement>('.st-hp > i')!.style.width = `${Math.max(0, Math.min(100, (100 * hp) / Math.max(1, max)))}%`;
@@ -2330,6 +2353,8 @@ export class BattleUI {
       this.num(me, '躲开', '.miss');
       window.setTimeout(() => heroPlay(me, 'dodge'), moveMs('strike'));
     }
+    // 强化「护身」 took the blow (it is used up, so it is not the turn that earned it).
+    if (target.boonHit?.includes('guard') && !heldBoons(s).some((x) => x.id === 'guard' && x.on)) window.setTimeout(() => this.num(me, '挡住', '.miss'), r.correct ? 520 : 200);
     for (const k of r.kills) {
       const body = st.querySelectorAll<HTMLElement>('.st-foe')[this.stagePack.indexOf(k)];
       if (!body) continue;

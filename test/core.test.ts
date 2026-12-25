@@ -14,6 +14,7 @@ import { type Battle, type Question, meet, meetDue, autoPhase, startBattle, make
 import { askKey } from '../src/core/askOrder';
 import { makeRng } from '../src/core/rng';
 import { makeItem } from '../src/core/loot';
+import { boxPrice } from '../src/core/blindbox';
 import { answerBoss, startBoss } from '../src/core/boss';
 import { BOSS_QUESTIONS } from '../src/data/boss';
 import { pickSpawns } from '../src/core/spawn';
@@ -698,6 +699,21 @@ describe('Mira shop', () => {
     expect(s.gold).toBe(g - shop.price(s, it2));
   });
 
+  it('a purple costs an hour of gold (1.0.118.1: it was half), and selling one pays what it always did', async () => {
+    const shop = await import('../src/core/shop');
+    const { hourGold } = await import('../src/core/classes');
+    for (const level of [12, 60, 150]) {
+      const s = newGame('T', 'student');
+      s.level = level;
+      const hour = hourGold(s);
+      const [purple, green, white] = (['purple', 'green', 'white'] as const).map((q) => makeItem(makeRng(3), level, q));
+      expect([purple, green, white].map((it) => shop.price(s, it))).toEqual([1, 0.1, 0.04].map((n) => Math.max(1, Math.round(hour * n))));
+      expect([purple, green, white].map((it) => shop.sellPrice(s, it))).toEqual([0.5, 0.1, 0.04].map((n) => Math.max(1, Math.round(hour * n * 0.2))));
+      // A blind box shows its quality on the label, so it must not be the cheaper way to a purple.
+      expect(boxPrice(s, { slot: 'pen', quality: 'purple' })).toBeGreaterThan(shop.price(s, purple));
+    }
+  });
+
   it('first refresh each hour is free, then doubles', async () => {
     const shop = await import('../src/core/shop');
     const rng = makeRng(9);
@@ -742,7 +758,7 @@ describe('rare monsters and chests', () => {
     b.outcome = 'win';
     expect(applyWin(s, b, rng).chest).toEqual({ kind: 'wood', ilvl: b.monster.lvl, times: 2 });
     const r = chest.openChest(s, { kind: 'iron', ilvl: 12 }, rng, true);
-    expect(r.items.length).toBe(2);
+    expect(r.items.length).toBe(1); // 1.0.118.1: it was two
     expect(r.rerolled).toBe(true);
     expect(r.items[0].quality).not.toBe('white');
     // 开箱动画 shows both rolls; the item keeps the better one.

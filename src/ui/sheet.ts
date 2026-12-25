@@ -50,12 +50,29 @@ export function answerSheet(r: SheetRows): HTMLElement {
 
 /** A text box on the paper: an underline, no frame. Enter sends what is in it; an empty one is not sent. */
 export function answerBox(o: { hint?: string; send: (v: string) => void }): HTMLInputElement {
-  const el = h('input.duel.bt-in', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: o.hint ?? '' }) as HTMLInputElement;
-  el.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
+  return enterSends(h('input.duel.bt-in', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: o.hint ?? '' }) as HTMLInputElement, o.send);
+}
+
+/** The same for a whole sentence: it breaks into rows and the box grows with them. */
+export function sentenceBox(o: { text: string; typed: (v: string) => void; send: (v: string) => void }): HTMLTextAreaElement {
+  const el = enterSends(h('textarea.duel.bt-in', { rows: 1, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' }) as HTMLTextAreaElement, o.send);
+  const fit = () => {
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+  };
+  el.value = o.text;
+  el.addEventListener('input', () => (o.typed(el.value), fit()));
+  window.setTimeout(fit, 0);
+  return el;
+}
+
+function enterSends<T extends HTMLInputElement | HTMLTextAreaElement>(el: T, send: (v: string) => void): T {
+  el.addEventListener('keydown', (ev) => {
+    const e = ev as KeyboardEvent;
+    if (e.key !== 'Enter' || e.isComposing) return; // Enter that commits an IME (pinyin) composition
     e.preventDefault();
     e.stopPropagation();
-    if (!e.repeat && el.value.trim()) o.send(el.value);
+    if (!e.repeat && el.value.trim()) send(el.value);
   });
   return el;
 }

@@ -1,4 +1,5 @@
 import { runEnd, runMult } from './run';
+import { boonLure, boonsOnWin, clearBoons, gearReady, heldBoons, returnBoons, spendGear, type Boon, type BoonWin } from './boons';
 import { CHALLENGE_CFG, noteFirstTry } from './challenge';
 import { pityOrange } from './forge';
 import { quickFightXp, type Battle } from './combat';
@@ -28,7 +29,7 @@ export interface WinResult {
   items: Consumable[];
   chest: HeldChest | null;
   bagFull: boolean;
-  echoRecovered: { gold: number; xp: number } | null;
+  echoRecovered: { gold: number; xp: number; boons?: Boon[] } | null;
   /** A due review monster: paid ×1.5 XP and an extra shard. */
   review: boolean;
   /** 0.4: the gear tier this kill reached, when it went up. */
@@ -37,6 +38,8 @@ export interface WinResult {
   card?: { id: string; first: boolean };
   /** 精英 2.0: the 三词合击 bonus paid on this part (xp, gold), when it was written right. */
   combo?: { xp: number; gold: number };
+  /** 精英三选一 (1.0.119): what the boons of this trip did on this win (already in xp, gold and the item counts). */
+  boons?: BoonWin;
 }
 
 /** What this fight showed about its word, for recordKill. */
@@ -129,6 +132,8 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
   xp *= quickFightXp(s, b); // 天赋「一气呵成」
   xp *= 1 + (b.fx.charm?.xp ?? 0); // 秘术 Übung macht den Meister.
   xp *= runMult(s); // 连斩 (src/core/run.ts): fights won in a row since the last healing rest
+  const boon = boonsOnWin(s, b, rng, { pack: opts.pack }); // 这一趟的强化 (src/core/boons.ts)
+  xp *= boon.xp;
   if (b.tutorial === 'loss') xp = 0;
   if (b.presumed && b.cutReady) xp = 0; // 快速通道: a 推定会 word named at once pays shards only
   xp = Math.round(xp);
@@ -145,12 +150,12 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
     delete s.flags.schweinNext;
   }
   gold = Math.round(gold * (1 + (b.fx.charm?.gold ?? 0))); // 秘术 Zeit ist Geld.
-  gold = Math.round(gold * runMult(s)); // 连斩
+  gold = Math.round(gold * runMult(s) * boon.gold); // 连斩, 这一趟的强化
   const comboGold = comboMult > 1 ? gold - Math.round(gold / comboMult) : 0;
   if (b.fx.nextHalt) s.flags.nextHalt = true;
   let echoRecovered: WinResult['echoRecovered'] = null;
   if (s.echo && s.echo.wordId === w.id) {
-    echoRecovered = { gold: s.echo.gold, xp: s.echo.xp };
+    echoRecovered = { gold: s.echo.gold, xp: s.echo.xp, boons: s.echo.boons && returnBoons(s, s.echo.boons) };
     gold += s.echo.gold;
     xp += s.echo.xp;
     s.echo = null;
@@ -196,7 +201,11 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
   // no question of the three parts was missed.
   let chest: HeldChest | null = null;
   if (b.elite) {
-    if (b.elite.seg === b.elite.words.length - 1 && b.tutorial !== 'loss') chest = { ...rollEliteChest(s, b.monster.lvl, rng, eliteLuck(b)).chest, elite: b.elite.scene };
+    if (b.elite.seg === b.elite.words.length - 1 && b.tutorial !== 'loss') {
+      const r = rollEliteChest(s, b.monster.lvl, rng, { ...eliteLuck(b), sure: !!b.trip && gearReady(s) });
+      if (r.why === 'sure') boon.names.push(spendGear(s)!); // 有货; not when the chest would have held gear anyway
+      chest = { ...r.chest, elite: b.elite.scene };
+    }
   } else if (has(s.level, 'chests') && b.tutorial !== 'loss' && !b.trial) {
     if (b.flees) chest = bigWood(b.monster.lvl);
     else if (rv && rng() < CHEST_RATE.forgotten) chest = { kind: 'forgotten', ilvl: b.monster.lvl };
@@ -211,13 +220,19 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
   // 按节奏 (1.0.118): every monster put down counts toward the next elite, in the fields, the 秘境 and 零号站台, each one
   // of a pack too. Not the elite itself, a lesson, a trial or the rift (it has its own chest every 5 floors).
   if (!b.elite && !b.tutorial && !b.trial && !s.rift) noteKill(s);
+  const lure = b.trip ? boonLure(s) : null; // 引怪
+  if (lure) {
+    boon.names.push(lure);
+    boon.lured = true;
+  }
   const combo = comboMult > 1 ? { xp: comboXp, gold: comboGold } : undefined;
-  return { xp, gold, kill, levelUp, drop, items, bagFull, echoRecovered, review: rv, chest, gearUp, card, combo };
+  const boons = boon.xp > 1 || boon.names.length ? boon : undefined;
+  return { xp, gold, kill, levelUp, drop, items, bagFull, echoRecovered, review: rv, chest, gearUp, card, combo, boons };
 }
 
 export interface LossResult {
-  lostEcho: { gold: number; xp: number } | null;
-  newEcho: { gold: number; xp: number } | null;
+  lostEcho: { gold: number; xp: number; boons?: Boon[] } | null;
+  newEcho: { gold: number; xp: number; boons?: Boon[] } | null;
 }
 
 /** 试玩 12-09 #1: gold you carried away from the last bonfire rest (or the 入学礼); a death never puts it on an echo. */
@@ -240,13 +255,15 @@ export function applyLoss(s: GameState, b: Battle, at: { x: number; y: number })
   let lostEcho: LossResult['lostEcho'] = null;
   let newEcho: LossResult['newEcho'] = null;
   if (has(s.level, 'echo') && !b.phrase && b.tutorial !== 'loss') {
-    if (s.echo) lostEcho = { gold: s.echo.gold, xp: s.echo.xp };
+    if (s.echo) lostEcho = { gold: s.echo.gold, xp: s.echo.xp, boons: s.echo.boons };
     // 试玩 12-09 #1 (Lucas 按推荐): only the gold earned since the last rest goes on the echo; what you carried away
     // from the bonfire (or got as the 入学礼) stays with you. A save from before this rule counts all of it as carried.
     const banked = Math.min(s.gold, bankedGold(s));
     const lose = s.gold - banked;
-    newEcho = { gold: lose, xp: s.xp };
-    s.echo = { wordId: b.word.id, gold: lose, xp: s.xp, x: at.x, y: at.y, region: s.region ?? 1 };
+    // 精英三选一 (1.0.119): the boons at work in this fight stay on it too (none do in a dungeon, so none are lost there).
+    const boons = b.trip && heldBoons(s).length ? clearBoons(s) : undefined;
+    newEcho = { gold: lose, xp: s.xp, boons };
+    s.echo = { wordId: b.word.id, gold: lose, xp: s.xp, x: at.x, y: at.y, region: s.region ?? 1, ...(boons ? { boons } : {}) };
     s.gold = banked;
     s.xp = 0;
   }

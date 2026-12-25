@@ -3,8 +3,8 @@ import { triedRecently, UPDATE } from '../src/net/updateCheck';
 import { VERSION } from '../src/version';
 
 describe('1.0.30 新版本自动刷新', () => {
-  it('has a version for version.json', () => {
-    expect(VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+  it('has a version for version.json: three numbers, and a fourth for a small follow-up', () => {
+    expect(VERSION).toMatch(/^\d+\.\d+\.\d+(\.\d+)?$/);
   });
   it('stops reloading by itself after a reload that came back old, for a while', () => {
     const m = new Map<string, string>();
