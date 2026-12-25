@@ -9,8 +9,8 @@
 
 import type { Battle, Question } from './combat';
 import { normalize } from './grading';
-import { slotCase, pluralSlot, type Case } from './cloze';
-import type { Word } from './types';
+import { EXAMPLES, parse, slotCase, pluralSlot, type Case } from './cloze';
+import type { Move, Word } from './types';
 import { fullForm, genderOf, hasArticleQuestion } from '../data/words';
 
 /** 0 choose · 1 write the word · 2 another form of it · 3 a sentence, or the grammar of one of its sentences. */
@@ -31,6 +31,7 @@ export const flat = (x: string | undefined): string => normalize(x ?? '').replac
 
 /** Which question this is, whatever order its options or blocks stand in. */
 export function askKey(q: Question): string {
+  if (q.chain) return `chain|${flat(q.answer)}`;
   const g = q.gram;
   if (g) return `gram|${g.sys}|${g.nq ?? flat(g.lock ? `${g.lock.i} ${g.focus}` : g.full ?? g.focus)}|${flat(g.answer)}`;
   if (q.echo) return `echo|${flat(q.echo.target)}`;
@@ -43,7 +44,7 @@ export function askKey(q: Question): string {
   if (q.pat) return `${q.options ? 'pick' : 'pat'}|${flat(q.full)}`;
   if (q.type === 'cloze') return `${q.options ? 'pick' : 'gap'}|${flat(q.full)}|${flat(q.answer)}`;
   if (q.type === 'pickDe') return q.listen ? 'listenDe' : 'pickDe';
-  if (q.type === 'pickZh') return q.listen ? `hear|${flat(q.listen)}` : 'pickZh';
+  if (q.listen && (q.type === 'pickZh' || q.type === 'steady')) return `hear|${flat(q.listen)}`;
   if (q.scrambled) return 'scrambled';
   if (q.pool) return `skill|${q.pool}`;
   return q.type;
@@ -84,6 +85,24 @@ export function formOf(w: Word, q: Question): string | undefined {
   return nounForm(w, { before, blank: q.answer, after: after ?? '' });
 }
 
+/** The form its word has in a sentence that was written whole (Ich brauche einen Raum. → der Raum in the fourth case). */
+export function formInLine(w: Word, line: string | undefined): string | undefined {
+  if (!line) return undefined;
+  const noun = hasArticleQuestion(w);
+  for (const x of EXAMPLES[w.id] ?? []) {
+    const p = parse(x);
+    if (p && flat(p.before + p.blank + p.after) === flat(line)) return noun ? nounForm(w, p) : flat(p.blank);
+  }
+  // A frame: the word in front of the noun is its article.
+  const at = noun ? line.indexOf(` ${w.de}`) : -1;
+  if (at < 0) return undefined;
+  const from = line.lastIndexOf(' ', at - 1) + 1, to = at + 1 + w.de.length;
+  return nounForm(w, { before: line.slice(0, from), blank: line.slice(from, to), after: line.slice(to) });
+}
+
+/** Its own word was answered right in this fight: written, or said aloud (a never-written word has to be written). */
+export const ownDone = (b: Battle): boolean => !!b.wrote || !!b.saidOwn;
+
 /** Every form of its word that counts as written in this fight: what was written right, without its article too, and
  *  with any form of it the word as the list has it. */
 export function written(b: Battle): Set<string> {
@@ -96,8 +115,23 @@ export function written(b: Battle): Set<string> {
     // den Räumen has die Räume in it.
     if (b.word.pl && a.f.startsWith('den ') && bare === flat(`${b.word.pl}n`)) out.add(flat(`die ${b.word.pl}`)).add(flat(b.word.pl));
   }
-  if (b.wrote) for (const x of [fullForm(b.word), b.word.de]) out.add(flat(x));
+  if (ownDone(b)) for (const x of [fullForm(b.word), b.word.de]) out.add(flat(x));
   return out;
+}
+
+/** Grammars that only their own monster asks. */
+const OWN_KIND = new Set(['notice', 'listen', 'blind', 'struct']);
+
+/** The layer of a question at the time it is asked. null: a special monster's own question, a move the player chose, what
+ *  only stands between two tries at the same question. */
+export function layerOf(b: Battle, q: Question, move: Move): Layer | null {
+  if (move === 'skill' || move === 'sentence' || q.pool || q.chain || q.combo || b.phrase || b.letterMon || b.tutorial === 'loss') return null;
+  if (q.echo || q.type === 'pickZh') return null;
+  if (q.gram) return OWN_KIND.has(q.gram.sys) || q.gram.special || b.gramDungeon || (b.mirror && q.gram.sys === 'mirror') ? null : 3;
+  if (q.write || q.type === 'saying' || q.type === 'sentence') return 3;
+  if (q.options) return 0;
+  if (q.type === 'plural') return b.pluralMon ? 1 : 2;
+  return ownDone(b) || q.type === 'conj' || q.pron ? 2 : 1;
 }
 
 // ---- the four rules ----------------------------------------------------------------------------------
@@ -109,7 +143,7 @@ export const askedRight = (b: Battle, k: string): boolean => (b.asks ?? []).some
 /** The easiest layer the next question may stand on: once the word is written only its other forms and sentences come,
  *  after a right sentence only sentences; a miss lets it go down one step (never back to the written word). */
 export function floorOf(b: Battle): Layer {
-  if (!b.wrote) return 0;
+  if (!ownDone(b)) return 0;
   const done = (b.asks ?? []).some((a) => a.ok && a.lv === 3);
   return done && lastAsk(b)?.ok ? 3 : 2;
 }
