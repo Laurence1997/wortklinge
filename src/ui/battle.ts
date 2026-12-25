@@ -580,6 +580,8 @@ export class BattleUI {
   private send(): void {
     const q = this.question;
     if (!q || this.phase !== 'answer') return;
+    // (齐鸣 on a choice question: only the mates have boxes. ↵ leaves them like Enter in the last one, the options answer it.)
+    if (q.options && !this.boxes.length) return (document.activeElement as HTMLElement | null)?.blur();
     const v = this.boxes.map(textOf);
     if (q.boxes?.length) return this.submit(v.join('|'), v);
     if (q.write === 'slot' && q.slot) {

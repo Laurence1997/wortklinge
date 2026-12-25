@@ -156,7 +156,7 @@ interface Seen {
   said?: { line: string; full: string };
   /** The question a finisher or a skill has just taken the place of: its sentence, and what is read in its task. */
   paper: string[];
-  last?: { face: string; ok: boolean };
+  last?: { face: string; ok: boolean; form?: string };
   /** What was missed before the 选德语 that stands between two tries. */
   retry?: string;
   level: number;
@@ -235,6 +235,9 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
   // (锁链: which case comes after auf cannot be read off the sentence.)
   if (line && m.whole.has(flat(line)) && !b.phrase && last?.ok !== false && !(q.gram?.lock && !holds(flat(line), flat(q.answer)))) bad(`2 整句已经答对过，又拿这一句来问：${line}`);
   if (q.gram?.sys === 'hinHer' && m.wrote && flat(w.de).startsWith(flat(q.answer))) bad(`3 要填的「${q.answer}」就在刚写过的词里`);
+  // Nothing else left: one that was missed, with a hint. (When the player asks for the hint, it looks the same with a word
+  // that has one sentence: its 改成完成时 was missed, then 墨水风暴 on the very sentence.)
+  const hintAgain = !!q.whispered && last?.ok === false && (move !== 'whisper' || last.face === same || ((EXAMPLES[w.id] ?? []).length < 2 && m.wrong.has(same)));
   const typed = typedInto(q);
   const samePlural = q.type === 'plural' && w.pl === w.de; // der Besucher, die Besucher: the letters are not the question
   if (typed && !ownKind(b, q)) {
@@ -246,7 +249,9 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
     // (Einige ___ Leute（dieser，这些） → dieser: the task names it, which ending it takes is the question.)
     // (So is Alle ___ meinen Namen falsch ___.（aussprechen） → sprechen … aus: where its two parts stand is the question.)
     const named = !!q.gram && (holds(flat((q.focus.match(/（[^）]*）/g) ?? []).join(' ')), flat(typed)) || (w.pos === 'v' && f !== flat(w.de) && flat(w.de).endsWith(f)));
-    if (last?.ok && !samePlural && !named && m.retry !== same && holds(m.page, given)) bad(`3 答案「${typed}」刚在上一页露过`);
+    // (After a miss the same form in another sentence is the point. Another form that the page shows is given away as well.)
+    const retried = last?.ok === false && (!m.wrote || (!!last.form && noArticle(last.form) === noArticle(f)));
+    if (last && !retried && !samePlural && !named && !hintAgain && m.retry !== same && holds(m.page, given)) bad(`3 答案「${typed}」刚在上一页露过`);
   }
   // Kann ich bitte ein Glas Wasser haben? is on the page: no 「Ein ___ Wasser, bitte.」
   const right = q.gram?.focus.split(/_{3,}/)[1], spot = spotOf(q);
@@ -255,9 +260,6 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
     const a = flat(q.answer), next = `${a} ${flat(right).split(' ')[0]}`;
     if (m.gaps.some((x) => (!!line && x.line === flat(line) && holds(x.a, a)) || (next !== `${a} ` && holds(x.a, next)))) bad(`2 写对过的空，又问其中的「${q.answer}」`);
   }
-  // Nothing else left: one that was missed, with a hint. (When the player asks for the hint, it looks the same with a word
-  // that has one sentence: its 改成完成时 was missed, then 墨水风暴 on the very sentence.)
-  const hintAgain = !!q.whispered && last?.ok === false && (move !== 'whisper' || last.face === same || ((EXAMPLES[w.id] ?? []).length < 2 && m.wrong.has(same)));
   if (!hintAgain && holds(m.page, spot)) bad(`3 要填的「${spot}」刚在上一页露过`);
   // Ich komme auch mit. was just put in order: all of Ich komme auch. stands in it.
   const wrote = q.write === 'order' || q.type === 'sentence' ? flat(q.answer) : '';
@@ -448,7 +450,8 @@ function note(b: Battle, q: Question, move: Move, m: Seen, ok: boolean, whole: s
   m.page = [...m.lines, ...boxes.map((x) => flat(x.text)), flat(q.focus), a, flat(said), named, flat(called)].filter(Boolean).join(' ¦ ');
   m.said = whole && said?.includes('mmh') && !m.lines.includes(flat(whole)) ? { line: flat(said), full: flat(whole) } : undefined;
   m.retry = q.type === 'pickDe' && m.last?.ok === false ? m.last.face : undefined;
-  m.last = { face: face(q), ok };
+  const into = typedInto(q);
+  m.last = { face: face(q), ok, ...(into ? { form: form(w, into) } : {}) };
   if (w.art && ['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'eines'].some((x) => holds(m.page, `${x} ${flat(w.de)}`))) m.article = true;
   if (auxOn(b, m.page) || (q.type === 'steady' && !!q.options?.includes('der'))) m.article = true;
   m.ear = q.type === 'pickZh' && !!q.listen;
