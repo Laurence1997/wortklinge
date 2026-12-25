@@ -1,8 +1,9 @@
 // 精英三选一 (1.0.119): what the boons of a trip do to pace, XP and danger. Real fight code (startBattle, makeQuestion,
 // resolveTurn, applyWin, boons.ts) at a fixed level: the same player with no boons, with random picks and with greedy
-// ones, an elite every 12–15 wins, the bonfire at 35 % HP (it clears them), the 回响 after a death.
+// ones, the elites' own rhythm (src/core/elite.ts), the bonfire at 35 % HP (it clears them), the 回响 after a death.
 // Run: npx vite-node scripts/simBoons.ts      Knobs: LV=12,30,60,100,150 TYPE=grind|balance|learn N=600 (fights, ×3 seeds)
 // ONLY=<ids|all> (each held all the time; ONLYLV=2 for its level II) INSCRIBE=0 (never uses 铭刻) TIER=4 (gear tier)
+// DMG=2 adds a row with no boons and double damage: why no boon gives damage.
 // One level and type takes about half a minute at N=300: run several side by side.
 import { makeRng } from '../src/core/rng';
 import { CONFIG, DAY } from '../src/core/config';
@@ -11,7 +12,9 @@ import { bonfireRefill, count as itemCount, grantStarter } from '../src/core/ite
 import { canHint, hintOf, ITEM_TURN, makeQuestion, moveReady, needsPhase, phaseOf, qTier, resetClassFx, resolveTurn, startBattle, type Battle, type Question } from '../src/core/combat';
 import { applyLoss, applyWin } from '../src/core/outcomes';
 import { runEnd, runWin } from '../src/core/run';
-import { BOON_IDS, boonGear, boonLure, clearBoons, heldBoons, isKind, MAX_LV, rollOffer, takeBoon, type Boon, type BoonId } from '../src/core/boons';
+import { BOON_IDS, clearBoons, heldBoons, isKind, MAX_LV, rollOffer, takeBoon, type Boon, type BoonId } from '../src/core/boons';
+import { openChest } from '../src/core/chest';
+import { eliteBeaten, rhythmDue } from '../src/core/elite';
 import { makeItem } from '../src/core/loot';
 import { fullForm, WORD_BY_ID, WORDS } from '../src/data/words';
 import { regionLevels } from '../src/data/zones';
@@ -73,18 +76,16 @@ function prep(s: GameState, w: Word, cat: Cat, t: number) {
 const LIKE: BoonId[] = ['hunt', 'finish', 'carve', 'edge', 'ink', 'lure', 'gear', 'gold', 'find', 'guard', 'hard'];
 type Policy = 'none' | 'random' | 'greedy' | 'only';
 
-interface Out { xp: number; sec: number; gold: number; fights: number; qs: number; deaths: number; rests: number; sure: number; elites: number; held: number; found: number; lures: number; base: number; paid: number; wins: number }
+interface Out { xp: number; sec: number; gold: number; fights: number; qs: number; deaths: number; rests: number; gear: number; elites: number; held: number; found: number; lures: number; base: number; paid: number; wins: number }
 
-function play(L: number, t: T, policy: Policy, only: BoonId | null, seed: number): Out {
+function play(L: number, t: T, policy: Policy, only: BoonId | null, seed: number, dmg = 1): Out {
   const P = TYPES[t];
   const region = regionAt(L);
   const rng = makeRng(seed);
   const s = setup(L, region);
   const clock = { t: T0 };
   const pool = WORDS.filter((w) => w.family !== 'truhe' && !w.tutorial && w.pos !== 'phr' && w.pos !== 'num' && w.lvl <= Math.min(L, 160) && w.lvl >= Math.min(L, 160) - 6);
-  const o: Out = { xp: 0, sec: 0, gold: 0, fights: 0, qs: 0, deaths: 0, rests: 0, sure: 0, elites: 0, held: 0, found: 0, lures: 0, base: 0, paid: 0, wins: 0 };
-  let need = 12 + Math.floor(rng() * 4);
-  let since = 0;
+  const o: Out = { xp: 0, sec: 0, gold: 0, fights: 0, qs: 0, deaths: 0, rests: 0, gear: 0, elites: 0, held: 0, found: 0, lures: 0, base: 0, paid: 0, wins: 0 };
   let killer: Word | null = null;
   const cand = (): { w: Word; cat: Cat } => {
     let x = rng();
@@ -98,13 +99,13 @@ function play(L: number, t: T, policy: Policy, only: BoonId | null, seed: number
     o.held += heldBoons(s).length;
     // 回响: the killer first.
     let list: Array<{ w: Word; cat: Cat; elite?: number }>;
-    const isElite = since >= need;
-    if (isElite) {
-      const ws = [cand(), cand(), cand()];
-      list = ws.map((x, i) => ({ w: x.w, cat: i === 0 ? 'learning' : 'due', elite: i }));
-    } else if (killer) {
+    const isElite = !killer && rhythmDue(s);
+    if (killer) {
       list = [{ w: killer, cat: 'due' }];
       killer = null;
+    } else if (isElite) {
+      const ws = [cand(), cand(), cand()];
+      list = ws.map((x, i) => ({ w: x.w, cat: i === 0 ? 'learning' : 'due', elite: i }));
     } else {
       const four = [cand(), cand(), cand(), cand()];
       list = [four.find(wants) ?? four[0]];
@@ -118,16 +119,22 @@ function play(L: number, t: T, policy: Policy, only: BoonId | null, seed: number
       if (x.elite !== undefined) {
         b.elite = { scene: 'x', words: list.map((y) => y.w.id), seg: x.elite, review: false, rule: null };
         b.monster.dmg = Math.max(1, Math.round(b.monster.dmg * CONFIG.elite.dmgMult));
-        if (prev) b.fx = prev.fx;
+        if (prev) (b.fx = prev.fx), (b.elite.slips = (prev.elite?.slips ?? 0) + (prev.wrongs ?? 0));
       }
+      b.monster.hp = b.monster.maxHp = Math.ceil(b.monster.maxHp / dmg);
       b.trip = policy !== 'none';
       prev = b;
       const r = fight(s, b, x.cat !== 'new', P, rng);
       o.sec += r.sec;
       o.qs += r.qs;
       if (b.outcome === 'win') {
-        const lvl = s.level, xp0 = s.xp;
+        const lvl = s.level, xp0 = s.xp, lure = heldBoons(s).some((y) => y.id === 'lure');
         const res = applyWin(s, b, rng);
+        if (lure && !heldBoons(s).some((y) => y.id === 'lure')) o.lures++;
+        if (b.elite && res.chest) {
+          o.gear += openChest(s, res.chest, rng, rng() < P.acc[1]).items.length;
+          s.bag.length = 0;
+        }
         if (res.boons?.item) o.found++;
         o.xp += res.xp - (res.echoRecovered?.xp ?? 0);
         o.base += (res.xp - (res.echoRecovered?.xp ?? 0)) / (res.boons?.xp ?? 1);
@@ -148,17 +155,10 @@ function play(L: number, t: T, policy: Policy, only: BoonId | null, seed: number
     }
     o.fights++;
     o.sec += WALK;
-    if (isElite) {
-      since = 0;
-      need = 12 + Math.floor(rng() * 4);
-      if (won) {
-        o.elites++;
-        if (boonGear(s)) o.sure++;
-        if (policy !== 'none') pick(s, policy, only, rng), (o.sec += PICK);
-      }
-    } else if (won) {
-      since++;
-      if (boonLure(s)) (since = need), o.lures++;
+    if (isElite && won) {
+      eliteBeaten(s, rng);
+      o.elites++;
+      if (policy !== 'none') pick(s, policy, only, rng), (o.sec += PICK);
     }
     if (s.hp < maxHp(s) * 0.35) {
       o.rests++;
@@ -240,18 +240,20 @@ const levels = (process.env.LV ?? '12,30,60,100,150').split(',').map(Number);
 const types: T[] = process.env.TYPE ? (process.env.TYPE.split(',') as T[]) : ['balance'];
 const only = (process.env.ONLY ?? '').split(',').filter(Boolean) as BoonId[];
 const SEEDS = [11, 23, 37];
+const DMG = +(process.env.DMG ?? 1);
 const sum = (f: (seed: number) => Out): Out => SEEDS.map(f).reduce((a, b) => (Object.fromEntries(Object.keys(a).map((k) => [k, a[k as keyof Out] + b[k as keyof Out]])) as unknown as Out));
 console.log(`N=${N}×${SEEDS.length} fights`);
-console.log('type\tL\tboons\tXP/h\t±%\tgold ±%\tanswers/fight\tsec/fight\tdeaths/h\trests/h\theld\tsure gear/elites\tfound\tlures\tXP from boons\twins paid');
+console.log('type\tL\tboons\tXP/h\t±%\tgold ±%\tanswers/fight\tsec/fight\tdeaths/h\trests/h\theld\tgear/elites\tfound\tlures\tXP from boons\twins paid');
 for (const t of types)
   for (const L of levels) {
     const row = (name: string, o: Out, base: Out) => {
       const h = o.sec / 3600, bh = base.sec / 3600;
       const x = o.xp / h, bx = base.xp / bh;
-      console.log([t, L, name, x.toFixed(0), `${(100 * (x / bx - 1)).toFixed(0)}%`, `${(100 * (o.gold / h / (base.gold / bh) - 1)).toFixed(0)}%`, (o.qs / o.fights).toFixed(2), (o.sec / o.fights).toFixed(1), (o.deaths / h).toFixed(2), (o.rests / h).toFixed(2), (o.held / o.fights).toFixed(2), `${o.sure}/${o.elites}`, o.found, o.lures, `+${(100 * (o.xp / o.base - 1)).toFixed(0)}%`, `${((100 * o.paid) / o.wins).toFixed(0)}%`].join('\t'));
+      console.log([t, L, name, x.toFixed(0), `${(100 * (x / bx - 1)).toFixed(0)}%`, `${(100 * (o.gold / h / (base.gold / bh) - 1)).toFixed(0)}%`, (o.qs / o.fights).toFixed(2), (o.sec / o.fights).toFixed(1), (o.deaths / h).toFixed(2), (o.rests / h).toFixed(2), (o.held / o.fights).toFixed(2), `${o.gear}/${o.elites}`, o.found, o.lures, `+${(100 * (o.xp / o.base - 1)).toFixed(0)}%`, `${((100 * o.paid) / o.wins).toFixed(0)}%`].join('\t'));
     };
     const base = sum((sd) => play(L, t, 'none', null, sd));
     row('—', base, base);
+    if (DMG > 1) row(`damage ×${DMG}`, sum((sd) => play(L, t, 'none', null, sd, DMG)), base);
     if (only.length) for (const id of only[0] === ('all' as never) ? BOON_IDS : only) row(id, sum((sd) => play(L, t, 'only', id, sd)), base);
     else {
       row('random', sum((sd) => play(L, t, 'random', null, sd)), base);

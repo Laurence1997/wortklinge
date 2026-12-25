@@ -418,6 +418,14 @@ export class NodeNav {
     return true;
   }
 
+  /** The status box's elite line (1.0.118): walk to it; in its scene already, fight it. */
+  toElite(): void {
+    const m = this.w.monsters.find((x) => x.elite);
+    if (!m) return;
+    if (this.sceneOf(m) === this.here) this.fight(m);
+    else this.travel(this.sceneOf(m).id);
+  }
+
   /** 近路 (说服对象): straight to another scene of this region. */
   jump(id: string): void {
     const sc = SCENE_BY_ID[id];
@@ -433,6 +441,7 @@ export class NodeNav {
     this.w.player.setTexture('hero0');
     // Fields left half-empty while you stood in them refill now that you have moved.
     for (const z of new Set(scenesOf(this.w.map.region).map((x) => x.zone).filter(Boolean))) this.w.fillZone(z as ZoneId);
+    this.w.placeElite();
     this.claim();
     this.draw();
     // 驿站 (0.6 第 6 块): crossroads you have stood on become teleport targets from Lv21.

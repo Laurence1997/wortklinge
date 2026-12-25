@@ -6,7 +6,7 @@ import { SCENES } from '../src/data/world';
 import { autoPhase, makeQuestion, needsPhase, phasePair, resolveTurn, setArtKnown, shieldUp, startBattle, type Battle } from '../src/core/combat';
 import type { Stance } from '../src/core/cloze';
 import { applyWin } from '../src/core/outcomes';
-import { elitePick, eliteToday, noteEliteWin, noteFieldWin, resetRhythm, rhythmDue, rhythmState, ELITE_RHYTHM } from '../src/core/elite';
+import { elitePick } from '../src/core/elite';
 import { assignRule, ELITE_RULES, RULE_ORDER, type EliteRule } from '../src/core/eliteRules';
 import { CONFIG } from '../src/core/config';
 import type { Word } from '../src/core/types';
@@ -243,79 +243,7 @@ describe('精英 2.0 三词合击', () => {
     const b2 = structuredClone(b);
     b2.eliteCombo = 'ok';
     const withCombo = applyWin(structuredClone(s), b2, makeRng(5));
-    expect(withCombo.xp).toBe(Math.round(plain.xp * (1 + CONFIG.elite.comboBonus)));
+    expect(Math.abs(withCombo.xp - plain.xp * (1 + CONFIG.elite.comboBonus))).toBeLessThan(1); // both are rounded
     expect(withCombo.combo?.xp).toBeGreaterThan(0);
-  });
-});
-
-describe('精英 2.0 专属奖励', () => {
-  it('the last part always drops an item; earlier parts follow the usual roll', () => {
-    const s = newGame('T', 'student');
-    s.level = 12;
-    const w = nouns[0];
-    learned(s, [w.id], 2);
-    for (let i = 0; i < 10; i++) {
-      const s2 = structuredClone(s);
-      const r = applyWin(s2, eliteBattle(s2, w, 2, null), makeRng(100 + i));
-      expect(r.drop).not.toBeNull();
-    }
-  });
-
-  it('iron chest: first elite always, then the first 3 a day, then 30%', () => {
-    const s = newGame('T', 'student');
-    s.level = 12;
-    const w = nouns[0];
-    learned(s, [w.id], 2);
-    const chests: Array<string | null> = [];
-    for (let i = 0; i < 6; i++) {
-      const b = eliteBattle(s, w, 2, null);
-      b.elite!.review = true;
-      chests.push(applyWin(s, b, () => 0.99).chest);
-    }
-    expect(chests.slice(0, CONFIG.elite.dailyIron)).toEqual(['iron', 'iron', 'iron']);
-    expect(chests.slice(CONFIG.elite.dailyIron).every((c) => c === null)).toBe(true);
-    expect(eliteToday(s)).toBe(6);
-  });
-});
-
-describe('精英 2.0 按节奏', () => {
-  it('12–15 field wins make the rhythm due; an elite restarts the count', () => {
-    const s = newGame('T', 'student');
-    s.level = 12;
-    expect(rhythmDue(s)).toBe(false);
-    for (let i = 0; i < ELITE_RHYTHM.max; i++) noteFieldWin(s, () => 0.5);
-    expect(rhythmDue(s)).toBe(true);
-    const need = rhythmState(s).need;
-    expect(need).toBeGreaterThanOrEqual(ELITE_RHYTHM.min);
-    expect(need).toBeLessThanOrEqual(ELITE_RHYTHM.max);
-    resetRhythm(s, () => 0);
-    expect(rhythmState(s).wins).toBe(0);
-    expect(rhythmDue(s)).toBe(false);
-    // Not before the elite level.
-    const low = newGame('T', 'student');
-    low.level = 5;
-    for (let i = 0; i < 20; i++) noteFieldWin(low, () => 0.5);
-    expect(rhythmDue(low)).toBe(false);
-  });
-
-  it('a rhythm pick needs three met words and nothing else; the plain pick still needs its own condition', () => {
-    const s = newGame('T', 'student');
-    s.level = 12;
-    const ids = scene.words!;
-    learned(s, ids.slice(0, 3), 1); // met, far from half
-    expect(elitePick(s, scene)).toBeNull();
-    const p = elitePick(s, scene, new Set(), undefined, makeRng(1), { rhythm: true })!;
-    expect(p).not.toBeNull();
-    expect(p.rhythm).toBe(true);
-    expect(p.review).toBe(false); // never beaten here: it is this scene's first elite (iron chest)
-    expect(p.words.every((id) => !!s.words[id])).toBe(true);
-    noteEliteWin(s, scene.id);
-    const again = elitePick(s, scene, new Set(), undefined, makeRng(1), { rhythm: true })!;
-    expect(again.review).toBe(true);
-    learned(s, [ids[3]], 1);
-    const fewer = newGame('T', 'student');
-    fewer.level = 12;
-    learned(fewer, ids.slice(0, 2), 1);
-    expect(elitePick(fewer, scene, new Set(), undefined, makeRng(1), { rhythm: true })).toBeNull();
   });
 });

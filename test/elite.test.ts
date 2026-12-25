@@ -7,6 +7,7 @@ import { makeQuestion, qTier, resolveTurn, startBattle } from '../src/core/comba
 import { applyWin } from '../src/core/outcomes';
 import { elitePick, noteEliteWin } from '../src/core/elite';
 import { CONFIG } from '../src/core/config';
+import { ELITE_CHESTS } from '../src/core/chest';
 
 // 游戏设计「野外精英：场景精英」 (Lucas 2026-11-23).
 const scene = SCENES.find((sc) => sc.type === 'field' && sc.region === 1 && (sc.words?.length ?? 0) >= 8 && !!WORD_BY_ID[sc.words![0]]?.art && sc.words!.filter((id) => WORD_BY_ID[id]?.art).length >= 6)!;
@@ -28,8 +29,13 @@ describe('场景精英: when it comes', () => {
     const p = elitePick(s, scene)!;
     expect(p.review).toBe(false);
     expect(p.words).toHaveLength(3);
-    // Not-yet-half words come first.
-    expect(p.words.every((id) => !s.words[id] || s.words[id].stage < 2)).toBe(true);
+    // Words you have met come first (1.0.118), of them the ones not written yet, then the lowest stage.
+    expect(p.words.every((id) => !!s.words[id])).toBe(true);
+    learned(s, [ids[half - 1]], 1);
+    s.words[ids[0]].write = 1;
+    learned(s, ids.slice(half, half + 1), 2);
+    expect(elitePick(s, scene)!.words[0]).toBe(ids[half - 1]);
+    expect(elitePick(s, scene)!.words).not.toContain(ids[0]);
     s.level = 8;
     expect(elitePick(s, scene)).toBeNull();
   });
@@ -119,12 +125,12 @@ describe('场景精英: how it fights', () => {
     }
   });
 
-  it('each part pays ×1.2; the last part of a first elite brings an iron chest', () => {
+  it('each part pays ×1.2 and at least the due rate; the last part brings the elite chest', () => {
     const s = newGame('T', 'student');
     s.level = 9;
     const w = WORD_BY_ID[scene.words![0]];
     learned(s, [w.id], 2);
-    const plain = applyWin(structuredClone(s), startBattle(s, w, makeRng(5)), makeRng(5));
+    const plain = applyWin(structuredClone(s), { ...startBattle(s, w, makeRng(5)), c1: true }, makeRng(5)); // C1 fields have the same floor
     const s2 = structuredClone(s);
     const b = startBattle(s2, w, makeRng(5), { elite: true });
     b.elite = { scene: scene.id, words: scene.words!.slice(0, 3), seg: 0, review: false };
@@ -134,6 +140,9 @@ describe('场景精英: how it fights', () => {
     const s3 = structuredClone(s);
     const last = startBattle(s3, w, makeRng(5), { elite: true });
     last.elite = { scene: scene.id, words: scene.words!.slice(0, 3), seg: 2, review: false };
-    expect(applyWin(s3, last, makeRng(5)).chest).toBe('iron');
+    const { chest } = applyWin(s3, last, makeRng(5));
+    expect(ELITE_CHESTS.map((r) => r.kind)).toContain(chest?.kind);
+    expect(chest?.elite).toBe(scene.id);
+    expect(chest?.gear).toBeTruthy(); // the first one always holds gear
   });
 });

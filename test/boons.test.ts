@@ -6,9 +6,9 @@ import { makeQuestion, resolveTurn, startBattle, type Battle, type LogLine } fro
 import { applyLoss, applyWin } from '../src/core/outcomes';
 import { articlesOf } from '../src/core/bothRight';
 import { cap, count } from '../src/core/items';
-import { rhythmDue } from '../src/core/elite';
+import { eliteBeaten, rhythmDue } from '../src/core/elite';
 import {
-  BOONS, BOON_IDS, boonBlocks, boonGear, boonHurt, boonLure, boonName, boonProgress, boonsOnAnswer, boonsOnWin, boonsOpen, boonText, clearBoons,
+  BOONS, BOON_IDS, boonBlocks, boonHurt, boonName, boonProgress, boonsOnAnswer, boonsOnWin, boonsOpen, boonText, clearBoons, gearReady,
   heldBoons, HOLD, huntKinds, HUNT_RUN, isKind, MAX_LV, pushedOut, returnBoons, rollOffer, skipBoons, skipGold, takeBoon, XP_CAP, type Boon, type BoonId,
 } from '../src/core/boons';
 
@@ -24,6 +24,8 @@ function game(level = 12, ...held: Boon[]): GameState {
   if (held.length) s.trip = { held };
   return s;
 }
+
+const won = (b: Battle): Battle => Object.assign(b, { outcome: 'win' });
 
 /** A field fight of the trip (the controller marks it so). */
 function field(s: GameState, w = noun('der'), seed = 1): Battle {
@@ -226,18 +228,44 @@ describe('强化: what sets them off', () => {
     expect(count(s, 'hint')).toBe(cap(s, 'hint'));
   });
 
-  it('有货 and 引怪 are used up once they go off', () => {
-    const s = game(12, { id: 'gear', lv: 1 }, { id: 'lure', lv: 1 });
-    expect(boonGear(s)).toBe(false);
-    expect(boonLure(s)).toBe(false);
+  it('引怪 goes off with the win, and waits while an elite is owed already', () => {
+    const s = game(12, { id: 'lure', lv: 1 });
+    s.flags.eliteNext = 12;
+    s.flags.eliteTick = 12;
     const b = field(s);
     for (let i = 0; i < 8; i++) boonsOnAnswer(s, b, right, log);
-    expect(boonGear(s)).toBe(true);
-    expect(boonGear(s)).toBe(false);
+    expect(held(s, 'lure')!.on).toBe(true);
+    applyWin(s, won(b), makeRng(5));
+    expect(held(s, 'lure')).toBeTruthy();
+    eliteBeaten(s, () => 0.5);
     expect(rhythmDue(s)).toBe(false);
-    expect(boonLure(s)).toBe(true);
+    expect(applyWin(s, won(field(s)), makeRng(6)).boons!.names).toEqual(['引怪']);
     expect(rhythmDue(s)).toBe(true);
     expect(heldBoons(s)).toEqual([]);
+  });
+
+  it('有货: the next elite leaves gear for sure, and one that would have left some anyway does not use it up', () => {
+    const chest = (seed: number, boon: boolean, dry = 0) => {
+      const s = game(12, ...(boon ? [{ id: 'gear', lv: 1, on: true } as Boon] : []));
+      s.flags.eliteChests = 5;
+      s.flags.eliteDry = dry;
+      const b = field(s, noun('der'), seed);
+      b.elite = { scene: 'r1-a1', words: ['a', 'b', b.word.id], seg: 2, review: false, rule: null };
+      expect(gearReady(s)).toBe(boon);
+      const r = applyWin(s, won(b), makeRng(seed));
+      expect(r.boons?.names ?? []).toEqual(boon && !gearReady(s) ? ['有货'] : []);
+      return { c: r.chest!, left: gearReady(s) };
+    };
+    let empty = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      if (!chest(seed, false).c.gear) empty++;
+      const r = chest(seed, true);
+      expect(r.c.gear).toBeTruthy();
+      expect(r.left).toBe(r.c.kind === 'crystal');
+    }
+    expect(empty).toBeGreaterThan(15);
+    // The third after two empty ones is sure by itself.
+    expect(chest(3, true, 2)).toMatchObject({ left: true });
   });
 
   it('nothing works outside the trip\'s field fights', () => {
@@ -313,7 +341,7 @@ describe('强化 in a real fight', () => {
     const b = pay({ id: 'hunt', lv: 1, k: 'der', n: 2 }, { id: 'gold', lv: 1 });
     expect(Math.abs(b.xp - a.xp * 2)).toBeLessThanOrEqual(1);
     expect(Math.abs(b.gold - a.gold * 2)).toBeLessThanOrEqual(1);
-    expect(b.boons?.names).toEqual(['专打 der']);
+    expect(b.boons?.names).toEqual(['专打 der', '发财']);
   });
 });
 

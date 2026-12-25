@@ -8,7 +8,7 @@
 import type { GramSys } from './gram/task';
 import { BOARDS } from './gram/boards';
 import type { Rng } from './rng';
-import type { GameState } from './state';
+import { gearRegion, type GameState } from './state';
 import type { Item, Quality } from './types';
 import { ENTRY_DEFS } from '../data/rulesBookDefs';
 import { bookState, entryForSys, STATE_ZH, type BookState } from './gram/bookStat';
@@ -92,8 +92,9 @@ export function makeGem(sys: GramSys, rng: Rng, twice = false): Gem {
   return { id: `gem${Math.floor(rng() * 1e9).toString(36)}`, sys, q, kind: kinds[Math.floor(rng() * kinds.length)] };
 }
 
+/** Shards are paid from, and go to, the region your gear counts in (on a 蚀变 map that is not the one you stand in). */
 function balKey(s: GameState): string {
-  return String(s.region ?? 1);
+  return String(gearRegion(s));
 }
 
 /** Craft: pays the shards, adds the gem to the gem bag. `right` = the 言灵锁 was answered right. */
@@ -160,7 +161,7 @@ export function fillGems(s: GameState, sys: GramSys | undefined): Gem[] {
       g.step = (g.step ?? 0) + 1;
       g.recarve = true;
       s.gemFull = [...new Set([...(s.gemFull ?? []), g.sys])];
-      const k = String(s.region ?? 1);
+      const k = balKey(s);
       s.shardBal = { ...(s.shardBal ?? {}), [k]: (s.shardBal?.[k] ?? 0) + GEM.fillShards };
       out.push(g);
     }

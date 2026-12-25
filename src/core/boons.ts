@@ -13,7 +13,7 @@
 import { articlesOf } from './bothRight';
 import { count as itemCount, addItem, cap as itemCap, itemsOpen, type Consumable } from './items';
 import { CONFIG } from './config';
-import { rhythmState } from './elite';
+import { rhythmDue, rhythmState } from './elite';
 import { WORDS } from '../data/words';
 import type { Rng } from './rng';
 import type { GameState } from './state';
@@ -304,8 +304,10 @@ export interface BoonWin {
   gold: number;
   /** 捡漏. */
   item: Consumable | null;
-  /** The boons that paid, by name. */
+  /** The boons that went off, by name. */
   names: string[];
+  /** 引怪 was one of them: the next elite is owed now. */
+  lured?: boolean;
 }
 
 /** A monster is beaten: its XP and gold factors, 专打 and 捡漏 counted. Elite parts and pack mates never break a 专打 (you did
@@ -348,6 +350,7 @@ export function boonsOnWin(s: GameState, b: Battle, rng: Rng, opts: { pack?: boo
       case 'gold':
         if (!clean) break;
         out.gold += v - 1;
+        paid();
         break;
       case 'find':
         x.n = clean ? (x.n ?? 0) + 1 : 0;
@@ -372,21 +375,25 @@ function findItem(s: GameState, rng: Rng): Consumable | null {
   return addItem(s, k) ? k : null;
 }
 
-/** 引怪, once earned: the elite rhythm is full at once, so the next refill of the field you stand in sends the elite. */
-export function boonLure(s: GameState): boolean {
+/** 引怪, once earned: the count to the next elite is full at once, so the next refill sends it. While one is owed already it
+ *  waits, or it would be spent for nothing. Returns its name when it went off. */
+export function boonLure(s: GameState): string | null {
   const x = heldBoons(s).find((y) => y.id === 'lure' && y.on);
-  if (!x) return false;
-  s.flags.eliteTick = Math.max(rhythmState(s).wins, rhythmState(s).need);
+  if (!x || rhythmDue(s)) return null;
+  s.flags.eliteTick = rhythmState(s).need;
   drop(s, x);
-  return true;
+  return boonName(x);
 }
 
-/** 有货, once earned: the elite chest being filled now is sure to hold a piece of gear. Uses it up, so ask only for a chest
- *  that might otherwise come without one. */
-export function boonGear(s: GameState): boolean {
+/** 有货, earned: the next elite's chest is sure to hold a piece of gear. */
+export const gearReady = (s: GameState): boolean => heldBoons(s).some((x) => x.id === 'gear' && x.on);
+
+/** … and used up on it. Returns its name. */
+export function spendGear(s: GameState): string | null {
   const x = heldBoons(s).find((y) => y.id === 'gear' && y.on);
-  if (x) drop(s, x);
-  return !!x;
+  if (!x) return null;
+  drop(s, x);
+  return boonName(x);
 }
 
 /** The pick opens with the first elites (9 级). */
