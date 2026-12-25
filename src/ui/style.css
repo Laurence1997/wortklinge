@@ -311,15 +311,44 @@ canvas.slot-icon.q-red { border-color: var(--q-red, #ff3a3a); }
 #chest-fx { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(7, 4, 10, 0.72); cursor: pointer; }
 #chest-fx .cfx-panel { min-width: 340px; max-width: 520px; padding: 18px 22px; border: 1px solid #4e1616; background: #0f0809; text-align: center; box-shadow: 0 0 40px rgba(143, 31, 36, 0.35); }
 #chest-fx .cfx-title { color: #e8dccf; font-size: 15px; margin-bottom: 6px; }
-#chest-fx .cfx-box { position: relative; width: 96px; height: 96px; margin: 8px auto 12px; }
-#chest-fx .cfx-chest { position: relative; z-index: 1; image-rendering: pixelated; }
-#chest-fx .cfx-box.shake .cfx-chest { animation: cfx-shake 0.32s linear; }
-@keyframes cfx-shake { 0%, 100% { transform: translate(0, 0) rotate(0); } 20% { transform: translate(-3px, 0) rotate(-4deg); } 40% { transform: translate(3px, -1px) rotate(4deg); } 60% { transform: translate(-2px, 0) rotate(-3deg); } 80% { transform: translate(2px, -1px) rotate(2deg); } }
-#chest-fx .cfx-glow { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: radial-gradient(circle, var(--q) 0%, transparent 70%); opacity: 0; }
-#chest-fx .cfx-glow.on { animation: cfx-glow 0.6s ease-out forwards; }
-@keyframes cfx-glow { from { transform: scale(1); opacity: 0.95; } to { transform: scale(22); opacity: 0.35; } }
+/* 开箱动画 2.0 (1.0.117): the scene is dark on every map, so white light shows on the bright ones too. --q = light, --w = beam width. */
+body.chest-playing #modal { visibility: hidden; }
+#chest-fx .cfx-scene { --q: #e6ded4; --w: 44px; position: relative; overflow: hidden; margin: 10px 0 14px; background: linear-gradient(#0d0a14, #1a1220 70%, #0d0a10); border: 2px solid #3a2a34; transition: background-color .2s; }
+#chest-fx .cfx-scene.grand { width: 460px; max-width: 100%; height: 280px; }
+#chest-fx .cfx-scene.small-chest { height: 178px; }
+#chest-fx .cfx-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 34px; background: #241a26; border-top: 3px solid #35273a; }
+#chest-fx .cfx-holder { position: absolute; z-index: 2; left: 50%; bottom: 18px; transform: translateX(-50%); line-height: 0; }
+#chest-fx .cfx-chest { image-rendering: pixelated; }
+#chest-fx .cfx-holder.shake .cfx-chest { animation: cfx-shake 0.28s linear; }
+@keyframes cfx-shake { 0%, 100% { transform: none; } 20% { transform: translate(calc(var(--amp, 3px) * -1), 0) rotate(-3deg); } 40% { transform: translate(var(--amp, 3px), -2px) rotate(3deg); } 60% { transform: translate(calc(var(--amp, 3px) * -1), 0) rotate(-2deg); } 80% { transform: translate(var(--amp, 3px), -1px) rotate(2deg); } }
+#chest-fx .cfx-holder.burst .cfx-chest { animation: cfx-burst 0.3s ease-out; transform-origin: 50% 100%; }
+@keyframes cfx-burst { 0% { transform: scale(1.12, 0.86); } 45% { transform: scale(0.95, 1.1); } 100% { transform: none; } }
+/* The light column stands behind the chest: hard steps, not a soft blur, to sit with the pixels. */
+#chest-fx .cfx-beam { position: absolute; left: 50%; top: 0; bottom: 62px; width: var(--w); transform: translateX(-50%); opacity: 0; background: linear-gradient(90deg, transparent 0 8%, color-mix(in srgb, var(--q) 35%, transparent) 8% 24%, color-mix(in srgb, var(--q) 70%, transparent) 24% 40%, color-mix(in srgb, var(--q) 45%, #fff7e8) 40% 60%, color-mix(in srgb, var(--q) 70%, transparent) 60% 76%, color-mix(in srgb, var(--q) 35%, transparent) 76% 92%, transparent 92%); -webkit-mask-image: linear-gradient(transparent, #000 45%); mask-image: linear-gradient(transparent, #000 45%); transition: width .14s steps(4); }
+#chest-fx .grand.lit .cfx-beam { opacity: .9; }
+#chest-fx .cfx-beam.step { animation: cfx-beam 0.24s steps(5) both; }
+@keyframes cfx-beam { from { clip-path: inset(75% 0 0 0); } to { clip-path: inset(0); } }
+#chest-fx .cfx-glow { position: absolute; z-index: 1; left: 50%; bottom: -30px; width: 360px; height: 220px; margin-left: -180px; background: radial-gradient(closest-side, var(--q), transparent); opacity: 0; }
+#chest-fx .lit .cfx-glow { opacity: .3; }
+#chest-fx .open .cfx-glow { opacity: .55; }
+#chest-fx .hush .cfx-beam, #chest-fx .hush .cfx-glow { opacity: 0; }
+#chest-fx .hush .cfx-holder { filter: brightness(.35); }
+#chest-fx .cfx-sparks { position: absolute; z-index: 3; left: 50%; bottom: 84px; }
+#chest-fx .cfx-sparks i { position: absolute; width: 5px; height: 5px; background: var(--q); opacity: 0; animation: cfx-spark 0.6s ease-out; }
+@keyframes cfx-spark { from { transform: none; opacity: 1; } 70% { opacity: 1; } to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+/* 橙装 */
+#chest-fx .cfx-rays { position: absolute; left: 50%; bottom: 84px; width: 760px; height: 760px; margin: 0 0 -380px -380px; opacity: 0; background: repeating-conic-gradient(color-mix(in srgb, var(--q) 34%, transparent) 0 9deg, transparent 9deg 24deg); }
+#chest-fx.legend .cfx-rays { opacity: 1; animation: cfx-rays 14s linear infinite; }
+@keyframes cfx-rays { to { transform: rotate(360deg); } }
+#chest-fx .cfx-word { position: absolute; z-index: 4; left: 0; right: 0; top: 22px; opacity: 0; font: 400 48px/1 var(--px-zh); letter-spacing: 10px; text-indent: 10px; color: #fff1d0; text-shadow: 3px 3px 0 #7a2408, -2px 0 0 #7a2408, 0 -2px 0 #7a2408, 2px 0 0 #7a2408, 0 2px 0 #7a2408; }
+#chest-fx .small-chest .cfx-word { top: 8px; font-size: 24px; }
+#chest-fx.legend .cfx-word { opacity: 1; animation: cfx-word 0.35s steps(6) both; }
+@keyframes cfx-word { from { transform: scale(2.4); opacity: 0; } to { transform: none; opacity: 1; } }
+#chest-fx.legend .cfx-panel, #chest-fx.legend .cfx-scene { border-color: #ff9a3a; }
+#chest-fx .cfx-item.q-orange, #chest-fx .cfx-item.q-red { outline: 2px solid var(--q-orange); outline-offset: 2px; background: color-mix(in srgb, var(--q-orange) 16%, transparent); }
+#chest-fx.calm *, #chest-fx.calm { animation: none !important; transition: none !important; }
 #chest-fx .cfx-items { display: flex; flex-direction: column; gap: 6px; min-height: 28px; text-align: left; }
-#chest-fx .cfx-item { display: flex; align-items: center; gap: 8px; color: #e8dccf; }
+#chest-fx .cfx-item { display: flex; align-items: center; gap: 8px; min-height: 32px; color: #e8dccf; }
 #chest-fx .cfx-item.pop { animation: cfx-pop 0.28s ease-out; }
 @keyframes cfx-pop { from { transform: translateY(-14px) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
 #chest-fx .cfx-pair { display: inline-flex; gap: 4px; margin-right: 4px; }
@@ -459,6 +488,7 @@ body.bright #chat input { background: #fff; color: var(--ink); border-color: var
 body.bright #chat .chat-tabs .tab { background: rgba(255, 252, 244, .9); color: var(--muted); border-color: var(--line-hi); }
 body.bright #chest-fx { background: rgba(60, 40, 15, .35); }
 body.bright #chest-fx .cfx-panel { background: #fffdf8; border-color: var(--line-hi); }
+body.bright #chest-fx .cfx-title, body.bright #chest-fx .cfx-item { color: var(--ink); }
 body.bright #pk { background: rgba(60, 40, 15, .3); }
 body.bright #dialog .choices .btn:hover:not(:disabled) { background: #f7ecd6; }
 body.bright .diary-line.reading { background: rgba(168, 106, 0, .08); }

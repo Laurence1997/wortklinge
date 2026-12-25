@@ -1845,7 +1845,7 @@ export class Controller {
     const r = openChest(this.state, kind, ilvl, this.rng);
     if (r.gem) toast(`${QUALITY_ZH[r.gem.q]}${gemText(r.gem)}（在篝火镶嵌）`, 'gold');
     if (this.state.settings.chestAnim !== false) {
-      afterMoment(() => playChest({ kind, title: CHEST_ZH[kind], result: r }, () => this.refresh(), this.chestSfx));
+      afterMoment(() => playChest({ kind, title: CHEST_ZH[kind], result: r, calm: !!this.state.settings.lessMotion }, () => this.refresh(), this.chestSfx));
       return;
     }
     afterMoment(() => sfx.loot());
@@ -1853,7 +1853,7 @@ export class Controller {
     if (r.bagFull) toast('背包满了，有东西没装下');
   }
 
-  readonly chestSfx = { open: () => sfx.loot(), item: (q: Quality) => (q === 'orange' ? sfx.orange : q === 'white' ? () => {} : sfx.loot)() };
+  readonly chestSfx = { open: () => sfx.loot(), rise: (step: number) => sfx.chestRise(step), item: (q: Quality) => (q === 'orange' ? sfx.orange : q === 'white' ? () => {} : sfx.loot)() };
 
   private chestWait = 0;
 
