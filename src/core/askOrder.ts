@@ -84,16 +84,26 @@ function sayForm(w: Word, say: { a: string; b: string }): string | undefined {
  *  typed grammar answer counts as written too: Bitte wenden Sie … is not asked after wenden. */
 export function formOf(w: Word, q: Question): string | undefined {
   if (q.type === 'saying') return q.say && sayForm(w, q.say);
-  if (q.gram) return q.options || q.gram.sys === 'notice' ? undefined : flat(q.gram.answer);
+  if (q.gram) return q.options || q.gram.sys === 'notice' ? undefined : gramForm(w, q);
   if (q.options || !q.answer || q.write || q.echo || q.combo || q.split || q.pool === 'colloc' || q.type === 'storm') return undefined;
   if (q.pat) return q.type === 'cloze' ? 'pat' : undefined; // the key words are the same in all its sentences
   if (q.type === 'plural') return flat(`die ${q.answer}`);
   if (q.type === 'conj') return flat(q.answer);
   if (q.type !== 'typed' && q.type !== 'cloze' && q.type !== 'steady') return undefined;
   if (q.pron) return `pron ${flat(q.answer)}`;
-  if (!hasArticleQuestion(w)) return flat(q.answer);
-  const [before, after] = q.type === 'cloze' && q.focus.includes('___') ? q.focus.split('\n')[0].split('___') : ['', ''];
-  return nounForm(w, { before, blank: q.answer, after: after ?? '' });
+  return hasArticleQuestion(w) ? nounForm(w, slotOf(q, q.answer)) : flat(q.answer);
+}
+
+/** The slot of a question with a gap. */
+function slotOf(q: Question, blank: string): { before: string; blank: string; after: string } {
+  const [before, after] = (q.type === 'cloze' || q.gram) && q.focus.includes('___') ? q.focus.split('\n')[0].split('___') : ['', ''];
+  return { before, blank, after: after ?? '' };
+}
+
+/** A grammar answer that is the monster's own noun counts like the noun (Geben Sie mir bitte einen Koffer after den Koffer). */
+function gramForm(w: Word, q: Question): string {
+  const a = q.gram!.answer, toks = flat(a).split(' ');
+  return hasArticleQuestion(w) && toks.length > 1 && [flat(w.de), flat(w.pl)].includes(toks[toks.length - 1]) ? nounForm(w, slotOf(q, a)) : flat(a);
 }
 
 /** The form its word has in a sentence that was written whole (Ich brauche einen Raum. → der Raum in the fourth case). */
@@ -114,6 +124,13 @@ export function formInLine(w: Word, line: string | undefined): string | undefine
 /** Its own word was answered right in this fight: written, or said aloud (a never-written word has to be written). */
 export const ownDone = (b: Battle): boolean => !!b.wrote || !!b.saidOwn;
 
+/** zwei Räume, Räume alone and den Räumen have die Räume in them. */
+export function hasPlural(w: Word, form: string | undefined): boolean {
+  if (!form || !w.pl || w.pl === '-' || w.plOnly || w.pl === w.de) return false;
+  const noun = flat(form).split(' ').pop();
+  return noun === flat(w.pl) || (flat(form).startsWith('den ') && noun === flat(`${w.pl}n`));
+}
+
 /** Every form of its word that counts as written in this fight: what was written right, without its article too, and
  *  with any form of it the word as the list has it. */
 export function written(b: Battle): Set<string> {
@@ -121,10 +138,8 @@ export function written(b: Battle): Set<string> {
   for (const a of b.asks ?? []) {
     if (!a.ok || !a.f) continue;
     out.add(a.f);
-    const bare = a.f.replace(/^(der|die|das|den|dem|des) /, '');
-    if (hasArticleQuestion(b.word)) out.add(bare);
-    // zwei Räume and den Räumen have die Räume in them.
-    if (b.word.pl && !b.word.plOnly && b.word.pl !== b.word.de && (bare === flat(b.word.pl) || (a.f.startsWith('den ') && bare === flat(`${b.word.pl}n`)))) out.add(flat(`die ${b.word.pl}`)).add(flat(b.word.pl));
+    if (hasArticleQuestion(b.word)) out.add(a.f.replace(/^(der|die|das|den|dem|des) /, ''));
+    if (hasPlural(b.word, a.f)) out.add(flat(`die ${b.word.pl}`)).add(flat(b.word.pl));
   }
   if (ownDone(b)) for (const x of [fullForm(b.word), b.word.de]) out.add(flat(x));
   return out;

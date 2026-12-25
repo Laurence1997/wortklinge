@@ -17,7 +17,8 @@
 //   ⑤ the teaching fights; ⑥ bosses may ask for the same thing in another way (below);
 //   ⑦ before typing opens, and in the 认 part of an elite, several choices have the same answer;
 //   ⑧ the last open question of a notice or a letter comes again at once: there is nothing left to put between.
-//   After a miss with nothing else left, 听整句选意思 (a choice) stands between the two tries.
+//   After a miss with nothing else left, 听整句选意思 (a choice) stands between the two tries; 选德语 only for a word with
+//   no sentence to spare. A sentence let through with a slip in the word itself is a miss of the word.
 //
 // More fights: ASK_N=20 npx vitest run test/askOrder.test.ts
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -97,6 +98,8 @@ interface Seen {
   page: string;
   lines: string[];
   last?: { face: string; ok: boolean };
+  /** What was missed before the 选德语 that stands between two tries. */
+  retry?: string;
 }
 
 const broken: string[] = [];
@@ -126,7 +129,7 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
     const f = form(w, q.gram?.answer ?? q.answer!);
     if (m.forms.has(f) && !samePlural) bad(`2 已经写对的「${f}」又要写一遍`);
     // ① a miss, or the page of a new word, may be followed by the same word.
-    if (last?.ok && !samePlural && holds(m.page, flat(q.answer))) bad(`3 答案「${q.answer}」刚在上一页露过`);
+    if (last?.ok && !samePlural && m.retry !== same && holds(m.page, flat(q.answer))) bad(`3 答案「${q.answer}」刚在上一页露过`);
   }
   if (q.gram?.lock) {
     // 锁链: three questions on one sentence, each only while its answer has not been read.
@@ -257,6 +260,7 @@ function fight(p: Play, pack: Battle[], name: string): void {
     const r = resolveTurn(s, b, move, q, input, rng, pack);
     m.story[m.story.length - 1] += ok === r.correct ? (ok ? ' ✓' : ' ✗') : r.correct ? ' ✓（判对）' : ' ✗（示范答案判错）';
     note(b, q, move, m, r.correct, line0.full, line0.line);
+    if (!ok) m.last!.ok = false;
     if (b.artCtx && q.type === 'pickZh' && !q.listen) m.last = undefined; // ①
     for (const id of r.correct && q.mates ? b.chorusHits ?? [] : []) {
       const o = seen.get(pack.find((x) => x.word.id === id)!);
@@ -272,6 +276,7 @@ function note(b: Battle, q: Question, move: Move, m: Seen, ok: boolean, whole: s
   const sentences = [q.full, q.gram?.full, q.type === 'sentence' || q.write === 'order' || q.write === 'slot' ? q.answer : undefined, lineBack(b, q, ok) ? whole : undefined].filter((x): x is string => !!x);
   m.lines = sentences.map(flat);
   m.page = [...m.lines, flat(q.focus), a, flat(said)].join(' ¦ ');
+  m.retry = q.type === 'pickDe' && !q.listen && m.last?.ok === false ? m.last.face : undefined;
   m.last = { face: face(q), ok };
   const mine = !q.gram && !q.echo && !q.scrambled;
   if (w.art && ['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'eines'].some((x) => holds(m.page, `${x} ${flat(w.de)}`))) m.article = true;

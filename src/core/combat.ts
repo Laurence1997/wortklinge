@@ -1,7 +1,7 @@
 // Turn-based combat as a reading game: the monster says its next move in German,
 // you pick a counter, then answer a question. You act first.
 
-import { askedRight, askKey, flat, floorOf, formInLine, formOf, justGave, lastAsk, layerOf, lineBack, mayAsk, newAsk, ownDone, shownBy, written, type Asked } from './askOrder';
+import { askedRight, askKey, flat, floorOf, formInLine, formOf, hasPlural, justGave, lastAsk, layerOf, lineBack, mayAsk, newAsk, ownDone, shownBy, written, type Asked } from './askOrder';
 import { isPreviewed } from './preview';
 import { genderHint } from './genderRules';
 import { CONFIG, DAY, HOUR, monsterHpAt, playerBaseHp } from './config';
@@ -1928,7 +1928,9 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     const last = lastAsk(b)?.k;
     const all = dictAll(w, (p) => open(p) && (!isNoun || !!w.plOnly || !pluralSlot(w, p)));
     const old = all.filter((q) => askKey(q) !== last && !justGave(b, q));
-    const bare = isNoun ? clozeQ(s, w, rng, 'base') : null;
+    // (Der ___ ist schnell vorbei. would leave der Vormittag on the page, the very answer that is still open.)
+    const base = isNoun ? clozeQ(s, w, rng, 'base') : null;
+    const bare = base && !` ${flat(base.full)} `.includes(` ${flat(fullForm(w))} `) ? base : null;
     const v =
       takeNew(wordGaps(s, b), rng) ??
       (last !== 'typed' ? bareTyped() : null) ??
@@ -2009,17 +2011,14 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
       const g = pickGramAsk(s, gramOwn(s, w, rng, (t) => mayAsk(b, gramQuestion(t))), rng);
       if (g) out.push({ q: gramQuestion(g.task, g.board), wt: unmet ? 1.5 : 3, first: !!g.board });
     }
-    const pb = prepBlankTask(s, w, rng, (full) => seenNow.has(lineKey(full)));
-    if (pb) {
-      const q = gramQuestion(pb, boardDue(s, pb.sys));
-      if (mayAsk(b, q)) out.push({ q, wt: 1.5 });
-    }
+    const pb = prepBlankTask(s, w, rng, (full) => seenNow.has(lineKey(full)), (t) => mayAsk(b, gramQuestion(t)));
+    if (pb) out.push({ q: gramQuestion(pb, boardDue(s, pb.sys)), wt: 1.5 });
     const slot = has(s.level, 'slot') ? slotQ() : null;
     if (slot) out.push({ q: slot, wt: 2 });
     if (has(s.level, 'wordOrder')) {
-      const t = orderTask(w, rng, (full) => !heard(full));
-      const q: Question | null = t && { type: 'cloze', write: 'order', prompt: `排句：用「${t.first}」开头，把词块排成一句，打出整句 · ${t.zh}`, focus: t.shown.join('  /  '), answer: t.answer, full: t.answer };
-      if (q && mayAsk(b, q)) out.push({ q, wt: 2 });
+      const order = (answer: string, prompt = '', focus = ''): Question => ({ type: 'cloze', write: 'order', prompt, focus, answer, full: answer });
+      const t = orderTask(w, rng, (full) => !heard(full) && mayAsk(b, order(full)));
+      if (t) out.push({ q: order(t.answer, `排句：用「${t.first}」开头，把词块排成一句，打出整句 · ${t.zh}`, t.shown.join('  /  ')), wt: 2 });
     }
     // 回音怪 (2026-11-23): a word with a minimal-pair partner sometimes asks the pair (rolled when the fight starts).
     if (b.echoPair && !b.echoDone && ears) out.push({ q: echoQ(b.echoPair, '回音怪'), wt: 3 });
@@ -2156,6 +2155,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     const { seg } = b.elite!;
     const rule = b.elite!.rule === 'echo' && !ears ? null : b.elite!.rule ?? null;
     if (seg === 0 || !canType) {
+      if (canType && ownDone(b)) return null; // written already: a choice would be a step back
       if (rule === 'echo') return [listenDe(), hearQ()].find((q): q is Question => !!q && newAsk(b, q)) ?? chooseQ();
       const q = rule === 'scramble' && canType ? scrambledQ() : null;
       return q && newAsk(b, q) ? q : q && !missed ? null : (q && hearQ()) ?? chooseQ();
@@ -2409,7 +2409,8 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
   noteSaid(b);
   const a = asker(s, b, move, rng, skillId, inPack, mates);
   let q: Question | null = null;
-  for (let i = 0; i < DRAWS && !q; i++) q = a.next();
+  // (After a right answer it stands because nothingNew drew something new: it is there to be found.)
+  for (let i = 0; i < (lastAsk(b)?.ok ? 4 * DRAWS : DRAWS) && !q; i++) q = a.next();
   q ??= a.again();
   if (move === 'attack' && !q.chain) b.chainOffer = false;
   if (q.gram?.sys === 'listen' || q.gram?.sys === 'blind') b.replays = LISTEN.replays + (b.fx.charm?.replay ?? 0);
@@ -2923,7 +2924,7 @@ function cutCheck(s: GameState, b: Battle, q: Question, input: string, ok: boole
  *  what its check found, the gap of a 盲听. A person form, a pronoun, a grammar question or the bare noun is not the word
  *  itself. */
 function answersOwn(b: Battle, q: Question, found: Word | undefined): boolean {
-  if (q.gram?.sys === 'blind') return !hasArticleQuestion(b.word) || !!typedArticle(q.answer ?? '', b.word);
+  if (q.gram?.sys === 'blind') return b.pluralMon ? hasPlural(b.word, q.answer) : !hasArticleQuestion(b.word) || !!typedArticle(q.answer ?? '', b.word);
   if (q.gram || q.pron || q.split || q.pool === 'colloc' || q.review || q.partner || q.options) return false;
   if (q.type === 'sentence' || q.write || q.type === 'storm') return found?.id === b.word.id;
   if (q.type === 'plural') return !!b.pluralMon;
@@ -2937,6 +2938,7 @@ const ownInLine = (input: string, fix: string | undefined, w: Word): boolean => 
 /** A pack mate's own word was written in an answer to the target (齐鸣, und). */
 function nameWritten(o: Battle, k: string, f: string | undefined, clean: boolean): void {
   o.wrote = true;
+  o.direct = o.directOffer = false;
   if (clean) o.wroteClean = true;
   if (o.word.art) o.artSeen = true;
   (o.asks ??= []).push({ k, ...(f ? { f } : {}), lv: null, ok: true });
@@ -2952,7 +2954,7 @@ function noteAsk(b: Battle, q: Question, lv: Asked['lv'], ok: boolean, correct: 
   (b.asks ??= []).push({ k: askKey(q), ...(f ? { f } : {}), lv, ok });
   const lines = [q.full, q.gram?.full, whole, lineBack(b, q, ok) ? b.intent?.full : undefined].filter((x): x is string => !!x);
   for (const x of [...lines, ...(q.listen ? [q.listen] : [])]) (b.shownLines ??= []).push(lineKey(x));
-  const page = [...lines, q.focus, correct];
+  const page = [...lines, q.focus, correct, b.intent?.line];
   b.justShown = shownBy(page);
   const shout = b.saying && b.intent.line === shoutLine(b.saying).line ? `${b.saying.a} ${b.saying.b}` : undefined;
   b.justHeard = q.listen || shout ? flat(q.listen ?? shout) : undefined;

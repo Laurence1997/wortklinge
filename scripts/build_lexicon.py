@@ -193,7 +193,7 @@ def mark(sentence, w):
         return None
     toks = tokens(sentence)
     pos = w['pos']
-    if pos == 'n':
+    if pos == 'n' or (pos == 'name' and w.get('art')):  # der Irak, die USA: with the article too
         forms = noun_forms(w['de'], w.get('pl'))
         for i, (a, b, t) in enumerate(toks):
             if t in forms:
