@@ -313,6 +313,16 @@ canvas.slot-icon.q-red { border-color: var(--q-red, #ff3a3a); }
 #chest-fx .cfx-title { color: #e8dccf; font-size: 15px; margin-bottom: 6px; }
 /* 开箱动画 2.0 (1.0.117): the scene is dark on every map, so white light shows on the bright ones too. --q = light, --w = beam width. */
 body.chest-playing #modal { visibility: hidden; }
+/* The chest on the lock panel. */
+.lock-top { display: flex; align-items: center; gap: 22px; margin: 4px 0 12px; }
+.lock-top > :last-child { flex: 1; min-width: 0; }
+.lock-chest { flex: none; line-height: 0; }
+/* The chest of a beaten elite or boss comes while its banner is still up: the banner moves clear of the panel. */
+#ui:has(#modal .lock-top) > #banner { top: 12%; }
+#modal .bag + .acts { margin-top: 12px; }
+.lock-chest .cfx-chest { image-rendering: pixelated; }
+.lock-chest.drop { animation: lock-drop 0.26s ease-in; }
+@keyframes lock-drop { from { transform: translateY(-26px); opacity: 0; } 70% { transform: none; opacity: 1; } 85% { transform: translateY(-4px); } to { transform: none; } }
 #chest-fx .cfx-scene { --q: #e6ded4; --w: 44px; position: relative; overflow: hidden; margin: 10px 0 14px; background: linear-gradient(#0d0a14, #1a1220 70%, #0d0a10); border: 2px solid #3a2a34; transition: background-color .2s; }
 #chest-fx .cfx-scene.grand { width: 460px; max-width: 100%; height: 280px; }
 #chest-fx .cfx-scene.small-chest { height: 178px; }

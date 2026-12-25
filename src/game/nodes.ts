@@ -22,8 +22,8 @@ import { CONFIG } from '../core/config';
 import { UNLOCK, has } from '../core/unlocks';
 import { dialogOpen, toast } from '../ui/feedback';
 import { isRetired, needsVerify, stageOf } from '../core/srs';
-import { eligible, fieldCleared } from '../core/spawn';
-import { lockedReason, sceneProgress, sceneState } from '../core/sceneProgress';
+import { fieldCleared } from '../core/spawn';
+import { lockedReason, sceneOpen, sceneProgress, sceneState } from '../core/sceneProgress';
 import { erodeOpen, purified } from '../core/erosion';
 import { challengeLevel } from '../core/challenge';
 import { fastTrackWord } from '../core/combat';
@@ -232,9 +232,8 @@ export class NodeNav {
     return this.here ? nearestFirst(this.monstersIn(this.here), anchorPx(this.here)) : [];
   }
 
-  /** A field scene is open when some word of its group can spawn now (greetings, verbs… wait for typing at Lv2). */
   open(sc: SceneDef): boolean {
-    return !sc.words || sc.words.some((id) => WORD_BY_ID[id] && eligible(this.s, WORD_BY_ID[id]));
+    return sceneOpen(this.s, sc);
   }
 
   /** Slots of a scene: the zone keeps about CONFIG.map.zoneSlots monsters spread over its open scenes (at least
@@ -418,6 +417,14 @@ export class NodeNav {
     return true;
   }
 
+  /** The status box's elite line (1.0.118): walk to it; in its scene already, fight it. */
+  toElite(): void {
+    const m = this.w.monsters.find((x) => x.elite);
+    if (!m) return;
+    if (this.sceneOf(m) === this.here) this.fight(m);
+    else this.travel(this.sceneOf(m).id);
+  }
+
   /** 近路 (说服对象): straight to another scene of this region. */
   jump(id: string): void {
     const sc = SCENE_BY_ID[id];
@@ -433,6 +440,7 @@ export class NodeNav {
     this.w.player.setTexture('hero0');
     // Fields left half-empty while you stood in them refill now that you have moved.
     for (const z of new Set(scenesOf(this.w.map.region).map((x) => x.zone).filter(Boolean))) this.w.fillZone(z as ZoneId);
+    this.w.placeElite();
     this.claim();
     this.draw();
     // 驿站 (0.6 第 6 块): crossroads you have stood on become teleport targets from Lv21.

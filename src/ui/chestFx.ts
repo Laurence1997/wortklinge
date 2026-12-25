@@ -3,10 +3,11 @@
 // first: a column climbs from white to the best quality inside, then the lid opens and the best item comes out last.
 // 橙装: the light goes out for a moment, then bursts. With a right 言灵锁 each item shows its two rolls and keeps the
 // better one. Any key or click jumps to the end; the screen flash is in reds, not white. The timing is in chestPlan.ts.
+// 精英宝箱 (1.0.118): the same climb. White light alone means gold and shards only; the first green says there is an item.
 
-import type { ChestKind, ChestResult } from '../core/chest';
+import { isEliteChest, type ChestKind, type ChestResult } from '../core/chest';
 import type { Item, Quality } from '../core/types';
-import { chestCanvas } from './chestArt';
+import { chestCanvas, runesOf } from './chestArt';
 import { chestPlan, isGrand, tier } from './chestPlan';
 import { icon, SLOT_TILE } from './icons';
 import { h } from './dom';
@@ -14,12 +15,26 @@ import { h } from './dom';
 const Q_ZH: Record<Quality, string> = { white: '普通', green: '优秀', purple: '史诗', orange: '传说', red: '套装最高档' };
 const Q_COLOR: Record<Quality, string> = { white: '#e6ded4', green: '#5fdc7f', purple: '#b07cff', orange: '#ff9a3a', red: '#ff3a3a' };
 
+export type ChestLoot = Pick<ChestResult, 'items' | 'gold' | 'shards' | 'rolls' | 'carved' | 'nextSure'>;
+
+/** 「60 金币 · 10 片碎片」: what is in the chest besides items ('' = nothing). */
+export const lootLine = (r: ChestLoot): string => [r.gold ? `${r.gold} 金币` : '', r.shards ? `${r.shards} 片碎片` : ''].filter(Boolean).join(' · ');
+/** A 精英宝箱 without an item says so, or what the 言石 you wear got instead ('' = it has one, or this is another chest). */
+export function noItemLine(kind: ChestKind, r: ChestLoot): string {
+  if (!isEliteChest(kind) || r.items.length) return '';
+  if (!r.carved) return r.nextSure ? '这次没有装备，下一个必有' : '这次没有装备';
+  const full = r.carved.full ? `，${r.carved.full} 颗刻满了，可以免费重刻` : '';
+  return `${r.carved.n} 颗言石各 +1 题${full}${r.nextSure ? '，下一个必有装备' : ''}`;
+}
+
 export interface ChestShow {
   kind: ChestKind;
   title: string;
-  result: Pick<ChestResult, 'items' | 'gold' | 'rolls' | 'bagFull'>;
+  result: ChestLoot;
   /** 「减少动效」: no shaking, climbing or flashing, only the result. */
   calm: boolean;
+  /** 大木箱: the same chest, drawn a size larger. */
+  big?: boolean;
 }
 
 export interface ChestSfx {
@@ -38,8 +53,11 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
   const best = items.reduce<Quality>((b, it) => (tier(it.quality) > tier(b) ? it.quality : b), 'white');
   const top = tier(best) >= tier('orange');
   const grand = isGrand(c.kind);
+  const elite = isEliteChest(c.kind);
+  // A better 精英宝箱 throws more sparks.
+  const power = elite ? 0.75 + runesOf(c.kind) * 0.25 : 1;
   const plan = chestPlan(c.kind, items.map((it) => it.quality), c.calm);
-  const scale = grand ? 5 : 4;
+  const scale = grand || c.big ? 5 : 4;
 
   const holder = h('div.cfx-holder', chestCanvas(c.kind, { open: false }, scale));
   const beam = h('div.cfx-beam');
@@ -48,7 +66,9 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
   const scene = h(`div.cfx-scene.${grand ? 'grand' : 'small-chest'}`, h('div.cfx-rays'), beam, h('div.cfx-floor'), h('div.cfx-glow'), holder, sparks, word);
   const list = h('div.cfx-items');
   // The rows are reserved from the start, so the chest does not move up as they arrive.
-  const rows = items.length + (c.result.gold ? 1 : 0) + (c.result.bagFull ? 1 : 0);
+  const loot = lootLine(c.result);
+  const none = noItemLine(c.kind, c.result);
+  const rows = items.length + (loot ? 1 : 0) + (none ? 1 : 0);
   list.style.minHeight = `${Math.max(1, rows) * 42 - 6}px`;
   const hint = h('div.cfx-hint', '任意键跳过');
   const panel = h('div.cfx-panel', h('div.cfx-title', c.title), scene, list, hint);
@@ -69,11 +89,12 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
     void el.offsetWidth;
     el.classList.add(cls);
   };
-  const spark = (n: number, far: number) => {
+  const spark = (count: number, far: number, color = '') => {
+    const n = Math.round(count * power);
     for (let i = 0; i < n; i++) {
       const a = -Math.PI * (0.1 + (0.8 * (i + Math.random())) / n);
       const d = far * (0.55 + Math.random() * 0.45);
-      const s = h('i', { style: `--dx:${Math.round(Math.cos(a) * d)}px;--dy:${Math.round(Math.sin(a) * d)}px;animation-delay:${Math.round(Math.random() * 90)}ms` });
+      const s = h('i', { style: `--dx:${Math.round(Math.cos(a) * d)}px;--dy:${Math.round(Math.sin(a) * d)}px;animation-delay:${Math.round(Math.random() * 90)}ms${color && `;background:${color}`}` });
       s.addEventListener('animationend', () => s.remove());
       sparks.append(s);
     }
@@ -102,10 +123,17 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
     if (animate) sfx.item(it.quality);
   };
 
+  let looted = false;
+  const showLoot = (animate: boolean) => {
+    if (looted || !loot) return;
+    looted = true;
+    list.append(h(`div.cfx-item${elite ? '' : '.small'}${animate ? '.pop' : ''}`, loot));
+  };
+
   const tail = () => {
-    if (c.result.gold) list.append(h('div.cfx-item.small', `${c.result.gold} 金币`));
-    if (c.result.bagFull) list.append(h('div.cfx-item.small.muted', `背包满了，${c.result.bagFull} 件没装下`));
-    if (!items.length && !c.result.gold && !c.result.bagFull) list.append(h('div.cfx-item.small.muted', '空的'));
+    showLoot(false);
+    if (none) list.append(h('div.cfx-item.muted', none));
+    if (!rows) list.append(h('div.cfx-item.small.muted', '空的'));
   };
 
   const rise = (q: Quality) => {
@@ -125,7 +153,7 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
     scene.classList.remove('lit');
     scene.classList.add('hush');
     holder.classList.remove('shake');
-    holder.replaceChildren(chestCanvas(c.kind, { open: false }, scale));
+    holder.replaceChildren(chestCanvas(c.kind, { open: false, runes: 0 }, scale));
   };
 
   const openUp = (animate: boolean) => {
@@ -141,6 +169,10 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
     if (!animate) return;
     restart(holder, 'burst');
     spark(top ? 26 : grand ? 12 : 5, top ? 210 : 120);
+    if (elite) {
+      spark(7, 130, '#ffcf4a');
+      spark(5, 150, '#6fe3ff');
+    }
     if (top) restart(flash, 'on');
     sfx.open();
   };
@@ -152,11 +184,12 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
     openUp(false);
     // Skipped before the orange came out: it still gets its sound.
     if (top && !plan.order.every((i) => tier(items[i].quality) < tier('orange') || shown.has(i))) sfx.item('orange');
+    if (elite) showLoot(false);
     plan.order.forEach((i) => showItem(i, false));
     tail();
     hint.textContent = '任意键收下';
     // Chests put themselves away; iron and gold leave their panel with the details.
-    at(plan.hold, close);
+    at(plan.hold + (none && c.result.carved ? 900 : 0), close);
   };
 
   const close = () => {
@@ -188,8 +221,34 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
   plan.rises.forEach((r) => at(r.at, () => rise(r.q)));
   if (plan.hush !== null) at(plan.hush, hush);
   at(plan.open, () => openUp(true));
+  if (plan.loot !== null) at(plan.loot, () => showLoot(true));
   plan.order.forEach((i, k) => at(plan.items[k], () => showItem(i, true)));
   at(plan.end, () => {
     if (!finished) finish();
   });
+}
+
+/** What writing the 言灵锁 is worth. */
+export const lockRule = (kind: ChestKind): string =>
+  isEliteChest(kind) ? '写对锁上的词，碎片翻倍，装备的品质掷两次取好的；写错了也照样打开。' : '写对锁上的词，箱子里的东西更好；写错了也照样打开。';
+/** The animation's title, read while the chest is still shut. An elite's chest may turn out to hold no gear, so its second
+ *  quality roll is not promised here: the item's own line shows it. */
+export const lockSays = (kind: ChestKind, ok: boolean): string =>
+  !ok ? '锁没认出来，箱子照样打开' : isEliteChest(kind) ? '锁开了，碎片翻倍' : '锁开了，品质各掷两次';
+
+/** The chest on the 言灵锁 panel, so you see which one you got before you write. A 精英宝箱 lights its ◈ one by one. */
+export function chestPicture(kind: ChestKind, calm: boolean, rune: (n: number) => void): HTMLElement {
+  const all = runesOf(kind);
+  const draw = (runes: number) => chestCanvas(kind, { open: false, runes }, 3);
+  const box = h(`div.lock-chest${calm ? '' : '.drop'}`, draw(calm ? all : 0));
+  if (!calm) {
+    for (let n = 1; n <= all; n++) {
+      window.setTimeout(() => {
+        if (!box.isConnected) return;
+        box.replaceChildren(draw(n));
+        rune(n);
+      }, 200 + n * 170);
+    }
+  }
+  return box;
 }

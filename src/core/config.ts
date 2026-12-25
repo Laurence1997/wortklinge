@@ -182,7 +182,8 @@ export const CONFIG = {
   },
 
   loot: {
-    smallDropRate: 0.2,
+    /** 1.0.118 (Lucas 2026-12-25「精英怪宝箱才可能掉装备」): plain monsters drop gear only until the elites open (9 级). */
+    smallDropRate: 0.1,
     qualityWeights: { white: 70, green: 24, purple: 5, orange: 1, red: 0 },
     bagSize: 30,
   },
@@ -232,8 +233,9 @@ export const CONFIG = {
   engrave: { from: 25, bonus: 0.2, particleFrom: 45, decay: [1, 0.7, 0.5, 0.3], varied: 0.15 },
   /** 怪物诅咒 (0.6, 25 级): share of monsters, reward. */
   curse: { from: 25, chance: 0.1, xpMult: 1.3, shards: 1 },
-  /** 野外精英 · 场景精英 (2026-11-23, 9 级): half of a scene group at 半名 → one elite; returns when `due` group words are due. */
-  elite: { half: 0.5, due: 3, segs: 3, dmgMult: 1.2, rewardMult: 1.2, repeatChest: 0.3, comboBonus: 0.5, dailyIron: 3 },
+  /** 野外精英 · 场景精英 (2026-11-23, 9 级). When it comes is the rhythm's business (src/core/elite.ts); `half` of a scene
+   *  group at 半名, or `due` of its words back as review monsters, only say which scene is asked first. */
+  elite: { half: 0.5, due: 3, segs: 3, dmgMult: 1.2, rewardMult: 1.2, comboBonus: 0.5 },
   boss3: { hp: 8, firstTimeSeconds: 45, laterSeconds: 30, xp: 1000, gold: 350 },
 };
 

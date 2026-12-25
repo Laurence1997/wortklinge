@@ -1,15 +1,16 @@
-// 装备掉落规则 (游戏设计 九): 主题套装 (101 级, 2 件和 4 件各有奖励) only drops from that region's monsters and bosses;
+// 装备掉落规则 (游戏设计 九): 主题套装 (101 级, 2 件和 4 件各有奖励) only comes from that region's elites (their chests,
+// src/core/chest.ts) and bosses (1.0.118; plain monsters dropped it too before);
 // 套装最高档 (原红装, Lucas 2026-11-25 瘦身并入套装; 111 级: 首领 1%、满级后裂隙第 10 层以上首领 3%, 连续 60 个首领没有
-// 下一个必出) is a set piece of the region at the top quality (stored as quality 'red'). 橙装保底 150 件.
+// 下一个必出) is a set piece of the region at the top quality (stored as quality 'red'). 橙装保底 40 件 (150 before 1.0.118,
+// when there was about ten times as much gear).
 // 铁匠打造和拓印 were cut (Lucas 2026-11-25, 「按推荐」): 碎片换装备 at the bonfire instead (九「碎片换装备」): the
 // shard 累计 unlocks tier n at 40 × n², the 余额 pays (first trade of a tier free, then 10 × n); quality and affixes
 // rolled as a drop; unwanted gear can be broken back into about 3 shards of the region you are in.
-// How set pieces are obtained waits for the docs thread. Numbers marked 暂定 are not in the doc yet.
 
 import { hourGold } from './classes';
 import { CONFIG } from './config';
 import { has } from './unlocks';
-import { addGearKill, regionTier } from './state';
+import { addGearKill, gearRegion, regionTier } from './state';
 import { regionLevels } from '../data/zones';
 import { makeItem, rollQuality } from './loot';
 import type { Rng } from './rng';
@@ -22,15 +23,16 @@ export const FORGE = {
   redFrom: 111,
   /** 暂定: gold per set piece, in hours of gold. */
   setGold: 0.5,
-  /** 暂定: chance of a set piece per kill in a region, and per boss kill there (101+). */
-  setKill: 0.02,
+  /** 101+: this share of the gear in the elites' chests is a set piece (an orange one never), and a boss that gives a chest
+   *  drops one this often. */
+  setElite: 0.4,
   setBoss: 0.2,
   /** 红装 and 橙装 drop rules (九). */
   redBoss: 0.01,
   redRiftBoss: 0.03,
   redRiftFloor: 10,
   redPity: 60,
-  orangePity: 150,
+  orangePity: 40,
 };
 
 export interface ForgeSave {
@@ -107,18 +109,18 @@ export function tradeShards(s: GameState, region: number, slot: Slot, rng: Rng, 
   return { ok: true, item: it, cost: i.cost };
 }
 
-/** Break a bag item into shards of the region you are in. */
+/** Break a bag item into shards of the region your gear counts in. */
 export function salvage(s: GameState, itemId: string): ForgeResult & { shards?: number } {
   const i = s.bag.findIndex((x) => x.id === itemId);
   if (i < 0) return { ok: false, why: '背包里没有这件。' };
   s.bag.splice(i, 1);
-  addGearKill(s, s.region ?? 1, 1, SHARD.salvage);
+  addGearKill(s, gearRegion(s), 1, SHARD.salvage);
   return { ok: true, shards: SHARD.salvage };
 }
 
-// ---- 保底: 橙装 150 件, 红装 60 个首领 -------------------------------------------------------------------------
+// ---- 保底: 橙装 40 件, 红装 60 个首领 --------------------------------------------------------------------------
 
-/** Call for every rolled drop quality (monsters, chests): after 150 drops with no orange the next one is orange. */
+/** Call for every rolled quality (monsters, chests, trades): the 40th piece in a row without an orange is one. */
 export function pityOrange(s: GameState, q: Quality, maxQ: Quality): Quality {
   if (maxQ !== 'orange' && maxQ !== 'red') return q;
   const f = forge(s);
@@ -177,19 +179,27 @@ export function setDef(region: number): SetDef | null {
   return { region, zh: `${a.zh}套`, two: { key, value }, four: FOUR_CYCLE[(region - 1) % FOUR_CYCLE.length] };
 }
 
+/** The region whose set you find here: the one your gear counts in, or on a 蚀变 map (a segment has no set) the map's own. */
+export function setRegion(s: GameState): number {
+  const g = gearRegion(s);
+  return setDef(g) ? g : s.region ?? 1;
+}
+
 /** A set piece of a region (purple, or the top tier 'red'). Null where the region has no set. */
 export function setPiece(s: GameState, region: number, rng: Rng, q: Quality = 'purple', slot?: Slot): Item | null {
   const d = setDef(region);
   if (!d) return null;
   const it = makeItem(rng, s.level, q, slot);
+  // 刻字孔 (25 级): every purple piece has one, these had none.
+  if (s.level >= CONFIG.engrave.from) it.socket = '';
   it.set = region;
   it.name = `${d.zh}${q === 'red' ? '·最高档' : ''}·${it.name}`;
   return it;
 }
 
-/** 101+: a kill (or a boss) in a region may drop one of its set pieces. */
-export function rollSetDrop(s: GameState, region: number, rng: Rng, boss = false): Item | null {
-  if (s.level < FORGE.setFrom || s.rift || rng() >= (boss ? FORGE.setBoss : FORGE.setKill)) return null;
+/** 101+: a boss of a region may drop one of its set pieces. */
+export function rollSetDrop(s: GameState, region: number, rng: Rng): Item | null {
+  if (s.level < FORGE.setFrom || s.rift || rng() >= FORGE.setBoss) return null;
   return setPiece(s, region, rng);
 }
 

@@ -32,9 +32,9 @@ describe('言石', () => {
   });
   it('the forgotten chest holds one from 62', () => {
     const s = setup();
-    expect(openChest(s, 'forgotten', 62, makeRng(3)).gem).toBeTruthy();
+    expect(openChest(s, { kind: 'forgotten', ilvl: 62 }, makeRng(3)).gem).toBeTruthy();
     s.level = 61;
-    expect(openChest(s, 'forgotten', 61, makeRng(3)).gem).toBeUndefined();
+    expect(openChest(s, { kind: 'forgotten', ilvl: 61 }, makeRng(3)).gem).toBeUndefined();
   });
 
   it('刻满: N right answers fill it, one step stronger, free re-carve only to a grammar never filled', () => {

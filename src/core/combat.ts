@@ -5,6 +5,7 @@ import { isPreviewed } from './preview';
 import { genderHint } from './genderRules';
 import { CONFIG, DAY, HOUR, monsterHpAt, playerBaseHp } from './config';
 import { runMult } from './run';
+import { boonBlocks, boonHurt, boonsOnAnswer, type BoonId } from './boons';
 import { gradeTyped, levenshtein, normalize, spellingNotes, type Verdict } from './grading';
 import { ELEMENT_ZH, generateIntent, INTENT_ZH } from './intents';
 import { between, makeRng, pick, shuffle, type Rng } from './rng';
@@ -68,6 +69,7 @@ export function gramQuestion(t: GramTask, board: ShownBoard | null = null): Ques
   return { type: 'grammar', prompt: t.prompt, focus: t.focus, options: t.options, answer: t.answer, gram: t, ...(board ? { board } : {}) };
 }
 import { CHALLENGE_CFG } from './challenge';
+import { addReviewLuck } from './chest';
 
 /** callout = 点名 in packs (shout the target's article); conj = write a verb form (Lv12+); plural = write the plural (Lv11+). */
 /** storm = 书写者「墨水风暴」(write 2–3 forms of the target's word); steady = 守护者「稳住」(an easy question on the target's word). */
@@ -302,7 +304,7 @@ export interface Battle {
   monster: MonsterState;
   fx: PlayerFx;
   cfx: ClassFx;
-  /** 宝箱怪 and rare monsters run away (「Ich muss los!」) and drop an iron chest. */
+  /** 宝箱怪 and rare monsters run away (「Ich muss los!」) and drop a big wood chest. */
   flees: boolean;
   /** Old class trial flag (classes were cancelled): always null. */
   trial: string | null;
@@ -350,7 +352,7 @@ export interface Battle {
   phraseStep?: number;
   /** 野外精英 · 场景精英 (2026-11-23): this fight is part `seg` (0 认 / 1 用 / 2 写) of a scene elite carrying `words`.
    *  精英 2.0 (1.0.79): `rule` = its rule (src/core/eliteRules.ts), null/absent = a plain elite. */
-  elite?: { scene: string; words: string[]; seg: number; review: boolean; rule?: EliteRule | null };
+  elite?: { scene: string; words: string[]; seg: number; review: boolean; rule?: EliteRule | null; /** Wrong answers in the parts before this one. */ slips?: number };
   /** 精英 2.0 护盾: broken in this part (each part starts shielded). */
   shieldDown?: boolean;
   /** 精英 2.0 三词合击: 'due' = the last part holds at 1 HP and the next blow is the combo; then 'ok' / 'miss'. */
@@ -466,6 +468,14 @@ export interface Battle {
   cutPend?: boolean;
   /** 包含关系 (1.0.103): the 「深一层」 kinds already asked this fight (each once, conj twice). */
   deepAsked?: string[];
+  /** 精英三选一 (1.0.119): a field fight of this trip, so the boons you hold work in it (set by the controller). */
+  trip?: boolean;
+  /** 一题没错 is gone: a wrong answer, a wrong stance or a hint in this fight. */
+  unclean?: boolean;
+  /** 终结技 written right in this fight (压轴). */
+  finisherOk?: boolean;
+  /** The boons that went off on the last answer (their chips flash). */
+  boonHit?: BoonId[];
   /** 斩杀 (0.6.x): this fight verifies a 待验证 word ('pend') or a retired word's 30-day 回响 check ('recheck'):
    *  glitched name, first question fixed (typing, no hint). */
   verify?: 'pend' | 'recheck';
@@ -535,7 +545,7 @@ export function startBattle(
   s: GameState,
   word: Word,
   rng: Rng,
-  opts: { isEcho?: boolean; tutorial?: Tutorial; trial?: string; rare?: boolean; elite?: boolean; challenge?: boolean; struct?: boolean; c1?: boolean } = {},
+  opts: { isEcho?: boolean; tutorial?: Tutorial; trial?: string; rare?: boolean; elite?: boolean; challenge?: boolean; struct?: boolean; c1?: boolean; /** An elite's old word: it stands at least at this level. */ minLvl?: number } = {},
 ): Battle {
   const t = now(s);
   // 快速通道: a 推定会 word comes as a new monster with the 「我认识它」 offer; its entry is dropped (missed unless named).
@@ -557,7 +567,7 @@ export function startBattle(
   // C1 fields (161+, Lucas 2026-11-28「按推荐」): the known words that fill them stand at your level, as 复习怪 do, so
   // the level gap no longer cuts them to 1 XP; HP and damage are those of any monster of your level (src/core/c1.ts).
   const c1 = !!opts.c1 && !opts.isEcho && !opts.tutorial && !opts.trial;
-  const lvl = c1 ? Math.max(lvl0, s.level) : lvl0;
+  const lvl = Math.max(lvl0, c1 ? s.level : 0, opts.minLvl ?? 0);
   const overdue = overdueSteps(s, word, t);
   // 锈名 (27 级): 审查修订 — only the look of 越久越肥 layers 3–4 (3+ intervals overdue); the HP comes from 越久越肥.
   const rusty = isReview && overdue >= CONFIG.rusty.overdue && s.level >= CONFIG.rusty.from && !opts.tutorial && !opts.elite;
@@ -2675,7 +2685,7 @@ export function answerReview(s: GameState, q: Question, ok: boolean, quality: 'c
     delete p.artHalf;
     setGuiming(p, now(s), false);
     addGearKill(s, shardRegion(s, w.region ?? 1), 1, 1);
-    s.flags.ctxDropBoost = ((s.flags.ctxDropBoost as number) ?? 0) + 1;
+    addReviewLuck(s);
     return { word: w, ok, next: p.due - now(s) };
   }
   if (!ok && p?.artHalf && p.stage === 2) {
@@ -2684,9 +2694,9 @@ export function answerReview(s: GameState, q: Question, ok: boolean, quality: 'c
   }
   if (ok) {
     const next = contextPass(s, w, now(s), quality);
-    // 审查修订: the review rewards live here now — an extra shard, and the next kill's drop chance ×1.5.
+    // 审查修订: the review rewards live here now — an extra shard, and a better chance of gear in the next elite's chest.
     addGearKill(s, shardRegion(s, w.region ?? 1), 1, 1);
-    s.flags.ctxDropBoost = ((s.flags.ctxDropBoost as number) ?? 0) + 1;
+    addReviewLuck(s);
     return { word: w, ok, next };
   }
   contextFail(s, w);
@@ -2708,6 +2718,7 @@ export function resolveTurn(
   /** 即时战 (81): 'act' = your answer only (the monsters act on their own cast bar), 'tick' = a cast bar ran out. */
   rt?: 'act' | 'tick',
 ): TurnReport {
+  b.boonHit = undefined;
   if (q.directName) return directTurn(s, b, q, input);
   if (q.chain) return chainTurn(s, b, q, input, rng);
   if (q.combo) return comboTurn(s, b, q, input);
@@ -3287,6 +3298,12 @@ export function resolveTurn(
       } else log.push({ text: q.type === 'callout' ? `没有谁叫 ${input}。落空。` : '没叫对。它没反应。', tone: 'bad' });
     }
 
+    // 这一趟的强化 (boons.ts): the streaks, 满墨, 硬骨头. A teaching turn, a review question and the like count for nothing.
+    if (!taughtNow && !q.review && !q.partner && q.type !== 'saying') {
+      const bo = boonsOnAnswer(s, b, { ok, hinted: !!q.whispered, written: typedQ, hard: qTier(q) === 2, inscribed: !!q.inscribed, finisher: isFinisher(q), slip: phaseFx === 'wrong' }, log);
+      if (bo.res && resMax(s) && move !== 'sentence') cfx.res = Math.min(resMax(s), cfx.res + bo.res);
+      if (bo.heal) heal(s, bo.heal, '硬骨头', log);
+    }
 
     // Target died and nobody else is left: the fight ends before anyone acts.
     if (pack.every((x) => x.outcome === 'win')) {
@@ -3323,11 +3340,13 @@ export function resolveTurn(
   // 答对不挨打 (游戏性评估 2026-12-09): turn-based only. A right answer (not a 药片 turn) makes the target's action miss;
   // a wrong one hits ×wrongMult, × the trip's 连斩 risk (src/core/run.ts). Pack mates still act (齐鸣 stops them).
   const turnBased = !rt;
+  let warded: boolean | undefined; // 护身 takes the whole of one monster's action
   const parryRight = turnBased && ok && !itemTurn && b.tutorial !== 'loss'; // the scripted Lv4 loss must still land
   const wrongTurnMult = turnBased && !itemTurn ? CONFIG.monster.wrongMult * runMult(s) : 1;
   const hitPlayer = (raw: number) => {
-    let d = Math.max(1, Math.round(raw * (1 - wrongReduce) * (ok ? 1 : wrongHitShare(s) * wrongTurnMult) * (b.fx.cheap ? 0.5 : 1) * takenMult * charmTaken(target, ok)));
+    let d = Math.max(1, Math.round(raw * (1 - wrongReduce) * (ok ? 1 : wrongHitShare(s) * wrongTurnMult) * (b.fx.cheap ? 0.5 : 1) * takenMult * charmTaken(target, ok) * boonHurt(s, target)));
     if (guarded) d = 0;
+    if (d > 0 && (warded ??= boonBlocks(s, target, log))) d = 0;
     const tfx = target.cfx.tf;
     if (d > 0 && tfx?.voiceShield) {
       d = Math.max(1, Math.round(d * 0.7));
@@ -3556,6 +3575,7 @@ function comboTurn(s: GameState, b: Battle, q: Question, input: string): TurnRep
   b.outcome = 'win';
   b.lastKillTyped = false;
   if (ok) {
+    boonsOnAnswer(s, b, { ok }, log); // a right answer more in the streak; a miss is free here
     log.push({ text: `三词合击！${v.used.map((x) => fullForm(x)).join(' + ')}：这一句收掉了它（这一段奖励 +50%）。`, tone: 'crit' });
   } else log.push({ text: `合击没成${v.notes.length ? `：${v.notes.join('；')}` : ''}。不罚，它还是散了。`, tone: 'info' });
   log.push({ text: '它散了。', tone: 'sys' });
@@ -3573,6 +3593,7 @@ function directTurn(s: GameState, b: Battle, q: Question, input: string): TurnRe
   const t = now(s);
   let cut: TurnReport['cut'];
   if (verdict.ok) {
+    boonsOnAnswer(s, b, { ok: true, written: true }, log);
     s.words[w.id] ??= { stage: 1, due: t, firstSeen: t, lastSeen: t, relapse: 0, correct: 0, wrong: 0, read: 0 };
     const p = s.words[w.id];
     p.correct += 1;

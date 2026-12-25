@@ -1,6 +1,6 @@
 // 开箱动画 2.0 (1.0.117): when what happens, worked out before anything is drawn, so it can be tested without a page.
 
-import type { ChestKind } from '../core/chest';
+import { isEliteChest, type ChestKind } from '../core/chest';
 import type { Quality } from '../core/types';
 
 export const TIERS: Quality[] = ['white', 'green', 'purple', 'orange', 'red'];
@@ -12,6 +12,8 @@ export interface ChestPlan {
   /** 橙装: the light draws back and the picture goes dark here, until the lid opens. */
   hush: number | null;
   open: number;
+  /** 精英宝箱: the gold and shards that are always in it come out first. */
+  loot: number | null;
   /** One per item, in the order of `order`. */
   items: number[];
   end: number;
@@ -22,24 +24,33 @@ export interface ChestPlan {
 }
 
 /** The better chests: light column, seam light, best item last. */
-export const isGrand = (k: ChestKind): boolean => k === 'iron' || k === 'gold';
+export const isGrand = (k: ChestKind): boolean => k !== 'wood' && k !== 'forgotten';
 
-const PACE = {
-  wood: { start: 320, rise: 0, hold: 0, item: 200 },
+const WOOD = { start: 320, rise: 0, hold: 0, item: 200 };
+const PACE: Record<ChestKind, typeof WOOD> = {
+  wood: WOOD,
+  forgotten: WOOD,
   iron: { start: 240, rise: 280, hold: 220, item: 420 },
   gold: { start: 280, rise: 360, hold: 260, item: 520 },
+  // 精英宝箱 (1.0.118; gold and shards for certain, one item at most): the better it is, the longer it builds up. All of
+  // them stay under a gold chest.
+  dark: { start: 220, rise: 260, hold: 220, item: 300 },
+  silver: { start: 260, rise: 340, hold: 280, item: 340 },
+  crystal: { start: 320, rise: 440, hold: 340, item: 420 },
 };
 const HUSH = 420;
 
 export function chestPlan(kind: ChestKind, qs: Quality[], calm: boolean): ChestPlan {
   const grand = isGrand(kind);
+  const elite = isEliteChest(kind);
   const order = qs.map((_, i) => i);
   if (grand) order.sort((a, b) => tier(qs[a]) - tier(qs[b]) || a - b);
   const best = Math.max(0, ...qs.map(tier));
   // Wood and forgotten chests come mid-grind and never keep you longer, not even for an orange.
-  const hold = !grand ? 900 : best >= tier('orange') ? 2600 : 1600;
-  if (calm) return { rises: [], hush: null, open: 0, items: qs.map(() => 0), end: 0, hold, order };
-  const p = PACE[kind === 'iron' || kind === 'gold' ? kind : 'wood'];
+  // A 精英宝箱 without an item is over quickly too, with just enough time to read what it gave.
+  const hold = !grand ? 900 : elite && !qs.length ? 1200 : best >= tier('orange') ? 2600 : 1600;
+  if (calm) return { rises: [], hush: null, open: 0, loot: elite ? 0 : null, items: qs.map(() => 0), end: 0, hold, order };
+  const p = PACE[kind];
   const rises: ChestPlan['rises'] = [];
   let t = p.start;
   let hush: number | null = null;
@@ -55,5 +66,7 @@ export function chestPlan(kind: ChestKind, qs: Quality[], calm: boolean): ChestP
   }
   const open = t;
   const first = open + 100;
-  return { rises, hush, open, items: qs.map((_, i) => first + i * p.item), end: first + Math.max(1, qs.length) * p.item, hold, order };
+  // Rows: the sure gold and shards of a 精英宝箱, then the items (an empty chest still gets one beat).
+  const lead = elite ? 1 : 0;
+  return { rises, hush, open, loot: elite ? first : null, items: qs.map((_, i) => first + (lead + i) * p.item), end: first + Math.max(1, lead + qs.length) * p.item, hold, order };
 }
