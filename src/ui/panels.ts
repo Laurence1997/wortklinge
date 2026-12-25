@@ -9,6 +9,7 @@ import { DEFAULT_LOOK } from '../core/look';
 import { CONFIG, xpToNext } from '../core/config';
 import { levelCapFor, STAGE_DEF, type Stage } from '../core/stages';
 import { studySeries, studyTotals } from '../core/studyLog';
+import { isDense, KEEP, keepRows, setDense } from '../core/keep';
 import { AFFIX_ZH, itemScore, LEGENDARY, mainStatText, PHONES_PER_TIER, QUALITY_ZH, requiredLevel, SLOT_ZH } from '../core/loot';
 import { cutStatus, gapZh, kindOf, stageOf } from '../core/srs';
 import { affinityOf, attack, critChance, dayKey, gearRegion, maxHp, now } from '../core/state';
@@ -2714,6 +2715,8 @@ export class Panels {
       ),
     );
 
+    wrap.append(this.keepBlock());
+
     // Bar charts: minutes per day; new words and 归名 per day side by side.
     const days = studySeries(s, this.logRange);
     const today = dayKey(now(s));
@@ -2813,6 +2816,53 @@ export class Panels {
       ),
     );
     return wrap;
+  }
+
+  /** 单词记得牢不牢 (1.0.124, Lucas 2026-12-25「推荐」): the share still known after about 2, 7 and 30 days, and 复习加密
+   *  when one of them is clearly under 80 % (src/core/keep.ts). */
+  private keepBlock(): HTMLElement {
+    const s = this.ctrl.state;
+    const rows = keepRows(s);
+    const dense = isDense(s);
+    const pct = (x: number) => `${Math.round(100 * x)}%`;
+    const box = h('div.sl-keep');
+    const low = rows.filter((r) => r.verdict === 'low');
+    const open = rows.filter((r) => r.verdict === 'none' || r.verdict === 'few');
+    const cell = (r: (typeof rows)[number]) =>
+      h(
+        `div.sl-kc${r.verdict === 'low' ? '.low' : r.verdict === 'good' ? '.good' : ''}`,
+        h('div.sl-kh', h('span', `隔 ${r.days} 天`), h('b.sl-num', r.share === null ? '—' : pct(r.share))),
+        h('div.sl-kb', h('i', { style: `width:${Math.round(100 * (r.share ?? 0))}%` }), h('u', { style: `left:${100 * KEEP.good}%`, title: '八成' })),
+        h('div.sl-sub', r.asked ? `${r.asked} 次记得 ${r.right} 次${r.verdict === 'few' ? `，再考 ${KEEP.enough - r.asked} 次才算得准` : ''}` : '还没有复习记录', r.before !== null ? `（切换前 ${pct(r.before)}）` : ''),
+      );
+    const toggle = (on: boolean) => {
+      const n = setDense(s, on);
+      this.ctrl.persist();
+      toast(on ? `复习加密了${n ? `，${n} 个词提前复习` : ''}` : '改回平常的复习', 'gold');
+      this.render();
+    };
+    const days = low.map((r) => r.days).join('、');
+    const say = low.length
+      ? dense
+        ? `已经加密，隔 ${days} 天的还是明显低于八成。先少学些新词，把复习做完。`
+        : `隔 ${days} 天的明显低于八成，建议加密：一个词从复习 3 次变成 5 次。`
+      : open.length === rows.length
+        ? `每一格考满 ${KEEP.enough} 次才下结论。`
+        : rows.some((r) => r.verdict === 'near')
+          ? '接近八成，先不用改。'
+          : open.length
+            ? `隔 ${rows.filter((r) => r.verdict === 'good').map((r) => r.days).join('、')} 天的记得牢，其余的还在攒。`
+            : '记得牢，不用改。';
+    box.append(
+      h('div.sl-head', h('h3', '单词记得牢不牢'), h('span.small.muted', dense ? '已加密：2、4、8、16、30 天各复习一次' : '')),
+      h('div.sl-kcs', ...rows.map(cell)),
+      h(
+        'div.sl-kf',
+        h('span', say),
+        dense ? h('button.btn', { onclick: () => toggle(false) }, '改回平常') : low.length ? h('button.btn.primary', { onclick: () => toggle(true) }, '复习加密') : '',
+      ),
+    );
+    return box;
   }
 
   // ---- 德语释义 (1.0.12): the word's meaning in Chinese, with or instead of its German definition ----
@@ -3049,7 +3099,7 @@ export class Panels {
         items: [
           ['新词', '第一次见先教再考。本来就会的，点「我认识它」直接写，写对就永久斩杀。'],
           ['归名', '一个词就是一只怪。一般打赢 3 次，最后写出带冠词的全名，它就变回原样。'],
-          ['复习', '到期的词由守火人来问：2 天、7 天、30 天各一次，都对就毕业。'],
+          ['复习', '到期的词由守火人来问：2 天、7 天、30 天各一次，都对就毕业。记得牢不牢，看「学习记录」。'],
           ['带「!」的怪', '复习答错，或者太久没复习的词。'],
           ['半透明的怪', '还没到期的词：给金币和经验，不算进度。'],
           ['语法', '一本语法书，每条能练 5 道。战斗里答错了，点「看语法」就翻到那一条。'],

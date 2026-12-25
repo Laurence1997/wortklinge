@@ -136,6 +136,8 @@ export interface WordProgress {
   fix?: number;
   /** 语境复习: every review passed (or the clean 2 / 7 / 30-day ladder done): no more reviews. */
   ctxDone?: boolean;
+  /** 单词记得牢不牢 (1.0.124): the `due` whose first answer is counted already. */
+  kept?: number;
   /** 入学测试 (2026-11-25): 推定会 since this time: counts as 归名 on trust, spot-checked one per fight. */
   placed?: number;
   /** A context review was answered wrong: back in the field as a 半名 review monster (复发中). */

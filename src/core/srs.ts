@@ -3,6 +3,7 @@
 
 import { CONFIG, DAY } from './config';
 import { EXAMPLES } from './cloze';
+import { baseStep, isDense } from './keep';
 import { dayKey, now, type GameState } from './state';
 import type { WordProgress } from './types';
 import type { Word } from './types';
@@ -148,6 +149,7 @@ export function gapZh(ms: number): string {
   const d = Math.round(ms / DAY);
   if (d >= 85) return '3 个月后';
   if (d >= 28) return '1 个月后';
+  if (d >= 11) return `${Math.round(d / 7)} 周后`;
   if (d >= 6) return '1 周后';
   return `${Math.max(1, d)} 天后`;
 }
@@ -171,8 +173,16 @@ export function contextPass(s: GameState, w: Word, t = now(s), quality: 'clean' 
         p.due = FAR;
         return null;
       }
-      p.fix = n;
-      p.ivl = L[n];
+      if (isDense(s)) {
+        // 复习加密 (1.0.124): 2 → 4 → 8 → 16 → 30 days. `fix` stays the step of the normal ladder it stands on, so
+        // switching back goes on from there.
+        const cur = prev >= L[p.fix] && prev < L[n] ? prev : L[p.fix];
+        p.ivl = CONFIG.srs.denseLadder.find((x) => x > cur)!;
+        p.fix = baseStep(p.ivl);
+      } else {
+        p.fix = n;
+        p.ivl = L[n];
+      }
       p.due = t + p.ivl;
       return p.ivl;
     }
@@ -184,7 +194,7 @@ export function contextPass(s: GameState, w: Word, t = now(s), quality: 'clean' 
     p.due = FAR;
     return null;
   }
-  p.ivl = Math.round(prev * (quality === 'clean' ? a.clean : a.shaky));
+  p.ivl = Math.round(prev * (quality === 'clean' ? (isDense(s) ? a.dense : a.clean) : a.shaky));
   p.due = t + p.ivl;
   return p.ivl;
 }

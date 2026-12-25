@@ -7,6 +7,7 @@
 import { answerReview, type Question } from './combat';
 import { CAMP } from './campCheck';
 import { xpToNext } from './config';
+import { noteKeep } from './keep';
 import { isPlaced, placedPick } from './placement';
 import { contextDue, contextFail, failVerify, retire, reviewMon, setGuiming, verifyOf } from './srs';
 import { addXp, dayKey, type GameState } from './state';
@@ -157,6 +158,7 @@ export function applyReviewEvent(s: GameState, ev: ReviewEvent): FoldReport['lin
 function phoneCheck(s: GameState, id: string, kind: 'pend' | 'recheck' | 'relearn', ok: boolean, t: number): { placed: boolean; next: number | null } {
   const w = WORD_BY_ID[id];
   const p = s.words[id];
+  if (kind !== 'pend') noteKeep(s, p, ok, t);
   if (ok) p.correct += 1;
   else p.wrong += 1;
   p.lastSeen = t;

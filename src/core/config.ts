@@ -22,9 +22,11 @@ export const CONFIG = {
     /** 写对的词 (Lucas 2026-11-27 选 1): a clean 归名 is reviewed after 2, 7 and 30 days; all three right ends its
      *  reviews. A shaky or wrong answer puts it on the adaptive schedule below. */
     cleanLadder: [2 * DAY, 7 * DAY, 30 * DAY],
+    /** 复习加密 (1.0.124, the player's choice in 学习记录): five steps instead of three; adaptive gaps grow ×dense, not ×clean. */
+    denseLadder: [2 * DAY, 4 * DAY, 8 * DAY, 16 * DAY, 30 * DAY],
     /** 复习按表现 (Lucas 2026-11-25, 游戏设计 七): first gap by the 归名 record, then ×3 clean / ×1.5 shaky; wrong →
      *  relapse and start again at 1 day; a clean pass on a gap over 90 days ends the reviews. simProg and playtests tune it. */
-    adaptive: { oneSlip: 3 * DAY, slips: 1 * DAY, restart: 1 * DAY, clean: 3, shaky: 1.5, doneAfter: 90 * DAY },
+    adaptive: { oneSlip: 3 * DAY, slips: 1 * DAY, restart: 1 * DAY, clean: 3, dense: 2, shaky: 1.5, doneAfter: 90 * DAY },
     /** A clean 归名 (no wrong answer, no 低语 in its three fights) gets only one spot check after this long (rev 51). */
     spot: 30 * DAY,
     /** A context review this many gaps overdue turns back into a review monster. */

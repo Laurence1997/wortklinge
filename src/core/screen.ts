@@ -12,6 +12,7 @@ import { CONFIG, levelGapMult, xpToNext } from './config';
 import { gradeTyped, normalize, type Verdict } from './grading';
 import { EXAMPLES, parse } from './cloze';
 import { synonymsOf } from './dedef';
+import { noteKeep } from './keep';
 import { typoOk } from './cut';
 import { failVerify, isRetired, pendingToday, retire, stageOf } from './srs';
 import { addXp, now, SCREEN_ORDER, type GameState, type LevelUpResult } from './state';
@@ -214,6 +215,7 @@ export function answerScreen(s: GameState, run: ScreenRun, input: string, skip =
   const wp = s.words[w.id];
   const verify = !!wp?.pend && !pendingToday(wp, now(s)) && !isRetired(wp);
   if (skip) {
+    noteKeep(s, wp, false);
     run.skipped += 1;
     shown[w.id] = now(s);
     if (verify) failVerify(s, w);
@@ -231,6 +233,8 @@ export function answerScreen(s: GameState, run: ScreenRun, input: string, skip =
         break;
       }
     }
+    // 单词记得牢不牢 (1.0.124): a 归名 word that waited too long is asked cold here; another word of the same meaning says nothing.
+    if (!hit || hit.id === w.id) noteKeep(s, wp, !!hit || typoOk(input, w, hasArticleQuestion(w)));
     if (verify && hit?.id === w.id) {
       const scene = screenRetire(s, w, now(s), false);
       run.cut.push(w);

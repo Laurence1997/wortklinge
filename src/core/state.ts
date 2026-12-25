@@ -18,6 +18,8 @@ export interface DayLog {
   wrong: number;
   newWords: number;
   guiming: number;
+  /** 单词记得牢不牢 (1.0.124): cold reviews of that day, 对 / 错 after about 2, 7 and 30 days (src/core/keep.ts). */
+  keep?: import('./keep').KeepCounts;
 }
 
 export interface Echo {
