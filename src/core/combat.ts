@@ -2314,7 +2314,9 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
       // (Its own meaning would leave the word on the page while it is still to be written.)
       const h = hearQ() ?? hearQ(true) ?? (ownDone(b) ? null : hearQ(true, '', true));
       if (h) return { ...h, type: 'steady', pool: id, prompt: `稳住：${h.prompt}。${tip}` };
-      return { type: 'steady', pool: id, prompt: `稳住：选出它的意思。${tip}`, focus: fullForm(w), options: shuffle(rng, [w.zh, ...distractors(rng, w, 'zh', 2)]), answer: w.zh };
+      // A fixed phrase has no sentence around it: by ear while it is still to be written.
+      const hide = ears && canType && !ownDone(b);
+      return { type: 'steady', pool: id, prompt: `稳住：${hide ? '听它，选出意思' : '选出它的意思'}。${tip}`, focus: hide ? '🔊 …' : fullForm(w), ...(hide ? { listen: fullForm(w), full: '… mmh …' } : {}), options: shuffle(rng, [w.zh, ...distractors(rng, w, 'zh', 2)]), answer: w.zh };
     }
     if (id === 'split') {
       const t = splitOf(w)!;
