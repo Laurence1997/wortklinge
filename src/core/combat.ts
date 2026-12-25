@@ -1909,7 +1909,8 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     if (blind) return blind;
     // The page of a new word says 「写它」: that comes first, also with a text to ask about or the steps of a 秘境 (there
     // without a sentence: the preposition would be in it).
-    if (b.met && unmet && canType && !b.asks?.length && !isPattern(w) && !b.pluralMon) {
+    // (A finisher or a skill pressed first is not that question.)
+    if (b.met && unmet && canType && !(b.asks ?? []).some((a) => a.ok || a.lv !== null) && !isPattern(w) && !b.pluralMon) {
       return b.gramDungeon ? { ...bareTyped(), firstWrite: true, prompt: `刚认识它，马上写一次：${bareTyped().prompt}` } : openQ();
     }
     // 文章群怪: what its text says first; then, for a new word not written yet, its meaning from the sentence it stands in (once).
@@ -1960,6 +1961,9 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
       }
       return null;
     };
+    // Its shield stopped a right answer and this part has nothing left: a form or a sentence that no part asks for.
+    const more = b.elite && !missed && !isPattern(w) ? deeper() : null;
+    if (more) return more;
     // One question by ear between two tries is enough. That one was missed too: back to what it stood between.
     if (missed && canType && /^(hear\||pickDe$|listenDe$)/.test(lastAsk(b)!.k)) {
       const q = retry(false, false);
@@ -2350,9 +2354,11 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
       const tip = '答对，接下来 2 次答错不扣血、不断连击（答错只保 1 次）';
       // Nothing German on screen, and no article that this fight has shown or that was written already.
       if (isNoun && !b.wrote && !b.artSeen && !b.phaseOwn) return { type: 'steady', pool: id, prompt: `稳住：选对它的冠词。${tip}`, focus: zhWithPos(w), options: ['der', 'die', 'das'], answer: w.art!, alts: w.art2 };
-      // (Its own meaning would leave the word on the page while it is still to be written.)
+      // (Its own meaning would leave the word on the page while it is still to be written; it is not picked twice.)
       const not = stepsLeft();
-      const h = hearQ(false, not) ?? hearQ(true, not) ?? (ownDone(b) ? null : hearQ(true, not, true));
+      // (Rather the sentence it just said with its word swallowed than one picked right before.)
+      const said = hearQ(false, not, true);
+      const h = hearQ(false, not) ?? (said && !onPage(b, lineOf(said)) ? said : null) ?? hearQ(true, not) ?? (ownDone(b) && !askedRight(b, 'skill|steady') ? null : hearQ(true, not, true));
       if (h) return { ...h, type: 'steady', pool: id, prompt: `稳住：${h.prompt}。${tip}` };
       // A fixed phrase has no sentence around it: by ear while it is still to be written.
       const hide = ears && canType && !ownDone(b);
