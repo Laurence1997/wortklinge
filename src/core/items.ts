@@ -76,12 +76,12 @@ export function bonfireRefill(s: GameState): number {
   return addItem(s, 'hint', Math.max(0, want - count(s, 'hint')));
 }
 
-/** Per kill: 4% a 纸条, 6% a 药片 (nothing once full). */
-export function rollItemDrops(s: GameState, rng: Rng): Consumable[] {
+/** Per kill: 4% a 纸条, 6% a 药片 (nothing once full), times the 掉宝率 (1.0.118; it only worked on gear before). */
+export function rollItemDrops(s: GameState, rng: Rng, luck = 1): Consumable[] {
   if (!itemsOpen(s)) return [];
   const out: Consumable[] = [];
-  if (rng() < CONFIG.items.hintDrop && addItem(s, 'hint')) out.push('hint');
-  if (rng() < CONFIG.items.tabletDrop && addItem(s, 'tablet')) out.push('tablet');
+  if (rng() < CONFIG.items.hintDrop * luck && addItem(s, 'hint')) out.push('hint');
+  if (rng() < CONFIG.items.tabletDrop * luck && addItem(s, 'tablet')) out.push('tablet');
   return out;
 }
 
