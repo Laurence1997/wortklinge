@@ -101,9 +101,9 @@ function run(dense: boolean): string {
       if (needsPhase(b) && !b.phase) b.phase = phaseOf(b)! as Article;
       const q = makeQuestion(s, b, 'attack', rng);
       const own = q.type === 'typed' || !!q.dict || q.type === 'cloze' || q.type === 'plural' || q.type === 'conj';
-      const cold = !!m && own && !asked;
-      const ok = cold ? recall(w.id, m) : rng() < NEARLY;
-      asked ||= cold;
+      const cold: Memory | undefined = own && !asked ? m : undefined;
+      const ok = cold ? recall(w.id, cold) : rng() < NEARLY;
+      asked ||= !!cold;
       const r = resolveTurn(s, b, 'attack', q, ok ? q.answer ?? '' : 'zzz', rng);
       if (r.phase) b.phase = phaseOf(b)! as Article;
       pass(ANSWER);
