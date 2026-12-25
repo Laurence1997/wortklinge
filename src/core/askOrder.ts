@@ -9,9 +9,9 @@
 
 import type { Battle, Question } from './combat';
 import { normalize } from './grading';
-import { slotCase, pluralSlot } from './cloze';
+import { slotCase, pluralSlot, type Case } from './cloze';
 import type { Word } from './types';
-import { hasArticleQuestion } from '../data/words';
+import { fullForm, genderOf, hasArticleQuestion } from '../data/words';
 
 /** 0 choose · 1 write the word · 2 another form of it · 3 a sentence, or the grammar of one of its sentences. */
 export type Layer = 0 | 1 | 2 | 3;
@@ -19,7 +19,7 @@ export type Layer = 0 | 1 | 2 | 3;
 export interface Asked {
   /** The same question has the same key. */
   k: string;
-  /** The form it wants written: case and number of a noun, the letters of anything else. */
+  /** The form it wanted written (formOf). */
   f?: string;
   /** null: a special monster's own question, or a move the player chose. */
   lv: Layer | null;
@@ -32,54 +32,79 @@ export const flat = (x: string | undefined): string => normalize(x ?? '').replac
 /** Which question this is, whatever order its options or blocks stand in. */
 export function askKey(q: Question): string {
   const g = q.gram;
-  if (g) return `gram|${g.sys}|${g.nq ?? flat(g.full ?? g.focus)}|${flat(g.answer)}`;
+  if (g) return `gram|${g.sys}|${g.nq ?? flat(g.lock ? `${g.lock.i} ${g.focus}` : g.full ?? g.focus)}|${flat(g.answer)}`;
   if (q.echo) return `echo|${flat(q.echo.target)}`;
   if (q.type === 'saying') return 'saying';
   if (q.write === 'order') return `order|${flat(q.answer)}`;
   if (q.write === 'slot') return `slot|${q.slot?.pattern ?? ''}`;
   if (q.write === 'compose') return 'compose';
   if (q.type === 'sentence') return `whole|${flat(q.answer)}`;
-  if (q.pat) return 'pat';
   if (q.type === 'conj') return `conj|${q.person ?? ''}`;
+  if (q.pat) return `${q.options ? 'pick' : 'pat'}|${flat(q.full)}`;
   if (q.type === 'cloze') return `${q.options ? 'pick' : 'gap'}|${flat(q.full)}|${flat(q.answer)}`;
   if (q.type === 'pickDe') return q.listen ? 'listenDe' : 'pickDe';
+  if (q.type === 'pickZh') return q.listen ? `hear|${flat(q.listen)}` : 'pickZh';
   if (q.scrambled) return 'scrambled';
   if (q.pool) return `skill|${q.pool}`;
   return q.type;
 }
 
-/** The form a noun's text shows: «den Raum» acc, «Räume» pl, «Raum» with no article sg. */
+// ---- the form a question wants written ---------------------------------------------------------------
+
+const DEF: Record<'m' | 'f' | 'n' | 'pl', Record<Case | 'gen', string>> = {
+  m: { nom: 'der', acc: 'den', dat: 'dem', gen: 'des' },
+  f: { nom: 'die', acc: 'die', dat: 'der', gen: 'der' },
+  n: { nom: 'das', acc: 'das', dat: 'dem', gen: 'des' },
+  pl: { nom: 'die', acc: 'die', dat: 'den', gen: 'der' },
+};
+
+/** The form a noun's slot shows, with the definite article: einen Raum and den Raum are one form, as are die Tasse as
+ *  subject and as object (the same letters to write). A slot that shows no case keeps its own text (zwei Tassen). */
 export function nounForm(w: Word, p: { before: string; blank: string; after: string }): string {
-  const c = slotCase(w, p);
-  const pl = !w.plOnly && pluralSlot(w, p);
-  return `${pl ? 'pl' : 'sg'}${c ? `:${c}` : ''}`;
+  const toks = p.blank.trim().split(/\s+/);
+  const plural = !w.plOnly && pluralSlot(w, p);
+  // Possessives decline like (k)ein: meinen Raum → keinen.
+  const det = toks[0].toLowerCase().replace(/^(mein|dein|sein|ihr|unser|eur|euer|kein|ein)/, plural || w.plOnly ? 'kein' : 'ein');
+  const c = toks.length > 1 ? slotCase(w, { ...p, blank: [det, ...toks.slice(1)].join(' ') }) : null;
+  const g = plural ? 'pl' : genderOf(w);
+  return flat(c && g ? `${DEF[g][c]} ${toks[toks.length - 1]}` : p.blank);
 }
 
 /** The form this question wants written, or undefined when it asks for something else (a choice, a whole sentence,
  *  grammar on other words). */
 export function formOf(w: Word, q: Question): string | undefined {
-  if (q.options || !q.answer || q.write || q.gram || q.echo || q.pat || q.combo || q.split) return undefined;
-  if (q.type === 'plural') return 'pl:nom';
+  if (q.options || !q.answer || q.write || q.gram || q.echo || q.combo || q.split || q.pool === 'colloc' || q.type === 'storm') return undefined;
+  if (q.pat) return q.type === 'cloze' ? 'pat' : undefined; // the key words are the same in all its sentences
+  if (q.type === 'plural') return flat(`die ${q.answer}`);
   if (q.type === 'conj') return flat(q.answer);
-  if (q.type !== 'typed' && q.type !== 'cloze') return undefined;
-  if (q.pron) return `pron:${flat(q.answer)}`;
+  if (q.type !== 'typed' && q.type !== 'cloze' && q.type !== 'steady') return undefined;
+  if (q.pron) return `pron ${flat(q.answer)}`;
   if (!hasArticleQuestion(w)) return flat(q.answer);
   const [before, after] = q.type === 'cloze' && q.focus.includes('___') ? q.focus.split('\n')[0].split('___') : ['', ''];
   return nounForm(w, { before, blank: q.answer, after: after ?? '' });
 }
 
-/** The forms written once this one is: any singular with its article has the bare noun in it. */
-function covers(f: string): string[] {
-  return f.startsWith('sg') ? [f, 'sg'] : f.startsWith('pl') ? [f, 'pl'] : [f];
+/** Every form of its word that counts as written in this fight: what was written right, without its article too, and
+ *  with any form of it the word as the list has it. */
+export function written(b: Battle): Set<string> {
+  const out = new Set<string>();
+  for (const a of b.asks ?? []) {
+    if (!a.ok || !a.f) continue;
+    out.add(a.f);
+    const bare = a.f.replace(/^(der|die|das|den|dem|des) /, '');
+    if (hasArticleQuestion(b.word)) out.add(bare);
+    // den Räumen has die Räume in it.
+    if (b.word.pl && a.f.startsWith('den ') && bare === flat(`${b.word.pl}n`)) out.add(flat(`die ${b.word.pl}`)).add(flat(b.word.pl));
+  }
+  if (b.wrote) for (const x of [fullForm(b.word), b.word.de]) out.add(flat(x));
+  return out;
 }
 
-/** Every form of its word written right in this fight. */
-export function written(b: Battle): Set<string> {
-  return new Set((b.asks ?? []).filter((a) => a.ok && a.f).flatMap((a) => covers(a.f!)));
-}
+// ---- the four rules ----------------------------------------------------------------------------------
 
 /** The last answer of this fight, or undefined before the first one. */
 export const lastAsk = (b: Battle): Asked | undefined => b.asks?.[b.asks.length - 1];
+export const askedRight = (b: Battle, k: string): boolean => (b.asks ?? []).some((a) => a.ok && a.k === k);
 
 /** The easiest layer the next question may stand on: once the word is written only its other forms and sentences come,
  *  after a right sentence only sentences; a miss lets it go down one step (never back to the written word). */
@@ -89,13 +114,15 @@ export function floorOf(b: Battle): Layer {
   return done && lastAsk(b)?.ok ? 3 : 2;
 }
 
+/** Not the question just asked, nor one answered right in this fight. */
+export function newAsk(b: Battle, q: Question): boolean {
+  const k = askKey(q);
+  return lastAsk(b)?.k !== k && !askedRight(b, k);
+}
+
 /** Rules 2 and 3 for a question that would come next (rule 4 is the caller's: it asks for the layer it wants). */
 export function mayAsk(b: Battle, q: Question): boolean {
-  const asks = b.asks ?? [];
-  const k = askKey(q);
-  if (asks.some((a) => a.ok && a.k === k)) return false; // answered right in this fight
-  const last = asks[asks.length - 1];
-  if (last?.k === k) return false; // just answered wrong: another question comes in between
+  if (!newAsk(b, q)) return false;
   const f = formOf(b.word, q);
   if (f && written(b).has(f)) return false;
   return !justGave(b, q);
@@ -115,5 +142,5 @@ export function justGave(b: Battle, q: Question): boolean {
 
 /** Text left on screen by an answered question, for justGave. */
 export function shownBy(texts: Array<string | undefined>): string[] {
-  return [...new Set(texts.map(flat).filter(Boolean))];
+  return [...new Set(texts.map((x) => flat(x?.replace(/___/g, ' '))).filter(Boolean))];
 }
