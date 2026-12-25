@@ -1,7 +1,9 @@
 // 单词记得牢不牢 (1.0.124, Lucas 2026-12-25「推荐」; 游戏设计 七): how many 归名 words are still there after about 2, 7 and
 // 30 days. Every review that asks a word cold adds one 对 / 错 to the day's log, on the computer and (folded in, on the
 // day it was answered) from the phone. Words written right in passing are left out: only the right ones would be seen.
-// When a share is clearly under 80 % the player may turn on 复习加密 (flags.srsDense), which src/core/srs.ts follows.
+// When the 30-day share is clearly under 80 % the player may turn on 复习加密 (setDense in src/core/srs.ts), which checks
+// 斩杀 words after 7 days too. They give most of the 30-day answers, and nothing else looks at them in between; a word
+// missed after 2 or 7 days starts again at 1 day by itself.
 
 import { CONFIG, DAY } from './config';
 import { dayKey, now, type GameState } from './state';
@@ -14,21 +16,21 @@ export const KEEP = {
     { days: 7, from: 5, to: 15 },
     { days: 30, from: 20, to: 61 },
   ],
-  /** Only the last days count, and a gap says nothing before this many answers. */
+  /** Only the last days count, and a gap says nothing before this many answers (with 30, one player in four who really
+   *  remembers 80 % would read as under 75 %; with 60, one in eight). */
   windowDays: 90,
-  enough: 30,
+  enough: 60,
   good: 0.8,
   low: 0.75,
-  /** 复习加密: words already past their new date come back at most this many a day. */
-  pullPerDay: 10,
 } as const;
 
 /** One day's counts: 对, 错 for each gap in KEEP.gaps order. */
 export type KeepCounts = [number, number, number, number, number, number];
 
-/** When the word was last written right (the start of the gap that set `due`; for a 斩杀 word, when it retired). */
+/** When the word was last written right (the start of the gap that set `due`; for a 斩杀 word, its 斩杀 or the extra check
+ *  it passed since). */
 function lastRight(p: WordProgress): number {
-  return p.retired ?? p.due - (p.ivl ?? CONFIG.srs.context[0]);
+  return p.retired ? p.midCheck || p.retired : p.due - (p.ivl ?? CONFIG.srs.context[0]);
 }
 
 /** Count one cold answer on a word. Call it before the answer changes the word's schedule. Only 归名 and retired words
@@ -52,81 +54,34 @@ export interface KeepRow {
   /** Share remembered; null before any answer. */
   share: number | null;
   verdict: 'none' | 'few' | 'good' | 'near' | 'low';
-  /** The share before the last switch of 复习加密, when it had enough answers. */
+  /** The 30-day row after a switch of 复习加密: the share before it, when it had enough answers. */
   before: number | null;
+  /** …and no word has come to its last check under the new rule yet. */
+  waiting: boolean;
 }
 
-/** The three rows. After a switch of 复习加密 they start again, from the day after it. */
+/** The three rows. A switch of 复习加密 only shows in the 30-day row, and only once the words that come up for their last
+ *  check have lived under the new rule: 23 days later (30 − 7) that row starts again. */
 export function keepRows(s: GameState, t = now(s)): KeepRow[] {
   const from = dayKey(t - KEEP.windowDays * DAY);
-  const cut = String(s.flags.srsSwitch ?? '');
+  const start = (at: unknown) => (Number(at) ? dayKey(Number(at) + CONFIG.srs.recheck - CONFIG.srs.recheckMid) : '');
+  const cut = start(s.flags.srsSwitch);
+  const cutBefore = start(s.flags.srsSwitchPrev);
   const cur = [0, 0, 0, 0, 0, 0];
-  const old = [0, 0, 0, 0, 0, 0];
+  const old = [0, 0];
   for (const [day, l] of Object.entries(s.log ?? {})) {
-    if (!l.keep) continue;
-    if (cut && day <= cut) l.keep.forEach((n, i) => (old[i] += n));
-    else if (day >= from) l.keep.forEach((n, i) => (cur[i] += n));
+    l.keep?.forEach((n, i) => {
+      if (i < 4 || day > cut) cur[i] += day >= from ? n : 0;
+      else if (day > cutBefore) old[i - 4] += n;
+    });
   }
   return KEEP.gaps.map((g, i) => {
     const right = cur[i * 2];
     const asked = right + cur[i * 2 + 1];
     const share = asked ? right / asked : null;
-    const was = old[i * 2] + old[i * 2 + 1];
+    const last = i === KEEP.gaps.length - 1;
+    const was = last ? old[0] + old[1] : 0;
     const verdict = share === null ? 'none' : asked < KEEP.enough ? 'few' : share >= KEEP.good ? 'good' : share < KEEP.low ? 'low' : 'near';
-    return { days: g.days, right, asked, share, verdict, before: was >= KEEP.enough ? old[i * 2] / was : null };
+    return { days: g.days, right, asked, share, verdict, before: was >= KEEP.enough ? old[0] / was : null, waiting: last && !!cut && dayKey(t) <= cut };
   });
-}
-
-/** 复习加密 is on. */
-export function isDense(s: GameState): boolean {
-  return !!s.flags.srsDense;
-}
-
-/** Turn 复习加密 on or off. On: words waiting for the 7- or 30-day review (or a long adaptive gap) come forward to the
- *  denser step, never later than planned; those already past it are spread over the next days. Off: every word keeps its
- *  date and goes on with the normal steps. Returns how many words were brought forward. */
-export function setDense(s: GameState, on: boolean, t = now(s)): number {
-  if (on === isDense(s)) return 0;
-  s.flags.srsDense = on;
-  // Switched back on the same day: nothing was measured in between, so the numbers go on as before.
-  const today = dayKey(t);
-  if (s.flags.srsSwitch === today) s.flags.srsSwitch = s.flags.srsSwitchPrev ?? '';
-  else {
-    s.flags.srsSwitchPrev = s.flags.srsSwitch ?? '';
-    s.flags.srsSwitch = today;
-  }
-  if (!on) return 0;
-  const { cleanLadder: L, denseLadder: D, adaptive: a } = CONFIG.srs;
-  const late: Array<{ p: WordProgress; last: number }> = [];
-  let moved = 0;
-  const put = (p: WordProgress, last: number, due: number) => {
-    if (due >= p.due) return;
-    p.due = due;
-    p.ivl = due - last;
-    if (p.fix !== undefined) p.fix = baseStep(p.ivl);
-    moved++;
-  };
-  for (const p of Object.values(s.words)) {
-    if (p.stage !== 3 || p.retired || p.ctxDone || p.placed || p.due <= t || !p.ivl) continue;
-    const last = p.due - p.ivl;
-    let gap: number;
-    if (p.fix !== undefined) {
-      if (!p.fix || p.ivl !== L[p.fix]) continue; // the first step stays; a step between is dense already
-      gap = D.find((x) => x > L[p.fix! - 1])!;
-    } else {
-      if (p.ivl <= a.oneSlip) continue;
-      gap = Math.max(a.oneSlip, (p.ivl * a.dense) / a.clean);
-    }
-    if (last + gap > t) put(p, last, last + gap);
-    else late.push({ p, last });
-  }
-  late.sort((x, y) => x.p.due - y.p.due).forEach((x, i) => put(x.p, x.last, t + Math.floor(i / KEEP.pullPerDay) * DAY));
-  return moved;
-}
-
-/** The step of the 2 / 7 / 30-day ladder a gap stands on (the last one not longer than it). */
-export function baseStep(ivl: number): number {
-  let n = 0;
-  CONFIG.srs.cleanLadder.forEach((x, i) => { if (ivl >= x) n = i; });
-  return n;
 }

@@ -9,9 +9,9 @@ import { DEFAULT_LOOK } from '../core/look';
 import { CONFIG, xpToNext } from '../core/config';
 import { levelCapFor, STAGE_DEF, type Stage } from '../core/stages';
 import { studySeries, studyTotals } from '../core/studyLog';
-import { isDense, KEEP, keepRows, setDense } from '../core/keep';
+import { KEEP, keepRows } from '../core/keep';
 import { AFFIX_ZH, itemScore, LEGENDARY, mainStatText, PHONES_PER_TIER, QUALITY_ZH, requiredLevel, SLOT_ZH } from '../core/loot';
-import { cutStatus, gapZh, kindOf, stageOf } from '../core/srs';
+import { cutStatus, gapZh, isDense, kindOf, setDense, stageOf } from '../core/srs';
 import { affinityOf, attack, critChance, dayKey, gearRegion, maxHp, now } from '../core/state';
 import { shardBalance } from '../core/forge';
 import type { AffixKey, Item, Slot, Word, WordProgress } from '../core/types';
@@ -2861,7 +2861,7 @@ export class Panels {
   }
 
   /** 单词记得牢不牢 (1.0.124, Lucas 2026-12-25「推荐」): the share still known after about 2, 7 and 30 days, and 复习加密
-   *  when one of them is clearly under 80 % (src/core/keep.ts). */
+   *  when the 30-day one is clearly under 80 % (src/core/keep.ts). */
   private keepBlock(): HTMLElement {
     const s = this.ctrl.state;
     const rows = keepRows(s);
@@ -2875,34 +2875,38 @@ export class Panels {
         `div.sl-kc${r.verdict === 'low' ? '.low' : r.verdict === 'good' ? '.good' : ''}`,
         h('div.sl-kh', h('span', `隔 ${r.days} 天`), h('b.sl-num', r.share === null ? '—' : pct(r.share))),
         h('div.sl-kb', h('i', { style: `width:${Math.round(100 * (r.share ?? 0))}%` }), h('u', { style: `left:${100 * KEEP.good}%`, title: '八成' })),
-        h('div.sl-sub', r.asked ? `${r.asked} 次记得 ${r.right} 次${r.verdict === 'few' ? `，再考 ${KEEP.enough - r.asked} 次才算得准` : ''}` : '还没有复习记录'),
+        h('div.sl-sub', r.asked ? `${r.asked} 次记得 ${r.right} 次${r.verdict === 'few' ? `，再考 ${KEEP.enough - r.asked} 次才算得准` : ''}` : r.waiting ? '切换后斩杀的词还没满 30 天' : '还没有复习记录'),
         r.before !== null ? h('div.sl-sub', `切换前 ${pct(r.before)}`) : '',
       );
     const toggle = (on: boolean) => {
       const n = setDense(s, on);
       this.ctrl.persist();
-      toast(on ? `复习加密了${n ? `，${n} 个词提前复习` : ''}` : '改回平常的复习', 'gold');
+      toast(on ? `复习加密了${n ? `，最近斩杀的 ${n} 个词第 7 天先查一次` : ''}` : '改回平常的复习', 'gold');
       this.render();
     };
-    const days = low.map((r) => r.days).join('、');
-    const say = low.length
-      ? dense
-        ? `已经加密，隔 ${days} 天的还是明显低于八成。先少学些新词，把复习做完。`
-        : `隔 ${days} 天的明显低于八成，建议加密：一个词从复习 3 次变成 5 次。`
-      : open.length === rows.length
-        ? `每一格考满 ${KEEP.enough} 次才下结论。`
-        : rows.some((r) => r.verdict === 'near')
-          ? '接近八成，先不用改。'
-          : open.length
-            ? `隔 ${rows.filter((r) => r.verdict === 'good').map((r) => r.days).join('、')} 天的记得牢，其余的还在攒。`
-            : '记得牢，不用改。';
+    const last = rows[rows.length - 1];
+    const ask = last.verdict === 'low' && !dense;
+    const names = (v: string) => `隔 ${rows.filter((r) => r.verdict === v).map((r) => r.days).join('、')} 天的`;
+    const say = ask
+      ? `隔 ${last.days} 天的明显低于八成，建议加密：斩杀的词第 7 天多查一次。`
+      : last.verdict === 'low'
+        ? `已经加密，隔 ${last.days} 天的还是明显低于八成。先少学些新词，把复习做完。`
+        : low.length
+          ? `${names('low')}明显低于八成。答错的词会自动从隔 1 天重新复习，先少学些新词。`
+          : open.length === rows.length
+            ? `每一格考满 ${KEEP.enough} 次才下结论。`
+            : rows.some((r) => r.verdict === 'near')
+              ? `${names('near')}接近八成，先不用改。`
+              : open.length
+                ? `${names('good')}记得牢，其余的还在攒。`
+                : '记得牢，不用改。';
     box.append(
-      h('div.sl-head', h('h3', '单词记得牢不牢'), h('span.small.muted', dense ? '已加密：2、4、8、16、30 天各复习一次' : '')),
+      h('div.sl-head', h('h3', '单词记得牢不牢'), h('span.small.muted', dense ? '已加密：斩杀的词第 7 天和第 30 天各查一次' : '')),
       h('div.sl-kcs', ...rows.map(cell)),
       h(
         'div.sl-kf',
         h('span', say),
-        dense ? h('button.btn', { onclick: () => toggle(false) }, '改回平常') : low.length ? h('button.btn.primary', { onclick: () => toggle(true) }, '复习加密') : '',
+        dense ? h('button.btn', { onclick: () => toggle(false) }, '改回平常') : ask ? h('button.btn.primary', { onclick: () => toggle(true) }, '复习加密') : '',
       ),
     );
     return box;

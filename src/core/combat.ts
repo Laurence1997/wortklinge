@@ -3062,7 +3062,7 @@ function cutCheck(s: GameState, b: Battle, q: Question, input: string, ok: boole
       retire(s, w); // retired now, so fleeing or falling afterwards keeps it
       report.cut = 'ready';
       report.cutTypo = typo || undefined;
-      const pass = b.verify === 'recheck' ? '还记得，永久斩杀' : '可以斩杀了';
+      const pass = b.verify !== 'recheck' ? '可以斩杀了' : p?.sure ? '还记得，永久斩杀' : '还记得，三周后再查最后一次';
       notes.push(typo ? `差一个字母：${fullForm(w)}。算你会，${pass}` : `✓ ${pass}`);
     } else {
       failVerify(s, w);

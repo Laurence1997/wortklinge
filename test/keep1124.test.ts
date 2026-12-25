@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { answerReview, makeQuestion, resolveTurn, startBattle, type Question } from '../src/core/combat';
-import { CONFIG, DAY } from '../src/core/config';
-import { isDense, KEEP, keepRows, setDense, type KeepCounts } from '../src/core/keep';
-import { foldReviews, type ReviewEvent } from '../src/core/mobileReview';
+import { DAY } from '../src/core/config';
+import { KEEP, keepRows, type KeepCounts } from '../src/core/keep';
+import { foldReviews, phoneKind, type ReviewEvent } from '../src/core/mobileReview';
 import { answerScreen, startScreen } from '../src/core/screen';
-import { contextPass, finalReview, retire, reviewedByWriting, setGuiming } from '../src/core/srs';
+import { contextPass, failVerify, isDense, recheckAt, retire, reviewedByWriting, setDense, setGuiming, verifyOf } from '../src/core/srs';
 import { dayKey, exportJson, importJson, newGame, type GameState } from '../src/core/state';
 import { makeRng } from '../src/core/rng';
 import { WORD_BY_ID, WORDS } from '../src/data/words';
@@ -99,8 +99,8 @@ describe('单词记得牢不牢 (1.0.124)', () => {
   it('says nothing before enough answers, then good / near / low', () => {
     const s = game();
     const v = (k: KeepCounts) => ((s.log = { [dayKey(T)]: { minutes: 1, kills: 0, correct: 0, wrong: 0, newWords: 0, guiming: 0, keep: k } }), keepRows(s, T).map((r) => r.verdict));
-    expect(v([0, 0, 0, 29, 24, 6])).toEqual(['none', 'few', 'good']);
-    expect(v([22, 8, 23, 7, 0, 30])).toEqual(['low', 'near', 'low']);
+    expect(v([0, 0, 0, 59, 48, 12])).toEqual(['none', 'few', 'good']);
+    expect(v([44, 16, 46, 14, 0, 60])).toEqual(['low', 'near', 'low']);
     expect(keepRows(s, T + (KEEP.windowDays + 1) * DAY).every((r) => r.verdict === 'none')).toBe(true);
   });
   it('survives export and import', () => {
@@ -115,83 +115,155 @@ describe('单词记得牢不牢 (1.0.124)', () => {
 });
 
 describe('复习加密 (1.0.124)', () => {
-  const steps = (s: GameState, i: number, t: number, each?: (n: number) => void) => {
+  const cut = (s: GameState, i: number, t: number) => {
+    const p = named(s, i, t);
+    retire(s, ws[i], t);
+    return p;
+  };
+  const D = (d: number) => T + d * DAY;
+  /** Right answers whenever a check is due: the days after 斩杀 they came on. */
+  const checks = (s: GameState, i: number) => {
     const p = s.words[ws[i].id];
     const out: number[] = [];
-    for (let n = 0; n < 12 && !p.ctxDone; n++) {
-      out.push(Math.round(p.ivl! / DAY));
-      each?.(n);
-      t = p.due;
-      contextPass(s, ws[i], t);
+    while (!p.sure && out.length < 5) {
+      const t = recheckAt(p);
+      expect([verifyOf(p, t - 1), verifyOf(p, t)]).toEqual([null, 'recheck']);
+      retire(s, ws[i], t);
+      out.push(Math.round((t - p.retired!) / DAY));
     }
     return out;
   };
-  it('five reviews instead of three; only the last one is asked without a sentence', () => {
+  it('a 斩杀 word is checked after 7 and 30 days instead of only after 30', () => {
     const s = game();
-    named(s, 0, T);
-    expect(steps(s, 0, T)).toEqual([2, 7, 30]);
+    cut(s, 0, T);
+    expect(checks(s, 0)).toEqual([30]);
     setDense(s, true, T);
-    const p = named(s, 1, T);
-    const last: boolean[] = [];
-    expect(steps(s, 1, T, () => last.push(finalReview(p)))).toEqual([2, 4, 8, 16, 30]);
-    expect(last).toEqual([false, false, false, false, true]);
+    cut(s, 1, T);
+    expect(checks(s, 1)).toEqual([7, 30]);
+    expect(s.words[ws[1].id]).toMatchObject({ retired: T, sure: true });
+    expect(s.words[ws[1].id].midCheck).toBeUndefined();
   });
-  it('adaptive gaps grow ×2 and still end', () => {
+  it('the last check keeps its distance when the 7-day one was answered late', () => {
     const s = game();
     setDense(s, true, T);
-    named(s, 0, T, false);
-    expect(steps(s, 0, T)).toEqual([3, 6, 12, 24, 48, 96]);
+    const p = cut(s, 0, T);
+    retire(s, ws[0], D(20));
+    expect(recheckAt(p)).toBe(D(43));
   });
-  it('brings waiting words forward, never later, at most 10 a day when their new date is past', () => {
-    const s = game();
-    for (let i = 0; i < 40; i++) {
-      const p = named(s, i, T - 20 * DAY);
-      p.fix = 2; p.ivl = 30 * DAY; p.due = T + 10 * DAY;
-    }
-    const young = named(s, 40, T - DAY);
-    young.fix = 1; young.ivl = 7 * DAY; young.due = T + 6 * DAY;
-    const first = named(s, 41, T - DAY);
-    expect(setDense(s, true, T)).toBe(41);
-    expect(young.due).toBe(T + 3 * DAY);
-    expect(first.due).toBe(T + DAY);
-    const per: Record<number, number> = {};
-    for (let i = 0; i < 40; i++) {
-      const p = s.words[ws[i].id];
-      expect(p.due).toBeLessThanOrEqual(T + 10 * DAY);
-      expect(p.due - p.ivl!).toBe(T - 20 * DAY); // the last writing is still known
-      expect(finalReview(p)).toBe(false);
-      per[(p.due - T) / DAY] = (per[(p.due - T) / DAY] ?? 0) + 1;
-    }
-    expect(per).toEqual({ 0: 10, 1: 10, 2: 10, 3: 10 });
-    contextPass(s, ws[0], T);
-    expect(s.words[ws[0].id].ivl).toBe(30 * DAY);
-  });
-  it('switched off, a word goes on with the normal steps from where it is', () => {
+  it('words you just know are never checked, with or without it', () => {
     const s = game();
     setDense(s, true, T);
     const p = named(s, 0, T);
-    contextPass(s, ws[0], T + 2 * DAY); // waits 4 days
-    setDense(s, false, T + 2 * DAY);
-    expect(p.ivl).toBe(4 * DAY);
-    expect(steps(s, 0, T)).toEqual([4, 7, 30]);
+    retire(s, ws[0], T, true);
+    expect(verifyOf(p, D(400))).toBeNull();
+    const q = cut(s, 1, T); // 斩杀 in the field, then written right at the examiner's after the 7-day check was due
+    retire(s, ws[1], D(8), true);
+    expect(q.sure).toBe(true);
   });
-  it('the numbers start again the day after a switch, the old ones stay beside them', () => {
+  it('a missed 7-day check goes back to the reviews and leaves nothing behind', () => {
     const s = game();
-    const day = (k: KeepCounts) => ({ minutes: 1, kills: 0, correct: 0, wrong: 0, newWords: 0, guiming: 0, keep: k });
-    s.log = { [dayKey(T)]: day([0, 0, 18, 12, 0, 0]), [dayKey(T + DAY)]: day([0, 0, 3, 1, 0, 0]) };
     setDense(s, true, T);
-    const r = keepRows(s, T + DAY)[1];
-    expect([r.right, r.asked, r.before]).toEqual([3, 4, 0.6]);
+    const p = cut(s, 0, T);
+    failVerify(s, ws[0], D(7));
+    expect(p).toMatchObject({ stage: 2, lapsed: true });
+    expect([p.retired, p.midCheck]).toEqual([undefined, undefined]);
   });
-  it('switched back the same day, the numbers go on', () => {
+  it('the reviews of the other words stay as they are', () => {
+    const steps = (s: GameState, i: number, clean: boolean) => {
+      const p = named(s, i, T, clean);
+      const out: number[] = [];
+      while (!p.ctxDone && out.length < 12) {
+        out.push(Math.round(p.ivl! / DAY));
+        contextPass(s, ws[i], p.due);
+      }
+      return out;
+    };
     const s = game();
-    s.log = { [dayKey(T)]: { minutes: 1, kills: 0, correct: 0, wrong: 0, newWords: 0, guiming: 0, keep: [0, 0, 18, 12, 0, 0] } };
     setDense(s, true, T);
-    expect(keepRows(s, T)[1].asked).toBe(0);
-    setDense(s, false, T);
-    expect(keepRows(s, T)[1]).toMatchObject({ asked: 30, before: null });
+    expect(steps(s, 0, true)).toEqual([2, 7, 30]);
+    expect(steps(s, 1, false)).toEqual([3, 9, 27, 81, 243]);
   });
-  it('ends at the same 30 days', () => {
-    expect(CONFIG.srs.denseLadder[4]).toBe(CONFIG.srs.cleanLadder[2]);
+  it('switched on: words 斩杀 less than 7 days ago get the extra check, older ones keep their date; off takes it away', () => {
+    const s = game();
+    const young = cut(s, 0, D(-3)), old = cut(s, 1, D(-8)), done = cut(s, 2, D(-3));
+    done.sure = true;
+    expect(setDense(s, true, T)).toBe(1);
+    expect([recheckAt(young), recheckAt(old)]).toEqual([D(4), D(22)]);
+    expect(done.midCheck).toBeUndefined();
+    setDense(s, false, D(1));
+    expect([recheckAt(young), young.due]).toEqual([D(27), D(27)]);
+    // One that has passed its 7-day check keeps the last one where it was.
+    setDense(s, true, D(2));
+    retire(s, ws[0], D(4));
+    setDense(s, false, D(5));
+    expect(recheckAt(young)).toBe(D(27));
+  });
+  it('on the phone: both checks come up, and each counts in its own gap', () => {
+    const s = game();
+    setDense(s, true, T);
+    const p = cut(s, 0, T);
+    const id = ws[0].id;
+    expect([phoneKind(s, id, D(6.9)), phoneKind(s, id, D(7.1))]).toEqual([null, 'recheck']);
+    foldReviews(s, [{ id: 1, word: id, result: 'clean', at: D(7.1) }]);
+    expect(p.sure).toBeUndefined();
+    expect(keepOn(s, D(7.1))).toEqual([0, 0, 1, 0, 0, 0]);
+    expect([phoneKind(s, id, D(29)), phoneKind(s, id, D(30.2))]).toEqual([null, 'recheck']);
+    foldReviews(s, [{ id: 2, word: id, result: 'clean', at: D(30.2) }]);
+    expect(p.sure).toBe(true);
+    expect(keepOn(s, D(30.2))).toEqual([0, 0, 0, 0, 1, 0]);
+  });
+  it('in the field: the 7-day check says the last one is still to come', () => {
+    const s = game();
+    s.level = 8; s.hp = 999;
+    const w = WORD_BY_ID['brot'];
+    s.words[w.id] = { stage: 2, due: T, firstSeen: T - DAY, lastSeen: T, relapse: 0, correct: 3, wrong: 0, write: 1 };
+    setDense(s, true, T);
+    retire(s, w, T);
+    const say = (t: number) => {
+      at(s, t);
+      const b = startBattle(s, w, makeRng(1));
+      b.notice = undefined;
+      expect(b.verify).toBe('recheck');
+      const q = makeQuestion(s, b, 'attack', makeRng(1));
+      return resolveTurn(s, b, 'attack', q, q.answer!, makeRng(1)).verdict.notes.join(' ');
+    };
+    expect(say(D(7.5))).toContain('三周后再查最后一次');
+    expect(s.words[w.id].sure).toBeUndefined();
+    expect(say(D(31))).toContain('永久斩杀');
+    expect(s.words[w.id].sure).toBe(true);
+  });
+  describe('the numbers after a switch', () => {
+    const day = (keep: KeepCounts) => ({ minutes: 1, kills: 0, correct: 0, wrong: 0, newWords: 0, guiming: 0, keep });
+    it('the 30-day row starts again after 23 days, the old share beside it; the others go on', () => {
+      const s = game();
+      s.log = { [dayKey(T)]: day([0, 0, 50, 10, 30, 15]), [dayKey(D(23))]: day([0, 0, 0, 0, 12, 3]) };
+      setDense(s, true, T);
+      expect(keepRows(s, D(23))[2]).toMatchObject({ asked: 0, before: 0.7, waiting: true });
+      s.log[dayKey(D(24))] = day([0, 0, 1, 0, 9, 1]);
+      const r = keepRows(s, D(24));
+      expect(r[2]).toMatchObject({ right: 9, asked: 10, before: 0.7, waiting: false });
+      expect(r[1]).toMatchObject({ right: 51, asked: 61, before: null, waiting: false });
+    });
+    it('switched back before the new rule could show in them, they go on as before', () => {
+      const s = game();
+      s.log = { [dayKey(T)]: day([0, 0, 0, 0, 42, 18]) };
+      setDense(s, true, T);
+      expect(keepRows(s, T)[2].asked).toBe(0);
+      setDense(s, false, D(20));
+      expect(keepRows(s, D(20))[2]).toMatchObject({ asked: 60, before: null, waiting: false });
+      // The same after an earlier switch that did count.
+      setDense(s, true, D(30));
+      s.log[dayKey(D(60))] = day([0, 0, 0, 0, 57, 3]);
+      setDense(s, false, D(80));
+      setDense(s, true, D(85));
+      expect(keepRows(s, D(85))[2]).toMatchObject({ asked: 60, share: 0.95, before: 0.7, waiting: false });
+    });
+    it('a second switch compares with the time since the first one', () => {
+      const s = game();
+      s.log = { [dayKey(T)]: day([0, 0, 0, 0, 30, 30]), [dayKey(D(40))]: day([0, 0, 0, 0, 57, 3]), [dayKey(D(90))]: day([0, 0, 0, 0, 1, 0]) };
+      setDense(s, true, T);
+      setDense(s, false, D(60));
+      expect(keepRows(s, D(90))[2]).toMatchObject({ asked: 1, before: 0.95 });
+    });
   });
 });
