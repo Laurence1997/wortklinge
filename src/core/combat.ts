@@ -1874,6 +1874,11 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     // 盲听 (91): it opens with a sentence, its word is written by ear.
     const blind = b.finishOwn ? null : listenAsk('blind');
     if (blind) return blind;
+    // The page of a new word says 「写它」: that comes first, also with a text to ask about or the steps of a 秘境 (there
+    // without a sentence: the preposition would be in it).
+    if (b.met && unmet && canType && !b.asks?.length && !isPattern(w) && !b.pluralMon) {
+      return b.gramDungeon ? { ...bareTyped(), firstWrite: true, prompt: `刚认识它，马上写一次：${bareTyped().prompt}` } : openQ();
+    }
     // 文章群怪: what its text says first; then, for a new word, its meaning from the sentence it stands in (once).
     if (b.notice && !b.finishOwn) {
       const q = noticeQ();

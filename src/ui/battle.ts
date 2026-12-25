@@ -419,7 +419,12 @@ export class BattleUI {
     if (!this.lineDue) return;
     this.lineDue = false;
     if (q && (q.listen || q.echo || q.type === 'saying' || q.type === 'pickZh' || this.move === 'sentence')) return;
-    if (!lineLeaks(this.b.intent.line, q)) this.ctrl.speak(this.b.intent.line);
+    if (!this.tells(q)) this.ctrl.speak(this.b.intent.line);
+  }
+
+  /** Its line would give the answer away, or be the sentence to copy while one of your own is asked for (造句, 三词合击). */
+  private tells(q: Question | null | undefined): boolean {
+    return q?.write === 'compose' || lineLeaks(this.b.intent.line, q);
   }
 
   /** What the paper asks while no question is up. */
@@ -1351,7 +1356,7 @@ export class BattleUI {
     const zh = whole ? intent.fullZh ?? intent.zh : intent.zh;
     if (!bareDe(de)) return null;
     // 审查修订: the line often is the word's own example — while a finisher / ultimate or 直接叫名 is answered it only mumbles.
-    if (!done && (b.direct || (this.phase === 'choose' && ['direct', 'meet'].includes(this.stop())) || (this.phase === 'answer' && (this.move === 'sentence' || lineLeaks(de, q))))) return null;
+    if (!done && (b.direct || (this.phase === 'choose' && ['direct', 'meet'].includes(this.stop())) || (this.phase === 'answer' && (this.move === 'sentence' || this.tells(q))))) return null;
     const mine = bareDe(de);
     const asked = this.held ? (this.stanceLine() ? intent.line : '') : q ? [q.full, q.gram?.full, q.listen, q.focus, q.answer].filter(Boolean).join(' ¦ ') : '';
     if (asked && asked.split(' ¦ ').some((x) => bareDe(x.replace(/_{3,}/g, ' ')) === mine)) return null;
@@ -1613,7 +1618,7 @@ export class BattleUI {
   private canReplay(): boolean {
     const b = this.b, q = this.question;
     if (q?.listen && !q.gram) return true;
-    return !b.letterMon && !b.direct && !q?.gram?.passage && !!q && !lineLeaks(b.intent.line, q) && this.move !== 'sentence' && !!bareDe(b.intent.line);
+    return !b.letterMon && !b.direct && !q?.gram?.passage && !!q && !this.tells(q) && this.move !== 'sentence' && !!bareDe(b.intent.line);
   }
 
   /** The font size of a question's big line: kept while the question stands (a hint, a re-render) and for its answer. */
@@ -2368,7 +2373,7 @@ export class BattleUI {
   private speakLine(): void {
     const line = this.b.intent.line;
     if (this.b.letterMon) return; // 告示怪 / 信件怪 say nothing
-    if (this.phase === 'answer' && lineLeaks(line, this.question)) return;
+    if (this.phase === 'answer' && this.tells(this.question)) return;
     if (this.b.direct || (this.phase === 'choose' && this.offerDirect())) return; // 1.0.12 (#47): it only mumbles
     this.ctrl.speak(line);
   }

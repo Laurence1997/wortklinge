@@ -153,8 +153,9 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
     if (last?.ok && !samePlural && m.retry !== same && holds(m.page, flat(q.answer))) bad(`3 答案「${q.answer}」刚在上一页露过`);
   }
   if (q.gram?.lock) {
-    // 锁链: three questions on one sentence, each only while its answer has not been read.
-    if (last?.ok && holds(m.page, flat(q.answer))) bad(`3 答案「${q.answer}」刚在上一页露过`);
+    // 锁链: three questions on one sentence, each only while its answer has not been read. (sich is part of the verb's name,
+    // sich freuen; which form its subject takes is the question.)
+    if (last?.ok && flat(q.answer) !== 'sich' && holds(m.page, flat(q.answer))) bad(`3 答案「${q.answer}」刚在上一页露过`);
   } else if (line && !b.phrase && m.lines.includes(flat(line))) bad(`3 这句话刚在上一页整句露过：${line}`);
   if (typed && !q.gram && !q.pron && !q.whispered && !q.scrambled && w.pl !== w.de) {
     // (CD, DVD: the Chinese has the same letters.)
@@ -165,9 +166,9 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
   if (stance && lineLeaks(b.intent.line, q)) bad(`3 选冠词的时候，怪说的话里就有这题的答案「${q.answer}」`);
   if (q.gram && line && flat(line) === flat(fullForm(w)) && m.article) bad('4 冠词写过或看过，又按词尾选冠词');
   if (stance && m.article) bad(b.perfekt ? '3 haben / sein 刚露过，又要选' : '4 冠词写过或看过，又要选冠词');
+  if (m.fresh && (q.options || q.gram)) bad('4 刚看完新词这一页，下一题不是写它');
   if (ownKind(b, q)) return;
   const at = step(w, q);
-  if (at === 0 && m.fresh) bad('4 刚看完新词这一页，又出选择题');
   if (at === 0 && m.wrote && (last?.ok || q.type === 'pickDe')) bad('4 写对这个词以后又出选择题');
   // Once typing is open a choice only stands between two tries at the same word (a new word of an article: its meaning).
   if (at === 0 && m.typing && last?.ok !== false && !(b.artCtx && q.type === 'pickZh')) bad('4 能打字了，没答错又出选择题');
