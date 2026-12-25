@@ -1,0 +1,520 @@
+// 一场里的出题顺序 (Lucas 2026-12-25; 游戏设计「总规则 · 一场里的出题顺序」). Every kind of monster is fought at every stage of
+// the game, 8 answers in 10 right, and each question is held against the four rules:
+//   1 a word monster asks its own word and the grammar of its own sentences, nothing of another word;
+//   2 what was answered right is not asked again in that fight: neither the same question nor the same form to write;
+//   3 an answer that stands on the last page is not asked next;
+//   4 the next question is never easier: write the word → its other forms → sentences and grammar.
+// Rule 1 was made once before and came back broken a month later (1.0.13 → 1.0.50) because nothing checked it. So this file
+// judges by what stands on the screen, never by the notes the fight keeps for itself (b.asks, b.justShown): a mistake in
+// those shows up here too.
+//
+// Kept on purpose, with the numbers of the design doc:
+//   ① right after the page of a new word, and after a miss, the same word is asked at once, in another sentence;
+//   ② moves the player picks (技能, 终结技) ask what they say they ask;
+//   ③ special monsters ask questions of their own (notices, listening, 镜像 …), each still only until it is right;
+//   ④ 残句: a missed whole sentence goes back to its half, then whole again;
+//   ⑤ the teaching fights; ⑥ bosses may ask for the same thing in another way (below);
+//   ⑦ before typing opens, and in the 认 part of an elite, several choices have the same answer;
+//   ⑧ the last open question of a notice or a letter comes again at once: there is nothing left to put between.
+//   After a miss with nothing else left, 听整句选意思 (a choice) stands between the two tries.
+//
+// More fights: ASK_N=20 npx vitest run test/askOrder.test.ts
+import { describe, expect, it } from 'vitest';
+import { assignRule, ELITE_RULES, type EliteRule } from '../src/core/eliteRules';
+import { B2_MON, type B2Mon } from '../src/core/b2mons';
+import { EXAMPLES, parse } from '../src/core/cloze';
+import {
+  alignPairs, autoPhase, availableMoves, chorusMates, lineLeaks, linkPack, makeQuestion, meet, meetDue, meetPage, monsterStats, moveReady, needsPhase, phaseRight, phaseShown, phraseCards,
+  poolReady, resolveTurn, rollSaying, shoutLine, stanceFirst, stancesFor, startBattle, startPhraseBattle, type Battle, type Question,
+} from '../src/core/combat';
+import { floorRun, floorsOf, type DungeonKind } from '../src/core/gram/dungeons';
+import { normalize } from '../src/core/grading';
+import { findUse } from '../src/core/journal';
+import { applyWin } from '../src/core/outcomes';
+import { makeRng, type Rng } from '../src/core/rng';
+import { isPattern } from '../src/core/satzmuster';
+import { combatSkills } from '../src/core/skillPool';
+import { newGame, type GameState } from '../src/core/state';
+import type { Move, RegionNo, Word } from '../src/core/types';
+import { fullForm, WORD_BY_ID, WORDS } from '../src/data/words';
+
+const SCALE = Number(import.meta.env.ASK_N ?? 1);
+const DAY = 864e5;
+
+// ---- what stands on the screen ------------------------------------------------------------------------
+
+/** Letters only: no case, no marks, ae for ä. */
+const flat = (x: string | undefined): string => normalize((x ?? '').replace(/_{3,}/g, ' ')).replace(/[^a-z0-9\u3400-\u9fff]+/g, ' ').trim();
+const holds = (text: string, part: string): boolean => !!part && ` ${text} `.includes(` ${part} `);
+
+const ENDINGS: Record<string, string> = { e: 'die', en: 'den', em: 'dem', er: 'der', es: 'des' };
+
+/** The form a typed answer is, for a noun with the definite article: einen, meinen and den Raum are one thing to write. */
+function form(w: Word, answer: string): string {
+  const t = flat(answer).split(' ');
+  const m = w.art && t.length > 1 ? /^(?:k?ein|mein|dein|sein|ihr|unser|eur|euer)(e|en|em|er|es)?$/.exec(t[0]) : null;
+  if (m && t[0] !== 'euer') t[0] = m[1] ? ENDINGS[m[1]] : w.art === 'das' ? 'das' : 'der';
+  return t.join(' ');
+}
+const noArticle = (x: string): string => x.replace(/^(der|die|das|den|dem|des) /, '');
+
+/** Special monsters' own questions (③) and the player's own moves (②). */
+const picked = (move: Move): boolean => move === 'skill' || move === 'sentence';
+const ownKind = (b: Battle, q: Question): boolean =>
+  !!b.phrase || !!b.letterMon || !!q.echo || q.type === 'saying' || (!!q.gram && (!!q.gram.special || ['notice', 'listen', 'blind', 'struct', 'mirror'].includes(q.gram.sys) || !!b.gramDungeon));
+
+/** 0 choose · 1 write the word · 2 another form of it · 3 a sentence, or the grammar of one of its sentences. */
+function step(w: Word, q: Question): 0 | 1 | 2 | 3 {
+  if (q.gram || q.type === 'sentence' || q.write) return 3;
+  if (q.options) return 0;
+  if (q.type === 'conj' || q.type === 'plural' || q.pron) return 2;
+  const f = form(w, q.answer ?? '');
+  return f === flat(fullForm(w)) || f === flat(w.de) ? 1 : 2;
+}
+
+/** What makes two questions the same one to the player: the task, what is heard or read, the right answer. */
+const face = (q: Question): string =>
+  [q.type === 'steady' ? 'choose' : q.type, q.write, flat(q.write === 'order' ? q.full : q.focus), flat(q.listen), flat(q.gram?.prompt), q.type === 'conj' ? flat(q.prompt) : '', flat(q.answer)].join('|');
+
+/** One monster's fight as the player saw it. */
+interface Seen {
+  /** Printed when a rule is broken. */
+  story: string[];
+  right: Set<string>;
+  forms: Set<string>;
+  /** The hardest step answered right; whether its word was written right; whether its article has been on screen. */
+  top: number;
+  wrote: boolean;
+  article: boolean;
+  /** Everything on the last page, and which of it are whole sentences. */
+  page: string;
+  lines: string[];
+  last?: { face: string; ok: boolean };
+}
+
+const broken: string[] = [];
+const met = new Set<string>();
+
+function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): void {
+  const w = b.word;
+  const bad = (rule: string) => broken.push(`${rule}\n    ${m.story.join('\n    ')}`);
+  if (q.review || q.partner) bad('1 别的词的题混进来了');
+  const line = q.gram?.full ?? q.full;
+  if (q.gram && !ownKind(b, q) && line) {
+    const own = (EXAMPLES[w.id] ?? []).some((x) => {
+      const p = parse(x);
+      return !!p && flat(p.before + p.blank + p.after) === flat(line);
+    });
+    if (!own && !findUse(line, w)) bad(`1 语法题的句子里没有这个词：${line}`);
+  }
+  if (picked(move)) return;
+  const same = face(q);
+  if (m.right.has(same)) bad('2 答对过的同一题又问');
+  const last = m.last;
+  const oneLeft = !!b.notice && q.gram?.sys === 'notice'; // ⑧
+  if (last?.face === same && !last.ok && !oneLeft && !q.whispered) bad('2 刚答错的同一题马上原样再问');
+  const typed = !q.options && !q.write && q.type !== 'sentence' && !q.pat && !!q.answer;
+  if (typed && !ownKind(b, q)) {
+    const f = form(w, q.gram?.answer ?? q.answer!);
+    if (m.forms.has(f)) bad(`2 已经写对的「${f}」又要写一遍`);
+    // ① a miss, or the page of a new word, may be followed by the same word.
+    if (last?.ok && holds(m.page, flat(q.answer))) bad(`3 答案「${q.answer}」刚在上一页露过`);
+  }
+  if (line && !b.phrase && m.lines.includes(flat(line))) bad(`3 这句话刚在上一页整句露过：${line}`);
+  if (typed && !q.gram && !q.whispered && !q.scrambled && w.pl !== w.de) {
+    if (holds(flat(`${q.prompt} ${q.focus}`), flat(q.answer))) bad(`3 答案「${q.answer}」就写在题面上`);
+    if (!lineLeaks(b.intent.line, q) && holds(flat(b.intent.line), flat(q.answer))) bad(`3 答案「${q.answer}」就在怪说的话里`);
+  }
+  if (stance && m.article) bad('4 冠词写过或看过，又要选冠词');
+  if (ownKind(b, q)) return;
+  const at = step(w, q);
+  if (at === 0 && m.wrote && last?.ok) bad('4 写对这个词以后又出选择题');
+  if (at === 1 && m.wrote) bad('4 写对这个词以后又写它本身');
+  if (at < 3 && m.top === 3 && last?.ok) bad('4 做过句子又回到单词');
+}
+
+// ---- a player ------------------------------------------------------------------------------------------
+
+interface Play {
+  s: GameState;
+  rng: Rng;
+  /** Uses 铭刻, 低语, skills, finishers and 齐鸣 too, not only the plain attack. */
+  moves?: boolean;
+  /** Share of right answers. */
+  acc?: number;
+}
+
+const ARTICLE = /^(der|die|das|den|dem|des|ein|eine|einen|einem|einer|eines|kein|keine|keinen|keinem|keiner)\s/i;
+
+/** The kind of a monster, for the story and for what this file has covered. */
+function kindNames(b: Battle): string[] {
+  const out: string[] = [];
+  const add = (on: unknown, name: string) => on && out.push(name);
+  add(b.kind === 'new' && !b.elite, '新词');
+  add(b.pluralMon, '复数怪');
+  add(b.elite, `精英 ${(b.elite?.seg ?? 0) + 1}`);
+  add(b.elite?.rule, `精英规则 ${b.elite?.rule}`);
+  add(b.letterMon, '告示信件');
+  add(b.notice && !b.letterMon, '文章怪');
+  add(b.artCtx, '文章新词');
+  add(b.structMon, '结构魔');
+  add(b.mirror, '镜像怪');
+  add(b.pronMon, '发音怪');
+  add(b.echoPair, '回音');
+  add(b.listenMon, `听 ${b.listenMon}`);
+  add(b.b2Mon, `B2 ${b.b2Mon}`);
+  add(b.saying, '接句');
+  add(b.perfekt, '完成时');
+  add(b.verify, `验证 ${b.verify}`);
+  add(b.reviewMon, '复习怪');
+  add(b.presumed, '推定会');
+  add(b.challenge, '挑战怪');
+  add(b.c1, 'C1');
+  add(b.phrase, '残句');
+  add(isPattern(b.word), '句型怪');
+  add(b.gramDungeon, `秘境 ${b.gramDungeon?.kind}`);
+  add(b.direct, '直接叫名');
+  return out;
+}
+
+function wrongFor(q: Question): string {
+  const a = q.answer ?? '';
+  if (q.options) return q.options.find((x) => x !== a && !q.alts?.includes(x) && !q.gram?.alts?.includes(x)) ?? '';
+  if (ARTICLE.test(a)) return a.replace(ARTICLE, (x) => (/^das/i.test(x) ? 'der ' : 'das '));
+  return `${a}x`;
+}
+
+/** One fight, played the way the battle screen does: page, stance, question, answer. */
+function fight(p: Play, pack: Battle[], name: string): void {
+  const { s, rng } = p;
+  const acc = p.acc ?? 0.8;
+  const seen = new Map<Battle, Seen>();
+  for (const b of pack) {
+    seen.set(b, { story: [`${b.word.id} · ${name} · ${s.level} 级 · ${kindNames(b).join('、')}`], right: new Set(), forms: new Set(), top: 0, wrote: false, article: false, page: '', lines: [] });
+  }
+  const standing = () => pack.filter((x) => !x.outcome && !x.cutReady); // 可斩杀: one key ends it
+  let turns = 0;
+  while (standing().length && !pack.some((x) => x.outcome === 'fled' || x.outcome === 'lose')) {
+    const b = standing()[0];
+    const m = seen.get(b)!;
+    if (++turns > 60) {
+      broken.push(`打不完\n    ${m.story.join('\n    ')}`);
+      return;
+    }
+    s.hp = 1e6;
+    if (needsPhase(b) && b.phase && !phaseRight(b)) b.phase = undefined;
+    // 「认识它吗？」 is offered before the page; the page comes when it is declined.
+    if (b.directOffer && availableMoves(s, b).length > 1 && rng() < 0.3) b.direct = true;
+    if (meetDue(s, b)) {
+      const page = meetPage(s, b);
+      meet(s, b);
+      m.article = !!b.word.art;
+      m.page = [page.de, page.ex?.de, page.pl].map(flat).join(' ¦ ');
+      m.lines = page.ex ? [flat(page.ex.de)] : [];
+      m.story.push(`先看一页：${page.de} · ${page.ex?.de ?? ''}`);
+    }
+    for (const k of kindNames(b)) met.add(k);
+    autoPhase(s, b);
+    let move: Move = 'attack', skill: string | undefined;
+    if (p.moves && !b.direct) {
+      const can = availableMoves(s, b, standing().length, chorusMates(b, pack).length).filter((x) => moveReady(s, b, x));
+      const r = rng();
+      if (can.includes('sentence')) move = 'sentence';
+      else if (r < 0.3 && can.includes('skill')) (move = 'skill'), (skill = choose(rng, combatSkills(s).filter((x) => poolReady(s, b, x))));
+      else if (r < 0.45 && can.includes('inscribe')) move = 'inscribe';
+      else if (r < 0.65 && can.includes('chorus')) move = 'chorus';
+      else if (r < 0.75 && moveReady(s, b, 'whisper')) move = 'whisper';
+    }
+    const q = makeQuestion(s, b, move, rng, skill, pack.length > 1, pack);
+    const stance = move !== 'skill' && stanceFirst(q, b);
+    if (stance) {
+      const right = phaseShown(b)!;
+      b.phaseAuto = false;
+      b.phase = rng() < acc ? right : stancesFor(s.level, b).find((x) => x !== right);
+    }
+    const ok = rng() < acc;
+    let input = ok ? q.answer ?? '' : wrongFor(q);
+    if (q.type === 'storm') input = q.forms!.map((f) => f.answer + (ok ? '' : 'x')).join('|');
+    if (q.write === 'compose') input = ok ? `Ich sehe ${b.word.art === 'der' ? 'den' : b.word.art ?? ''} ${b.word.de}.` : 'x';
+    if (q.mates?.length) input = [input, ...q.mates.map((id) => fullForm(WORD_BY_ID[id]) + (rng() < acc ? '' : 'x'))].join('|');
+    met.add(`${q.type}${q.write ? ` ${q.write}` : ''}`);
+    const line0 = b.intent;
+    const what = `${m.story.length}. ${stance ? '先选冠词，' : ''}${move === 'attack' ? '' : `【${skill ?? move}】`}${q.prompt} | ${(q.focus ?? '').replace(/\n/g, ' ')} → ${q.answer}`;
+    m.story.push(`${what}${line0.line ? `（怪说：${line0.line}）` : ''}`);
+    check(b, q, move, m, stance);
+    const r = resolveTurn(s, b, move, q, input, rng, pack);
+    m.story[m.story.length - 1] += ok === r.correct ? (ok ? ' ✓' : ' ✗') : r.correct ? ' ✓（判对）' : ' ✗（示范答案判错）';
+    note(b, q, m, r.correct, line0.full);
+    for (const id of r.correct && q.mates ? b.chorusHits ?? [] : []) {
+      const o = seen.get(pack.find((x) => x.word.id === id)!);
+      if (o) (o.wrote = true), (o.article = true), o.forms.add(flat(fullForm(WORD_BY_ID[id]))), o.forms.add(flat(WORD_BY_ID[id].de));
+    }
+  }
+}
+
+/** What the player has seen and done after this answer. */
+function note(b: Battle, q: Question, m: Seen, ok: boolean, whole: string | undefined): void {
+  const w = b.word, a = flat(q.answer);
+  const sentences = [q.full, q.gram?.full, q.type === 'sentence' || q.write === 'order' || q.write === 'slot' ? q.answer : undefined, ok ? whole : undefined].filter((x): x is string => !!x);
+  m.lines = sentences.map(flat);
+  m.page = [...m.lines, flat(q.focus), a].join(' ¦ ');
+  m.last = { face: face(q), ok };
+  const mine = !q.gram && !q.echo && !q.scrambled;
+  if (w.art && ['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'eines'].some((x) => holds(m.page, `${x} ${flat(w.de)}`))) m.article = true;
+  if (!ok) return;
+  m.right.add(face(q));
+  const typed = !q.options && !q.write && q.type !== 'sentence' && !q.pat && !q.pool;
+  if (mine && typed && !b.phrase) {
+    const f = form(w, q.answer ?? '');
+    m.forms.add(f).add(noArticle(f));
+    if (findUse(a, w) || f === flat(fullForm(w)) || noArticle(f) === flat(w.de)) m.wrote = true;
+  }
+  if (!ownKind(b, q) && !q.pool) m.top = Math.max(m.top, step(w, q));
+}
+
+// ---- the worlds ----------------------------------------------------------------------------------------
+
+const choose = <T>(rng: Rng, xs: readonly T[]): T => xs[Math.floor(rng() * xs.length)];
+const regionAt = (lv: number) => Math.max(1, Math.min(16, Math.ceil(lv / 10))) as RegionNo;
+const field = (region: RegionNo): Word[] => WORDS.filter((w) => (w.region ?? 1) === region && w.family !== 'truhe' && !w.tutorial && w.pos !== 'phr');
+
+function world(lv: number, seed: number, region = regionAt(lv)): Play & { words: Word[]; region: RegionNo } {
+  const s = newGame('S', 'student');
+  Object.assign(s.flags, { prologueDone: true, firstPackDone: true });
+  s.level = lv;
+  s.region = region;
+  s.hp = 1e6;
+  return { s, rng: makeRng(seed), words: field(region), region };
+}
+
+/** Half an hour later, at the same level. */
+function rest(p: ReturnType<typeof world>, b: Battle, lv: number): void {
+  if (b.outcome === 'win' && !b.phrase) applyWin(p.s, b, p.rng);
+  Object.assign(p.s, { level: lv, region: p.region, hp: 1e6 });
+  p.s.timeOffset = (p.s.timeOffset ?? 0) + 30 * 60000;
+}
+
+type Past = 'learning' | 'due' | 'guiming' | 'pend' | 'recheck' | 'relapsed' | 'placed';
+
+function known(s: GameState, w: Word, past: Past, rng: Rng): void {
+  const t = Date.now() + (s.timeOffset ?? 0);
+  const base = { firstSeen: t - 40 * DAY, lastSeen: t - DAY, relapse: 0, correct: 2 + Math.floor(rng() * 3), wrong: 0, read: 1, write: 1 };
+  const stage = (1 + Math.floor(rng() * 2)) as 1 | 2;
+  s.words[w.id] =
+    past === 'learning' ? { ...base, stage, due: t + 9 * DAY }
+    : past === 'due' ? { ...base, stage, due: t - 1000 }
+    : past === 'guiming' ? { ...base, stage: 3, due: t + 9 * DAY }
+    : past === 'pend' ? { ...base, stage: 2, due: t - 1000, pend: t - 2 * DAY }
+    : past === 'recheck' ? { ...base, stage: 3, due: t - 1000, retired: t - 40 * DAY }
+    : past === 'relapsed' ? { ...base, stage: 2, due: t - 1000, lapsed: true }
+    : { ...base, stage: 3, due: t + 9 * DAY, placed: t - DAY, correct: 0, read: 0, write: 0 };
+}
+
+/** The half sentence some monsters shout first, as the controller gives it. */
+function withSaying(p: Play, b: Battle): Battle {
+  if (b.verify || b.pluralMon || b.letterMon) return b;
+  const say = rollSaying(p.s, b.word, p.rng);
+  if (say) {
+    b.saying = say;
+    if (b.intent.kind !== 'charge' && b.intent.kind !== 'flee') b.intent = { ...b.intent, ...shoutLine(say), caseArt: undefined };
+  }
+  return b;
+}
+
+/** Runs the fights and expects every rule kept; the first few broken ones are printed whole. */
+function kept(run: () => void): void {
+  broken.length = 0;
+  run();
+  expect(broken.length, `\n${broken.slice(0, 4).join('\n\n')}\n`).toBe(0);
+}
+const times = (n: number, f: (i: number) => void): void => {
+  for (let i = 0; i < n * SCALE; i++) f(i);
+};
+
+const STAGES = [1, 3, 5, 7, 9, 12, 14, 17, 22, 25, 31, 35, 45, 60, 85, 100, 130, 165];
+
+describe('一场里的出题顺序：四条规矩', () => {
+  for (const lv of STAGES)
+    it(`${lv} 级：没见过的词，连着三场`, () =>
+      kept(() => {
+        const p = world(lv, lv);
+        times(16, () => {
+          const w = choose(p.rng, p.words);
+          delete p.s.words[w.id];
+          for (let n = 1; n <= 3; n++) {
+            const b = withSaying(p, startBattle(p.s, w, p.rng));
+            fight(p, [b], `第 ${n} 场`);
+            rest(p, b, lv);
+          }
+        });
+      }));
+
+  for (const lv of [7, 12, 17, 25, 35, 60, 100, 165])
+    it(`${lv} 级：见过的词，各种复习状态`, () =>
+      kept(() => {
+        const p = world(lv, lv + 1);
+        const past: Past[] = ['learning', 'due', 'guiming', 'pend', 'recheck', 'relapsed', 'placed'];
+        times(35, (i) => {
+          const w = choose(p.rng, p.words);
+          known(p.s, w, past[i % past.length], p.rng);
+          fight(p, [withSaying(p, startBattle(p.s, w, p.rng, { c1: lv > 160 && i % 2 === 0 }))], past[i % past.length]);
+        });
+      }));
+
+  for (const lv of [7, 12, 17, 25, 35, 60, 100])
+    it(`${lv} 级：自己选招式`, () =>
+      kept(() => {
+        const p = { ...world(lv, lv + 2), moves: true };
+        times(12, () => {
+          const w = choose(p.rng, p.words);
+          delete p.s.words[w.id];
+          for (let n = 1; n <= 3; n++) {
+            const b = withSaying(p, startBattle(p.s, w, p.rng));
+            fight(p, [b], `第 ${n} 场`);
+            rest(p, b, lv);
+          }
+        });
+      }));
+
+  for (const lv of [7, 14, 45])
+    it(`${lv} 级：挑战怪`, () =>
+      kept(() => {
+        const p = world(lv, lv + 3);
+        times(30, () => {
+          const w = choose(p.rng, p.words);
+          delete p.s.words[w.id];
+          const b = startBattle(p.s, w, p.rng, { challenge: true });
+          fight(p, [b], '挑战怪');
+          rest(p, b, lv);
+        });
+      }));
+
+  for (const lv of [3, 7, 14, 45])
+    it(`${lv} 级：句型怪`, () =>
+      kept(() => {
+        const p = world(lv, lv + 4);
+        const lines = WORDS.filter((w) => isPattern(w));
+        times(12, () => {
+          const w = choose(p.rng, lines);
+          delete p.s.words[w.id];
+          for (let n = 1; n <= 4; n++) {
+            const b = startBattle(p.s, w, p.rng);
+            fight(p, [b], `句型第 ${n} 场`);
+            rest(p, b, lv);
+          }
+        });
+      }));
+
+  for (const lv of [3, 7, 25])
+    it(`${lv} 级：残句`, () =>
+      kept(() => {
+        const p = world(lv, lv + 5);
+        times(25, () => fight(p, [startPhraseBattle(p.s, choose(p.rng, phraseCards()).id, p.rng, 'echogasse')], '残句'));
+      }));
+
+  for (const lv of [9, 14, 25, 45, 100])
+    it(`${lv} 级：精英三段，各种规则`, () =>
+      kept(() => {
+        const p = world(lv, lv + 6);
+        const recent: EliteRule[] = [];
+        times(30, () => {
+          const three = [0, 1, 2].map(() => choose(p.rng, p.words));
+          for (const w of three) if (p.rng() < 0.6) known(p.s, w, 'due', p.rng);
+          const r = assignRule(lv, three, p.rng, false, recent);
+          if (r.rule) recent.push(r.rule), recent.splice(0, recent.length - 2);
+          r.words.forEach((w, seg) => {
+            const b = startBattle(p.s, w, p.rng, { elite: true });
+            b.elite = { scene: 'x', words: r.words.map((x) => x.id), seg, review: false, rule: r.rule };
+            fight(p, [b], '精英');
+            rest(p, b, lv);
+          });
+        });
+      }));
+
+  for (const lv of [12, 17, 35, 60])
+    for (const moves of [false, true])
+      it(`${lv} 级：群怪${moves ? '，用齐鸣和招式' : ''}`, () =>
+        kept(() => {
+          const p = { ...world(lv, lv + 7), moves };
+          const nouns = p.words.filter((w) => w.art);
+          times(12, () => {
+            const ws = new Set<Word>();
+            while (ws.size < (lv < 13 ? 2 : lv < 80 ? 3 : 4)) ws.add(choose(p.rng, nouns));
+            const pack = [...ws].map((w) => {
+              if (p.rng() < 0.5) known(p.s, w, 'due', p.rng);
+              else delete p.s.words[w.id];
+              const b = startBattle(p.s, w, p.rng);
+              if (b.letterMon) (b.letterMon = undefined), (b.notice = undefined);
+              return b;
+            });
+            linkPack(pack);
+            alignPairs(p.s, pack);
+            fight(p, pack, '群怪');
+          });
+        }));
+
+  for (const lv of [24, 35, 45, 85])
+    it(`${lv} 级：语法秘境`, () =>
+      kept(() => {
+        const p = world(lv, lv + 8);
+        times(5, () => {
+          for (const kind of ['ablaut', 'prep', 'wordfam'] as DungeonKind[]) {
+            const floors = floorsOf(kind, p.s);
+            if (!floors.length) continue;
+            const f = choose(p.rng, floors);
+            for (const id of floorRun(f, p.rng).slice(0, 3)) {
+              const w = WORD_BY_ID[id];
+              if (!w) continue;
+              if (p.rng() < 0.7) known(p.s, w, 'due', p.rng);
+              const b = startBattle(p.s, w, p.rng);
+              if (b.letterMon) continue;
+              b.gramDungeon = { kind, floor: f.id === 'fam' ? '' : f.id };
+              b.directOffer = false;
+              b.monster.hp = b.monster.maxHp = monsterStats(p.s.level, b.stage, b.kind, b.overdue).hp;
+              fight(p, [b], `秘境 ${kind} ${f.id}`);
+              rest(p, b, lv);
+            }
+          }
+        });
+      }));
+
+  // The kinds that come by chance: words are drawn until one turns up.
+  const RARE: Array<[string, number, (b: Battle) => unknown, RegionNo?]> = [
+    ['复数怪', 12, (b) => b.pluralMon],
+    ['复数怪', 60, (b) => b.pluralMon],
+    ['告示和信', 17, (b) => b.letterMon],
+    ['告示和信', 60, (b) => b.letterMon],
+    ['文章怪', 90, (b) => b.notice && !b.letterMon],
+    ['带文章的新词', 125, (b) => b.artCtx, 13],
+    ['完成时怪', 25, (b) => b.perfekt, 3],
+    ['听段怪', 45, (b) => b.listenMon === 'passage'],
+    ['盲听怪', 100, (b) => b.listenMon === 'blind'],
+    ['镜像怪', 45, (b) => b.mirror],
+    ['结构魔', 100, (b) => b.structMon],
+    ['发音怪', 100, (b) => b.pronMon],
+    ...(Object.keys(B2_MON) as B2Mon[]).map((k): [string, number, (b: Battle) => unknown] => [B2_MON[k].zh, Math.max(45, B2_MON[k].from + 1), (b) => b.b2Mon === k]),
+  ];
+  for (const [zh, lv, is, region] of RARE)
+    it(`${lv} 级：${zh}`, () =>
+      kept(() => {
+        const p = world(lv, lv + 9, region);
+        const fresh = zh === '带文章的新词';
+        times(12, () => {
+          for (let i = 0; i < 4000; i++) {
+            const w = choose(p.rng, p.words);
+            if (fresh) delete p.s.words[w.id];
+            else known(p.s, w, p.rng() < 0.5 ? 'learning' : 'due', p.rng);
+            const b = startBattle(p.s, w, p.rng);
+            if (!is(b)) continue;
+            return fight(p, [b], zh);
+          }
+          throw new Error(`没有遇到${zh}`);
+        });
+      }));
+
+  it('上面真的打到了每一种怪和每一种精英规则', () => {
+    const want = ['新词', '复数怪', '精英 1', '精英 2', '精英 3', '告示信件', '文章怪', '文章新词', '结构魔', '镜像怪', '发音怪', '回音', '听 passage', '听 blind', '接句', '完成时', '验证 pend', '验证 recheck', '复习怪', '推定会', '挑战怪', 'C1', '残句', '句型怪', '秘境 ablaut', '秘境 prep', '秘境 wordfam', '直接叫名'];
+    want.push(...Object.keys(B2_MON).map((k) => `B2 ${k}`), ...Object.keys(ELITE_RULES).map((k) => `精英规则 ${k}`));
+    expect(want.filter((x) => !met.has(x))).toEqual([]);
+  });
+});
