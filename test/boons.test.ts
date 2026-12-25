@@ -383,6 +383,17 @@ describe('强化: how a trip ends', () => {
     expect(s.echo?.boons).toBeUndefined();
   });
 
+  it('three cards not picked yet outlast a fall and a rest, as level one again', () => {
+    for (const end of [(s: GameState) => void lose(s), (s: GameState) => void clearBoons(s)]) {
+      const s = game(12, { id: 'edge', lv: 1 });
+      s.trip!.offer = [{ id: 'edge', lv: 2 }, { id: 'ink', lv: 1 }, { id: 'lure', lv: 1 }];
+      end(s);
+      expect(s.trip).toEqual({ held: [], offer: [{ id: 'edge', lv: 1 }, { id: 'ink', lv: 1 }, { id: 'lure', lv: 1 }] });
+      takeBoon(s, 0);
+      expect(heldBoons(s)).toEqual([{ id: 'edge', lv: 1 }]);
+    }
+  });
+
   it('a rest clears them; a save without any reads as none', () => {
     const s = game(12, { id: 'edge', lv: 1 });
     expect(clearBoons(s)).toHaveLength(1);

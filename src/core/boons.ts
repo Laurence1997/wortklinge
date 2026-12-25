@@ -194,10 +194,13 @@ export function skipBoons(s: GameState): number {
   return g;
 }
 
-/** A bonfire rest ends the trip. Returns what it cleared. */
+/** A bonfire rest ends the trip, and so does a fall. Returns what you held. Three cards not picked yet stay on offer (a
+ *  fight can start before they show), for the trip that begins now. */
 export function clearBoons(s: GameState): Boon[] {
   const had = heldBoons(s);
-  delete s.trip;
+  const offer = s.trip?.offer?.map((b) => ({ ...b, lv: 1 }));
+  if (offer) s.trip = { held: [], offer };
+  else delete s.trip;
   return had;
 }
 
