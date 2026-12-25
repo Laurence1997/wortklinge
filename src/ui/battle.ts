@@ -23,7 +23,7 @@ import { CHARM, equippedCharms } from '../core/charms';
 import { listenRate } from '../core/listening';
 import { bestHeard, lineLeaks, logName, plateZh, sayName, castMs, gcdMs, realtimeOn, voiceOpen } from '../core/combat';
 import { bookEntryOfQuestion } from '../core/combat';
-import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stanceFirst, stancesFor, phaseRight, phaseShown, autoPhase, meet, meetDue, meetPage, readTarget, readRecall, phaseWrongWhy, stanceZh, stanceRuleNote, nameStanceWhy, shieldUp, writeItFirst } from '../core/combat';
+import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stanceFirst, stancesFor, phaseRight, phaseShown, autoPhase, meet, meetDue, meetPage, readTarget, readRecall, phaseWrongWhy, stanceZh, stanceRuleNote, nameStanceWhy, shieldUp, skillDone, writeItFirst } from '../core/combat';
 import { lineBack } from '../core/askOrder';
 import { articleSlip, clarity, shadowOk } from '../core/shadow';
 import { has } from '../core/unlocks';
@@ -2058,7 +2058,7 @@ export class BattleUI {
               const sk = POOL[id];
               const cd = b.poolCd[id] ?? 0;
               const off = !poolReady(s, b, id);
-              keys.append(this.key(BattleUI.SKILL_KEYS[i], sk.zh, { on: now === 'skill' && this.skillId === id, off, n: cd || '', tip: `${sk.zh}：${sk.asks}。${sk.effect}（冷却 ${sk.cd} 回合）${off && !cd ? (writeItFirst(b, id) ? '。先写对它的名字才能用' : '。这只怪用不了') : ''}` }, () => this.pickMove('skill', id)));
+              keys.append(this.key(BattleUI.SKILL_KEYS[i], sk.zh, { on: now === 'skill' && this.skillId === id, off, n: cd || '', tip: `${sk.zh}：${sk.asks}。${sk.effect}（冷却 ${sk.cd} 回合）${off && !cd ? (writeItFirst(b, id) ? '。先写对它的名字才能用' : skillDone(b, id) ? '。这场已经写对过了' : '。这只怪用不了') : ''}` }, () => this.pickMove('skill', id)));
             });
             continue;
           }

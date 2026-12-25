@@ -58,7 +58,7 @@ export const ELITE_RULES: Record<EliteRule, EliteRuleDef> = {
   shield: {
     zh: '护盾',
     from: 9,
-    tip: '每段开始带盾：冠词选对或写对，打中一下就破；选错打不进去（技能只有一半伤害）',
+    tip: '每段开始带盾：冠词选对或写对，打中一下就破；选错打不进去（没写到冠词的技能只有一半伤害）',
     short: '冠词对了才破盾',
     fits: (ws) => ws.every((w) => hasArticleQuestion(w)),
   },
@@ -80,7 +80,8 @@ export const ELITE_RULES: Record<EliteRule, EliteRuleDef> = {
 
 export const RULE_ORDER: EliteRule[] = ['shift', 'echo', 'scramble', 'shield', 'ask', 'syn'];
 
-/** 护盾: a hit with no stance (a skill), or a stance this level does not punish yet, while the shield stands. */
+/** 护盾: a hit with no stance (a skill whose answer has no article), or a stance this level does not punish yet, while the
+ *  shield stands. */
 export const ELITE_SHIELD_MULT = 0.5;
 
 /** The six orders of three words; with `fixLast` (a 挑战怪 in part 3) the third stays where it is. */

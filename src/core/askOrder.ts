@@ -28,6 +28,8 @@ export interface Asked {
   /** null: a special monster's own question, or a move the player chose. */
   lv: Layer | null;
   ok: boolean;
+  /** A whole sentence let through with a slip somewhere in it. */
+  slip?: boolean;
 }
 
 /** Text as the rules compare it. */
@@ -273,7 +275,7 @@ export const onPage = (b: Battle, full: string): boolean => (b.justShown ?? []).
 export function justGave(b: Battle, q: Question): boolean {
   const shown = b.justShown ?? [];
   const full = lineOf(q), spot = spotOf(q);
-  if (full && (onPage(b, full) || full === b.justHeard)) return true;
+  if (full && (onPage(b, full) || b.justHeard?.includes(full))) return true;
   if (spot && shown.some((x) => holds(x, spot))) return true;
   if (!lastAsk(b)?.ok || q.options) return false;
   const a = formOf(b.word, q) ? bareForm(b.word, flat(typedOf(q))) : '';

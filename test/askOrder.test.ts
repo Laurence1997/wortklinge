@@ -71,7 +71,7 @@ function form(w: Word, answer: string): string {
   const m = w.art && t.length > 1 ? /^(?:k?ein|mein|dein|sein|ihr|unser|eur|euer)(e|en|em|er|es)?$/.exec(t[0]) : null;
   if (m && t[0] !== 'euer') t[0] = m[1] ? ENDINGS[m[1]] : w.art === 'das' ? 'das' : 'der';
   // siehst … aus, siehst aus and siehst (Du ___ müde aus.) are one form of aussehen.
-  if (w.pos === 'v' && t.length > 1 && t[0] !== 'sich' && flat(w.de).replace(/^sich /, '').startsWith(t.slice(1).join(''))) return t[0];
+  if (w.pos === 'v' && t.length > 1 && !/^(sich|zu)$/.test(t[0]) && flat(w.de).replace(/^sich /, '').startsWith(t.slice(1).join(''))) return t[0];
   return t.join(' ');
 }
 const DEFINITE = /^(der|die|das|den|dem|des)$/;
@@ -123,6 +123,8 @@ interface Seen {
   forms: Set<string>;
   /** Sentences that were a right answer as a whole (put in order, written, nicht put in its place). */
   whole: Set<string>;
+  /** Sentences whose meaning was picked right. */
+  heard: Set<string>;
   /** What was answered right, and its sentence. */
   gaps: Array<{ line: string; a: string }>;
   /** The hardest step answered right; whether its word was written right; whether its article (a 完成时怪: haben / sein with
@@ -135,8 +137,8 @@ interface Seen {
   /** Everything on the last page, and which of it are whole sentences. */
   page: string;
   lines: string[];
-  /** The sentence of the question a finisher or a skill has just taken the place of. */
-  paper: string;
+  /** The question a finisher or a skill has just taken the place of: its sentence, and what is read in its task. */
+  paper: string[];
   last?: { face: string; ok: boolean };
   /** What was missed before the 选德语 that stands between two tries. */
   retry?: string;
@@ -146,6 +148,8 @@ interface Seen {
   fresh?: boolean;
 }
 
+/** The player picks moves of their own as well (see kept). */
+let freely = false;
 const broken: string[] = [];
 const met = new Set<string>();
 
@@ -171,7 +175,7 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
   if (q.type === 'saying' && m.wrote && flat(q.say!.b) === flat(w.de)) bad(`2 已经写对的「${q.say!.b}」又当下半句要写一遍`);
   // 终结技 asks a whole sentence: one of the last page only when the word has no other.
   // (Nor the one of the question it takes the place of, which was on the paper until the key was pressed.)
-  const lately = [...m.lines, m.paper];
+  const lately = [...m.page.split(' ¦ '), ...m.paper];
   if (move === 'sentence' && q.type === 'sentence' && !q.undWord && q.answer && lately.some((x) => holds(x, flat(q.answer)))) {
     const other = !isPattern(w) && wholeFor(w, m.level < WHOLE.full ? ['short'] : ['zh', 'conj', 'front'], { level: m.level, met: () => true, seen: () => false, rng: () => 0, given: (x) => lately.some((y) => holds(y, flat(x))) || m.whole.has(flat(x)) });
     if (other) bad(`3 终结技要写的整句刚在上一页露过，它还有别的：${other.answer}`);
@@ -184,13 +188,23 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
     if (cry.includes(' ') && holds(flat(q.answer), cry) && !lineLeaks(b.intent.line, q)) bad(`3 终结技要写的整句，怪正说着前半句：${b.intent.line}`);
   }
   if (move === 'sentence' && q.write === 'link' && !(b.pluralMon ? b.wrote : m.wrote || m.inLine)) bad('4 连句的两句话里写着它，它还没写过');
-  if (picked(move)) return;
   const same = face(q);
-  if (m.right.has(same) && !b.phrase) bad('2 答对过的同一题又问'); // ④
+  // (墨水风暴 pressed twice in one fight writes the same forms again; 稳住 has another sentence unless all were heard,
+  // written, or are being shouted.)
+  const shout = b.saying ? flat(`${b.saying.a} ${b.saying.b}`) : '';
+  const heardAll = (q.type === 'steady' || q.type === 'pickZh') && !!q.full && (EXAMPLES[w.id] ?? []).every((x) => {
+    const p = parse(x), l = flat(p ? p.before + p.blank + p.after : x);
+    // (In a 秘境 it leaves out those that say what the locks still ask for.)
+    return !!b.gramDungeon || m.heard.has(l) || m.whole.has(l) || l === shout || lately.some((y) => holds(y, l));
+  });
+  if (m.right.has(same) && !b.phrase && move !== 'sentence' && q.type !== 'storm' && !heardAll) bad('2 答对过的同一题又问'); // ④
+  if (picked(move)) return;
   const last = m.last;
   const oneLeft = !!b.notice && q.gram?.sys === 'notice'; // ⑧
   if (last?.face === same && !last.ok && !oneLeft && !q.whispered) bad('2 刚答错的同一题马上原样再问');
-  if (line && m.whole.has(flat(line)) && !b.phrase) bad(`2 整句已经答对过，又拿这一句来问：${line}`);
+  // (Let through with a slip in the word itself: after a miss its gap in there is the only other question.)
+  // (锁链: which case comes after auf cannot be read off the sentence.)
+  if (line && m.whole.has(flat(line)) && !b.phrase && last?.ok !== false && !(q.gram?.lock && !holds(flat(line), flat(q.answer)))) bad(`2 整句已经答对过，又拿这一句来问：${line}`);
   if (q.gram?.sys === 'hinHer' && m.wrote && flat(w.de).startsWith(flat(q.answer))) bad(`3 要填的「${q.answer}」就在刚写过的词里`);
   const typed = typedInto(q);
   const samePlural = q.type === 'plural' && w.pl === w.de; // der Besucher, die Besucher: the letters are not the question
@@ -213,16 +227,16 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
     const a = flat(q.answer), next = `${a} ${flat(right).split(' ')[0]}`;
     if (m.gaps.some((x) => (!!line && x.line === flat(line) && holds(x.a, a)) || (next !== `${a} ` && holds(x.a, next)))) bad(`2 写对过的空，又问其中的「${q.answer}」`);
   }
-  const hintAgain = !!q.whispered && move !== 'whisper' && last?.ok === false; // nothing else left: one that was missed, with a hint
+  const hintAgain = !!q.whispered && last?.ok === false && (move !== 'whisper' || last.face === same); // nothing else left: one that was missed, with a hint
   if (spot[0] && spot[2] && !hintAgain && holds(m.page, spot.join(' '))) bad(`3 要填的「${spot.join(' ')}」刚在上一页露过`);
   // Ich komme auch mit. was just put in order: all of Ich komme auch. stands in it.
   const wrote = q.write === 'order' || q.type === 'sentence' ? flat(q.answer) : '';
   if (last?.ok && wrote && !b.phrase && m.lines.some((x) => holds(x, wrote))) bad(`3 要写的整句「${q.answer}」刚在上一页露过`);
   if (q.gram?.lock) {
     // 锁链: three questions on one sentence, each only while its answer has not been read. (sich is part of the verb's name,
-    // sich freuen; which form its subject takes is the question.)
-    if (last?.ok && flat(q.answer) !== 'sich' && holds(m.page, flat(q.answer))) bad(`3 答案「${q.answer}」刚在上一页露过`);
-  } else if (line && !b.phrase && m.lines.includes(flat(line)) && !hintAgain) bad(`3 这句话刚在上一页整句露过：${line}`);
+    // sich freuen; which form its subject takes is the question. So it is after 墨水风暴 on beeilst dich.)
+    if (last?.ok && flat(q.answer) !== 'sich' && !(last.face.startsWith('storm|') && /^(mich|dich|uns|euch)$/.test(flat(q.answer))) && holds(m.page, flat(q.answer))) bad(`3 答案「${q.answer}」刚在上一页露过`);
+  } else if (line && !b.phrase && m.lines.includes(flat(line)) && !hintAgain && !(heardAll && last?.ok === false)) bad(`3 这句话刚在上一页整句露过：${line}`);
   if (typed && !q.gram && !q.pron && !q.whispered && !q.scrambled && w.pl !== w.de) {
     // (CD, DVD: the Chinese has the same letters.)
     if (holds(flat(`${q.prompt} ${q.focus}`), flat(typed)) && !/^[A-Z]{2,}$/.test(typed)) bad(`3 答案「${typed}」就写在题面上`);
@@ -301,7 +315,7 @@ function fight(p: Play, pack: Battle[], name: string): void {
   const acc = p.acc ?? 0.8;
   const seen = new Map<Battle, Seen>();
   for (const b of pack) {
-    seen.set(b, { story: [`${b.word.id} · ${name} · ${s.level} 级 · ${kindNames(b).join('、')}`], right: new Set(), forms: new Set(), whole: new Set(), gaps: [], top: 0, wrote: false, article: false, level: s.level, typing: has(s.level, 'typing'), page: '', lines: [], paper: '' });
+    seen.set(b, { story: [`${b.word.id} · ${name} · ${s.level} 级 · ${kindNames(b).join('、')}`], right: new Set(), forms: new Set(), whole: new Set(), heard: new Set(), gaps: [], top: 0, wrote: false, article: false, level: s.level, typing: has(s.level, 'typing'), page: '', lines: [], paper: [] });
   }
   const standing = () => pack.filter((x) => !x.outcome && !x.cutReady); // 可斩杀: one key ends it
   let turns = 0;
@@ -329,7 +343,7 @@ function fight(p: Play, pack: Battle[], name: string): void {
     for (const k of kindNames(b)) met.add(k);
     autoPhase(s, b);
     let move: Move = 'attack', skill: string | undefined;
-    if (p.moves && !b.direct) {
+    if ((p.moves || freely) && !b.direct) {
       const can = availableMoves(s, b, standing().length, chorusMates(b, pack).length).filter((x) => moveReady(s, b, x));
       const r = rng();
       if (can.includes('sentence')) move = 'sentence';
@@ -340,7 +354,8 @@ function fight(p: Play, pack: Battle[], name: string): void {
     }
     // The question of the turn is on the paper before a move is picked for it.
     const first = move === 'sentence' || move === 'skill' ? makeQuestion(s, b, 'attack', rng, undefined, pack.length > 1, pack) : null;
-    m.paper = flat(first?.listen ?? first?.full ?? first?.gram?.full);
+    // (A sentence to write from the Chinese does not stand there.)
+    m.paper = [first?.type === 'sentence' && !first.write ? '' : flat(first?.listen ?? first?.full ?? first?.gram?.full), flat(first?.focus)];
     const q = makeQuestion(s, b, move, rng, skill, pack.length > 1, pack);
     const stance = move !== 'skill' && stanceFirst(q, b);
     if (stance) {
@@ -403,9 +418,10 @@ function note(b: Battle, q: Question, move: Move, m: Seen, ok: boolean, whole: s
   m.retry = q.type === 'pickDe' && m.last?.ok === false ? m.last.face : undefined;
   m.last = { face: face(q), ok };
   if (w.art && ['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'eines'].some((x) => holds(m.page, `${x} ${flat(w.de)}`))) m.article = true;
-  if (auxOn(b, m.page)) m.article = true;
+  if (auxOn(b, m.page) || (q.type === 'steady' && !!q.options?.includes('der'))) m.article = true;
   if (!ok) return;
   m.right.add(face(q));
+  if (q.options && (q.type === 'pickZh' || q.type === 'steady')) m.heard.add(flat(q.listen ?? q.full));
   if (!q.write && !q.forms) m.gaps.push({ line: flat(q.gram?.full ?? q.full), a });
   if (q.write === 'order' || q.type === 'sentence' || (q.gram?.full && a === flat(q.gram.full))) m.whole.add(a);
   for (const f of (q.forms ?? []).slice(0, b.stormHits)) {
@@ -476,14 +492,16 @@ function withSaying(p: Play, b: Battle): Battle {
   return b;
 }
 
-/** Runs the fights and expects every rule kept; the first few broken ones are printed whole. */
+/** Runs the fights and expects every rule kept; the first few broken ones are printed whole. First with the plain attack
+ *  alone, then half as many with 铭刻, 低语, skills, finishers and 齐鸣 in between. */
 function kept(run: () => void): void {
   broken.length = 0;
-  run();
+  for (freely of [false, true]) run();
+  freely = false;
   expect(broken.length, `\n${broken.slice(0, 4).join('\n\n')}\n`).toBe(0);
 }
 const times = (n: number, f: (i: number) => void): void => {
-  for (let i = 0; i < n * SCALE; i++) f(i);
+  for (let i = 0; i < Math.ceil((n * SCALE) / (freely ? 2 : 1)); i++) f(i);
 };
 
 const STAGES = [1, 3, 5, 7, 9, 12, 14, 17, 22, 25, 31, 35, 45, 60, 85, 100, 130, 165];
