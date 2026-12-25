@@ -48,7 +48,7 @@ const win = (s: GameState, b: Battle) => ((b.outcome = 'win'), boonsOnWin(s, b, 
 const held = (s: GameState, id: BoonId) => heldBoons(s).find((x) => x.id === id);
 
 describe('强化: the pick', () => {
-  it('three different ones, at most two of a kind, at most one 猎', () => {
+  it('three different ones, at most two of a kind, at most one 专打', () => {
     for (let i = 0; i < 200; i++) {
       const o = rollOffer(game(), makeRng(i));
       expect(o).toHaveLength(3);
@@ -151,7 +151,7 @@ describe('强化: what sets them off', () => {
     expect(boonBlocks(s, b, log)).toBe(false);
   });
 
-  it(`猎: ${HUNT_RUN} of the kind in a row pay on the last; another kind starts it over, II does not mind`, () => {
+  it(`专打: ${HUNT_RUN} of the kind in a row pay on the last; another kind starts it over, II does not mind`, () => {
     for (const lv of [1, 2]) {
       const s = game(12, { id: 'hunt', lv, k: 'der' });
       expect(win(s, field(s, noun('der'))).xp).toBe(1);
@@ -160,11 +160,11 @@ describe('强化: what sets them off', () => {
       expect(held(s, 'hunt')!.n).toBe(lv === 1 ? 0 : 2);
       const third = win(s, field(s, noun('der')));
       expect(third.xp).toBe(lv === 1 ? 1 : 2);
-      expect(third.names).toEqual(lv === 1 ? [] : ['猎 der II']);
+      expect(third.names).toEqual(lv === 1 ? [] : ['专打 der II']);
     }
   });
 
-  it('猎: pack mates and elite parts never break it; a 复数怪 is a die', () => {
+  it('专打: pack mates and elite parts never break it; a 复数怪 is a die', () => {
     const s = game(12, { id: 'hunt', lv: 1, k: 'der', n: 2 });
     const other = field(s, noun('das'));
     other.outcome = 'win';
@@ -187,7 +187,7 @@ describe('强化: what sets them off', () => {
     expect(isKind(verb, 'der')).toBe(false);
   });
 
-  it('深刻, 压轴, 淘金, 背水 pay on the win; together at most ×3', () => {
+  it('深刻, 压轴, 发财, 背水 pay on the win; together at most ×3', () => {
     const s = game(12, { id: 'carve', lv: 1, n: 5 }, { id: 'finish', lv: 1 }, { id: 'edge', lv: 1 });
     const b = field(s);
     boonsOnAnswer(s, b, { ...right, inscribed: true }, log);
@@ -202,7 +202,7 @@ describe('强化: what sets them off', () => {
     expect(win(all, c).xp).toBe(XP_CAP);
   });
 
-  it('淘金 and 捡漏 want a fight without a mistake: no wrong answer, no wrong stance, no hint', () => {
+  it('发财 and 捡漏 want a fight without a mistake: no wrong answer, no wrong stance, no hint', () => {
     for (const bad of [{ ok: false }, { ok: true, slip: true }, { ok: true, hinted: true }]) {
       const s = game(12, { id: 'gold', lv: 1 }, { id: 'find', lv: 1, n: 3 });
       const b = field(s);
@@ -313,7 +313,7 @@ describe('强化 in a real fight', () => {
     const b = pay({ id: 'hunt', lv: 1, k: 'der', n: 2 }, { id: 'gold', lv: 1 });
     expect(Math.abs(b.xp - a.xp * 2)).toBeLessThanOrEqual(1);
     expect(Math.abs(b.gold - a.gold * 2)).toBeLessThanOrEqual(1);
-    expect(b.boons?.names).toEqual(['猎 der']);
+    expect(b.boons?.names).toEqual(['专打 der']);
   });
 });
 

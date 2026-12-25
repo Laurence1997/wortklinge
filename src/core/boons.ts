@@ -1,7 +1,7 @@
 // 精英三选一：这一趟的强化 (1.0.119, Lucas 2026-12-25 选 1; 游戏设计 六「精英三选一：这一趟的强化」).
 // After a field elite falls you pick one of three boons. A boon only works on this trip: a bonfire rest clears it. Every
 // one is set off by German you get right (a hinted answer sets off nothing), and each changes what you go for: which
-// monsters you pick (猎), how you answer (深刻, 压轴 …), how careful you are (有货, 背水 …).
+// monsters you pick (专打), how you answer (深刻, 压轴 …), how careful you are (有货, 背水 …).
 //
 // What it is not: 连斩 (run.ts) is the plain reward for staying out; 裂隙 blessings (rift.ts) are passive numbers inside
 // the rift; talents, 言石 and legendary gear are for good. None of the boons adds damage: scripts/simBoons.ts showed that
@@ -22,16 +22,16 @@ import type { Battle, LogLine } from './combat';
 import { has } from './unlocks';
 
 export type BoonId = 'hunt' | 'carve' | 'finish' | 'ink' | 'hard' | 'edge' | 'guard' | 'gear' | 'lure' | 'gold' | 'find';
-/** 猎: what it is after. On the map a word shows only its meaning, so for der / die / das you have to know which is which. */
+/** 专打: what it is after. On the map a word shows only its meaning, so for der / die / das you have to know which is which. */
 export type HuntKind = 'der' | 'die' | 'das' | 'v' | 'due';
 
 export interface Boon {
   id: BoonId;
   /** 1, or 2 once the same one was picked again. */
   lv: number;
-  /** 猎: which monsters. */
+  /** 专打: which monsters. */
   k?: HuntKind;
-  /** How far it is: kills in a row (猎), right answers in a row (护身, 有货, 引怪), clean wins in a row (捡漏) … */
+  /** How far it is: kills in a row (专打), right answers in a row (护身, 有货, 引怪), clean wins in a row (捡漏) … */
   n?: number;
   /** Earned and waiting to go off (深刻: this win; 护身: the next hit; 有货: the next elite's chest; 引怪: the next elite). */
   on?: boolean;
@@ -50,9 +50,9 @@ export const MAX_LV = 2;
 export const XP_CAP = 3;
 /** 「都不要」 pays this many kills' gold. */
 export const SKIP_KILLS = 6;
-/** 猎 offers der / die / das / 动词 only if at least this share of the region's words is of it. */
+/** 专打 offers der / die / das / 动词 only if at least this share of the region's words is of it. */
 const HUNT_SHARE = 0.12;
-/** 猎: the third in a row pays. */
+/** 专打: the third in a row pays. */
 export const HUNT_RUN = 3;
 /** 背水: a hit on you is this much heavier (in a turn-based fight only a wrong answer lets one through). */
 export const EDGE_HURT = 1;
@@ -76,7 +76,7 @@ const times = (x: number) => (x === 2 ? '翻倍' : ` ×${x}`);
 const HUNT_ZH: Record<HuntKind, string> = { der: ' der 词', die: ' die 词', das: ' das 词', v: '动词', due: '带「!」的' };
 
 export const BOONS: Record<BoonId, BoonDef> = {
-  hunt: { zh: '猎', group: 'who', v: [2, 2], text: (_v, b) => `${b.lv >= 2 ? '每打' : '连打'} ${HUNT_RUN} 只${HUNT_ZH[b.k ?? 'der']}，第 ${HUNT_RUN} 只经验翻倍${b.lv >= 2 ? '（中间打别的也不断）' : ''}` },
+  hunt: { zh: '专打', group: 'who', v: [2, 2], text: (_v, b) => `${b.lv >= 2 ? '每打' : '连打'} ${HUNT_RUN} 只${HUNT_ZH[b.k ?? 'der']}，第 ${HUNT_RUN} 只经验翻倍${b.lv >= 2 ? '（中间打别的也不断）' : ''}` },
   carve: { zh: '深刻', group: 'how', v: [6, 4], text: (v) => `每写对 ${v} 道铭刻（Q）的题，这一场经验翻倍` },
   finish: { zh: '压轴', group: 'how', v: [1.5, 2], text: (v) => `终结技（F）写对，这一场经验${v === 2 ? '翻倍' : ` +${pct(v - 1)}`}` },
   ink: { zh: '满墨', group: 'how', v: [1, 2], text: (v) => `写对一题，言灵多攒 ${v} 点` },
@@ -85,7 +85,7 @@ export const BOONS: Record<BoonId, BoonDef> = {
   guard: { zh: '护身', group: 'care', v: [5, 3], text: (v) => `每连对 ${v} 题，挡掉下一次挨打` },
   gear: { zh: '有货', group: 'care', v: [8, 8], once: true, text: (v) => `连对 ${v} 题，下一个精英宝箱必有装备（用一次）` },
   lure: { zh: '引怪', group: 'care', v: [8, 8], once: true, text: (v) => `连对 ${v} 题，下一只精英马上来（用一次）` },
-  gold: { zh: '淘金', group: 'care', v: [2, 3], text: (v) => `一题没错打赢，金币${times(v)}` },
+  gold: { zh: '发财', group: 'care', v: [2, 3], text: (v) => `一题没错打赢，金币${times(v)}` },
   find: { zh: '捡漏', group: 'care', v: [4, 3], text: (v) => `连着 ${v} 场一题没错，捡到一张纸条或一片药` },
 };
 
@@ -93,9 +93,9 @@ export const BOON_IDS = Object.keys(BOONS) as BoonId[];
 
 const val = (b: Boon) => BOONS[b.id].v[b.lv >= 2 ? 1 : 0];
 
-/** 「猎 der」, 「背水 II」. */
+/** 「专打 der」, 「背水 II」. */
 export function boonName(b: Boon): string {
-  const base = b.id !== 'hunt' ? BOONS[b.id].zh : `猎${b.k === 'v' ? '动词' : b.k === 'due' ? '「!」' : ` ${b.k}`}`;
+  const base = b.id !== 'hunt' ? BOONS[b.id].zh : `专打${b.k === 'v' ? '动词' : b.k === 'due' ? '「!」' : ` ${b.k}`}`;
   return b.lv >= 2 ? `${base} II` : base;
 }
 
@@ -122,7 +122,7 @@ const hit = (b: Battle, x: Boon) => void (b.boonHit ??= []).push(x.id);
 
 // ── The pick ─────────────────────────────────────────────────────────────────────────────────────────
 
-/** 猎: is this word of that kind? der / das Laptop is both. (A 复数怪 is a die, whatever its word is.) */
+/** 专打: is this word of that kind? der / das Laptop is both. (A 复数怪 is a die, whatever its word is.) */
 export function isKind(w: Word, k: HuntKind): boolean {
   if (k === 'due') return false;
   return k === 'v' ? w.pos === 'v' : articlesOf(w).includes(k);
@@ -144,7 +144,7 @@ export function rollOffer(s: GameState, rng: Rng): Boon[] {
   for (const id of BOON_IDS) {
     const mine = held.filter((b) => b.id === id);
     if (id === 'hunt') {
-      // One 猎 on the table at a time: the one you hold (as II) or a kind of this region you don't.
+      // One 专打 on the table at a time: the one you hold (as II) or a kind of this region you don't.
       const up = mine.filter((b) => b.lv < MAX_LV);
       const fresh = kinds.filter((k) => !mine.some((b) => b.k === k));
       const all: Boon[] = [...up.map((b) => ({ id, lv: b.lv + 1, k: b.k })), ...fresh.map((k) => ({ id, lv: 1, k }))];
@@ -305,7 +305,7 @@ export interface BoonWin {
   names: string[];
 }
 
-/** A monster is beaten: its XP and gold factors, 猎 and 捡漏 counted. Elite parts and pack mates never break a 猎 (you did
+/** A monster is beaten: its XP and gold factors, 专打 and 捡漏 counted. Elite parts and pack mates never break a 专打 (you did
  *  not pick them). */
 export function boonsOnWin(s: GameState, b: Battle, rng: Rng, opts: { pack?: boolean } = {}): BoonWin {
   const out: BoonWin = { xp: 1, gold: 1, item: null, names: [] };

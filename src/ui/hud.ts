@@ -14,6 +14,8 @@ import { chapterOf, currentTask, isDone, taskProgress, MAIN_TASKS } from '../cor
 import { RUN, runBonus, runWins } from '../core/run';
 import { bankedGold } from '../core/outcomes';
 import { has } from '../core/unlocks';
+import { heldBoons } from '../core/boons';
+import { boonChips } from './boonPick';
 
 /** 学习主线 (1.0.31): what clicking the tracker line does (the controller opens the J panel's 学习主线 page). */
 let mainClick: (() => void) | null = null;
@@ -124,6 +126,8 @@ export function renderHud(s: GameState, place?: string): void {
           tripRow(s),
           mainLine(s),
         ),
+    // 精英三选一 (1.0.119): a row of its own, only while you hold something for this trip.
+    !min && heldBoons(s).length ? h('div.hud-boons', boonChips(heldBoons(s), { names: true })) : '',
   );
   // UI 2.0 奖励反馈: the combo counter bumps when it goes up.
   if (s.combo > lastCombo && !s.settings.lessMotion) window.setTimeout(() => hudBump('combo'), 0);

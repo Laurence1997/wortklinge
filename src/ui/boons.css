@@ -1,0 +1,46 @@
+/* ==== 精英三选一 (1.0.119, 游戏设计 六「精英三选一：这一趟的强化」, boonPick.ts): the three cards after an elite, and the chips of
+   what you hold. Loaded last (main.ts). ==== */
+
+/* ---- 三张牌 ---- */
+#boon-pick { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(7, 4, 10, .74); animation: bn-in .12s linear both; }
+body.bright #boon-pick { background: rgba(38, 26, 14, .7); }
+#boon-pick .bn-box { width: min(840px, 100%); text-align: center; }
+#boon-pick h2 { margin: 0 0 8px; font: 400 36px/1.15 var(--px-zh); letter-spacing: 4px; text-indent: 4px; color: #fff1d0; text-shadow: 3px 3px 0 #1a100a; }
+#boon-pick .bn-note { margin: 0 0 16px; font-size: 14px; color: #f3e6d2; }
+#boon-pick .bn-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 14px; }
+.bn-card { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 196px; padding: 20px 14px 10px; font: inherit; color: var(--ink); text-align: center; cursor: pointer; animation: bn-card .2s steps(4) both; animation-delay: calc(var(--i) * 45ms); }
+.bn-card > kbd { position: absolute; top: 8px; left: 8px; margin: 0; min-width: 22px; font: 700 14px/20px var(--mono); }
+.bn-card .bn-name { margin: 10px 0 8px; font: 400 24px/1.2 var(--px-zh); color: var(--ink); }
+.bn-card .bn-text { font-size: 14px; line-height: 1.5; }
+.bn-card .bn-text > span { display: inline-block; }
+.bn-card .bn-foot { min-height: 20px; margin-top: auto; padding-top: 10px; font-size: 13px; line-height: 20px; color: var(--muted); }
+.bn-card .bn-foot em { font-style: normal; font-weight: 700; color: var(--gold); }
+body.bright .bn-card .bn-foot em { color: #a4541c; }
+.bn-card:hover, .bn-card:focus-visible { outline: 3px solid var(--gold); outline-offset: 0; transform: translateY(-3px); }
+#boon-pick .bn-held { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; color: #f3e6d2; }
+#boon-pick .bn-skip { margin-top: 14px; padding: 8px 16px 8px 10px; font-size: 14px; }
+#boon-pick .bn-skip kbd { margin: 0 8px 0 0; }
+/* taken: the map already goes on underneath */
+#boon-pick.gone { pointer-events: none; animation: bn-out .2s linear .02s both; }
+#boon-pick.gone .bn-card:not(.took) { visibility: hidden; }
+#boon-pick.gone .bn-card.took { animation: none; outline: 4px solid var(--gold); outline-offset: 0; transform: translateY(-6px); }
+#boon-pick.calm, #boon-pick.calm .bn-card { animation: none; }
+#boon-pick.calm .bn-card:hover { transform: none; }
+@keyframes bn-in { from { opacity: 0; } }
+@keyframes bn-out { to { opacity: 0; } }
+@keyframes bn-card { from { opacity: 0; transform: translateY(18px); } }
+@media (prefers-reduced-motion: reduce) { #boon-pick, .bn-card { animation: none; } }
+
+/* ---- 小牌: 信息栏里带名字，战斗里只有图标和进度 ---- */
+.bn-chips { display: inline-flex; flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
+.bn-chip { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 6px 0 2px; border: 1px solid var(--line-hi); background: var(--panel-2); color: var(--ink); font-size: 12px; line-height: 1; white-space: nowrap; }
+.bn-chip b { font: 700 12px/1 var(--mono); }
+/* earned and waiting to go off */
+.bn-chip.on { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+body.bright .bn-chip.on { border-color: #b8662a; box-shadow: inset 0 0 0 1px #b8662a; }
+.bn-chip.on b { color: var(--good); }
+.bn-chip.hit { animation: bn-hit .5s steps(6) 1; }
+.calm .bn-chip.hit { animation: none; }
+@keyframes bn-hit { 0%, 60% { background: var(--gold); transform: translateY(-4px); } }
+
+#hud .hud-boons { display: flex; margin-top: 4px; padding-top: 4px; border-top: 2px solid var(--line); }

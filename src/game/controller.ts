@@ -49,6 +49,8 @@ import { noteVisit } from '../core/redname';
 import { BLESSINGS, blessCount, blessScale, bossFloor, canDescend, descend, endRift, offerBlessings, RIFT, riftAct, riftItemLevel, riftOpen, riftWord, silenceLeft, startRift, takeBlessing } from '../core/rift';
 import { makeItem, slotsAt, QUALITY_ZH, rollQuality, SLOT_ZH } from '../core/loot';
 import { RUN, runEnd, runWin, runWins } from '../core/run';
+import { boonLure, boonName, boonText, clearBoons, heldBoons, pushedOut, rollOffer, skipBoons, skipGold, takeBoon } from '../core/boons';
+import { boonPickOpen, openBoonPick } from '../ui/boonPick';
 import { applyLoss, applyWin, bankGold, bringsNameBack, lossTutorialDue, postFightHeal } from '../core/outcomes';
 import { defaultRng, type Rng } from '../core/rng';
 import { gradeLines } from '../core/aiVerdict';
@@ -494,6 +496,7 @@ export class Controller {
     } else {
       this.welcomeBack();
       this.askPlacementLater();
+      this.showBoons(); // 精英三选一 left open when the page was closed
     }
     hideLoading();
   }
@@ -569,7 +572,7 @@ export class Controller {
   }
 
   uiBlocking(): boolean {
-    return !!this.battle || !!this.boss || this.ambushing || momentOpen() || dialogOpen() || !$('modal').hidden || !$('title').hidden || pkOpen();
+    return !!this.battle || !!this.boss || this.ambushing || momentOpen() || dialogOpen() || !$('modal').hidden || !$('title').hidden || pkOpen() || boonPickOpen();
   }
 
   refresh(): void {
@@ -971,6 +974,8 @@ export class Controller {
     this.packEntities = [m];
     this.killer = null;
     if (!tutorial && !opts.trial) this.gatherPack(m);
+    // 这一趟的强化 (1.0.119): like 连斩 they work in the field only.
+    if (!tutorial && !opts.trial && !this.dungeon && !this.gramRun && !this.inRift) for (const x of this.pack) x.trip = true;
     this.scene.focusBattle(m);
     setBattleMusic(true, this.battle?.elite ? 'elite' : 'normal');
     setPrompt(null);
@@ -1012,6 +1017,7 @@ export class Controller {
       b.hintsLeft = prev.hintsLeft;
       b.skillCooldown = prev.skillCooldown;
       b.turn = prev.turn + 1;
+      b.trip = prev.trip;
     }
     return b;
   }
@@ -1639,6 +1645,7 @@ export class Controller {
         }
         const bits = [`+${res.xp} 经验`, `+${res.gold} 金币`];
         if (res.review) bits.push('复习 +50%');
+        if (res.boons?.names.length) bits.push(res.boons.names.join('、')); // the boons that paid
         if (res.kill.to > res.kill.from && !res.kill.guiming) bits.push(`${b.word.de}：归名 ${res.kill.to}/3`);
         toast(bits.join(' · '));
         afterMoment(() => rewardFly(res.xp, res.gold, !!s.settings.lessMotion)); // UI 2.0 奖励反馈
@@ -1651,7 +1658,8 @@ export class Controller {
           toast('半透明的是影子：还没到时候，打它不算复习');
         }
         if (res.echoRecovered) {
-          banner('回响', `取回 ${res.echoRecovered.gold} 金币和 ${res.echoRecovered.xp} 经验`);
+          const back = res.echoRecovered.boons?.length;
+          banner('回响', `取回 ${res.echoRecovered.gold} 金币和 ${res.echoRecovered.xp} 经验${back ? `，${back} 个强化也回来了` : ''}`);
         }
         this.milestone(`z_${m.zone}`);
         if (res.drop) this.milestone('drop');
@@ -1674,6 +1682,7 @@ export class Controller {
         }
         if (res.bagFull) toast('背包满了，没捡起来（C 整理）');
         for (const k of res.items) toast(`捡到：${CONSUMABLE[k].zh}（现有 ${itemCount(s, k)}）`);
+        if (res.boons?.item) toast(`捡漏：${CONSUMABLE[res.boons.item].zh}（现有 ${itemCount(s, res.boons.item)}）`);
         if (res.gearUp) {
           afterMoment(() => sfx.loot());
           toast(`装备升到第 ${res.gearUp} 档：伤害 +${Math.round(CONFIG.gear.dmg * 100 * res.gearUp)}%，破甲 ${Math.round(CONFIG.gear.pen * 100 * res.gearUp)}%`, 'gold');
@@ -1768,6 +1777,7 @@ export class Controller {
       this.refresh();
       this.persist();
       this.nextChest();
+      this.showBoons();
     };
     try {
       this.settleFight(pack, ents, b, m, won);
@@ -1783,6 +1793,7 @@ export class Controller {
     const s = this.state;
     const streakWas = runWins(s);
     if (won && !this.dungeon && !this.gramRun && !this.inRift && !b.tutorial && !b.trial) runWin(s); // 连斩 (src/core/run.ts)
+    if (won) boonLure(s); // 引怪, earned in this fight: the next refill sends the elite
     // 精英 2.0 按节奏 (1.0.79): field fights won toward the next elite (not elites, echoes, rares, sentence monsters).
     if (won && !this.dungeon && !this.gramRun && !this.inRift && !b.tutorial && !b.trial && !b.elite && !m.isEcho && !m.rare && !m.phrase && !m.scripted) noteFieldWin(s, Math.random);
     if (won) {
@@ -1799,6 +1810,7 @@ export class Controller {
       if (b.elite && m.elite) {
         noteEliteWin(s, b.elite.scene);
         this.milestone('elite');
+        if (b.trip) rollOffer(s, this.rng); // 精英三选一: saved at once, shown when the chest is put away
         banner(b.elite.rule ? `精英 · ${ELITE_RULES[b.elite.rule].zh}` : '精英', `${SCENE_BY_ID[b.elite.scene]?.zh ?? ''} · ${b.elite.words.map((id) => fullForm(WORD_BY_ID[id])).join(' · ')}`);
       }
     } else if (b.outcome === 'lose') {
@@ -1819,7 +1831,9 @@ export class Controller {
           { who: SYS, text: '记住的名字还在。这个，它们拿不走。' },
           { who: SYS, text: `【回响】${loss.newEcho?.gold ?? 0} 金币和 ${loss.newEcho?.xp ?? 0} 经验留在了「${fullForm(b.word)}」身上，打败它就能捡回；再倒下一次就没了${s.gold ? `。之前存下的 ${s.gold} 金币还在` : ''}` },
         );
-        if (loss.lostEcho) lines.push({ who: SYS, text: `上一份回响（${loss.lostEcho.gold} 金币、${loss.lostEcho.xp} 经验）散了。` });
+        const left = loss.newEcho.boons;
+        if (left?.length) lines.push({ who: SYS, text: `${left.length} 个强化（${left.map(boonName).join('、')}）也在它身上，打败它一起拿回。` });
+        if (loss.lostEcho) lines.push({ who: SYS, text: `上一份回响（${loss.lostEcho.gold} 金币、${loss.lostEcho.xp} 经验${loss.lostEcho.boons?.length ? `、${loss.lostEcho.boons.length} 个强化` : ''}）散了。` });
         if (streakWas >= RUN.showFrom) lines.push({ who: SYS, text: `这一趟的 ${streakWas} 连斩断了。` });
       }
       // 1.0.28: after the first death the lines come as one page (where the 回响 is, how much).
@@ -1885,6 +1899,41 @@ export class Controller {
 
   chestClosed(): void {
     this.nextChest();
+    this.showBoons();
+  }
+
+  // ---- 精英三选一 (1.0.119, src/core/boons.ts) ---------------------------------------------------
+
+  private boonWait = 0;
+
+  /** The three cards after an elite, as soon as nothing else is on the screen (its chest, the lock, a talk). They stay in
+   *  the save until one is taken, so closing the page here loses nothing: the next visit asks again. */
+  private showBoons(): void {
+    window.clearTimeout(this.boonWait);
+    const s = this.state;
+    const offer = s.trip?.offer;
+    if (!offer?.length || boonPickOpen()) return;
+    if (this.uiBlocking() || this.panels.open || this.chestQueue.length || document.body.classList.contains('chest-playing')) {
+      this.boonWait = window.setTimeout(() => this.showBoons(), 150);
+      return;
+    }
+    sfx.questStep();
+    setPrompt(null);
+    openBoonPick({ cards: offer.map((boon) => ({ boon, out: pushedOut(s, boon) })), held: heldBoons(s), gold: skipGold(s), calm: !!s.settings.lessMotion }, {
+      take: (i) => {
+        const r = takeBoon(s, i);
+        if (!r) return;
+        sfx.loot();
+        toast(`${r.got.lv > 1 ? '强化升级' : '拿到强化'}：${boonName(r.got)}（${boonText(r.got)}）${r.out ? `，换掉了「${boonName(r.out)}」` : ''}`, 'gold');
+        this.refresh();
+        this.persist();
+      },
+      skip: () => {
+        toast(`+${skipBoons(s)} 金币`);
+        this.refresh();
+        this.persist();
+      },
+    });
   }
 
   // ---- Quests and Konrad -------------------------------------------------------------------
@@ -2362,12 +2411,23 @@ export class Controller {
     return false;
   }
 
-  rest(): void {
+  rest(sure = false): void {
     const s = this.state;
     if (!has(s.level, 'bonfireRest')) {
       say([{ who: HILDE, text: '火还弱。先去把名字叫回来。（3 级）' }]);
       return;
     }
+    // 精英三选一 (1.0.119): a rest clears the boons, so it asks first. What else the fire is for needs no rest.
+    const held = heldBoons(s);
+    if (held.length && !sure) {
+      say([{ who: SYS, text: `身上有 ${held.length} 个强化：${held.map(boonName).join('、')}。休息会清掉它们。` }], undefined, [
+        { label: '休息', act: () => this.rest(true) },
+        ...this.campChoices(),
+        { label: '先不了', act: () => undefined },
+      ]);
+      return;
+    }
+    clearBoons(s);
     rollDay(s);
     const summary = takeRestSummary(s); // 篝火小结 (1.0.26): the stretch since the last rest
     bankGold(s); // 试玩 12-09 #1: gold carried away from a rest never goes on an echo
@@ -2404,25 +2464,14 @@ export class Controller {
       lines.push({ who: SYS, text: `【碎片换档】本区开了第 ${ti.tier} 档，换一件免费${free > 1 ? `（还有 ${free} 次）` : ''}。` });
       s.flags[`tradeSaid${region}`] = ti.tier;
     }
-    const trades = ti.can;
     // 篝火「抽查和复习」(1.0.13): nothing is slipped into fights; the 守火人 asks here, when you choose.
     const camp = this.campBadge();
     this.scene.nodes?.draw(); // the 守火人's 「!」
     if (camp) lines.push({ who: SYS, text: `守火人那里有 ${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp} 道复习题等你。` });
     // 信使 (1.0.59): the courier's daily visit; the bag and 火种 are offered here.
     const arrived = checkPost(s);
-    const bag = inbox(s);
     if (arrived.length) lines.push({ who: SYS, text: `信使来过：带来了 ${arrived.map((l) => `「${l.title}」`).join('')}。` });
-    const embers = s.post?.embers ?? 0;
-    const tradeOpt = [
-      ...(bag.length ? [{ icon: 'mail' as const, label: `读信（${bag.length}）`, act: () => this.panels.showLetter(bag[0]) }] : []),
-      ...(embers ? [{ icon: 'ember' as const, label: `火种（${embers}）`, act: () => this.useEmber() }] : []),
-      ...(camp ? [{ icon: 'due' as const, label: `复习（${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp}）`, act: () => this.openCamp() }] : []),
-      ...(trades ? [{ icon: 'shield' as const, label: free ? '碎片换档（免费）' : `碎片换档（${ti.cost} 片）`, act: () => this.shardTrade() }] : []),
-      ...(s.level >= GEM.from ? [{ icon: 'gem' as const, label: '言石', act: () => this.gemMenu() }] : []),
-      // 快速通道 不硬锁: from the camp bonfire, straight to the region the test placed you in.
-      ...(region === 1 && s.placement && regionFor(s.placement.level) > 1 ? [{ icon: 'map' as const, label: `传送到第 ${regionFor(s.placement.level)} 区（定级）`, act: () => this.travel(regionFor(s.placement!.level) as RegionId) }] : []),
-    ];
+    const tradeOpt = this.campChoices();
     const talk = () => {
     if (jw) {
       lines.push({ who: SYS, text: `【篝火日记】今天打过 ${jw.map((w) => wordCue(w, s.settings)).join('、')}。用它们写两三句话？` });
@@ -2439,6 +2488,26 @@ export class Controller {
     if (s.flags.teachRest) s.flags.teachRest = false;
     this.refresh();
     this.persist();
+  }
+
+  /** What the bonfire offers besides the rest itself: letters, 火种, 复习, 碎片换档, 言石, the way to your own region. */
+  private campChoices(): Choice[] {
+    const s = this.state;
+    const region = s.region ?? 1;
+    const bag = inbox(s);
+    const embers = s.post?.embers ?? 0;
+    const camp = this.campBadge();
+    const free = tradesOpen(s, region);
+    const ti = tradeInfo(s, region);
+    return [
+      ...(bag.length ? [{ icon: 'mail' as const, label: `读信（${bag.length}）`, act: () => this.panels.showLetter(bag[0]) }] : []),
+      ...(embers ? [{ icon: 'ember' as const, label: `火种（${embers}）`, act: () => this.useEmber() }] : []),
+      ...(camp ? [{ icon: 'due' as const, label: `复习（${camp > CAMP.badgeMax ? `${CAMP.badgeMax}+` : camp}）`, act: () => this.openCamp() }] : []),
+      ...(ti.can ? [{ icon: 'shield' as const, label: free ? '碎片换档（免费）' : `碎片换档（${ti.cost} 片）`, act: () => this.shardTrade() }] : []),
+      ...(s.level >= GEM.from ? [{ icon: 'gem' as const, label: '言石', act: () => this.gemMenu() }] : []),
+      // 快速通道 不硬锁: from the camp bonfire, straight to the region the test placed you in.
+      ...(region === 1 && s.placement && regionFor(s.placement.level) > 1 ? [{ icon: 'map' as const, label: `传送到第 ${regionFor(s.placement.level)} 区（定级）`, act: () => this.travel(regionFor(s.placement!.level) as RegionId) }] : []),
+    ];
   }
 
   private talkHilde() {
