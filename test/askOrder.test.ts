@@ -25,7 +25,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assignRule, ELITE_RULES, type EliteRule } from '../src/core/eliteRules';
 import { B2_MON, type B2Mon } from '../src/core/b2mons';
-import { lineBack } from '../src/core/askOrder';
+import { lineBack, quietOnes, sayEachOther } from '../src/core/askOrder';
 import { EXAMPLES, parse } from '../src/core/cloze';
 import {
   alignPairs, autoPhase, availableMoves, chorusMates, lineLeaks, linkPack, makeQuestion, meet, meetDue, meetPage, monsterStats, moveReady, needsPhase, phaseRight, phaseShown, phraseCards,
@@ -41,6 +41,7 @@ import { combatSkills } from '../src/core/skillPool';
 import { newGame, type GameState } from '../src/core/state';
 import type { Move, RegionNo, Word } from '../src/core/types';
 import { has } from '../src/core/unlocks';
+import { WHOLE, wholeFor } from '../src/core/whole';
 import { loadArticlesB1, loadArticlesB2, loadArticlesC1 } from '../src/data/articlesB2';
 import { loadPassages } from '../src/data/passages';
 import { PERFEKT } from '../src/data/perfekt';
@@ -68,6 +69,8 @@ function form(w: Word, answer: string): string {
   return t.join(' ');
 }
 const DEFINITE = /^(der|die|das|den|dem|des)$/;
+/** Words that a sentence repeats without giving anything away. */
+const SMALL = /^((k|m|d|s)?ein|ihr|unser|eure?|dies|jed|jen|welch|solch|all|dies)(e[nmrs]?)?$|^(ihnen|dich|sich|euch|nach|ueber|unter|fuer|auch|aber|oder|wenn|dass|weil|nicht|noch|schon|dann|dort|hier|sehr|doch|damit|davon|darauf|beim|vom|zum|zur)$/;
 const noArticle = (x: string): string => x.replace(/^(der|die|das|den|dem|des) /, '');
 
 /** What is typed into a question that wants a word written: its answer, for 「它问…」 what goes into the blank of the
@@ -125,6 +128,7 @@ interface Seen {
   last?: { face: string; ok: boolean };
   /** What was missed before the 选德语 that stands between two tries. */
   retry?: string;
+  level: number;
   /** This level can type; the page of a new word was just read. */
   typing: boolean;
   fresh?: boolean;
@@ -148,6 +152,16 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
   }
   // 改写怪 while the whole sentence is typed, it must not be saying it (half a sentence of three words or more).
   if (rewrite && flat(b.intent.line).split(' ').length > 2 && holds(flat(q.answer), flat(b.intent.line))) bad(`3 要写的整句，怪正说着前半句：${b.intent.line}`);
+  // A choice whose answer is the word that was just written (desto → je mehr, ___ besser).
+  if (q.gram && q.options && !ownKind(b, q) && m.forms.has(flat(q.answer))) bad(`2 已经写对的「${q.answer}」又拿来选`);
+  // The verb or the adjective to write stands in the same sentence once more.
+  if (q.gram && !q.gram.lock && /^[a-zäöüß]{4,}$/i.test(q.answer ?? '') && !SMALL.test(flat(q.answer)) && holds(flat(q.focus.replace(/（[^）]*）/g, ' ')), flat(q.answer))) bad(`3 要填的「${q.answer}」就写在同一句里：${q.focus}`);
+  if (q.type === 'saying' && m.wrote && flat(q.say!.b) === flat(w.de)) bad(`2 已经写对的「${q.say!.b}」又当下半句要写一遍`);
+  // 终结技 asks a whole sentence: one of the last page only when the word has no other.
+  if (move === 'sentence' && q.type === 'sentence' && !q.undWord && q.answer && m.lines.some((x) => holds(x, flat(q.answer)))) {
+    const other = !isPattern(w) && wholeFor(w, m.level < WHOLE.full ? ['short'] : ['zh', 'conj', 'front'], { level: m.level, met: () => true, seen: () => false, rng: () => 0, given: (x) => m.lines.some((y) => holds(y, flat(x))) || m.whole.has(flat(x)) });
+    if (other) bad(`3 终结技要写的整句刚在上一页露过，它还有别的：${other.answer}`);
+  }
   if (picked(move)) return;
   const same = face(q);
   if (m.right.has(same) && !b.phrase) bad('2 答对过的同一题又问'); // ④
@@ -169,7 +183,7 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
   // Kann ich bitte ein Glas Wasser haben? is on the page: no 「Ein ___ Wasser, bitte.」
   const [left, right, more] = q.gram ? q.gram.focus.split(/_{3,}/) : [];
   const spot = right !== undefined && more === undefined ? [flat(left).split(' ').pop(), flat(q.answer), flat(right).split(' ')[0]] : [];
-  const hintAgain = !!q.whispered && last?.face === same; // nothing else left: the one just missed, with a hint
+  const hintAgain = !!q.whispered && move !== 'whisper' && last?.ok === false; // nothing else left: one that was missed, with a hint
   if (spot[0] && spot[2] && !hintAgain && holds(m.page, spot.join(' '))) bad(`3 要填的「${spot.join(' ')}」刚在上一页露过`);
   // Ich komme auch mit. was just put in order: all of Ich komme auch. stands in it.
   const wrote = q.write === 'order' || q.type === 'sentence' ? flat(q.answer) : '';
@@ -257,7 +271,7 @@ function fight(p: Play, pack: Battle[], name: string): void {
   const acc = p.acc ?? 0.8;
   const seen = new Map<Battle, Seen>();
   for (const b of pack) {
-    seen.set(b, { story: [`${b.word.id} · ${name} · ${s.level} 级 · ${kindNames(b).join('、')}`], right: new Set(), forms: new Set(), whole: new Set(), top: 0, wrote: false, article: false, typing: has(s.level, 'typing'), page: '', lines: [] });
+    seen.set(b, { story: [`${b.word.id} · ${name} · ${s.level} 级 · ${kindNames(b).join('、')}`], right: new Set(), forms: new Set(), whole: new Set(), top: 0, wrote: false, article: false, level: s.level, typing: has(s.level, 'typing'), page: '', lines: [] });
   }
   const standing = () => pack.filter((x) => !x.outcome && !x.cutReady); // 可斩杀: one key ends it
   let turns = 0;
@@ -322,6 +336,10 @@ function fight(p: Play, pack: Battle[], name: string): void {
     }
     m.story[m.story.length - 1] += ok === r.correct ? (ok ? ' ✓' : ' ✗') : r.correct ? ' ✓（判对）' : ' ✗（示范答案判错）';
     note(b, q, move, m, r.correct, line0.full, line0.line, r.crit ? sayName(s, b) : '');
+    // Nor does its page show the name of the one beside it that is still to be written.
+    for (const o of pack) {
+      if (o !== b && !o.outcome && !seen.get(o)!.wrote && !q.mates?.includes(o.word.id) && q.undWord?.id !== o.word.id && [o.word.de, o.word.pl].some((x) => !!x && x !== '-' && m.lines.some((y) => holds(y, flat(x))))) broken.push(`3 这一页写着旁边还没写过的 ${o.word.de}\n    ${m.story.join('\n    ')}`);
+    }
     if (!ok) m.last!.ok = false;
     if (b.artCtx && q.type === 'pickZh' && !q.listen) m.last = undefined; // ①
     for (const id of q.mates ? b.chorusHits ?? [] : []) {
@@ -339,19 +357,26 @@ function note(b: Battle, q: Question, move: Move, m: Seen, ok: boolean, whole: s
   const w = b.word, a = flat(q.answer);
   // (Which answers give the monster's sentence back is the screen's own rule.)
   const sentences = [q.full, q.gram?.full, q.type === 'sentence' || q.write === 'order' || q.write === 'slot' ? q.answer : undefined, lineBack(b, q, ok) ? whole : undefined].filter((x): x is string => !!x);
-  m.lines = sentences.map(flat);
+  // 墨水风暴: its boxes stand on the page, some of them in an example sentence.
+  const boxes = (q.forms ?? []).map((f) => ({ line: f.label.includes('例句') ? f.label.replace(/^.*?：/, '').replace('___', f.answer) : '', text: f.label.replace('___', f.answer) }));
+  m.lines = [...sentences, ...boxes.map((x) => x.line).filter(Boolean)].map(flat);
   // A word picked from a list, or by ear, is given back with its article (die Rechnung).
   const named = q.type === 'pickDe' && mine(q) && hasArticleQuestion(w) ? flat(fullForm(w)) : '';
   // (A crit calls the monster by its name aloud.)
-  m.page = [...m.lines, flat(q.focus), a, flat(said), named, flat(called)].filter(Boolean).join(' ¦ ');
-  m.retry = q.type === 'pickDe' && !q.listen && m.last?.ok === false ? m.last.face : undefined;
+  m.page = [...m.lines, ...boxes.map((x) => flat(x.text)), flat(q.focus), a, flat(said), named, flat(called)].filter(Boolean).join(' ¦ ');
+  m.retry = q.type === 'pickDe' && m.last?.ok === false ? m.last.face : undefined;
   m.last = { face: face(q), ok };
   if (w.art && ['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'eines'].some((x) => holds(m.page, `${x} ${flat(w.de)}`))) m.article = true;
   if (auxOn(b, m.page)) m.article = true;
   if (!ok) return;
   m.right.add(face(q));
   if (q.write === 'order' || q.type === 'sentence' || (q.gram?.full && a === flat(q.gram.full))) m.whole.add(a);
-  const typed = q.pool ? undefined : typedInto(q);
+  for (const f of (q.forms ?? []).slice(0, b.stormHits)) {
+    const x = form(w, f.answer);
+    m.forms.add(x).add(noArticle(x)).add(x.replace(/^(hat|ist) (sich )?| (sich|dich)$/g, ''));
+    if (f === q.forms![0] && !b.pluralMon) m.wrote = true;
+  }
+  const typed = q.pool === 'colloc' || q.split || q.forms ? undefined : typedInto(q);
   if (mine(q) && typed && !b.phrase) {
     const f = form(w, typed);
     m.forms.add(f).add(noArticle(f));
@@ -366,7 +391,7 @@ function note(b: Battle, q: Question, move: Move, m: Seen, ok: boolean, whole: s
 
 const choose = <T>(rng: Rng, xs: readonly T[]): T => xs[Math.floor(rng() * xs.length)];
 const regionAt = (lv: number) => Math.max(1, Math.min(16, Math.ceil(lv / 10))) as RegionNo;
-const field = (region: RegionNo): Word[] => WORDS.filter((w) => (w.region ?? 1) === region && w.family !== 'truhe' && !w.tutorial && w.pos !== 'phr');
+const field = (region: RegionNo): Word[] => WORDS.filter((w) => (w.region ?? 1) === region && w.family !== 'truhe' && !w.tutorial && !isPattern(w));
 
 function world(lv: number, seed: number, region = regionAt(lv)): Play & { words: Word[]; region: RegionNo } {
   const s = newGame('S', 'student');
@@ -526,7 +551,7 @@ describe('一场里的出题顺序：四条规矩', () => {
         const p = world(lv, lv + 6);
         const recent: EliteRule[] = [];
         times(30, () => {
-          const three = [0, 1, 2].map(() => choose(p.rng, p.words));
+          const three = quietOnes([0, 1, 2, 3, 4].map(() => choose(p.rng, p.words)), 3);
           for (const w of three) if (p.rng() < 0.6) known(p.s, w, 'due', p.rng);
           const r = assignRule(lv, three, p.rng, false, recent);
           if (r.rule) recent.push(r.rule), recent.splice(0, recent.length - 2);
@@ -547,7 +572,10 @@ describe('一场里的出题顺序：四条规矩', () => {
           const nouns = p.words.filter((w) => w.art);
           times(12, () => {
             const ws = new Set<Word>();
-            while (ws.size < (lv < 13 ? 2 : lv < 80 ? 3 : 4)) ws.add(choose(p.rng, nouns));
+            while (ws.size < (lv < 13 ? 2 : lv < 80 ? 3 : 4)) {
+              const w = choose(p.rng, nouns);
+              if (![...ws].some((x) => sayEachOther(x, w))) ws.add(w);
+            }
             const pack = [...ws].map((w) => {
               if (p.rng() < 0.5) known(p.s, w, 'due', p.rng);
               else delete p.s.words[w.id];

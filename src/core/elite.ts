@@ -15,6 +15,7 @@ import { WORD_BY_ID } from '../data/words';
 import { pickChallenge } from './challenge';
 import type { Rng } from './rng';
 import { assignRule, type EliteRule } from './eliteRules';
+import { quietOnes, sayEachOther } from './askOrder';
 
 export interface ElitePick {
   scene: string;
@@ -36,7 +37,7 @@ export const ELITE_CHALLENGE = 0.3;
 function withChallenge(s: GameState, sc: SceneDef, pick: ElitePick, taken: Set<string>, rng?: Rng): ElitePick {
   if (!rng || !sc.zone || rng() >= ELITE_CHALLENGE) return pick;
   const seg = CONFIG.elite.segs - 1;
-  const c = pickChallenge(s, sc.zone, 1, new Set([...taken, ...pick.words]), rng).find((w) => eligible(s, w));
+  const c = pickChallenge(s, sc.zone, 1, new Set([...taken, ...pick.words]), rng).find((w) => eligible(s, w) && !pick.words.some((id) => sayEachOther(WORD_BY_ID[id], w)));
   if (!c) return pick;
   const words = [...pick.words];
   words[seg] = c.id;
@@ -70,13 +71,13 @@ export function elitePick(s: GameState, sc: SceneDef, taken: Set<string> = new S
     if (half >= Math.ceil(group.length * CONFIG.elite.half)) {
       // Not written yet first, then the lowest stage; list order breaks ties (stable sort).
       const rank = (w: Word) => ((s.words[w.id]?.write ?? 0) > 0 ? 10 : 0) + (s.words[w.id]?.stage ?? 0);
-      const words = [...usable].sort((a, b) => rank(a) - rank(b)).slice(0, CONFIG.elite.segs);
+      const words = quietOnes([...usable].sort((a, b) => rank(a) - rank(b)), CONFIG.elite.segs);
       return finish({ scene: sc.id, words: words.map((w) => w.id), review: false });
     }
   } else {
     // 复习精英 (游戏设计 六, 2026-11-24): only words that relapsed into review monsters count, not learning respawns.
     const due = usable.filter((w) => reviewMon(s.words[w.id], t)).sort((a, b) => (s.words[a.id]?.due ?? 0) - (s.words[b.id]?.due ?? 0));
-    if (due.length >= CONFIG.elite.due) return finish({ scene: sc.id, words: due.slice(0, CONFIG.elite.segs).map((w) => w.id), review: true });
+    if (due.length >= CONFIG.elite.due) return finish({ scene: sc.id, words: quietOnes(due, CONFIG.elite.segs).map((w) => w.id), review: true });
   }
   if (!opts.rhythm) return null;
   // 精英 2.0 按节奏 (1.0.79): neither condition holds, but 12–15 field wins have passed. Any three words of this
@@ -84,7 +85,7 @@ export function elitePick(s: GameState, sc: SceneDef, taken: Set<string> = new S
   const met = usable.filter((w) => !!s.words[w.id]);
   if (met.length < CONFIG.elite.segs) return null;
   const dueAt = (w: Word) => ((s.words[w.id]?.due ?? Infinity) <= t ? 0 : 1);
-  const words = [...met].sort((a, b) => dueAt(a) - dueAt(b) || (s.words[a.id]?.stage ?? 0) - (s.words[b.id]?.stage ?? 0)).slice(0, CONFIG.elite.segs);
+  const words = quietOnes([...met].sort((a, b) => dueAt(a) - dueAt(b) || (s.words[a.id]?.stage ?? 0) - (s.words[b.id]?.stage ?? 0)), CONFIG.elite.segs);
   return { ...finish({ scene: sc.id, words: words.map((w) => w.id), review: beaten }), rhythm: true };
 }
 

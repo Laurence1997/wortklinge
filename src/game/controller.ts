@@ -75,6 +75,7 @@ import {
   type GameState,
 } from '../core/state';
 import { shadowScore } from '../core/shadow';
+import { sayEachOther } from '../core/askOrder';
 import { noteEliteWin, noteFieldWin, type ElitePick } from '../core/elite';
 import { ELITE_PARTS, ELITE_RULES } from '../core/eliteRules';
 import type { Item, Move, Quality, Slot, Word, ZoneId } from '../core/types';
@@ -1073,7 +1074,8 @@ export class Controller {
     const want: Array<'same' | 'diff'> = firstPack ? ['same'] : max === 2 ? [this.rng() < 0.5 ? 'same' : 'diff'] : max === 3 ? ['same', 'diff'] : ['same', 'diff', this.rng() < 0.5 ? 'same' : 'diff'];
     const picked: MonsterEntity[] = [];
     const take = (list: MonsterEntity[]) => {
-      const o = list.find((x) => !picked.includes(x));
+      // (Not one whose name stands in a sentence of another one: it is still to be written.)
+      const o = list.find((x) => !picked.includes(x) && ![m, ...picked].some((y) => sayEachOther(x.word, y.word)));
       if (o) picked.push(o);
       return !!o;
     };

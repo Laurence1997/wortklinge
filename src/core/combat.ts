@@ -1,7 +1,7 @@
 // Turn-based combat as a reading game: the monster says its next move in German,
 // you pick a counter, then answer a question. You act first.
 
-import { askedRight, askKey, auxShown, flat, floorOf, formInLine, formOf, hasPlural, justGave, lastAsk, layerOf, lineBack, lineDone, mayAsk, newAsk, ownDone, shownBy, typedOf, written, type Asked } from './askOrder';
+import { askedRight, askKey, auxShown, flat, floorOf, formInLine, formOf, hasPlural, justGave, lastAsk, layerOf, lineBack, lineDone, mayAsk, newAsk, ownDone, shownBy, stormWrote, typedOf, written, type Asked } from './askOrder';
 import { isPreviewed } from './preview';
 import { genderHint } from './genderRules';
 import { CONFIG, DAY, HOUR, monsterHpAt, playerBaseHp } from './config';
@@ -1791,18 +1791,19 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
   const plural = (): Question => ({ type: 'plural', prompt: '写出复数（带 die）', focus: `${fullForm(w)} → die …`, answer: w.pl!, alts: w.pl2 });
   /** 听整句，选出整句的意思: one of its own sentences by ear alone; the wrong meanings are its other sentences' first. It
    *  only stands between two tries at the same question. While the word is still to be written, the page keeps it swallowed
-   *  (「… mmh …」). With no German voice the sentence is read. `again` = one asked before will do; `not` = an answer the
-   *  sentence must not say. */
-  const hearQ = (again = false, not = ''): Question | null => {
+   *  (「… mmh …」). With no German voice the sentence is read. `again` = one asked before will do, `any` = also the one that
+   *  was just read; `not` = an answer the sentence must not say. */
+  const hearQ = (again = false, not = '', any = false): Question | null => {
     const hide = canType && !ownDone(b);
-    const own = ownLines(w).filter((x) => (!hide || x.mmh) && !(not && ` ${flat(x.de)} `.includes(` ${flat(not)} `)));
+    // (A pattern that is a whole sentence: its Chinese is its name, which stands in every task.)
+    const own = ownLines(w).filter((x) => (!hide || x.mmh) && x.zh !== w.zh && !(not && ` ${flat(x.de)} `.includes(` ${flat(not)} `)));
     const ask = (x: { de: string; zh: string; mmh?: string }): Question => {
       const full = hide ? x.mmh! : x.de;
       return ears
         ? { type: 'pickZh', prompt: '听整句，选出整句的意思', focus: '🔊 …', listen: x.de, full, answer: x.zh }
         : { type: 'pickZh', prompt: `读这句${hide ? '（它的词听不清）' : ''}，选出整句的意思`, focus: full, full, answer: x.zh };
     };
-    const left = own.filter((x) => (again || (newAsk(b, ask(x)) && !lineDone(b, flat(x.de)))) && !justGave(b, ask(x)));
+    const left = own.filter((x) => (again || (newAsk(b, ask(x)) && !lineDone(b, flat(x.de)))) && (any || !justGave(b, ask(x))));
     if (!left.length) return null;
     const x = left.find((y) => !seenNow.has(lineKey(y.de))) ?? pick(rng, left);
     const wrong = shuffle(rng, own.filter((y) => y.zh !== x.zh).map((y) => y.zh));
@@ -1880,12 +1881,12 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     if (b.met && unmet && canType && !b.asks?.length && !isPattern(w) && !b.pluralMon) {
       return b.gramDungeon ? { ...bareTyped(), firstWrite: true, prompt: `刚认识它，马上写一次：${bareTyped().prompt}` } : openQ();
     }
-    // 文章群怪: what its text says first; then, for a new word, its meaning from the sentence it stands in (once).
+    // 文章群怪: what its text says first; then, for a new word not written yet, its meaning from the sentence it stands in (once).
     if (b.notice && !b.finishOwn) {
       const q = noticeQ();
       if (q) return q;
     }
-    if (b.artCtx && unmet && !(b.asks ?? []).some((a) => a.k === 'pickZh')) {
+    if (b.artCtx && unmet && !ownDone(b) && !(b.asks ?? []).some((a) => a.k === 'pickZh')) {
       return { type: 'pickZh', prompt: `文章群怪：按上下文推出 ${fullForm(w)} 的意思：「${b.artCtx}」`, focus: fullForm(w), options: shuffle(rng, [w.zh, ...distractors(rng, w, 'zh', 2)]), answer: w.zh };
     }
     if (b.gramDungeon) {
@@ -1915,7 +1916,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     // ones of the last page only when there are no others.
     const asks = b.asks ?? [], lost = new Set(asks.filter((a) => !a.ok).map((a) => a.k));
     for (const justShown of [b.justShown ?? [], []]) {
-      b = { ...b, asks: asks.filter((a) => a.ok), justShown, shownLines: [], ...(b.notice ? { notice: { ...b.notice, last: undefined } } : {}) };
+      b = { ...b, asks: asks.filter((a) => a.ok), justShown, shownLines: [], saidLines: [], gramAsked: 0, ...(b.notice ? { notice: { ...b.notice, last: undefined } } : {}) };
       lookAt(b);
       const x = next();
       if (x) return lost.has(askKey(x)) ? whisperOf(x, w) : x;
@@ -2257,7 +2258,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
   // 终结技: write the whole example from the Chinese.
   function patFinisher(): Question | null {
     const lines = patLines(s, b);
-    const p = lines.find((x) => !seenNow.has(lineKey(x.full))) ?? lines[0];
+    const p = lines.find((x) => !seenNow.has(lineKey(x.full))) ?? lines.find((x) => mayAsk(b, { type: 'sentence', prompt: '', focus: '', answer: x.full })) ?? lines[0];
     if (!p) return null;
     const big = has(s.level, 'ultimate') && !b.ultUsed;
     const { right, near } = CONFIG.ultimate;
@@ -2273,7 +2274,8 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
       const tip = '答对，接下来 2 次答错不扣血、不断连击（答错只保 1 次）';
       // Nothing German on screen, and no article that this fight has shown or that was written already.
       if (isNoun && !b.wrote && !b.artSeen && !b.phaseOwn) return { type: 'steady', pool: id, prompt: `稳住：选对它的冠词。${tip}`, focus: zhWithPos(w), options: ['der', 'die', 'das'], answer: w.art!, alts: w.art2 };
-      const h = hearQ() ?? hearQ(true);
+      // (Its own meaning would leave the word on the page while it is still to be written.)
+      const h = hearQ() ?? hearQ(true) ?? (ownDone(b) ? null : hearQ(true, '', true));
       if (h) return { ...h, type: 'steady', pool: id, prompt: `稳住：${h.prompt}。${tip}` };
       return { type: 'steady', pool: id, prompt: `稳住：选出它的意思。${tip}`, focus: fullForm(w), options: shuffle(rng, [w.zh, ...distractors(rng, w, 'zh', 2)]), answer: w.zh };
     }
@@ -2316,14 +2318,23 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
       const own = ownTextQ();
       if (own) return own;
     }
-    const q = (big ? null : undQ() ?? linkQ()) ?? (s.level < WHOLE.full ? sentenceQ() : null) ?? fullQ();
+    const frame = s.level < WHOLE.full ? sentenceQ() : null;
+    const q = (big ? null : undQ() ?? linkQ()) ?? (frame && mayAsk(b, frame) ? frame : null) ?? fullQ();
     const { right, near } = CONFIG.ultimate;
     return big ? { ...q, big, prompt: `${q.prompt.replace('终结技', '终极技能')}。写对 ×${right}，有小错 ×${near}` } : q;
   }
 
+  /** One of its own sentences, not the one that stands on the last page or was written whole already; else a frame. That one
+   *  again only for a word that has nothing else. */
   function fullQ(): Question {
-    const x = wholeFor(w, nextKinds(String(s.flags.wholeDone ?? '')), wholeCtx);
-    return x ? wholeQ(x) : sentenceQ() ?? wholeQ(templateWhole());
+    const kinds = nextKinds(String(s.flags.wholeDone ?? ''));
+    const given = (answer: string) => !mayAsk(b, { type: 'sentence', prompt: '', focus: '', answer });
+    const x = wholeFor(w, kinds, { ...wholeCtx, given });
+    if (x) return wholeQ(x);
+    const frame = sentenceQ();
+    if (frame && mayAsk(b, frame)) return frame;
+    const old = wholeFor(w, kinds, wholeCtx);
+    return old ? wholeQ(old) : frame ?? wholeQ(templateWhole());
   }
 
   function templateWhole(): Whole {
@@ -3035,8 +3046,12 @@ function noteAsk(b: Battle, q: Question, lv: Asked['lv'], ok: boolean, correct: 
   const w = b.word;
   const whole = q.type === 'sentence' ? q.full ?? q.answer : q.write ? correct : undefined;
   const f = formOf(w, q) ?? (ok ? formInLine(w, whole) : undefined);
+  const storm = q.type === 'storm' ? q.forms ?? [] : [];
+  for (const x of stormWrote(w, storm.slice(0, b.stormHits ?? 0))) (b.asks ??= []).push({ k: `storm|${x}`, f: x, lv: null, ok: true });
   (b.asks ??= []).push({ k: askKey(q), ...(f ? { f } : {}), lv, ok });
-  const lines = [q.full, q.gram?.full, whole, lineBack(b, q, ok) ? b.intent?.full : undefined].filter((x): x is string => !!x);
+  // (The sentences in the boxes of 墨水风暴 stand there with the form in them.)
+  const boxes = storm.map((x) => (x.label.includes('___') ? x.label.replace(/^[^A-Za-zÄÖÜäöü]*：/, '').replace('___', x.answer) : x.answer));
+  const lines = [q.full, q.gram?.full, whole, ...boxes, lineBack(b, q, ok) ? b.intent?.full : undefined].filter((x): x is string => !!x);
   for (const x of [...lines, ...(q.listen ? [q.listen] : [])]) (b.shownLines ??= []).push(lineKey(x));
   // (A word picked from a list, or by ear, stands on its result page with its article: die Rechnung.)
   const page = [...lines, q.focus, correct, b.intent?.line, ...(q.type === 'pickDe' && !q.gram && hasArticleQuestion(w) ? [fullForm(w)] : [])];
@@ -3155,6 +3170,8 @@ export function resolveTurn(
       if (!q.whispered) b.wroteClean = true;
     }
   } else if (ok && !itemTurn && unsure && ownInLine(input, verdict.read?.fix, b.word)) b.wrote = true;
+  // The first box of 墨水风暴 is the word itself: written, also when a later one went wrong (no proof for the word book).
+  else if (ok && !itemTurn && q.type === 'storm' && q.forms && !b.pluralMon) b.wrote = true;
   else if (ok && q.type === 'conj') b.saidOwn = true;
   // 认过的词自动选相 (1.0.26): its own noun written with a right-gender article proves the gender; a wrong-gender one
   // (das Tisch, einen Tasse) takes the proof back. A case slip (der/den) is neither.

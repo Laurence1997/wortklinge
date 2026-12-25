@@ -51,6 +51,9 @@ export function askKey(q: Question): string {
   return q.type;
 }
 
+/** Without its marks: Gibt es einen Rabatt? */
+const letters = (x: string): string => flat(x.replace(/[^\p{L}\p{N}]+/gu, ' '));
+
 // ---- the form a question wants written ---------------------------------------------------------------
 
 const DEF: Record<'m' | 'f' | 'n' | 'pl', Record<Case | 'gen', string>> = {
@@ -72,8 +75,9 @@ export function nounForm(w: Word, p: { before: string; blank: string; after: str
   return flat(c && g ? `${DEF[g][c]} ${toks[toks.length - 1]}` : p.blank);
 }
 
-/** The other half of a 接句怪's sentence when it is only the word itself (… zwanzig / Kilometer.). */
+/** The other half of a 接句怪's sentence when it is only the word itself (… zwanzig / Kilometer. Gibt es einen Rabatt?). */
 function sayForm(w: Word, say: { a: string; b: string }): string | undefined {
+  if (letters(say.b) === letters(w.de)) return flat(w.de);
   const toks = say.b.replace(/[.,!?…]+$/, '').trim().split(/\s+/);
   if (!hasArticleQuestion(w)) return toks.length === 1 ? flat(toks[0]) : undefined;
   const noun = flat(toks[toks.length - 1]);
@@ -107,6 +111,16 @@ export function formOf(w: Word, q: Question): string | undefined {
 function slotOf(q: Question, blank: string): { before: string; blank: string; after: string } {
   const [before, after] = (q.type === 'cloze' || q.gram) && q.focus.includes('___') ? q.focus.split('\n')[0].split('___') : ['', ''];
   return { before, blank, after: after ?? '' };
+}
+
+/** The forms written into the boxes of 墨水风暴: der Raum, die Räume, (Ich suche) den Raum; freut sich and freut, hat gekauft
+ *  and gekauft. */
+export function stormWrote(w: Word, forms: Array<{ label: string; answer: string }>): string[] {
+  return forms.flatMap(({ label, answer }) => {
+    if (!hasArticleQuestion(w)) return [...new Set([flat(answer), flat(answer.replace(/(^| )(hat|ist|sich|dich|dir)(?= |$)/g, ' '))])].filter(Boolean);
+    const [before, after] = label.includes('___') ? label.replace(/^[^A-Za-zÄÖÜäöü]*：/, '').split('___') : ['', ''];
+    return [nounForm(w, { before, blank: answer, after: after.replace(/（.*$/, '') })];
+  });
 }
 
 /** A grammar answer that is the monster's own noun counts like the noun (Geben Sie mir bitte einen Koffer after den Koffer). */
@@ -227,6 +241,8 @@ export function mayAsk(b: Battle, q: Question): boolean {
   if (!newAsk(b, q) || lineDone(b, lineOf(q)) || ownPrefix(b, q)) return false;
   const f = formOf(b.word, q);
   if (f && written(b).has(f)) return false;
+  // Nor is a word that was just written picked from a list (desto → je mehr, ___ besser).
+  if (q.gram && q.options && written(b).has(flat(q.answer))) return false;
   return !justGave(b, q);
 }
 
@@ -246,6 +262,24 @@ export function justGave(b: Battle, q: Question): boolean {
  *  fight. The sentence has the word in it, and an article picked, a notice or a sentence understood still leave it to write. */
 export function lineBack(b: Battle, q: Question, ok: boolean): boolean {
   return ok && (ownDone(b) || (!!q.options && !q.echo && (q.type === 'pickDe' || q.type === 'cloze')));
+}
+
+/** One of two words stands in an example sentence of the other. Fought side by side, or one after the other in an elite, a
+ *  sentence would say a name that is still to be written: Vorsicht, die Tasse ist noch heiß! */
+export function sayEachOther(a: Word, b: Word): boolean {
+  const says = (x: Word, y: Word): boolean =>
+    (EXAMPLES[x.id] ?? []).some((l) => {
+      const p = parse(l);
+      return !!p && [y.de, y.pl].some((n) => !!n && n !== '-' && holds(letters(p.before + p.blank + p.after), letters(n)));
+    });
+  return says(a, b) || says(b, a);
+}
+
+/** The first `n` of them that keep each other's names to themselves; just the first `n` when there are too few. */
+export function quietOnes(ws: Word[], n: number): Word[] {
+  const out: Word[] = [];
+  for (const w of ws) if (out.length < n && !out.some((x) => sayEachOther(x, w))) out.push(w);
+  return out.length === n ? out : ws.slice(0, n);
 }
 
 /** Text left on screen by an answered question, for justGave. */

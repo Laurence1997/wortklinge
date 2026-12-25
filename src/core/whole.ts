@@ -42,6 +42,8 @@ export interface WholeCtx {
   met: (id: string) => boolean;
   /** Has this fight shown the sentence already? */
   seen: (answer: string) => boolean;
+  /** It stands on the last result page, or was written there: another sentence comes, or none. */
+  given?: (answer: string) => boolean;
   rng: Rng;
   /** 突破试炼: all words are given, the asked one too (nobody can know which of two synonyms is meant), and there is no
    *  sentence rather than one that is too long, has grammar from beyond this level or a word from outside the list. */
@@ -55,6 +57,7 @@ const CONJ: Array<[level: number, conj: string]> = [
 ];
 const SIDE_CLAUSE = /^(weil|dass|wenn|obwohl|damit|als|bevor|nachdem|ob|während|seit|seitdem|bis|sobald|falls|solange|da|sodass|indem)$/;
 
+const SHORT = 6;
 const wordsIn = (s: string) => s.split(/\s+/).length;
 const commas = (s: string) => s.split(',').length - 1;
 
@@ -134,7 +137,7 @@ function opened(answer: string, w: Word): { answer: string; front: string } | nu
 /** The longest sentence of this kind, and the shortest worth writing. */
 function fits(answer: string, kind: WholeKind, level: number): boolean {
   const n = wordsIn(answer);
-  if (kind === 'short') return n <= 6 && !commas(answer);
+  if (kind === 'short') return n <= SHORT && !commas(answer);
   if (kind === 'conj') return n <= (level < 81 ? 12 : 16);
   if (level < 81) return n >= 4 && n <= 9 && !commas(answer);
   return level < 121 ? n >= 5 && n <= 14 && commas(answer) <= 1 : n >= 6 && n <= 16;
@@ -168,11 +171,15 @@ export function pickWhole(w: Word, kind: WholeKind, ctx: WholeCtx): Whole | null
       const o = opened(l.answer, w);
       return o ? [{ ...l, ...o }] : [];
     });
+  const all = rows.length;
+  if (ctx.given) rows = rows.filter((l) => !ctx.given!(l.answer));
   let pool = rows.filter((l) => fits(l.answer, kind, ctx.level));
   // Every word gets a sentence of its own to write; with a connector or an opening only when one fits.
   if (!pool.length && !ctx.exam && (kind === 'short' || kind === 'zh') && rows.length) {
     const n = Math.min(...rows.map((l) => wordsIn(l.answer)));
     pool = rows.filter((l) => wordsIn(l.answer) === n);
+    // (Its short one has just been read: a longer one, but not with grammar that is still to come.)
+    if (rows.length < all) pool = pool.filter((l) => n <= (kind === 'short' ? SHORT + 3 : 12) && !ahead(l, cuesOf(l.answer), ctx.level));
   }
   const fresh = pool.filter((l) => !ctx.seen(l.answer));
   if (fresh.length) pool = fresh;
