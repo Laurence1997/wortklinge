@@ -68,6 +68,7 @@ export function gramQuestion(t: GramTask, board: ShownBoard | null = null): Ques
   return { type: 'grammar', prompt: t.prompt, focus: t.focus, options: t.options, answer: t.answer, gram: t, ...(board ? { board } : {}) };
 }
 import { CHALLENGE_CFG } from './challenge';
+import { addReviewLuck } from './chest';
 
 /** callout = 点名 in packs (shout the target's article); conj = write a verb form (Lv12+); plural = write the plural (Lv11+). */
 /** storm = 书写者「墨水风暴」(write 2–3 forms of the target's word); steady = 守护者「稳住」(an easy question on the target's word). */
@@ -302,7 +303,7 @@ export interface Battle {
   monster: MonsterState;
   fx: PlayerFx;
   cfx: ClassFx;
-  /** 宝箱怪 and rare monsters run away (「Ich muss los!」) and drop an iron chest. */
+  /** 宝箱怪 and rare monsters run away (「Ich muss los!」) and drop a big wood chest. */
   flees: boolean;
   /** Old class trial flag (classes were cancelled): always null. */
   trial: string | null;
@@ -350,7 +351,7 @@ export interface Battle {
   phraseStep?: number;
   /** 野外精英 · 场景精英 (2026-11-23): this fight is part `seg` (0 认 / 1 用 / 2 写) of a scene elite carrying `words`.
    *  精英 2.0 (1.0.79): `rule` = its rule (src/core/eliteRules.ts), null/absent = a plain elite. */
-  elite?: { scene: string; words: string[]; seg: number; review: boolean; rule?: EliteRule | null };
+  elite?: { scene: string; words: string[]; seg: number; review: boolean; rule?: EliteRule | null; /** Wrong answers in the parts before this one. */ slips?: number };
   /** 精英 2.0 护盾: broken in this part (each part starts shielded). */
   shieldDown?: boolean;
   /** 精英 2.0 三词合击: 'due' = the last part holds at 1 HP and the next blow is the combo; then 'ok' / 'miss'. */
@@ -535,7 +536,7 @@ export function startBattle(
   s: GameState,
   word: Word,
   rng: Rng,
-  opts: { isEcho?: boolean; tutorial?: Tutorial; trial?: string; rare?: boolean; elite?: boolean; challenge?: boolean; struct?: boolean; c1?: boolean } = {},
+  opts: { isEcho?: boolean; tutorial?: Tutorial; trial?: string; rare?: boolean; elite?: boolean; challenge?: boolean; struct?: boolean; c1?: boolean; /** An elite's old word: it stands at least at this level. */ minLvl?: number } = {},
 ): Battle {
   const t = now(s);
   // 快速通道: a 推定会 word comes as a new monster with the 「我认识它」 offer; its entry is dropped (missed unless named).
@@ -557,7 +558,7 @@ export function startBattle(
   // C1 fields (161+, Lucas 2026-11-28「按推荐」): the known words that fill them stand at your level, as 复习怪 do, so
   // the level gap no longer cuts them to 1 XP; HP and damage are those of any monster of your level (src/core/c1.ts).
   const c1 = !!opts.c1 && !opts.isEcho && !opts.tutorial && !opts.trial;
-  const lvl = c1 ? Math.max(lvl0, s.level) : lvl0;
+  const lvl = Math.max(lvl0, c1 ? s.level : 0, opts.minLvl ?? 0);
   const overdue = overdueSteps(s, word, t);
   // 锈名 (27 级): 审查修订 — only the look of 越久越肥 layers 3–4 (3+ intervals overdue); the HP comes from 越久越肥.
   const rusty = isReview && overdue >= CONFIG.rusty.overdue && s.level >= CONFIG.rusty.from && !opts.tutorial && !opts.elite;
@@ -2675,7 +2676,7 @@ export function answerReview(s: GameState, q: Question, ok: boolean, quality: 'c
     delete p.artHalf;
     setGuiming(p, now(s), false);
     addGearKill(s, shardRegion(s, w.region ?? 1), 1, 1);
-    s.flags.ctxDropBoost = ((s.flags.ctxDropBoost as number) ?? 0) + 1;
+    addReviewLuck(s);
     return { word: w, ok, next: p.due - now(s) };
   }
   if (!ok && p?.artHalf && p.stage === 2) {
@@ -2684,9 +2685,9 @@ export function answerReview(s: GameState, q: Question, ok: boolean, quality: 'c
   }
   if (ok) {
     const next = contextPass(s, w, now(s), quality);
-    // 审查修订: the review rewards live here now — an extra shard, and the next kill's drop chance ×1.5.
+    // 审查修订: the review rewards live here now — an extra shard, and a better chance of gear in the next elite's chest.
     addGearKill(s, shardRegion(s, w.region ?? 1), 1, 1);
-    s.flags.ctxDropBoost = ((s.flags.ctxDropBoost as number) ?? 0) + 1;
+    addReviewLuck(s);
     return { word: w, ok, next };
   }
   contextFail(s, w);

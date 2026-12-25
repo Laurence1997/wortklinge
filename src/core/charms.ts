@@ -42,7 +42,8 @@ export interface CharmFx {
   chargeHalf?: boolean;
   afterHeal?: number;
   dmg?: number;
-  ironChest?: number;
+  /** 俚语 Ich drück dir die Daumen: chance of gear in this elite's chest (1.0.118). */
+  eliteGear?: number;
   /** Backfire: the next wrong answer is hit ×1.5. */
   backfire?: boolean;
 }
@@ -72,7 +73,7 @@ const CARD_FX: Record<string, { fx: string; apply: CharmDef['apply'] }> = {
   endeGut: { fx: '本场击杀时多 1 片碎片', apply: (f) => void (f.shard = (f.shard ?? 0) + 1) },
   anfang: { fx: '本场第一题伤害 ×1.5', apply: (f) => void (f.firstQ = 1.5) },
   spaet: { fx: '本场对复习怪伤害 +20%', apply: (f) => void (f.vsReview = 0.2) },
-  glueck: { fx: '本场掉落率 +20%', apply: (f) => void (f.drop = (f.drop ?? 0) + 0.2) },
+  glueck: { fx: '本场掉东西的机会 +20%，精英宝箱出装备也算', apply: (f) => void (f.drop = (f.drop ?? 0) + 0.2) },
   besserung: { fx: '战斗结束后回 50% 生命', apply: (f) => void (f.afterHeal = 0.5) },
   // closest rows (暂定): Schönes Wochenende → Los geht's!, Bis morgen → Ohne Fleiß kein Preis, Das ist mir egal → Na und?,
   // Ordnung muss sein → Schon gut., Morgen ist auch noch ein Tag → Moment mal!, Andere Länder, andere Sitten → Nur Mut!,
@@ -120,9 +121,9 @@ export const SLANG: SlangDef[] = [
   { id: 'bock', kind: 'slang', de: 'Kein Bock!', zh: '没兴趣 / 不想干', when: '群怪战', fx: '本场伤害 +30%', source: '流浪商人的俚语卷轴', fits: (c) => c.pack, apply: (f) => void (f.dmg = (f.dmg ?? 0) + 0.3) },
   { id: 'mirEgal', kind: 'slang', de: 'Mir doch egal!', zh: '关我什么事', when: '红名怪', fx: '本场受到伤害 −25%', source: '流浪商人的俚语卷轴', fits: (c) => c.red, apply: (f) => void (f.taken = (f.taken ?? 0) + 0.25) },
   { id: 'bier', kind: 'slang', de: 'Das ist nicht mein Bier.', zh: '这不关我的事', when: '挑战怪', fx: '本场受到伤害 −20%', source: '流浪商人的俚语卷轴', fits: (c) => c.challenge, apply: (f) => void (f.taken = (f.taken ?? 0) + 0.2) },
-  { id: 'daumen', kind: 'slang', de: 'Ich drück dir die Daumen.', zh: '祝你好运（我为你捏把汗）', when: '精英', fx: '这只精英掉铁箱的概率 ×1.5', source: 'Lina 支线最后一环', fits: (c) => c.elite, apply: (f) => void (f.ironChest = 1.5) },
+  { id: 'daumen', kind: 'slang', de: 'Ich drück dir die Daumen.', zh: '祝你好运（我为你捏把汗）', when: '精英', fx: '这只精英的宝箱出装备的机会 ×1.5', source: 'Lina 支线最后一环', fits: (c) => c.elite, apply: (f) => void (f.eliteGear = 1.5) },
   { id: 'mahlzeit', kind: 'slang', de: 'Mahlzeit!', zh: '午饭时间到了（午间问候）', when: '德国时间 11–14 点', fx: '回 30% 生命', source: '流浪商人的俚语卷轴', fits: (c) => c.hour >= 11 && c.hour < 14, apply: (_f, s) => heal(s, 0.3) },
-  { id: 'schwein', kind: 'slang', de: 'Schwein gehabt!', zh: '运气真好', when: '任何怪（不反噬）', fx: '下一只怪掉落翻倍', source: '流浪商人的俚语卷轴', fits: () => true, apply: (_f, s) => void (s.flags.schweinNext = true) },
+  { id: 'schwein', kind: 'slang', de: 'Schwein gehabt!', zh: '运气真好', when: '任何怪（不反噬）', fx: '这只怪的金币和碎片翻倍', source: '流浪商人的俚语卷轴', fits: () => true, apply: (_f, s) => void (s.flags.schweinNext = true) },
 ];
 
 export const CARDS: CharmDef[] = SAYINGS.filter((x) => CARD_FX[x.id]).map((x) => ({
