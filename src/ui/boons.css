@@ -44,3 +44,5 @@ body.bright .bn-chip.on { border-color: #b8662a; box-shadow: inset 0 0 0 1px #b8
 @keyframes bn-hit { 0%, 60% { background: var(--gold); transform: translateY(-4px); } }
 
 #hud .hud-boons { display: flex; margin-top: 4px; padding-top: 4px; border-top: 2px solid var(--line); }
+/* the fight's banner and notes would stand behind the heading; they are in the 记录 too */
+body:has(#boon-pick:not(.gone)) :is(#banner, #toasts) { visibility: hidden; }
