@@ -3975,6 +3975,11 @@ export function resolveTurn(
       holdCombo(x, log);
       continue;
     }
+    // Held for its combo by this very blow: burn and poison leave it that last breath.
+    if (x.eliteCombo === 'due') {
+      x.monster.hp = 1;
+      continue;
+    }
     x.outcome = 'win';
     x.lastKillTyped = !!x.wroteClean;
     kills.push(x);

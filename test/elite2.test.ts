@@ -217,6 +217,19 @@ describe('精英 2.0 三词合击', () => {
     expect(b1.eliteCombo).toBeUndefined();
   });
 
+  // Found in the real game (1.0.120): a das noun poisons, and the poison finished it in the same turn.
+  it('burn and poison leave it its last breath for the combo', () => {
+    for (const hurt of [{ poison: 3 }, { burn: 2 }]) {
+      const { s, b } = setup();
+      Object.assign(b.monster, { hp: 1, ...hurt });
+      b.step = 1;
+      const q = makeQuestion(s, b, 'attack', makeRng(1));
+      resolveTurn(s, b, 'attack', q, q.answer ?? '', makeRng(1));
+      expect([!!b.outcome, b.monster.hp, b.eliteCombo]).toEqual([false, 1, 'due']);
+      expect(makeQuestion(s, b, 'attack', makeRng(1)).combo).toHaveLength(3);
+    }
+  });
+
   it('a sentence with two of the words ends it with the bonus; a miss ends it without', () => {
     const { s, b, ws } = setup();
     b.monster.hp = 1;
