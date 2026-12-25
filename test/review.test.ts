@@ -64,17 +64,17 @@ describe('练中学 (rev 425)', () => {
     expect(s.words[w.id].ivl).toBe(DAY);
   });
   it('认 hears the whole sentence', async () => {
-    const { startBattle, makeQuestion } = await import('../src/core/combat');
+    const { startBattle, makeQuestion, resolveTurn } = await import('../src/core/combat');
     const { makeRng } = await import('../src/core/rng');
     const s = newGame('T', 'student', T0);
     s.level = 1;
     const b = startBattle(s, WORD_BY_ID['brot'], makeRng(1));
-    b.step = 1;
     let seen = false;
-    for (let i = 0; i < 4; i++) {
-      b.step = i;
+    for (let i = 0; i < 4 && !b.outcome; i++) {
+      b.monster.hp = b.monster.maxHp = 999;
       const q = makeQuestion(s, b, 'attack', makeRng(i));
-      if (q.type === 'pickZh' && q.prompt.includes('听整句')) seen = true;
+      if (q.listen && q.prompt.includes('听整句')) (seen = true), expect(q.listen).toContain('Brot');
+      resolveTurn(s, b, 'attack', q, q.answer!, makeRng(i));
     }
     expect(seen).toBe(true);
   });

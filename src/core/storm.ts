@@ -13,7 +13,7 @@ import { gendersOf, pluralsOf, variantsOf } from './bothRight';
 import { gradeTyped, normalize, reflForm } from './grading';
 import { EXAMPLES, parse } from './cloze';
 import { slotAlts } from './slotAlt';
-import { CONJ } from '../data/verbs';
+import { CONJ, subjectOf } from '../data/verbs';
 import { PERFEKT } from '../data/perfekt';
 import { fullForm, genderOf, objForms } from '../data/words';
 import type { Word } from './types';
@@ -98,12 +98,13 @@ export function stormForms(level: number, w: Word, conjOpen: boolean): StormForm
     const { forms: { er, du }, alt } = CONJ[w.de];
     out.push(verbForm('原形', w.de, reflForm(w).replace(/[()]/g, ''), w));
     if (conjOpen) {
-      out.push(verbForm('er ___（现在时）', er, putSich(er, 'sich', w), w, alt?.er));
+      const it = subjectOf(w.de, 'er'); // es fehlt, es passt
+      out.push(verbForm(`${it} ___（现在时）`, er, putSich(er, 'sich', w), w, alt?.er));
       const pf = PERFEKT[w.de];
       const ppLv = !pf ? Infinity : pf.kind === 'reg' ? CONFIG.perfekt.from : pf.kind === 'irr' ? CONFIG.perfekt.irregularFrom : CONFIG.perfekt.prefixFrom;
       const perf = pf ? `${pf.aux === 'sein' ? 'ist' : 'hat'} ${pf.pp}` : '';
-      if (perf && level >= ppLv) out.push(verbForm('完成时：er ___（hat / ist + 分词）', perf, putSich(perf, 'sich', w), w));
-      else out.push(verbForm('du ___（现在时）', du, putSich(du, w.refl?.endsWith('|Dat') ? 'dir' : 'dich', w), w, alt?.du));
+      if (perf && level >= ppLv) out.push(verbForm(`完成时：${it} ___（hat / ist + 分词）`, perf, putSich(perf, 'sich', w), w));
+      else if (it === 'er') out.push(verbForm('du ___（现在时）', du, putSich(du, w.refl?.endsWith('|Dat') ? 'dir' : 'dich', w), w, alt?.du));
     }
   } else {
     out.push({ label: w.pos === 'adj' ? '原形' : '这个说法', answer: w.de });

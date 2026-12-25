@@ -1,6 +1,7 @@
 // Turn-based combat as a reading game: the monster says its next move in German,
 // you pick a counter, then answer a question. You act first.
 
+import { askedRight, askKey, auxShown, bareForm, flat, floorOf, formInLine, formOf, hasPlural, justGave, lastAsk, layerOf, lineBack, lineDone, lineOf, mayAsk, newAsk, onPage, ownDone, shownBy, stormWrote, typedOf, written, type Asked } from './askOrder';
 import { isPreviewed } from './preview';
 import { genderHint } from './genderRules';
 import { CONFIG, DAY, HOUR, monsterHpAt, playerBaseHp } from './config';
@@ -25,7 +26,8 @@ import { gradeOrder, gradeSlot, ownOrder, linkTask, orderTask, SLOT_RECENT, slot
 import type { LinkRow } from '../data/links';
 import { has } from './unlocks';
 import { B2_CFG, B2_MON, b2Task, rollB2Mon, type B2Mon } from './b2mons';
-import { pickRwKind, rwMonLine, type RwKind } from './gram/rewrite';
+import { ownRewrites } from './gram/ownRewrite';
+import { noteRewrite, pickRwKind, rwMonLine, type RwKind } from './gram/rewrite';
 import { echoOptions, echoTask, notePron, PRON_MON, pronMonOk, type EchoTask } from './pron';
 import { count } from './items';
 import { fullForm, genderOf, hasArticleQuestion, objForms, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
@@ -37,7 +39,7 @@ import { SAYING_CFG, SAYINGS } from '../data/sayings';
 import { expectedSentence, nextPattern, PATTERNS, sentenceTags, type Pattern } from './sentence';
 import { pastOf } from '../data/past';
 import { PERFEKT, perfektFull, perfektParts } from '../data/perfekt';
-import { EXAMPLES, caseOf, clozeWhy, maskZh, pronounClozes, slotArticle, slotCase, type Case, type Stance, clozeOptions, exampleSplits, gradeCloze, gradeWholeSentence, hasExamples, makeCloze, parse, showsWord, voiceLine, wholeSentence, type ClozeMode } from './cloze';
+import { ARTICLE_RE, EXAMPLES, caseOf, clozeWhy, maskZh, pluralSlot, pronounClozes, slotArticle, slotCase, type Case, type Stance, clozeOptions, exampleSplits, gradeCloze, gradeWholeSentence, hasExamples, makeCloze, parse, showsWord, voiceLine, wholeSentence, type ClozeMode } from './cloze';
 import { CONJ, PERSONS, PERSON_LABEL, askable, subjectOf, type Person } from '../data/verbs';
 import { QTYPES, type QKey } from '../data/questionTypes';
 import { critRunNeeded, litStars, rank, resMax, STAR_BONUS, wrongHitShare } from './classes';
@@ -45,21 +47,22 @@ import { gradeStorm, stormForms, type StormForm } from './storm';
 import { articlesOf, bothArticles, bothPlurals, gendersOf } from './bothRight';
 import { otherWording, slotAlts, slotIn, type SlotAlt } from './slotAlt';
 import { gradeGram, gramKey, type GramTask } from './gram/task';
-import { gramFor, GRAM_LV } from './gram/hook';
+import { gramOwn, GRAM_CFG, GRAM_LV, pickGramAsk } from './gram/hook';
 import { noteGram } from './gram/pickGram';
 import { entryForKind, entryForSys, noteBook } from './gram/bookStat';
 import { boardDue, markBoard, type ShownBoard } from './gram/boards';
-import { notePrep, prepBlankTask, PREP_CFG } from './gram/prepBlank';
+import { notePrep, prepBlankTask } from './gram/prepBlank';
 import { dungeonTask } from './gram/dungeons';
 import { hasMirror, mirrorTask, MIRROR } from './gram/mirror';
 import { partnerOf } from './gram/partner';
+import { findUse } from './journal';
 import { praetForms } from './gram/praet';
 import { weilOf } from './gram/weil';
 import { formSlip, typedSlip, type Slip } from './formSlip';
 import { nounHint, sepTwoBlank } from './reviewCloze';
 import { articleOfWord, ARTICLE_B2_CFG, contextLine, regionArticleFor } from './gram/articleB2';
 import { c1ArticleOpen, c1Hard } from './c1';
-import { gradePat, isPattern, patCount, patLine, patOptions, optionText } from './satzmuster';
+import { gradePat, isPattern, patCount, patLine, patOptions, optionText, type PatLine } from './satzmuster';
 import { asWhole, countKind, nextKinds, pickWhole, WHOLE, wholeFor, type Whole, type WholeCtx } from './whole';
 import { isWritten, readAnswer, readNotes, settled, type ReadResult } from './written';
 import { articleFor, KIND_ZH, noticeById, noticeFor, noticeTask, NOTICE_CFG } from './gram/notice';
@@ -95,6 +98,8 @@ export interface Question {
   ms?: number;
   /** Answered by reading aloud (读音攻击). */
   spoken?: boolean;
+  /** 读音攻击 on the page of a never-met word: a hit, not a question (it never kills and is not in the fight's order). */
+  aloud?: boolean;
   /** 开口作答: the answer was said, not typed — counts as 认得, never as 会写 or the 归名 blow. */
   voiced?: boolean;
   /** 静听: extra time on this question's quick line. */
@@ -126,9 +131,6 @@ export interface Question {
   /** 低语: the first letter (typed) shown as a hint; ×0.5 on a hit. */
   whisper?: string;
   whispered?: boolean;
-  /** 初见教学 (Lucas 2026-11-27): a new word's one choice question shows the word, its meaning and its sound. */
-  /** ex (1.0.54): the whole example read right after the word (the monster's line of this turn when it has one). */
-  teach?: { de: string; zh: string; def?: string; hideZh?: boolean; ex?: string };
   /** 德语释义 (1.0.12, src/core/dedef.ts): the German definition this question shows in place of the Chinese. */
   defDe?: string;
   /** 德语释义: first letter + letter count of the word (「b _ _ _ _」), on a write prompt that shows a definition. */
@@ -140,6 +142,8 @@ export interface Question {
   finalReview?: boolean;
   /** 德语释义: the Chinese clue the definition replaced — one tap away, and shown once the question is answered. */
   zhHidden?: string;
+  /** Its German definition would say the answer of a question to come: the Chinese stays. */
+  keepZh?: boolean;
   /** 句型怪 (Lucas 2026-11-27): the key words of a classic pattern; typing the whole example also counts. */
   pat?: boolean;
   /** 句型怪 whole-sentence question: the key words that must all be there, in order (审核 1.0.9 M2). */
@@ -153,8 +157,8 @@ export interface Question {
   dict?: boolean;
   /** 直接叫名: right → retired on the spot (全量筛选 rule, 30-day 回响); wrong → learn it as usual, no penalty. */
   directName?: boolean;
-  /** 包含关系 (Lucas 2026-12-16, 1.0.103): a 「深一层」 question asked after its own word was written right this fight. */
-  deep?: 'plural' | 'pp' | 'conj' | 'form';
+  /** 代词空 (ihn / sie / es): the blank wants the pronoun, not the noun. */
+  pron?: boolean;
   /** 复习伙伴 (43): this cloze is on the partner word (id); right → it strikes with you. */
   partner?: string;
   /** 精英 2.0 碎名: the letters were on screen (shuffled) — 认得, never 会写 or the 归名 blow. */
@@ -327,8 +331,6 @@ export interface Battle {
   affinityPaid?: boolean;
   /** 群怪 (rev 49): the stance pick and case before this turn's line, so alignPairs can keep or clear it. */
   phasePrev?: { phase?: Stance; affinityPaid?: boolean; c: Case };
-  /** 先教后考 (0.5): the turn on which a never-met noun had its stance picked for it and shown. */
-  phaseTaught?: number;
   /** 「Nächster Halt!」: this monster's armor is one tier down for the whole fight. */
   armorDown?: boolean;
   /** 结构魔 (B1 红名): its questions ask subordinate-clause word order; other answers hit for half. */
@@ -350,7 +352,7 @@ export interface Battle {
   phrase?: SayLine;
   /** 残句: how many of its three steps are done. */
   phraseStep?: number;
-  /** 野外精英 · 场景精英 (2026-11-23): this fight is part `seg` (0 认 / 1 用 / 2 写) of a scene elite carrying `words`.
+  /** 野外精英 · 场景精英 (2026-11-23): this fight is part `seg` (0 写 / 1 用 / 2 造句) of a scene elite carrying `words`.
    *  精英 2.0 (1.0.79): `rule` = its rule (src/core/eliteRules.ts), null/absent = a plain elite. */
   elite?: { scene: string; words: string[]; seg: number; review: boolean; rule?: EliteRule | null; /** Wrong answers in the parts before this one. */ slips?: number };
   /** 精英 2.0 护盾: broken in this part (each part starts shielded). */
@@ -377,10 +379,12 @@ export interface Battle {
   curse?: 'forget' | 'silence';
   /** 锈名 (27 级): the rusted look of a review monster 3+ intervals overdue (越久越肥 layers 3–4). */
   rusty?: boolean;
-  /** 审查修订: sentences shown in this fight (normalized), kept out of writing questions. */
-  seenLines?: string[];
   /** 1.0.54: sentences shown whole this fight (answered questions' sentences, the line read whole after an answer). */
   shownLines?: string[];
+  /** Sentences it said with its own word swallowed: their order has been on screen. */
+  saidLines?: string[];
+  /** What stands on the paper, or was heard, with a question that is not answered yet. */
+  paper?: string[];
   /** It carried a curse at the start (pays ×1.3 XP and one more shard even once lifted). */
   cursed?: boolean;
   /** 跟读 paid out in this fight (once per fight). */
@@ -402,7 +406,8 @@ export interface Battle {
   /** 接句怪: the half sentence it shouts; its first attack question asks for the rest. */
   saying?: SayLine;
   sayingDone?: boolean;
-  /** 回音怪: the pair question was answered this fight (once per fight). */
+  /** 回音怪: the sound pair this fight asks once its word is written, and whether it was answered (once per fight). */
+  echoPair?: EchoTask;
   echoDone?: boolean;
   /** 发音怪 (83): every attack question is its sound pair. */
   pronMon?: boolean;
@@ -410,7 +415,7 @@ export interface Battle {
   b2Mon?: B2Mon;
   /** 改写怪 (改写题, 13+): the kind this one asks (时间词放句首 … 名词式). */
   rwKind?: RwKind;
-  /** 听段题 (34) / 盲听 (91): this monster opens with a listening question; done once answered. */
+  /** 听段题 (34, once its word is written) / 盲听 (91, it opens with it): this monster asks one listening question. */
   listenMon?: import('./listening').ListenKind;
   listenDone?: boolean;
   /** Replays left on the listening question (1, +1 with 「Wie bitte?」). */
@@ -433,7 +438,19 @@ export interface Battle {
   /** 复习伙伴: its question was asked this fight. */
   partnerDone?: boolean;
   /** 告示怪 / 信件怪 (15): the notice it carries, and how many of its questions were asked. */
-  notice?: { id: string; i: number; right?: number[]; miss?: boolean; reread?: boolean };
+  notice?: {
+    id: string;
+    /** Questions asked for the first time so far: 0 … i−1. */
+    i: number;
+    /** Answered right. */
+    right?: number[];
+    /** Answered wrong and still open, the one just missed last. */
+    wrong?: number[];
+    /** The one just missed: its own word comes before it is asked again. */
+    last?: number;
+    miss?: boolean;
+    reread?: boolean;
+  };
   /** 告示怪 / 信件怪 as its own monster (Lucas 2026-12-03, 1.0.35): the fight is only the notice or letter — no word,
    *  no stance, no word skills; all its content questions right once and it falls. The carrier is a shadow (普通怪), so
    *  nothing on the word's record moves. */
@@ -450,6 +467,9 @@ export interface Battle {
   finishOwn?: boolean;
   /** 先认后写 (Lucas 2026-11-27): its own word was written right in this fight (a hint is fine). */
   wrote?: boolean;
+  /** Its own word was said aloud right in this fight (开口作答), or a person form of it written: nothing easier comes after
+   *  that either, but it proves no spelling. */
+  saidOwn?: boolean;
   /** 先认后写: wrong answers on its first-write questions (1 → first letter, 2+ → the whole word to copy). */
   firstWriteMiss?: number;
   /** 语法线: grammar questions asked on this word this fight. */
@@ -466,8 +486,25 @@ export interface Battle {
   challengeDirect?: boolean;
   /** 挑战怪 named right at once: the 「可斩杀」 kill leaves the word 待验证 (会写 1/2), not retired. */
   cutPend?: boolean;
-  /** 包含关系 (1.0.103): the 「深一层」 kinds already asked this fight (each once, conj twice). */
-  deepAsked?: string[];
+  /** 一场里的出题顺序 (askOrder.ts): every question answered in this fight, in order. */
+  asks?: Asked[];
+  /** What the last result page left on screen, as askOrder compares it. */
+  justShown?: string[];
+  /** The sentence the last question read aloud (its page may keep the word swallowed), and the one whose first half the
+   *  monster shouted meanwhile. */
+  justHeard?: string[];
+  /** The sentence the monster said on that page with its own word mumbled (as flat() gives it), and what could be read of it. */
+  justSaid?: { full: string; line: string };
+  /** 先认识它 (Lucas 2026-12-25): the page of a never-met word was read. */
+  met?: boolean;
+  /** Its article (haben / sein with the participle, for a 完成时怪) stood on the page or on a result of this fight: the
+   *  stance is filled in from then on. */
+  artSeen?: boolean;
+  /** Its own word was written right without a hint this fight (a noun with its article): the kill counts as typed,
+   *  whatever question ends it. */
+  wroteClean?: boolean;
+  /** Which of its sentences the first line is (the word's answers so far: each fight starts on the next one). */
+  lineAt?: number;
   /** 精英三选一 (1.0.119): a field fight of this trip, so the boons you hold work in it (set by the controller). */
   trip?: boolean;
   /** 一题没错 is gone: a wrong answer, a wrong stance or a hint in this fight. */
@@ -485,6 +522,8 @@ export interface Battle {
   cutReady?: boolean;
   /** 直接叫名 (Lucas 2026-11-25): a word met for the first time offers an unhinted dictation before its first question. */
   directOffer?: boolean;
+  /** This device has no German voice (the screen says so when it asks): nothing is asked by ear alone. */
+  deaf?: boolean;
   /** 快速通道 (Lucas 2026-11-25): a 推定会 word met in the field. 「我认识它」 written right retires it (3 shards, no
    *  XP); declined or wrong, it is a missed word and is learned as new. */
   presumed?: boolean;
@@ -545,7 +584,8 @@ export function startBattle(
   s: GameState,
   word: Word,
   rng: Rng,
-  opts: { isEcho?: boolean; tutorial?: Tutorial; trial?: string; rare?: boolean; elite?: boolean; challenge?: boolean; struct?: boolean; c1?: boolean; /** An elite's old word: it stands at least at this level. */ minLvl?: number } = {},
+  /** `plain`: a fight with questions of its own (语法秘境): the word comes as none of the special kinds. */
+  opts: { isEcho?: boolean; tutorial?: Tutorial; trial?: string; rare?: boolean; elite?: boolean; plain?: boolean; challenge?: boolean; struct?: boolean; c1?: boolean; /** An elite's old word: it stands at least at this level. */ minLvl?: number } = {},
 ): Battle {
   const t = now(s);
   // 快速通道: a 推定会 word comes as a new monster with the 「我认识它」 offer; its entry is dropped (missed unless named).
@@ -554,6 +594,7 @@ export function startBattle(
   if (presumed) delete s.words[word.id];
   const kind = kindOf(s, word, t);
   const stage = stageOf(s, word, t);
+  const lineAt = (s.words[word.id]?.correct ?? 0) + (s.words[word.id]?.wrong ?? 0);
   // The word holding your echo waits at your level, so you can win it back.
   // 0.4: armor doubles per level above you, and a zone mixes words of several levels (schilderstrasse 3–7,
   // kornspeicher 12–20), so a field monster stands at most one level above you.
@@ -575,6 +616,7 @@ export function startBattle(
   const hp0 = st.hp;
   const monster: MonsterState = { lvl, hp: hp0, maxHp: hp0, dmg: st.dmg, vulnerable: 0, burn: 0, poison: 0, chilled: false, broken: 0 };
   const tutorial = opts.tutorial ?? null;
+  const special = !tutorial && !opts.trial && !opts.elite && !opts.plain;
   if (tutorial === 'loss') {
     monster.lvl = s.level + 6;
     monster.hp = monster.maxHp = 999;
@@ -591,6 +633,8 @@ export function startBattle(
     presumed: presumed || undefined,
     presumedEntry,
     stage,
+    lineAt,
+    patK: isPattern(word) ? lineAt % Math.max(1, patCount(word)) : undefined,
     isEcho: !!opts.isEcho,
     tutorial,
     monster,
@@ -629,8 +673,9 @@ export function startBattle(
   // its typed questions ask for the plural, and it is half again as tough.
   // 斩杀: a retired noun only comes back as its plural crowd (复数怪 don't retire with the word).
   const retiredPl = canPlural && !!s.words[word.id]?.retired;
-  // 试玩 2026-12-09: a 挑战怪 or 复习怪 opens with a sentence of the singular word, so it never comes as a crowd.
-  if (canPlural && !opts.isEcho && !tutorial && !opts.trial && !opts.elite && word.family !== 'truhe' && (retiredPl || (!challenge && !isReview && rng() < CONFIG.phase.pluralChance))) {
+  // 试玩 2026-12-09: a 挑战怪 or 复习怪 opens with a sentence of the singular word, so it never comes as a crowd; nor does a
+  // word never met before (its page and its first writing are the singular), nor a C1 field monster (it asks the hard ones).
+  if (canPlural && !c1 && kind !== 'new' && !opts.isEcho && special && word.family !== 'truhe' && (retiredPl || (!challenge && !isReview && rng() < CONFIG.phase.pluralChance))) {
     b.pluralMon = true;
     b.pluralDue = true;
     monster.hp = monster.maxHp = Math.round(monster.maxHp * CONFIG.phase.pluralHp);
@@ -640,9 +685,9 @@ export function startBattle(
     delete s.flags.nextHalt;
   }
   // 红名怪 (opts.struct) is always the 结构魔: no Perfekt, notice or mirror roll.
-  b.perfekt = opts.struct ? false : perfektBattle(s, word, kind, rng, !!tutorial || !!opts.trial);
+  b.perfekt = opts.struct ? false : perfektBattle(s, word, kind, rng, !!tutorial || !!opts.trial || !!opts.plain);
   // 告示怪 / 信件怪 (15): now and then a field monster of a zone with a notice carries it.
-  if (!b.perfekt && !opts.struct && !tutorial && !opts.trial && !opts.elite && !opts.isEcho && !challenge && s.level >= NOTICE_CFG.from && kind !== 'new' && rng() < NOTICE_CFG.chance) {
+  if (!b.perfekt && !opts.struct && special && !opts.isEcho && !challenge && s.level >= NOTICE_CFG.from && kind !== 'new' && rng() < NOTICE_CFG.chance) {
     // A C1 field monster below region 17 stands in a 蚀变④ scene (s.region stays 9–12 there): it draws from the
     // segment-19 C1 articles, not the region's B1 ones. `reread`: the article was drawn before (the draw stamps it
     // read), so a C1 article bonus is for a really unread one only (review 1.0.12).
@@ -668,7 +713,7 @@ export function startBattle(
     }
   }
   // 文章群怪 (121+): a new word of a B2 article always comes with its article (the pack joins in the controller).
-  if (!b.notice && !opts.struct && !tutorial && !opts.trial && !opts.elite && !opts.isEcho && !challenge && kind === 'new' && s.level >= ARTICLE_B2_CFG.from) {
+  if (!b.notice && !opts.struct && special && !opts.isEcho && !challenge && kind === 'new' && s.level >= ARTICLE_B2_CFG.from) {
     const a = articleOfWord(word);
     if (a) {
       b.notice = { id: a.id, i: 0 };
@@ -679,43 +724,46 @@ export function startBattle(
     }
   }
   // 镜像怪 (35): a verb with a reflexive use sometimes comes as its mirror (not before you have met it).
-  if (!b.perfekt && !b.notice && !opts.struct && !tutorial && !opts.trial && !opts.elite && s.level >= MIRROR.from && kind !== 'new' && hasMirror(word) && rng() < MIRROR.chance) {
+  if (!b.perfekt && !b.notice && !opts.struct && special && s.level >= MIRROR.from && kind !== 'new' && hasMirror(word) && rng() < MIRROR.chance) {
     b.mirror = true;
     b.log.push({ text: `镜像怪：它照出了你的样子——这一战考反身代词（mich / dich / sich…）。`, tone: 'info' });
   }
   // 结构魔 (B1 红名): a verb you have met sometimes comes as a weil-worm — it drags the verb to the end of the clause.
-  if (!b.perfekt && !b.notice && !b.mirror && !tutorial && !opts.trial && !opts.elite && s.level >= STRUCT.from && kind !== 'new' && word.pos === 'v' && structTasks(word).length && (opts.struct || rng() < STRUCT.chance)) {
+  if (!b.perfekt && !b.notice && !b.mirror && special && s.level >= STRUCT.from && kind !== 'new' && word.pos === 'v' && structTasks(word).length && (opts.struct || rng() < STRUCT.chance)) {
     b.structMon = true;
     b.log.push({ text: `结构魔：weil 蠕虫缠在它身上，把动词拖到了句尾。用从句语序回答（…, weil ich … 动词），别的招式只刮掉一半。`, tone: 'info' });
   }
   // 发音怪 (83): a word on a hard sound pair sometimes comes as one.
-  if (!b.perfekt && !b.notice && !b.mirror && !b.structMon && !tutorial && !opts.trial && !opts.elite && !opts.isEcho && s.level >= PRON_MON.from && kind !== 'new' && pronMonOk(word) && rng() < PRON_MON.chance) {
+  if (!b.perfekt && !b.notice && !b.mirror && !b.structMon && special && !opts.isEcho && s.level >= PRON_MON.from && kind !== 'new' && !b.pluralMon && pronMonOk(word) && rng() < PRON_MON.chance) {
     b.pronMon = true;
     b.log.push({ text: `发音怪：它只认清楚的发音——每一击都要分清它和它的近音词。别的招式只擦过它。`, tone: 'info' });
   }
   // B2 怪种 (121+; the 改写怪 from 13, Lucas 2026-12-10 选 14): a met word monster sometimes comes as one of the kinds
   // open at your level.
-  if (!b.perfekt && !b.notice && !b.mirror && !b.structMon && !b.pronMon && !tutorial && !opts.trial && !opts.elite && !opts.isEcho && !challenge && kind !== 'new' && word.pos !== 'phr') {
+  if (!b.perfekt && !b.notice && !b.mirror && !b.structMon && !b.pronMon && special && !opts.isEcho && !challenge && kind !== 'new' && word.pos !== 'phr' && !b.pluralMon) {
     const k = rollB2Mon(s, word, rng);
     if (k) {
       b.b2Mon = k;
-      if (k === 'rewrite') b.rwKind = pickRwKind(s, rng) ?? 'nominal';
+      if (k === 'rewrite') b.rwKind = pickRwKind(s, rng, ownRewrites(word)) ?? undefined;
       b.log.push({ text: `${k === 'rewrite' ? rwMonLine(b.rwKind!) : B2_MON[k].log}别的招式只擦过它。`, tone: 'info' });
     }
   }
   // 听段题 (34) / 盲听 (91): about 1 in 8 field monsters opens with a listening question.
-  if (!b.perfekt && !b.notice && !b.mirror && !b.structMon && !b.pronMon && !b.b2Mon && !tutorial && !opts.trial && !opts.elite && !opts.isEcho && kind !== 'new') {
+  // (Not on a 斩杀 / 回响 check: that one has to be written before anything of it is heard.)
+  if (!b.perfekt && !b.notice && !b.mirror && !b.structMon && !b.pronMon && !b.b2Mon && !b.verify && special && !opts.isEcho && kind !== 'new') {
     const lk = rollListen(s.level, word, rng);
     if (lk) {
       b.listenMon = lk;
-      b.log.push({ text: lk === 'passage' ? '听段怪：它先播一段话，不给文字。听懂了回答它的问题（可以免费重听一次）。' : '盲听：它说一句话，不给文字，打出缺的那个词（可以免费重听一次）。', tone: 'info' });
+      b.log.push({ text: lk === 'passage' ? '听段怪：写出它的词，它就放一段话，不给文字。听懂了回答它的问题（可以免费重听一次）。' : '盲听：它说一句话，不给文字，打出缺的那个词（可以免费重听一次）。', tone: 'info' });
     }
   }
+  // 回音怪 (2026-11-23): a word with a minimal-pair partner sometimes asks the pair, once its own word is written.
+  if (has(s.level, 'pron') && special && !b.pluralMon && !b.pronMon && !b.letterMon) b.echoPair = echoTask(s, word, rng) ?? undefined;
   b.intent = nextIntent(s, b, rng);
   perfektGuard(s, b);
   // 直接叫名: only on the very first meeting, once typing is open, never in teaching, trial, elite or phrase fights.
   // 挑战怪开场 (Lucas 2026-12-16): a never-met 挑战怪 gets the same offer instead of a forced dictation.
-  if (kind === 'new' && !s.words[word.id] && has(s.level, 'typing') && !tutorial && !opts.trial && !opts.elite && !opts.isEcho && !b.pluralMon && word.family !== 'truhe' && word.pos !== 'phr') {
+  if (kind === 'new' && !s.words[word.id] && has(s.level, 'typing') && special && !opts.isEcho && !b.pluralMon && word.family !== 'truhe' && word.pos !== 'phr') {
     b.directOffer = true;
     if (challenge) b.challengeDirect = true;
   }
@@ -760,23 +808,48 @@ function perfektLine(w: Word): { line: string; zh: string; full: string; fullZh:
   return { line, zh: maskZh(x.zh, w), full: perfektFull(e), fullZh: x.zh };
 }
 
-/** 0.6.x (docs, 完成时台词): a turn whose question would be 选意思 / 选德语 / 填分词 asks no haben/sein stance (like a
- *  verb monster before 21) and mumbles one of the verb's plain example sentences (verb swallowed, Chinese blanked),
- *  or just 「… mmh …」; a stance turn keeps the participle in the line. The question is predicted with a throwaway rng. */
+/** 完成时怪: its haben / sein has not come up in this fight. Until it has, a sentence with the participle and haben / sein in
+ *  it waits: on its page the choice would be made already. */
+const auxOpen = (b: Battle): boolean => !!b.perfekt && !b.phase && !b.artSeen;
+const givesAux = (b: Battle, line: string | undefined): boolean => auxOpen(b) && auxShown(b.word, line);
+
+/** 完成时台词: the line keeps the participle and asks haben / sein, except on a resting turn: a plain example (or just
+ *  「… mmh …」) with no stance. It rests until its own word is written (the participle would spell it), then, once haben /
+ *  sein was asked, every other turn while 填分词 can still be asked, and whenever that is the only question left. */
 function perfektGuard(s: GameState, b: Battle): void {
   b.perfektRest = false;
   if (!b.perfekt || !b.intent?.full || b.intent.kind === 'charge' || b.intent.kind === 'flee') return;
-  const x = perfektParts(PERFEKT[b.word.de]);
-  const leaks = (['attack', 'inscribe', 'whisper'] as Move[]).some((m) => {
-    const q = makeQuestion(s, b, m, makeRng(b.turn + 1));
-    return q.type === 'pickZh' || q.type === 'pickDe' || (q.type === 'cloze' && q.answer === x.pp);
-  });
-  if (!leaks) return;
+  if (ownDone(b) && !(participleLeft(s, b) && ((!auxOpen(b) && b.turn % 2 === 0) || nothingNew(s, b)))) return;
   b.perfektRest = true;
-  const v = voiceLine(b.word, b.turn);
-  b.intent = v
+  const v = ownVoice(s, b);
+  b.intent = v && !givesAux(b, v.full)
     ? { ...b.intent, line: v.line, zh: v.zh, full: v.full, fullZh: v.fullZh, caseArt: undefined }
-    : { ...b.intent, line: '… mmh …', zh: '（它含糊地念着什么，听不清。）', full: undefined, fullZh: undefined, caseArt: undefined };
+    : { ...b.intent, ...MUMBLE };
+}
+
+/** Its participle can still be asked in this fight: on its own (填分词) or in the gap of one of its sentences. */
+function participleLeft(s: GameState, b: Battle): boolean {
+  const pp = flat(PERFEKT[b.word.de].pp);
+  if (floorOf(b) > 2 || written(b).has(pp)) return false;
+  lookAt(b);
+  return ppOpen(s.level, b.word) || formGaps(s, b).some((q) => flat(q.answer) === pp);
+}
+
+/** Nothing to read in its line this turn. */
+const MUMBLE = { line: '… mmh …', zh: '（它含糊地念着什么，听不清。）', full: undefined, fullZh: undefined, caseArt: undefined };
+
+/** 语法秘境: from here on this monster asks what its floor teaches. A 锁链怪 only mumbles: its sentences have the preposition
+ *  in them. */
+export function toDungeon(b: Battle, kind: NonNullable<Battle['gramDungeon']>['kind'], floor: string): void {
+  b.gramDungeon = { kind, floor };
+  b.listenMon = undefined;
+  if (kind === 'prep' && b.intent.full) b.intent = { ...b.intent, ...MUMBLE };
+}
+
+/** Its line said this sentence with its own word swallowed: the order of the words has been on screen. */
+function noteSaid(b: Battle): void {
+  const k = b.intent.full ? lineKey(b.intent.full) : '';
+  if (k && !b.saidLines?.includes(k)) (b.saidLines ??= []).push(k);
 }
 
 function nextIntent(s: GameState, b: Battle, rng: Rng): Intent {
@@ -808,6 +881,8 @@ function nextIntent(s: GameState, b: Battle, rng: Rng): Intent {
   if (b.phrase && intent.kind !== 'flee') {
     // 残句: it only ever shouts its half sentence (its big attack included).
     intent = { ...intent, ...shoutLine(b.phrase) };
+  } else if (intent.kind !== 'charge' && intent.kind !== 'flee' && !intent.layers.includes('time') && b.gramDungeon?.kind === 'prep') {
+    intent = { ...intent, ...MUMBLE };
   } else if (!tut && intent.kind !== 'charge' && intent.kind !== 'flee' && !intent.layers.includes('time') && b.saying && !b.sayingDone) {
     // 接句怪: until you finish its line, the line is its half sentence (no mumbled example giving the rest away).
     intent = { ...intent, ...shoutLine(b.saying), caseArt: undefined };
@@ -818,9 +893,10 @@ function nextIntent(s: GameState, b: Battle, rng: Rng): Intent {
     // 复数怪: its examples are singular (「… mmh … beginnt um neun」 asks der), so a crowd only mumbles; the stance is always die.
     intent = { ...intent, line: '… mmh … mmh …', zh: '一群同一个词的怪挤在一起嘟囔 · 复数一律 die', full: undefined, fullZh: undefined, caseArt: undefined };
   } else if (!tut && intent.kind !== 'charge' && intent.kind !== 'flee' && !intent.layers.includes('time') && isPattern(b.word)) {
-    // 句型怪: it says its example with the key words swallowed; the Chinese is the question's anyway.
-    const p = patLine(b.word, (b.patK ??= Math.floor(rng() * patCount(b.word))));
-    if (p) intent = { ...intent, line: p.shown.replace(/___/g, '… mmh …').replace(/\s+/g, ' ').trim(), zh: p.zh, full: p.full, fullZh: p.zh, caseArt: undefined };
+    // 句型怪: it says the example its question is about, the key words swallowed (the Chinese is the question's anyway);
+    // once they are written it only mumbles, the whole sentences come from the Chinese.
+    const p = patNext(s, b);
+    intent = { ...intent, ...(p ? { line: p.shown.replace(/___/g, '… mmh …').replace(/\s+/g, ' ').trim(), zh: p.zh, full: p.full, fullZh: p.zh, caseArt: undefined } : MUMBLE) };
   } else if (!tut && intent.kind !== 'charge' && intent.kind !== 'flee' && !intent.layers.includes('time')) {
     // 格位姿态 (Lv7+): only sentences whose slot is in a case this level reads, and the stance must match the slot.
     const g = genderOf(b.word);
@@ -830,8 +906,9 @@ function nextIntent(s: GameState, b: Battle, rng: Rng): Intent {
       return !!c && open.includes(c);
     };
     const reads = !!b.word.art && s.level >= CONFIG.phase.accFrom;
-    const v = voiceLine(b.word, b.turn, reads ? caseOk : undefined);
-    if (v) intent = { ...intent, line: v.line, zh: v.zh, full: v.full, fullZh: v.fullZh, caseArt: reads && caseOk(v.idx) ? slotArticle(b.word, v.idx)! : undefined };
+    const v = ownVoice(s, b, reads ? caseOk : undefined);
+    if (!v && b.rwKind) intent = { ...intent, ...MUMBLE };
+    else if (v) intent = { ...intent, line: v.line, zh: v.zh, full: v.full, fullZh: v.fullZh, caseArt: reads && caseOk(v.idx) ? slotArticle(b.word, v.idx)! : undefined };
   }
   // 格位姿态: the stance stays picked while the case stays the same; a line in another case asks for a new pick.
   if (b.intent) b.phasePrev = { phase: b.phase, affinityPaid: b.affinityPaid, c: lineCase(b, b.intent) };
@@ -839,6 +916,33 @@ function nextIntent(s: GameState, b: Battle, rng: Rng): Intent {
     if (lineCase(b, b.intent) !== lineCase(b, intent)) (b.phase = undefined), (b.affinityPaid = false);
   }
   return intent;
+}
+
+/** Its sentences in the order voiceLine counts them, as lineKey has them. */
+const ownSentences = (w: Word): string[] => (EXAMPLES[w.id] ?? []).map(parse).filter((x): x is Parsed => !!x).map((p) => lineKey(p.before + p.blank + p.after));
+
+/** The sentences one of whose gaps may come next: for its own word, or, once that is written, for another form of it. */
+function gapNext(s: GameState, b: Battle): Set<string> {
+  lookAt(b);
+  const qs = !ownDone(b) ? wordGaps(s, b) : floorOf(b) < 3 ? formGaps(s, b) : [];
+  return new Set(qs.map((q) => lineKey(q.full!)));
+}
+
+/** The sentence it mumbles, one on screen at a time (1.0.54): the one whose gap comes next; with no gap left, one that was
+ *  on screen already, so the others stay new for a question of their own. `fits`: the cases this level reads. */
+function ownVoice(s: GameState, b: Battle, fits: (i: number) => boolean = () => true): ReturnType<typeof voiceLine> {
+  const n = b.turn + (b.lineAt ?? 0);
+  const lines = ownSentences(b.word);
+  const next = gapNext(s, b);
+  const seen = (i: number) => !!b.shownLines?.includes(lines[i]) || !!b.saidLines?.includes(lines[i]);
+  // 改写怪: a sentence it will ask for (again) is not said before.
+  const kept = new Set(rewritesLeft(b).map((t) => lineKey(t.full!)));
+  const say = (ok: (i: number) => boolean) => {
+    const free = (i: number) => !kept.has(lines[i]) && ok(i);
+    const x = voiceLine(b.word, n, free);
+    return x && free(x.idx) ? x : null;
+  };
+  return say((i) => fits(i) && next.has(lines[i])) ?? say((i) => fits(i) && seen(i)) ?? say(seen) ?? say(fits) ?? say(() => true);
 }
 
 /** The case a line asks for (nom when the stance comes from the name alone). */
@@ -871,9 +975,9 @@ export function voiceCases(s: GameState, b: Battle): Case[] {
 function voiceIn(b: Battle, want: Case): void {
   const g = genderOf(b.word);
   const ok = (i: number) => caseOf(g, slotArticle(b.word, i)) === want && !slotArticle(b.word, i)?.startsWith('kein');
-  const v = voiceLine(b.word, b.turn, ok);
+  const v = voiceLine(b.word, b.turn + (b.lineAt ?? 0), ok);
   if (v && ok(v.idx)) b.intent = { ...b.intent, line: v.line, zh: v.zh, full: v.full, fullZh: v.fullZh, caseArt: slotArticle(b.word, v.idx)! };
-  else if (want === 'nom') b.intent = { ...b.intent, line: '… mmh …', zh: '（它含糊地念着什么，听不清。）', full: undefined, fullZh: undefined, caseArt: undefined };
+  else if (want === 'nom') b.intent = { ...b.intent, ...MUMBLE };
 }
 
 /** The key a pair shares: same article (a plural crowd only pairs with another crowd). */
@@ -1052,9 +1156,14 @@ export function moveReady(s: GameState, b: Battle, move: Move): boolean {
   return true;
 }
 
+/** 拆词 and 搭配 show the word itself, so they wait until it was written in this fight (一场里的出题顺序). */
+export const writeItFirst = (b: Battle, id: PoolId): boolean => (id === 'split' || id === 'colloc') && canTarget(id, b.word) && !ownDone(b);
+/** Those two have one question for a word: answered right, it is not asked again in this fight. */
+export const skillDone = (b: Battle, id: PoolId): boolean => (id === 'split' || id === 'colloc') && askedRight(b, `skill|${id}`);
+
 /** 技能池: this skill is off cooldown and can target this monster's word. */
 export function poolReady(s: GameState, b: Battle, id: PoolId): boolean {
-  return combatSkills(s).includes(id) && !(b.poolCd[id] ?? 0) && canTarget(id, b.word) && !b.phrase;
+  return combatSkills(s).includes(id) && !(b.poolCd[id] ?? 0) && canTarget(id, b.word) && !b.phrase && !writeItFirst(b, id) && !skillDone(b, id) && !(id === 'colloc' && b.gramDungeon?.kind === 'prep');
 }
 
 /** Share of a hit this monster's armor stops, for the given question tier (0.4 战斗修正版):
@@ -1114,7 +1223,7 @@ export const stanceZh = (b: Battle): string => (b.perfekt ? ' haben 或 sein' : 
  *  so a right der/die/das is not read as wrong; a stance from the name alone keeps the answer hidden. */
 export function phaseWrongWhy(b: Battle): string {
   const ph = phaseOf(b);
-  if (b.perfekt) return b.phase ? `${b.word.de} 的完成时不用 ${b.phase}` : '出手前要先选一个';
+  if (b.perfekt) return b.phase ? `${b.word.de} 的完成时用 ${ph}` : '出手前要先选一个';
   if (!ph || !b.intent?.caseArt || b.pluralMon) return b.pluralMon ? '复数一律 die' : b.phase ? `它不是 ${b.phase} 词` : '出手前要先选一个';
   const c = phaseCase(b);
   // Neuter/feminine forms look the same in nom and acc, so only a form that shows its case names it.
@@ -1168,18 +1277,18 @@ export function needsPhase(b: Battle): boolean {
   return !!phaseOf(b) && !b.direct && !b.letterMon && b.eliteCombo !== 'due' && (!b.tutorial || b.tutorial === 'packCharge');
 }
 
-/** 精英 2.0 护盾 (1.0.79): the shield of this part still stands (each part starts shielded; the first right-stance
- *  hit breaks it). Only on a fight with a stance to pick. */
+/** 精英 2.0 护盾 (1.0.79): the shield of this part still stands (each part starts shielded; the first hit with the right
+ *  article, picked or written, breaks it). Only on a fight with a stance to pick. */
 export function shieldUp(b: Battle): boolean {
   return b.elite?.rule === 'shield' && !b.shieldDown && !b.outcome && needsPhase(b);
 }
 
 /** 写出的冠词就算选相 (1.0.108, Lucas 2026-12-23「按推荐」): the answer itself holds the monster's own noun with its
  *  article, so the stance is not asked first — writing it right is picking it right, writing it wrong is just a wrong
- *  answer. Still asked first: a question that shows no article to write, haben / sein (Perfekt), a sentence of your own
- *  (it may leave the article out), and an elite's standing shield. */
+ *  answer. An elite's shield breaks on it just as on a right pick (1.0.122). Still asked first: a question that shows no
+ *  article to write, haben / sein (Perfekt), a sentence of your own (it may leave the article out). */
 export function writesStance(q: Question, b: Battle): boolean {
-  if (!needsPhase(b) || b.perfekt || shieldUp(b)) return false;
+  if (!needsPhase(b) || b.perfekt) return false;
   if (q.options || q.review || q.partner || q.combo || q.prompt97 || q.write === 'compose' || !q.answer) return false;
   return !!typedArticle(q.answer, b.word);
 }
@@ -1203,19 +1312,69 @@ export function nameStanceWhy(s: GameState, b: Battle): { why: 'closed'; c: Case
   return c && !casesOpen(s.level).includes(c) ? { why: 'closed', c } : { why: 'bare' };
 }
 
-/** 先教后考: a noun you have never met (not in your word book) gets the right stance picked and shown on its
- *  first turn, so the first der/die/das is learned, not guessed. From the next turn the pick is cleared once and the
- *  player chooses it. Returns true while the stance shown is the taught one. */
-export function teachPhase(b: Battle): boolean {
-  if (b.phaseTaught) {
-    if (b.turn === b.phaseTaught) return b.phase === phaseShown(b);
-    if (b.turn > b.phaseTaught && b.phaseTaught > 0) (b.phase = undefined), (b.phaseTaught = -1);
-    return false;
+// ---- 先认识它 (Lucas 2026-12-25「1」) -------------------------------------------------------------------
+// A never-met word opens with its page: the word (with its article), its meaning, its sound and one sentence. It is no
+// question and takes no turn. Enter goes on, and the word is written from memory at once, in another sentence.
+
+export interface MeetPage {
+  /** The word as it is learned: der Raum, kaufen, a pattern. */
+  de: string;
+  zh: string;
+  /** 德语释义: its German definition; hideZh: it stands in for the Chinese, which is one tap away. */
+  def?: string;
+  hideZh?: boolean;
+  /** One of its sentences, another one than the line on its lips when it has one; `word` = its form in there. */
+  ex?: { de: string; zh: string; word: string };
+  /** die Räume, once plurals are open. */
+  pl?: string;
+  /** 词性规律: the gender rule it falls under. */
+  rule?: string;
+}
+
+/** Its page still has to be read before the first question. Not in the scripted loss, for a 残句, a letter, an article
+ *  pack (its text says the meaning) or a word studied on the phone; the 「认识它吗？」 offer comes first. */
+export function meetDue(s: GameState, b: Battle): boolean {
+  if (b.met || b.kind !== 'new' || b.stage !== 0 || b.qIndex > 0 || b.outcome || b.wrote) return false;
+  if (b.tutorial === 'loss' || b.trial || b.phrase || isPhraseWord(b.word) || b.letterMon || b.artCtx || b.direct || b.cutReady) return false;
+  return !isPreviewed(s, b.word.id);
+}
+
+export function meetPage(s: GameState, b: Battle): MeetPage {
+  const w = b.word;
+  const tier = defTier(w, s.settings);
+  const def = tier === 'zh' ? undefined : defDe(w) ?? undefined;
+  const line = b.intent?.full ? lineKey(b.intent.full) : '';
+  const say = b.saying ? lineKey(`${b.saying.a} ${b.saying.b}`) : '';
+  let ex: MeetPage['ex'];
+  if (isPattern(w)) {
+    const p = patLine(w, b.patK ?? 0);
+    if (p) ex = { de: p.full, zh: p.zh, word: '' };
+  } else {
+    const own = (EXAMPLES[w.id] ?? []).map(parse).filter((p): p is Parsed => !!p && !!p.zh).map((p) => ({ de: `${p.before}${p.blank}${p.after}`.replace(/\s+/g, ' ').trim(), zh: p.zh, word: p.blank }));
+    const free = own.filter((x) => lineKey(x.de) !== line && lineKey(x.de) !== say);
+    ex = free.find((x) => !(b.perfekt && auxShown(w, x.de))) ?? free[0] ?? own.find((x) => lineKey(x.de) !== say) ?? own[0];
   }
-  if (!needsPhase(b) || b.phase || b.kind !== 'new' || b.stage !== 0 || b.pluralMon) return false;
-  b.phase = phaseShown(b)!;
-  b.phaseTaught = b.turn;
-  return true;
+  return {
+    de: hasArticleQuestion(w) ? fullForm(w) : w.de,
+    zh: w.digit ? `${w.digit} · ${w.zh}` : w.zh,
+    ...(def ? { def, hideZh: tier === 'de' && !w.digit } : {}),
+    ...(ex ? { ex } : {}),
+    ...(w.art && w.pl && w.pl !== '-' && !w.plOnly && has(s.level, 'plural') ? { pl: `die ${w.pl}` } : {}),
+    // (An exception waits for the first wrong pick: a new word doesn't open with a warning.)
+    ...(genderHint(w)?.follows ? { rule: genderHint(w)!.text } : {}),
+  };
+}
+
+/** The page was read: its article and spelling have been on screen, and the writing comes next. */
+export function meet(s: GameState, b: Battle): void {
+  const p = meetPage(s, b);
+  b.met = true;
+  b.directOffer = false;
+  b.spellSeen = true;
+  if (b.word.art || (b.perfekt && auxShown(b.word, p.ex?.de))) b.artSeen = true;
+  b.asks = [];
+  b.justShown = shownBy([p.de, p.ex?.de, p.pl]);
+  if (p.ex) (b.shownLines ??= []).push(lineKey(p.ex.de));
 }
 
 /** 认过的词自动选相 (1.0.26, Lucas 2026-12-03): the noun's gender counts as proven once it was written right with its
@@ -1249,14 +1408,23 @@ export function genderSlip(w: Word, art: string | undefined): boolean {
   return !gendersOf(w).some((x) => set.includes(x));
 }
 
-/** The article a typed answer put in front of the noun, when the answer holds the noun (umlaut folds, any case). */
+/** The article a typed answer put in front of the noun, when the answer holds the noun (umlaut folds, any case). A
+ *  possessive counts as the ein-word it is declined like (meine Tasse → eine). */
 export function typedArticle(input: string, w: Word): string | undefined {
   const toks = normalize(input).split(' ').filter(Boolean);
   const noun = normalize(w.de);
-  for (let i = 1; i < toks.length; i++) {
-    if (levenshtein(toks[i], noun) <= 1 && ART_GENDERS[toks[i - 1]]) return toks[i - 1];
-    // an adjective between article and noun (ein neues Bett)
-    if (i >= 2 && levenshtein(toks[i], noun) <= 1 && ART_GENDERS[toks[i - 2]]) return toks[i - 2];
+  const art = (i: number): string | undefined => {
+    if (i < 0) return undefined;
+    if (ART_GENDERS[toks[i]]) return toks[i];
+    const m = /^(?:mein|dein|sein|ihr|unser|euer|eur)(e|en|em|er|es)?$/.exec(toks[i]);
+    // Inside a sentence a bare ihr or sein may be the pronoun or the verb (Habt ihr Zeit?).
+    return m && (i === 0 || m[1] || !/^(ihr|sein)$/.test(toks[i])) ? `ein${m[1] ?? ''}` : undefined;
+  };
+  const n = noun.split(' ').length; // die E-Mail is three words here
+  for (let i = 1; i + n <= toks.length; i++) {
+    if (levenshtein(toks.slice(i, i + n).join(' '), noun) > 1) continue;
+    const a = art(i - 1) ?? art(i - 2); // an adjective may stand between article and noun (ein neues Bett)
+    if (a) return a;
   }
   return undefined;
 }
@@ -1267,33 +1435,29 @@ function articleOff(input: string, fix: string | undefined, w: Word): boolean {
   return !!art && (genderSlip(w, art) || (!!fix && art !== typedArticle(fix, w)));
 }
 
-/** 认过的词自动选相: fill in the right stance on a proven noun (and on a 复数怪, always die), and — 一场只选一次 — on
- *  any noun whose stance you already picked right in this fight, when its line changes case. Call at each turn start
- *  after teachPhase. Returns true when it filled one in. Perfekt haben/sein stays manual. */
+/** 认过的词自动选相: fill in the right stance on a proven noun (and on a 复数怪, always die), and on any noun whose article
+ *  this fight has shown or you have picked or written right, whatever case its line takes next (一场里的出题顺序). haben /
+ *  sein is filled in only once a sentence of this fight has shown it. Call at each turn start. Returns true when it filled
+ *  one in. */
 export function autoPhase(s: GameState, b: Battle): boolean {
-  if (!needsPhase(b) || b.phase || b.perfekt || b.phaseTaught === b.turn) return false;
-  if (shieldUp(b)) return false; // 精英 2.0 护盾: the stance is the key, so you pick it yourself
+  if (!needsPhase(b) || b.phase || (b.perfekt && !b.artSeen)) return false;
+  // 文章群怪: the text names a never-met word with its article.
+  const seen = b.phaseOwn || b.artSeen || (!!b.artCtx && b.kind === 'new' && b.stage === 0);
   // 复习也复习相 (Lucas 2026-12-03): a review fight (due, 复习怪, 斩杀 check) asks the pick once even on a proven word.
   const review = b.kind === 'due' || !!b.reviewMon || !!b.verify;
-  if (!b.pluralMon && !b.phaseOwn && (review || !artKnown(s, b.word))) return false;
+  // 精英 2.0 护盾: the article is the key to it, so one proven in an earlier fight is picked by hand again.
+  if (!b.pluralMon && !seen && (review || shieldUp(b) || !artKnown(s, b.word))) return false;
   b.phase = phaseShown(b)!;
   b.phaseAuto = true;
   return true;
 }
 
-/** 读音攻击 (0.5, Lv5+ with 跟读): a never-met word, before its first right answer, may be read aloud as a sure hit.
+/** 读音攻击 (0.5, Lv5+ with 跟读): on the page of a never-met word, reading it aloud is a sure hit (it never kills).
  *  Returns what to read (nouns with their article), or null when not offered. */
 export function readTarget(s: GameState, b: Battle): string | null {
-  if (!has(s.level, 'shadowing') || b.curse === 'silence' || b.kind !== 'new' || b.stage !== 0 || b.firstCorrectDone || b.step !== 0) return null;
-  if (b.tutorial || b.pluralMon || b.phrase || b.trial) return null;
-  return b.word.art ? fullForm(b.word) : b.word.de;
-}
-
-/** What the read-aloud button shows and says (0.6.x): the bare noun, so the article is not given away before it is
- *  judged; only on the 先教后考 turn (stance already picked for you) the full form. */
-export function readShown(b: Battle, target: string): string {
-  if (!b.word.art || target !== fullForm(b.word)) return target;
-  return b.phaseTaught && b.phaseTaught === b.turn && b.phase === phaseShown(b) ? target : b.word.de;
+  if (!has(s.level, 'shadowing') || b.curse === 'silence' || b.tutorial || shieldUp(b) || !meetDue(s, b)) return null;
+  const de = hasArticleQuestion(b.word) ? fullForm(b.word) : b.word.de;
+  return de.includes('…') ? null : de;
 }
 
 /** 读音攻击 on a word you have met (Lv5+): say it from its Chinese, nothing German on screen. Heard close enough →
@@ -1415,12 +1579,10 @@ export function formHint(w: Word, answer: string, shown = ''): string {
   return `按句子要的形式 · ${letter(first)}`;
 }
 
-/** One whole example sentence of the word (for 「听整句选意思」), or null. */
-function exampleOf(w: Word, rng: Rng): string | null {
-  const ps = (EXAMPLES[w.id] ?? []).map(parse).filter((x): x is NonNullable<typeof x> => !!x);
-  if (!ps.length) return null;
-  const p = ps.find((x) => preferIt(x.before + x.blank + x.after)) ?? pick(rng, ps);
-  return `${p.before}${p.blank}${p.after}`.replace(/\s+/g, ' ').trim();
+/** One whole example sentence of the word (for 「听整句，选出你听到的那个词」), or null. */
+function exampleOf(w: Word, rng: Rng, ok: (full: string) => boolean): string | null {
+  const xs = (EXAMPLES[w.id] ?? []).map(parse).filter((x): x is Parsed => !!x).map((p) => `${p.before}${p.blank}${p.after}`.replace(/\s+/g, ' ').trim()).filter(ok);
+  return xs.length ? xs.find(preferIt) ?? pick(rng, xs) : null;
 }
 
 /** 造句 (场景精英 ③): write a short sentence of your own with the word. `answer` is only the word, for 低语 and notes. */
@@ -1471,32 +1633,41 @@ function dedefSentence(s: Pick<GameState, 'settings'>, q: Question, words: Word[
   return { ...q, prompt: q.prompt.replace('看中文', '看中文和释义'), defDe: defDe(first)!, defHint: hint, zhHidden: zhFocus };
 }
 
-/** 句中默写 (练中学, rev 425): the word's slot blanked in one of its examples, the whole Chinese given, no letters.
- *  Nouns only from slots that carry the article (einen Tee), so the answer shows the article and case. */
-export function dictQ(w: Word, rng: Rng, level?: number): Question | null {
+type Parsed = NonNullable<ReturnType<typeof parse>>;
+
+/** 句中默写 (练中学, rev 425): the word's slot blanked in one of its examples, the whole Chinese given, no letters. Here:
+ *  every such question its own sentences give. Nouns only from slots that carry the article (einen Tee), so the answer
+ *  shows the article and case. */
+export function dictAll(w: Word, open: (p: Parsed) => boolean = () => true): Question[] {
   const noun = hasArticleQuestion(w);
-  const ps = (EXAMPLES[w.id] ?? [])
+  return (EXAMPLES[w.id] ?? [])
     .map(parse)
-    .filter((x): x is NonNullable<typeof x> => !!x && !!x.zh)
-    .filter((x) => (noun ? ARTICLE_RE.test(`${x.blank} `) : true))
-    .filter((x) => level === undefined || dictSlotOpen(w, x.blank, level, x))
-    .filter((x) => !showsWord(w, `${x.before} ${x.after}`))
-    // 1.0.28 (重复操作试玩 #6): not a sentence this fight already showed or asked (补写之后不再同一句连考).
-    .filter((x) => !seenNow.has(lineKey(`${x.before}${x.blank}${x.after}`.replace(/\s+/g, ' ').trim())));
-  if (!ps.length) return null;
-  const p = ps.find((x) => preferIt(x.before + x.blank + x.after)) ?? pick(rng, ps);
-  // The dictionary form in its sentence (das Brot, kaufen) is a typed question; a changed form (einen Tee, kaufst) is 填变形.
-  const same = normalize(p.blank) === normalize(fullForm(w)) || normalize(p.blank) === normalize(w.de);
-  return {
-    type: 'cloze',
-    clozeMode: same ? 'base' : 'form',
-    dict: true,
-    prompt: `句中默写：看整句中文，打出空里的词${noun ? `（带冠词${adjInSlot(p.blank) ? '和形容词' : ''}，按句子变格）` : '（按句子变形）'} · ${p.zh}`,
-    focus: `${p.before}___${p.after}`.replace(/\s+/g, ' ').trim(),
-    answer: p.blank,
-    full: `${p.before}${p.blank}${p.after}`.replace(/\s+/g, ' ').trim(),
-    clozeZh: p.zh,
-  };
+    // (Es ___ manchmal vor, dass der Bus einfach nicht kommt.: the answer stands in the rest of the sentence.)
+    .filter((p): p is Parsed => !!p && !!p.zh && (!noun || ARTICLE_RE.test(`${p.blank} `)) && !showsWord(w, `${p.before} ${p.after}`) && !hasWords(`${p.before} ${p.after}`, p.blank) && open(p))
+    .map((p) => {
+      // The dictionary form in its sentence (das Brot, kaufen) is a typed question; a changed form (einen Tee, kaufst) is 填变形.
+      const same = normalize(p.blank) === normalize(fullForm(w)) || normalize(p.blank) === normalize(w.de);
+      return {
+        type: 'cloze',
+        clozeMode: same ? 'base' : 'form',
+        dict: true,
+        prompt: `句中默写：看整句中文，打出空里的词${noun ? `（带冠词${adjInSlot(p.blank) ? '和形容词' : ''}，按句子变格）` : '（按句子变形）'} · ${p.zh}`,
+        focus: `${p.before}___${p.after}`.replace(/\s+/g, ' ').trim(),
+        answer: p.blank,
+        full: `${p.before}${p.blank}${p.after}`.replace(/\s+/g, ' ').trim(),
+        clozeZh: p.zh,
+      };
+    });
+}
+
+/** One of these whose sentence this fight has not shown whole yet, the one on the monster's lips first (1.0.28, 1.0.54). */
+function takeNew(qs: Question[], rng: Rng): Question | null {
+  const left = qs.filter((q) => !seenNow.has(lineKey(q.full!)));
+  return left.length ? left.find((q) => preferIt(q.full!)) ?? pick(rng, left) : null;
+}
+
+export function dictQ(w: Word, rng: Rng, level?: number): Question | null {
+  return takeNew(dictAll(w, level === undefined ? undefined : (p) => dictSlotOpen(w, p.blank, level, p)), rng);
 }
 
 /** 试玩 #59: a noun slot with an adjective between article and noun (ein neues Bett, eine schwarze Hose). */
@@ -1542,23 +1713,28 @@ const lineKey = (x: string) => x.replace(/\s+/g, ' ').replace(/[.!?…]+$/, '').
 export function makeQuestion(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, inPack = false, mates: Battle[] = []): Question {
   // 精英 2.0 三词合击: whatever the move, the elite's last blow is the combo sentence (a 药片 turn stays a 药片 turn).
   if (b.eliteCombo === 'due' && b.elite && move !== 'item') return comboQ(s, b);
+  // A finisher or a skill takes the place of the question on the paper, whose sentence was read or heard a moment ago.
+  const page = b.justShown;
+  if (b.paper && (move === 'sentence' || move === 'skill')) b.justShown = [...(page ?? []), ...b.paper];
   const q = makeQuestionRaw(s, b, move, rng, skillId, inPack, mates);
+  b.justShown = page;
+  // (接句怪 shouted one half only, and a sentence to write from the Chinese is not there at all: both are still to be written.)
+  const unsaid = q.type === 'saying' || (q.type === 'sentence' && !q.write);
+  if (move === 'attack') b.paper = shownBy([unsaid ? undefined : lineOf(q), q.focus]);
   return dedefQ(s, (q.review && WORD_BY_ID[q.review]) || b.word, q);
 }
 
 /**
- * 德语释义界面规则 (1.0.12): a question about a word that shows its German definition. 初见教学 gets the definition
- * (beside the Chinese in the zhDe tier; instead of it, Chinese one tap away, in the de tier). In the de tier the
- * Chinese clue of 看中文选德语 / 默写 / 句中默写 / 完形填空 is replaced by the definition (the sentence's Chinese comes
+ * 德语释义界面规则 (1.0.12): a question about a word that shows its German definition (the page of a never-met word has it
+ * too, see meetPage). In the de tier the Chinese clue of 看中文选德语 / 默写 / 句中默写 / 完形填空 is replaced by the definition (the sentence's Chinese comes
  * after answering) and a write prompt (默写 / 墨水风暴 / 句中默写) adds the first letter and letter count. A question that asks the meaning
  * (Chinese options) is left alone, so the definition never gives its answer away.
  */
 export function dedefQ(s: Pick<GameState, 'settings'>, w: Word, q: Question): Question {
   const tier = defTier(w, s.settings);
   const def = defDe(w);
-  if (tier === 'zh' || !def || q.gram || q.echo || q.listen || q.say || q.mates?.length) return q;
-  let out = q;
-  if (q.teach) out = { ...q, teach: { ...q.teach, def, hideZh: tier === 'de' } };
+  if (tier === 'zh' || !def || q.keepZh || q.gram || q.echo || q.listen || q.say || q.mates?.length) return q;
+  const out = q;
   if (tier !== 'de' || w.digit) return out;
   if (out.type === 'pickDe' && out.focus === w.zh) return { ...out, focus: def, defDe: def, zhHidden: w.zh };
   if (out.type === 'storm' && out.focus === zhWithPos(w)) return { ...out, focus: def, defDe: def, defHint: defHintLine(w), zhHidden: out.focus };
@@ -1574,92 +1750,107 @@ export function dedefQ(s: Pick<GameState, 'settings'>, w: Word, q: Question): Qu
   return out;
 }
 
-function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, inPack = false, mates: Battle[] = []): Question {
+/** A question that may come next: its share next to the others of its layer; `first` = before all of them. */
+interface Cand {
+  q: Question;
+  wt: number;
+  first?: boolean;
+}
+
+/** After the word is written: how often another form of it comes when a sentence could come as well. */
+const FORM_SHARE = 0.55;
+/** Person questions without a sentence (「du ___（kaufen）」): at most this many in a fight, and only while none of the
+ *  verb's own sentences gives a person form. */
+const CONJ_MAX = 2;
+
+/** Its own sentences as they are read; `mmh` = with its word swallowed, undefined where the word stands in it twice. */
+function ownLines(w: Word): Array<{ de: string; zh: string; mmh?: string }> {
+  const text = (x: string) => x.replace(/\s+/g, ' ').trim();
+  if (isPattern(w)) return Array.from({ length: patCount(w) }, (_, i) => patLine(w, i)).filter((p): p is PatLine => !!p && !!p.zh).map((p) => ({ de: p.full, zh: p.zh, mmh: text(p.shown.replace(/___/g, '… mmh …')) }));
+  return (EXAMPLES[w.id] ?? []).map(parse).filter((p): p is Parsed => !!p && !!p.zh).map((p) => ({
+    de: text(`${p.before}${p.blank}${p.after}`),
+    zh: p.zh,
+    ...(showsWord(w, `${p.before} ${p.after}`) ? {} : { mmh: text(`${p.before}… mmh …${p.after}`) }),
+  }));
+}
+
+/** The question wants the word as the list has it (a noun in the first case: ein Raum, mein Raum). */
+const plainForm = (w: Word, q: Question): boolean => flat(q.answer) === flat(w.de) || formOf(w, q) === flat(fullForm(w));
+
+/**
+ * 一场里的出题顺序 (Lucas 2026-12-25; the four rules are in askOrder.ts): write the word → its other forms → sentences and
+ * the grammar of its own sentences. `next` is null when the fight has nothing new left to ask. `again` is for that case
+ * when the monster still stands: the last answer was wrong and only that question is left, or the hit did not land.
+ */
+function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, inPack = false, mates: Battle[] = []): { next: () => Question | null; again: () => Question } {
   const w = b.word;
-  b.seenLines ??= [];
-  for (const x of [b.intent?.line, b.intent?.full]) if (x && !b.seenLines.includes(lineKey(x))) b.seenLines.push(lineKey(x));
-  seenNow = new Set(b.seenLines);
-  const cur = b.intent?.full ? lineKey(b.intent.full) : '';
-  preferNow = cur && !(b.shownLines ?? []).includes(cur) ? cur : '';
-  if (preferNow) seenNow.delete(preferNow);
+  /** The fight as it stands. `again` goes on with a copy in which less has been on screen. */
+  const page = b;
+  lookAt(b);
   const isNoun = hasArticleQuestion(w);
   const canType = has(s.level, 'typing');
+  const canConj = w.pos === 'v' && conjOpen(s, w);
   const promptZh = w.digit ? w.digit : w.zh;
+  const unmet = b.kind === 'new' && b.stage === 0;
+  const missed = lastAsk(b)?.ok === false;
+  const formLv = formLevel(s);
+  const open = (p: Parsed) => dictSlotOpen(w, p.blank, formLv, p);
+  /** 难题就是预告 (0.4): a charging monster, one that strikes several times and 铭刻 take the hardest of what may come. */
+  const hard = move === 'inscribe' || b.intent?.kind === 'charge' || (b.intent?.kind === 'attack' && b.intent.hits > 1);
+  /** German can be heard here (朗读 is on, the device has a voice): without it nothing is asked by ear alone. */
+  const ears = s.settings.tts !== false && !b.deaf;
+  /** 现在完成时: this turn its line shows the participle. */
+  const ppShown = !!b.perfekt && !b.perfektRest && !!b.intent?.full;
 
-  // 句型怪 (Lucas 2026-11-27 选 1): every move asks the pattern's own key words; a monster carrying a notice keeps
-  // the notice questions until its last blow.
-  // 告示怪 / 信件怪 (Lucas 2026-12-03): every question is the notice's own, whatever the move.
-  if (b.letterMon && b.notice) {
-    const n = noticeById(b.notice.id);
-    if (n) {
-      const nq = gramQuestion(noticeTask(n, b.notice.i, rng));
-      return move === 'whisper' ? whisperOf(nq, w) : nq;
-    }
-  }
-  if (isPattern(w) && !((move === 'attack' || move === 'inscribe' || move === 'whisper' || move === 'chorus') && b.notice && !b.finishOwn)) {
-    const pq = patternQ(s, b, move, rng, skillId);
-    if (pq) return move === 'whisper' ? whisperOf(pq, w) : move === 'inscribe' ? { ...pq, inscribed: true } : pq;
-  }
-  const articleQ = (): Question => ({
-    type: 'article',
-    prompt: '选对冠词',
-    focus: w.de,
-    options: ['der', 'die', 'das'],
-    answer: w.art!,
-    alts: w.art2,
-  });
-  // 词性三相 (0.5): the stance is the article question now, so the old one only survives in scripted tutorials.
-  const article = (): Question => (needsPhase(b) ? pickDe() : articleQ());
-  const pickDe = (): Question => {
-    const opts = shuffle(rng, [w.de, ...distractors(rng, w, 'de', 2)]);
-    return { type: 'pickDe', prompt: '选出对应的德语', focus: promptZh, options: opts, answer: w.de };
+  // ---- the questions ----
+  const pickDe = (): Question => ({ type: 'pickDe', prompt: '选出对应的德语', focus: promptZh, options: shuffle(rng, [w.de, ...distractors(rng, w, 'de', 2)]), answer: w.de });
+  // 审查 C3 (Lucas 11-26「按推荐」): hear the whole sentence and pick the German word.
+  const listenDe = (): Question | null => {
+    const ex = ears ? exampleOf(w, rng, (x) => !(b.justShown ?? []).includes(flat(x)) && !b.justHeard?.includes(flat(x))) : null;
+    return ex ? { type: 'pickDe', prompt: '听整句，选出你听到的那个词', focus: '🔊 …', listen: ex, full: ex, options: shuffle(rng, [w.de, ...soundAlikes(rng, w, 2)]), answer: w.de } : null;
   };
-  const pickZh = (): Question => {
-    const opts = shuffle(rng, [w.zh, ...distractors(rng, w, 'zh', 2)]);
-    // 练中学 (rev 425): 认 = hear the whole sentence and pick what the word means.
-    const ex = exampleOf(w, rng);
-    return { type: 'pickZh', prompt: ex ? `听整句，选出 ${fullForm(w)} 的意思：「${ex}」` : '它在说什么？选出意思', focus: fullForm(w), options: opts, answer: w.zh, ...(ex ? { full: ex } : {}) };
-  };
-  // 审查 C3 (Lucas 11-26「按推荐」): the name plate already shows the meaning, so 「选中文意思」 is only the
-  // first-meeting teaching round. A word met before hears the whole sentence and picks the German word instead.
-  const listenDe = (): Question => {
-    const ex = exampleOf(w, rng);
-    if (!ex) return pickDe();
-    const opts = shuffle(rng, [w.de, ...soundAlikes(rng, w, 2)]);
-    return { type: 'pickDe', prompt: '听整句，选出你听到的那个词', focus: '🔊 …', listen: ex, full: ex, options: opts, answer: w.de };
-  };
-  // Words met before go to 句中默写 when typing is open; the listening choice is only a bridge before that.
-  const meaning = (): Question => (b.kind === 'new' && b.stage === 0 ? pickZh() : (canType && hasExamples(w) ? clozeQ(s, w, rng) : null) ?? listenDe());
-  // 练中学 (rev 425): 写 = 句中默写 (the word blanked in its example, the whole Chinese given, no letters);
-  // plain 看中文写 only for words without an example.
-  const typed = (): Question => dictQ(w, rng, s.level) ?? bareTyped();
-  const bareTyped = (): Question => ({
-    type: 'typed',
-    prompt: isNoun ? '默写：带上冠词（der / die / das）' : '默写这个词',
-    focus: zhWithPos(w),
-    withArticle: isNoun,
-    answer: fullForm(w),
-  });
-
-  // 点名 (packs): an attack on a monster whose article you haven't called yet = shout its article.
-  const callout = (): Question => ({
-    type: 'callout',
-    prompt: '点名：喊出你盯住的那只怪的冠词',
-    focus: w.de,
-    options: ['der', 'die', 'das'],
-    answer: w.art!,
-    alts: w.art2,
-  });
-  const conj = (): Question => {
+  /** 介词秘境: its German definition says the preposition of this floor (sich mit etwas beschäftigen). */
+  const defTells = b.gramDungeon?.kind === 'prep' && hasWords(defDe(w) ?? '', b.gramDungeon.floor);
+  /** 看中文写 (nouns with the article). */
+  const bareTyped = (): Question => ({ type: 'typed', prompt: isNoun ? '默写：带上冠词（der / die / das）' : '默写这个词', focus: zhWithPos(w), withArticle: isNoun, answer: fullForm(w), ...(defTells ? { keepZh: true } : {}) });
+  const conj = (person: Person): Question => {
     const c = CONJ[w.de];
-    // Strong verbs: ask the forms that change (du, er) more often.
-    const pool: Person[] = c.strong ? ['du', 'du', 'er', 'er', 'ich', 'wir', 'ihr', 'sie'] : ['ich', 'du', 'er', 'wir', 'ihr', 'sie'];
-    const person = pick(rng, askable(w.de, pool));
     return { type: 'conj', prompt: `写出变位：${PERSON_LABEL[person]} ___（${w.de}）`, focus: `${subjectOf(w.de, person)} … (${w.de})`, answer: c.forms[person], person, alts: c.alt?.[person] };
   };
   const plural = (): Question => ({ type: 'plural', prompt: '写出复数（带 die）', focus: `${fullForm(w)} → die …`, answer: w.pl!, alts: w.pl2 });
+  /** 听整句，选出整句的意思: one of its own sentences by ear alone; the wrong meanings are its other sentences' first. It
+   *  only stands between two tries at the same question. While the word is still to be written, the page keeps it swallowed
+   *  (「… mmh …」). With no German voice the sentence is read. `again` = one asked before will do, `any` = also the one that
+   *  was just read; `not` = an answer the sentence must not say. */
+  const hearQ = (again = false, not: string[] = [], any = false): Question | null => {
+    const hide = canType && !ownDone(b);
+    // (A pattern that is a whole sentence: its Chinese is its name, which stands in every task.)
+    const own = ownLines(w).filter((x) => (!hide || x.mmh) && x.zh !== w.zh && !not.some((a) => hasWords(x.de, a)));
+    const ask = (x: { de: string; zh: string; mmh?: string }): Question => {
+      const full = hide ? x.mmh! : x.de;
+      return ears
+        ? { type: 'pickZh', prompt: '听整句，选出整句的意思', focus: '🔊 …', listen: x.de, full, answer: x.zh }
+        : { type: 'pickZh', prompt: `读这句${hide ? '（它的词听不清）' : ''}，选出整句的意思`, focus: full, full, answer: x.zh };
+    };
+    const left = own.filter((x) => (again || (newAsk(b, ask(x)) && !lineDone(b, flat(x.de)))) && (any || !justGave(b, ask(x))));
+    if (!left.length) return null;
+    // (All of them on the last page: rather one that was only said there, its word swallowed, than one that stands there whole.)
+    const quiet = left.filter((y) => !onPage(page, flat(y.de))), from = quiet.length ? quiet : left;
+    const x = from.find((y) => !seenNow.has(lineKey(y.de))) ?? pick(rng, from);
+    const wrong = shuffle(rng, own.filter((y) => y.zh !== x.zh).map((y) => y.zh));
+    for (let i = 0; i < 60 && wrong.length < 2; i++) {
+      const o = pick(rng, ownLines(pick(rng, WORDS)).concat({ de: '', zh: '' })).zh;
+      if (o && o !== x.zh && !wrong.includes(o) && Math.abs(o.length - x.zh.length) <= 6) wrong.push(o);
+    }
+    return { ...ask(x), options: shuffle(rng, [x.zh, ...wrong.slice(0, 2)]) };
+  };
+  /** Between two tries at the same question when the word has no other sentence. A word that was written is not picked. */
+  const between = (): Question | null => hearQ() ?? (ownDone(b) ? null : [pickDe(), listenDe()].find((q): q is Question => !!q && newAsk(b, q)) ?? null);
+  /** Shown whole, or said with only its own word swallowed: its order has been on screen. A 现在完成时 monster keeps saying
+   *  its Perfekt sentence. */
+  const heard = (full: string) => seenNow.has(lineKey(full)) || (b.saidLines ?? []).includes(lineKey(full)) || (!!b.perfekt && lineKey(perfektFull(PERFEKT[w.de])) === lineKey(full));
   /** The words given with a sentence, and which sentences come first (whole.ts). */
-  const wholeCtx: WholeCtx = { level: s.level, met: (id) => !!s.words[id], seen: (x) => seenNow.has(lineKey(x)) || lineKey(x) === preferNow, rng };
+  const wholeCtx: WholeCtx = { level: s.level, met: (id) => !!s.words[id], seen: heard, rng };
   const finisher = move === 'sentence' ? '终结技：' : '';
   // Read the Chinese, write the whole sentence with this monster's noun on a frame (Ich möchte einen Tee.).
   const sentenceQ = (): Question | null => {
@@ -1675,40 +1866,503 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     const task = x.conj ? `用 ${x.conj} 写成一句话` : x.front ? `用「${x.front}」开头写整句` : '写整句';
     return dedefWhole(s, w, { type: 'sentence', prompt: `${head}看中文，${task}`, focus: x.zh, answer: x.answer, full: x.answer, whole: x });
   };
-  // A1 写作 (2026-11-22): some cloze slots become 排句 or 槽位造句 once open (not on a word's very first questions).
-  const writeQ = (): Question | null => {
-    if (!canType || b.tutorial || b.trial || fresh) return null;
-    if (has(s.level, 'slot') && isNoun && rng() < WRITE_CHANCE.slot) {
-      const t = slotTask(w, rng);
-      if (t) return { type: 'cloze', write: 'slot', slot: t, prompt: `它问「${t.ask}」（${t.askZh}）用眼前这只怪的词回答，冠词和格要对`, focus: `${t.ask}  →  ${t.frame}`, answer: t.answer };
-    }
-    if (has(s.level, 'wordOrder') && rng() < WRITE_CHANCE.order) {
-      const t = orderTask(w, rng);
-      if (t) return { type: 'cloze', write: 'order', prompt: `排句：用「${t.first}」开头，把词块排成一句，打出整句 · ${t.zh}`, focus: t.shown.join('  /  '), answer: t.answer, full: t.answer };
+  /** One of its own sentences from the Chinese that this fight has not shown, or null. */
+  const ownWhole = (head = ''): Question | null => {
+    // A short one when the long ones have been on screen.
+    for (const kind of s.level < WHOLE.full ? (['short'] as const) : (['zh', 'short'] as const)) {
+      const x = pickWhole(w, kind, wholeCtx);
+      const q = x && !heard(x.answer) ? wholeQ(x, head) : null;
+      if (q && mayAsk(b, q)) return q;
     }
     return null;
   };
-  const canConj = w.pos === 'v' && conjOpen(s, w);
-  /** One step harder than q, or null when nothing harder fits. */
-  const harder = (q: Question): Question | null => {
-    const t = qTier(q);
-    if (t === 2 || !canType) return null;
-    if (t === 0) {
-      if (q.type === 'cloze') return clozeQ(s, w, rng, s.level >= 11 ? 'form' : 'base') ?? typed();
-      return canConj ? conj() : typed();
-    }
-    if (b.perfekt && ppOpen(s.level, w)) return ppQ(w);
-    const form = s.level >= 11 && hasExamples(w) ? clozeQ(s, w, rng, 'form') : null;
-    return (form && form.clozeMode === 'form' ? form : null) ?? sentenceQ();
+  /** 槽位造句 (2026-11-22): it asks, you answer with its word. The same form goes into every frame, so once a fight, and
+   *  only while that form is still to be written (after einen Onkel no 「Was hast du?」). */
+  const slotQ = (who = ''): Question | null => {
+    if (!isNoun || (b.asks ?? []).some((a) => a.ok && a.k.startsWith('slot|'))) return null;
+    const t = slotTask(w, rng, (p) => lastAsk(b)?.k !== `slot|${p}`);
+    return t && { type: 'cloze', write: 'slot', slot: t, prompt: `${who}它问「${t.ask}」（${t.askZh}）用${who ? '它的词回答一整句' : '眼前这只怪的词回答'}，冠词和格要对`, focus: `${t.ask}  →  ${t.frame}`, answer: t.answer };
   };
-  if (move === 'skill') {
-    // 技能池 (游戏设计 十): every skill asks a layer of the target's own word that the plain attack doesn't.
+
+  return { next, again };
+
+  function next(): Question | null {
+    // 告示怪 / 信件怪 (Lucas 2026-12-03): every question is the notice's own, whatever the move.
+    if (b.letterMon && b.notice) {
+      const q = noticeQ();
+      if (q) return q;
+    }
+    if (move === 'skill') return skillQ();
+    // 格位连锁: the same noun in another case.
+    if (b.chainOffer && move === 'attack') {
+      const c = chainQ(s, b, rng);
+      if (c) return c;
+    }
+    // 直接叫名 (Lucas 2026-11-25): plain dictation, no hint, nouns with the article.
+    if (b.direct && move === 'attack') return { ...bareTyped(), directName: true, prompt: b.challengeDirect ? `挑战怪 · 直接写：不看提示写出它${isNoun ? '（带冠词）' : ''}。写对一下打死（明天再写对就斩杀），写错不扣血、照常学` : `直接叫名：不看提示写出它${isNoun ? '（带冠词）' : ''}。写对就能斩杀，写错照常学、不罚` };
+    if (b.phrase) return phraseQ();
+    if (move === 'sentence') return isPattern(w) ? patFinisher() : finisherQ();
+    if (b.tutorial === 'loss') return lessonQ();
+    if (b.elite) return eliteQ();
+    // 盲听 (91): it opens with a sentence, its word is written by ear.
+    const blind = b.finishOwn ? null : listenAsk('blind');
+    if (blind) return blind;
+    // The page of a new word says 「写它」: that comes first, also with a text to ask about or the steps of a 秘境 (there
+    // without a sentence: the preposition would be in it).
+    // (A finisher or a skill pressed first is not that question.)
+    if (b.met && unmet && canType && !(b.asks ?? []).some((a) => a.ok || a.lv !== null) && !isPattern(w) && !b.pluralMon) {
+      return b.gramDungeon ? { ...bareTyped(), firstWrite: true, prompt: `刚认识它，马上写一次：${bareTyped().prompt}` } : openQ();
+    }
+    // 文章群怪: what its text says first; then, for a new word not written yet, its meaning from the sentence it stands in (once).
+    if (b.notice && !b.finishOwn) {
+      const q = noticeQ();
+      if (q) return q;
+    }
+    if (b.artCtx && unmet && !ownDone(b) && !(b.asks ?? []).some((a) => a.k === 'pickZh')) {
+      return { type: 'pickZh', prompt: `文章群怪：按上下文推出 ${fullForm(w)} 的意思：「${b.artCtx}」`, focus: fullForm(w), options: shuffle(rng, [w.zh, ...distractors(rng, w, 'zh', 2)]), answer: w.zh };
+    }
+    if (b.gramDungeon) {
+      const q = dungeonQ();
+      if (q) return q;
+      // Every step answered: nothing left. Only the one just missed is left: its own word in between, in a form that no
+      // step had (er gleicht is not written into a sentence once more).
+      const { kind, floor } = b.gramDungeon;
+      if (dungeonTask(s, kind, floor, w, rng, 0)) {
+        if (!missed) return null;
+        const own = b.wrote || !canType ? null : takeNew(wordGaps(s, b).filter((x) => mayAsk(b, x)), rng);
+        return own ?? between() ?? (canType ? writeWord() : null);
+      }
+    }
+    // 听段怪 (34): the talk has its word in it, so the word is written first.
+    const talk = ownDone(b) ? listenAsk('passage') : null;
+    if (talk) return talk;
+    if (isPattern(w)) return patternQ();
+    if (!canType) return chooseQ();
+    if (b.pluralMon) return crowdQ();
+    if (!ownDone(b)) return openQ();
+    // A new word that was only said aloud so far still has to be written once: last, when saying it lies a while back.
+    const owed = firstWriteDue(s, b);
+    if (owed && b.monster.hp <= 1) return openQ();
+    return ownKindQ() ?? deeper() ?? (owed ? openQ() : null);
+  }
+
+  function again(): Question {
+    const asks = b.asks ?? [], lost = new Set(asks.filter((a) => !a.ok).map((a) => a.k));
+    const talk = [...lost].some((k) => /^gram\|(listen|blind)\|/.test(k)) ? { listenDone: false } : {};
+    /** What was missed once more, with a hint. Its sentences may have been on screen; `off` = also on the last page. */
+    const retry = (off: boolean, ear = true): Question | null => {
+      b = { ...page, ...talk, asks: asks.filter((a) => a.ok), ...(off ? { justShown: [], justHeard: [], justSaid: undefined } : {}), shownLines: [], saidLines: [], gramAsked: 0, ...(page.notice ? { notice: { ...page.notice, last: undefined } } : {}) };
+      lookAt(b);
+      for (let i = 0; i < 8; i++) {
+        const x = next() ?? (ear ? hearQ() : null);
+        if (!x) continue; // (its grammar is drawn)
+        if (lost.has(askKey(x))) return whisperOf(x, w);
+        if (!off || !justGave(page, x)) return x;
+      }
+      return null;
+    };
+    // Its shield stopped a right answer and this part has nothing left: a form or a sentence that no part asks for.
+    const more = b.elite && !missed && !isPattern(w) ? deeper() : null;
+    if (more) return more;
+    // One question by ear between two tries is enough. That one was missed too: back to what it stood between.
+    if (missed && canType && /^(hear\||pickDe$|listenDe$)/.test(lastAsk(b)!.k)) {
+      const q = retry(false, false);
+      if (q) return q;
+      b = page;
+      lookAt(b);
+    }
+    const q = between() ?? (ownDone(b) && has(s.level, 'sentence') ? ownWhole() : null);
+    if (q) return q;
+    // Nothing stands between any more: only a missed one may come from the last page.
+    const x = retry(false) ?? retry(true);
+    if (x) return x;
+    // (A word that was written is not written again.)
+    const h = ownDone(b) ? hearQ(false, [], true) ?? hearQ(true, [], true) : null;
+    return h && !lost.has(askKey(h)) ? h : whisperOf(h ?? (canType ? bareTyped() : pickDe()), w);
+  }
+
+  // ---- the word itself ----
+
+  /** The first question on a word met before, and on a new one after its page: write it from memory. */
+  function openQ(): Question {
+    // 斩杀 (0.6.x): a verification fight opens with typing, no hint (nouns with the article).
+    if (b.verify && !b.verifyDone) {
+      // 回响抽查 (手机复习页教学评估 4): typed from the Chinese, no sentence, the same as on the phone.
+      if (b.verify === 'recheck') return { ...bareTyped(), prompt: `回响抽查——不给句子，看中文写出它${isNoun ? '（带冠词）' : ''}` };
+      const v = writeWord();
+      return { ...v, prompt: `你昨天会写它——不看提示再写一次${isNoun ? '（带冠词）' : ''}${v.clozeZh ? ` · ${v.clozeZh}` : ''}` };
+    }
+    // C1 野怪出难题 (Lucas 2026-12-09「按推荐」): a known word in a C1 field goes straight to a form its sentence needs or to
+    // a whole sentence of its own (c1.ts pays it ×C1_CFG.hardXpMult); 铭刻 skips the plain word in the same way.
+    if ((c1Hard(b) || (move === 'inscribe' && !unmet)) && !missed) {
+      const up = [...forms().filter((x) => x.q.dict), ...wholeCands()].filter((x) => qTier(x.q) === 2);
+      const v = up.length ? weigh(up) : c1Hard(b) ? slotQ() : null;
+      if (v) return v;
+    }
+    const v = writeWord();
+    if (b.qIndex > 0) return v;
+    // 复习怪 (rev 425): right brings it straight back to 归名.
+    if (b.reviewMon) return { ...v, prompt: `复习怪（写对直接回到归名）· ${v.prompt}` };
+    // 挑战怪 (rev 342): no hint — know it and you can cut it today.
+    if (b.challenge && !b.challengeDirect) return { ...v, prompt: `挑战怪：比你高两级的词——看中文，不看提示直接写${isNoun ? '（带冠词）' : ''}${v.clozeZh ? ` · ${v.clozeZh}` : ''}` };
+    return v;
+  }
+
+  /** The word from memory: in one of its sentences that this fight has not shown (a new word only as the list has it),
+   *  else from the Chinese; after a miss in another sentence. A word never written right gets its first letter after one
+   *  miss, the word itself after two. */
+  function writeWord(): Question {
+    const last = lastAsk(b)?.k;
+    const all = dictAll(w, (p) => open(p) && (!isNoun || !!w.plOnly || !pluralSlot(w, p)));
+    const old = all.filter((q) => askKey(q) !== last && !justGave(b, q));
+    // (Der ___ ist schnell vorbei. would leave der Vormittag on the page, the very answer that is still open.)
+    const base = isNoun ? clozeQ(s, w, rng, 'base') : null;
+    const bare = base && !` ${flat(base.full)} `.includes(` ${flat(fullForm(w))} `) ? base : null;
+    const gaps = wordGaps(s, b), plain = last !== 'typed' ? bareTyped() : null;
+    const v =
+      // (Its text said eine Elfe: die Elfe comes first.)
+      takeNew(gaps.filter((q) => !justGave(b, q)), rng) ??
+      (plain && !justGave(b, plain) ? plain : null) ??
+      takeNew(gaps, rng) ??
+      plain ??
+      takeNew(all, rng) ??
+      (old.length ? pick(rng, old) : null) ??
+      (bare && bare.clozeMode === 'base' && mayAsk(b, bare) ? bare : null) ??
+      between() ??
+      // Nothing stands between any more: the same again, with a hint.
+      (missed && last === 'typed' ? whisperOf(bareTyped(), w) : bareTyped());
+    const p = s.words[w.id];
+    if (p?.write || p?.retired || p?.placed || v.options) return v;
+    const miss = b.firstWriteMiss ?? 0;
+    const head = miss ? '再写一次' : isPreviewed(s, w.id) ? '手机上预习过它，直接写' : unmet ? '刚认识它，马上写一次' : '上一场没来得及写它，这场先写一次';
+    const first: Question = { ...v, firstWrite: true, prompt: `${head}：${v.prompt}` };
+    if (miss >= 2) return { ...first, whisper: v.answer, whispered: true, prompt: `${head}：照着写一遍 ${v.answer}${v.clozeZh ? ` · ${v.clozeZh}` : ''}` };
+    return miss ? whisperOf(first, w) : first;
+  }
+
+  /** Before typing opens (Lv1), and in the 认 part of an elite: each choice once. */
+  function chooseQ(): Question | null {
+    const gapDone = canType || (b.asks ?? []).some((a) => a.ok && a.k.startsWith('pick|'));
+    // (A sentence that was on the last page is not the next gap.)
+    const gaps = gapDone ? [] : Array.from({ length: 8 }, () => clozeQ(s, w, rng, 'pick'));
+    return [pickDe(), listenDe(), ...gaps].find((q): q is Question => !!q && newAsk(b, q) && !justGave(b, q)) ?? null;
+  }
+
+  /** 复数怪: die Äpfel, then the plural in a sentence that wants it in another case. */
+  function crowdQ(): Question | null {
+    const inLine = () => takeNew(dictAll(w, (p) => pluralSlot(w, p) && open(p)).filter((q) => mayAsk(b, q)), rng);
+    if (ownDone(b)) return inLine();
+    const q = plural();
+    return newAsk(b, q) ? q : inLine() ?? between() ?? q;
+  }
+
+  // ---- one layer deeper ----
+
+  function deeper(): Question | null {
+    const two = floorOf(b) < 3 ? forms() : [];
+    const three = sentences();
+    const first = [...two, ...three].find((x) => x.first);
+    if (first) return first.q;
+    if (!two.length && !three.length) return null;
+    const q = hard ? hardest([...two, ...three]) : weigh(!three.length || (two.length && rng() < FORM_SHARE) ? two : three);
+    const last = lastAsk(b);
+    return last?.ok && last.lv === 1 && two.some((x) => x.q === q) ? { ...q, prompt: `写对了它，再深一层：${q.prompt}` } : q;
+  }
+
+  /** 变形: the forms its own sentences want, the plural, the participle, the pronoun; a person form alone only when no
+   *  sentence of its own has one. */
+  function forms(): Cand[] {
+    const out: Cand[] = [];
+    const add = (q: Question | null, wt: number, first = false) => {
+      if (q && mayAsk(b, q) && !(ppShown && flat(q.answer) === flat(PERFEKT[w.de]?.pp))) out.push({ q, wt, first });
+    };
+    const persons = personForms(s, w);
+    const gaps = formGaps(s, b);
+    add(takeNew(gaps, rng), 3);
+    if (isNoun && w.pl && w.pl !== '-' && !w.plOnly && has(s.level, 'plural')) add(plural(), (s.words[w.id]?.plOk ?? 0) < CONFIG.phase.pluralRetire ? 2 : 0.7, b.pluralDue);
+    if (w.pos === 'v' && ppOpen(s.level, w)) add(ppQ(w), 2);
+    if (canConj && !gaps.some((q) => persons.has(flat(q.answer))) && (b.asks ?? []).filter((a) => a.k.startsWith('conj|')).length < CONJ_MAX) {
+      // Strong verbs: ask the forms that change (du, er) more often. wir and sie are the word itself.
+      const c = CONJ[w.de];
+      const pool: Person[] = c.strong ? ['du', 'du', 'er', 'er', 'ich', 'ihr'] : ['ich', 'du', 'er', 'ihr'];
+      const ok = askable(w.de, pool).filter((p) => flat(c.forms[p]) !== flat(w.de) && mayAsk(b, conj(p)));
+      if (ok.length) add(conj(pick(rng, ok)), 2);
+    }
+    if (isNoun && s.level >= CONFIG.phase.accFrom) {
+      const pr = pronounClozes(w).map((p): Question => ({ type: 'cloze', pron: true, prompt: `代词：把名词换成 ihn / sie / es · ${p.zh}`, focus: p.shown, answer: p.answer, clozeMode: 'form', full: p.full, clozeZh: p.zh })).filter((q) => mayAsk(b, q));
+      if (pr.length) add(pick(rng, pr), 0.6);
+    }
+    return out;
+  }
+
+  /** 句子: finishing its shouted half, the grammar of its own sentences, 介词空, 槽位造句, 排句, 回音. */
+  function sentences(): Cand[] {
+    if (sayingDue(s, b, inPack)) return [{ q: sayingQuestion(s, b.saying!, rng), wt: 1, first: true }];
+    const out: Cand[] = [];
+    // (What a 改写怪 still wants rewritten is not shown by a gap in it.)
+    const pending = new Set(rewritesLeft(b).map((t) => lineKey(t.full!)));
+    const ok = (t: GramTask) => !(t.full && pending.has(lineKey(t.full))) && mayAsk(b, gramQuestion(t));
+    if ((b.gramAsked ?? 0) < GRAM_CFG.perFight) {
+      const g = pickGramAsk(s, gramOwn(s, w, rng, ok), rng);
+      if (g) out.push({ q: gramQuestion(g.task, g.board), wt: unmet ? 1.5 : 3, first: !!g.board });
+    }
+    const pb = prepBlankTask(s, w, rng, (full) => seenNow.has(lineKey(full)), ok);
+    if (pb) out.push({ q: gramQuestion(pb, boardDue(s, pb.sys)), wt: 1.5 });
+    const slot = has(s.level, 'slot') ? slotQ() : null;
+    if (slot && mayAsk(b, slot)) out.push({ q: slot, wt: 2 });
+    if (has(s.level, 'wordOrder')) {
+      const order = (answer: string, prompt = '', focus = ''): Question => ({ type: 'cloze', write: 'order', prompt, focus, answer, full: answer });
+      const t = orderTask(w, rng, (full) => !heard(full) && mayAsk(b, order(full)));
+      if (t) out.push({ q: order(t.answer, `排句：用「${t.first}」开头，把词块排成一句，打出整句 · ${t.zh}`, t.shown.join('  /  ')), wt: 2 });
+    }
+    // 回音怪 (2026-11-23): a word with a minimal-pair partner sometimes asks the pair (rolled when the fight starts).
+    if (b.echoPair && !b.echoDone && ears) out.push({ q: echoQ(b.echoPair, '回音怪'), wt: 3 });
+    if (c1Hard(b)) out.push(...wholeCands());
+    return out;
+  }
+
+  function wholeCands(): Cand[] {
+    const q = has(s.level, 'sentence') ? ownWhole(c1Hard(b) ? 'C1 · ' : '') : null;
+    return q ? [{ q, wt: 2 }] : [];
+  }
+
+  function echoQ(t: EchoTask, who: string): Question {
+    const options = echoOptions(t, rng);
+    return { type: 'pickDe', echo: t, prompt: `${who}：${options.join(' 还是 ')}？`, focus: t.target, options, answer: t.target };
+  }
+
+  function weigh(xs: Cand[]): Question {
+    let r = rng() * xs.reduce((n, x) => n + x.wt, 0);
+    for (const x of xs) if ((r -= x.wt) < 0) return x.q;
+    return xs[xs.length - 1].q;
+  }
+
+  function hardest(xs: Cand[]): Question {
+    const top = Math.max(...xs.map((x) => qTier(x.q)));
+    return weigh(xs.filter((x) => qTier(x.q) === top));
+  }
+
+  // ---- monsters with questions of their own ----
+
+  /** A whole sentence written right in this fight had it in it (终结技: Achte auf die Rechtschreibung!). */
+  function wroteIt(x: string): boolean {
+    return (b.asks ?? []).some((a) => a.ok && !a.slip && a.k.startsWith('whole|') && hasWords(a.k.slice(6), flat(x)));
+  }
+
+  /** The first of several draws that is new to the fight. */
+  function draw(gen: () => GramTask | null, board = true): Question | null {
+    for (let i = 0; i < 12; i++) {
+      const t = gen();
+      if (!t) return null;
+      const q = gramQuestion(t, board ? boardDue(s, t.sys) : null);
+      if (newAsk(b, q) && (q.gram!.lock ? !wroteIt(q.answer!) : !justGave(b, q))) return q;
+    }
+    return null;
+  }
+
+  /** The questions not asked yet, in order; then the missed ones, the oldest first. One just missed waits while its
+   *  monster has a word of its own to ask (a letter has none). */
+  function noticeQ(): Question | null {
+    const n = noticeById(b.notice!.id);
+    const at = b.notice!;
+    const i = n && at.i < n.qs.length ? at.i : at.wrong?.[0];
+    if (!n || i === undefined || (i === at.last && !b.letterMon)) return null;
+    return gramQuestion(noticeTask(n, i, rng));
+  }
+
+  /** 秘境: its steps in order; one just missed waits for the others. Not the locks of a 锁链怪: they stand in one sentence and
+   *  each shows what the one before asked, so a missed lock is tried again before the next, with something in between that
+   *  doesn't say it. */
+  function dungeonQ(): Question | null {
+    const { kind, floor } = b.gramDungeon!;
+    for (let step = 0; step < 3; step++) {
+      let stuck: Question | null = null;
+      const q = draw(() => {
+        const t = dungeonTask(s, kind, floor, w, rng, step);
+        if (missed && t?.lock && askKey(gramQuestion(t)) === lastAsk(b)?.k) stuck = gramQuestion(t);
+        return t;
+      });
+      if (q) return q;
+      if (stuck) return aside(stuck);
+    }
+    return null;
+  }
+
+  /** Between two tries at a lock: the verb itself while it is still to be written, else a sentence by ear, neither with the
+   *  answer in it. With neither, the lock again with a hint. */
+  function aside(lock: Question): Question {
+    const own = canType && !b.wrote ? bareTyped() : null;
+    const clue = own && `${own.answer} ${hidesZh(w, s.settings) && !own.keepZh ? defDe(w) ?? '' : ''}`; // (sich freuen: lock 1 is sich)
+    return (own && !hasWords(clue!, lock.answer!) ? own : hearQ(false, [lock.answer!])) ?? whisperOf(lock, w);
+  }
+  /** What the steps of a 秘境 still ask for: no sentence that a skill brings may say it. */
+  function stepsLeft(): string[] {
+    if (!b.gramDungeon) return [];
+    const { kind, floor } = b.gramDungeon;
+    return [0, 1, 2].flatMap((step) => {
+      const t = dungeonTask(s, kind, floor, w, rng, step);
+      return t && !askedRight(b, askKey(gramQuestion(t))) && !wroteIt(t.answer) ? [t.answer] : [];
+    });
+  }
+
+  /** 听段题 / 盲听, once a fight. */
+  function listenAsk(kind: 'passage' | 'blind'): Question | null {
+    if (b.listenMon !== kind || b.listenDone || !ears) return null;
+    const p = kind === 'passage' ? passageFor(w) : null, line = kind === 'blind' ? blindLine(w, rng, (full) => !lineDone(b, flat(full)) && !onPage(b, flat(full))) : null;
+    const t = p ? passageTask(p, rng) : line ? blindTask(w, line) : null;
+    return t && { ...gramQuestion(t), listen: t.full };
+  }
+
+  /** 镜像怪, 发音怪, 结构魔, B2 怪种: once their word is written, their own kind (the last two every other question). */
+  function ownKindQ(): Question | null {
+    if (b.pronMon && ears) {
+      for (let i = 0; i < 8; i++) {
+        const t = echoTask(s, w, rng, PRON_MON.cats);
+        const q = t && echoQ(t, '发音怪');
+        if (q && newAsk(b, q)) return q;
+      }
+      return null;
+    }
+    if (b.mirror) return draw(() => mirrorTask(w, rng, s.level));
+    const kind = b.b2Mon;
+    const tasks = b.structMon ? structTasks(w) : rewritesLeft(b);
+    const own = kind && kind !== 'rewrite' ? draw(() => b2Task(s, w, rng, kind), false) : tasks.length ? draw(() => pick(rng, tasks), false) : null;
+    return own && lastAsk(b)?.lv === null ? deeper() ?? own : own;
+  }
+
+  /** 剧情必败战 (Lv4): easy choices by turns, never the same twice running. */
+  function lessonQ(): Question {
+    const article: Question | null = isNoun ? { type: 'article', prompt: '选对冠词', focus: w.de, options: ['der', 'die', 'das'], answer: w.art!, alts: w.art2 } : null;
+    const qs = [article, pickDe(), listenDe()].filter((q): q is Question => !!q);
+    return qs[b.qIndex % qs.length];
+  }
+
+  /** 残句 (0.5): finish the half, pick its meaning, write it whole, whatever the move. A missed half comes back once the
+   *  meaning was asked, a missed whole after the half; writing it whole ends it. */
+  function phraseQ(): Question {
+    const x = b.phrase!;
+    const asks = b.asks ?? [];
+    const last = lastAsk(b);
+    const tried = (k: string) => asks.some((a) => a.k === k);
+    const whole = (k: string) => k !== 'saying' && k !== 'pickZh';
+    if (!tried('saying') || (last && !last.ok && whole(last.k)) || (last?.k === 'pickZh' && !askedRight(b, 'saying'))) {
+      // No Chinese here: the next step asks for the meaning.
+      const q = sayingQuestion(s, { ...x, cardId: undefined }, rng);
+      return { ...q, prompt: `残句 1/3：它只喊了上半句，${q.options ? '选出' : '打出'}下半句` };
+    }
+    if (!tried('pickZh')) {
+      const others = shuffle(rng, SAYINGS.filter((o) => o.zh !== x.zh).map((o) => o.zh)).slice(0, 2);
+      return { type: 'pickZh', prompt: '残句 2/3：它把整句喊出来了，选出意思', focus: `${x.a} ${x.b}`, options: shuffle(rng, [x.zh, ...others]), answer: x.zh };
+    }
+    return { type: 'sentence', prompt: '残句 3/3：看中文，写出整句', focus: x.zh, answer: `${x.a} ${x.b}` };
+  }
+
+  // ---- 场景精英 ----
+
+  /** Each part asks every question once (Lucas 2026-12-25: write first, no choices): ① 写 the word from memory, by ear or
+   *  from its letters; ② 用 the word, its forms and its sentences; ③ 造句 two of its forms, then a sentence of your own.
+   *  Nothing new left ends the part. */
+  function eliteQ(): Question | null {
+    const { seg } = b.elite!;
+    const rule = b.elite!.rule === 'echo' && !ears ? null : b.elite!.rule ?? null;
+    if (!canType) return chooseQ();
+    if (seg === 0) {
+      if (ownDone(b)) return null;
+      const letters = rule === 'scramble' ? scrambledQ() : null;
+      if (letters) return newAsk(b, letters) ? letters : missed ? between() : null;
+      return (rule === 'echo' && echoedQ()) || writeWord();
+    }
+    const ruled = rule === 'shift' ? shiftedQ() : rule === 'echo' ? echoedQ() : rule === 'syn' && seg === 1 && !ownDone(b) ? synQ() : null;
+    if (ruled) return ruled;
+    // 反问者: its question has the word written, with its article; after that it would only be the same again.
+    const asks = rule === 'ask' && seg === 2 ? slotQ('反问者：') : null;
+    if (!ownDone(b)) return asks && !missed ? asks : writeWord();
+    if (seg === 1) return deeper();
+    // ③ 写 (rev 425/459): rule-checked here; from level 10 a logged-in player's sentence also goes to the AI teacher.
+    const more = [asks && mayAsk(b, asks) ? asks : null, ...((b.asks ?? []).filter((a) => a.ok && a.lv === 2).length < 2 && floorOf(b) < 3 ? forms().map((x) => x.q) : []), composeQ(s, w)];
+    return more.find((q): q is Question => !!q && newAsk(b, q)) ?? null;
+  }
+
+  // 精英 2.0 规则 (1.0.79, src/core/eliteRules.ts). 护盾 asks nothing of its own: the article is asked on the stance.
+  /** 变形者: the form the sentence needs — case and article for a noun, the person form for a verb. */
+  function shiftedQ(): Question | null {
+    const fs = floorOf(b) < 3 ? forms().map((x) => x.q) : [];
+    const q = fs.find((x) => x.type === 'conj' || (x.dict && x.clozeMode === 'form')) ?? fs.find((x) => x.dict);
+    return q ? { ...q, prompt: `变形者：${q.prompt}` } : null;
+  }
+  /** 回声: hear the sentence, type its word as the sentence has it; nothing to read (the plate still says which word). */
+  function echoedQ(): Question | null {
+    const d = takeNew(dictAll(w, open).filter((q) => mayAsk(b, q)), rng);
+    return d && { ...d, listen: d.full, clozeZh: undefined, focus: '🔊 …', prompt: `回声：只听不看。听它喊出的句子，打出你听到的它的词（按句子里的样子${isNoun ? '，带冠词' : ''}）` };
+  }
+  /** 碎名: the letters of its name, shuffled; spell it back (the letters are shown, so this is 认得, not 会写). */
+  function scrambledQ(): Question | null {
+    const letters = [...w.de.toLowerCase()];
+    if (letters.length < 4) return null;
+    let mixed = shuffle(rng, letters);
+    for (let i = 0; i < 6 && mixed.join('') === letters.join(''); i++) mixed = shuffle(rng, letters);
+    if (mixed.join('') === letters.join('')) return null;
+    return { type: 'typed', scrambled: true, prompt: `碎名：它的名字碎了，把字母拼回原词打出来${isNoun ? '（带冠词）' : ''}`, focus: `${mixed.join(' ')}  ·  ${w.zh}`, withArticle: isNoun, answer: fullForm(w) };
+  }
+  /** 近义影: it shows up as a near-synonym; write the word itself. */
+  function synQ(): Question | null {
+    const ss = synonymsOf(w, true);
+    const q: Question | null = ss.length ? { type: 'typed', prompt: `近义影：它装成近义词的样子。写出它本人${isNoun ? '（带冠词）' : ''}，别写成近义词`, focus: `${ss.slice(0, 2).map((x) => fullForm(x)).join(' / ')}  ≈  ？  ·  ${w.zh}`, withArticle: isNoun, answer: fullForm(w) } : null;
+    return q && newAsk(b, q) ? q : null;
+  }
+
+  // ---- 句型怪 (Lucas 2026-11-27 选 1; src/core/satzmuster.ts) ----
+
+  function patWords(p: PatLine): Question {
+    const head = b.verify && !b.verifyDone ? '不看提示再写一次 · ' : b.challenge ? '挑战怪 · ' : '';
+    const n = p.blanks.length;
+    const q = { type: 'cloze' as const, pat: true, focus: p.shown, full: p.full, clozeZh: p.zh };
+    return canType
+      ? { ...q, clozeMode: 'base', prompt: `${head}句型怪：${n > 1 ? `按顺序打出 ${n} 个空里的词` : '打出空里的关键词'} · ${p.zh}`, answer: p.answer }
+      : { ...q, clozeMode: 'pick', prompt: `句型怪：选出填进空里的关键词 · ${p.zh}`, answer: optionText(p), options: patOptions(w, p, rng) };
+  }
+  /** The key words once (after a miss in another sentence), then its other sentences whole, from the Chinese. */
+  function patternQ(): Question | null {
+    const lines = patLines(s, b);
+    if (!patDone(b)) {
+      // (After a finisher that missed, its sentence stands on the page: another one, the one it is saying.)
+      const open = lines.map(patWords).filter((q) => newAsk(b, q));
+      return open.find((q) => !onPage(page, flat(q.full))) ?? open[0] ?? null;
+    }
+    if (!has(s.level, 'sentence')) return null;
+    const whole = lines.map((p): Question => ({ type: 'sentence', pat: true, patKeys: p.blanks, prompt: '句型怪：看中文写出整句（关键词齐全、顺序对就算对）', focus: p.zh, answer: p.full, full: p.full })).filter((q) => mayAsk(b, q));
+    // One already on screen in this fight is not asked, unless it is the one that was missed.
+    return whole.find((q) => !seenNow.has(lineKey(q.full!)) || (b.asks ?? []).some((a) => a.k === askKey(q))) ?? null;
+  }
+  // 终结技: write the whole example from the Chinese.
+  function patFinisher(): Question | null {
+    const lines = patLines(s, b);
+    const p = lines.find((x) => !seenNow.has(lineKey(x.full))) ?? lines.find((x) => mayAsk(b, { type: 'sentence', prompt: '', focus: '', answer: x.full })) ?? lines[0];
+    if (!p) return null;
+    const big = has(s.level, 'ultimate') && !b.ultUsed;
+    const { right, near } = CONFIG.ultimate;
+    return { type: 'sentence', pat: true, patKeys: p.blanks, big, prompt: `${big ? '终极技能' : '终结技'} · 句型：看中文，写出整句${big ? `。写对 ×${right}，有小错 ×${near}` : ''}`, focus: p.zh, answer: p.full, full: p.full };
+  }
+
+  // ---- 技能池 (游戏设计 十): every skill asks a layer of the target's own word that the plain attack doesn't. ----
+
+  function skillQ(): Question {
     const id = ((skillId as PoolId) && POOL[skillId as PoolId] ? skillId : combatSkills(s).find((x) => poolReady(s, b, x)) ?? 'storm') as PoolId;
-    const sk = POOL[id];
+    // (Its key words are not asked twice: with no sentence left to write, one by ear.)
+    if (isPattern(w)) return { ...(patternQ() ?? hearQ() ?? hearQ(true, [], true) ?? patWords(patLines(s, b)[0])), pool: id };
     if (id === 'steady') {
-      if (isNoun && rng() < 0.5) return { type: 'steady', pool: id, prompt: '稳住：选对它的冠词。答对，接下来 2 次答错不扣血、不断连击（答错只保 1 次）', focus: zhWithPos(w), options: ['der', 'die', 'das'], answer: w.art!, alts: w.art2 };
-      const opts = shuffle(rng, [w.zh, ...distractors(rng, w, 'zh', 2)]);
-      return { type: 'steady', pool: id, prompt: '稳住：选出它的意思。答对，接下来 2 次答错不扣血、不断连击（答错只保 1 次）', focus: fullForm(w), options: opts, answer: w.zh };
+      const tip = '答对，接下来 2 次答错不扣血、不断连击（答错只保 1 次）';
+      // Nothing German on screen, and no article that this fight has shown or that was written already.
+      if (isNoun && !b.wrote && !b.artSeen && !b.phaseOwn) return { type: 'steady', pool: id, prompt: `稳住：选对它的冠词。${tip}`, focus: zhWithPos(w), options: ['der', 'die', 'das'], answer: w.art!, alts: w.art2 };
+      // (Its own meaning would leave the word on the page while it is still to be written; it is not picked twice.)
+      const not = stepsLeft();
+      // (Rather the sentence it just said with its word swallowed than one picked right before.)
+      const said = hearQ(false, not, true);
+      const h = hearQ(false, not) ?? (said && !onPage(b, lineOf(said)) ? said : null) ?? hearQ(true, not) ?? (ownDone(b) && !askedRight(b, 'skill|steady') ? null : hearQ(true, not, true));
+      if (h) return { ...h, type: 'steady', pool: id, prompt: `稳住：${h.prompt}。${tip}` };
+      // A fixed phrase has no sentence around it: by ear while it is still to be written.
+      const hide = ears && canType && !ownDone(b);
+      return { type: 'steady', pool: id, prompt: `稳住：${hide ? '听它，选出意思' : '选出它的意思'}。${tip}`, focus: hide ? '🔊 …' : fullForm(w), ...(hide ? { listen: fullForm(w), full: '… mmh …' } : {}), options: shuffle(rng, [w.zh, ...distractors(rng, w, 'zh', 2)]), answer: w.zh };
     }
     if (id === 'split') {
       const t = splitOf(w)!;
@@ -1720,106 +2374,26 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
       return { type: 'typed', pool: id, prompt: `搭配：${c.combo.split(' ')[0]} 后面跟哪个介词？（${c.zh}）`, focus: `${shown}\n（${c.exZh}）`, answer: c.prep };
     }
     if (id === 'seal') {
-      // 格之封印: the word put into a short sentence that needs a case or person form.
-      const form = hasExamples(w) ? clozeQ(s, w, rng, 'form') : null;
-      const q = form && form.clozeMode === 'form' ? form : w.pos === 'v' && conjOpen(s, w) ? conj() : form;
-      if (q) return { ...q, pool: id, prompt: `格之封印：${q.prompt}（写对：伤害 ×1.4，破甲 3 下）` };
-      return { ...bareTyped(), pool: id, prompt: `格之封印：默写${isNoun ? '（带冠词）' : ''}（写对：伤害 ×1.4，破甲 3 下）` };
+      // 格之封印: the word put into a short sentence that needs a case or person form, one not written yet if there is one.
+      const more = '（写对：伤害 ×1.4，破甲 3 下）';
+      const not = stepsLeft(), quiet = (q: Question) => !not.some((a) => hasWords(q.full ?? q.answer ?? '', a));
+      const form = forms().find(({ q }) => (q.dict || q.type === 'conj') && quiet(q))?.q ?? (hasExamples(w) && !not.length ? clozeQ(s, w, rng, 'form') : null);
+      if (form) return { ...form, pool: id, prompt: `格之封印：${form.prompt}${more}` };
+      return { ...bareTyped(), pool: id, prompt: `格之封印：默写${isNoun ? '（带冠词）' : ''}${more}` };
     }
     if (id === 'dictate') {
-      const d = dictQ(w, rng, s.level);
-      if (d) return { ...d, pool: id, listen: d.full, clozeZh: undefined, prompt: '听写：听它喊出的句子，打出被挖掉的词（不给中文）', focus: (d.focus ?? '').split('\n')[0] };
+      const not = stepsLeft();
+      const all = dictAll(w, open).filter((q) => !not.some((a) => hasWords(q.full ?? '', a)));
+      const d = takeNew(all.filter((q) => mayAsk(b, q)), rng) ?? takeNew(all, rng);
+      if (d && ears) return { ...d, pool: id, listen: d.full, clozeZh: undefined, prompt: '听写：听它喊出的句子，打出被挖掉的词（不给中文）' };
+      if (d) return { ...d, pool: id };
       return { ...bareTyped(), pool: id, listen: w.de, prompt: '听写：听它喊出的词，打出来' };
     }
-    void sk;
-    const forms = stormForms(s.level, w, w.pos === 'v' && conjOpen(s, w));
-    return { type: 'storm', pool: 'storm', prompt: `墨水风暴：连写这只怪的词的 ${forms.length} 种形式，写错一个就停（每写对一个伤害 +50%）`, focus: zhWithPos(w), boxes: forms.map((f) => f.label), forms, answer: forms.map((f) => f.answer).join(' · '), word: w };
-  }
-  // 格位连锁: the same noun in another case.
-  if (b.chainOffer && move === 'attack') {
-    const c = chainQ(s, b, rng);
-    if (c) return c;
-    b.chainOffer = false;
-  }
-  // 直接叫名 (Lucas 2026-11-25): plain dictation, no hint, nouns with the article.
-  if (b.direct && move === 'attack') return { ...bareTyped(), directName: true, prompt: b.challengeDirect ? `挑战怪 · 直接写：不看提示写出它${isNoun ? '（带冠词）' : ''}。写对一下打死（明天再写对就斩杀），写错不扣血、照常学` : `直接叫名：不看提示写出它${isNoun ? '（带冠词）' : ''}。写对就能斩杀，写错照常学、不罚` };
-  // 斩杀 (0.6.x): a verification fight opens with typing, no hint (nouns with the article).
-  if (b.verify && !b.verifyDone && move === 'attack') {
-    // 回响抽查 (手机复习页教学评估 4): typed from the Chinese, no sentence, the same as on the phone.
-    if (b.verify === 'recheck') return { ...bareTyped(), prompt: `回响抽查——不给句子，看中文写出它${isNoun ? '（带冠词）' : ''}` };
-    const v = typed();
-    return { ...v, prompt: `你昨天会写它——不看提示再写一次${isNoun ? '（带冠词）' : ''}${v.clozeZh ? ` · ${v.clozeZh}` : ''}` };
-  }
-  // 复习怪 (rev 425): its first question is the 句中默写; right brings it straight back to 归名.
-  if (b.reviewMon && b.qIndex === 0 && move === 'attack' && canType && !b.tutorial) {
-    const v = dictQ(w, rng, s.level);
-    if (v) return { ...v, prompt: v.prompt.replace('句中默写', '复习怪 · 句中默写（写对直接回到归名）') };
-  }
-  // 挑战怪 (rev 342): it opens with a dictation, no hint — know it and you can cut it today.
-  if (b.challenge && !b.challengeDirect && b.qIndex === 0 && move === 'attack' && canType) {
-    const v = typed();
-    return { ...v, prompt: `挑战怪：比你高两级的词——看中文，不看提示直接写${isNoun ? '（带冠词）' : ''}${v.clozeZh ? ` · ${v.clozeZh}` : ''}` };
-  }
-  // 先认后写 (Lucas 2026-11-27): a new word gets one choice question as its first-meeting lesson, then it is written.
-  const fresh = b.kind === 'new' && b.stage === 0 && b.step < 1;
-  const am: Move = move === 'inscribe' || move === 'whisper' || move === 'chorus' ? 'attack' : move;
-
-  // 残句 (0.5): three steps whatever the move — finish the half, pick its meaning, write it whole.
-  if (b.phrase) {
-    const x = b.phrase;
-    const st = b.phraseStep ?? 0;
-    let pq: Question;
-    if (st === 0) {
-      pq = sayingQuestion(s, { ...x, cardId: undefined }, rng);
-      pq = { ...pq, prompt: pq.prompt.replace('接句怪：', '残句 1/3：').replace('（答对必暴击）', '') };
-    }
-    else if (st === 1) {
-      const others = shuffle(rng, SAYINGS.filter((o) => o.zh !== x.zh).map((o) => o.zh)).slice(0, 2);
-      pq = { type: 'pickZh', prompt: '残句 2/3：它把整句喊出来了，选出意思', focus: `${x.a} ${x.b}`, options: shuffle(rng, [x.zh, ...others]), answer: x.zh };
-    } else pq = { type: 'sentence', prompt: '残句 3/3：看中文，写出整句', focus: x.zh, answer: `${x.a} ${x.b}` };
-    if (move === 'inscribe') pq = { ...pq, inscribed: true };
-    if (move === 'whisper') pq = whisperOf(pq, w);
-    return pq;
+    const forms3 = stormForms(s.level, w, canConj);
+    return { type: 'storm', pool: 'storm', prompt: `墨水风暴：连写这只怪的词的 ${forms3.length} 种形式，写错一个就停（每写对一个伤害 +50%）`, focus: zhWithPos(w), boxes: forms3.map((f) => f.label), forms: forms3, answer: forms3.map((f) => f.answer).join(' · '), word: w };
   }
 
-  if (move === 'sentence') return finisherQ();
-  let q = ladderQ();
-  // 1.0.28 (重复操作试玩 #5) + 包含关系 (Lucas 2026-12-16, 1.0.103): once its own word was written right this fight,
-  // the questions that writing already covers (选冠词 / 选意思 / 选德语, and spelling the same word again) give way to
-  // one layer deeper: plural, Partizip II, conjugation, the form the sentence needs. Nothing deeper → another 句中默写.
-  const respell = (x: Question) => !x.options && !x.write && ((x.type === 'typed' && x.answer === fullForm(w)) || (!!x.dict && x.clozeMode !== 'form') || (x.type === 'cloze' && x.clozeMode === 'base' && !x.gram));
-  if (am === 'attack' && b.wrote && canType && (q.options || respell(q)) && !q.gram && !q.echo && !q.review && !q.firstWrite && q.type !== 'saying' && !ownRules(b) && !b.artCtx && !b.pluralMon && !b.verify) {
-    const alt = deeperQ() ?? (q.options ? dictQ(w, rng, s.level) ?? bareTyped() : null);
-    if (alt && !alt.options) q = alt;
-  }
-  // 初见教学 (Lucas 2026-11-27): the one choice question of a never-met word shows its spelling, meaning and sound.
-  if (am === 'attack' && b.kind === 'new' && b.stage === 0 && b.step === 0 && q.options && !q.echo && !q.gram && !b.tutorial && !b.phrase && !b.artCtx && !b.elite && q.type !== 'saying')
-    q = { ...q, teach: { de: b.pluralMon && w.pl ? w.pl : fullForm(w), zh: w.digit ? `${w.digit} · ${w.zh}` : w.zh, ex: b.pluralMon ? undefined : q.full ?? b.intent?.full } };
-  // 难题就是预告 (0.4): a charging monster asks the hardest question (Lv11+ form cloze, before that typing);
-  // a multi-hit one asks one step harder. A word you have never answered keeps its usual question.
-  if (am === 'attack' && q.type !== 'saying' && q.type !== 'callout' && !q.echo && !b.tutorial && !fresh && canType) {
-    if (b.intent.kind === 'charge') {
-      const form = b.perfekt && ppOpen(s.level, w) ? ppQ(w) : s.level >= 11 && hasExamples(w) ? clozeQ(s, w, rng, 'form') : null;
-      const hard = form?.clozeMode === 'form' ? form : qTier(q) === 0 ? (canConj ? conj() : typed()) : q;
-      if (qTier(hard) > qTier(q)) q = hard;
-    } else if (b.intent.kind === 'attack' && b.intent.hits > 1) q = harder(q) ?? q;
-  }
-  if (move === 'inscribe') q = { ...(q.echo ? q : harder(q) ?? q), inscribed: true };
-  // C1 野怪出难题 (Lucas 2026-12-09「按推荐」): a known word in a C1 field skips the plain dictation and asks one step
-  // harder (form cloze, Perfekt form or the whole sentence; after 铭刻 too); src/core/c1.ts pays it ×C1_CFG.hardXpMult.
-  if (am === 'attack' && c1Hard(b) && q.type !== 'saying' && q.type !== 'callout' && !q.echo && !q.gram && !q.review && canType && qTier(q) < 2) {
-    // No form cloze or sentence pattern for this word: a 槽位造句 for a noun, else its whole example sentence.
-    const slot = isNoun ? slotTask(w, rng) : null;
-    const whole = (): Question => wholeQ(pickWhole(w, 'zh', wholeCtx) ?? templateWhole(), 'C1 · ');
-    q = { ...(harder(q) ?? (slot ? { type: 'cloze', write: 'slot', slot, prompt: `它问「${slot.ask}」（${slot.askZh}）用眼前这只怪的词回答，冠词和格要对`, focus: `${slot.ask}  →  ${slot.frame}`, answer: slot.answer } : whole())), ...(move === 'inscribe' ? { inscribed: true } : {}) };
-  }
-  if (am === 'attack' && c1Hard(b) && qTier(q) === 2) b.c1Up = true;
-  if (move === 'whisper') q = whisperOf(q, w);
-  if (move === 'chorus') {
-    // 点名齐鸣 (rev 234): after the target's answer, write each same-stance mate's own word (with the article).
-    q = { ...q, chorus: true, mates: mates.length ? chorusMates(b, mates).map((o) => o.word.id) : undefined };
-  }
-  return q;
+  // ---- 终结技 ----
 
   /** 终结技 (0.4) spends the whole bar on a sentence with this monster's word; every word has one. It grows with the level
    *  (游戏设计 六「终结技写句子」, 1.0.115): a short sentence first, on a frame or from the word's examples; from 30 a full
@@ -1831,14 +2405,25 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
       const own = ownTextQ();
       if (own) return own;
     }
-    const q = (big ? null : undQ() ?? linkQ()) ?? (s.level < WHOLE.full ? sentenceQ() : null) ?? fullQ();
+    const frame = s.level < WHOLE.full ? sentenceQ() : null;
+    const q = (big ? null : undQ() ?? linkQ()) ?? (frame && mayAsk(b, frame) ? frame : null) ?? fullQ();
     const { right, near } = CONFIG.ultimate;
     return big ? { ...q, big, prompt: `${q.prompt.replace('终结技', '终极技能')}。写对 ×${right}，有小错 ×${near}` } : q;
   }
 
+  /** One of its own sentences, not the one that stands on the last page or was written whole already; else a frame. That one
+   *  again only for a word that has nothing else. */
   function fullQ(): Question {
-    const x = wholeFor(w, nextKinds(String(s.flags.wholeDone ?? '')), wholeCtx);
-    return x ? wholeQ(x) : sentenceQ() ?? wholeQ(templateWhole());
+    const kinds = nextKinds(String(s.flags.wholeDone ?? ''));
+    const given = (answer: string) => !mayAsk(b, { type: 'sentence', prompt: '', focus: '', answer });
+    const x = wholeFor(w, kinds, { ...wholeCtx, given });
+    if (x) return wholeQ(x);
+    const frame = sentenceQ();
+    if (frame && mayAsk(b, frame)) return frame;
+    // Else one it has shouted half of a moment ago, then one of the last page, last of all one written whole.
+    const but = (out: (full: string) => boolean) => wholeFor(w, kinds, { ...wholeCtx, given: (answer) => out(flat(answer)) });
+    const old = but((full) => lineDone(b, full) || onPage(b, full)) ?? but((full) => lineDone(b, full)) ?? but(() => false);
+    return old ? wholeQ(old) : frame ?? wholeQ(templateWhole());
   }
 
   function templateWhole(): Whole {
@@ -1872,7 +2457,8 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
     const fin = has(s.level, 'und') ? sentenceQ() : null;
     if (!fin?.pattern || !(['moechte', 'brauche', 'suche', 'habe', 'nehme'] as Pattern[]).includes(fin.pattern)) return null;
     const pat = fin.pattern;
-    const mate = mates.find((o) => o !== b && !o.outcome && !!o.word.art && o.word.id !== w.id && sentenceTags(o.word).includes(pat));
+    // (A mate whose page was not read yet is not asked for by name.)
+    const mate = mates.find((o) => o !== b && !o.outcome && !!o.word.art && o.word.id !== w.id && !meetDue(s, o) && sentenceTags(o.word).includes(pat));
     if (!mate) return null;
     const lead = PATTERNS[pat].lead;
     const objOf = (x: Word) => expectedSentence(x, pat).slice(lead.length + 1).replace(/[.?]$/, '');
@@ -1891,261 +2477,118 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
   /** 连句 (2026-11-22): two short sentences joined into one (und / oder / aber / denn; later weil / dass / wenn, verb to
    *  the end). From 30 on the connector comes with the Chinese alone (whole.ts). */
   function linkQ(): Question | null {
-    if (!has(s.level, 'link') || s.level >= WHOLE.full || b.tutorial || rng() >= WRITE_CHANCE.link) return null;
+    // (Its word stands in the two sentences: not before it was written.)
+    if (!has(s.level, 'link') || s.level >= WHOLE.full || b.tutorial || !ownDone(b) || rng() >= WRITE_CHANCE.link) return null;
     const r = linkTask(w, rng, has(s.level, 'linkSub'));
     if (!r) return null;
     const tip = ['weil', 'dass', 'wenn'].includes(r.conj) ? '（动词放到句末）' : r.conj === 'aber' || r.conj === 'denn' ? '（前面加逗号）' : '';
     return { type: 'sentence', write: 'link', link: r, prompt: `终结技 · 连句：用 ${r.conj} 把两句连成一句${tip} · ${r.zh}`, focus: `${r.a}  +  ${r.b}`, answer: r.answer };
   }
-
-  /** 包含关系 (1.0.103): one layer deeper than writing the word, each kind once a fight (conjugation twice), only what
-   *  the player's level has opened. Null when nothing fits. */
-  function deeperQ(): Question | null {
-    const asked = b.deepAsked ?? [];
-    const n = (k: string) => asked.filter((x) => x === k).length;
-    if (isNoun && w.pl && w.pl !== '-' && !w.plOnly && has(s.level, 'plural') && !n('plural')) return { ...plural(), deep: 'plural', prompt: '写对了它，再深一层：写出复数（带 die）' };
-    if (w.pos === 'v' && PERFEKT[w.de] && ppOpen(s.level, w) && !n('pp')) {
-      const pp = ppQ(w);
-      if (pp) return { ...pp, deep: 'pp', prompt: `写对了它，再深一层：${pp.prompt}` };
-    }
-    if (canConj && n('conj') < 2) {
-      const c = conj();
-      return { ...c, deep: 'conj', prompt: `写对了它，再深一层：${c.prompt}` };
-    }
-    if (s.level >= 11 && hasExamples(w) && !n('form')) {
-      const f = clozeQ(s, w, rng, 'form');
-      if (f && f.clozeMode === 'form' && normalize(f.answer ?? '') !== normalize(w.de) && normalize(f.answer ?? '') !== normalize(fullForm(w))) return { ...f, deep: 'form', prompt: `写对了它，再深一层：${f.prompt}` };
-    }
-    return null;
-  }
-
-  function firstWriteQ(nextFight: boolean, previewed = false): Question {
-    const v = typed();
-    const miss = b.firstWriteMiss ?? 0;
-    const head = previewed ? '手机上预习过它，直接写' : nextFight ? '上一场没来得及写它，这场先写一次' : '刚认识它，马上写一次';
-    const base: Question = { ...v, firstWrite: true, prompt: `${head}：${v.prompt}` };
-    if (miss >= 2) return { ...base, whisper: v.answer, whispered: true, prompt: `${head}：照着写一遍 ${v.answer}${v.clozeZh ? ` · ${v.clozeZh}` : ''}` };
-    if (miss === 1) return whisperOf(base, w);
-    return base;
-  }
-
-  function ladderQ(): Question {
-  // 先认后写 (Lucas 2026-11-27): the second question of a new word's first fight is a writing one (句中默写, or 看中文
-  // 默写 without an example). No HP lock (Lucas 11-27 改): a word that died before it was written opens its next fight
-  // with the writing instead. Misses add a hint, never a lock.
-  if (am === 'attack' && firstWriteDue(s, b) && b.step >= 1) return firstWriteQ(false);
-  // 新词预习 (Lucas 2026-11-30): a word studied on the phone skips the choice question and opens with the writing.
-  if (am === 'attack' && firstWriteDue(s, b) && b.step === 0 && !b.artCtx && isPreviewed(s, w.id)) return firstWriteQ(false, true);
-  if (am === 'attack' && b.saying && !b.sayingDone && !inPack) return sayingQuestion(s, b.saying, rng);
-  // 审查修订: once an extra-damage question has brought it to 1 HP, the last blow has to answer its own word.
-  if (am === 'attack' && b.listenMon && !b.listenDone && !b.finishOwn) {
-    const p = b.listenMon === 'passage' ? passageFor(w) : null;
-    const line = b.listenMon === 'blind' ? blindLine(w, rng) : null;
-    const t = p ? passageTask(p, rng) : line ? blindTask(w, line) : null;
-    if (t) {
-      b.replays = LISTEN.replays + (b.fx.charm?.replay ?? 0);
-      return { ...gramQuestion(t), listen: t.full };
-    }
-  }
-  if (am === 'attack' && b.notice && !b.finishOwn) {
-    const n = noticeById(b.notice.id);
-    // 试玩 #86: a pack shares the counter; once every content question was asked, the members ask their own words.
-    if (n && (!inPack || b.notice.i < n.qs.length)) return gramQuestion(noticeTask(n, b.notice.i, rng));
-  }
-  // 文章群怪: the word's own blow is its meaning, read from the article sentence (choice only).
-  if (am === 'attack' && b.artCtx && b.kind === 'new') {
-    return { type: 'pickZh', prompt: `文章群怪：按上下文推出 ${fullForm(w)} 的意思：「${b.artCtx}」`, focus: fullForm(w), options: shuffle(rng, [w.zh, ...distractors(rng, w, 'zh', 2)]), answer: w.zh };
-  }
-  if (am === 'attack' && b.mirror && !b.finishOwn) {
-    const t = mirrorTask(w, rng, s.level);
-    if (t) return gramQuestion(t, boardDue(s, t.sys));
-  }
-  if (am === 'attack' && b.gramDungeon) {
-    const t = dungeonTask(s, b.gramDungeon.kind, b.gramDungeon.floor, w, rng, b.step);
-    if (t) return gramQuestion(t, boardDue(s, t.sys));
-  }
-  // 场景精英: each part asks only its own layer. ① 认 choice questions; ② 用 cloze (conjugation for verbs,
-  // typing when the word has no example); ③ 写 typing (conjugation for verbs).
-  if (am === 'attack' && b.elite) {
-    const rule = b.elite.rule ?? null;
-    const seg = b.elite.seg;
-    const fresh0 = b.kind === 'new' && b.stage === 0;
-    // 精英 2.0 规则 (1.0.79, src/core/eliteRules.ts). 护盾 asks nothing of its own: the article is asked on the
-    // stance (see shieldUp and resolveTurn).
-    // 变形者: the form the sentence needs — case and article for a noun, the person form for a verb.
-    const shifted = (): Question | null => {
-      const f = hasExamples(w) ? clozeQ(s, w, rng, 'form') : null;
-      if (f && f.clozeMode === 'form') return { ...f, prompt: `变形者：${f.prompt}` };
-      if (!canConj) return null;
-      const c = conj();
-      return { ...c, prompt: `变形者：${c.prompt}` };
-    };
-    // 回声: hear the sentence, type its word as the sentence has it; nothing to read (the plate still says which word).
-    const echoed = (): Question | null => {
-      const d = dictQ(w, rng, s.level);
-      if (!d) return null;
-      return { ...d, listen: d.full, clozeZh: undefined, focus: '🔊 …', prompt: `回声：只听不看。听它喊出的句子，打出你听到的它的词（按句子里的样子${isNoun ? '，带冠词' : ''}）` };
-    };
-    // 碎名: the letters of its name, shuffled; spell it back (the letters are shown, so this is 认得, not 会写).
-    const scrambled = (): Question | null => {
-      const letters = [...w.de.toLowerCase()];
-      if (letters.length < 4) return null;
-      let mixed = shuffle(rng, letters);
-      for (let i = 0; i < 6 && mixed.join('') === letters.join(''); i++) mixed = shuffle(rng, letters);
-      if (mixed.join('') === letters.join('')) return null;
-      return { type: 'typed', scrambled: true, prompt: `碎名：它的名字碎了，把字母拼回原词打出来${isNoun ? '（带冠词）' : ''}`, focus: `${mixed.join(' ')}  ·  ${w.zh}`, withArticle: isNoun, answer: fullForm(w) };
-    };
-    // 近义影: it shows up as a near-synonym; write the word itself.
-    const synned = (): Question | null => {
-      const ss = synonymsOf(w, true);
-      if (!ss.length) return null;
-      return { type: 'typed', prompt: `近义影：它装成近义词的样子。写出它本人${isNoun ? '（带冠词）' : ''}，别写成近义词`, focus: `${ss.slice(0, 2).map((x) => fullForm(x)).join(' / ')}  ≈  ？  ·  ${w.zh}`, withArticle: isNoun, answer: fullForm(w) };
-    };
-    // 反问者: it asks in German (Was brauchst du?); answer with its word, article and case right.
-    const asked = (): Question | null => {
-      const t = isNoun ? slotTask(w, rng) : null;
-      if (t) return { type: 'cloze', write: 'slot', slot: t, prompt: `反问者：它问「${t.ask}」（${t.askZh}）用它的词回答一整句，冠词和格要对`, focus: `${t.ask}  →  ${t.frame}`, answer: t.answer };
-      return sentenceQ();
-    };
-    if (seg === 0 || !canType) {
-      if (rule === 'scramble' && seg === 0 && canType) {
-        const q = scrambled();
-        if (q) return q;
-      }
-      if (rule === 'echo' && !fresh0) return listenDe();
-      const recog = (): Question => (fresh0 ? pickZh() : listenDe());
-      const rec: Array<() => Question> = isNoun ? [article, recog, pickDe] : [recog, pickDe];
-      return rec[b.step % rec.length]();
-    }
-    const ruled = rule === 'shift' ? shifted() : rule === 'echo' ? echoed() : rule === 'syn' && seg === 1 ? synned() : rule === 'ask' && seg === 2 ? asked() : null;
-    if (ruled) return ruled;
-    if (seg === 1) return (hasExamples(w) ? clozeQ(s, w, rng) : null) ?? (canConj ? conj() : typed());
-    // ③ 写 (rev 425/459): a short sentence of your own with the word, every other attack; rule-checked here, and from
-    // level 10 a logged-in player's sentence also goes to the AI teacher (the controller shows its note).
-    if (b.step % 2 === 0) return composeQ(s, w);
-    return canConj ? conj() : typed();
-  }
-  if (am === 'attack' && inPack && isNoun && !b.named && b.stage === 0 && !needsPhase(b)) return callout();
-
-  // Normal attack.
-  if (b.tutorial === 'loss') return isNoun ? article() : meaning();
-  // 半名 and due: the killing blow must be typed, so offer typing.
-  if (b.stage === 2 && b.kind === 'due' && canType) return typed();
-  // 回音怪 (2026-11-23): a word with a minimal-pair partner sometimes asks the pair instead (once per fight).
-  if (am === 'attack' && b.pronMon) {
-    const t = echoTask(s, w, rng, PRON_MON.cats);
-    if (t) {
-      const options = echoOptions(t, rng);
-      return { type: 'pickDe', echo: t, prompt: `发音怪：${options.join(' 还是 ')}？`, focus: t.target, options, answer: t.target };
-    }
-  }
-  if (am === 'attack' && has(s.level, 'pron') && !b.echoDone && !b.tutorial && !b.trial && !fresh && !b.pluralMon) {
-    const t = echoTask(s, w, rng);
-    if (t) {
-      const options = echoOptions(t, rng);
-      return { type: 'pickDe', echo: t, prompt: `回音怪：${options.join(' 还是 ')}？`, focus: t.target, options, answer: t.target };
-    }
-  }
-  // 结构魔: every other attack question is the weil clause.
-  if (am === 'attack' && b.structMon && b.qIndex % 2 === 0 && !b.finishOwn) {
-    const t = structTasks(w);
-    if (t.length) return gramQuestion(t[Math.floor(rng() * t.length)], null);
-  }
-  // B2 怪种: every other attack question is the monster's own kind.
-  if (am === 'attack' && b.b2Mon && b.qIndex % 2 === 0) {
-    const t = b2Task(s, w, rng, b.b2Mon, b.rwKind);
-    if (t) return gramQuestion(t, null);
-  }
-  // 先认后写 (Lucas 11-27 改): a word met but never written right gets one writing try in this fight, after any special
-  // monster's own opener.
-  if (am === 'attack' && secondWriteDue(s, b)) return firstWriteQ(true);
-  // 语法线 (0.7–0.8): once a system is open, the word monster sometimes asks it on its own word (first time with its board).
-  if (am === 'attack' && !fresh && !b.tutorial && !b.trial && !b.pluralMon && !b.verify && !b.gramDungeon && (b.stage >= 1 || b.kind !== 'new')) {
-    const g = gramFor(s, w, rng, b.gramAsked ?? 0);
-    if (g) return gramQuestion(g.task, g.board);
-  }
-  // Question ladder: each correct hit asks about another side of the word, never the same
-  // question twice in a row (Lucas, playtest 2026-11-19: three der clicks in a row is boring).
-  // New words: article → hear it and pick the meaning → type it (once typing is unlocked).
-  // 完形填空: words with example sentences get the cloze into the ladder (Lucas 2026-11-20).
-  // 介词空 (游戏设计 六, rev 707): takes about 1/5 (1/4 from 31) of the cloze slots when the word's own sentence has
-  // an open preposition phrase.
-  const prepQ = (): Question | null => {
-    if (am !== 'attack' || fresh || b.tutorial || b.trial || !canType || (b.kind === 'new' && b.stage === 0)) return null;
-    if (rng() >= (s.level >= PREP_CFG.highFrom ? PREP_CFG.shareHigh : PREP_CFG.shareLow)) return null;
-    const t = prepBlankTask(s, w, rng, (full) => seenNow.has(lineKey(full)));
-    return t ? gramQuestion(t, boardDue(s, t.sys)) : null;
-  };
-  const cl = hasExamples(w) || (isNoun && has(s.level, 'slot')) ? () => prepQ() ?? writeQ() ?? (hasExamples(w) ? clozeQ(s, w, rng) : null) ?? (isNoun ? article() : meaning()) : null;
-  if (canConj) {
-    const verbLadder = b.stage === 0 ? [meaning, cl ?? conj, conj, pickDe] : [conj, cl ?? pickDe, conj, meaning];
-    return verbLadder[b.step % verbLadder.length]();
-  }
-  if (b.pluralDue && canType) {
-    const pl = [plural, cl ?? typed, typed, article];
-    return pl[b.step % pl.length]();
-  }
-  // Reviews from Lv6: never the old choice questions again; typing and cloze (form cloze from Lv11).
-  if (b.kind === 'due' && canType && s.level >= 6) {
-    const rv: Array<() => Question> = cl ? [cl, typed] : [typed];
-    return rv[b.step % rv.length]();
-  }
-  if (cl) {
-    // Lv6+: at least half the questions are cloze or typing; a plain choice only opens a new word.
-    const lv6 = s.level >= 6;
-    const ladder2: Array<() => Question> =
-      b.stage === 0
-        ? isNoun
-          ? lv6 ? [article, cl, typed, cl] : canType ? [article, cl, meaning, cl] : [article, meaning, cl] // 1.0.28: Lv1 认两次就够，填空只在没打死时出
-          : lv6 ? [meaning, cl, typed, cl] : [meaning, cl, pickDe, cl]
-        : lv6
-          ? [cl, typed, cl, isNoun ? article : pickDe]
-          : canType
-            ? [cl, typed, isNoun ? article : pickDe]
-            : [cl, isNoun ? article : pickDe];
-    return ladder2[b.step % ladder2.length]();
-  }
-  const ladder: Array<() => Question> =
-    b.stage === 0
-      ? isNoun
-        ? [article, meaning, ...(canType ? [typed] : []), pickDe]
-        : [meaning, pickDe, ...(canType ? [typed] : [])]
-      : isNoun
-        ? canType
-          ? [article, typed, pickDe]
-          : [article, pickDe, meaning]
-        : canType
-          ? [pickDe, typed, meaning]
-          : [pickDe, meaning];
-  return ladder[b.step % ladder.length]();
-  }
 }
 
-/** 句型怪: the question of a classic-pattern monster (src/core/satzmuster.ts), or null when its line is missing. */
-function patternQ(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string): Question | null {
-  const w = b.word;
-  const p = patLine(w, (b.patK ??= Math.floor(rng() * patCount(w))));
-  if (!p) return null;
-  // 终结技: write the whole example from the Chinese.
-  if (move === 'sentence') {
-    const big = has(s.level, 'ultimate') && !b.ultUsed;
-    const { right, near } = CONFIG.ultimate;
-    return { type: 'sentence', pat: true, patKeys: p.blanks, big, prompt: `${big ? '终极技能' : '终结技'} · 句型：看中文，写出整句${big ? `。写对 ×${right}，有小错 ×${near}` : ''}`, focus: p.zh, answer: p.full, full: p.full };
+/** 句型怪: its sentences, the one for the key words first; the one its page showed comes last. */
+function patLines(s: GameState, b: Battle): PatLine[] {
+  const from = (b.patK ?? 0) + (b.met || meetDue(s, b) ? 1 : 0);
+  return Array.from({ length: patCount(b.word) }, (_, i) => patLine(b.word, from + i)).filter((p): p is PatLine => !!p);
+}
+
+/** Its key words were written (or, before typing opens, picked) right in this fight, alone or in a whole sentence. */
+const patDone = (b: Battle) => (b.asks ?? []).some((a) => a.ok && /^(pat|pick|whole)\|/.test(a.k));
+
+/** The sentence whose key words come next: after a miss another one. Null once they are done. */
+function patNext(s: GameState, b: Battle): PatLine | null {
+  if (patDone(b)) return null;
+  const last = lastAsk(b)?.k.split('|')[1];
+  const lines = patLines(s, b);
+  return lines.find((p) => flat(p.full) !== last) ?? lines[0] ?? null;
+}
+
+/** Sentence forms open at 11, earlier for a player who gets nearly all blanks right (adaptive.ts). */
+const formLevel = (s: GameState): number => (clozeModeAt(s) === 'form' ? Math.max(s.level, 11) : s.level);
+
+/** The gaps that ask its own word: singular, in a form this level writes; a never-met word only as the list has it. */
+function wordGaps(s: GameState, b: Battle): Question[] {
+  const w = b.word, lv = formLevel(s);
+  const all = dictAll(w, (p) => dictSlotOpen(w, p.blank, lv, p) && (!hasArticleQuestion(w) || !!w.plOnly || !pluralSlot(w, p)));
+  return (b.kind === 'new' && b.stage === 0 ? all.filter((q) => plainForm(w, q)) : all).filter((q) => !seenNow.has(lineKey(q.full!)) && !givesAux(b, q.full));
+}
+
+/** The gaps that ask another form of it than the ones written in this fight (person forms as soon as they are open). */
+function formGaps(s: GameState, b: Battle): Question[] {
+  const w = b.word, lv = formLevel(s);
+  const persons = personForms(s, w);
+  return dictAll(w, (p) => dictSlotOpen(w, p.blank, lv, p) || persons.has(flat(p.blank))).filter((q) => !seenNow.has(lineKey(q.full!)) && !givesAux(b, q.full) && mayAsk(b, q));
+}
+
+/** What a verb's person forms look like, once this level conjugates it. */
+const personForms = (s: GameState, w: Word): Set<string> => new Set(w.pos === 'v' && conjOpen(s, w) ? Object.values(CONJ[w.de].forms).map((f) => bareForm(w, flat(f))) : []);
+
+/** What the sentence pickers below have to know about this fight. */
+function lookAt(b: Battle): void {
+  seenNow = new Set(b.shownLines ?? []);
+  // Its shouted half comes back as a question of its own, so no other question shows that sentence first.
+  if (b.saying && !b.sayingDone) seenNow.add(lineKey(`${b.saying.a} ${b.saying.b}`));
+  for (const t of rewritesLeft(b)) seenNow.add(lineKey(t.full!));
+  const cur = b.intent?.full ? lineKey(b.intent.full) : '';
+  preferNow = cur && !seenNow.has(cur) ? cur : '';
+}
+
+/** 改写怪: what it can still ask to be rewritten: sentences not on screen yet, and the ones missed. */
+function rewritesLeft(b: Battle): GramTask[] {
+  return ((b.rwKind && ownRewrites(b.word).get(b.rwKind)) || []).filter((t) => {
+    const k = askKey(gramQuestion(t)), had = (b.asks ?? []).filter((a) => a.k === k);
+    return had.length ? !had.some((a) => a.ok) : !b.shownLines?.includes(lineKey(t.full!));
+  });
+}
+
+/** Several draws: a generator that came up with a known question may still have a new one. */
+const DRAWS = 3;
+
+/** 没有新的可问就打死 (一场里的出题顺序): everything this monster could ask was answered right. A chain offer (格位连锁) is a
+ *  bonus on a monster that stands, not a reason to keep it standing. */
+export function nothingNew(s: GameState, b: Battle, inPack = false): boolean {
+  if (b.tutorial === 'loss' || b.letterMon) return false;
+  const a = asker(s, b.chainOffer || b.direct ? { ...b, chainOffer: false, direct: false } : b, 'attack', makeRng(b.qIndex * 7919 + b.turn), undefined, inPack);
+  for (let i = 0; i < DRAWS; i++) if (a.next()) return false;
+  return true;
+}
+
+function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, inPack = false, mates: Battle[] = []): Question {
+  const said = b.saidLines?.slice(), ownLine = b.intent;
+  noteSaid(b);
+  let a = asker(s, b, move, rng, skillId, inPack, mates);
+  let q: Question | null = null, told: Question | null = null;
+  const look = (): void => {
+    // (After a right answer it stands because nothingNew drew something new: it is there to be found.)
+    for (let i = 0; i < (lastAsk(b)?.ok ? 4 * DRAWS : DRAWS) && !q; i++) {
+      q = a.next();
+      // Its line is on screen while the article (haben / sein) is picked: not with the answer of this question in it.
+      if (q && move !== 'skill' && stanceFirst(q, b) && lineLeaks(b.intent?.line, q)) (told = q), (q = null);
+    }
+  };
+  look();
+  if (!q && !told && lastAsk(b)?.ok && b.intent?.full) {
+    // All that was left is the sentence it is just saying: it only mumbles this turn.
+    Object.assign(b, { intent: { ...ownLine, ...MUMBLE }, saidLines: said });
+    a = asker(s, b, move, rng, skillId, inPack, mates);
+    look();
+    if (!q) b.intent = ownLine;
   }
-  const canType = has(s.level, 'typing');
-  const pool = move === 'skill' ? (((skillId as PoolId) && POOL[skillId as PoolId] ? skillId : combatSkills(s).find((x) => poolReady(s, b, x)) ?? 'storm') as PoolId) : undefined;
-  // 初见教学: the first question of a never-met pattern is a choice, with its spelling and meaning shown.
-  if ((b.kind === 'new' && b.stage === 0 && b.step === 0 && move !== 'skill') || !canType) {
-    return { type: 'cloze', pat: true, prompt: `句型怪：选出填进空里的关键词 · ${p.zh}`, focus: p.shown, answer: optionText(p), options: patOptions(w, p, rng), clozeMode: 'pick', full: p.full, clozeZh: p.zh, pool };
+  if (!q && told) {
+    // Nothing else to ask: it only mumbles this turn.
+    b.intent = { ...b.intent, ...MUMBLE };
+    b.perfektRest = !!b.perfekt;
+    q = told;
   }
-  // Every third question of a pattern met before: the whole example.
-  if (b.stage >= 1 && b.step % 3 === 2 && move === 'attack' && !b.verify && !b.challenge) {
-    return { type: 'sentence', pat: true, patKeys: p.blanks, prompt: '句型怪：看中文写出整句（关键词齐全、顺序对就算对）', focus: p.zh, answer: p.full, full: p.full };
-  }
-  const n = p.blanks.length;
-  const head = b.verify ? '不看提示再写一次 · ' : b.challenge ? '挑战怪 · ' : '';
-  const tip = n > 1 ? `按顺序打出 ${n} 个空的关键词，用空格隔开` : '打出空里的关键词';
-  return { type: 'cloze', pat: true, prompt: `${head}句型怪：${tip} · ${p.zh}`, focus: p.shown, answer: p.answer, clozeMode: 'base', full: p.full, clozeZh: p.zh, pool };
+  q ??= a.again();
+  if (move === 'attack' && !q.chain) b.chainOffer = false;
+  if (q.gram?.sys === 'listen' || q.gram?.sys === 'blind') b.replays = LISTEN.replays + (b.fx.charm?.replay ?? 0);
+  if (move !== 'skill' && move !== 'sentence' && c1Hard(b) && qTier(q) === 2) b.c1Up = true;
+  if (move === 'inscribe') return { ...q, inscribed: true };
+  if (move === 'whisper') return whisperOf(q, b.word);
+  // 点名齐鸣 (rev 234): after the target's answer, write each same-stance mate's own word (with the article).
+  if (move === 'chorus') return { ...q, chorus: true, mates: mates.length ? chorusMates(b, mates).map((o) => o.word.id) : undefined };
+  return q;
 }
 
 /** 低语: choice questions lose one wrong option, typed ones show the first letter. */
@@ -2259,12 +2702,13 @@ export function sayingQuestion(s: GameState, say: SayLine, rng: Rng): Question {
   return { type: 'saying', prompt, focus, options: shuffle(rng, [say.b, ...others]), answer: say.b, say };
 }
 
-/** Rolls whether a fresh one-on-one monster is a 接句怪 (Lv3+, about 1 in 8) — only when its word has a line. */
-export function rollSaying(s: GameState, w: Word, rng: Rng): SayLine | undefined {
+/** Rolls whether a fresh one-on-one monster is a 接句怪 (Lv3+, about 1 in 8) — only when its word has a line (a 改写怪: one it
+ *  will not ask to be rewritten). */
+export function rollSaying(s: GameState, b: Battle, rng: Rng): SayLine | undefined {
   if (s.level < SAYING_CFG.fromLevel || rng() >= SAYING_CFG.chance) return undefined;
-  return sayLineFor(w, rng);
+  const say = sayLineFor(b.word, rng);
+  return say && rewritesLeft(b).some((t) => lineKey(t.full!) === lineKey(`${say.a} ${say.b}`)) ? undefined : say;
 }
-
 
 /** The sentence pattern the next 句式 on this monster uses: only for words in your wordbook, each pattern once per fight. */
 export function sentencePattern(s: GameState, b: Battle): Pattern | null {
@@ -2518,8 +2962,22 @@ export function comboTier(combo: number): string | null {
   return null;
 }
 
-const ARTICLE_RE = /^(der|die|das|den|dem|des|ein|eine|einen|einem|einer|eines|kein|keine|keinen|mein|meine|meinen|meinem|dein|deine|deinen|ihr|ihre|ihren|ihrem|seine?n?)\s/i;
 const ELEMENT_BY_GENDER: Record<'m' | 'f' | 'n' | 'pl', Element> = { m: 'ice', f: 'fire', n: 'poison', pl: 'lightning' };
+
+/** What the log calls a monster (一场里的出题顺序: no line names a word that is still to be written): with its article once
+ *  that was on screen in this fight, the bare word once its spelling was, before that `zh`, its meaning. */
+export function logName(b: Battle, zh: string): string {
+  const over = !!b.outcome || !!b.verifyDone;
+  if (!b.spellSeen && !b.wrote && !over) return zh;
+  if (b.pluralMon && b.word.pl) return `die ${b.word.pl}`;
+  return over || b.wrote || b.artSeen || !hasArticleQuestion(b.word) ? fullForm(b.word) : b.word.de;
+}
+
+/** What is read aloud when a question has no German sentence of its own (a crit, V on the result page): the monster's name,
+ *  nothing while that word is still to be written. */
+export function sayName(s: GameState, b: Battle): string {
+  return has(s.level, 'typing') && !ownDone(b) && !b.outcome ? '' : fullForm(b.word);
+}
 
 /**
  * 墨水风暴 overkill in a pack spills once onto the next monster (charging first, then lowest HP),
@@ -2530,12 +2988,12 @@ export function spillStorm(s: GameState, pack: Battle[], from: Battle, overkill:
   const rest = pack.filter((x) => x !== from && !x.outcome && x.monster.hp > 1);
   if (!rest.length) return 0;
   const next = rest.find((x) => x.intent.kind === 'charge') ?? rest.reduce((a, x) => (x.monster.hp < a.monster.hp ? x : a));
-  void typedLike, s; // kept for the call sites
+  void typedLike; // kept for the call sites
   let d = overkill;
   d = Math.min(Math.round(d), next.monster.hp - 1);
   if (d <= 0) return 0;
   next.monster.hp -= d;
-  log.push({ text: `墨水溅到 ${fullForm(next.word)} 身上：${d}。最后一下，得写它自己的名字。`, tone: 'good' });
+  log.push({ text: `墨水溅到${next.word.erode ? '旁边那只' : ` ${logName(next, plateMeaning(next.word, s.settings))} `}身上：${d}。最后一下，得写它自己的名字。`, tone: 'good' });
   return d;
 }
 
@@ -2615,7 +3073,7 @@ function cutCheck(s: GameState, b: Battle, q: Question, input: string, ok: boole
   // 句中默写 (练中学): its answer is the slot's form (einen Tee), shown nowhere on screen.
   const plainTyped = (((q.type === 'typed' || clozeDict) && q.answer === fullForm(w)) || !!q.dict) && !q.whispered && !b.phrase && !q.scrambled;
   const typo = !ok && plainTyped && q.answer === fullForm(w) && typoOk(input, w, !!w.art);
-  if (b.verify && !b.verifyDone && (q.type === 'typed' || q.dict)) {
+  if (b.verify && !b.verifyDone && (q.type === 'typed' || q.dict || (q.pat && !q.options))) {
     b.verifyDone = true;
     if (ok || typo) {
       b.cutReady = true;
@@ -2644,10 +3102,56 @@ function cutCheck(s: GameState, b: Battle, q: Question, input: string, ok: boole
   // Anything that put the spelling on screen (the question itself, or a wrong answer's correction).
   // 审查修订: the full sentence shown after a right answer counts as having seen the spelling too.
   if (SHOWS_SPELLING.has(q.type) || (q.type === 'cloze' && q.clozeMode === 'pick') || !ok || q.whispered || (ok && !!(q.full || q.gram?.full)) || (q.read && q.read.as !== 'right')) b.spellSeen = true;
-  for (const x of [q.full, q.gram?.full]) if (x) (b.seenLines ??= []).push(lineKey(x));
-  // 1.0.54: the result shows these whole (the line comes back whole after a right answer), so no writing question takes them again.
-  for (const x of [q.full, q.gram?.full, b.intent?.full]) if (x) (b.shownLines ??= []).push(lineKey(x));
   return { notes, report };
+}
+
+/** The answer holds the monster's own word: a noun with its article, a crowd's plural, a pattern's key words, a sentence by
+ *  what its check found, the gap of a 盲听. A person form, a pronoun, a grammar question or the bare noun is not the word
+ *  itself. */
+function answersOwn(b: Battle, q: Question, found: Word | undefined): boolean {
+  if (q.gram?.sys === 'blind') return b.pluralMon ? hasPlural(b.word, q.answer) : !hasArticleQuestion(b.word) || !!typedArticle(q.answer ?? '', b.word);
+  if (q.gram || q.pron || q.split || q.pool === 'colloc' || q.review || q.partner || q.options) return false;
+  if (q.type === 'sentence' || q.write || q.type === 'storm') return found?.id === b.word.id;
+  if (q.type === 'plural') return !!b.pluralMon;
+  if (q.type !== 'typed' && q.type !== 'cloze' && q.type !== 'steady') return false;
+  return !!q.pat || !!q.dict || !!b.pluralMon || !hasArticleQuestion(b.word) || !!typedArticle(q.answer ?? '', b.word);
+}
+
+/** A sentence with a slip in it, or right by the player's own word, still has the word right: a noun with its article. */
+const ownInLine = (input: string, fix: string | undefined, w: Word): boolean => !!findUse(input, w) && (!hasArticleQuestion(w) || !fix || typedArticle(input, w) === typedArticle(fix, w));
+
+/** A pack mate's own word was written in an answer to the target (齐鸣, und). */
+function nameWritten(o: Battle, k: string, f: string | undefined, clean: boolean): void {
+  o.wrote = true;
+  o.direct = o.directOffer = false;
+  if (clean) o.wroteClean = true;
+  if (o.word.art) o.artSeen = true;
+  (o.asks ??= []).push({ k, ...(f ? { f } : {}), lv: null, ok: true });
+  o.justShown = shownBy([fullForm(o.word)]);
+}
+
+/** 一场里的出题顺序 (askOrder.ts): what was asked, and what its result page leaves on screen. The sentences on it are not
+ *  asked for again (1.0.54); the line comes back whole after a right answer. */
+function noteAsk(b: Battle, q: Question, lv: Asked['lv'], ok: boolean, correct: string): void {
+  const w = b.word;
+  const whole = q.type === 'sentence' ? q.full ?? q.answer : q.write ? correct : undefined;
+  const f = formOf(w, q) ?? (ok ? formInLine(w, whole) : undefined);
+  const storm = q.type === 'storm' ? q.forms ?? [] : [];
+  for (const x of stormWrote(w, storm.slice(0, b.stormHits ?? 0))) (b.asks ??= []).push({ k: `storm|${x}`, f: x, lv: null, ok: true });
+  (b.asks ??= []).push({ k: askKey(q), ...(f ? { f } : {}), a: flat(typedOf(q)), line: lineOf(q), lv, ok });
+  // (The sentences in the boxes of 墨水风暴 stand there with the form in them.)
+  const boxes = storm.map((x) => (x.label.includes('___') ? x.label.replace(/^[^A-Za-zÄÖÜäöü]*：/, '').replace('___', x.answer) : x.answer));
+  const lines = [q.full, q.gram?.full, q.say ? `${q.say.a} ${q.say.b}` : undefined, whole, ...boxes, lineBack(b, q, ok) ? b.intent?.full : undefined].filter((x): x is string => !!x);
+  for (const x of [...lines, ...(q.listen ? [q.listen] : [])]) (b.shownLines ??= []).push(lineKey(x));
+  b.paper = undefined;
+  // (A word picked from a list, or by ear, stands on its result page with its article: die Rechnung.)
+  const page = [...lines, q.focus, correct, b.intent?.line, ...(q.type === 'pickDe' && !q.gram && hasArticleQuestion(w) ? [fullForm(w)] : [])];
+  b.justShown = shownBy(page);
+  b.justSaid = b.intent?.full && b.intent.line.includes('mmh') ? { full: flat(b.intent.full), line: flat(b.intent.line) } : undefined;
+  const shout = b.saying && b.intent.line === shoutLine(b.saying).line ? `${b.saying.a} ${b.saying.b}` : undefined;
+  b.justHeard = shownBy([q.listen, shout]);
+  if (w.art && (q.type === 'article' || (q.type === 'steady' && !!q.options?.includes('der')) || page.some((x) => !!typedArticle(x, w)))) b.artSeen = true;
+  if (b.perfekt && page.some((x) => auxShown(w, x))) b.artSeen = true;
 }
 
 /** Did the answer give the fighting monster's word (der/die/das + noun, or the bare word) instead of the reviewed one? */
@@ -2725,7 +3229,7 @@ export function resolveTurn(
   b.directOffer = false; // the offer stands only before the first question
   const log: LogLine[] = [];
   const multi = pack.length > 1;
-  const tagOf = (x: Battle) => (multi ? `${x.spellSeen ? fullForm(x.word) : x.word.erode ? '它' : plateMeaning(x.word, s.settings)} ` : '它');
+  const tagOf = (x: Battle) => (multi ? `${logName(x, x.word.erode ? '它' : plateMeaning(x.word, s.settings))} ` : '它');
   const alive0 = pack.filter((x) => !x.outcome);
   const dmgMult = packDamageMult(alive0.length);
   // 药片 (物品栏): no answer this turn; the monsters act as after a right one (a charged hit still lands).
@@ -2734,8 +3238,11 @@ export function resolveTurn(
   const m = b.monster;
   const intent = b.intent;
   const ok = verdict.ok;
-  // 题型跟准确率走: plain example clozes on the target count toward the step up / down.
-  if (q.type === 'cloze' && !q.write && !q.review && !q.partner && !q.dict && !q.gram) noteCloze(s, ok);
+  // 一场里的出题顺序: its layer and whether its article was known, as the question was asked.
+  const layer = layerOf(b, q, move);
+  const artBefore = !!b.artSeen;
+  // 题型跟准确率走: gaps in the target's sentences count toward the step up / down (not the first writing of a new word).
+  if (q.type === 'cloze' && !q.write && !q.review && !q.partner && !q.gram && !q.firstWrite) noteCloze(s, ok);
   // 点名 that names another monster in the pack hits that one for half damage (and counts as wrong).
   const stray = q.type === 'callout' && !ok ? alive0.find((x) => x !== b && articlesOf(x.word).includes(input as Article)) ?? null : null;
   const clozeTyped = q.type === 'cloze' && q.clozeMode !== 'pick';
@@ -2747,8 +3254,18 @@ export function resolveTurn(
   // 审查修订 A6/A11: 排句 and 连句 show the words on screen: copying them is not 会写, 用过 or the 归名 blow.
   const shownWords = q.write === 'order' || q.write === 'link' || !!q.scrambled || unsure; // 精英 2.0 碎名: the letters were shown
   const typedQ = !q.voiced && !shownWords && (q.type === 'typed' || q.type === 'sentence' || q.type === 'conj' || q.type === 'plural' || clozeTyped || stormAll);
-  // 先认后写: its own word written right (with or without a hint) opens the killing blow.
-  if (ok && typedQ && !q.review && !q.partner && (q.type !== 'sentence' || verdict.word?.id === b.word.id)) b.wrote = true;
+  // 先认后写: its own word written right (with or without a hint) opens what lies deeper, and the killing blow; without a
+  // hint the kill counts as typed, whatever question ends it. Said aloud it opens the same, but proves no spelling.
+  if (ok && !itemTurn && !shownWords && answersOwn(b, q, verdict.word)) {
+    if (q.voiced) b.saidOwn = true;
+    else {
+      b.wrote = true;
+      if (!q.whispered) b.wroteClean = true;
+    }
+  } else if (ok && !itemTurn && unsure && ownInLine(input, verdict.read?.fix, b.word)) b.wrote = true;
+  // The first box of 墨水风暴 is the word itself: written, also when a later one went wrong (no proof for the word book).
+  else if (ok && !itemTurn && q.type === 'storm' && q.forms && !b.pluralMon) b.wrote = true;
+  else if (ok && q.type === 'conj') b.saidOwn = true;
   // 认过的词自动选相 (1.0.26): its own noun written with a right-gender article proves the gender; a wrong-gender one
   // (das Tisch, einen Tasse) takes the proof back. A case slip (der/den) is neither.
   if ((typedQ || near) && b.word.art && !b.pluralMon && !q.whispered && !q.review && !q.partner && (q.type !== 'sentence' || !verdict.word || verdict.word.id === b.word.id)) {
@@ -2762,7 +3279,6 @@ export function resolveTurn(
     }
   }
   if (!ok && q.firstWrite) b.firstWriteMiss = (b.firstWriteMiss ?? 0) + 1;
-  if (q.deep) (b.deepAsked ??= []).push(q.deep);
   // 写出的冠词就算选相 (1.0.108): decided on the question as it was asked; byWriting = this answer set the stance.
   const writes = ok && !itemTurn && writesStance(q, b);
   let byWriting = false;
@@ -2792,19 +3308,26 @@ export function resolveTurn(
   if (!itemTurn) {
     b.qIndex += 1;
     if (q.type === 'sentence') b.sxUsed = (b.sxUsed ?? 0) + 1;
-    if (q.gram && !q.gram.pb?.blank) b.gramAsked = (b.gramAsked ?? 0) + 1;
+    if (q.gram && layer === 3 && !q.gram.pb?.blank) b.gramAsked = (b.gramAsked ?? 0) + 1;
     // 介词空 / 介词秘境: per-preposition and per-kind accuracy (more questions where you miss, 3-choice below 60%).
     if (q.gram?.pb && !q.whispered) notePrep(s, q.gram.pb, ok);
     // 按需出语法 (1.0.50): right / asked per grammar, so weak and long-unseen grammar comes first.
     if (q.gram && !q.gram.pb && !q.whispered && GRAM_LV[q.gram.sys] !== undefined) noteGram(s, q.gram.sys, ok);
+    if (q.gram) noteRewrite(s, q.gram);
     // 规律书 2.0 (1.0.78): the same answer counted on its book entry (我的语法、三档、弱项).
     if (!q.whispered && !unsure) noteBook(s, bookEntryOfQuestion(q, b.word), ok);
-    if (q.gram?.sys === 'notice' && b.notice) {
-      // C1 文章: which content questions were answered right (a hint or a miss ends the article bonus).
-      const n = noticeById(b.notice.id);
-      if (ok && !q.whispered && n) b.notice.right = [...new Set([...(b.notice.right ?? []), b.notice.i % n.qs.length])];
-      else b.notice.miss = true;
-      b.notice.i += 1;
+    if (b.notice) {
+      const at = b.notice;
+      const i = q.gram?.sys === 'notice' ? q.gram.nq ?? at.i : undefined;
+      at.last = i !== undefined && !ok ? i : undefined;
+      if (i !== undefined) {
+        // Right once and it is not asked again; missed, it comes back after the others. A hint or a miss ends the C1
+        // article bonus.
+        if (ok) at.right = [...new Set([...(at.right ?? []), i])];
+        if (!ok || q.whispered) at.miss = true;
+        at.wrong = [...(at.wrong ?? []).filter((x) => x !== i), ...(ok ? [] : [i])];
+        if (i === at.i) at.i += 1;
+      }
     }
     if (q.gram?.sys === 'listen' || q.gram?.sys === 'blind') {
       b.listenDone = true;
@@ -2816,8 +3339,8 @@ export function resolveTurn(
       p.mix = [...new Set([...(p.mix ?? []), q.gram.mix])];
     }
     if (q.partner) b.partnerDone = true;
-    // 复习怪: its opening 句中默写 right → back to 归名 now (the gap restarts at 1 day).
-    if (b.reviewMon && q.dict && ok && !q.whispered && b.qIndex === 1) {
+    // 复习怪: its opening writing right → back to 归名 now (the gap restarts at 1 day).
+    if (b.reviewMon && (q.dict || q.type === 'typed') && ok && !q.whispered && b.qIndex === 1) {
       const p = s.words[b.word.id];
       if (p && !p.retired && (p.lapsed || p.stage === 3)) {
         p.relapse += p.lapsed && !p.gap ? 1 : 0;
@@ -2844,8 +3367,8 @@ export function resolveTurn(
       b.hinted = false;
       if (s.words[b.word.id]) delete s.words[b.word.id].hinted;
     }
-    // 审查修订: the 先教后考 turn (the answer was on screen) is teaching only: not 认得, not part of 全对跳阶.
-    const taughtNow = !!b.phaseTaught && b.phaseTaught === b.turn;
+    // 审查修订: reading the page aloud (the answer was on screen) is teaching only: not 认得, not part of 全对跳阶.
+    const taughtNow = !!q.aloud;
     if (!taughtNow && !q.review && !q.partner && q.type !== 'saying' && (!ok || q.whispered || near)) b.flawed = true;
     if (!taughtNow && !q.review && !q.partner && q.type !== 'saying' && !ok) b.wrongs = (b.wrongs ?? 0) + 1;
     if (ok && !q.whispered && !q.review && !q.partner && q.type === 'cloze' && !shownWords) b.usedOk = true;
@@ -2871,6 +3394,11 @@ export function resolveTurn(
       /* 开口作答: says nothing about spelling, so no 斩杀 check either way */
     } else if (!q.review) cutFx = cutCheck(s, b, q, input, ok);
     if (cutFx.notes.length) verdict.notes.push(...cutFx.notes);
+    if (!q.review && !q.partner && !q.aloud) {
+      noteAsk(b, q, layer, ok, verdict.correct);
+      if (near) lastAsk(b)!.slip = true;
+    }
+    if (b.saying && ownDone(b) && !sayingDue(s, b, multi)) b.sayingDone = true;
     if (q.type === 'saying') {
       b.sayingDone = true;
       const x = q.say!;
@@ -2930,6 +3458,10 @@ export function resolveTurn(
     if (!ok && !kept) cfx.run = 0;
     cfx.res = Math.min(cfx.res, resMax(s));
 
+    // 齐鸣: a mate's name written right is not asked for again, whatever became of the target (no ring, no hit).
+    const named = q.mates && multi ? pack.filter((o) => o !== b && !o.outcome && q.mates!.includes(o.word.id) && b.chorusHits?.includes(o.word.id)) : [];
+    for (const o of named) nameWritten(o, 'typed', flat(fullForm(o.word)), !q.whispered);
+
     // --- 1. You act first.
     if (ok) {
       const afterWrong = b.wrongStreak > 0;
@@ -2956,6 +3488,10 @@ export function resolveTurn(
         // 稳住 (rev 425): no damage; the next 2 wrong answers cost no HP and keep the combo.
         cfx.guard = 2;
         log.push({ text: `「稳住」——你沉下身子。接下来${cfx.guard === 3 ? '三' : '两'}次答错，都不扣血、不断连击。`, tone: 'good' });
+        if (ownDone(b) && !b.cutReady && !shieldUp(b) && nothingNew(s, b, multi)) {
+          m.hp = 0;
+          log.push({ text: `${tagOf(b)}该问的都答对了，它撑不住了。`, tone: 'good' });
+        }
       } else {
         const atk = attack(s);
         // 低语: the hinted question hits like one tier easier (typed → choice armor, hard → typed, no armor break).
@@ -3058,7 +3594,7 @@ export function resolveTurn(
           const soft = (b.perfekt && s.level <= CONFIG.perfekt.softUntil) || s.level <= CONFIG.phase.softUntil || (pc === 'acc' && s.level === CONFIG.phase.accFrom) || (pc === 'dat' && s.level === CONFIG.phase.datFrom);
           if (writes && !phaseRight(b)) (b.phase = phaseShown(b)!), (b.phaseAuto = false), (byWriting = true);
           phaseFx = phaseRight(b) ? 'right' : soft ? 'soft' : 'wrong';
-          if (b.perfekt && phaseFx !== 'soft' && !q.whispered) noteBook(s, entryForKind('perfekt'), phaseFx === 'right');
+          if (b.perfekt && phaseFx !== 'soft' && !q.whispered && !b.phaseAuto) noteBook(s, entryForKind('perfekt'), phaseFx === 'right');
         }
         if (phaseFx === 'wrong') {
           // Resisted: whatever break it had is gone, and this hit meets doubled armor.
@@ -3094,16 +3630,18 @@ export function resolveTurn(
         // 认过 (1.0.26): a first pick right in a fight that taught nothing proves the gender; a picked wrong-gender
         // stance takes the proof back (a wrong case form on a known gender does not).
         // 1.0.108: an article that was written is judged by the typed-article rule above (a hinted or copied one proves nothing).
-        if (phaseFx === 'right' && !byWriting && !b.phaseAuto && b.phaseTaught !== b.turn) b.phaseOwn = true;
-        if (phaseFx === 'right' && !byWriting && !b.phaseAuto && !b.phaseMiss && !b.phaseTaught && !b.pluralMon && !b.perfekt) setArtKnown(s, b.word, true);
-        else if ((phaseFx === 'wrong' || phaseFx === 'soft') && b.phase && !b.phaseAuto && !b.perfekt) {
+        if (phaseFx === 'right' && !byWriting && !b.phaseAuto) b.phaseOwn = true;
+        if (phaseFx === 'right' && !byWriting && !b.phaseAuto && !b.phaseMiss && !artBefore && !b.pluralMon && !b.perfekt) setArtKnown(s, b.word, true);
+        else if ((phaseFx === 'wrong' || phaseFx === 'soft') && b.phase && !b.phaseAuto) {
           b.phaseMiss = true;
-          if (!b.pluralMon && genderSlip(b.word, b.phase)) setArtKnown(s, b.word, false);
+          if (!b.perfekt && !b.pluralMon && genderSlip(b.word, b.phase)) setArtKnown(s, b.word, false);
+          // The log just said the right one (not haben: that says sein).
+          if (phaseFx === 'soft' || intent.caseArt || b.perfekt) b.artSeen = true;
         }
         mult *= talentDamage(s, b, q, { typedLike, clozeTyped, tier, phaseRight: phaseFx === 'right', broken: wasBroken || tier === 2, log });
         if (b.structMon && q.gram?.sys !== 'struct') mult *= STRUCT.otherMult;
         if (b.pronMon && !q.echo) mult *= PRON_MON.otherMult;
-        if (b.b2Mon && !q.gram?.special) mult *= B2_CFG.otherMult;
+        if (b.b2Mon && !q.gram?.special && (!b.rwKind || rewritesLeft(b).length)) mult *= B2_CFG.otherMult;
         const judged = b.judgement;
         if (judged) {
           mult *= 2;
@@ -3124,13 +3662,17 @@ export function resolveTurn(
         // 精英 2.0 护盾 (1.0.79): the article is asked on the stance, not by a question of its own (the stance already
         // is the article question). While the shield stands, a hit with the wrong stance does not get through and the
         // stance is cleared for a fresh pick; the first right-stance hit breaks it and lands in full. A move with no
-        // stance (a skill) does half and cannot break it. A stance this level does not punish yet ('soft') does half.
+        // stance (a skill) breaks it when the article was written in its answer, else it does half and cannot break it.
+        // A stance this level does not punish yet ('soft') does half.
         let shieldBlocked = false;
         if (shieldUp(b)) {
-          if (!(stanceMove && needsPhase(b))) playerDamage = Math.max(1, Math.round(playerDamage * ELITE_SHIELD_MULT));
+          if (move === 'skill' && !q.options && (q.type === 'storm' || typedArticle(q.answer ?? '', b.word))) {
+            b.shieldDown = true;
+            log.push({ text: '护盾碎了：冠词写对了。', tone: 'good' });
+          } else if (!(stanceMove && needsPhase(b))) playerDamage = Math.max(1, Math.round(playerDamage * ELITE_SHIELD_MULT));
           else if (phaseFx === 'right') {
             b.shieldDown = true;
-            log.push({ text: '护盾碎了：冠词选对了。', tone: 'good' });
+            log.push({ text: `护盾碎了：冠词${byWriting ? '写' : '选'}对了。`, tone: 'good' });
           } else if (phaseFx === 'soft') playerDamage = Math.max(1, Math.round(playerDamage * ELITE_SHIELD_MULT));
           else {
             shieldBlocked = true;
@@ -3140,12 +3682,19 @@ export function resolveTurn(
             log.push({ text: '护盾挡住了：冠词不对，重选再打。', tone: 'bad' });
           }
         }
-        // The saying alone never finishes it: the word itself still has to be answered.
-        if (q.type === 'saying') playerDamage = Math.max(1, Math.min(playerDamage, m.hp - 1));
-        // 残句: each right step takes a third; only the third step (writing it whole) finishes it.
+        // The saying alone never finishes it: the word itself still has to be answered. Nor does reading its page aloud.
+        if ((q.type === 'saying' && !ownDone(b)) || q.aloud) playerDamage = Math.max(1, Math.min(playerDamage, m.hp - 1));
+        // 残句: each right step takes a third; only writing it whole finishes it.
         if (b.phrase) {
-          b.phraseStep = (b.phraseStep ?? 0) + 1;
-          playerDamage = b.phraseStep >= 3 ? m.hp : Math.max(1, Math.min(Math.ceil(m.maxHp / 3), m.hp - 1));
+          const whole = q.type === 'sentence';
+          b.phraseStep = whole ? 3 : Math.min(2, (b.phraseStep ?? 0) + 1);
+          playerDamage = whole ? m.hp : Math.max(1, Math.min(Math.ceil(m.maxHp / 3), m.hp - 1));
+        }
+        const dealt = playerDamage;
+        // 没有新的可问就打死 (一场里的出题顺序): nothing it could still ask is new, so this answer ends it.
+        if (playerDamage < m.hp && !shieldBlocked && !b.cutReady && !shieldUp(b) && !q.aloud && nothingNew(s, b, multi)) {
+          playerDamage = m.hp;
+          log.push({ text: `${tagOf(b)}该问的都答对了，它撑不住了。`, tone: 'good' });
         }
 
         m.hp -= playerDamage;
@@ -3163,8 +3712,10 @@ export function resolveTurn(
         }
         const gHeal = gemSum(s, q.gram?.sys, 'heal');
         if (gHeal) s.hp = Math.min(maxHp(s), s.hp + Math.max(1, Math.round(maxHp(s) * gHeal))); // 言石 回血
-        s.stats.maxHit = Math.max(s.stats.maxHit, playerDamage);
+        s.stats.maxHit = Math.max(s.stats.maxHit, dealt);
         if (crit) s.stats.crits += 1;
+        // (A crit calls it by its name aloud: der Durst!)
+        if (crit && b.word.art && sayName(s, b)) b.artSeen = true;
         if ((charging || intent.kind === 'flee') && !shieldBlocked) interrupted = true;
         if (tier === 2 && rank(s, 'fengli')) tf.sharp = 0.1 * rank(s, 'fengli');
         if (rank(s, 'gesuo') && phaseFx === 'right' && caseQ(b, q) && b.turn - (b.chainAt ?? -99) >= 3 && chainForms(b.word)) {
@@ -3198,7 +3749,7 @@ export function resolveTurn(
           const hitOthers: string[] = [];
           const rings = needsPhase(b) ? phaseFx === 'right' : true;
           if (!rings) log.push({ text: '冠词没选对：齐鸣没响，只打中了目标。', tone: 'bad' });
-          for (const o of rings ? chorusMates(b, pack).filter((x) => !q.mates || (b.chorusHits ?? []).includes(x.word.id)) : []) {
+          for (const o of rings ? chorusMates(b, pack).filter((x) => !q.mates?.includes(x.word.id) || named.includes(x)) : []) {
             const auch = 1 + CONFIG.engrave.bonus * engraved(s, 'auch');
             const oArmor = needsPhase(o) ? effArmor(s, o, tier === 0 ? 1 : 2) : effArmor(s, o, tier);
             const d = Math.max(1, Math.round(atk * Math.min(chorusMult, CONFIG.damage.maxMultiplierOfBase) * auch * (1 - oArmor)));
@@ -3206,7 +3757,8 @@ export function resolveTurn(
             if (o.monster.broken > 0) o.monster.broken -= 1;
             if (o.intent.kind === 'charge' || o.intent.kind === 'flee') chorusStopped.add(o);
             o.phaseHit = true;
-            hitOthers.push(`${o.named || o.stage > 0 ? fullForm(o.word) : '另一只'} ${d}${chorusStopped.has(o) ? '（打断）' : ''}`);
+            if (nothingNew(s, o, true)) o.monster.hp = 0;
+            hitOthers.push(`${logName(o, o.word.erode ? '另一只' : plateMeaning(o.word, s.settings))} ${d}${chorusStopped.has(o) ? '（打断）' : ''}`);
           }
           if (hitOthers.length) log.push({ text: `齐鸣：${hitOthers.join('，')}。`, tone: 'good' });
         }
@@ -3214,9 +3766,11 @@ export function resolveTurn(
         if (q.undWord && multi) {
           const o = pack.find((x) => x !== b && !x.outcome && x.word.id === q.undWord!.id);
           if (o) {
-            const d = Math.max(1, Math.round(playerDamage * (1 - effArmor(s, o, tier))));
-            o.monster.hp = Math.max(0, o.monster.hp - d);
-            log.push({ text: `und：${q.undWord.de} 也挨了 ${d}。`, tone: 'good' });
+            const d = Math.max(1, Math.round(dealt * (1 - effArmor(s, o, tier))));
+            const clean = verdict.read?.as === 'right';
+            if (clean || ownInLine(input, verdict.read?.fix, o.word)) nameWritten(o, askKey(q), formInLine(o.word, q.answer), clean && !q.whispered);
+            o.monster.hp = nothingNew(s, o, true) ? 0 : Math.max(0, o.monster.hp - d);
+            log.push({ text: `und：${logName(o, plateMeaning(o.word, s.settings))} 也挨了 ${d}。`, tone: 'good' });
           }
         }
 
@@ -3232,7 +3786,7 @@ export function resolveTurn(
         const n = noticeById(b.notice.id);
         if (n && (b.notice.right?.length ?? 0) >= n.qs.length) m.hp = Math.min(m.hp, 0);
       }
-      if (m.hp <= 0 && extraHit(q) && !b.letterMon) {
+      if (m.hp <= 0 && extraHit(q) && !b.letterMon && !ownDone(b)) {
         m.hp = 1;
         // C1 文章 not read yet: it holds at 1 HP until every content question was asked, so all-right can pay.
         const artLeft = q.gram?.sys === 'notice' && c1ArticleOpen(s, b) && b.notice!.i < (noticeById(b.notice!.id)?.qs.length ?? 0);
@@ -3241,11 +3795,10 @@ export function resolveTurn(
           log.push({ text: `${tagOf(b)}只剩一口气：最后一下要答它自己的词。`, tone: 'info' });
         } else log.push({ text: `${tagOf(b)}只剩一口气，可文章还有题没答：答完它们，最后一下再答它自己的词。`, tone: 'info' });
       }
-      // 1.0.28 新词第一场走完认和写 (Lucas 2026-12-03): a choice answer leaves a never-written new word at 1 HP;
-      // the next question is the writing (先认后写), which can finish it (misses add hints, never a lock).
-      if (m.hp <= 0 && !typedQ && firstWriteDue(s, b)) {
+      const due = m.hp <= 0 ? owes(s, b, multi) : null;
+      if (due) {
         m.hp = 1;
-        log.push({ text: `${tagOf(b)}只剩一口气：写一次它的名字，收掉它。`, tone: 'info' });
+        log.push({ text: `${tagOf(b)}${due}`, tone: 'info' });
       }
       // 精英 2.0 三词合击: the last part holds at 1 HP; its last blow is the combo sentence.
       if (m.hp <= 0 && holdForCombo(b)) holdCombo(b, log);
@@ -3258,6 +3811,7 @@ export function resolveTurn(
         if (q.type === 'typed' && !q.withArticle && hasArticleQuestion(b.word)) b.lastKillTyped = false;
         // A noun's 归名 blow must write the article: only a form cloze that includes one (den Tee) counts.
         if (q.type === 'cloze' && hasArticleQuestion(b.word) && !((q.clozeMode === 'form' || q.dict) && ARTICLE_RE.test(q.answer ?? ''))) b.lastKillTyped = false;
+        if (b.wroteClean) b.lastKillTyped = true; // written by heart earlier in this fight
         log.push({ text: `${tagOf(b)}散了。`, tone: 'sys' });
         kills.push(b);
       }
@@ -3281,6 +3835,13 @@ export function resolveTurn(
         if (s.combo) log.push({ text: `星位：连击只减半（${s.combo}）。`, tone: 'info' });
       } else s.combo = 0;
       b.wrongStreak += 1;
+      // haben / sein picked wrong as well: said here and not asked again (of two, a second try is no question).
+      if (b.perfekt && b.phase && !b.phaseAuto && needsPhase(b) && !phaseRight(b)) {
+        phaseFx = s.level <= CONFIG.perfekt.softUntil ? 'soft' : 'wrong';
+        if (phaseFx === 'wrong' && !q.whispered) noteBook(s, entryForKind('perfekt'), false);
+        log.push({ text: `${b.phase} 不对：这里要 ${phaseShown(b)}。`, tone: 'bad' });
+        b.artSeen = true;
+      }
       if (b.stage === 2 && !b.slipped && b.kind === 'due' && !q.review) {
         b.slipped = true;
         log.push({ text: '错了。它长回一颗牙（归名 1/3）。', tone: 'bad' });
@@ -3291,12 +3852,22 @@ export function resolveTurn(
         log.push({ text: `你喊 ${input}，应声的是 ${fullForm(stray.word)}：只有 ${d}。`, tone: 'bad' });
         if (stray.monster.hp <= 0) {
           stray.outcome = 'win';
-          stray.lastKillTyped = false;
+          stray.lastKillTyped = !!stray.wroteClean;
           kills.push(stray);
           log.push({ text: `${fullForm(stray.word)} 被打散了。`, tone: 'sys' });
         }
       } else log.push({ text: q.type === 'callout' ? `没有谁叫 ${input}。落空。` : '没叫对。它没反应。', tone: 'bad' });
+      // 接句怪: its other half is asked once. When that was all it had left, it has said it now, and goes.
+      if (q.type === 'saying' && ownDone(b) && !b.cutReady && !shieldUp(b) && !owes(s, b, multi) && nothingNew(s, b, multi)) {
+        m.hp = 0;
+        b.outcome = 'win';
+        b.lastKillTyped = !!b.wroteClean;
+        log.push({ text: `${tagOf(b)}话说完了，没有别的可问，自己散了。`, tone: 'sys' });
+        kills.push(b);
+      }
     }
+
+    for (const o of named) if (!o.outcome && nothingNew(s, o, true)) o.monster.hp = 0;
 
     // 这一趟的强化 (boons.ts): the streaks, 满墨, 硬骨头. A teaching turn, a review question and the like count for nothing.
     if (!taughtNow && !q.review && !q.partner && q.type !== 'saying') {
@@ -3504,18 +4075,24 @@ export function resolveTurn(
 
   for (const x of pack) {
     if (x.outcome || x.monster.hp > 0) continue;
-    // 1.0.28: burn, poison, 齐鸣 and und never finish a never-written new word either; it waits at 1 HP for its writing.
-    if (firstWriteDue(s, x)) {
+    // 1.0.28: burn, poison, 齐鸣 and und never finish one that still has to be written or heard either.
+    const due = owes(s, x, multi);
+    if (due) {
       x.monster.hp = 1;
-      log.push({ text: `${tagOf(x)}只剩一口气：写一次它的名字，收掉它。`, tone: 'info' });
+      log.push({ text: `${tagOf(x)}${due}`, tone: 'info' });
       continue;
     }
     if (holdForCombo(x)) {
       holdCombo(x, log);
       continue;
     }
+    // Held for its combo by this very blow: burn and poison leave it that last breath.
+    if (x.eliteCombo === 'due') {
+      x.monster.hp = 1;
+      continue;
+    }
     x.outcome = 'win';
-    x.lastKillTyped = false;
+    x.lastKillTyped = !!x.wroteClean;
     kills.push(x);
     log.push({ text: `${tagOf(x)}被打散了。`, tone: 'sys' });
   }
@@ -3531,6 +4108,7 @@ export function resolveTurn(
     // 即时战: your answer alone; an interrupted cast (蓄力 / 回血 / 逃跑) gives way to its next move at once.
     if (interrupted && !b.outcome) {
       b.intent = nextIntent(s, b, rng);
+      perfektGuard(s, b);
     }
   } else {
     for (const x of pack) {
@@ -3614,6 +4192,7 @@ function directTurn(s: GameState, b: Battle, q: Question, input: string): TurnRe
     }
   } else {
     b.spellSeen = true;
+    noteAsk(b, q, null, false, verdict.correct);
     if (b.challenge) b.firstTry = 'bad';
     log.push({ text: b.challenge ? `没写出来：${fullForm(w)}。不扣血，照常学它。` : `没叫出来：${fullForm(w)}。没关系，照常学它。`, tone: 'info' });
   }
@@ -3724,13 +4303,27 @@ export function firstWriteDue(s: GameState, b: Battle): boolean {
   return b.kind === 'new' && b.stage === 0 && !b.wrote && has(s.level, 'typing') && !ownRules(b);
 }
 
-/** 先认后写 (Lucas 11-27 改): a word met before but never written right opens this fight with the writing. */
-export function secondWriteDue(s: GameState, b: Battle): boolean {
-  const p = s.words[b.word.id];
-  return !!p && !p.retired && !p.placed && !(p.write ?? 0) && b.stage >= 1 && !b.wrote && !b.firstWriteMiss && has(s.level, 'typing') && !ownRules(b);
+const ownRules = (b: Battle) => !!(b.tutorial || b.trial || b.elite || b.phrase || b.pluralMon || b.gramDungeon || isPattern(b.word) || isPhraseWord(b.word));
+
+/** 接句怪: its half sentence is still to be asked (it comes once its own word is written). One whose other half is only
+ *  the word just written has nothing left to ask. */
+function sayingDue(s: GameState, b: Battle, inPack: boolean): boolean {
+  if (!b.saying || b.sayingDone || inPack || !has(s.level, 'typing') || ownRules(b)) return false;
+  return mayAsk(b, { type: 'saying', prompt: '', focus: '', answer: b.saying.b, say: b.saying });
 }
 
-const ownRules = (b: Battle) => !!(b.tutorial || b.trial || b.elite || b.phrase || b.pluralMon || b.gramDungeon || b.word.pos === 'phr');
+/** 听段怪: its talk is still to be heard (it comes once its word is written). */
+function talkDue(s: GameState, b: Battle, inPack: boolean): boolean {
+  return b.listenMon === 'passage' && !b.listenDone && !inPack && !b.gramDungeon && s.settings.tts !== false && !b.deaf && !!passageFor(b.word);
+}
+
+/** What it holds on to its last point for: the other half of what it shouted (接句怪), its talk (听段怪), being written
+ *  for the first time (1.0.28 新词第一场走完认和写, Lucas 2026-12-03; misses add hints, never a lock). */
+function owes(s: GameState, b: Battle, inPack: boolean): string | null {
+  if (sayingDue(s, b, inPack)) return '还有半句话没说完：接上它。';
+  if (talkDue(s, b, inPack)) return '还有一段话没放：听完它。';
+  return firstWriteDue(s, b) ? '只剩一口气：写一次它的名字，收掉它。' : null;
+}
 
 export function extraHit(q: Question): boolean {
   return !!q.review || ['notice', 'mirror', 'struct', 'listen'].includes(q.gram?.sys ?? '');
@@ -3912,6 +4505,7 @@ function chainTurn(s: GameState, b: Battle, q: Question, input: string, rng: Rng
   b.chainOffer = false;
   const ok = gramKey(input) === gramKey(q.answer ?? '');
   const verdict: Verdict = { ok, correct: q.answer!, notes: ok ? [] : [`正确答案：${q.answer}`] };
+  noteAsk(b, q, null, ok, q.answer!);
   const log: LogLine[] = [];
   let dmg = 0;
   if (ok) {
@@ -3973,6 +4567,7 @@ export const VOICE = { from: 34, required: 83 };
 
 export function voiceOpen(s: GameState, b: Battle, q: Question): boolean {
   if (s.level < VOICE.from || b.curse === 'silence' || s.settings.quiet) return false;
+  if (q.firstWrite && firstWriteDue(s, b)) return false; // a new word is learned by writing it
   return !q.options && !q.boxes?.length && !q.prompt97 && !q.echo && !q.mates?.length && !q.directName;
 }
 
@@ -4051,13 +4646,16 @@ export function splitSentenceZh(q: Question): { prompt: string; zh: string | nul
 
 export function lineLeaks(line: string | undefined, q: Question | null | undefined): boolean {
   if (!line || !q) return false;
+  const l = line.replace(/…\s*mmh\s*…/g, ' ');
+  // All of a sentence is to be written, and this is how it begins (what a 接句怪 shouted).
+  if (q.type === 'sentence' && /\S\s+\S*[a-zäöüß]/i.test(l.trim()) && hasWords(q.answer ?? '', l)) return true;
+  return [typedOf(q), ...(q.alts ?? []), ...(q.gram?.alts ?? [])].some((a) => !!a && hasWords(l, a));
+}
+/** These words stand in the text, one after the other. */
+function hasWords(text: string, part: string): boolean {
   const norm = (x: string) => ` ${x.toLowerCase().replace(/[^a-zäöüß\s]/g, ' ').replace(/\s+/g, ' ').trim()} `;
-  const l = norm(line.replace(/…\s*mmh\s*…/g, ' '));
-  const answers = [q.answer, ...(q.alts ?? []), ...(q.gram?.alts ?? [])].filter((a): a is string => !!a);
-  return answers.some((a) => {
-    const n = norm(a).trim();
-    return n.length >= 2 && l.includes(` ${n} `);
-  });
+  const n = norm(part).trim();
+  return n.length >= 2 && norm(text).includes(` ${n} `);
 }
 
 /** 规律书 2.0 (1.0.78): the book entry a question belongs to (counted, and 「看语法」 after a wrong answer), or null. */

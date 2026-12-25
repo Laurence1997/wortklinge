@@ -24,6 +24,8 @@ export interface GapItem {
   alts?: string[];
   /** Its own task line, where the bank's says something this item is not. */
   prompt?: string;
+  /** Its own reason, where the bank's rule does not explain this item. */
+  why?: string;
 }
 
 export interface GapBank {

@@ -91,6 +91,10 @@ function next() {
   render();
 }
 
+/** A click on a dialog leaves the caret in the text box under it (a fight's blank): what is typed next goes there, the
+ *  letters are not taken for keys. */
+const keepCaret = (e: Event) => e.preventDefault();
+
 function render() {
   const el = $('dialog');
   if (!current) return;
@@ -112,6 +116,7 @@ function render() {
           'button.btn' + (i === 0 && !c.disabled ? '.primary' : ''),
           {
             disabled: !!c.disabled,
+            onmousedown: keepCaret,
             onclick: () => {
               if (c.disabled) return;
               const cur = current;
@@ -126,7 +131,7 @@ function render() {
       ),
     );
     row.append(ch);
-  } else row.append(h('span', `${idx + 1} / ${current.lines.length}`), h('button.btn.ghost', { onclick: advance }, last ? '好的' : '继续 ▸'));
+  } else row.append(h('span', `${idx + 1} / ${current.lines.length}`), h('button.btn.ghost', { onmousedown: keepCaret, onclick: advance }, last ? '好的' : '继续 ▸'));
   const face = portrait(line.who);
   clear(el).append(face ? h('div.speaker-row', face, h('div.speaker', line.who)) : h('div.speaker', line.who), text, row);
   el.className = 'panel';

@@ -20,7 +20,7 @@ import { WORDS } from '../data/words';
 import { CONJ } from '../data/verbs';
 
 /** Share of cloze slots that become 排句 / 槽位造句 once open (the rest stay normal cloze). */
-export const WRITE_CHANCE = { order: 0.25, slot: 0.3, link: 0.35 };
+export const WRITE_CHANCE = { order: 0.25, slot: 0.3, link: 0.7 };
 /** 槽位造句: nouns you answered with lately can't be used again until this many others came in between. */
 export const SLOT_RECENT = 5;
 
@@ -37,9 +37,9 @@ export interface OrderTask {
   zh: string;
 }
 
-/** 排句 for this word: one of its example sentences with 3–6 chunks, or null. */
-export function orderTask(w: Word, rng: Rng): OrderTask | null {
-  const cands = (EXAMPLES[w.id] ?? [])
+/** The example sentences of this word that make a 排句: 3–6 chunks and one way to read them. */
+function orderSentences(w: Word): Array<{ full: string; zh: string; cs: string[] }> {
+  return (EXAMPLES[w.id] ?? [])
     .map(parse)
     .filter((p): p is NonNullable<typeof p> => !!p && !!p.zh)
     .map((p) => ({ full: (p.before + p.blank + p.after).replace(/\s+/g, ' ').trim(), zh: p.zh }))
@@ -47,6 +47,12 @@ export function orderTask(w: Word, rng: Rng): OrderTask | null {
     .map((x) => ({ ...x, cs: chunks(x.full) }))
     // A sentence whose blocks could also stand otherwise with another meaning (nur, auch, schon) is not asked.
     .filter((x) => x.cs.length >= 3 && x.cs.length <= 6 && !!goodOrders(x.full));
+}
+
+/** 排句 for this word: one of its example sentences with 3–6 chunks, or null. `ok` keeps sentences out (asked or shown
+ *  in this fight already). */
+export function orderTask(w: Word, rng: Rng, ok: (full: string) => boolean = () => true): OrderTask | null {
+  const cands = orderSentences(w).filter((x) => ok(x.full));
   if (!cands.length) return null;
   const c = pick(rng, cands);
   return { shown: mixUp(c.cs, c.full, rng), first: firstBlock(c.cs), answer: c.full, zh: c.zh };
@@ -90,10 +96,10 @@ export interface SlotTask {
   answer: string;
 }
 
-/** 槽位造句 for this monster: a frame its noun carries that has a question. */
-export function slotTask(w: Word, rng: Rng): SlotTask | null {
+/** 槽位造句 for this monster: a frame its noun carries that has a question. `ok` keeps frames out (asked already). */
+export function slotTask(w: Word, rng: Rng, ok: (p: Pattern) => boolean = () => true): SlotTask | null {
   if (!w.art) return null;
-  const pats = sentenceTags(w).filter((p) => SLOT_ASK[p]);
+  const pats = sentenceTags(w).filter((p) => SLOT_ASK[p] && ok(p));
   if (!pats.length) return null;
   const p = pick(rng, pats);
   const ask = SLOT_ASK[p]!;

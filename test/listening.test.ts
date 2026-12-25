@@ -19,7 +19,7 @@ describe('听力', () => {
     expect(rollListen(90, w, always)).toBeNull();
     expect(rollListen(91, w, always)).toBe('blind');
   });
-  it('a passage question: 3 choices, never finishes the monster, no ladder step', () => {
+  it('a passage question: once its word is written, 3 choices, no ladder step; the monster stands until it was heard', () => {
     const p = { id: 't', wordId: w.id, lines: ['Achtung.', `Der Zug fährt heute um neun.`], zh: '注意。', q: 'Wann fährt der Zug?', qZh: '火车几点开？', answer: 'Um neun.', wrong: ['Um acht.', 'Um zehn.'] as [string, string] };
     PASSAGES.push(p);
     const t = passageTask(p, makeRng(1));
@@ -32,15 +32,21 @@ describe('听力', () => {
     delete b.letterMon; // 1.0.35: a 信件怪 rolled on this shadow would ask only its letter
     delete b.notice;
     b.monster.hp = 1;
+    // Its talk has the word in it: the word comes first.
+    const own = makeQuestion(s, b, 'attack', makeRng(2));
+    expect(own.gram).toBeUndefined();
+    resolveTurn(s, b, 'attack', own, own.answer!, makeRng(3));
+    expect(b.outcome).toBeFalsy();
+    expect(b.monster.hp).toBe(1);
     const q = makeQuestion(s, b, 'attack', makeRng(2));
     expect(q.gram?.sys).toBe('listen');
     expect(q.listen).toContain('Zug');
     expect(b.replays).toBe(LISTEN.replays);
     const step = b.step;
     resolveTurn(s, b, 'attack', q, 'Um neun.', makeRng(3));
-    expect(b.monster.hp).toBe(1);
     expect(b.step).toBe(step);
     expect(b.listenDone).toBe(true);
+    expect(b.outcome).toBe('win');
     PASSAGES.pop();
   });
 });

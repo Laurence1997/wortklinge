@@ -40,6 +40,10 @@ export interface BossFight {
   assist?: 'ready' | 'used';
   /** 首领战标出考哪几条 (Lucas 2026-12-10 选 12): this fight's answers per 语法书 entry, [right, asked]. */
   book?: Record<string, [number, number]>;
+  /** 1.0.122「一场里的出题顺序」: everything asked so far: the question, what was on screen, the answer it wants. */
+  had?: Array<{ id: string; shown: string; topic: string }>;
+  /** Missed questions, to be asked again when the round is through. */
+  again?: BossQuestion[];
 }
 
 /** The boss of a fight as a key of BOSS_ENTRY ('1'–'3', region 4–20); null for the story fights (Lina, Weber, 鉴定). */
@@ -148,11 +152,50 @@ export function startBoss(s: GameState, rng: Rng, which: 1 | 2 | 3 | 4 | 5 | 6 |
   };
 }
 
-/** A refilled queue: the question just asked moves to the back, so the same question never comes twice in a row. */
-export function noRepeat(queue: BossQuestion[], lastId: string): BossQuestion[] {
-  if (queue.length > 1 && queue[0].id === lastId) queue.push(queue.shift()!);
-  return queue;
+/** The answer a question wants, and what it puts on screen: its words, and the price tag, board or map that goes with them. */
+const topic = (q: BossQuestion): string => (q.models ?? [q.model]).join('|');
+const shown = (q: BossQuestion, asked: string): string => `${asked}|${q.visual ?? ''}`;
+
+/** The wordings of a question that were not on screen yet in this fight. */
+const unsaid = (f: BossFight, q: BossQuestion): string[] => q.ask.filter((a) => !f.had?.some((h) => h.shown === shown(q, a)));
+
+/** Puts a question, in words it has not used yet if there are any. */
+function put(f: BossFight, q: BossQuestion, rng: Rng): void {
+  const left = unsaid(f, q);
+  f.current = q;
+  f.asked = pick(rng, left.length ? left : q.ask);
 }
+
+/** The next question (1.0.122「一场里的出题顺序」): first what this round has not asked yet, in its order; then what you
+ *  missed; then a new round (a few draws, since prices, times and sentences in them differ), the least known first. Never
+ *  the question just answered, nor the same one with another price. False = it had to take one you already answered word
+ *  for word: there is nothing new left to ask. */
+function askNext(f: BossFight, rng: Rng, draw: () => BossQuestion[]): boolean {
+  const last = f.current;
+  const had = f.had ?? [];
+  const other = (q: BossQuestion) => q.id !== last.id;
+  const asked = (q: BossQuestion) => had.some((h) => h.id === q.id);
+  let next = f.queue.find((q) => other(q) && !asked(q)) ?? f.again?.find(other);
+  let fresh = true;
+  if (!next) {
+    const all = [...f.queue, ...draw(), ...draw(), ...draw()];
+    const pool = all.some(other) ? all.filter(other) : all;
+    // 0 = never asked, 1 = wants another answer (the price, the time, the sentence), 2 = the same answer to other words,
+    // 3 = word for word what it asked before
+    const known = (q: BossQuestion) => (!asked(q) ? 0 : !unsaid(f, q).length ? 3 : had.some((h) => h.topic === topic(q)) ? 2 : 1);
+    const at = (q: BossQuestion) => had.map((h) => h.id).lastIndexOf(q.id);
+    next = [...pool].sort((a, b) => known(a) - known(b) || at(a) - at(b))[0];
+    fresh = known(next) < 3;
+    f.queue = [];
+  }
+  f.queue = f.queue.filter((q) => q !== next);
+  f.again = f.again?.filter((q) => q !== next);
+  put(f, next, rng);
+  return fresh;
+}
+
+/** Questions that open a talk: asked once, never again in a new round. */
+const OPENERS = new Set(['greet', 'open', 'intro']);
 
 /** 1.0.12 试玩 20: a boss pays its full XP and gold on the first kill and on the first kill of each day; a replay the
  *  same day pays half (about what the same minutes in the field pay), never nothing. `dayN` counts today's kills.
@@ -177,6 +220,8 @@ export interface BossVerdict {
   model: string;
   damageTaken: number;
   healed: boolean;
+  /** 登记表: this line is asked again after another one, not at once. */
+  later?: boolean;
 }
 
 /** What people say before they answer; no pattern has to know it (Guten Tag, mein Name ist …). */
@@ -209,6 +254,8 @@ export function answerBoss(s: GameState, f: BossFight, input: string, rng: Rng, 
   // 1.0.12 试玩 55: a timeout is said once, in the header (the UI writes 「时间到了」), not again as a note.
   if (timedOut) note = null;
   const model = modelFor(q, f.asked).replace('{name}', s.name || 'Lucas');
+  f.had = [...(f.had ?? []), { id: q.id, shown: shown(q, f.asked), topic: topic(q) }];
+  if (!ok) f.again = [...(f.again ?? []), q];
   let damageTaken = 0;
   let healed = false;
   if (f.which === 6) {
@@ -225,16 +272,22 @@ export function answerBoss(s: GameState, f: BossFight, input: string, rng: Rng, 
     const fine = ok && !du;
     if (du) note = 'Frau Weber 皱眉：「Wie bitte?」请用 Sie / Ihr 再说一次。';
     if (!fine) {
-      if (!du) f.misses.push({ asked: f.asked, answer: input, model });
+      // 1.0.122: du is said again with Sie at once; an answer that does not fit (its model was just shown) comes again
+      // after another line of the form.
+      const later = !du && f.queue.length > 0;
+      if (!du) {
+        f.misses.push({ asked: f.asked, answer: input, model });
+        if (later) {
+          f.queue.push(q);
+          put(f, f.queue.shift()!, rng);
+        }
+      }
       f.turn += 1;
-      return { ok: false, note, model, damageTaken: 0, healed: false };
+      return { ok: false, note, model, damageTaken: 0, healed: false, later };
     }
     f.hp -= 1;
     if (f.hp <= 0) f.outcome = 'win';
-    else {
-      f.current = f.queue.shift()!;
-      f.asked = pick(rng, f.current.ask);
-    }
+    else put(f, f.queue.shift()!, rng);
     f.turn += 1;
     return { ok: true, note, model, damageTaken: 0, healed: false };
   }
@@ -255,11 +308,8 @@ export function answerBoss(s: GameState, f: BossFight, input: string, rng: Rng, 
     if (f.hp <= 0) {
       f.finalAsked = true;
       f.current = LINA_NAME_Q;
-    } else {
-      if (!f.queue.length) f.queue = noRepeat(linaQuestions(rng).slice(1), q.id);
-      f.current = f.queue.shift()!;
-    }
-    f.asked = pick(rng, f.current.ask);
+      f.asked = pick(rng, f.current.ask);
+    } else askNext(f, rng, () => linaQuestions(rng).slice(1));
     f.turn += 1;
     return { ok, note, model, damageTaken: 0, healed: false };
   }
@@ -311,13 +361,19 @@ export function answerBoss(s: GameState, f: BossFight, input: string, rng: Rng, 
       f.board.delay = 10;
       f.delayNow = true;
       f.queue = f.queue.map((x) => refreshTimeQuestion(rng, x, f.board!));
+      f.again = f.again?.map((x) => refreshTimeQuestion(rng, x, f.board!));
     }
-    // Region 4–12 bosses: a fresh draw without the opening questions (no greeting twice).
-    // 1.0.12 试玩 96: a fresh draw never starts with the question just answered.
-    if (!f.queue.length && f.which === 7) f.queue = noRepeat(LATER_BOSS[f.region!]!.questions(rng).slice(3), q.id);
-    if (!f.queue.length) f.queue = noRepeat(f.which === 3 ? boss3Questions(rng, f.board!) : f.which === 2 ? boss2Questions(rng, false) : shuffle(rng, BOSS_QUESTIONS.filter((x) => x.id !== 'greet')), q.id);
-    f.current = f.queue.shift()!;
-    f.asked = pick(rng, f.current.ask);
+    const fresh = askNext(f, rng, () =>
+      f.which === 7 ? LATER_BOSS[f.region!]!.questions(rng).filter((x) => !OPENERS.has(x.id))
+      : f.which === 3 ? boss3Questions(rng, f.board!)
+      : f.which === 2 ? boss2Questions(rng, false)
+      : shuffle(rng, BOSS_QUESTIONS.filter((x) => !OPENERS.has(x.id))));
+    // Every question it knows is answered: it falls, like a monster with nothing left to ask, instead of asking again.
+    if (ok && !fresh && !f.again?.length) {
+      f.hp = 0;
+      f.outcome = 'win';
+      note = (note ? note + ' ' : '') + '它会问的，你全都答上了。它再也问不出新的来。';
+    }
     f.turn += 1;
   }
   return { ok, note, model, damageTaken, healed };

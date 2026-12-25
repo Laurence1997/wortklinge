@@ -195,9 +195,16 @@ describe('强化: what sets them off', () => {
     boonsOnAnswer(s, b, { ...right, inscribed: true }, log);
     boonsOnAnswer(s, b, { ...right, finisher: true }, log);
     const w = win(s, b);
-    expect(w.xp).toBeCloseTo(1 + 1 + 0.5 + 0.15);
+    expect(w.xp).toBeCloseTo(1 + 1 + 0.4 + 0.15);
     expect(w.names).toEqual(['深刻', '压轴']);
     expect(win(s, field(s)).xp).toBeCloseTo(1.15); // the next fight: only the passive one
+    // 1.0.122: a finisher comes up more often than before, so it pays +40 % / +70 % instead of +50 % / ×2.
+    expect(boonText({ id: 'finish', lv: 1 })).toContain('经验 +40%');
+    expect(boonText({ id: 'finish', lv: 2 })).toContain('经验 +70%');
+    const two = game(12, { id: 'finish', lv: 2 });
+    const f = field(two);
+    boonsOnAnswer(two, f, { ...right, finisher: true }, log);
+    expect(win(two, f).xp).toBeCloseTo(1.7);
     const all = game(12, { id: 'carve', lv: 2, on: true }, { id: 'finish', lv: 2 }, { id: 'hunt', lv: 2, k: 'der', n: 2 });
     const c = field(all);
     boonsOnAnswer(all, c, { ...right, finisher: true }, log);

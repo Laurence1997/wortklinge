@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
 import { WORDS } from '../src/data/words';
-import { makeQuestion, startBattle } from '../src/core/combat';
+import { makeQuestion, meetDue, startBattle } from '../src/core/combat';
 import { makeRng } from '../src/core/rng';
 import { foldReviews, isPreviewed, previewedIds } from '../src/core/mobileReview';
 import { pickPreview } from '../src/core/wordDrill';
@@ -47,7 +47,7 @@ describe('新词预习', () => {
     expect(foldReviews(s, [{ id: 1, word: a, result: 'preview', at: Date.now() }]).previewed).toBe(0);
   });
 
-  it("a previewed word's first fight opens with the writing (no teaching choice)", () => {
+  it("a previewed word's first fight opens with the writing (no page: the phone had it)", () => {
     const words = WORDS.filter((w) => (w.region ?? 99) <= 3 && !w.tutorial && w.pos !== 'phr').slice(0, 60);
     let n = 0;
     for (const w of words) {
@@ -60,7 +60,7 @@ describe('新词预习', () => {
       if (b.phase === undefined) b.phase = (w.art as never) ?? undefined;
       const q0 = makeQuestion(s, b, 'attack', makeRng(4));
       expect(WRITE.has(q0.type), `${w.de}: ${q0.type}`).toBe(true);
-      expect(q0.teach).toBeUndefined();
+      expect(meetDue(s, b)).toBe(false);
       expect(q0.firstWrite).toBe(true);
       expect(q0.prompt).toContain('预习');
       n++;

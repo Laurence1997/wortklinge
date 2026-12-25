@@ -36,7 +36,7 @@ import { answerBoss, bossPay, bossTally, EARLY_BOSS_LEVEL, startBoss, type BossF
 import { addItem, bonfireRefill, grantStarter, tabletHeal, useItem, CONSUMABLE, count as itemCount, buyConsumable, type Consumable } from '../core/items';
 import { activateClue, ERRAND_BY_ID, effectZh, favorOf, finishSolve, goTitle, grantFavor, noteWins, payCost, startFight, startGo, startTalk, takeSoup, soupReadyIn, takeService, serviceReadyIn, TIER_ZH, TROUBLE_BY_ID, tryGoal, SOLVE, type Tier } from '../core/solve';
 import { PERSUADE_SPOTS } from '../data/solve';
-import { alignPairs, dropLetter, phaseCase, canHint, hintOf, holdForCombo, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, shoutLine, startBattle, type Battle, type Question, type TurnReport, type Tutorial } from '../core/combat';
+import { alignPairs, dropLetter, phaseCase, canHint, hintOf, holdForCombo, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, sayName, shoutLine, startBattle, toDungeon, type Battle, type Question, type TurnReport, type Tutorial } from '../core/combat';
 import { CONFIG, xpToNext } from '../core/config';
 import { favour, FAVOUR, KONRAD_WORDS, QUESTS, questEvent, questState, startQuest, type QuestEvent, type QuestId } from '../core/quests';
 import { bigWood, CHESTS, chestName, isEliteChest, lockWord, openChest, rollEliteChest, swapGear, type ChestResult, type HeldChest } from '../core/chest';
@@ -78,8 +78,9 @@ import {
   type GameState,
 } from '../core/state';
 import { shadowScore } from '../core/shadow';
+import { sayEachOther } from '../core/askOrder';
 import { eliteBeaten, noteEliteWin, type ElitePick } from '../core/elite';
-import { ELITE_RULES } from '../core/eliteRules';
+import { ELITE_PARTS, ELITE_RULES } from '../core/eliteRules';
 import type { Move, Quality, Slot, Word, ZoneId } from '../core/types';
 import { has, UNLOCK, UNLOCK_TEXT, unlockHead } from '../core/unlocks';
 import { draftOf, essayLine, essayWords, essayXp, keepEssay, marksOf, pickEssay, repairsOf, reworked, tooShort, wordsUsed } from '../core/essay';
@@ -898,7 +899,7 @@ export class Controller {
       this.entity = m;
       this.battle = startBattle(s, dog, this.rng, { tutorial: 'loss' });
     } else if (m.elite && !tutorial) {
-      // 场景精英 (9 级): part 1 of 3 (认 → 用 → 写), one word of its scene each.
+      // 场景精英 (9 级): part 1 of 3 (ELITE_PARTS), one word of its scene each.
       this.entity = m;
       this.battle = this.eliteBattle(m.elite, 0, undefined, c1Field(s, m.zone, m.node));
       const lesson: Line[] = [];
@@ -930,11 +931,11 @@ export class Controller {
       this.battle = startPhraseBattle(s, m.phrase, this.rng, m.zone);
     } else {
       this.entity = m;
-      this.battle = startBattle(s, m.word, this.rng, { isEcho: m.isEcho, tutorial, trial: opts.trial, rare: m.rare, challenge: m.challenge, struct: opts.struct || m.red, c1: c1Field(s, m.zone, m.node) });
+      this.battle = startBattle(s, m.word, this.rng, { isEcho: m.isEcho, tutorial, trial: opts.trial, plain: !!this.gramRun, rare: m.rare, challenge: m.challenge, struct: opts.struct || m.red, c1: c1Field(s, m.zone, m.node) });
       // 斩杀: a word being verified shouts no half sentence (it could show its letters).
       // 试玩 #22/#81: a 复数怪 (its stance is always die) and a grammar-dungeon fight (every question asks the floor's rule) shout none either.
       if (!tutorial && !opts.trial && !this.battle.verify && !this.battle.pluralMon && !this.battle.letterMon && !this.gramRun) {
-        const say = rollSaying(s, m.word, this.rng);
+        const say = rollSaying(s, this.battle, this.rng);
         if (say) {
           this.milestone('m_saying');
           this.battle.saying = say;
@@ -1050,7 +1051,7 @@ export class Controller {
     this.pack = [nb];
     this.packEntities = [m];
     const rz = nb.elite!.rule ? ` · ${ELITE_RULES[nb.elite!.rule].zh}` : '';
-    toast(`精英第 ${nb.elite!.seg + 1} / ${nb.elite!.words.length} 段：${['认', '用', '写'][nb.elite!.seg]}${rz}`, 'gold');
+    toast(`精英第 ${nb.elite!.seg + 1} / ${nb.elite!.words.length} 段：${ELITE_PARTS[nb.elite!.seg]}${rz}`, 'gold');
     this.refresh();
     this.persist();
     return true;
@@ -1095,7 +1096,8 @@ export class Controller {
     const want: Array<'same' | 'diff'> = firstPack ? ['same'] : max === 2 ? [this.rng() < 0.5 ? 'same' : 'diff'] : max === 3 ? ['same', 'diff'] : ['same', 'diff', this.rng() < 0.5 ? 'same' : 'diff'];
     const picked: MonsterEntity[] = [];
     const take = (list: MonsterEntity[]) => {
-      const o = list.find((x) => !picked.includes(x));
+      // (Not one whose name stands in a sentence of another one: it is still to be written.)
+      const o = list.find((x) => !picked.includes(x) && ![m, ...picked].some((y) => sayEachOther(x.word, y.word)));
       if (o) picked.push(o);
       return !!o;
     };
@@ -1316,6 +1318,7 @@ export class Controller {
   }
 
   askQuestion(move: Move, skillId?: string): Question {
+    this.battle!.deaf = !hasGermanVoice();
     const q = makeQuestion(this.state, this.battle!, move, this.rng, skillId, this.pack.length > 1, this.pack);
     this.milestone(`q_${q.type}${q.type === 'cloze' && q.prompt.startsWith('代词') ? '_pron' : ''}`);
     if (move !== 'attack') this.milestone(`mv_${move}`);
@@ -1539,12 +1542,14 @@ export class Controller {
     if (r.playerDamage > 0 && this.entity) this.scene.flashMonster(this.entity);
     if (r.crit) {
       this.scene.shake(0.008);
-      this.speak(fullForm(b.word));
+      const name = sayName(s, b);
+      if (name) this.speak(name);
     }
     // Tutorial bookkeeping.
     // 前 10 级连错 2 次自动给中文提示
-    // 试玩 #46: not when the question already gave the whole Chinese sentence (句中默写, 完形填空).
-    if (!r.correct && b.wrongStreak >= 2 && s.level <= 10 && !q.clozeZh) r.verdict.notes.push(`提示：${b.word.zh}`);
+    // 试玩 #46: not when the question already gave the whole Chinese sentence (句中默写, 完形填空) or the word's Chinese,
+    // nor after a grammar question, which does not ask for the word.
+    if (!r.correct && b.wrongStreak >= 2 && s.level <= 10 && !q.gram && !q.clozeZh && !q.focus?.includes(b.word.zh)) r.verdict.notes.push(`提示：${b.word.zh}`);
     this.refresh();
     if (!momentsPending()) releaseMoments();
     return r;
@@ -2863,7 +2868,7 @@ export class Controller {
     if (!run) return say([{ who: '守火人', text: '今天没什么要问你的。去外面走走吧。' }]);
     if (!s.flags.campIntro) {
       s.flags.campIntro = true;
-      say([{ who: '守火人', text: `坐下，我问你几句。一组 ${CAMP.round} 句，句子里挖了个空，填你会的那个词。答对的就算数，答不上的明天在外面再碰见它。` }], () => this.panels.showCamp(run));
+      say([{ who: '守火人', text: `坐下，我问你几句。一组最多 ${CAMP.round} 句，句子里挖了个空，填你会的那个词。答对的就算数，答不上的明天在外面再碰见它。最后再问你几句很久没练的语法。` }], () => this.panels.showCamp(run));
       return;
     }
     this.panels.showCamp(run);
@@ -2871,9 +2876,16 @@ export class Controller {
 
   campAnswer(run: CampRun, input: string): void {
     const s = this.state;
+    const q = run.q;
     answerCamp(s, run, input, this.rng);
     const l = run.last;
-    if (l) {
+    if (l && q?.gram) {
+      // 语法补考 (1.0.122)
+      noteGram(s, l.ok);
+      logLine(`${l.ok ? '✓ 语法' : '语法没答上'} · ${l.full ?? l.answer}`, l.ok ? 'good' : 'bad');
+      if (l.ok) this.dailyTick(undefined, true);
+      for (const lv of l.levels) this.onLevelUp(lv);
+    } else if (l?.review) {
       const w = l.review.word;
       if (l.review.placed) {
         logLine(l.ok ? `✓ ${fullForm(w)}：${l.slip ? `差一点（${l.slip.what}），也算` : ''}确认会了，斩杀` : `没答上：${fullForm(w)} 会作为复习怪跟着你。`, l.ok ? 'good' : 'bad');
@@ -2890,7 +2902,7 @@ export class Controller {
   }
 
   /** What is waiting at the 守火人, for the round's end screen. */
-  campLeft(): { due: number; placed: number } {
+  campLeft(): { due: number; placed: number; gram: number } {
     return campPending(this.state);
   }
 
@@ -3794,7 +3806,7 @@ export class Controller {
     this.encounter(m);
     if (!this.battle) return;
     const b = this.battle;
-    b.gramDungeon = { kind: r.kind, floor: r.floor.id === 'fam' ? '' : r.floor.id };
+    toDungeon(b, r.kind, r.floor.id === 'fam' ? '' : r.floor.id);
     // Every fight stands at your level, whatever the word's own level (零号站台 frame).
     const mon = b.monster;
     const st = monsterStats(s.level, b.stage, b.kind, b.overdue);
@@ -3871,6 +3883,7 @@ export class Controller {
     const r = s.rift!;
     const word = riftWord(s, this.rng);
     if (!word) return this.riftFloor('这里没有你见过的词可抽了。');
+    (r.had ??= []).push(word.id);
     const bite = this.riftSilence();
     if (bite) toast(bite);
     const p = this.scene.player;
@@ -4796,7 +4809,9 @@ export class Controller {
     // the fight underneath used to take the key, so only a click went on.
     if (dialogOpen() && e.key === 'Enter' && !e.isComposing && !dialogHasChoices() && (this.battle || this.boss)) {
       e.preventDefault();
+      if (e.repeat) return; // a held one (it ended the last fight) reads no page
       advance();
+      this.battleUI.uncover();
       return;
     }
     if (this.bossUI.onKey(e)) return;

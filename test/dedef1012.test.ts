@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame, migrate } from '../src/core/state';
 import { WORDS, WORD_BY_ID, fullForm, zhWithPos } from '../src/data/words';
 import { LEX_DEF_DE, LEX_REL } from '../src/data/lexicon';
-import { dedefQ, makeQuestion, startBattle, type Question } from '../src/core/combat';
+import { dedefQ, makeQuestion, meetPage, startBattle, type Question } from '../src/core/combat';
 import { defDe, defTier, letterCount, letterHint, defHintLine, synonymHit, synonymsOf, SYN_NOTE } from '../src/core/dedef';
 import { makeRng } from '../src/core/rng';
 
@@ -94,16 +94,14 @@ describe('首字母 + 字母数', () => {
     expect(d.defHint).toContain(letterHint(high.de));
   });
 
-  it('never leaks a meaning-choice answer: pickZh is left alone; teaching hides the Chinese in the de tier', () => {
+  it('never leaks a meaning-choice answer: pickZh is left alone; the page of a new word hides the Chinese in the de tier', () => {
     const s = newGame('T', 'student');
     const pz: Question = { type: 'pickZh', prompt: '选出意思', focus: fullForm(high), options: [high.zh, 'x', 'y'], answer: high.zh };
     const d = dedefQ(s, high, pz);
     expect(d.defDe).toBeUndefined();
     expect(d.focus).toBe(fullForm(high));
-    const t = dedefQ(s, high, { ...pz, teach: { de: fullForm(high), zh: high.zh } });
-    expect(t.teach).toMatchObject({ def: defDe(high), hideZh: true });
-    const tm = dedefQ(s, mid, { ...pz, teach: { de: fullForm(mid), zh: mid.zh } });
-    expect(tm.teach).toMatchObject({ def: defDe(mid), hideZh: false });
+    expect(meetPage(s, startBattle(s, high, makeRng(1)))).toMatchObject({ zh: high.zh, def: defDe(high), hideZh: true });
+    expect(meetPage(s, startBattle(s, mid, makeRng(1)))).toMatchObject({ zh: mid.zh, def: defDe(mid), hideZh: false });
   });
 
   it('makeQuestion: a 121+ word written without an example gets the definition prompt', () => {

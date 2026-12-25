@@ -3,7 +3,7 @@ import { newGame, type GameState } from '../src/core/state';
 import { makeRng } from '../src/core/rng';
 import { WORD_BY_ID, WORDS, hasArticleQuestion } from '../src/data/words';
 import { SCENES } from '../src/data/world';
-import { autoPhase, makeQuestion, needsPhase, phasePair, resolveTurn, setArtKnown, shieldUp, startBattle, type Battle } from '../src/core/combat';
+import { autoPhase, makeQuestion, needsPhase, phasePair, resolveTurn, setArtKnown, shieldUp, startBattle, type Battle, type Question } from '../src/core/combat';
 import type { Stance } from '../src/core/cloze';
 import { applyWin } from '../src/core/outcomes';
 import { elitePick } from '../src/core/elite';
@@ -101,19 +101,20 @@ describe('精英 2.0 规则: how they ask', () => {
     expect(b.readOk ?? 0).toBeGreaterThan(0);
   });
 
-  it('护盾: the stance is the key — a wrong stance gets nothing through and is cleared; a right one breaks it and hits in full', () => {
+  it('护盾: the article is the key — a wrong stance gets nothing through and is cleared; a right one, picked or written, breaks it and hits in full', () => {
     const s = newGame('T', 'student');
     s.level = 12;
     const w = nouns[0];
     learned(s, [w.id], 2);
-    const hit = (stance: 'right' | 'wrong', rule: EliteRule | null) => {
+    const hit = (stance: 'right' | 'wrong', rule: EliteRule | null, write = false) => {
       const s2 = structuredClone(s);
       const b2 = eliteBattle(s2, w, 1, rule);
       b2.monster.hp = b2.monster.maxHp = 999;
       expect(needsPhase(b2)).toBe(true);
       const right = phasePair(b2);
       b2.phase = stance === 'right' ? right[0] : (['der', 'die', 'das', 'den', 'dem'] as Stance[]).find((x) => !right.includes(x))!;
-      const q2 = makeQuestion(s2, b2, 'attack', makeRng(4));
+      // The stance is asked before a question that shows no article to write.
+      const q2: Question = write ? { type: 'typed', prompt: '', focus: w.zh, withArticle: true, answer: `${w.art} ${w.de}` } : { type: 'pickZh', prompt: '', focus: w.de, options: [w.zh, '别的'], answer: w.zh };
       return { r: resolveTurn(s2, b2, 'attack', q2, q2.answer ?? '', makeRng(4)), b: b2 };
     };
     const blocked = hit('wrong', 'shield');
@@ -127,6 +128,8 @@ describe('精英 2.0 规则: how they ask', () => {
     const plain = hit('right', null);
     expect(plain.r.playerDamage).toBeGreaterThan(1);
     expect(broke.r.playerDamage).toBe(plain.r.playerDamage);
+    // 1.0.122: writing the noun with its article right breaks it too.
+    expect(hit('wrong', 'shield', true).b.shieldDown).toBe(true);
   });
 
   it('护盾: no auto-picked stance while it stands, and no stance at all on the 三词合击 sentence', () => {
@@ -212,6 +215,19 @@ describe('精英 2.0 三词合击', () => {
     resolveTurn(s2, b1, 'attack', q1, q1.answer ?? '', makeRng(1));
     expect(b1.outcome).toBe('win');
     expect(b1.eliteCombo).toBeUndefined();
+  });
+
+  // Found in the real game (1.0.122): a das noun poisons, and the poison finished it in the same turn.
+  it('burn and poison leave it its last breath for the combo', () => {
+    for (const hurt of [{ poison: 3 }, { burn: 2 }]) {
+      const { s, b } = setup();
+      Object.assign(b.monster, { hp: 1, ...hurt });
+      b.step = 1;
+      const q = makeQuestion(s, b, 'attack', makeRng(1));
+      resolveTurn(s, b, 'attack', q, q.answer ?? '', makeRng(1));
+      expect([!!b.outcome, b.monster.hp, b.eliteCombo]).toEqual([false, 1, 'due']);
+      expect(makeQuestion(s, b, 'attack', makeRng(1)).combo).toHaveLength(3);
+    }
   });
 
   it('a sentence with two of the words ends it with the bonus; a miss ends it without', () => {

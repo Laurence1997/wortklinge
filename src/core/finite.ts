@@ -196,7 +196,9 @@ export function personSlips(text: string): PersonSlip[] {
 
   const onlyInf = (p: Set<Person>) => [...p].every((x) => x === 'wir' || x === 'sie');
 
-  clausesOf(text).forEach(({ toks: cl, joined }, at) => {
+  clausesOf(text).forEach(({ toks, joined }, at) => {
+    // Auch ich reite, Nur du kennst: the little word in front belongs to the subject.
+    const cl = /^(auch|nur|selbst|sogar)$/i.test(toks[0]) && PRON[toks[1]?.toLowerCase()] ? toks.slice(1) : toks;
     const c0 = cl[0].toLowerCase();
     // 1. The subject opens the clause, the verb follows.
     const want = PRON[c0];

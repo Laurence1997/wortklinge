@@ -47,7 +47,7 @@ export function timePrepTask(w: Word, rng: Rng): GramTask | null {
   const ans = first ? row.ans[0].toUpperCase() + row.ans.slice(1) : row.ans;
   return {
     sys: 'timePrep',
-    prompt: `时间介词：填 am / um / im（夜里是 in der）· ${zh}`,
+    prompt: `时间介词：填 am / um / im / in der · ${zh}`,
     focus: de,
     answer: ans,
     alts: [row.ans],
@@ -66,7 +66,7 @@ export function datPronTask(w: Word, rng: Rng): GramTask | null {
   const [de, ans, zh] = pick(rng, rows);
   return {
     sys: 'datPron',
-    prompt: `与格代词：${w.de} 后面的人用第三格（mir / dir / ihm / ihr / uns / Ihnen）· ${zh}`,
+    prompt: `与格代词：${w.de} 后面的人用第三格 · ${zh}`,
     focus: `${de}（${DAT_PRON_ZH[ans] ?? ''}）`,
     answer: ans,
     tier: 1,
