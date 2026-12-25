@@ -4617,7 +4617,7 @@ export class Controller {
       const drops = dailyFirst
         ? [makeItem(this.rng, 9, 'purple'), makeItem(this.rng, 9, 'green'), makeItem(this.rng, 9, this.rng() < 0.3 ? 'purple' : 'green')]
         : chest === 'iron'
-          ? [makeItem(this.rng, 9, 'green'), makeItem(this.rng, 9, 'white')]
+          ? [makeItem(this.rng, 9, 'green')]
           : [];
       if (first) drops.unshift(makeItem(this.rng, 9, 'orange'));
       const red = bossRed(s, this.rng);
