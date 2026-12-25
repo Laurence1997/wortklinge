@@ -100,6 +100,8 @@ interface Seen {
   story: string[];
   right: Set<string>;
   forms: Set<string>;
+  /** Sentences that were a right answer as a whole (put in order, written, nicht put in its place). */
+  whole: Set<string>;
   /** The hardest step answered right; whether its word was written right; whether its article (a 完成时怪: haben / sein with
    *  the participle) has been on screen. */
   top: number;
@@ -140,6 +142,8 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
   const last = m.last;
   const oneLeft = !!b.notice && q.gram?.sys === 'notice'; // ⑧
   if (last?.face === same && !last.ok && !oneLeft && !q.whispered) bad('2 刚答错的同一题马上原样再问');
+  if (line && m.whole.has(flat(line)) && !b.phrase) bad(`2 整句已经答对过，又拿这一句来问：${line}`);
+  if (q.gram?.sys === 'hinHer' && m.wrote && flat(w.de).startsWith(flat(q.answer))) bad(`3 要填的「${q.answer}」就在刚写过的词里`);
   const typed = !q.options && !q.write && q.type !== 'sentence' && !q.pat && !!q.answer;
   const samePlural = q.type === 'plural' && w.pl === w.de; // der Besucher, die Besucher: the letters are not the question
   if (typed && !ownKind(b, q)) {
@@ -228,7 +232,7 @@ function fight(p: Play, pack: Battle[], name: string): void {
   const acc = p.acc ?? 0.8;
   const seen = new Map<Battle, Seen>();
   for (const b of pack) {
-    seen.set(b, { story: [`${b.word.id} · ${name} · ${s.level} 级 · ${kindNames(b).join('、')}`], right: new Set(), forms: new Set(), top: 0, wrote: false, article: false, typing: has(s.level, 'typing'), page: '', lines: [] });
+    seen.set(b, { story: [`${b.word.id} · ${name} · ${s.level} 级 · ${kindNames(b).join('、')}`], right: new Set(), forms: new Set(), whole: new Set(), top: 0, wrote: false, article: false, typing: has(s.level, 'typing'), page: '', lines: [] });
   }
   const standing = () => pack.filter((x) => !x.outcome && !x.cutReady); // 可斩杀: one key ends it
   let turns = 0;
@@ -321,6 +325,7 @@ function note(b: Battle, q: Question, move: Move, m: Seen, ok: boolean, whole: s
   if (auxOn(b, m.page)) m.article = true;
   if (!ok) return;
   m.right.add(face(q));
+  if (q.write === 'order' || q.type === 'sentence' || (q.gram?.full && a === flat(q.gram.full))) m.whole.add(a);
   const typed = !q.options && !q.write && q.type !== 'sentence' && !q.pat && !q.pool;
   if (mine(q) && typed && !b.phrase) {
     const f = form(w, q.answer ?? '');

@@ -1,7 +1,7 @@
 // Turn-based combat as a reading game: the monster says its next move in German,
 // you pick a counter, then answer a question. You act first.
 
-import { askedRight, askKey, auxShown, flat, floorOf, formInLine, formOf, hasPlural, justGave, lastAsk, layerOf, lineBack, mayAsk, newAsk, ownDone, shownBy, written, type Asked } from './askOrder';
+import { askedRight, askKey, auxShown, flat, floorOf, formInLine, formOf, hasPlural, justGave, lastAsk, layerOf, lineBack, lineDone, mayAsk, newAsk, ownDone, shownBy, written, type Asked } from './askOrder';
 import { isPreviewed } from './preview';
 import { genderHint } from './genderRules';
 import { CONFIG, DAY, HOUR, monsterHpAt, playerBaseHp } from './config';
@@ -1802,7 +1802,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
         ? { type: 'pickZh', prompt: '听整句，选出整句的意思', focus: '🔊 …', listen: x.de, full, answer: x.zh }
         : { type: 'pickZh', prompt: `读这句${hide ? '（它的词听不清）' : ''}，选出整句的意思`, focus: full, full, answer: x.zh };
     };
-    const left = own.filter((x) => (again || newAsk(b, ask(x))) && !justGave(b, ask(x)));
+    const left = own.filter((x) => (again || (newAsk(b, ask(x)) && !lineDone(b, flat(x.de)))) && !justGave(b, ask(x)));
     if (!left.length) return null;
     const x = left.find((y) => !seenNow.has(lineKey(y.de))) ?? pick(rng, left);
     const wrong = shuffle(rng, own.filter((y) => y.zh !== x.zh).map((y) => y.zh));

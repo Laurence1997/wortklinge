@@ -193,9 +193,20 @@ export function newAsk(b: Battle, q: Question): boolean {
   return lastAsk(b)?.k !== k && !askedRight(b, k);
 }
 
+/** The whole sentence of a question. */
+const lineOf = (q: Question): string => flat(q.listen ?? q.full ?? q.gram?.full ?? (q.write === 'order' || q.type === 'sentence' ? q.answer : undefined));
+
+/** This sentence was an answer as a whole in this fight: its blocks put in order, nicht put in its place, all of it
+ *  written. Nothing of it is asked again. */
+export const lineDone = (b: Battle, full: string): boolean =>
+  full.includes(' ') && (b.asks ?? []).some((a) => a.ok && /^(order|whole|gram)\|/.test(a.k) && a.k.endsWith(`|${full}`));
+
+/** hin or her for a verb that was just written with it (hinsetzen → Du kannst dich ___ setzen). */
+const ownPrefix = (b: Battle, q: Question): boolean => q.gram?.sys === 'hinHer' && ownDone(b) && flat(b.word.de).startsWith(flat(q.answer));
+
 /** Rules 2 and 3 for a question that would come next (rule 4 is the caller's: it asks for the layer it wants). */
 export function mayAsk(b: Battle, q: Question): boolean {
-  if (!newAsk(b, q)) return false;
+  if (!newAsk(b, q) || lineDone(b, lineOf(q)) || ownPrefix(b, q)) return false;
   const f = formOf(b.word, q);
   if (f && written(b).has(f)) return false;
   return !justGave(b, q);
@@ -205,7 +216,7 @@ export function mayAsk(b: Battle, q: Question): boolean {
  *  After a miss the same word in another sentence is the point, so a form alone doesn't count there. */
 export function justGave(b: Battle, q: Question): boolean {
   const shown = b.justShown ?? [];
-  const full = flat(q.listen ?? q.full ?? q.gram?.full ?? (q.write === 'order' || q.type === 'sentence' ? q.answer : undefined));
+  const full = lineOf(q);
   if (full && (shown.includes(full) || full === b.justHeard)) return true;
   if (!lastAsk(b)?.ok || q.options) return false;
   const a = formOf(b.word, q) ? flat(q.answer) : '';

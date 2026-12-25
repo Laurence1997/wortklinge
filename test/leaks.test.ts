@@ -72,7 +72,7 @@ describe('题面上没有答案', () => {
     const PLAIN = /(选|填|用|还是|或|和|从句|介词|连接词|回答|疑问词|说法|后面的|连词|被动|比较|时间|选择|不用|分词|完成时|过去时|虚拟式|的变位|互相|对比|程度)$/;
     /** Prompts that name the verb or the word the whole entry is about. */
     const NAMED = new Set(['werden3', 'einander']);
-    const s = newGame('L');
+    const s = newGame('L', 'student');
     s.level = 200;
     s.region = 16;
     const rng = makeRng(11);
