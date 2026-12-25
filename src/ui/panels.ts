@@ -57,7 +57,7 @@ import { onlineNicks, track } from '../net/social';
 import { BOARD, cefrName, cefrStat, localBoard, type BoardKind } from '../core/board';
 import { cloud, cloudHeld, leaderboard, loadProfile, mustChangePassword, push, setNickname, signOut, type BoardRow } from '../net/cloud';
 import { loginView } from './account';
-import { toast } from './feedback';
+import { banner, toast } from './feedback';
 import { THING_KEY } from '../game/panelKeys';
 import { ACHIEVEMENTS, NOTES } from '../data/achievements';
 import { canListen, lastConfidence, listening, listenOnce } from './listen';
@@ -147,7 +147,7 @@ export class Panels {
 
   close(): void {
     hideTip();
-    const wasChest = this.open === 'chest';
+    let wasChest = this.open === 'chest';
     if (this.open === 'rest' && this.restCard) {
       const done = this.restCard.done;
       this.restCard = null;
@@ -202,8 +202,14 @@ export class Panels {
       if (!q.queue.length) window.setTimeout(() => q.onDone(), 0);
     }
     if (wasChest && this.chest && !this.chest.result) {
-      // Closing an unopened chest opens it without the lock bonus.
-      this.chest.result = this.ctrl.openLockedChest(this.chest.kind, this.chest.ilvl, this.chest.word, null);
+      // Closing an unopened chest opens it without the lock bonus. 1.0.117: it is shown opening too (it used to slip
+      // the items into the bag without a word); the next chest waits until it is over.
+      const { kind, ilvl, word } = this.chest;
+      const r = this.ctrl.openLockedChest(kind, ilvl, word, null);
+      if (this.ctrl.state.settings.chestAnim !== false) {
+        wasChest = false;
+        playChest({ kind, title: CHEST_ZH[kind], result: r, calm: !!this.ctrl.state.settings.lessMotion }, () => this.ctrl.chestClosed(), this.ctrl.chestSfx);
+      } else banner(CHEST_ZH[kind], r.items.map((it) => it.name).join('、') || '背包满了');
     }
     this.chest = null;
     this.open = null;
@@ -1900,7 +1906,7 @@ export class Panels {
         }
         c.result = this.ctrl.openLockedChest(c.kind, c.ilvl, c.word, input.value);
         this.render();
-        if (this.ctrl.state.settings.chestAnim !== false) playChest({ kind: c.kind, title: `${CHEST_ZH[c.kind]} · ${c.result.ok ? '锁开了，品质各掷两次' : '锁没认出来，箱子照样打开'}`, result: c.result }, () => {}, this.ctrl.chestSfx);
+        if (this.ctrl.state.settings.chestAnim !== false) playChest({ kind: c.kind, title: `${CHEST_ZH[c.kind]} · ${c.result.ok ? '锁开了，品质各掷两次' : '锁没认出来，箱子照样打开'}`, result: c.result, calm: !!this.ctrl.state.settings.lessMotion }, () => {}, this.ctrl.chestSfx);
       };
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
@@ -2860,7 +2866,7 @@ export class Panels {
           s.level >= HEAR_FIRST ? toggle('对话先听后看', 'hearFirst', '首领、麻烦事、说服、AI 对话：先念，念完再出德语字') : '',
           this.defLangRow(),
           toggle('主线 ★ 标记', 'mainStar', '在地图上标出主线还没写对的词'),
-          toggle('开箱动画', 'chestAnim', '宝箱抖一下再打开，任意键跳过'),
+          toggle('开箱动画', 'chestAnim', '铁箱和金箱的光会一档档升到里面最好的品质，任意键跳过'),
         ),
         group('战斗', ...battleRows),
         group('麦克风和发音', h('label.toggle.set-mic', h('span.set-name', '跟读'), btn, out), this.pronSetting()),
