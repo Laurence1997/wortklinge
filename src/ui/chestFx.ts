@@ -49,7 +49,7 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
   const list = h('div.cfx-items');
   // The rows are reserved from the start, so the chest does not move up as they arrive.
   const rows = items.length + (c.result.gold ? 1 : 0) + (c.result.bagFull ? 1 : 0);
-  list.style.minHeight = `${Math.max(1, rows) * 41 - 6}px`;
+  list.style.minHeight = `${Math.max(1, rows) * 42 - 6}px`;
   const hint = h('div.cfx-hint', '任意键跳过');
   const panel = h('div.cfx-panel', h('div.cfx-title', c.title), scene, list, hint);
   const flash = h('div.cfx-flash');
