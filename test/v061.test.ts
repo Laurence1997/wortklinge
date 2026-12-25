@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
 import { makeRng } from '../src/core/rng';
 import { WORDS } from '../src/data/words';
-import { startBattle, readShown, teachPhase } from '../src/core/combat';
+import { meet, readRecall, readTarget, startBattle } from '../src/core/combat';
 import { articleSlip, shadowOk } from '../src/core/shadow';
 
 describe('0.6.x 读音攻击不漏冠词', () => {
@@ -14,19 +14,17 @@ describe('0.6.x 读音攻击不漏冠词', () => {
     expect(articleSlip('Hallo', ['hallo'])).toBe(null);
   });
 
-  it('the button shows the bare noun except on the taught turn', () => {
+  it('its page offers the noun with its article to read; later it is said from the Chinese', () => {
     const s = newGame('T', 'student');
     s.level = 10;
     const w = WORDS.find((x) => x.art && x.pos === 'n' && !x.tutorial && !x.plOnly)!;
     const b = startBattle(s, w, makeRng(1));
     const full = `${w.art} ${w.de}`;
-    b.phase = undefined;
-    b.phaseTaught = undefined;
-    expect(readShown(b, full)).toBe(w.de);
-    if (teachPhase(b)) expect(readShown(b, full)).toBe(full);
-    b.turn += 1;
-    teachPhase(b);
-    expect(readShown(b, full)).toBe(w.de);
+    expect(readTarget(s, b)).toBe(full);
+    expect(readRecall(s, b)).toBeNull();
+    meet(s, b);
+    expect(readTarget(s, b)).toBeNull();
+    expect(readRecall(s, b)).toBe(full); // the button says it without a word of German on screen
   });
 });
 

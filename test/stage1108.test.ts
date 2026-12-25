@@ -7,7 +7,7 @@ import { phaseRight, resolveTurn, stanceFirst, startBattle, writesStance, type B
 import { applyWin, bringsNameBack } from '../src/core/outcomes';
 import { WORD_BY_ID, WORDS } from '../src/data/words';
 import { garbled } from '../src/game/sprites';
-GRAM_CFG.chance = 0;
+GRAM_CFG.perFight = 0;
 
 const DAY = 864e5;
 const tisch = WORD_BY_ID['tisch'];

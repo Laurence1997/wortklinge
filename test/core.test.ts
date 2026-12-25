@@ -1,7 +1,7 @@
 import { BOARDS } from '../src/core/gram/boards';
 import { GRAM_CFG } from '../src/core/gram/hook';
 import { describe, expect, it } from 'vitest';
-GRAM_CFG.chance = 0; // grammar questions have their own tests (gram.test.ts)
+GRAM_CFG.perFight = 0; // grammar questions have their own tests (gram.test.ts)
 import { gradeMoechte, gradeTyped, normalize } from '../src/core/grading';
 import { WORD_BY_ID, WORDS } from '../src/data/words';
 import { AREAS, SCENES } from '../src/data/world';
@@ -10,7 +10,8 @@ import { newGame, addXp, migrate, migrateSrs2, attack, gearTier, addGearKill, af
 import { applyWin } from '../src/core/outcomes';
 import { recordKill, kindOf, stageOf, contextDue, contextPass, contextFail, reviewMon, reviewedByWriting } from '../src/core/srs';
 import { CONFIG, DAY, HOUR, monsterHpAt, xpToNext, XP_CURVE } from '../src/core/config';
-import { startBattle, makeQuestion, resolveTurn, spillStorm, effArmor, affinityMatch, qTier, linkPack, moveReady, phaseOf, phaseRight, chorusMates, availableMoves, alignPairs, voiceCases } from '../src/core/combat';
+import { type Battle, type Question, meet, meetDue, autoPhase, startBattle, makeQuestion, resolveTurn, spillStorm, effArmor, affinityMatch, qTier, linkPack, moveReady, phaseOf, phaseRight, chorusMates, availableMoves, alignPairs, voiceCases } from '../src/core/combat';
+import { askKey } from '../src/core/askOrder';
 import { makeRng } from '../src/core/rng';
 import { makeItem } from '../src/core/loot';
 import { answerBoss, startBoss } from '../src/core/boss';
@@ -375,28 +376,28 @@ describe('review backlog', () => {
 });
 
 describe('question ladder', () => {
-  it('never asks the same question twice in a row on a new word', () => {
-    const rng = makeRng(5);
+  it('a new word: choices once each before typing opens, written from Lv2, never the same question twice', () => {
     for (const level of [1, 3]) {
+      const rng = makeRng(5);
       const s = newGame('T', 'student');
       s.level = level;
       const b = startBattle(s, WORD_BY_ID['tee'], rng);
-      const types: string[] = [];
-      for (let i = 0; i < 3; i++) {
-        types.push(makeQuestion(s, b, 'attack', rng).type);
-        b.step += 1;
-        if (i === 1) b.wrote = true; // 先认后写: the step-1 question (written from Lv2) was answered
+      delete b.saying;
+      meet(s, b);
+      const asked: Question[] = [];
+      while (!b.outcome && asked.length < 9) {
+        b.monster.hp = b.monster.maxHp = 9999; // it stands as long as there is something new to ask
+        const q = makeQuestion(s, b, 'attack', rng);
+        asked.push(q);
+        resolveTurn(s, b, 'attack', q, q.answer!, rng);
       }
-      // 完形填空 ladder (Lv1–5): pick the German (the one teaching choice) → cloze (typed from Lv2, 先认后写) → listen-and-pick.
-      // Before: pick the German (the article lives in the stance since 0.5) → cloze → listen-and-pick.
-      // 1.0.28: at Lv1 (no typing yet) the two recognitions come first; the pick-cloze only if it is still alive.
-      // From Lv2: once written right, the remaining blows are writing too (no easier choice after it).
-      if (level === 1) {
-        expect(types).toEqual(['pickDe', 'pickZh', 'cloze']);
-        for (let i = 1; i < types.length; i++) expect(types[i]).not.toBe(types[i - 1]);
-      } else {
-        expect(types[0]).toBe('pickDe');
-        expect(types.slice(1).every((t) => t === 'typed' || t === 'cloze')).toBe(true);
+      expect(b.outcome).toBe('win'); // nothing new left: the last right answer kills
+      expect(new Set(asked.map(askKey)).size).toBe(asked.length);
+      // Lv1: the German, the word heard in a sentence, the gap. From Lv2 the first one is written, and no choice follows.
+      if (level === 1) expect(asked.map((q) => (q.listen ? 'listen' : q.type))).toEqual(['pickDe', 'listen', 'cloze']);
+      else {
+        expect(asked[0].type === 'typed' || !!asked[0].dict).toBe(true);
+        expect(asked.some((q) => q.options)).toBe(false);
       }
     }
   });
@@ -404,6 +405,8 @@ describe('question ladder', () => {
 
 describe('region 2: packs, conjugation, plurals', () => {
   const nounOf = (art: string) => WORDS.find((w) => w.region === 2 && w.pos === 'n' && w.art === art && w.family === 'krume')!;
+  /** A question without its article: the stance picked before counts (1.0.108). */
+  const pickQ = (b: Battle, mates: Battle[] = []): Question => ({ type: 'pickDe', prompt: '', focus: b.word.zh, options: [b.word.de, 'Zug'], answer: b.word.de, ...(mates.length ? { chorus: true, mates: mates.map((x) => x.word.id) } : {}) });
 
   it('0.5: no 点名 any more — 齐鸣 rings only on the monsters of your stance', () => {
     const rng = makeRng(7);
@@ -445,7 +448,7 @@ describe('region 2: packs, conjugation, plurals', () => {
     expect(availableMoves(s, a, 3, chorusMates(a, [a, c, d]).length)).toContain('chorus');
     // Wrong stance: only the target is hit.
     a.phase = 'die';
-    let q = makeQuestion(s, a, 'chorus', rng, undefined, true);
+    let q: Question = { ...pickQ(a), chorus: true };
     let r = resolveTurn(s, a, 'chorus', q, q.answer!, rng, [a, c, d]);
     expect(r.phase).toBe('wrong');
     expect(d.monster.hp).toBe(500);
@@ -501,13 +504,9 @@ describe('region 2: packs, conjugation, plurals', () => {
     const s = newGame('T', 'student');
     s.level = 12;
     const b = startBattle(s, WORDS.find((w) => w.de === 'nehmen')!, rng);
-    b.wrote = true; // 先认后写 already done: walk the rest of the ladder
-    let q = makeQuestion(s, b, 'attack', rng);
-    while (q.type !== 'conj') {
-      b.step += 1;
-      q = makeQuestion(s, b, 'attack', rng);
-    }
-    const form = q.answer!;
+    // (Its own sentences ask the person forms; a question on the form alone is for verbs without such a sentence.)
+    const form = CONJ['nehmen'].forms.er;
+    const q: Question = { type: 'conj', prompt: '写出变位', focus: 'er … (nehmen)', answer: form, person: 'er' };
     const r1 = resolveTurn(s, b, 'attack', q, form, rng);
     expect(r1.correct).toBe(true);
     const q3 = { ...q, person: 'du' as const, answer: 'nimmst' };
@@ -521,7 +520,10 @@ describe('region 2: packs, conjugation, plurals', () => {
     s.level = 11;
     const apfel = WORDS.find((w) => w.de === 'Apfel')!;
     const b = startBattle(s, apfel, rng);
+    delete b.saying;
     b.pluralDue = true;
+    b.monster.hp = b.monster.maxHp = 500;
+    b.wrote = true; // the word itself comes first, then its plural
     const q = makeQuestion(s, b, 'attack', rng);
     expect(q.type).toBe('plural');
     expect(resolveTurn(s, b, 'attack', q, 'die Aepfel', rng).correct).toBe(true);
@@ -868,15 +870,16 @@ describe('言灵 carries over between fights', () => {
 
 describe('接句怪', () => {
   it('a short saying that carries the word: sure crit, drops the card, never kills, keeps the word question for later', async () => {
-    const { sayLineFor } = await import('../src/core/combat');
+    const { sayLineFor, sayingQuestion } = await import('../src/core/combat');
     const s = newGame('T', 'student', T0);
     s.level = 4;
     const w = WORDS.find((x) => x.art && (x.region ?? 1) === 1 && !x.tutorial)!;
     const b = startBattle(s, w, makeRng(3));
     b.saying = { a: 'Sicher ist', b: 'sicher', zh: '保险起见', cardId: 'sicher' };
     b.intent = { ...b.intent, kind: 'attack' } as typeof b.intent;
-    const q = makeQuestion(s, b, 'attack', makeRng(4));
-    expect(q.type).toBe('saying');
+    // Its own word first, then the half sentence it shouted.
+    expect(makeQuestion(s, b, 'attack', makeRng(4)).type).not.toBe('saying');
+    const q = sayingQuestion(s, b.saying, makeRng(4));
     expect(q.options).toContain('sicher');
     const r = resolveTurn(s, b, 'attack', q, 'Sicher!', makeRng(9));
     expect(r.correct).toBe(true);
@@ -884,7 +887,12 @@ describe('接句怪', () => {
     expect(b.monster.hp).toBeGreaterThan(0);
     expect(s.sayings?.sicher).toBe(1);
     expect(b.firstCorrectDone).toBe(false);
-    expect(makeQuestion(s, b, 'attack', makeRng(4)).type).not.toBe('saying');
+    b.wrote = true;
+    expect(makeQuestion(s, b, 'attack', makeRng(4)).type).not.toBe('saying'); // once a fight
+    const b2 = startBattle(s, w, makeRng(3));
+    b2.saying = { a: 'Sicher ist', b: 'sicher', zh: '保险起见', cardId: 'sicher' };
+    b2.wrote = true;
+    expect(makeQuestion(s, b2, 'attack', makeRng(4)).type).toBe('saying');
     // Only words the saying is about get it.
     expect(sayLineFor(WORD_BY_ID['wochenende'], makeRng(1))?.cardId).toBe('wochenende');
     expect(sayLineFor(w, makeRng(1))?.cardId).not.toBe('sicher');
@@ -1100,7 +1108,7 @@ describe('0.4 战斗修正版', () => {
     s.words['tee'] = { stage: 1, due: 9e15, firstSeen: 0, lastSeen: 0, relapse: 0, correct: 1, wrong: 0, write: 1 };
     const b = startBattle(s, WORD_BY_ID['tee'], makeRng(4));
     b.intent = { ...b.intent, kind: 'wait', hits: 0 };
-    b.step = 3; // ladder at the article question
+    s.level = 6; // sentence forms are not open yet: the plain question is the dictionary form
     const plain = makeQuestion(s, b, 'attack', makeRng(4));
     const ins = makeQuestion(s, b, 'inscribe', makeRng(4));
     expect(ins.inscribed).toBe(true);
@@ -1122,7 +1130,7 @@ describe('0.4 战斗修正版', () => {
     const full = p[1].monster.maxHp;
     linkPack(p);
     expect(p[1].monster.maxHp).toBe(Math.round(full * 0.6));
-    p[0].intent = { ...p[0].intent, kind: 'wait', hits: 0 };
+    for (const x of p) x.intent = { ...x.intent, kind: 'wait', hits: 0, caseArt: undefined }; // both stand on der
     p[0].named = true;
     const q = makeQuestion(s, p[0], 'chorus', makeRng(8), undefined, true);
     const before = p[1].monster.hp;
@@ -1152,15 +1160,15 @@ describe('0.5 示例战斗 with 词性三相 (acceptance: right, wrong, soft bef
       s.hp = 58;
       b.cfx.res = 3;
       const atk = { kind: 'attack' as const, shown: 'attack' as const, hits: 1, element: 'phys' as const, line: 'Ich beiße!', zh: '', layers: [] };
-      const turn = (move: 'attack' | 'inscribe', step?: number, right = true) => {
+      // The bare word is typed, so the stance picked before counts (an answer with its article picks it itself).
+      const turn = (move: 'attack' | 'inscribe', right = true) => {
         b.intent = atk;
-        if (step !== undefined) b.step = step;
-        const q = makeQuestion(s, b, move, rng);
+        const q: Question = { type: 'typed', prompt: '', focus: '面包', answer: 'Brot', ...(move === 'inscribe' ? { inscribed: true } : {}) };
         return { q, r: resolveTurn(s, b, move, q, right ? q.answer! : 'zzz', rng) };
       };
       // 1: das (right) + 铭刻 typing: armor one tier lower = none → 36 of 52; 言灵 +1 typed +1 stance; das = poison.
       b.phase = 'das';
-      const t1 = turn('inscribe', 3);
+      const t1 = turn('inscribe');
       expect(t1.r.phase).toBe('right');
       expect(qTier(t1.q)).toBe(1);
       expect(t1.r.playerDamage).toBe(36);
@@ -1174,7 +1182,7 @@ describe('0.5 示例战斗 with 词性三相 (acceptance: right, wrong, soft bef
       expect(t2.r.playerDamage).toBe(8);
       expect(b.monster.broken).toBe(0);
       // 3: a missed answer still lets the poison tick: it dies on its own weak point.
-      turn('attack', 3, false);
+      turn('attack', false);
       expect(b.outcome).toBe('win');
     } finally {
       CONFIG.damage.roll = roll;
@@ -1188,13 +1196,14 @@ describe('0.5 示例战斗 with 词性三相 (acceptance: right, wrong, soft bef
     b.monster.hp = b.monster.maxHp = 500;
     b.intent = { ...b.intent, kind: 'wait', hits: 0 };
     b.phase = 'das';
-    const q = makeQuestion(s, b, 'attack', makeRng(2));
+    const q: Question = { type: 'pickDe', prompt: '', focus: '茶', options: ['Tee', 'Tisch'], answer: 'Tee' }; // no article to write: the pick counts
     const r = resolveTurn(s, b, 'attack', q, q.answer!, makeRng(3));
     expect(r.phase).toBe('soft');
     expect(b.log.some((l) => l.text.includes('这里要 der'))).toBe(true);
 
     s.level = 12;
     const apfel = WORDS.find((w) => w.art === 'der' && w.pl && w.pl !== '-' && !w.plOnly)!;
+    s.words[apfel.id] = { stage: 1, due: 9e15, firstSeen: 0, lastSeen: 0, relapse: 0, correct: 1, wrong: 0 }; // a never-met word is no crowd
     let pm = startBattle(s, apfel, makeRng(1));
     for (let i = 2; !pm.pluralMon && i < 200; i++) pm = startBattle(s, apfel, makeRng(i));
     expect(pm.pluralMon).toBe(true);
@@ -1203,10 +1212,10 @@ describe('0.5 示例战斗 with 词性三相 (acceptance: right, wrong, soft bef
     pm.monster.hp = pm.monster.maxHp = 500;
     pm.phase = 'der';
     const q2 = makeQuestion(s, pm, 'attack', makeRng(4));
-    expect(resolveTurn(s, pm, 'attack', q2, q2.answer!, makeRng(5)).phase).toBe('wrong');
+    expect(q2.type).toBe('plural'); // a crowd opens with its plural
+    expect(resolveTurn(s, { ...pm, monster: { ...pm.monster } }, 'attack', q2, q2.answer!, makeRng(5)).phase).toBe('wrong');
     pm.phase = 'die';
-    const q3 = makeQuestion(s, pm, 'attack', makeRng(6));
-    expect(resolveTurn(s, pm, 'attack', q3, q3.answer!, makeRng(7)).phase).toBe('right');
+    expect(resolveTurn(s, pm, 'attack', q2, q2.answer!, makeRng(7)).phase).toBe('right');
   });
 });
 
@@ -1384,17 +1393,15 @@ describe('0.5 格位姿态: from Lv7 the stance is the declined article the line
     b.monster.hp = b.monster.maxHp = 500;
     b.intent = { ...b.intent, kind: 'wait', hits: 0, caseArt: 'einen' };
     b.phase = 'der';
-    let q = makeQuestion(s, b, 'attack', makeRng(2));
+    const q: Question = { type: 'pickDe', prompt: '', focus: '茶', options: ['Tee', 'Tisch'], answer: 'Tee' }; // no article to write: the pick counts
     expect(resolveTurn(s, b, 'attack', q, q.answer!, makeRng(3)).phase).toBe('wrong');
     b.intent = { ...b.intent, kind: 'wait', hits: 0, caseArt: 'einen' };
     b.phase = 'einen';
-    q = makeQuestion(s, b, 'attack', makeRng(4));
     expect(resolveTurn(s, b, 'attack', q, q.answer!, makeRng(5)).phase).toBe('right');
     // Lv7 (first accusative level): the same mistake is only shown.
     s.level = 7;
     b.intent = { ...b.intent, kind: 'wait', hits: 0, caseArt: 'einen' };
     b.phase = 'der';
-    q = { type: 'pickDe', prompt: '', focus: '茶', options: ['Tee', 'Tisch'], answer: 'Tee' }; // no article to write: the pick counts
     expect(resolveTurn(s, b, 'attack', q, q.answer!, makeRng(7)).phase).toBe('soft');
   });
 });
@@ -1544,27 +1551,21 @@ describe('0.5 存档: old saves keep their level and get the new defaults', () =
   });
 });
 
-describe('先教后考 (teach the stance of a never-met noun)', () => {
-  it('picks the right stance only for new, unnamed nouns', async () => {
-    const { teachPhase } = await import('../src/core/combat');
-    const mk = (over: Record<string, unknown>) => ({ word: { id: 'brot', de: 'Brot', art: 'das', zh: '面包' }, kind: 'new', stage: 0, turn: 1, intent: {}, ...over }) as never;
-    const b1: any = mk({});
-    expect(teachPhase(b1)).toBe(true);
-    expect(b1.phase).toBe('das');
-    expect(b1.phaseTaught).toBe(1);
-    expect(teachPhase(b1)).toBe(true); // same turn: still the taught pick
-    b1.turn = 2;
-    expect(teachPhase(b1)).toBe(false); // next turn: cleared once, the player picks
-    expect(b1.phase).toBeUndefined();
-    b1.phase = 'der';
-    expect(teachPhase(b1)).toBe(false);
-    expect(b1.phase).toBe('der');
-    const b2: any = mk({ kind: 'due', stage: 1 });
-    expect(teachPhase(b2)).toBe(false);
-    expect(b2.phase).toBeUndefined();
-    const b3: any = mk({ phase: 'der' });
-    expect(teachPhase(b3)).toBe(false);
-    expect(b3.phase).toBe('der');
+describe('先认识它 (the page of a never-met word)', () => {
+  it('shows the article, so the stance is filled in for the rest of the fight; a word met before has no page', () => {
+    const s = newGame('T', 'student', T0);
+    s.level = 6;
+    const b = startBattle(s, WORD_BY_ID['brot'], makeRng(1));
+    expect(meetDue(s, b)).toBe(true);
+    expect(autoPhase(s, b)).toBe(false); // nothing has shown it yet
+    meet(s, b);
+    expect(meetDue(s, b)).toBe(false);
+    expect(autoPhase(s, b)).toBe(true);
+    expect(phaseRight(b)).toBe(true);
+    s.words['brot'] = { stage: 1, due: 9e15, firstSeen: 0, lastSeen: 0, relapse: 0, correct: 1, wrong: 0 };
+    const b2 = startBattle(s, WORD_BY_ID['brot'], makeRng(1));
+    expect(meetDue(s, b2)).toBe(false);
+    expect(autoPhase(s, b2)).toBe(false);
   });
 });
 

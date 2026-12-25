@@ -5,7 +5,7 @@
 
 import type { Word } from './types';
 import { hasArticleQuestion } from '../data/words';
-import { hasExamples } from './cloze';
+import { hasGap } from './cloze';
 import { slotTask } from './writing';
 import { synonymsOf } from './dedef';
 import { makeRng, pick, type Rng } from './rng';
@@ -25,7 +25,7 @@ export interface EliteRuleDef {
   fits: (ws: Word[], level: number) => boolean;
 }
 
-const formable = (w: Word) => hasExamples(w) && (hasArticleQuestion(w) || w.pos === 'v');
+const formable = (w: Word) => hasGap(w) && (hasArticleQuestion(w) || w.pos === 'v');
 const scramblable = (w: Word) => /^[A-Za-zÄÖÜäöüß]{4,}$/.test(w.de);
 /** 反问者: the 3rd word answers a 槽位造句 question (a noun with a frame such as Ich brauche …). */
 const askable = (w: Word) => hasArticleQuestion(w) && !!slotTask(w, makeRng(7));
@@ -43,7 +43,7 @@ export const ELITE_RULES: Record<EliteRule, EliteRuleDef> = {
     from: 21,
     tip: '只听不看：听它喊出的句子，写出它的词，不给中文',
     short: '只听不看',
-    fits: (ws) => hasExamples(ws[1]) && hasExamples(ws[2]),
+    fits: (ws) => hasGap(ws[1]) && hasGap(ws[2]),
   },
   scramble: {
     zh: '碎名',

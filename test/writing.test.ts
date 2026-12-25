@@ -1,7 +1,7 @@
 import { BOARDS } from '../src/core/gram/boards';
 import { GRAM_CFG } from '../src/core/gram/hook';
 import { describe, expect, it } from 'vitest';
-GRAM_CFG.chance = 0; // grammar questions have their own tests (gram.test.ts)
+GRAM_CFG.perFight = 0; // grammar questions have their own tests (gram.test.ts)
 import { chunks, gradeLink, gradeOrder, gradeSlot, linkTask, orderTask, slotNouns, slotTask } from '../src/core/writing';
 import { LINKS } from '../src/data/links';
 import { expectedSentence } from '../src/core/sentence';
@@ -77,7 +77,8 @@ describe('A1 写作 in fights', () => {
       const rng = makeRng(seed);
       const b = startBattle(s, WORD_BY_ID['tee'], rng);
       b.kind = 'shadow';
-      b.step = 2;
+      delete b.saying;
+      b.wrote = true; // its own word first
       b.monster.hp = 9999;
       for (const move of ['attack', 'sentence'] as const) {
         const q = makeQuestion(s, b, move, rng);

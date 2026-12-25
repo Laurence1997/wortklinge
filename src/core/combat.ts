@@ -37,7 +37,7 @@ import { SAYING_CFG, SAYINGS } from '../data/sayings';
 import { expectedSentence, nextPattern, PATTERNS, sentenceTags, type Pattern } from './sentence';
 import { pastOf } from '../data/past';
 import { PERFEKT, perfektFull, perfektParts } from '../data/perfekt';
-import { EXAMPLES, caseOf, clozeWhy, maskZh, pluralSlot, pronounClozes, slotArticle, slotCase, type Case, type Stance, clozeOptions, exampleSplits, gradeCloze, gradeWholeSentence, hasExamples, makeCloze, parse, showsWord, voiceLine, wholeSentence, type ClozeMode } from './cloze';
+import { ARTICLE_RE, EXAMPLES, caseOf, clozeWhy, maskZh, pluralSlot, pronounClozes, slotArticle, slotCase, type Case, type Stance, clozeOptions, exampleSplits, gradeCloze, gradeWholeSentence, hasExamples, makeCloze, parse, showsWord, voiceLine, wholeSentence, type ClozeMode } from './cloze';
 import { CONJ, PERSONS, PERSON_LABEL, askable, subjectOf, type Person } from '../data/verbs';
 import { QTYPES, type QKey } from '../data/questionTypes';
 import { critRunNeeded, litStars, rank, resMax, STAR_BONUS, wrongHitShare } from './classes';
@@ -649,8 +649,8 @@ export function startBattle(
   // 斩杀: a retired noun only comes back as its plural crowd (复数怪 don't retire with the word).
   const retiredPl = canPlural && !!s.words[word.id]?.retired;
   // 试玩 2026-12-09: a 挑战怪 or 复习怪 opens with a sentence of the singular word, so it never comes as a crowd; nor does a
-  // word never met before (its page and its first writing are the singular).
-  if (canPlural && kind !== 'new' && !opts.isEcho && !tutorial && !opts.trial && !opts.elite && word.family !== 'truhe' && (retiredPl || (!challenge && !isReview && rng() < CONFIG.phase.pluralChance))) {
+  // word never met before (its page and its first writing are the singular), nor a C1 field monster (it asks the hard ones).
+  if (canPlural && !c1 && kind !== 'new' && !opts.isEcho && !tutorial && !opts.trial && !opts.elite && word.family !== 'truhe' && (retiredPl || (!challenge && !isReview && rng() < CONFIG.phase.pluralChance))) {
     b.pluralMon = true;
     b.pluralDue = true;
     monster.hp = monster.maxHp = Math.round(monster.maxHp * CONFIG.phase.pluralHp);
@@ -1790,9 +1790,13 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
   };
   /** One of its own sentences from the Chinese that this fight has not shown, or null. */
   const ownWhole = (head = ''): Question | null => {
-    const x = pickWhole(w, s.level < WHOLE.full ? 'short' : 'zh', wholeCtx);
-    const q = x && !heard(x.answer) ? wholeQ(x, head) : null;
-    return q && mayAsk(b, q) ? q : null;
+    // A short one when the long ones have been on screen.
+    for (const kind of s.level < WHOLE.full ? (['short'] as const) : (['zh', 'short'] as const)) {
+      const x = pickWhole(w, kind, wholeCtx);
+      const q = x && !heard(x.answer) ? wholeQ(x, head) : null;
+      if (q && mayAsk(b, q)) return q;
+    }
+    return null;
   };
   /** 槽位造句 (2026-11-22): it asks, you answer with its word. The same form goes into every frame, so once a fight. */
   const slotQ = (who = ''): Question | null => {
@@ -1873,7 +1877,8 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     // a whole sentence of its own (c1.ts pays it ×C1_CFG.hardXpMult); 铭刻 skips the plain word in the same way.
     if ((c1Hard(b) || (move === 'inscribe' && !unmet)) && !missed) {
       const up = [...forms().filter((x) => x.q.dict), ...wholeCands()].filter((x) => qTier(x.q) === 2);
-      if (up.length) return weigh(up);
+      const v = up.length ? weigh(up) : c1Hard(b) ? slotQ() : null;
+      if (v) return v;
     }
     const v = writeWord();
     if (b.qIndex > 0) return v;
@@ -1911,7 +1916,8 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
 
   /** Before typing opens (Lv1), and in the 认 part of an elite: each choice once. */
   function chooseQ(): Question | null {
-    const qs = [pickDe(), listenDe(), canType ? null : clozeQ(s, w, rng, 'pick')];
+    const gapDone = (b.asks ?? []).some((a) => a.ok && a.k.startsWith('pick|'));
+    const qs = [pickDe(), listenDe(), canType || gapDone ? null : clozeQ(s, w, rng, 'pick')];
     return qs.find((q): q is Question => !!q && newAsk(b, q)) ?? null;
   }
 
@@ -2109,8 +2115,9 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
   // 精英 2.0 规则 (1.0.79, src/core/eliteRules.ts). 护盾 asks nothing of its own: the article is asked on the stance.
   /** 变形者: the form the sentence needs — case and article for a noun, the person form for a verb. */
   function shiftedQ(): Question | null {
-    const x = forms().find(({ q }) => q.type === 'conj' || (q.dict && q.clozeMode === 'form'));
-    return x ? { ...x.q, prompt: `变形者：${x.q.prompt}` } : null;
+    const fs = forms().map((x) => x.q);
+    const q = fs.find((x) => x.type === 'conj' || (x.dict && x.clozeMode === 'form')) ?? fs.find((x) => x.dict);
+    return q ? { ...q, prompt: `变形者：${q.prompt}` } : null;
   }
   /** 回声: hear the sentence, type its word as the sentence has it; nothing to read (the plate still says which word). */
   function echoedQ(): Question | null {
@@ -2255,7 +2262,8 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     const fin = has(s.level, 'und') ? sentenceQ() : null;
     if (!fin?.pattern || !(['moechte', 'brauche', 'suche', 'habe', 'nehme'] as Pattern[]).includes(fin.pattern)) return null;
     const pat = fin.pattern;
-    const mate = mates.find((o) => o !== b && !o.outcome && !!o.word.art && o.word.id !== w.id && sentenceTags(o.word).includes(pat));
+    // (A mate whose page was not read yet is not asked for by name.)
+    const mate = mates.find((o) => o !== b && !o.outcome && !!o.word.art && o.word.id !== w.id && !meetDue(s, o) && sentenceTags(o.word).includes(pat));
     if (!mate) return null;
     const lead = PATTERNS[pat].lead;
     const objOf = (x: Word) => expectedSentence(x, pat).slice(lead.length + 1).replace(/[.?]$/, '');
@@ -2726,7 +2734,6 @@ export function comboTier(combo: number): string | null {
   return null;
 }
 
-const ARTICLE_RE = /^(der|die|das|den|dem|des|ein|eine|einen|einem|einer|eines|kein|keine|keinen|mein|meine|meinen|meinem|dein|deine|deinen|ihr|ihre|ihren|ihrem|seine?n?)\s/i;
 const ELEMENT_BY_GENDER: Record<'m' | 'f' | 'n' | 'pl', Element> = { m: 'ice', f: 'fire', n: 'poison', pl: 'lightning' };
 
 /**

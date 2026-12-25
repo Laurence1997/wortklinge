@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
-import { gramFor, gramTaskOf, GRAM_SYSTEMS } from '../src/core/gram/hook';
+import { gramOwn, gramTaskOf, pickGramAsk, GRAM_SYSTEMS } from '../src/core/gram/hook';
 import { gramWeight, noteGram, weakGrams } from '../src/core/gram/pickGram';
 import { gramTaskKey } from '../src/core/gram/block';
 import { datPronAll, mirrorAll, praetModalAll, sepAll, timePrepAll } from '../src/core/gram/auto';
@@ -54,7 +54,8 @@ describe('1.0.50 语法体检', () => {
     expect(weakGrams(s).map((g) => g.sys)).toEqual(['sep']);
   });
 
-  it('a grammar the monster cannot show is borrowed from a met word; no grammar on a monster that has none', () => {
+  // 单词怪只考自己句子里的语法 (Lucas 2026-12-25): 1.0.50 borrowed a met word's sentence for the rare ones; that is gone.
+  it('a word monster asks only the grammar its own word brings, the needed one first; none on a monster that has none', () => {
     const s = newGame('T', 'x');
     s.level = 40;
     s.gram = { boards: [...GRAM_SYSTEMS] };
@@ -64,12 +65,18 @@ describe('1.0.50 语法体检', () => {
     const rng = seq(9);
     for (let i = 0; i < 3000; i++) {
       const w = met[Math.floor(rng() * met.length)];
-      const r = gramFor(s, w, rng, 0);
-      if (r) (seen.add(r.task.sys), noteGram(s, r.task.sys, true));
+      const r = pickGramAsk(s, gramOwn(s, w, rng), rng);
+      if (!r) continue;
+      let own = false;
+      for (let k = 0; k < 40 && !own; k++) own = !!gramTaskOf(s, r.task.sys, w, rng);
+      expect(own, `${w.de}: ${r.task.sys}`).toBe(true);
+      seen.add(r.task.sys);
+      noteGram(s, r.task.sys, true);
     }
+    // They still come up on the words that have them.
     for (const sys of ['sep', 'datPron', 'mirror', 'timePrep', 'wissen', 'man', 'doch', 'wfrage'] as const) expect(seen, sys).toContain(sys);
     const none = WORDS.find((w) => GRAM_SYSTEMS.every((k) => !gramTaskOf(s, k, w, seq(1))));
-    if (none) for (let i = 0; i < 50; i++) expect(gramFor(s, none, seq(i + 1), 0)).toBeNull();
+    if (none) for (let i = 0; i < 50; i++) expect(gramOwn(s, none, seq(i + 1))).toEqual([]);
   });
 
   it('task keys are stable', () => {
