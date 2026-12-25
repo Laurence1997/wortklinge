@@ -1316,7 +1316,7 @@ export interface MeetPage {
 /** Its page still has to be read before the first question. Not in the scripted loss, for a 残句, a letter, an article
  *  pack (its text says the meaning) or a word studied on the phone; the 「认识它吗？」 offer comes first. */
 export function meetDue(s: GameState, b: Battle): boolean {
-  if (b.met || b.kind !== 'new' || b.stage !== 0 || b.qIndex > 0 || b.outcome) return false;
+  if (b.met || b.kind !== 'new' || b.stage !== 0 || b.qIndex > 0 || b.outcome || b.wrote) return false;
   if (b.tutorial === 'loss' || b.trial || b.phrase || isPhraseWord(b.word) || b.letterMon || b.artCtx || b.direct || b.cutReady) return false;
   return !isPreviewed(s, b.word.id);
 }
@@ -1911,9 +1911,16 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
   function again(): Question {
     const q = between() ?? (ownDone(b) && has(s.level, 'sentence') ? ownWhole() : null);
     if (q) return q;
-    // Nothing stands between any more: the missed one once more, with a hint.
-    b = { ...b, asks: (b.asks ?? []).filter((a) => a.ok), justShown: [], ...(b.notice ? { notice: { ...b.notice, last: undefined } } : {}) };
-    return whisperOf(next() ?? (canType ? bareTyped() : pickDe()), w);
+    // Nothing stands between any more: what was missed once more, with a hint. Its sentences may have been on screen, the
+    // ones of the last page only when there are no others.
+    const asks = b.asks ?? [], lost = new Set(asks.filter((a) => !a.ok).map((a) => a.k));
+    for (const justShown of [b.justShown ?? [], []]) {
+      b = { ...b, asks: asks.filter((a) => a.ok), justShown, shownLines: [], ...(b.notice ? { notice: { ...b.notice, last: undefined } } : {}) };
+      lookAt(b);
+      const x = next();
+      if (x) return lost.has(askKey(x)) ? whisperOf(x, w) : x;
+    }
+    return whisperOf(canType ? bareTyped() : pickDe(), w);
   }
 
   // ---- the word itself ----
@@ -1960,7 +1967,8 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
       (old.length ? pick(rng, old) : null) ??
       (bare && bare.clozeMode === 'base' && mayAsk(b, bare) ? bare : null) ??
       between() ??
-      bareTyped();
+      // Nothing stands between any more: the same again, with a hint.
+      (missed && last === 'typed' ? whisperOf(bareTyped(), w) : bareTyped());
     const p = s.words[w.id];
     if (p?.write || p?.retired || p?.placed || v.options) return v;
     const miss = b.firstWriteMiss ?? 0;
@@ -2029,11 +2037,14 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
   function sentences(): Cand[] {
     if (sayingDue(s, b, inPack)) return [{ q: sayingQuestion(s, b.saying!, rng), wt: 1, first: true }];
     const out: Cand[] = [];
+    // (What a 改写怪 still wants rewritten is not shown by a gap in it.)
+    const pending = new Set(rewritesLeft(b).map((t) => lineKey(t.full!)));
+    const ok = (t: GramTask) => !(t.full && pending.has(lineKey(t.full))) && mayAsk(b, gramQuestion(t));
     if ((b.gramAsked ?? 0) < GRAM_CFG.perFight) {
-      const g = pickGramAsk(s, gramOwn(s, w, rng, (t) => mayAsk(b, gramQuestion(t))), rng);
+      const g = pickGramAsk(s, gramOwn(s, w, rng, ok), rng);
       if (g) out.push({ q: gramQuestion(g.task, g.board), wt: unmet ? 1.5 : 3, first: !!g.board });
     }
-    const pb = prepBlankTask(s, w, rng, (full) => seenNow.has(lineKey(full)), (t) => mayAsk(b, gramQuestion(t)));
+    const pb = prepBlankTask(s, w, rng, (full) => seenNow.has(lineKey(full)), ok);
     if (pb) out.push({ q: gramQuestion(pb, boardDue(s, pb.sys)), wt: 1.5 });
     const slot = has(s.level, 'slot') ? slotQ() : null;
     if (slot && mayAsk(b, slot)) out.push({ q: slot, wt: 2 });
@@ -2077,7 +2088,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
       const t = gen();
       if (!t) return null;
       const q = gramQuestion(t, board ? boardDue(s, t.sys) : null);
-      if (newAsk(b, q)) return q;
+      if (newAsk(b, q) && (q.gram!.lock || !justGave(b, q))) return q;
     }
     return null;
   }
@@ -2114,13 +2125,14 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
    *  answer in it. With neither, the lock again with a hint. */
   function aside(lock: Question): Question {
     const own = canType && !b.wrote ? bareTyped() : null;
-    return (own && !(` ${flat(own.answer)} `.includes(` ${flat(lock.answer)} `)) ? own : hearQ(false, lock.answer)) ?? whisperOf(lock, w);
+    const clue = own && `${own.answer} ${hidesZh(w, s.settings) ? defDe(w) ?? '' : ''}`; // (vorbeigehen: an jemandem vorübergehen)
+    return (own && !hasWords(clue!, lock.answer!) ? own : hearQ(false, lock.answer)) ?? whisperOf(lock, w);
   }
 
   /** 听段题 / 盲听, once a fight. */
   function listenAsk(kind: 'passage' | 'blind'): Question | null {
     if (b.listenMon !== kind || b.listenDone || !ears) return null;
-    const p = kind === 'passage' ? passageFor(w) : null, line = kind === 'blind' ? blindLine(w, rng) : null;
+    const p = kind === 'passage' ? passageFor(w) : null, line = kind === 'blind' ? blindLine(w, rng, (full) => !(b.justShown ?? []).includes(flat(full))) : null;
     const t = p ? passageTask(p, rng) : line ? blindTask(w, line) : null;
     return t && { ...gramQuestion(t), listen: t.full };
   }
@@ -2441,14 +2453,25 @@ export function nothingNew(s: GameState, b: Battle, inPack = false): boolean {
 }
 
 function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, inPack = false, mates: Battle[] = []): Question {
+  const said = b.saidLines?.slice(), ownLine = b.intent;
   noteSaid(b);
-  const a = asker(s, b, move, rng, skillId, inPack, mates);
+  let a = asker(s, b, move, rng, skillId, inPack, mates);
   let q: Question | null = null, told: Question | null = null;
-  // (After a right answer it stands because nothingNew drew something new: it is there to be found.)
-  for (let i = 0; i < (lastAsk(b)?.ok ? 4 * DRAWS : DRAWS) && !q; i++) {
-    q = a.next();
-    // Its line is on screen while the article (haben / sein) is picked: not with the answer of this question in it.
-    if (q && move !== 'skill' && stanceFirst(q, b) && lineLeaks(b.intent?.line, q)) (told = q), (q = null);
+  const look = (): void => {
+    // (After a right answer it stands because nothingNew drew something new: it is there to be found.)
+    for (let i = 0; i < (lastAsk(b)?.ok ? 4 * DRAWS : DRAWS) && !q; i++) {
+      q = a.next();
+      // Its line is on screen while the article (haben / sein) is picked: not with the answer of this question in it.
+      if (q && move !== 'skill' && stanceFirst(q, b) && lineLeaks(b.intent?.line, q)) (told = q), (q = null);
+    }
+  };
+  look();
+  if (!q && !told && lastAsk(b)?.ok && b.intent?.full) {
+    // All that was left is the sentence it is just saying: it only mumbles this turn.
+    Object.assign(b, { intent: { ...ownLine, ...MUMBLE }, saidLines: said });
+    a = asker(s, b, move, rng, skillId, inPack, mates);
+    look();
+    if (!q) b.intent = ownLine;
   }
   if (!q && told) {
     // Nothing else to ask: it only mumbles this turn.
@@ -3322,6 +3345,10 @@ export function resolveTurn(
     if (!ok && !kept) cfx.run = 0;
     cfx.res = Math.min(cfx.res, resMax(s));
 
+    // 齐鸣: a mate's name written right is not asked for again, whatever became of the target (no ring, no hit).
+    const named = q.mates && multi ? pack.filter((o) => o !== b && !o.outcome && q.mates!.includes(o.word.id) && b.chorusHits?.includes(o.word.id)) : [];
+    for (const o of named) nameWritten(o, 'typed', flat(fullForm(o.word)), !q.whispered);
+
     // --- 1. You act first.
     if (ok) {
       const afterWrong = b.wrongStreak > 0;
@@ -3603,9 +3630,7 @@ export function resolveTurn(
           const hitOthers: string[] = [];
           const rings = needsPhase(b) ? phaseFx === 'right' : true;
           if (!rings) log.push({ text: '冠词没选对：齐鸣没响，只打中了目标。', tone: 'bad' });
-          const said = (x: Battle) => !!q.mates?.includes(x.word.id);
-          for (const o of rings ? chorusMates(b, pack).filter((x) => !said(x) || (b.chorusHits ?? []).includes(x.word.id)) : []) {
-            if (said(o)) nameWritten(o, 'typed', flat(fullForm(o.word)), !q.whispered);
+          for (const o of rings ? chorusMates(b, pack).filter((x) => !q.mates?.includes(x.word.id) || named.includes(x)) : []) {
             const auch = 1 + CONFIG.engrave.bonus * engraved(s, 'auch');
             const oArmor = needsPhase(o) ? effArmor(s, o, tier === 0 ? 1 : 2) : effArmor(s, o, tier);
             const d = Math.max(1, Math.round(atk * Math.min(chorusMult, CONFIG.damage.maxMultiplierOfBase) * auch * (1 - oArmor)));
@@ -3712,8 +3737,17 @@ export function resolveTurn(
           log.push({ text: `${fullForm(stray.word)} 被打散了。`, tone: 'sys' });
         }
       } else log.push({ text: q.type === 'callout' ? `没有谁叫 ${input}。落空。` : '没叫对。它没反应。', tone: 'bad' });
+      // 接句怪: its other half is asked once. When that was all it had left, it has said it now, and goes.
+      if (q.type === 'saying' && ownDone(b) && !b.cutReady && !shieldUp(b) && !owes(s, b, multi) && nothingNew(s, b, multi)) {
+        m.hp = 0;
+        b.outcome = 'win';
+        b.lastKillTyped = !!b.wroteClean;
+        log.push({ text: `${tagOf(b)}话说完了，没有别的可问，自己散了。`, tone: 'sys' });
+        kills.push(b);
+      }
     }
 
+    for (const o of named) if (!o.outcome && nothingNew(s, o, true)) o.monster.hp = 0;
 
     // Target died and nobody else is left: the fight ends before anyone acts.
     if (pack.every((x) => x.outcome === 'win')) {

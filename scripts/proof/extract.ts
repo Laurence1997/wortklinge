@@ -37,6 +37,7 @@ import { DOCH_ITEMS, WFRAGE_ITEMS } from '../../src/data/grammar/basics';
 import { KEIN_EX, MODAL_EX, PRAET_MODAL_EX, SEP_EX } from '../../src/data/grammar/a1';
 import { fillGap } from '../../src/core/gram/gaps';
 import { RW_BANKS, REWRITES } from '../../src/data/grammar/rewrites';
+import { ownRewrites } from '../../src/core/gram/ownRewrite';
 
 export interface Item {
   id: string;
@@ -205,6 +206,20 @@ REWRITES.forEach((r, i) => {
   add('gram', `rw:nominal:${i}:src`, r.a2, 'src/data/grammar/rewrites.ts', r.zh);
   add('gram', `rw:nominal:${i}`, r.b2, 'src/data/grammar/rewrites.ts', r.zh);
 });
+// 改写怪 from a word's own sentences (1.0.120): the sentence before the change, and the answer where it is not the example
+// as it stands (another part in front). The other orders it accepts are not read: they are never shown.
+{
+  const known = new Set(items.map((x) => x.text));
+  for (const w of WORDS)
+    for (const [k, tasks] of ownRewrites(w))
+      tasks.forEach((t, i) => {
+        for (const [part, text] of [['src', t.focus.replace(/[„“]/g, '')], ['ans', t.answer]]) {
+          if (known.has(text)) continue;
+          known.add(text);
+          add('gram', `rwown:${k}:${w.id}:${i}:${part}`, text, 'src/core/gram/ownRewrite.ts', t.zh);
+        }
+      });
+}
 
 // 9. Anything else in src/data: walk every exported value and take German-looking strings, so a new data file
 //    is never silently skipped. Strings already collected above are not repeated.

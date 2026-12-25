@@ -38,6 +38,9 @@ interface Parts {
   asks: boolean;
 }
 
+/** What stands behind the verb can only be the subject: Das hier habe ich gebaut, Morgen besuchen wir …, Das habt ihr …. */
+const SUBJ_BEHIND = /^\S+ (ich|du|er|wir|man)$|^(seid|habt|könnt|müsst|wollt|sollt|dürft|werdet|möchtet|wart|hattet) ihr$/;
+
 /** A main clause cut at its verb; null when the verb can't be found. */
 export function cutMain(sentence: string): Parts | null {
   const s = strip(sentence);
@@ -53,7 +56,7 @@ export function cutMain(sentence: string): Parts | null {
   const first = cs[0].split(' ');
   const at = cs.length > 2 ? head.length - 1 : first.length > 1 && finiteSet().has(first[first.length - 1]) ? first.length - 1 : first.length;
   const front = words.slice(0, at).join(' ');
-  const subject = PRON.test(front) || /^(der|die|das|ein|eine|mein|meine|dein|deine|sein|seine|ihr|ihre|unser|unsere|dieser|diese|dieses|alle|viele|mehr|einige|wenige|zwei|drei) /i.test(front) || NAMES.test(front) || (!front.includes(' ') && !!nounOf(front));
+  const subject = !SUBJ_BEHIND.test(words.slice(at, at + 2).join(' ')) && (PRON.test(front) || /^(der|die|das|ein|eine|mein|meine|dein|deine|sein|seine|ihr|ihre|unser|unsere|dieser|diese|dieses|alle|viele|mehr|einige|wenige|zwei|drei) /i.test(front) || NAMES.test(front) || (!front.includes(' ') && !!nounOf(front)));
   return { front, verb: words[at], rest: words.slice(at + 1).join(' '), subject, asks: false };
 }
 

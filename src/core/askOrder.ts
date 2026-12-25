@@ -204,10 +204,20 @@ export function newAsk(b: Battle, q: Question): boolean {
 /** The whole sentence of a question. */
 const lineOf = (q: Question): string => flat(q.listen ?? q.full ?? q.gram?.full ?? (q.write === 'order' || q.type === 'sentence' ? q.answer : undefined));
 
+/** These words stand in the text one after the other (both as flat() gives them). */
+const holds = (text: string, part: string): boolean => ` ${text} `.includes(` ${part} `);
+
+/** The answer of a grammar gap between its neighbours: Ein ___ Wasser, bitte. → ein glas wasser. */
+function spotOf(q: Question): string {
+  const [before, after, more] = q.gram?.answer ? q.gram.focus.split(/_{3,}/) : [];
+  const a = flat(before).split(' ').pop(), z = flat(after).split(' ')[0];
+  return a && z && more === undefined ? `${a} ${flat(q.answer)} ${z}` : '';
+}
+
 /** This sentence was an answer as a whole in this fight: its blocks put in order, nicht put in its place, all of it
- *  written. Nothing of it is asked again. */
+ *  written. Nothing of it is asked again, nor a shorter sentence that stands in it (Ich komme auch mit. → Ich komme auch.). */
 export const lineDone = (b: Battle, full: string): boolean =>
-  full.includes(' ') && (b.asks ?? []).some((a) => a.ok && /^(order|whole|gram)\|/.test(a.k) && a.k.endsWith(`|${full}`));
+  full.includes(' ') && (b.asks ?? []).some((a) => a.ok && /^(order|whole|gram)\|/.test(a.k) && holds(a.k.slice(a.k.lastIndexOf('|') + 1), full));
 
 /** hin or her for a verb that was just written with it (hinsetzen → Du kannst dich ___ setzen). */
 const ownPrefix = (b: Battle, q: Question): boolean => q.gram?.sys === 'hinHer' && ownDone(b) && flat(b.word.de).startsWith(flat(q.answer));
@@ -224,11 +234,12 @@ export function mayAsk(b: Battle, q: Question): boolean {
  *  After a miss the same word in another sentence is the point, so a form alone doesn't count there. */
 export function justGave(b: Battle, q: Question): boolean {
   const shown = b.justShown ?? [];
-  const full = lineOf(q);
-  if (full && (shown.includes(full) || full === b.justHeard)) return true;
+  const full = lineOf(q), spot = spotOf(q);
+  if (full && (shown.some((x) => holds(x, full)) || full === b.justHeard)) return true;
+  if (spot && shown.some((x) => holds(x, spot))) return true;
   if (!lastAsk(b)?.ok || q.options) return false;
   const a = formOf(b.word, q) ? flat(typedOf(q)) : '';
-  return !!a && shown.some((x) => ` ${x} `.includes(` ${a} `));
+  return !!a && shown.some((x) => holds(x, a));
 }
 
 /** A right answer gives the sentence on its lips back whole (归名的奖励): only when its word was written, or picked, in this

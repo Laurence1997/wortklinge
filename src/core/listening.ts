@@ -41,12 +41,15 @@ export function passageFor(w: Word): Passage | null {
   return byWord.get(w.id) ?? null;
 }
 
-/** A sentence for 盲听: one of the word's examples with its form blanked (none starting with the blank). */
-export function blindLine(w: Word, rng: Rng): { full: string; answer: string; zh: string } | null {
-  const ps = (EXAMPLES[w.id] ?? []).map(parse).filter((x): x is NonNullable<typeof x> => !!x && !!x.blank.trim() && !!x.before.trim());
-  if (!ps.length) return null;
-  const p = pick(rng, ps);
-  return { full: `${p.before}${p.blank}${p.after}`.replace(/\s+/g, ' ').trim(), answer: p.blank.trim(), zh: p.zh };
+/** A sentence for 盲听: one of the word's examples with its form blanked (none starting with the blank), of those `open`
+ *  lets through. */
+export function blindLine(w: Word, rng: Rng, open: (full: string) => boolean = () => true): { full: string; answer: string; zh: string } | null {
+  const ps = (EXAMPLES[w.id] ?? [])
+    .map(parse)
+    .filter((x): x is NonNullable<typeof x> => !!x && !!x.blank.trim() && !!x.before.trim())
+    .map((p) => ({ full: `${p.before}${p.blank}${p.after}`.replace(/\s+/g, ' ').trim(), answer: p.blank.trim(), zh: p.zh }))
+    .filter((x) => open(x.full));
+  return ps.length ? pick(rng, ps) : null;
 }
 
 /** Which listening kind this monster carries (null = none). */

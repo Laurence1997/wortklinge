@@ -46,7 +46,7 @@ for (const [inf, fs] of FINITE) fs.split(' ').forEach((f, i) => HELPER.set(f, { 
 
 /** What does not go with the present: Ich habe gestern … gekauft is no «Ich kaufe gestern …». */
 const PAST =
-  /(?<![a-zäöüß])(gestern|vorgestern|letzte[nrsm]?|vorige[nrsm]?|vergangene[nrsm]?|früher|damals|schon|bereits|gerade|eben|soeben|endlich|nie|niemals|jemals|je|vor|seit|bisher|bis jetzt|neulich|kürzlich|zuletzt|einmal|zweimal|dreimal|mal|zuvor|vorher|inzwischen|mittlerweile|noch (nicht|nie|kein\w*)|heute (früh|nacht)|(18|19|20)\d\d)(?![a-zäöüß])/i;
+  /(?<![a-zäöüß])(gestern|vorgestern|letzte[nrsm]?|vorige[nrsm]?|vergangene[nrsm]?|früher|damals|schon|bereits|gerade|eben|soeben|endlich|nie|niemals|jemals|je|vor|seit|seitdem|seither|bisher|bislang|bis jetzt|bis heute|neulich|kürzlich|vorhin|letztens|letztendlich|letztlich|lange|längst|zuletzt|einmal|zweimal|dreimal|mal|zuvor|vorher|inzwischen|mittlerweile|noch (gar )?(nicht|nie|kein\w*)|heute (früh|nacht)|(18|19|20)\d\d)(?![a-zäöüß])/i;
 
 /** Which helper stands second and in which person: kann is ich's or er's, whichever is in the sentence. */
 function helperOf(front: string, verb: string, rest: string[]): { inf: string; p: Person } | undefined {
