@@ -25,7 +25,7 @@ export const RW_CFG = {
   /** The first kind opens here (= RW_BANKS.front.lv). */
   from: RW_BANKS.front.lv,
   /** Below 121 (no other B2 kind open): chance that a met word monster whose word has such a sentence comes as a 改写怪.
-   *  About four words in ten have one, so it is about one monster in twenty, as before 1.0.120. */
+   *  About four words in ten have one, so it is about one monster in twenty, as before 1.0.122. */
   lowChance: 0.12,
   /** A kind opened within this many levels and not met yet is asked first. */
   freshWithin: 10,

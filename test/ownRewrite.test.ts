@@ -69,6 +69,7 @@ describe('改写怪只问带自己这个词的句子', () => {
       'Sie hat das Hemd gestern umgetauscht. → Gestern hat sie das Hemd umgetauscht.',
       'Ich lade dich am Samstag zu meinem Geburtstag ein. → Ich möchte dich am Samstag zu meinem Geburtstag einladen.',
       'Heute legen wir sechs Kilometer zurück. → Heute haben wir sechs Kilometer zurückgelegt.',
+      'Auch ich reite auf einem Pferd. → Auch ich kann auf einem Pferd reiten.', // (ich, although «Ich» is not the first word)
       'Er wächst in einem schlechten Umfeld auf. → Er ist in einem schlechten Umfeld aufgewachsen.',
       'Sie studiert Medizin. Sie will später Kinderärztin werden. → Sie studiert Medizin, weil sie später Kinderärztin werden will.',
     ])

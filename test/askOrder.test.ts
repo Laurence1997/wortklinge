@@ -736,7 +736,7 @@ describe('他截图里的三道题', () => {
         });
       }
   });
-  // Found in the real game (1.0.120): the article was asked once more by the ending of the word.
+  // Found in the real game (1.0.122): the article was asked once more by the ending of the word.
   it('die Weiterbildung：写对以后，不再按词尾（-ung）选它的冠词', () => {
     for (const lv of [45, 85])
       play('weiterbildung', lv, 'learning', (_b, q) => {

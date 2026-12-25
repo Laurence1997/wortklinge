@@ -3,7 +3,7 @@
 // chooses when: a round of CAMP.round questions (due reviews first, then spot checks), no damage, no timer, leave
 // any time; every answer counts as soon as it is given. Not doing them costs nothing: a due word left 2 gaps
 // overdue comes back as a review monster (as before), a 推定会 word simply stays 推定会.
-// 语法补考 (1.0.120, Lucas 2026-12-25「单词怪只考自己句子里的语法」): a word monster asks only the grammar in its own sentences,
+// 语法补考 (1.0.122, Lucas 2026-12-25「单词怪只考自己句子里的语法」): a word monster asks only the grammar in its own sentences,
 // so what few sentences show (mir / dir, trennbare Verben …) hardly comes in a fight. Up to CAMP.grams of those end a
 // round, the never asked, weak and longest unseen first, in sentences of words you have met. The last of them is a 改写题
 // when one of its kinds has not come for that long (a 改写怪 only asks for its own word's sentences too).

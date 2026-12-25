@@ -1,4 +1,4 @@
-// Nothing on a question's page may be its answer (1.0.120). The fights are held against that in askOrder.test.ts; here it is
+// Nothing on a question's page may be its answer (1.0.122). The fights are held against that in askOrder.test.ts; here it is
 // the word list and the names of the grammar entries.
 import { describe, expect, it } from 'vitest';
 import { flat } from '../src/core/askOrder';

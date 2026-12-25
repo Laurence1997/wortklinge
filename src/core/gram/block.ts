@@ -25,7 +25,7 @@ export function gramTaskKey(t: Pick<GramTask, 'sys' | 'full' | 'focus' | 'answer
 }
 
 /** The verb form or the ending to write stands in the same sentence once more (Eine neue Sprache … eine ___ Kultur; Sie ___ die
- *  Treppe hoch. Sie ging …): it could be copied (1.0.120). */
+ *  Treppe hoch. Sie ging …): it could be copied (1.0.122). */
 export function saysItself(t: Pick<GramTask, 'sys' | 'focus' | 'answer'>): boolean {
   const flat = (x: string) => normalize(x).replace(/[^\p{L}]+/gu, ' ').trim();
   const a = flat(t.answer);

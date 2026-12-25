@@ -1,4 +1,4 @@
-// 战斗以外也不重复 (1.0.120, with 一场里的出题顺序): in a boss fight, a 突破试炼, a 直接验收, a duel, a rift and a bonfire round,
+// 战斗以外也不重复 (1.0.122, with 一场里的出题顺序): in a boss fight, a 突破试炼, a 直接验收, a duel, a rift and a bonfire round,
 // nothing answered right is asked again while there is something else to ask.
 import { describe, expect, it } from 'vitest';
 import { pkQuestion, pkWords } from '../src/core/adventurers';

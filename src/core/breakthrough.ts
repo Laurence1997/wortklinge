@@ -111,7 +111,7 @@ export interface Had {
 }
 
 /** 0.7/0.8: A2 and B1 use the same four parts on their own regions' words (游戏设计 七), the grammar part asks the
- *  stage's own items (stageGrammarQs). A sentence stands in a trial once (1.0.120): the grammar part never asks one whose
+ *  stage's own items (stageGrammarQs). A sentence stands in a trial once (1.0.122): the grammar part never asks one whose
  *  words were just read out or written. */
 export function startExam(s: GameState, rng: Rng, stage: Stage = 'A1'): Exam {
   // 审查修订 C9: a retake asks other words first (the last try's answers were shown after each miss).

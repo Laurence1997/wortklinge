@@ -212,7 +212,7 @@ export function pkWords(s: GameState, region: number): Word[] {
   return WORDS.filter((w) => (w.region ?? 1) === region && w.pos !== 'phr' && (s.words[w.id]?.stage ?? 0) >= 2);
 }
 
-/** `had`: the words of this match so far. One that already came comes again only when all of them did (1.0.120). */
+/** `had`: the words of this match so far. One that already came comes again only when all of them did (1.0.122). */
 export function pkQuestion(s: GameState, region: number, rng: Rng, had?: ReadonlySet<string>): PkQuestion | null {
   const pool = pkWords(s, region);
   if (pool.length < 4) return null;

@@ -62,7 +62,7 @@ export interface RiftRun {
   gold: number;
   /** Real time the run started (ms). */
   startedAt: number;
-  /** The words fought in this run (1.0.120): each comes once as long as there are others. */
+  /** The words fought in this run (1.0.122): each comes once as long as there are others. */
   had?: string[];
 }
 

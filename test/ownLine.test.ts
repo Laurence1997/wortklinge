@@ -1,4 +1,4 @@
-// 单词怪只考自己句子里的语法 (Lucas 2026-12-25, 1.0.120): a grammar question hangs on a word only when that word stands in
+// 单词怪只考自己句子里的语法 (Lucas 2026-12-25, 1.0.122): a grammar question hangs on a word only when that word stands in
 // its sentence, in whatever form (hatte, frühesten, weinende, käme). A new item in src/data/grammar whose `keys` name a
 // word that is merely about the same thing («Der Wievielte ist heute?» on Datum) fails here: name a word of the sentence.
 

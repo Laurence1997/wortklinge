@@ -9,7 +9,7 @@ export const PERSONS: Person[] = ['ich', 'du', 'er', 'wir', 'ihr', 'sie'];
 export const PERSON_LABEL: Record<Person, string> = { ich: 'ich', du: 'du', er: 'er / sie / es', wir: 'wir', ihr: 'ihr', sie: 'sie / Sie' };
 
 /** 1.0.110: verbs nobody says with ich / du / wir / ihr, so those forms are not asked. Weather only with es (es regnet),
- *  the others with a thing (die Zahlung erfolgt, die Kosten entstehen). 1.0.120: also the ones whose usual subject is the
+ *  the others with a thing (die Zahlung erfolgt, die Kosten entstehen). 1.0.122: also the ones whose usual subject is the
  *  thing and the person stands in the dative (es fehlt mir, das gefällt dir): „ihr … (fehlen)“ next to 缺少 reads as «you
  *  lack», which German says the other way round (euch fehlt …). */
 const ES_VERBS = new Set(['regnen', 'schneien', 'donnern']);

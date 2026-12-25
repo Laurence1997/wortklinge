@@ -128,7 +128,7 @@ describe('精英 2.0 规则: how they ask', () => {
     const plain = hit('right', null);
     expect(plain.r.playerDamage).toBeGreaterThan(1);
     expect(broke.r.playerDamage).toBe(plain.r.playerDamage);
-    // 1.0.120: writing the noun with its article right breaks it too.
+    // 1.0.122: writing the noun with its article right breaks it too.
     expect(hit('wrong', 'shield', true).b.shieldDown).toBe(true);
   });
 
@@ -217,7 +217,7 @@ describe('精英 2.0 三词合击', () => {
     expect(b1.eliteCombo).toBeUndefined();
   });
 
-  // Found in the real game (1.0.120): a das noun poisons, and the poison finished it in the same turn.
+  // Found in the real game (1.0.122): a das noun poisons, and the poison finished it in the same turn.
   it('burn and poison leave it its last breath for the combo', () => {
     for (const hurt of [{ poison: 3 }, { burn: 2 }]) {
       const { s, b } = setup();

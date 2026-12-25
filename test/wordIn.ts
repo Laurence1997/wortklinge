@@ -1,4 +1,4 @@
-// Does a sentence have this word in it, in whatever form? Used by the tests of 单词怪只考自己句子里的语法 (1.0.120).
+// Does a sentence have this word in it, in whatever form? Used by the tests of 单词怪只考自己句子里的语法 (1.0.122).
 import { formsOf } from '../src/core/cues';
 import { findUse } from '../src/core/journal';
 import type { Word } from '../src/core/types';

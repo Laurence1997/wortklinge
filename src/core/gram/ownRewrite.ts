@@ -48,10 +48,13 @@ for (const [inf, fs] of FINITE) fs.split(' ').forEach((f, i) => HELPER.set(f, { 
 const PAST =
   /(?<![a-zäöüß])(gestern|vorgestern|letzte[nrsm]?|vorige[nrsm]?|vergangene[nrsm]?|früher|damals|schon|bereits|gerade|eben|soeben|endlich|nie|niemals|jemals|je|vor|seit|seitdem|seither|bisher|bislang|bis jetzt|bis heute|neulich|kürzlich|vorhin|letztens|letztendlich|letztlich|lange|längst|zuletzt|einmal|zweimal|dreimal|mal|zuvor|vorher|inzwischen|mittlerweile|noch (gar )?(nicht|nie|kein\w*)|heute (früh|nacht)|(18|19|20)\d\d)(?![a-zäöüß])/i;
 
+/** Ich, Auch ich, Ich selbst: the subject is ich. */
+const ME = /^((auch|nur|selbst|sogar) )?ich( |$)/i;
+
 /** Which helper stands second and in which person: kann is ich's or er's, whichever is in the sentence. */
 function helperOf(front: string, verb: string, rest: string[]): { inf: string; p: Person } | undefined {
   const h = HELPER.get(verb);
-  return h && (h.p === 'er' || h.p === 'ich') && !/^(habe|hat|bin|ist)$/.test(verb) ? { inf: h.inf, p: front === 'Ich' || rest[0] === 'ich' ? 'ich' : 'er' } : h;
+  return h && (h.p === 'er' || h.p === 'ich') && !/^(habe|hat|bin|ist)$/.test(verb) ? { inf: h.inf, p: ME.test(front) || ME.test(rest.join(' ')) ? 'ich' : 'er' } : h;
 }
 
 /** The present of this verb for this subject, its separable part last: stehe / auf. */

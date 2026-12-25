@@ -378,7 +378,7 @@ function orderQ(w: Word, rng: Rng): Question | null {
 const lineOf = (q: Question): string => flat(q.full ?? q.answer);
 
 /** A question of this kind that the run has not had: another word while there is one, and never the same sentence twice
- *  (1.0.120, 一场里的出题顺序; a generator picks one of the word's sentences at random, so it gets a few tries). */
+ *  (1.0.122, 一场里的出题顺序; a generator picks one of the word's sentences at random, so it gets a few tries). */
 function build(s: GameState, kind: MainItem['kind'], ws: Word[], pool: Word[], rng: Rng, had: MainItem[]): MainItem | null {
   const words = new Set(had.map((x) => x.w)), lines = new Set(had.map((x) => (x.q ? lineOf(x.q) : '')));
   const order = shuffle(rng, ws);

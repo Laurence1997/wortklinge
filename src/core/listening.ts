@@ -1,7 +1,7 @@
 // 听段题 (游戏设计 「听力」, Lucas 2026-11-25, 34 级) and 盲听 (91 级).
 // 听段: about 1 field monster in 8 has a 2–4 sentence talk or announcement (station, doctor's call, landlord's message …)
 // read at normal speed, no text shown; one 3-choice content question, one free replay; after answering the text and its
-// Chinese are shown. It must use this monster's word, so it comes once that word is written (1.0.120), and the monster
+// Chinese are shown. It must use this monster's word, so it comes once that word is written (1.0.122), and the monster
 // stands until it was heard. A right answer hits like a choice question; it doesn't move the word's question ladder and is
 // neither 认得 nor 会写.
 // 91+: faster speech and colloquial contractions (hab', gibt's, 'n — only what the voice reads well), and 盲听: one

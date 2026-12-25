@@ -73,7 +73,7 @@ describe('写出的冠词就算选相', () => {
     expect(stanceFirst({ type: 'typed', prompt: '', focus: '', answer: verb.de }, { ...fight(5, verb).b, perfekt: undefined } as Battle)).toBe(false);
   });
 
-  it('a shielded elite asks like any other: the article written right breaks the shield too (1.0.120)', () => {
+  it('a shielded elite asks like any other: the article written right breaks the shield too (1.0.122)', () => {
     const { s, b } = fight();
     b.elite = { rule: 'shield', words: ['tisch', 'tee', 'tasche'], seg: 0 } as never;
     expect(stanceFirst(typed, b)).toBe(false);

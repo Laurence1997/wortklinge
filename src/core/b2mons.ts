@@ -3,7 +3,7 @@
 //   转述怪 121 · 数字怪 131 · 改写题 141 · 时间线怪 161 · 三语域怪 181 · 回顾怪 191
 // 改写怪 starts at 13 (改写题, Lucas 2026-12-10 选 14, ./gram/rewrite.ts): below 121 it is the only kind open and
 // comes with its own small chance (RW_CFG.lowChance); its kind (时间词放句首 … 名词式) is picked per monster, among those
-// its word has a sentence for (1.0.120, ./gram/ownRewrite.ts).
+// its word has a sentence for (1.0.122, ./gram/ownRewrite.ts).
 // Like 结构魔: the monster is still a word monster; every other attack question is its own kind, other moves only
 // graze it. Chances and the share of questions are 暂定 (not in the doc).
 //

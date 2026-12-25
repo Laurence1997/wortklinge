@@ -40,7 +40,7 @@ export interface BossFight {
   assist?: 'ready' | 'used';
   /** 首领战标出考哪几条 (Lucas 2026-12-10 选 12): this fight's answers per 语法书 entry, [right, asked]. */
   book?: Record<string, [number, number]>;
-  /** 1.0.120「一场里的出题顺序」: everything asked so far: the question, what was on screen, the answer it wants. */
+  /** 1.0.122「一场里的出题顺序」: everything asked so far: the question, what was on screen, the answer it wants. */
   had?: Array<{ id: string; shown: string; topic: string }>;
   /** Missed questions, to be asked again when the round is through. */
   again?: BossQuestion[];
@@ -166,7 +166,7 @@ function put(f: BossFight, q: BossQuestion, rng: Rng): void {
   f.asked = pick(rng, left.length ? left : q.ask);
 }
 
-/** The next question (1.0.120「一场里的出题顺序」): first what this round has not asked yet, in its order; then what you
+/** The next question (1.0.122「一场里的出题顺序」): first what this round has not asked yet, in its order; then what you
  *  missed; then a new round (a few draws, since prices, times and sentences in them differ), the least known first. Never
  *  the question just answered, nor the same one with another price. False = it had to take one you already answered word
  *  for word: there is nothing new left to ask. */
@@ -272,7 +272,7 @@ export function answerBoss(s: GameState, f: BossFight, input: string, rng: Rng, 
     const fine = ok && !du;
     if (du) note = 'Frau Weber 皱眉：「Wie bitte?」请用 Sie / Ihr 再说一次。';
     if (!fine) {
-      // 1.0.120: du is said again with Sie at once; an answer that does not fit (its model was just shown) comes again
+      // 1.0.122: du is said again with Sie at once; an answer that does not fit (its model was just shown) comes again
       // after another line of the form.
       const later = !du && f.queue.length > 0;
       if (!du) {

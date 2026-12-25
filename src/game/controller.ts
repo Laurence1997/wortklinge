@@ -2880,7 +2880,7 @@ export class Controller {
     answerCamp(s, run, input, this.rng);
     const l = run.last;
     if (l && q?.gram) {
-      // 语法补考 (1.0.120)
+      // 语法补考 (1.0.122)
       noteGram(s, l.ok);
       logLine(`${l.ok ? '✓ 语法' : '语法没答上'} · ${l.full ?? l.answer}`, l.ok ? 'good' : 'bad');
       if (l.ok) this.dailyTick(undefined, true);

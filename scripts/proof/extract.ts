@@ -206,7 +206,7 @@ REWRITES.forEach((r, i) => {
   add('gram', `rw:nominal:${i}:src`, r.a2, 'src/data/grammar/rewrites.ts', r.zh);
   add('gram', `rw:nominal:${i}`, r.b2, 'src/data/grammar/rewrites.ts', r.zh);
 });
-// 改写怪 from a word's own sentences (1.0.120): the sentence before the change, and the answer where it is not the example
+// 改写怪 from a word's own sentences (1.0.122): the sentence before the change, and the answer where it is not the example
 // as it stands (another part in front). The other orders it accepts are not read: they are never shown.
 {
   const known = new Set(items.map((x) => x.text));

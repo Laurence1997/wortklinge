@@ -1277,7 +1277,7 @@ export function shieldUp(b: Battle): boolean {
 
 /** 写出的冠词就算选相 (1.0.108, Lucas 2026-12-23「按推荐」): the answer itself holds the monster's own noun with its
  *  article, so the stance is not asked first — writing it right is picking it right, writing it wrong is just a wrong
- *  answer. An elite's shield breaks on it just as on a right pick (1.0.120). Still asked first: a question that shows no
+ *  answer. An elite's shield breaks on it just as on a right pick (1.0.122). Still asked first: a question that shows no
  *  article to write, haben / sein (Perfekt), a sentence of your own (it may leave the article out). */
 export function writesStance(q: Question, b: Battle): boolean {
   if (!needsPhase(b) || b.perfekt) return false;

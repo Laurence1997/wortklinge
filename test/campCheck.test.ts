@@ -70,7 +70,7 @@ describe('篝火抽查和复习 (1.0.13)', () => {
   });
 });
 
-describe('语法补考 (1.0.120)', () => {
+describe('语法补考 (1.0.122)', () => {
   /** A level-45 player who knows most words of regions 1–5 and has answered `seq` grammar questions; the rewrites came just now. */
   const player = (seq: number, stat: Record<string, [number, number, number]> = {}, rw = Object.fromEntries(RW_KINDS.map((k) => [k, seq]))) => {
     const s = newGame('T', 'student', T0);

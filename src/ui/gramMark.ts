@@ -1,4 +1,4 @@
-// 「语法 · kein / nicht」(1.0.120, Lucas 2026-12-25「加标记」): the small mark of a grammar question. It opens the grammar book at
+// 「语法 · kein / nicht」(1.0.122, Lucas 2026-12-25「加标记」): the small mark of a grammar question. It opens the grammar book at
 // that entry; on the bonfire's page it opens the entry under the question.
 import { bookEntryOfQuestion, type Question } from '../core/combat';
 import { normalize } from '../core/grading';
