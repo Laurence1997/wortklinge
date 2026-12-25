@@ -373,7 +373,9 @@ export class Panels {
       panel.append(h('h2', h('span', pxIcon('reforge'), '重铸'), h('button.btn.ghost', { onclick: () => this.leave() }, '返回 Esc')), this.reforge.draw());
       clear(el).append(panel);
       el.onclick = null;
-      window.setTimeout(() => (el.querySelector('textarea.duel, button.duel-next') as HTMLElement | null)?.focus(), 0);
+      const box = el.querySelector<HTMLElement>('textarea.duel, button.duel-next');
+      box?.focus(); // at once, so that no letter typed right after a number or Enter is lost
+      if (el.hidden) window.setTimeout(() => box?.focus(), 0);
       return;
     }
     if (this.open === 'today' && this.todayView) {
