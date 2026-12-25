@@ -150,10 +150,9 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
   if (b.fx.nextHalt) s.flags.nextHalt = true;
   let echoRecovered: WinResult['echoRecovered'] = null;
   if (s.echo && s.echo.wordId === w.id) {
-    echoRecovered = { gold: s.echo.gold, xp: s.echo.xp, boons: s.echo.boons };
+    echoRecovered = { gold: s.echo.gold, xp: s.echo.xp, boons: s.echo.boons && returnBoons(s, s.echo.boons) };
     gold += s.echo.gold;
     xp += s.echo.xp;
-    if (s.echo.boons?.length) returnBoons(s, s.echo.boons);
     s.echo = null;
   }
   s.gold += gold;

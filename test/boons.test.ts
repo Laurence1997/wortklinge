@@ -344,7 +344,7 @@ describe('强化: how a trip ends', () => {
 
   it('coming back they join the ones picked since: no more than three, the higher level counts', () => {
     const s = game(12, { id: 'gold', lv: 1 }, { id: 'edge', lv: 1 });
-    returnBoons(s, [{ id: 'ink', lv: 1 }, { id: 'edge', lv: 2 }, { id: 'hard', lv: 1 }]);
+    expect(returnBoons(s, [{ id: 'ink', lv: 1 }, { id: 'edge', lv: 2 }, { id: 'hard', lv: 1 }]).map((b) => b.id)).toEqual(['edge', 'hard']); // no room for 满墨, so it is not announced
     expect(heldBoons(s)).toEqual([{ id: 'hard', lv: 1 }, { id: 'gold', lv: 1 }, { id: 'edge', lv: 2 }]);
   });
 

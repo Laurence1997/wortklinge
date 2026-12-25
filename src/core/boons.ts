@@ -201,11 +201,14 @@ export function clearBoons(s: GameState): Boon[] {
   return had;
 }
 
-/** Off the 回响 again: the ones that came back are the older ones; the same boon twice keeps the higher level. */
-export function returnBoons(s: GameState, back: Boon[]): void {
+/** Off the 回响 again: the ones that came back are the older ones; the same boon twice keeps the higher level. Returns
+ *  those you have again (one more than HOLD in all, and the oldest has no room). */
+export function returnBoons(s: GameState, back: Boon[]): Boon[] {
   const now = heldBoons(s);
   const all = [...back.filter((b) => !now.some((x) => same(x, b))), ...now.map((x) => ({ ...x, lv: Math.max(x.lv, ...back.filter((b) => same(x, b)).map((b) => b.lv)) }))];
-  s.trip = { ...s.trip, held: all.slice(-HOLD) };
+  const held = all.slice(-HOLD);
+  s.trip = { ...s.trip, held };
+  return back.filter((b) => held.some((x) => same(x, b)));
 }
 
 const drop = (s: GameState, x: Boon) => void (s.trip = { ...s.trip, held: heldBoons(s).filter((b) => b !== x) });
