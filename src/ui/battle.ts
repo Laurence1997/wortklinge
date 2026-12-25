@@ -3,8 +3,8 @@ import { gramMark } from './gramMark';
 import { battleBackdropURL, SH, SW } from './battleStage';
 import { normalize } from '../core/grading';
 import { castFx, comboFx, critFx, dodgeFx, elementColor, eliteBanner, eliteCoreBreak, eliteFinaleFx, foeAttackFx, foeAttackOf, hpGhost, kick as fxKick, shatterFx, type FxKind } from './battleFx';
-import { askLine, doneLine, ems, fitLine, gapParts, gapWidth, LINE_STEPS, longOptions, markDiff, whyNotes, type DonePart, type LinePart } from './battleLine';
-import { coloured, lineEl, mineEl, type LineOpts } from './lineEl';
+import { askLine, doneLine, ems, fitLine, gapParts, gapWidth, LINE_STEPS, longOptions, markDiff, MISSING, offLine, onPaper, whyNotes, type DonePart, type LinePart } from './battleLine';
+import { coloured, lineEl, mineEl, offEl, type LineOpts } from './lineEl';
 import { SCENE_BY_ID } from '../data/world';
 import { noteFoePoint } from './rewardFx';
 import { monsterArt, monsterIcon, heroIcon } from './icons';
@@ -46,6 +46,9 @@ import { logLine } from './gamelog';
 import { dialogOpen } from './feedback';
 import { momentOpen, momentsPending, playMoments, releaseMoments, type MomentFigure } from './moment';
 import { heldBoons, type BoonId } from '../core/boons';
+import type { Extras } from '../core/gearask';
+import { fxIn } from '../core/gearfx';
+import { FX, fxPay, MORE_NEAR } from '../core/gearlines';
 import { boonChips } from './boonPick';
 import { canListen, lastConfidence, listenOnce, listening, stopHold, stopListening } from './listen';
 import { clipDef, defDe, defTier, letterHint, meaningLine, SYN_NOTE, synonymHit, type DefTier } from '../core/dedef';
@@ -364,6 +367,7 @@ export class BattleUI {
     }
     this.phase = 'choose';
     this.question = null;
+    this.lookForExtras('');
     if (this.stop() === 'meet') return this.openPage();
     // 1.0.12 (#47): while the 「我认识它」 button stands, the monster's line (often the word's own example) is not read.
     this.lineDue = !this.offerDirect() && !b.letterMon;
@@ -500,7 +504,8 @@ export class BattleUI {
     this.question = q;
     this.phase = 'answer';
     this.sayLine(q);
-    if (q.listen) this.ctrl.speak(q.listen, q.gram?.sys === 'listen' || q.gram?.sys === 'blind' ? listenRate(this.ctrl.state.level) : undefined);
+    if (q.byEar) this.ctrl.speakMumbled(q.listen!);
+    else if (q.listen) this.ctrl.speak(q.listen, q.gram?.sys === 'listen' || q.gram?.sys === 'blind' ? listenRate(this.ctrl.state.level) : undefined);
     this.echoSetup();
     // Listening step: the monster says its own name, the player picks the meaning.
     if (q.type === 'pickZh' && q.focus && !q.listen) this.ctrl.speak(q.focus);
@@ -536,6 +541,7 @@ export class BattleUI {
     this.typed = [];
     this.voicedFull = '';
     this.shadowText = '';
+    this.offer = {};
     for (const l of target.log.slice(from + 1)) logLine(`  ${l.text}`, l.tone === 'good' ? 'good' : l.tone === 'bad' ? 'bad' : l.tone === 'crit' ? 'gold' : 'info');
     this.render();
     window.clearTimeout(this.autoTimer);
@@ -583,6 +589,7 @@ export class BattleUI {
     // (齐鸣 on a choice question: only the mates have boxes. ↵ leaves them like Enter in the last one, the options answer it.)
     if (q.options && !this.boxes.length) return (document.activeElement as HTMLElement | null)?.blur();
     const v = this.boxes.map(textOf);
+    if (q.extra && !v.some((x) => x.trim())) return this.skipExtra();
     if (q.boxes?.length) return this.submit(v.join('|'), v);
     if (q.write === 'slot' && q.slot) {
       // The frame is on the paper: only the blank is typed. Writing the whole sentence into it counts too.
@@ -616,6 +623,8 @@ export class BattleUI {
     // 答题用时 (速记 / A2 快答 / 一气呵成): from the question showing to the answer.
     this.question.ms ??= Math.round(performance.now() - this.askedAt);
     if (!this.settle(this.question, own, typed)) return;
+    if (this.question.extra) return this.answerExtra(this.question, value, typed);
+    if (this.fixFirst(this.question, value, typed)) return;
     this.lastValue = value;
     this.typed = typed;
     const intentBefore = this.b.intent;
@@ -645,6 +654,7 @@ export class BattleUI {
     if (this.voicedFull && this.question.type !== 'cloze' && !asked) this.ctrl.speak(voiced.full!);
     this.shadowText = this.report.correct && !aloud ? asked || back : '';
     this.shadowMsg = '';
+    this.lookForExtras(this.shadowText);
     this.render();
     this.hitFx(this.report, target, intentBefore, hpBefore);
     // Auto-advance: about a second for a clean hit, longer when there is a correction to read.
@@ -652,14 +662,14 @@ export class BattleUI {
     const clean = this.report.correct && !this.report.verdict.notes.length && this.report.phase !== 'wrong' && this.report.phase !== 'soft';
     // Our wording of a sentence the player wrote another way is there to be read.
     const long = isWritten(this.question) && !clean ? resultReadMs(this.question.answer ?? '') : 0;
-    const delay = this.ctrl.fightOver() ? Math.max(1600, long) : clean ? (this.voicedFull ? resultReadMs(this.voicedFull) : 1000) : Math.max(2600, long);
+    const delay = this.ctrl.fightOver() ? Math.max(this.overMs(), long) : clean ? (this.voicedFull ? resultReadMs(this.voicedFull) : 1000) : Math.max(2600, long);
     window.clearTimeout(this.autoTimer);
     if (this.corrected()) return; // 有小错 (1.0.115): the correction stands until Enter, in 即时战 and after the last blow too
     if (this.rtOn) {
       // 即时战: an interrupted cast restarts with its next move; the next question comes after the global cooldown
       // (a wrong choice answer staggers you longer). Time keeps running meanwhile: the cooldown is the cost.
       if (this.b && this.b.intent !== intentBefore) this.startCast();
-      this.autoTimer = window.setTimeout(() => this.continue(), this.ctrl.fightOver() ? 1600 : gcdMs(this.ctrl.state, this.question, this.report.correct));
+      this.autoTimer = window.setTimeout(() => this.continue(), this.ctrl.fightOver() ? this.overMs() : gcdMs(this.ctrl.state, this.question, this.report.correct));
       return;
     }
     // 答错停住 (Lucas 2026-12-03, 1.0.35): any wrong answer waits for Enter, so the correction can be read; a right
@@ -671,7 +681,110 @@ export class BattleUI {
   /** The answer on the paper is a written sentence with something put right in it. */
   private corrected(): boolean {
     const as = this.phase === 'result' ? this.report?.verdict.read?.as : undefined;
-    return as === 'near' || (as === 'wrong' && !!this.lastValue.trim() && !this.ctrl.fightOver());
+    return as === 'near' || (as === 'wrong' && !!this.lastValue.trim() && (!!this.question?.extra || !this.ctrl.fightOver()));
+  }
+
+  // ---- 武器的大词条 (1.0.125): 改一次, 追写, 影读 ---------------------------------------------------------------
+
+  /** 改一次: what was wrong in the first try, marked. */
+  private off: { q: Question; el: DonePart[] } | null = null;
+  /** The question whose right sentence was laid out over the player's (readSheet): nothing is left to put right. */
+  private ours: Question | null = null;
+
+  /** 改一次: a wrong answer comes back once, marked where it is off. What was typed stays in the boxes. */
+  private fixFirst(q: Question, value: string, typed: string[]): boolean {
+    const again = this.ours === q ? null : this.ctrl.fix(q, value);
+    if (!again) return false;
+    this.off = { q: again, el: offLine(again, typed) };
+    this.question = again;
+    this.renderedQ = again;
+    if (this.lineFs) this.lineFs.q = again;
+    this.render();
+    return true;
+  }
+
+  /** What the weapons still ask of a monster that is down, or that waits for its 斩杀 (gearask.ts). */
+  private offer: Extras = {};
+  private lookForExtras(line: string): void {
+    this.offer = this.b.outcome === 'win' ? (this.ctrl.fightOver() ? this.ctrl.extras(line) : {}) : this.phase === 'choose' && this.stop() === 'cut' ? this.ctrl.extras(line) : {};
+  }
+
+  /** How long the last page of a won fight stays: a little longer when there is a key to press on it. */
+  private overMs(): number {
+    return this.offer.more || this.offer.shadow ? 2600 : 1600;
+  }
+
+  private canOffer(kind: 'more' | 'shadow'): boolean {
+    return !!this.offer[kind] && (this.phase === 'result' || (this.phase === 'choose' && this.stop() === 'cut'));
+  }
+
+  private startExtra(kind: 'more' | 'shadow'): void {
+    const q = this.offer[kind];
+    if (!q || !this.canOffer(kind)) return;
+    window.clearTimeout(this.autoTimer);
+    stopListening();
+    this.move = 'attack';
+    this.held = null;
+    this.synMsg = '';
+    this.voiceMsg = '';
+    this.readMsg = '';
+    this.voicedFull = '';
+    this.shadowText = '';
+    this.shadowMsg = '';
+    // (影读 has no box when it is spoken, and its own words for the two ways.)
+    this.show(kind === 'shadow' ? { ...q, prompt: this.spoken() ? '影读：听完，按住 S 跟着读出来' : '影读：听完，把这句话写下来' } : q);
+  }
+
+  /** 影读 is spoken where that can be; else it is written down. */
+  private spoken(): boolean {
+    return canListen() && !this.ctrl.state.settings.quiet && this.b.curse !== 'silence';
+  }
+
+  /** 影读: hold S and say it. A try that did not sound right costs nothing, it can be said again. */
+  private async sayExtra(): Promise<void> {
+    const q = this.question;
+    if (q?.extra !== 'shadow' || this.phase !== 'answer' || listening()) return;
+    this.voiceMsg = '录音中……松开结束';
+    this.render();
+    const heard = await listenOnce({ hold: true });
+    if (this.question !== q || this.phase !== 'answer') return;
+    this.voiceMsg = heard === null ? '' : heard.length ? `听到的是「${heard[0]}」，还差一点。按 V 再听，再读一次` : '没听清，再读一次';
+    if (heard?.length && shadowOk(q.answer!, heard)) return this.answerExtra(q, heard[0], [], heard);
+    this.render();
+  }
+
+  private answerExtra(q: Question, value: string, typed: string[], heard?: string[]): void {
+    const b = this.b, from = b.log.length;
+    this.lastValue = value;
+    this.typed = typed;
+    this.answeredAs = { ...b };
+    this.answeredLine = { b, intent: b.intent };
+    this.stanceMsg = '';
+    this.shoutMsg = '';
+    this.voiceMsg = '';
+    this.voicedFull = '';
+    this.report = this.ctrl.extra(q, value, heard);
+    this.phase = 'result';
+    this.logTurn(b, q, value, this.report, from);
+    this.ctrl.speak(q.full ?? q.answer!);
+    // The sentence that was just written can be said, too.
+    this.shadowText = this.report.correct && q.extra === 'more' ? q.full ?? q.answer! : '';
+    this.lookForExtras(this.shadowText);
+    this.render();
+    window.clearTimeout(this.autoTimer);
+    if (!this.report.correct || this.corrected()) return; // there is something to read
+    this.autoTimer = window.setTimeout(() => this.continue(), Math.max(this.overMs(), this.report.verdict.notes.length ? 2600 : 0));
+  }
+
+  /** Left alone: on to the harvest, or back to the monster that waits for its 斩杀. */
+  private skipExtra(): void {
+    const q = this.question;
+    if (!q?.extra || this.phase !== 'answer') return;
+    (this.b.extraDone ??= {})[q.extra] = true;
+    this.reading = null;
+    stopListening();
+    if (this.ctrl.fightOver()) this.ctrl.finishBattle();
+    else this.startTurn();
   }
 
   /** A sentence of the player's own is read before the turn (写整句 1.0.115, 提示词造句 97): the rules settle most of them.
@@ -699,6 +812,7 @@ export class BattleUI {
     const at = this.reading;
     if (!at) return;
     this.reading = null;
+    if (at.open) this.ours = at.q;
     at.q.read = r;
     this.submit(at.value, at.typed);
   }
@@ -771,7 +885,7 @@ export class BattleUI {
   /** 跟读 (Lv5+, optional): read the sentence back, on the result screen or on the next turn before choosing
    *  (the result screen moves on by itself). Sounding right pays XP once per fight, a miss costs nothing. */
   private shadowReady(): boolean {
-    return !!this.shadowText && this.phase === 'result' && canListen() && this.ctrl.canShadow();
+    return !!this.shadowText && this.phase === 'result' && !this.offer.shadow && canListen() && this.ctrl.canShadow();
   }
 
   async shadow(): Promise<void> {
@@ -794,7 +908,7 @@ export class BattleUI {
 
   /** 读音攻击 (a never-met word) or 凭记忆说出来 (a met one): is there a word to say now? */
   private readable(): string | null {
-    if (this.phase === 'result' || !canListen() || this.b.tutorial || this.b.outcome || !moveReady(this.ctrl.state, this.b, 'attack')) return null;
+    if (this.phase === 'result' || this.question?.extra || !canListen() || this.b.tutorial || this.b.outcome || !moveReady(this.ctrl.state, this.b, 'attack')) return null;
     return readTarget(this.ctrl.state, this.b) ?? (this.question?.whispered || this.question?.directName ? null : readRecall(this.ctrl.state, this.b));
   }
 
@@ -1045,6 +1159,7 @@ export class BattleUI {
   /** 撤退: asked once, done on the second press within 3 seconds. */
   private leave(): void {
     if (this.phase === 'result') return;
+    if (this.question?.extra) return this.skipExtra();
     if (this.leaveAt && performance.now() - this.leaveAt < LEAVE_MS) {
       this.leaveAt = 0;
       this.ctrl.flee();
@@ -1103,6 +1218,10 @@ export class BattleUI {
     if (e.key === 'Escape') {
       if (this.phase === 'result') return true;
       e.preventDefault();
+      if (this.phase === 'answer' && this.question?.extra) {
+        if (!e.repeat) this.skipExtra();
+        return true;
+      }
       if (typing && this.charmId) this.closeCharm();
       else if (typing) {
         // The first Esc only leaves the box: what was typed stays, the letters are keys now.
@@ -1128,6 +1247,23 @@ export class BattleUI {
       return true;
     }
     if (typing) return false;
+    if (this.phase === 'answer' && this.question?.extra) {
+      // 追写, 影读: nobody waits for a move here.
+      if (e.repeat) return true;
+      if (k === 's') void this.sayExtra();
+      else if (k === 'v') this.replay();
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (this.boxes.length && !this.reading) this.back();
+        else if (!this.reading && performance.now() - this.askedAt > STRAY_ENTER_MS) this.skipExtra();
+      } else if (this.reading && /^[12]$/.test(e.key)) this.judge(e.key === '1');
+      return true;
+    }
+    if ((k === 'n' && this.canOffer('more')) || (k === 's' && this.canOffer('shadow'))) {
+      e.preventDefault(); // not typed into the box that comes
+      if (!e.repeat) this.startExtra(k === 'n' ? 'more' : 'shadow');
+      return true;
+    }
     if (e.key === 'Enter' && this.phase !== 'result') {
       e.preventDefault();
       if (e.repeat) return true; // a held Enter (the one that ended the last fight) decides nothing here
@@ -1221,7 +1357,7 @@ export class BattleUI {
 
   /** A move key or a click on it. The move that is already up only takes you back to its question. */
   private pickMove(move: Move, skill?: PoolId): void {
-    if (this.phase === 'result' || this.reading) return;
+    if (this.phase === 'result' || this.reading || this.question?.fixed) return;
     if (this.pageOf) return move === 'attack' ? this.readPage() : undefined;
     const now = this.held?.move ?? (this.phase === 'answer' ? (this.move === 'whisper' ? 'attack' : this.move) : null);
     if (now === move && (move !== 'skill' || this.skillId === skill)) return this.charmId ? this.closeCharm() : this.back();
@@ -1317,7 +1453,7 @@ export class BattleUI {
     const gr = this.ctrl.gramRun;
     return h(
       'div.bt-tl',
-      h('button.bt-leave', { type: 'button', tabindex: -1, disabled: this.phase === 'result', title: '撤退：连击清零', onmousedown: (e: Event) => e.preventDefault(), onclick: () => this.leave() }, h('span', '撤退'), h('kbd', 'Esc')),
+      h('button.bt-leave', { type: 'button', tabindex: -1, disabled: this.phase === 'result' || !!this.question?.extra, title: '撤退：连击清零', onmousedown: (e: Event) => e.preventDefault(), onclick: () => this.leave() }, h('span', '撤退'), h('kbd', 'Esc')),
       gr ? h('div.bt-tag', `${GRAM_DUNGEON.name[gr.kind]} · ${gr.floor.label} · 第 ${gr.i + 1}/${gr.words.length} 场`) : '',
     );
   }
@@ -1358,7 +1494,7 @@ export class BattleUI {
   private saying(): { b: Battle; de: string; zh: string; whole: boolean } | null {
     const q = this.question;
     const done = this.phase === 'result';
-    if (done && q?.item) return null;
+    if (q?.extra || (q?.byEar && !done) || (done && q?.item)) return null;
     const { b, intent } = done && this.answeredLine ? this.answeredLine : { b: this.b, intent: this.b.intent };
     if (b.letterMon || b.outcome === 'lose') return null;
     // 归名的奖励: a right answer gives the mumbled sentence back whole.
@@ -1623,14 +1759,16 @@ export class BattleUI {
       this.ctrl.speak(q.listen, listenRate(this.ctrl.state.level));
       this.render();
     } else if (q?.echo) this.ctrl.speak(q.echo.target);
+    else if (q?.byEar) this.ctrl.speakMumbled(q.listen!);
     else if (q?.listen) this.ctrl.speak(q.listen);
-    else this.speakLine();
+    else if (!q?.extra) this.speakLine();
   }
 
   /** Is there something V would say that the paper has no loudspeaker for yet? */
   private canReplay(): boolean {
     const b = this.b, q = this.question;
     if (q?.listen && !q.gram) return true;
+    if (q?.extra) return false;
     return !b.letterMon && !b.direct && !q?.gram?.passage && !!q && !this.tells(q) && this.move !== 'sentence' && !!bareDe(b.intent.line);
   }
 
@@ -1644,10 +1782,11 @@ export class BattleUI {
     if (this.reading) return this.readSheet(this.reading);
     const s = this.ctrl.state, b = this.b;
     const ask = askLine(q);
+    if (q.extra === 'shadow' && this.spoken()) ask.mode = 'none';
     const chips: HTMLElement[] = [];
     if (q.inscribed) chips.push(h('b', '铭刻 ×1.5'));
     if (q.chorus) chips.push(h('b', '齐鸣'));
-    if (q.whispered) chips.push(h('b', '用了提示 · 不算会写'));
+    if (q.whispered) chips.push(h('b', q.fixed && !q.fixed.hinted ? '改一次 · 不算会写' : '用了提示 · 不算会写'));
     if (b.fx.swap && this.move !== 'skill')
       chips.push(
         h('button.bt-link', {
@@ -1720,6 +1859,8 @@ export class BattleUI {
     }
     this.input = this.boxes[0] ?? null;
 
+    // 改一次: where it is off, not what belongs there.
+    if (this.off?.q === q) body.push(offEl(this.off.el), h('div.bt-why', `${q.type === 'sentence' ? '红框里和原句对不上' : '红框里不对'}${this.off.el.some((p) => p.s === MISSING) ? '，空框是少了东西' : ''}。改一次：改对不挨打，词还是记成写错过`));
     const hintLong = q.whisper && q.whisper.length > 16 ? q.whisper : '';
     for (const x of [hintLong, this.synMsg, q.echo ? this.echoMsg : '', this.voiceMsg, this.readMsg, this.shoutMsg]) if (x) body.push(h('div.bt-msg', x));
     return { task: ask.task, chips: [...chips, ...this.gramChip(q, word)], body };
@@ -1739,7 +1880,7 @@ export class BattleUI {
         h('div.bt-zh', zh),
         h('div.bt-mine', `你写的：${value}`),
         ...open.notes.map((x) => h('div.bt-why', `再看一眼：${x}`)),
-        h('div.bt-opts', pick('1', '我的也对', q.big ? `×${near}，不算会写` : '照样打中，不算会写', true), pick('2', '我写错了', '按答错算', false)),
+        h('div.bt-opts', pick('1', '我的也对', q.extra ? `收获 +${pct(this.pays('more') * MORE_NEAR)}，不算会写` : q.big ? `×${near}，不算会写` : '照样打中，不算会写', true), pick('2', '我写错了', q.extra ? '不扣什么' : '按答错算', false)),
       ],
     };
   }
@@ -1815,11 +1956,14 @@ export class BattleUI {
       return { task: head, body: [this.line([{ k: 'text', s: q.focus || head }], Math.min(36, fitLine(ems(q.focus || head), 0, paperSize().text, 90))), hurt ? h('div.bt-zh', hurt) : ''] };
     }
     const b = this.answeredAs ?? this.b;
-    const ask = askLine(q);
+    const ask = askLine(onPaper(q));
     const right = r.verdict.correct || q.answer || '';
     const word = q.review ? WORD_BY_ID[q.review] : q.partner ? WORD_BY_ID[q.partner] : b.word;
     // 有小错 (1.0.115): a hit, but the line shows the sentence put right, like a wrong one.
-    const near = r.verdict.read?.as === 'near', good = r.correct && !near;
+    const near = r.verdict.read?.as === 'near';
+    // 影读 written down passes with a slip or two: they are still marked.
+    const slip = q.extra === 'shadow' && !!this.typed[0]?.trim() && sayOf(this.typed[0]) !== sayOf(right);
+    const good = r.correct && !near && !slip;
     const d = doneLine(q, ask, good, this.typed, right);
     const shown = d.parts.map((p) => p.s).join('');
     // das Laptop is green though we show der Laptop first.
@@ -1830,6 +1974,7 @@ export class BattleUI {
     const asked = ask.parts.some((p) => p.k === 'chip') ? '' : ask.parts.map((p) => p.s).join('').trim();
     if (ask.mode === 'line' && !good && asked && !shown.includes(asked) && (/[\u3400-\u9fff]/.test(asked) || tokensOf(asked) <= 2)) under.unshift(asked);
     if (q.zhHidden && !under.includes(q.zhHidden)) under.push(q.zhHidden); // 德语释义: the Chinese comes after the answer
+    if ((q.byEar || q.extra === 'shadow') && q.clozeZh) under.push(q.clozeZh); // so does what was only heard
     // 读音攻击 / 选出对应的德语: the German word itself is the line, with its article, whatever was picked.
     const asWord = q.aloud ? q.focus : q.type === 'pickDe' && !q.gram && word && bareDe(q.answer ?? '') === bareDe(word.de) ? fullForm(word) : '';
     if (asWord) under = [q.zhHidden ?? word.zh, ...(q.zhHidden && asked && !shown.includes(q.zhHidden) ? [asked] : [])];
@@ -1844,6 +1989,8 @@ export class BattleUI {
     // 词性规律 (2026-11-28): the rule this noun falls under, after a stance that missed its gender.
     if ((r.phase === 'wrong' || r.phase === 'soft') && stanceRuleNote(b)) why.push(stanceRuleNote(b));
     if (r.readRight) why.push('读懂了它：连击 +1');
+    if (q.fixed && r.correct) why.push('改对了，这一下没挨打。这个词还是记成写错过');
+    if (q.extra) why.push(this.earned(q));
     if (this.shadowMsg) why.push(this.shadowMsg);
 
     const body: Array<HTMLElement | string> = [];
@@ -1867,6 +2014,16 @@ export class BattleUI {
     if (d.mine.length) body.push(mineEl(d.mine));
     else if (!r.correct && !q.options && !this.typed.some((x) => x.trim())) body.push(h('div.bt-mine', '你没写'));
     return { task: ask.task, chips: [...(near ? [h('b', '有小错')] : []), ...(again && !asWord && !d.parts.length ? [again] : []), ...this.gramChip(q, word)], body };
+  }
+
+  private pays(id: 'more' | 'shadow'): number {
+    return fxPay(id, fxIn(this.ctrl.state, this.b, id) || 1);
+  }
+
+  /** 追写, 影读 answered: what it brought. */
+  private earned(q: Question): string {
+    const got = this.b.fxWon?.[q.extra!] ?? 0;
+    return this.report?.correct && got ? `${FX[q.extra!].zh}：这一场的收获 +${pct(got)}` : `${FX[q.extra!].zh}没成，不扣什么`;
   }
 
   /** The German a loudspeaker (or V) gives back after an answer: the whole sentence, else the word. */
@@ -2049,10 +2206,17 @@ export class BattleUI {
     if (this.reading) return foot; // no move until the sentence on the paper is settled
     const done = this.phase === 'result';
     const rule = this.rulePage();
-    if (this.pageOf) {
+    if (q?.fixed && !done) {
+      // 改一次: this answer first, no other move.
+      foot.append(h('div.bt-keys', this.key('Enter', '改好了，再交', { on: true }, () => this.send())));
+    } else if (q?.extra && !done) {
+      foot.append(h('div.bt-keys', this.key('Esc', q.extra === 'more' ? '不写了' : '跳过', {}, () => this.skipExtra())), h('div.bt-side', this.voiceKey() ?? ''));
+    } else if (this.pageOf) {
       foot.append(h('div.bt-keys', this.key('Enter', has(s.level, 'typing') ? '记住了，写它' : '记住了，继续', { on: true }, () => this.readPage()), this.voiceKey() ?? ''));
     } else if (done && q && r && !q.item && (!r.correct || this.corrected())) {
-      foot.append(h('div.bt-keys', this.key('Enter', this.ctrl.fightOver() ? '继续' : '我看懂了，继续', { on: true }, () => this.continue()), rule ? this.key('G', '看语法', {}, () => this.openRule()) : ''));
+      foot.append(h('div.bt-keys', this.key('Enter', this.ctrl.fightOver() ? '继续' : '我看懂了，继续', { on: true }, () => this.continue()), rule ? this.key('G', '看语法', {}, () => this.openRule()) : '', ...this.offerKeys()));
+    } else if (done && (q?.extra || (this.ctrl.fightOver() && this.offerKeys().length))) {
+      foot.append(h('div.bt-keys', this.key('Enter', '继续', { on: true }, () => this.continue()), ...this.offerKeys()), h('div.bt-side', this.voiceKey() ?? ''));
     } else {
       // The moves: a key cap and a name, what it does on hover. One move only (low levels) needs no row.
       const now = this.held?.move ?? (this.phase === 'choose' ? null : this.move === 'whisper' ? 'attack' : this.move);
@@ -2077,7 +2241,7 @@ export class BattleUI {
           const cd = mv === 'inscribe' ? b.cfx.inscribeCd : mv === 'chorus' ? b.chorusCd : 0;
           keys.append(this.key(info.key, info.zh, { on: now === mv, off: !moveReady(s, b, mv), n: cd || '', tip: `${info.zh}：${info.tip}` }, () => this.pickMove(mv)));
         }
-      const side = h('div.bt-side');
+      const side = h('div.bt-side', ...this.offerKeys());
       // 短句 / 俚语 (秘术栏): once a fight.
       if (!b.tutorial)
         for (const c of equippedCharms(s, carriesShout(s))) {
@@ -2098,11 +2262,18 @@ export class BattleUI {
     return foot;
   }
 
+  /** 追写 (N) and 影读 (S), while the monster is down (or waits for its 斩杀). */
+  private offerKeys(): HTMLElement[] {
+    const one = (kind: 'more' | 'shadow', k: string, tip: string) => (this.canOffer(kind) ? [this.key(k, `${FX[kind].zh} +${pct(this.pays(kind))}`, { cls: 'offer', tip }, () => this.startExtra(kind))] : []);
+    return [...one('more', 'N', '看中文，再写它的一整句。写对，这一场的经验和金币更多；写错不扣什么'), ...one('shadow', 'S', '听它的一句话，不看字，跟着读出来。读对，这一场的经验和金币更多；读错不扣什么')];
+  }
+
   /** 开口 (one key, S): say the answer, say the word from memory, or read the sentence back after a right answer. */
   private voiceKey(): HTMLElement | null {
     if (!canListen()) return null;
     const s = this.ctrl.state, q = this.question;
     const make = (zh: string, tip: string, act: () => void, live = false) => this.holdBtn(`button.bt-key${live ? '.live' : ''}`, { type: 'button', tabindex: '-1', title: `${tip}。按住 S 说，松开就交` }, act, h('kbd', 'S'), h('span', listening() ? '在听' : zh));
+    if (q?.extra && this.phase === 'answer') return q.extra === 'shadow' && this.spoken() ? make('按住说', '听完，跟着读出来', () => void this.sayExtra(), true) : null;
     if (this.phase === 'answer' && q && voiceOpen(s, this.b, q)) return make('说出来', '说出答案，算「认得」，不算「会写」', () => void this.voiceAnswer());
     if (this.pageOf) return !this.mateDue && this.readable() ? make('读出来', '照着读出这个词，读对了必中', () => void this.readAttack()) : null;
     if (this.shadowReady()) return make('跟读', '把整句读一遍，读得像多给经验，读不好不扣', () => void this.shadow(), true);
@@ -2440,6 +2611,7 @@ interface Sheet {
 }
 
 /** Something of the player's own stands in this box. */
+const pct = (v: number): string => `${Math.round(v * 100)}%`;
 const written = (x: Box): boolean => x.value.trim() !== (x.dataset.start ?? '');
 /** What the player wrote in it; '' while only the given opening stands there. That opening typed once more counts once. */
 const textOf = (x: Box): string => {

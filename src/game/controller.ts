@@ -36,7 +36,7 @@ import { answerBoss, bossPay, bossTally, EARLY_BOSS_LEVEL, startBoss, type BossF
 import { addItem, bonfireRefill, grantStarter, tabletHeal, useItem, CONSUMABLE, count as itemCount, buyConsumable, type Consumable } from '../core/items';
 import { activateClue, ERRAND_BY_ID, effectZh, favorOf, finishSolve, goTitle, grantFavor, noteWins, payCost, startFight, startGo, startTalk, takeSoup, soupReadyIn, takeService, serviceReadyIn, TIER_ZH, TROUBLE_BY_ID, tryGoal, SOLVE, type Tier } from '../core/solve';
 import { PERSUADE_SPOTS } from '../data/solve';
-import { alignPairs, dropLetter, phaseCase, canHint, hintOf, holdForCombo, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, setHeal, setStart, sayName, shoutLine, startBattle, toDungeon, type Battle, type LogLine, type Question, type TurnReport, type Tutorial } from '../core/combat';
+import { alignPairs, dropLetter, phaseCase, canHint, hintOf, holdForCombo, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, mayFix, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, setHeal, setStart, sayName, shoutLine, startBattle, toDungeon, toFix, type Battle, type LogLine, type Question, type TurnReport, type Tutorial } from '../core/combat';
 import { CONFIG, xpToNext } from '../core/config';
 import { favour, FAVOUR, KONRAD_WORDS, QUESTS, questEvent, questState, startQuest, type QuestEvent, type QuestId } from '../core/quests';
 import { bigWood, CHESTS, chestName, isEliteChest, lockWord, openChest, rollEliteChest, swapGear, type ChestResult, type HeldChest } from '../core/chest';
@@ -51,6 +51,7 @@ import { BLESSINGS, blessCount, blessScale, bossFloor, canDescend, descend, endR
 import { makeItem, slotsAt, QUALITY_ZH, SLOT_ZH } from '../core/loot';
 import { RUN, runEnd, runWin, runWins } from '../core/run';
 import { boonName, clearBoons, heldBoons, pushedOut, rollOffer, skipBoons, skipGold, takeBoon, type Boon } from '../core/boons';
+import { extrasOf, extraTurn, type Extras } from '../core/gearask';
 import { gearOnShadow } from '../core/gearfx';
 import { boonPickOpen, openBoonPick } from '../ui/boonPick';
 import { applyLoss, applyWin, bankGold, bringsNameBack, eliteLuck, lossTutorialDue, postFightHeal } from '../core/outcomes';
@@ -119,7 +120,7 @@ import { stones, stoneWords, type StoneTask } from '../core/reforge';
 import { berlinHour, CHARM, CHARM_BY_ID, equippedCharms, grantSlang, rotateCard, shoutCharm, SLANG, slangOwed, type ShoutResult } from '../core/charms';
 import { floorRun, floorsOf, GRAM_DUNGEON, markCleared, type DungeonKind, type Floor } from '../core/gram/dungeons';
 import { fullForm, fullFormLong, genderOf, hasArticleQuestion, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
-import { initAudio, setBattleMusic, setBonfireDistance, setDungeonMusic, setLowHp, setVolumes, sfx, speak, speechAvailable, hasGermanVoice, onSpeechTrouble } from './audio';
+import { initAudio, setBattleMusic, setBonfireDistance, setDungeonMusic, setLowHp, setVolumes, sfx, speak, speakMumbled, speechAvailable, hasGermanVoice, onSpeechTrouble } from './audio';
 import type { MonsterEntity, WorldScene } from './WorldScene';
 import type { RegionId } from './map';
 import { BattleUI } from '../ui/battle';
@@ -628,6 +629,11 @@ export class Controller {
 
   speak(text: string, rate?: number, onEnd?: () => void): void {
     speak(text, this.state.settings.tts, rate, onEnd);
+  }
+
+  /** 只听: the sentence with its word swallowed. */
+  speakMumbled(text: string): void {
+    speakMumbled(text, this.state.settings.tts);
   }
 
   voiceNote(): string {
@@ -1495,7 +1501,9 @@ export class Controller {
     // 格位连锁 is a bonus, not a record on the word; a missed 三词合击 (精英 2.0) is not a miss on the 3rd word either.
     const free = (!!q.directName && !r.correct) || !!q.chain || (!!q.combo && !r.correct);
     if (q.directName && !r.correct) delete b.presumedEntry; // a missed 直接叫名 on a 推定会 word stays missed (#92)
-    if (!free) countAnswer(s, b.word, r.correct, b);
+    // 改一次: put right at the second try, it still was a miss.
+    const knew = r.correct && !q.fixed;
+    if (!free) countAnswer(s, b.word, knew, b);
     flushSkill(s, b.word, b);
     // 场景精英 ③ 造句 (rev 459): from level 10 a logged-in player's sentence also goes to the AI teacher. The rule check
     // already decided the hit; when the AI finds a real mistake the rule missed, the word gets a slip (shorter review gap).
@@ -1520,21 +1528,21 @@ export class Controller {
     }
     if (r.correct) this.checkDiary();
     const log = todayLog(s);
-    if (r.correct) log.correct += 1;
+    if (knew) log.correct += 1;
     else if (!free) log.wrong += 1;
-    if (q.gram && move !== 'item') noteGram(s, r.correct);
+    if (q.gram && move !== 'item') noteGram(s, knew);
     // 篝火小结 (1.0.26): grammar points practised (stances picked by hand count too) and words missed since the last rest.
     if (move !== 'item' && !free) {
-      if (q.gram) noteRestGram(s, q.gram.sys, r.correct);
+      if (q.gram) noteRestGram(s, q.gram.sys, knew);
       if (r.phase && !b.phaseAuto) noteRestGram(s, b.perfekt ? 'stance:perfekt' : `stance:${phaseCase(b)}`, r.phase === 'right');
       // 学习主线 (1.0.31): grammar tasks count right answers of their point.
-      if (q.gram) noteMainGram(s, q.gram.sys, r.correct);
+      if (q.gram) noteMainGram(s, q.gram.sys, knew);
       if (r.phase && !b.phaseAuto) noteMainGram(s, b.perfekt ? 'stance:perfekt' : `stance:${phaseCase(b)}`, r.phase === 'right');
-      if (q.type === 'conj') noteMainGram(s, 'conj', r.correct);
-      if (q.write === 'link' || q.whole?.conj) noteMainGram(s, 'link', r.correct);
-      if (!r.correct && !b.phrase) noteRestMiss(s, q.review ?? b.word.id);
+      if (q.type === 'conj') noteMainGram(s, 'conj', knew);
+      if (q.write === 'link' || q.whole?.conj) noteMainGram(s, 'link', knew);
+      if (!knew && !b.phrase) noteRestMiss(s, q.review ?? b.word.id);
     }
-    if (move !== 'item' && !free) noteAnswer(s, q.gram ? 'gram' : q.options?.length ? 'pick' : 'typed', r.correct, q.ms); // 冒险者 PK pace
+    if (move !== 'item' && !free) noteAnswer(s, q.gram ? 'gram' : q.options?.length ? 'pick' : 'typed', knew, q.ms); // 冒险者 PK pace
     // Feedback.
     if (r.correct) (r.crit ? sfx.crit : sfx.correct)();
     else sfx.wrong();
@@ -1556,6 +1564,40 @@ export class Controller {
     if (!r.correct && b.wrongStreak >= 2 && s.level <= 10 && !q.gram && !q.clozeZh && !q.focus?.includes(b.word.zh)) r.verdict.notes.push(`提示：${b.word.zh}`);
     this.refresh();
     if (!momentsPending()) releaseMoments();
+    return r;
+  }
+
+  /** 改一次 (gearfx.ts): this answer is wrong and may be put right once. The question that comes back, or null. */
+  fix(q: Question, input: string): Question | null {
+    const b = this.battle!;
+    if (!mayFix(this.state, b, q, input)) return null;
+    sfx.wrong();
+    return toFix(b, q, input);
+  }
+
+  /** 追写, 影读 (gearask.ts): what this monster still asks when it is down. `line`: the sentence on the paper. */
+  extras(line: string): Extras {
+    const b = this.battle;
+    if (!b || this.pack.length > 1) return {};
+    b.deaf = !hasGermanVoice();
+    return extrasOf(this.state, b, this.rng, line, { sound: !b.deaf && this.state.settings.tts });
+  }
+
+  /** … answered (`heard`: said aloud). No turn of the fight: nothing hits, a miss counts for nothing. */
+  extra(q: Question, input: string, heard?: string[]): TurnReport {
+    const s = this.state, b = this.battle!;
+    const r = extraTurn(s, b, q, input, heard);
+    if (r.correct) {
+      if (q.extra === 'more') {
+        countAnswer(s, b.word, true, b);
+        flushSkill(s, b.word, b);
+        todayLog(s).correct += 1;
+        if (q.whole?.conj) noteMainGram(s, 'link', true);
+        this.checkDiary();
+      } else this.milestone('shadow');
+      sfx.correct();
+    } else sfx.wrong();
+    this.refresh();
     return r;
   }
 

@@ -2,7 +2,7 @@
 // them (sheet.ts) draw it alike. What the line says is worked out in battleLine.ts.
 import { colourLine, type Piece } from '../core/nounPhrase';
 import type { Word } from '../core/types';
-import type { DonePart, LinePart } from './battleLine';
+import { MISSING, type DonePart, type LinePart } from './battleLine';
 import { h } from './dom';
 
 /** Text cut by nounParts, the coloured pieces in their own element; `at` underlines the one letter that was off. */
@@ -55,4 +55,9 @@ const stuck = (x?: HTMLElement | string): HTMLElement[] => (x ? [h('span.keep', 
 /** 「你写的：」 small under the right line, the wrong words struck through. */
 export function mineEl(mine: DonePart[]): HTMLElement {
   return h('div.bt-mine', '你写的：', ...mine.map((p) => (p.k === 'bad' ? h('s', ...(p.at ? [p.s.slice(0, p.at[0]), h('u', p.s.slice(p.at[0], p.at[1])), p.s.slice(p.at[1])] : [p.s])) : p.s)));
+}
+
+/** 改一次: your own line, what is wrong in a red box, an empty one where something is missing. */
+export function offEl(mine: DonePart[]): HTMLElement {
+  return h('div.bt-off', h('small', '你写的：'), ...mine.map((p) => (p.k !== 'off' ? p.s : p.s === MISSING ? h('span.p-off.none') : h('span.p-off', p.s))));
 }

@@ -16,7 +16,10 @@
 //   ④ 残句: a missed whole sentence goes back to its half, then whole again;
 //   ⑤ the teaching fights; ⑥ bosses may ask for the same thing in another way (below);
 //   ⑦ before typing opens (level 1), several choices have the same answer;
-//   ⑧ the last open question of a notice or a letter comes again at once: there is nothing left to put between.
+//   ⑧ the last open question of a notice or a letter comes again at once: there is nothing left to put between;
+//   ⑩ the 大词条 of a weapon (1.0.125): 改一次 lets one answer be put right on the spot (what it was is not shown); 只听 asks
+//     the first question of a known word by ear alone, still for that word; 追写 adds one whole sentence after the fight
+//     that the fight has not shown.
 //   After a miss with nothing else left, 听整句选意思 (a choice) stands between the two tries; 选德语 only for a word with
 //   no sentence to spare; when these are used up too, the same comes again at once, with a hint. The other half of a
 //   接句怪's sentence is asked once: missed with nothing else left, the monster goes. A sentence let through with a slip in the word itself is a miss of the word.
@@ -35,7 +38,9 @@ import { markBoard } from '../src/core/gram/boards';
 import { floorRun, floorsOf, type DungeonKind } from '../src/core/gram/dungeons';
 import { GRAM_SYSTEMS, gramOwn } from '../src/core/gram/hook';
 import { normalize } from '../src/core/grading';
+import { extrasOf } from '../src/core/gearask';
 import { findUse } from '../src/core/journal';
+import { makeItem } from '../src/core/loot';
 import { applyWin } from '../src/core/outcomes';
 import { makeRng, type Rng } from '../src/core/rng';
 import { isPattern } from '../src/core/satzmuster';
@@ -301,6 +306,8 @@ interface Play {
   acc?: number;
   /** Never gets the other half of a 接句怪's sentence the first time. */
   missSaying?: boolean;
+  /** In the field, with whatever big lines its weapon has (⑩). */
+  gear?: boolean;
 }
 
 const ARTICLE = /^(der|die|das|den|dem|des|ein|eine|einen|einem|einer|eines|kein|keine|keinen|keinem|keiner)\s/i;
@@ -351,6 +358,7 @@ function fight(p: Play, pack: Battle[], name: string): void {
   for (const b of pack) {
     seen.set(b, { story: [`${b.word.id} · ${name} · ${s.level} 级 · ${kindNames(b).join('、')}`], right: new Set(), wrong: new Set(), forms: new Set(), whole: new Set(), heard: new Set(), gaps: [], top: 0, wrote: false, article: false, level: s.level, typing: has(s.level, 'typing'), page: '', lines: [], paper: [] });
   }
+  if (p.gear) for (const b of pack) b.trip = true;
   const standing = () => pack.filter((x) => !x.outcome && !x.cutReady); // 可斩杀: one key ends it
   let turns = 0;
   while (standing().length && !pack.some((x) => x.outcome === 'fled' || x.outcome === 'lose')) {
@@ -404,6 +412,7 @@ function fight(p: Play, pack: Battle[], name: string): void {
     if (q.write === 'compose') input = ok ? `Ich sehe ${b.word.art === 'der' ? 'den' : b.word.art ?? ''} ${b.word.de}.` : 'x';
     if (q.mates?.length) input = [input, ...q.mates.map((id) => fullForm(WORD_BY_ID[id]) + (rng() < acc ? '' : 'x'))].join('|');
     met.add(`${q.type}${q.write ? ` ${q.write}` : ''}`);
+    if (q.byEar) met.add('只听');
     const line0 = b.intent;
     const what = `${m.story.length}. ${stance ? '先选冠词，' : ''}${move === 'attack' ? '' : `【${skill ?? move}】`}${q.prompt} | ${(q.focus ?? '').replace(/\n/g, ' ')} → ${q.answer}`;
     m.story.push(`${what}${line0.line ? `（怪说：${line0.line}）` : ''}`);
@@ -432,6 +441,16 @@ function fight(p: Play, pack: Battle[], name: string): void {
       const o = seen.get(pack.find((x) => x.word.id === id)!);
       if (o) (o.wrote = true), (o.article = true), o.forms.add(flat(fullForm(WORD_BY_ID[id]))), o.forms.add(flat(WORD_BY_ID[id].de));
     }
+  }
+  if (!p.gear) return;
+  for (const b of pack) {
+    const q = extrasOf(s, b, rng, '', { sound: true }).more;
+    if (!q) continue;
+    const m = seen.get(b)!;
+    met.add('追写');
+    m.story.push(`${m.story.length}. ${q.prompt} | ${q.focus} → ${q.answer}`);
+    check(b, q, 'attack', m, false);
+    if (m.whole.has(flat(q.answer)) || m.gaps.some((x) => x.line === flat(q.answer))) broken.push(`2 追写要写的整句，这一场已经写过\n    ${m.story.join('\n    ')}`);
   }
 }
 
@@ -610,6 +629,22 @@ describe('一场里的出题顺序：四条规矩', () => {
         }
       }));
 
+  for (const lv of [7, 14, 22, 35, 60, 100, 165])
+    it(`${lv} 级：武器带着「只听」「追写」`, () =>
+      kept(() => {
+        const p = { ...world(lv, lv + 13), gear: true };
+        const past: Past[] = ['learning', 'due', 'guiming', 'pend', 'recheck', 'relapsed'];
+        times(40, (i) => {
+          for (const [slot, id] of [['pen', 'ear'], ['dict', 'more']] as const) p.s.equipped[slot] = { ...makeItem(p.rng, lv, 'purple', slot), affixes: [], lines: [], fx: { id, lv: 1 } };
+          const w = choose(p.rng, p.words);
+          if (i % 4 === 3) delete p.s.words[w.id];
+          else known(p.s, w, past[i % past.length], p.rng);
+          const b = withSaying(p, startBattle(p.s, w, p.rng));
+          fight(p, [b], '只听、追写');
+          rest(p, b, lv);
+        });
+      }));
+
   for (const lv of [7, 14, 45])
     it(`${lv} 级：挑战怪`, () =>
       kept(() => {
@@ -771,7 +806,7 @@ describe('一场里的出题顺序：四条规矩', () => {
 
   it('上面真的打到了每一种怪和每一种精英规则', () => {
     const want = ['新词', '复数怪', '精英 1', '精英 2', '精英 3', '告示信件', '文章怪', '文章新词', '结构魔', '镜像怪', '发音怪', '回音', '听 passage', '听 blind', '接句', '完成时', '验证 pend', '验证 recheck', '复习怪', '推定会', '挑战怪', 'C1', '残句', '句型怪', '秘境 ablaut', '秘境 prep', '秘境 wordfam', '直接叫名'];
-    want.push(...Object.keys(B2_MON).map((k) => `B2 ${k}`), ...Object.keys(ELITE_RULES).map((k) => `精英规则 ${k}`));
+    want.push('只听', '追写', ...Object.keys(B2_MON).map((k) => `B2 ${k}`), ...Object.keys(ELITE_RULES).map((k) => `精英规则 ${k}`));
     expect(want.filter((x) => !met.has(x))).toEqual([]);
   });
 });

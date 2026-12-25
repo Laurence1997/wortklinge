@@ -4,7 +4,7 @@ import { newGame, maxHp } from '../src/core/state';
 import { makeRng } from '../src/core/rng';
 import { makeQuestion, startBattle, type Question } from '../src/core/combat';
 import { WORDS } from '../src/data/words';
-import { askLine, blankAnswers, doneLine, ems, fitLine, gapParts, gapWidth, LINE_STEPS, markDiff, markWord, tailNote, whyNotes, type DonePart, type LinePart } from '../src/ui/battleLine';
+import { askLine, blankAnswers, doneLine, ems, fitLine, gapParts, gapWidth, LINE_STEPS, markDiff, markWord, offLine, onPaper, tailNote, whereOff, whyNotes, type DonePart, type LinePart } from '../src/ui/battleLine';
 
 const q = (x: Partial<Question>): Question => ({ type: 'cloze', prompt: '', focus: '', ...x }) as Question;
 const str = (parts: Array<LinePart | DonePart>) => parts.map((p) => (p.k === 'gap' ? '[ ]' : p.k === 'text' ? p.s : `<${p.k}:${p.s}>`)).join('');
@@ -121,5 +121,58 @@ describe('sizes', () => {
     const long = ems('Die Geschwindigkeitsbegrenzung gilt auf dieser Strecke auch am Wochenende und in der Nacht.');
     expect(fitLine(long, 0, w, 160)).toBeLessThan(LINE_STEPS[0]);
     expect(fitLine(long * 4, 0, w, 60)).toBe(LINE_STEPS[LINE_STEPS.length - 1]);
+  });
+});
+
+describe('改一次: where an answer is off, not what belongs there', () => {
+  const off = (right: string | string[], typed: string) => whereOff([right].flat(), typed).map((p) => (p.k === 'off' ? `[${p.s}]` : p.s)).join('');
+  it('marks letters in a word that is nearly right, else the whole word', () => {
+    expect(off('die Fahrkarte', 'die Fahrkate')).toBe('die Fahrka[‸]te');
+    expect(off('Straße', 'Strase')).toBe('Stra[s]e');
+    expect(off('schön', 'schon')).toBe('sch[o]n');
+    expect(off('ausgestiegen', 'ausgesteigen')).toBe('ausgest[ei]gen');
+    expect(off('der Bahnhof', 'das Bahnhoff')).toBe('[das] Bahnhof[f]');
+    expect(off('Kaffee', 'Tee')).toBe('[Tee]');
+    expect(off('die Fahrkarte', 'Fahrkarte')).toBe('[‸] Fahrkarte');
+  });
+
+  it('ae, ss, case, points and zuhause are no mistakes', () => {
+    for (const [a, b] of [['der Käse', 'der kaese'], ['Straße', 'Strasse'], ['Ich gehe heute ins Kino.', 'ich gehe heute ins kino'], ['Ich bleibe zu Hause.', 'Ich bleibe zuhause']]) expect(off(a, b)).toBe(b);
+  });
+
+  it('a sentence: the word that is wrong, one that is missing, one too many', () => {
+    expect(off('Ich möchte einen Kaffee.', 'Ich möchte ein Kaffee.')).toBe('Ich möchte [ein] Kaffee.');
+    expect(off('Ich gehe heute ins Kino.', 'Ich heute gehe ins Kino.')).toBe('Ich [‸] heute [gehe] ins Kino.');
+    expect(off('Ich gehe ins Kino.', 'Ich gehe Kino.')).toBe('Ich gehe [‸] Kino.');
+  });
+
+  it('takes the closest of several right answers, blank by blank, without the words that are on the paper', () => {
+    expect(off(['die Risiken', 'die Risikos'], 'die Risiko')).toBe('die Risiko[‸]');
+    const at = (x: Partial<Question>, ...typed: string[]) => offLine(q(x), typed).map((p) => (p.k === 'off' ? `[${p.s}]` : p.s)).join('');
+    expect(at({ type: 'conj', focus: 'du … (nehmen)', answer: 'nimmst' }, 'du nimst')).toBe('nim[‸]st');
+    expect(at({ focus: 'Du ___ müde ___.', answer: 'siehst … aus', full: 'Du siehst müde aus.' }, 'sehst', 'aus')).toBe('s[‸]ehst … aus');
+    expect(at({ focus: 'Ich esse ___.', answer: 'einen Apfel', full: 'Ich esse einen Apfel.' }, 'Ich esse ein Apfel')).toBe('[ein] Apfel');
+  });
+
+  it('never says the right answer', () => {
+    for (const [a, b] of [['die Fahrkarte', 'der Zug'], ['Kaffee', ''], ['ausgestiegen', 'steigen']]) {
+      const shown = whereOff([a], b).map((p) => p.s).join('');
+      expect(shown.replace(/[‸ ]/g, '')).toBe(b.replace(/ /g, ''));
+    }
+  });
+});
+
+describe('只听, 影读: what was only heard stands on the paper once it is answered', () => {
+  it('the word in its blank', () => {
+    const x = q({ byEar: true, listen: 'Ich suche … mmh … .', focus: '🔊 …', answer: 'den Koffer', full: 'Ich suche den Koffer.', clozeZh: '我在找箱子。' });
+    expect(askLine(x).parts.map((p) => p.k)).toEqual(['sound']);
+    expect(askLine(x).under).toEqual([]);
+    expect(askLine(x).mode).toBe('line');
+    expect(str(askLine(onPaper(x)).parts)).toBe('Ich suche [ ].');
+    expect(str(doneLine(onPaper(x), askLine(onPaper(x)), true, ['den Koffer'], 'den Koffer').parts)).toBe('Ich suche <ok:den Koffer>.');
+  });
+  it('the whole sentence', () => {
+    const x = q({ type: 'sentence', extra: 'shadow', listen: 'Ich suche den Koffer.', focus: '🔊 …', answer: 'Ich suche den Koffer.', full: 'Ich suche den Koffer.' });
+    expect(str(askLine(onPaper(x)).parts)).toBe('Ich suche den Koffer.');
   });
 });
