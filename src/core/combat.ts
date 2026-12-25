@@ -349,7 +349,7 @@ export interface Battle {
   phrase?: SayLine;
   /** 残句: how many of its three steps are done. */
   phraseStep?: number;
-  /** 野外精英 · 场景精英 (2026-11-23): this fight is part `seg` (0 认 / 1 用 / 2 写) of a scene elite carrying `words`.
+  /** 野外精英 · 场景精英 (2026-11-23): this fight is part `seg` (0 写 / 1 用 / 2 造句) of a scene elite carrying `words`.
    *  精英 2.0 (1.0.79): `rule` = its rule (src/core/eliteRules.ts), null/absent = a plain elite. */
   elite?: { scene: string; words: string[]; seg: number; review: boolean; rule?: EliteRule | null; /** Wrong answers in the parts before this one. */ slips?: number };
   /** 精英 2.0 护盾: broken in this part (each part starts shielded). */

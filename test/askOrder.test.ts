@@ -454,7 +454,8 @@ const STAGES = [1, 3, 5, 7, 9, 12, 14, 17, 22, 25, 31, 35, 45, 60, 85, 100, 130,
 
 describe('一场里的出题顺序：四条规矩', () => {
   // The game loads these after its first screen.
-  beforeAll(() => Promise.all([loadPassages(), loadArticlesB1(), loadArticlesB2(), loadArticlesC1()]));
+  // A busy machine takes more than the default 10 s to read all the articles.
+  beforeAll(() => Promise.all([loadPassages(), loadArticlesB1(), loadArticlesB2(), loadArticlesC1()]), 120_000);
 
   for (const lv of STAGES)
     it(`${lv} 级：没见过的词，连着三场`, () =>

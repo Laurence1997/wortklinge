@@ -1,7 +1,7 @@
 // 野外精英 · 场景精英 (游戏设计「野外精英：场景精英」, Lucas 2026-11-23).
-// An elite is a three-part quiz on one field scene: it carries three of the scene's words and asks
-// ① recognise (stance / meaning) → ② use (cloze; conjugation for verbs; typing when there is no example)
-// → ③ write (typing; conjugation for verbs). Each part is one same-level monster's HP of that word.
+// An elite is a three-part quiz on one field scene: it carries three of the scene's words and asks (ELITE_PARTS)
+// ① the word written → ② its other forms and its sentences → ③ a sentence of your own, never the same thing twice.
+// Each part is one same-level monster's HP of that word.
 // When: one after every 10–15 monsters beaten (Lucas 2026-12-25「刷10-15个普通怪会出精英怪，精英怪宝箱才可能掉装备」,
 // 1.0.118). Gear is only farmed from its chest, so one always has to come: `eliteFor` ends with words from anywhere you
 // have been, however many you have retired. A scene with half of its group at 半名 and no elite yet, or with 3+ group words
