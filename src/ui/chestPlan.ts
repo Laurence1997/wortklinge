@@ -1,6 +1,6 @@
 // 开箱动画 2.0 (1.0.117): when what happens, worked out before anything is drawn, so it can be tested without a page.
 
-import type { ChestKind } from '../core/chest';
+import { isEliteChest, type ChestKind } from '../core/chest';
 import type { Quality } from '../core/types';
 
 export const TIERS: Quality[] = ['white', 'green', 'purple', 'orange', 'red'];
@@ -25,8 +25,6 @@ export interface ChestPlan {
 
 /** The better chests: light column, seam light, best item last. */
 export const isGrand = (k: ChestKind): boolean => k !== 'wood' && k !== 'forgotten';
-/** 精英宝箱 (1.0.118): gold and shards for certain, one item at most. */
-export const isElite = (k: ChestKind): boolean => k === 'dark' || k === 'silver' || k === 'crystal';
 
 const WOOD = { start: 320, rise: 0, hold: 0, item: 200 };
 const PACE: Record<ChestKind, typeof WOOD> = {
@@ -34,7 +32,8 @@ const PACE: Record<ChestKind, typeof WOOD> = {
   forgotten: WOOD,
   iron: { start: 240, rise: 280, hold: 220, item: 420 },
   gold: { start: 280, rise: 360, hold: 260, item: 520 },
-  // The better the 精英宝箱, the longer it builds up; all of them stay under a gold chest.
+  // 精英宝箱 (1.0.118; gold and shards for certain, one item at most): the better it is, the longer it builds up. All of
+  // them stay under a gold chest.
   dark: { start: 220, rise: 260, hold: 220, item: 300 },
   silver: { start: 260, rise: 340, hold: 280, item: 340 },
   crystal: { start: 320, rise: 440, hold: 340, item: 420 },
@@ -43,7 +42,7 @@ const HUSH = 420;
 
 export function chestPlan(kind: ChestKind, qs: Quality[], calm: boolean): ChestPlan {
   const grand = isGrand(kind);
-  const elite = isElite(kind);
+  const elite = isEliteChest(kind);
   const order = qs.map((_, i) => i);
   if (grand) order.sort((a, b) => tier(qs[a]) - tier(qs[b]) || a - b);
   const best = Math.max(0, ...qs.map(tier));

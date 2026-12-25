@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { ELITE_CHESTS, isEliteChest } from '../src/core/chest';
 import { runesOf } from '../src/ui/chestArt';
-import { chestPlan, isElite, isGrand } from '../src/ui/chestPlan';
+import { noItemLine } from '../src/ui/chestFx';
+import { chestPlan, isGrand } from '../src/ui/chestPlan';
 
 describe('开箱动画 2.0 (1.0.117)', () => {
   it('wood stays at about a second, whatever is inside', () => {
@@ -41,11 +43,11 @@ describe('开箱动画 2.0 (1.0.117)', () => {
 });
 
 describe('三种精英宝箱的动画 (1.0.118)', () => {
-  const KINDS = ['dark', 'silver', 'crystal'] as const;
+  const KINDS = ELITE_CHESTS.map((r) => r.kind);
   it('one, two and three ◈, and the light column of the better chests', () => {
     expect(KINDS.map(runesOf)).toEqual([1, 2, 3]);
-    expect(KINDS.every((k) => isElite(k) && isGrand(k))).toBe(true);
-    expect((['wood', 'iron', 'gold', 'forgotten'] as const).some((k) => isElite(k) || runesOf(k) > 0)).toBe(false);
+    expect(KINDS.every((k) => isEliteChest(k) && isGrand(k))).toBe(true);
+    expect((['wood', 'iron', 'gold', 'forgotten'] as const).some((k) => isEliteChest(k) || runesOf(k) > 0)).toBe(false);
   });
   it('without an item the light stays white and it is over in about a second', () => {
     for (const k of ['dark', 'silver'] as const) {
@@ -71,5 +73,13 @@ describe('三种精英宝箱的动画 (1.0.118)', () => {
     expect(p.loot).toBeGreaterThan(p.open);
     expect(p.items[0]).toBeGreaterThan(p.loot!);
     expect(chestPlan('iron', ['purple', 'green'], false).loot).toBeNull();
+  });
+  it('without an item it says so, or what the 言石 got instead', () => {
+    const r = { items: [], rolls: [], gold: 60, shards: 5, bagFull: 0 };
+    expect(noItemLine('dark', r)).toBe('这次没有装备');
+    expect(noItemLine('dark', { ...r, nextSure: true })).toBe('这次没有装备，下一个必有');
+    expect(noItemLine('dark', { ...r, carved: { n: 2, full: 0 } })).toBe('2 颗言石各 +1 题');
+    expect(noItemLine('dark', { ...r, carved: { n: 2, full: 1 }, nextSure: true })).toBe('2 颗言石各 +1 题，1 颗刻满了，可以免费重刻，下一个必有装备');
+    expect(noItemLine('wood', r)).toBe('');
   });
 });

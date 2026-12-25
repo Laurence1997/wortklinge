@@ -37,9 +37,8 @@ import { BREAK, examParts, examPassed, PART_ZH, type Exam } from '../core/breakt
 import { BATCH_ZH, pendingScenes, regionLeft, screenBatches, screenPool, type ScreenRun } from '../core/screen';
 import type { CampRun } from '../core/campCheck';
 import { bandRange, levelFor, PLACE, PLACE_CAP, regionFor, topPassed, type PickBoard, type PlaceRun } from '../core/placement';
-import { CHEST_ZH, type ChestKind } from '../core/chest';
+import { CHEST_ZH, isEliteChest, type ChestKind } from '../core/chest';
 import { chestPicture, lockRule, lockSays, lootLine, noItemLine, playChest } from './chestFx';
-import { isElite } from './chestPlan';
 import { favour, FAVOUR, QUESTS, type QuestId } from '../core/quests';
 import { canCheck, chapterOf, chapterTasks, currentItem, currentTask, isDone, placedPast, isMust, MAIN, MAIN_TASKS, mainTaskOfScene, taskMinutes, taskProgress, upcoming, type MainRun } from '../core/mainline';
 import { MAIN_CHAPTERS, type MainTask } from '../data/mainline';
@@ -1931,7 +1930,7 @@ export class Panels {
       return wrap;
     }
     const r = c.result;
-    wrap.append(h(`div.feedback.${r.ok ? 'ok' : 'no'}`, r.ok ? '锁开了：' : '锁没认出来，正确是 ', nounEl(c.word), r.ok ? (isElite(c.kind) ? '。碎片翻倍，品质掷了两次。' : '。品质各掷了两次。') : '。箱子还是开了。'));
+    wrap.append(h(`div.feedback.${r.ok ? 'ok' : 'no'}`, r.ok ? '锁开了：' : '锁没认出来，正确是 ', nounEl(c.word), r.ok ? (isEliteChest(c.kind) ? '。碎片翻倍，品质掷了两次。' : '。品质各掷了两次。') : '。箱子还是开了。'));
     if (lootLine(r)) wrap.append(h('p', lootLine(r)));
     if (noItemLine(c.kind, r)) wrap.append(h('p.muted', `${noItemLine(c.kind, r)}。`));
     const bag = h('div.bag');

@@ -5,27 +5,27 @@
 // better one. Any key or click jumps to the end; the screen flash is in reds, not white. The timing is in chestPlan.ts.
 // 精英宝箱 (1.0.118): the same climb. White light alone means gold and shards only; the first green says there is an item.
 
-import type { ChestKind, ChestResult } from '../core/chest';
+import { isEliteChest, type ChestKind, type ChestResult } from '../core/chest';
 import type { Item, Quality } from '../core/types';
 import { chestCanvas, runesOf } from './chestArt';
-import { chestPlan, isElite, isGrand, tier } from './chestPlan';
+import { chestPlan, isGrand, tier } from './chestPlan';
 import { icon, SLOT_TILE } from './icons';
 import { h } from './dom';
 
 const Q_ZH: Record<Quality, string> = { white: '普通', green: '优秀', purple: '史诗', orange: '传说', red: '套装最高档' };
 const Q_COLOR: Record<Quality, string> = { white: '#e6ded4', green: '#5fdc7f', purple: '#b07cff', orange: '#ff9a3a', red: '#ff3a3a' };
 
-export type ChestLoot = Pick<ChestResult, 'items' | 'gold' | 'rolls' | 'bagFull'> & {
-  /** 精英宝箱: the shards that came with the gold, and whether the next one has an item for certain. */
-  shards?: number;
-  nextSure?: boolean;
-};
+export type ChestLoot = Pick<ChestResult, 'items' | 'gold' | 'shards' | 'rolls' | 'bagFull' | 'carved' | 'nextSure'>;
 
 /** 「60 金币 · 10 片碎片」: what is in the chest besides items ('' = nothing). */
 export const lootLine = (r: ChestLoot): string => [r.gold ? `${r.gold} 金币` : '', r.shards ? `${r.shards} 片碎片` : ''].filter(Boolean).join(' · ');
-/** A 精英宝箱 without an item says so ('' = it has one, or this is another chest). */
-export const noItemLine = (kind: ChestKind, r: ChestLoot): string =>
-  !isElite(kind) || r.items.length || r.bagFull ? '' : r.nextSure ? '这次没有装备，下一个必有' : '这次没有装备';
+/** A 精英宝箱 without an item says so, or what the 言石 you wear got instead ('' = it has one, or this is another chest). */
+export function noItemLine(kind: ChestKind, r: ChestLoot): string {
+  if (!isEliteChest(kind) || r.items.length || r.bagFull) return '';
+  if (!r.carved) return r.nextSure ? '这次没有装备，下一个必有' : '这次没有装备';
+  const full = r.carved.full ? `，${r.carved.full} 颗刻满了，可以免费重刻` : '';
+  return `${r.carved.n} 颗言石各 +1 题${full}${r.nextSure ? '，下一个必有装备' : ''}`;
+}
 
 export interface ChestShow {
   kind: ChestKind;
@@ -33,6 +33,8 @@ export interface ChestShow {
   result: ChestLoot;
   /** 「减少动效」: no shaking, climbing or flashing, only the result. */
   calm: boolean;
+  /** 大木箱: the same chest, drawn a size larger. */
+  big?: boolean;
 }
 
 export interface ChestSfx {
@@ -51,11 +53,11 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
   const best = items.reduce<Quality>((b, it) => (tier(it.quality) > tier(b) ? it.quality : b), 'white');
   const top = tier(best) >= tier('orange');
   const grand = isGrand(c.kind);
-  const elite = isElite(c.kind);
+  const elite = isEliteChest(c.kind);
   // A better 精英宝箱 throws more sparks.
   const power = elite ? 0.75 + runesOf(c.kind) * 0.25 : 1;
   const plan = chestPlan(c.kind, items.map((it) => it.quality), c.calm);
-  const scale = grand ? 5 : 4;
+  const scale = grand || c.big ? 5 : 4;
 
   const holder = h('div.cfx-holder', chestCanvas(c.kind, { open: false }, scale));
   const beam = h('div.cfx-beam');
@@ -188,7 +190,7 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
     tail();
     hint.textContent = '任意键收下';
     // Chests put themselves away; iron and gold leave their panel with the details.
-    at(plan.hold, close);
+    at(plan.hold + (none && c.result.carved ? 900 : 0), close);
   };
 
   const close = () => {
@@ -229,9 +231,9 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
 
 /** What writing the 言灵锁 is worth, before and after. */
 export const lockRule = (kind: ChestKind): string =>
-  isElite(kind) ? '写对锁上的词，碎片翻倍，装备的品质掷两次取好的；写错了也照样打开。' : '写对锁上的词，箱子里的东西更好；写错了也照样打开。';
+  isEliteChest(kind) ? '写对锁上的词，碎片翻倍，装备的品质掷两次取好的；写错了也照样打开。' : '写对锁上的词，箱子里的东西更好；写错了也照样打开。';
 export const lockSays = (kind: ChestKind, ok: boolean): string =>
-  !ok ? '锁没认出来，箱子照样打开' : isElite(kind) ? '锁开了，碎片翻倍，品质掷两次' : '锁开了，品质各掷两次';
+  !ok ? '锁没认出来，箱子照样打开' : isEliteChest(kind) ? '锁开了，碎片翻倍，品质掷两次' : '锁开了，品质各掷两次';
 
 /** The chest on the 言灵锁 panel, so you see which one you got before you write. A 精英宝箱 lights its ◈ one by one. */
 export function chestPicture(kind: ChestKind, calm: boolean, rune: (n: number) => void): HTMLElement {
