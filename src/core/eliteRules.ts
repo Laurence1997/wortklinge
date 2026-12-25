@@ -93,7 +93,7 @@ function orders(ws: Word[], fixLast: boolean): Word[][] {
 }
 
 /** A rule for these words, reordering them when that lets a rule fit (the part that needs it gets the word that
- *  can carry it). Null rule = a plain elite (认 · 用 · 写). The first order that fits wins, so a fitting rule moves
+ *  can carry it). Null rule = a plain elite (写 · 用 · 造句). The first order that fits wins, so a fitting rule moves
  *  the words as little as possible. */
 export function assignRule(level: number, ws: Word[], rng: Rng, fixLast = false, recent: EliteRule[] = []): { rule: EliteRule | null; words: Word[] } {
   if (ws.length !== 3) return { rule: null, words: ws };

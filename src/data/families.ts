@@ -100,7 +100,7 @@ export const FAMILIES: Record<FamilyId, Family> = {
     id: 'truhe',
     zh: '宝箱怪',
     de: 'Truhe',
-    lore: '背着一只铁箱到处跑的东西。打得太慢，它就喊着 Ich muss los! 溜走。',
+    lore: '背着一只大木箱到处跑的东西。打得太慢，它就喊着 Ich muss los! 溜走。',
     verb: { ich: 'beiße', inf: 'beißen', zh: '咬' },
     tendency: { attack: 80, charge: 20 },
     glyph: '▣',

@@ -733,15 +733,15 @@ describe('rare monsters and chests', () => {
     expect(fled).toBe(true);
   });
 
-  it('rare kills drop an iron chest; the 言灵锁 rerolls quality', async () => {
+  it('rare kills drop a big wood chest; the 言灵锁 rerolls quality', async () => {
     const chest = await import('../src/core/chest');
     const rng = makeRng(5);
     const s = newGame('T', 'student');
     s.level = 12;
     const b = startBattle(s, WORDS.find((w) => w.de === 'Apfel')!, rng, { rare: true });
     b.outcome = 'win';
-    expect(applyWin(s, b, rng).chest).toBe('iron');
-    const r = chest.openChest(s, 'iron', 12, rng, true);
+    expect(applyWin(s, b, rng).chest).toEqual({ kind: 'wood', ilvl: b.monster.lvl, times: 2 });
+    const r = chest.openChest(s, { kind: 'iron', ilvl: 12 }, rng, true);
     expect(r.items.length).toBe(2);
     expect(r.rerolled).toBe(true);
     expect(r.items[0].quality).not.toBe('white');
@@ -751,12 +751,15 @@ describe('rare monsters and chests', () => {
       expect(rs.length).toBe(2);
       expect(Q.indexOf(r.items[i].quality)).toBe(Math.max(...rs.map((q) => Q.indexOf(q))));
     });
-    const g = chest.openChest(s, 'gold', 12, rng);
+    const g = chest.openChest(s, { kind: 'gold', ilvl: 12 }, rng);
     expect(g.rolls.every((rs) => rs.length === 1)).toBe(true);
     expect(['purple', 'orange']).toContain(g.items[0].quality);
     const gold0 = s.gold;
-    expect(chest.openChest(s, 'wood', 12, rng).gold).toBeGreaterThan(0);
-    expect(s.gold).toBeGreaterThan(gold0);
+    const wood = chest.openChest(s, { kind: 'wood', ilvl: 12 }, rng);
+    expect(wood.gold).toBeGreaterThan(0);
+    expect(wood.items).toEqual([]);
+    expect(s.gold).toBe(gold0 + wood.gold);
+    expect(chest.openChest(s, chest.bigWood(12), rng).gold).toBe(wood.gold * 2);
     expect(chest.lockWord(s, WORDS[0])).toBeTruthy();
   });
 

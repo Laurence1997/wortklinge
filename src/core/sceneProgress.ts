@@ -32,6 +32,13 @@ export function sceneProgress(s: GameState, sc: SceneDef): SceneProgress {
   return { met, total, open };
 }
 
+/** Monsters can stand here: some word of its group can spawn now (greetings, verbs… wait for typing at Lv2). C1 scenes
+ *  (17–20) have no words of their own and fill with words you know (before 1.0.118 they counted as closed and stayed
+ *  empty). */
+export function sceneOpen(s: GameState, sc: SceneDef): boolean {
+  return !sc.words?.length || sc.words.some((id) => WORD_BY_ID[id] && eligible(s, WORD_BY_ID[id]));
+}
+
 /** The scene's state on the map: not started, under way (met/total), or every word met. */
 export function sceneState(pr: SceneProgress): 'new' | 'part' | 'done' {
   return pr.total > 0 && pr.met >= pr.total ? 'done' : pr.met > 0 ? 'part' : 'new';
