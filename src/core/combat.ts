@@ -1198,7 +1198,7 @@ export const stanceZh = (b: Battle): string => (b.perfekt ? ' haben 或 sein' : 
  *  so a right der/die/das is not read as wrong; a stance from the name alone keeps the answer hidden. */
 export function phaseWrongWhy(b: Battle): string {
   const ph = phaseOf(b);
-  if (b.perfekt) return b.phase ? `${b.word.de} 的完成时不用 ${b.phase}` : '出手前要先选一个';
+  if (b.perfekt) return b.phase ? `${b.word.de} 的完成时用 ${ph}` : '出手前要先选一个';
   if (!ph || !b.intent?.caseArt || b.pluralMon) return b.pluralMon ? '复数一律 die' : b.phase ? `它不是 ${b.phase} 词` : '出手前要先选一个';
   const c = phaseCase(b);
   // Neuter/feminine forms look the same in nom and acc, so only a form that shows its case names it.
@@ -3645,9 +3645,11 @@ export function resolveTurn(
         if (s.combo) log.push({ text: `星位：连击只减半（${s.combo}）。`, tone: 'info' });
       } else s.combo = 0;
       b.wrongStreak += 1;
-      // haben / sein picked wrong as well: said here, not asked again (of two, a second try is no question).
+      // haben / sein picked wrong as well: said here and not asked again (of two, a second try is no question).
       if (b.perfekt && b.phase && !b.phaseAuto && needsPhase(b) && !phaseRight(b)) {
-        log.push({ text: `${phaseWrongWhy(b)}，用 ${phaseShown(b)}。`, tone: 'bad' });
+        phaseFx = s.level <= CONFIG.perfekt.softUntil ? 'soft' : 'wrong';
+        if (phaseFx === 'wrong' && !q.whispered) noteBook(s, entryForKind('perfekt'), false);
+        log.push({ text: `${b.phase} 不对：这里要 ${phaseShown(b)}。`, tone: 'bad' });
         b.artSeen = true;
       }
       if (b.stage === 2 && !b.slipped && b.kind === 'due' && !q.review) {
