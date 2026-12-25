@@ -190,6 +190,8 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
   // The verb or the adjective to write stands in the same sentence once more.
   if (q.gram && !q.gram.lock && /^[a-zäöüß]{4,}$/i.test(q.answer ?? '') && !SMALL.test(flat(q.answer)) && holds(flat(q.focus.replace(/（[^）]*）/g, ' ')), flat(q.answer))) bad(`3 要填的「${q.answer}」就写在同一句里：${q.focus}`);
   if (q.type === 'saying' && m.wrote && flat(q.say!.b) === flat(w.de)) bad(`2 已经写对的「${q.say!.b}」又当下半句要写一遍`);
+  // 接句怪: its sentence was put in another order or filled in a moment ago (Der Kurs findet heute in … Raum drei statt.).
+  if (q.type === 'saying' && !b.phrase && holds(m.page, flat(q.say!.b))) bad(`3 要接的下半句「${q.say!.b}」刚在上一页露过`);
   // 终结技 asks a whole sentence: one of the last page only when the word has no other.
   // (Nor the one of the question it takes the place of, which was on the paper until the key was pressed.)
   const lately = [...m.page.split(' ¦ '), ...m.paper];
@@ -839,6 +841,23 @@ describe('他截图里的三道题', () => {
         if (!q.options && own) wrote = true;
       });
     }
+  });
+  // The sentence it shouts half of was just put in another order: its other half stands on that page.
+  it('der Raum：刚给「Der Kurs findet heute in Raum drei statt.」换过语序，不再接它的下半句', () => {
+    const say = { a: 'Der Kurs findet heute in', b: 'Raum drei statt.', zh: '今天的课在三号教室上。' };
+    let turned = false, times = 0;
+    for (const lv of [14, 25])
+      play('raum', lv, 'learning', (b, q, n) => {
+        if (n === 0) {
+          turned = false;
+          b.saying = say;
+          b.intent = { ...b.intent, ...shoutLine(say), caseArt: undefined };
+        }
+        if (turned) expect(q.type).not.toBe('saying');
+        turned = q.gram?.sys === 'rewrite' && flat(q.focus).includes(flat(`${say.a} ${say.b}`));
+        if (turned) times++;
+      });
+    expect(times).toBeGreaterThan(0);
   });
   // The gaps of its sentences ask siehst (Du ___ müde aus.), the person forms siehst aus, the grammar siehst … aus.
   it('aussehen：一个人称只写一次，写过 siehst 不再写 siehst aus 或 siehst … aus', () => {
