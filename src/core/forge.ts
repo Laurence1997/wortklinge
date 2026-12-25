@@ -39,6 +39,12 @@ export interface ForgeSave {
   /** Drops since the last orange; bosses since the last red. */
   orangePity?: number;
   redPity?: number;
+  /** 重铸石 (1.0.121, src/core/reforge.ts): held; elites' chests since the last one (absent: none opened since they came);
+   *  words asked lately; new lines not chosen from yet. */
+  stones?: number;
+  stoneDry?: number;
+  stoneAsked?: string[];
+  newLines?: import('./reforge').NewLines;
 }
 
 const forge = (s: GameState): ForgeSave => (s.forge ??= {});
