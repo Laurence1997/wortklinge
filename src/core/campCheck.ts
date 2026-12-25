@@ -22,7 +22,8 @@ import { noteRestMiss } from './restSummary';
 import { placedPick, isPlaced } from './placement';
 import { pick, shuffle, type Rng } from './rng';
 import { contextDueWords } from './srs';
-import { addXp, dayKey, now, todayLog, type GameState } from './state';
+import { gearOnCamp } from './gearfx';
+import { addGearKill, addXp, dayKey, gearRegion, now, todayLog, type GameState } from './state';
 import type { Word } from './types';
 import { WORD_BY_ID } from '../data/words';
 
@@ -52,6 +53,9 @@ export interface CampRun {
   /** 勉强通过 (三档判分, 手机复习页教学评估 1): the right word with its form off. */
   shaky: number;
   xp: number;
+  /** From the 词条 of your weapons (1.0.125). */
+  gold: number;
+  shards: number;
   confirmed: number;
   /** `review`: what it did to the word; missing for a grammar question. */
   last?: { ok: boolean; slip?: Slip; input: string; answer: string; full?: string; notes: string[]; review?: NonNullable<TurnReport['review']>; levels: number[] };
@@ -164,7 +168,7 @@ export function startCamp(s: GameState, rng: Rng): CampRun | null {
   }
   if (rewrite) grams.push(campRewrite(rewrite, known, rng, grams));
   if (!ids.length && !grams.length) return null;
-  const run: CampRun = { ids, grams, at: 0, q: null, right: 0, wrong: 0, shaky: 0, xp: 0, confirmed: 0 };
+  const run: CampRun = { ids, grams, at: 0, q: null, right: 0, wrong: 0, shaky: 0, xp: 0, gold: 0, shards: 0, confirmed: 0 };
   nextQ(s, run, rng);
   return run;
 }
@@ -213,8 +217,13 @@ export function answerCamp(s: GameState, run: CampRun, input: string, rng: Rng):
   if (ok) {
     if (slip) run.shaky++;
     else run.right++;
-    const xp = Math.max(1, Math.round(xpToNext(s.level) * CAMP.xpShare));
+    const line = gearOnCamp(s); // 武器的词条 「篝火抽查」 (gearfx.ts)
+    const xp = Math.max(1, Math.round(xpToNext(s.level) * CAMP.xpShare * line.xp));
     run.xp += xp;
+    run.gold += line.gold;
+    run.shards += line.shards;
+    s.gold += line.gold;
+    if (line.shards) addGearKill(s, gearRegion(s), 1, line.shards);
     levels = addXp(s, xp).levels;
   } else {
     run.wrong++;

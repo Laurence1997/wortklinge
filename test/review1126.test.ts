@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
 import { CARDS, charmPick, rotateCard } from '../src/core/charms';
-import { dictMain, LEGENDARY_KEYS, makeItem, mainStatText } from '../src/core/loot';
+import { dictMain, makeItem, mainStatText } from '../src/core/loot';
 import { makeRng } from '../src/core/rng';
 
 describe('系统审查 2026-11-26', () => {
@@ -25,10 +25,10 @@ describe('系统审查 2026-11-26', () => {
     expect(mainStatText(it)).toContain('打字题伤害');
     expect(dictMain({ main: 3, quality: 'orange' })).toBeCloseTo(0.16);
   });
-  it('orange items roll one of several legendary effects', () => {
+  it('new orange items roll no 传说效果 any more: a weapon has a 大词条 at level II instead (1.0.125)', () => {
     const rng = makeRng(3);
-    const seen = new Set(Array.from({ length: 60 }, () => makeItem(rng, 50, 'orange').legendary));
-    expect(seen.size).toBeGreaterThan(2);
-    for (const k of seen) expect(LEGENDARY_KEYS).toContain(k);
+    const all = Array.from({ length: 60 }, () => makeItem(rng, 50, 'orange', 'pen'));
+    expect(all.every((it) => !it.legendary && it.fx?.lv === 2)).toBe(true);
+    expect(new Set(all.map((it) => it.fx!.id)).size).toBeGreaterThan(4);
   });
 });

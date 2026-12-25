@@ -153,10 +153,27 @@ export interface WordProgress {
 }
 
 export type Quality = 'white' | 'green' | 'purple' | 'orange' | 'red';
-/** 传说效果 (暂定 values, src/core/loot.ts LEGENDARY). */
+/** 传说效果 (暂定 values, src/core/loot.ts LEGENDARY). Only gear from before 1.0.125 has one: new orange weapons carry a big
+ *  word line at level II instead. */
 export type Legendary = 'articleJudgement' | 'inkCrit' | 'comboHeal' | 'listenEcho';
 
 export type Slot = 'pen' | 'coat' | 'amulet' | 'dict' | 'glasses' | 'phones';
+
+/** 大词条 (1.0.125, src/core/gearlines.ts): what a purple, orange or top-set weapon lets you do. */
+export type FxId = 'more' | 'stack' | 'taunt' | 'call' | 'kin' | 'retry' | 'ear' | 'shadow' | 'note';
+export interface Fx {
+  id: FxId;
+  lv: 1 | 2;
+}
+/** 小词条 (1.0.125, src/core/gearlines.ts): 「做到什么」 × 「得到什么」. */
+export type LineOn = 'umlaut' | 'long' | 'split' | 'verb' | 'due' | 'fresh' | 'carve' | 'whole' | 'shadow' | 'camp';
+export type LineGet = 'res' | 'shard' | 'gold' | 'xp' | 'heal';
+export interface GearLine {
+  on: LineOn;
+  get: LineGet;
+  /** res: points. shard: pieces each time (0.5: one every second time). gold, xp, heal: a share (0.6 = +60 %). */
+  v: number;
+}
 
 export interface Affix {
   key: AffixKey;
@@ -183,9 +200,13 @@ export interface Item {
   quality: Quality;
   ilvl: number;
   name: string;
-  /** Main stat: atk for pen, hp for coat, crit (fraction) for amulet, hints for dict. */
+  /** Main stat as a share (loot.ts gearMain): damage for the pen, damage taken off for coat and glasses, crit for the amulet … */
   main: number;
+  /** Percentages. New gear: one on a green weapon, none on anything else (1.0.125); older gear keeps what it had. */
   affixes: Affix[];
+  /** Weapons from purple on (1.0.125). Optional, so a save from before loads: migrate() gives an old weapon its big one. */
+  fx?: Fx;
+  lines?: GearLine[];
   /** Orange / red legendary effect key (系统审查 2026-11-26: four kinds; different kinds stack, the same kind does not). */
   legendary?: Legendary;
   /** 紫装德语鉴定 (0.6, 23 级): affixes hidden and inactive until Mira identifies it. */

@@ -3,6 +3,7 @@ import { CONFIG, monsterHpAt, playerBaseHp, XP_CURVE, xpToNext } from './config'
 import { hpBonus, type ClassId } from './classes';
 import type { Item, RegionNo, Slot, WordProgress } from './types';
 import type { RiftRun } from './rift';
+import { giveFx } from './gearlines';
 import { convertLegacyAffixes, gearMain } from './loot';
 import { UNLOCK } from './unlocks';
 import { levelCapFor } from './stages';
@@ -288,9 +289,13 @@ export function shardRegion(s: Pick<GameState, 'region' | 'level' | 'gearKills'>
 const slotTier = (s: Pick<GameState, 'equipped' | 'rift' | 'region' | 'level' | 'gearKills'>, slot: 'pen' | 'coat' | 'amulet') => itemTier(gear(s)[slot], gearRegion(s));
 
 export function maxHp(s: GameState): number {
-  // 2026-12-09: the coat's main stat is HP +% by quality (loot.ts COAT_MAIN); the coat's tier does the heavy lifting.
-  return Math.round(playerBaseHp(s.level) * (1 + gearMain(gear(s).coat)) * (1 + hpBonus(s)) * (1 + CONFIG.gear.hp * slotTier(s, 'coat')) * (1 + affixTotal(s, 'hp')) * (1 + 0.2 * blessed(s, 'hp')));
+  return Math.round(playerBaseHp(s.level) * (1 + hpBonus(s)) * (1 + CONFIG.gear.hp * slotTier(s, 'coat')) * (1 + affixTotal(s, 'hp')) * (1 + 0.2 * blessed(s, 'hp')));
 }
+
+/** The share of a hit on you that comes through your coat (1.0.125: it takes damage off, before it gave HP). */
+export const throughCoat = (s: Pick<GameState, 'equipped' | 'rift'>): number => 1 - gearMain(gear(s).coat);
+/** … and what the glasses let through of a hit that follows a wrong answer (with the 答错受伤 percentages: at most −80 %). */
+export const throughGlasses = (s: GameState): number => 1 - Math.min(0.8, affixTotal(s, 'wrongDmgReduce') + gearMain(gear(s).glasses));
 
 /** 0.4 伤害: half a same-level monster's HP, × (1 + 0.18 × the pen's tier) × (1 + the pen's quality bonus) × (1 + damage
  *  affixes, gear's at most +30%) (数值体检和设计模板 2026-12-09). */
@@ -601,11 +606,17 @@ export function migrate(raw: unknown): GameState | null {
   // firstSeen within an hour of retired; a normal 斩杀 takes two days. Those become 永久 now; nothing else changes.
   for (const p of Object.values(s.words ?? {})) if (p?.retired && !p.sure && p.retired - (p.firstSeen ?? 0) < 60 * 60 * 1000) p.sure = true;
   // 副词缀白名单 (2026-11-24): old 默写伤害 / 选择题暴击率 / 句式攻击伤害 become 伤害 +%; no item is removed.
-  for (const it of [...Object.values(s.equipped ?? {}), ...(s.bag ?? [])]) convertLegacyAffixes(it);
+  // 武器出词条 (1.0.125): a purple or better weapon from before gets a 大词条, everything it had stays.
   const shop = (s as { shop?: { items?: Item[]; wish?: { affix?: string } } }).shop;
-  for (const it of shop?.items ?? []) convertLegacyAffixes(it);
+  for (const it of [...Object.values(s.equipped ?? {}), ...(s.bag ?? []), ...(shop?.items ?? [])]) {
+    convertLegacyAffixes(it);
+    giveFx(it);
+  }
   if (shop?.wish?.affix && ['typedDmg', 'choiceCrit', 'sentenceDmg'].includes(shop.wish.affix)) shop.wish.affix = 'dmg';
-  return { ...base, ...s, settings: { ...base.settings, ...s.settings }, stats: { ...base.stats, ...s.stats } };
+  const out: GameState = { ...base, ...s, settings: { ...base.settings, ...s.settings }, stats: { ...base.stats, ...s.stats } };
+  // The coat takes damage off now and gives no HP any more, so what was full may be above full.
+  out.hp = Math.min(out.hp, maxHp(out));
+  return out;
 }
 
 /** 归名 in one day + 语境复习 (2026-11-24, save stays v3, flag srs2): nothing is cleared. Words still learning

@@ -2,7 +2,7 @@
 // Esc goes, and that nothing on the way loses a stone, a sentence or a line.
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeItem } from '../src/core/loot';
-import { stones, waiting, type StoneTask } from '../src/core/reforge';
+import { stones, waiting, type Spot, type StoneTask } from '../src/core/reforge';
 import { makeRng } from '../src/core/rng';
 import { newGame, type GameState } from '../src/core/state';
 import type { Affix, AffixKey, Item } from '../src/core/types';
@@ -50,12 +50,12 @@ beforeAll(async () => {
 }, 30_000);
 
 const line = (key: AffixKey, value: number): Affix => ({ key, value });
-const piece = (id: string, affixes: Affix[]): Item => ({ ...makeItem(makeRng(1), 20, 'purple', 'pen'), id, name: `Stift ${id}`, affixes });
+const piece = (id: string, affixes: Affix[]): Item => ({ ...makeItem(makeRng(1), 20, 'purple', 'pen'), id, name: `Stift ${id}`, affixes, fx: undefined, lines: undefined });
 /** A sentence in German that has nothing to do with the task: the rules can't tell. */
 const OTHER = 'Wir essen heute Abend zusammen in der Küche.';
 
 let s: GameState, now: number, page: ReforgePage;
-let left: Array<[string, number | undefined]>, asked: Array<(r: ReadResult | null) => void>;
+let left: Array<[string, Spot | undefined]>, asked: Array<(r: ReadResult | null) => void>;
 const task = () => (page as unknown as { task: StoneTask }).task;
 const see = () => page.draw() as unknown as Fake;
 const said = () => see().text;
@@ -141,7 +141,7 @@ describe('写一句', () => {
     now += 1000;
     page.key(3);
     expect(s.equipped.pen!.affixes).toEqual([line('dmg', 0.1), pick]);
-    expect(left).toEqual([['worn', 1]]);
+    expect(left).toEqual([['worn', { kind: 'aff', i: 1 }]]);
     expect(waiting(s)).toBeNull();
   });
 
@@ -305,7 +305,7 @@ describe('选新词缀', () => {
     now += 1000;
     page.key(2);
     expect(s.equipped.pen!.affixes[1]).toEqual(opts[0]);
-    expect(left[1]).toEqual(['worn', 1]);
+    expect(left[1]).toEqual(['worn', { kind: 'aff', i: 1 }]);
   });
 
   it('到上限的那条写明只算多少', () => {

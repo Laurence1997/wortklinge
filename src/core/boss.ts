@@ -11,7 +11,7 @@ import { slipZh } from './finite';
 import { LATER_BOSS } from '../data/bossesLater';
 import { normalize } from './grading';
 import { pick, shuffle, type Rng } from './rng';
-import { maxHp, type GameState } from './state';
+import { maxHp, throughCoat, throughGlasses, type GameState } from './state';
 import { BOSS_ENTRY } from '../data/bossEntries';
 
 export interface BossFight {
@@ -333,7 +333,7 @@ export function answerBoss(s: GameState, f: BossFight, input: string, rng: Rng, 
   } else {
     s.combo = 0;
     f.misses.push({ asked: f.asked, answer: input, model });
-    damageTaken = Math.max(1, Math.round(maxHp(s) * 0.2));
+    damageTaken = Math.max(1, Math.round(maxHp(s) * 0.2 * throughCoat(s) * throughGlasses(s)));
     s.hp -= damageTaken;
     if (f.healing) {
       f.hp = Math.min(f.maxHp, f.hp + 2);

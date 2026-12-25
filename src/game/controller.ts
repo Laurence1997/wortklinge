@@ -51,6 +51,7 @@ import { BLESSINGS, blessCount, blessScale, bossFloor, canDescend, descend, endR
 import { makeItem, slotsAt, QUALITY_ZH, SLOT_ZH } from '../core/loot';
 import { RUN, runEnd, runWin, runWins } from '../core/run';
 import { boonName, clearBoons, heldBoons, pushedOut, rollOffer, skipBoons, skipGold, takeBoon, type Boon } from '../core/boons';
+import { gearOnShadow } from '../core/gearfx';
 import { boonPickOpen, openBoonPick } from '../ui/boonPick';
 import { applyLoss, applyWin, bankGold, bringsNameBack, eliteLuck, lossTutorialDue, postFightHeal } from '../core/outcomes';
 import { defaultRng, type Rng } from '../core/rng';
@@ -97,7 +98,7 @@ import { WEBER, WEBER_POOL, usesDu } from '../data/weber';
 import { answerExam, BREAK, BREAK_EARLY, examPassed, PART_ZH, startExam, startGrammarExam, type Exam } from '../core/breakthrough';
 import { DUNGEON, RULES, type Rule } from '../data/dungeon';
 import { OPINION, opinionRule, pickClaim } from '../core/opinion';
-import { addGearKill, gearRegion, shardRegion, stampTiers } from '../core/state';
+import { addGearKill, gearRegion, shardRegion, stampTiers, throughCoat } from '../core/state';
 import { bossRed, rollSetDrop, salvage, shardBalance, tradeInfo, tradeShards, tradesOpen } from '../core/forge';
 import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, aiGradeText, duelTurn, knownWords, persuadeTurn, OFFLINE_AI, type AiGrade } from '../net/aiTutor';
 import { duelGoal, essayTargets, goalHits, noteWriting, type DuelGoal } from '../core/gram/writeTag';
@@ -832,7 +833,7 @@ export class Controller {
         } else if (ok === null) {
           b.log.push({ text: '开口表达观点：这次没有裁判，直接开打。', tone: 'info' });
         } else {
-          const d = Math.max(1, b.monster.dmg);
+          const d = Math.max(1, Math.round(b.monster.dmg * throughCoat(s)));
           s.hp = Math.max(1, s.hp - d);
           b.log.push({ text: skipped ? `开口表达观点：你没开口，它先动手了（−${d}）。` : `开口表达观点：没说服它，它先动手了（−${d}）。`, tone: 'bad' });
         }
@@ -1315,6 +1316,7 @@ export class Controller {
     const xp = CONFIG.shadow.xp;
     const lv = addXp(this.state, xp);
     logLine(`跟读：「${target}」读得像，经验 +${xp}`, 'good');
+    gearOnShadow(this.state, this.battle!, this.battle!.log);
     for (const l of lv.levels) this.onLevelUp(l);
     return { ok, score, xp };
   }
@@ -1672,7 +1674,8 @@ export class Controller {
         }
         const bits = [`+${res.xp} 经验`, `+${res.gold} 金币`];
         if (res.review) bits.push('复习 +50%');
-        if (res.boons?.names.length) bits.push(res.boons.names.join('、')); // the boons that paid
+        const paid = [...(res.boons?.names ?? []), ...(res.lines ?? [])]; // the boons and the 词条 that paid
+        if (paid.length) bits.push(paid.join('、'));
         if (res.kill.to > res.kill.from && !res.kill.guiming) bits.push(`${b.word.de}：归名 ${res.kill.to}/3`);
         toast(bits.join(' · '));
         afterMoment(() => rewardFly(res.xp, res.gold, !!s.settings.lessMotion)); // UI 2.0 奖励反馈

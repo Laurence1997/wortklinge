@@ -7,6 +7,7 @@ import { genderHint } from './genderRules';
 import { CONFIG, DAY, HOUR, monsterHpAt, playerBaseHp } from './config';
 import { runMult } from './run';
 import { boonBlocks, boonHurt, boonsOnAnswer, type BoonId } from './boons';
+import { gearOnAnswer, stackHurt } from './gearfx';
 import { gradeTyped, levenshtein, normalize, spellingNotes, type Verdict } from './grading';
 import { ELEMENT_ZH, generateIntent, INTENT_ZH } from './intents';
 import { between, makeRng, pick, shuffle, type Rng } from './rng';
@@ -20,8 +21,8 @@ import { dictMain, PHONES_PER_TIER } from './loot';
 import { setOn } from './forge';
 import { SET } from './sets';
 import { itemTier } from './state';
-import { addGearKill, gear, gearRegion, shardRegion, affinityOf, affixTotal, attack, engraved, critChance, gearPen, maxHp, now, wearsLegend, type GameState } from './state';
-import type { Article, Element, Intent, Move, Word, WordProgress } from './types';
+import { addGearKill, gear, gearRegion, shardRegion, affinityOf, affixTotal, attack, engraved, critChance, gearPen, maxHp, now, throughCoat, throughGlasses, wearsLegend, type GameState } from './state';
+import type { Article, Element, FxId, Intent, LineOn, Move, Word, WordProgress } from './types';
 import { gradeCombo, gradeCompose } from './aiPractice';
 import { ELITE_SHIELD_MULT, type EliteRule } from './eliteRules';
 import { clozeModeAt, noteCloze } from './adaptive';
@@ -520,6 +521,10 @@ export interface Battle {
   finisherOk?: boolean;
   /** The boons that went off on the last answer (their chips flash). */
   boonHit?: BoonId[];
+  /** 武器的词条 (1.0.125, gearfx.ts): how often each small line's 「做到什么」 was done in this fight, and what the big ones
+   *  have earned so far. Paid with the harvest. */
+  lineHit?: Partial<Record<LineOn, number>>;
+  fxWon?: Partial<Record<FxId, number>>;
   /** 斩杀 (0.6.x): this fight verifies a 待验证 word ('pend') or a retired word's 30-day 回响 check ('recheck'):
    *  glitched name, first question fixed (typing, no hint). */
   verify?: 'pend' | 'recheck';
@@ -577,6 +582,13 @@ export function monsterStats(level: number, stage: Stage, kind: Kind, overdue: n
   const hp = Math.max(4, Math.round(monsterHpAt(level) * stageMult * (1 + m.overdueHpStep * overdue)));
   const dmg = Math.max(1, Math.round(m.dmgPct(level) * playerBaseHp(level)));
   return { hp, dmg };
+}
+
+/** 「满血能错几次」: about how many wrong answers in a row a full life takes from a plain monster of your level (turn-based, no
+ *  连斩, no lines that raise the stakes). What the armour cards say (1.0.125). */
+export function missesFrom(s: GameState): number {
+  const d = monsterStats(s.level, 1, 'due', 0).dmg * throughCoat(s) * throughGlasses(s) * wrongHitShare(s) * CONFIG.monster.wrongMult;
+  return Math.ceil(maxHp(s) / Math.max(1, Math.round(d)));
 }
 
 /** 1.0.12 (#92): a 推定会 word whose fight ended without a single answer (fled, or the fight ended elsewhere) stays
@@ -3127,6 +3139,13 @@ function answersOwn(b: Battle, q: Question, found: Word | undefined): boolean {
   return !!q.pat || !!q.dict || !!b.pluralMon || !hasArticleQuestion(b.word) || !!typedArticle(q.answer ?? '', b.word);
 }
 
+/** What this right answer wrote of the monster's own word: the word, a form of it, or the form it has in the sentence. */
+function ownWritten(b: Battle, q: Question, found: Word | undefined): string | undefined {
+  if (q.options || b.phrase || b.letterMon) return undefined;
+  if (formOf(b.word, q) !== undefined) return typedOf(q);
+  return answersOwn(b, q, found) ? formInLine(b.word, q.type === 'sentence' ? q.answer : undefined) ?? b.word.de : undefined;
+}
+
 /** A sentence with a slip in it, or right by the player's own word, still has the word right: a noun with its article. */
 const ownInLine = (input: string, fix: string | undefined, w: Word): boolean => !!findUse(input, w) && (!hasArticleQuestion(w) || !fix || typedArticle(input, w) === typedArticle(fix, w));
 
@@ -3896,6 +3915,8 @@ export function resolveTurn(
       const bo = boonsOnAnswer(s, b, { ok, hinted: !!q.whispered, written: typedQ, hard: qTier(q) === 2, inscribed: !!q.inscribed, finisher: isFinisher(q), slip: phaseFx === 'wrong' }, log);
       if (bo.res && resMax(s) && move !== 'sentence') cfx.res = Math.min(resMax(s), cfx.res + bo.res);
       if (bo.heal) heal(s, bo.heal, '硬骨头', log);
+      // 武器的词条 (gearfx.ts): written right, without a hint.
+      if (ok && !q.whispered && !q.voiced) gearOnAnswer(s, b, { own: ownWritten(b, q, verdict.word), inscribed: q.inscribed, whole: q.type === 'sentence' }, log);
     }
 
     // Target died and nobody else is left: the fight ends before anyone acts.
@@ -3943,8 +3964,8 @@ export function resolveTurn(
     const intent = b.intent;
     const say = (l: LogLine) => log.push(multi ? { ...l, text: `${tagOf(b)}：${l.text}` } : l);
   const monsterCrit = target.wrongStreak >= 2;
-  // 眼镜 (系统审查 2026-11-26): its main stat adds to the 答错受伤 affix.
-  const wrongReduce = !missed ? 0 : Math.min(0.8, affixTotal(s, 'wrongDmgReduce') + (gear(s).glasses?.main ?? 0));
+  // 防具 (1.0.125): the coat works on every hit, the glasses only after a wrong answer.
+  const armor = throughCoat(s) * (missed ? throughGlasses(s) : 1);
   // 铁壁: the turn the right stance landed, hits on you are lighter.
   const takenMult = (phaseFx === 'right' ? 1 - 0.05 * rank(s, 'tiebi') : 1) * (missed ? 1 - Math.min(0.5, gemSum(s, missSys, 'guard')) : 1);
   const chillMult = (m.chilled ? CONFIG.status.iceDamageMult : 1) * (1 + CONFIG.armor.monsterDmgPerLevelBelow * Math.max(0, m.lvl - s.level));
@@ -3956,7 +3977,7 @@ export function resolveTurn(
   const parryRight = turnBased && ok && !itemTurn && b.tutorial !== 'loss'; // the scripted Lv4 loss must still land
   const wrongTurnMult = turnBased && !itemTurn ? CONFIG.monster.wrongMult * runMult(s) : 1;
   const hitPlayer = (raw: number) => {
-    let d = Math.max(1, Math.round(raw * (1 - wrongReduce) * (missed ? wrongHitShare(s) * wrongTurnMult : 1) * (b.fx.cheap ? 0.5 : 1) * takenMult * charmTaken(target, !missed) * boonHurt(s, target)));
+    let d = Math.max(1, Math.round(raw * armor * (missed ? wrongHitShare(s) * wrongTurnMult : 1) * (b.fx.cheap ? 0.5 : 1) * takenMult * charmTaken(target, !missed) * boonHurt(s, target) * (missed ? stackHurt(s, target) : 1)));
     struck = true;
     if (missed) guarded ||= spared();
     if (guarded) d = 0;
@@ -4092,13 +4113,13 @@ export function resolveTurn(
     cfe.backfire = false;
   }
   if (b.fx.burn > 0) {
-    const d = Math.max(1, Math.round(strongest * 0.4));
+    const d = Math.max(1, Math.round(strongest * 0.4 * throughCoat(s)));
     s.hp -= d;
     b.fx.burn -= 1;
     log.push({ text: `你被灼烧，掉了 ${d} 点。`, tone: 'bad' });
   }
   if (b.fx.poison > 0) {
-    const d = Math.max(1, Math.round(strongest * 0.15 * b.fx.poison));
+    const d = Math.max(1, Math.round(strongest * 0.15 * b.fx.poison * throughCoat(s)));
     s.hp -= d;
     log.push({ text: `你中毒了（${b.fx.poison} 层），掉了 ${d} 点。`, tone: 'bad' });
   }
@@ -4215,6 +4236,7 @@ function directTurn(s: GameState, b: Battle, q: Question, input: string): TurnRe
   let cut: TurnReport['cut'];
   if (verdict.ok) {
     boonsOnAnswer(s, b, { ok: true, written: true }, log);
+    gearOnAnswer(s, b, { own: w.de }, log);
     s.words[w.id] ??= { stage: 1, due: t, firstSeen: t, lastSeen: t, relapse: 0, correct: 0, wrong: 0, read: 0 };
     const p = s.words[w.id];
     p.correct += 1;

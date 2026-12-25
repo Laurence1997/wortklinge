@@ -3,12 +3,13 @@
 
 import { hourGold } from './classes';
 import type { Verdict } from './grading';
+import { FX } from './gearlines';
 import { makeItem } from './loot';
 import type { Rng } from './rng';
 import { shopFactor } from './solve';
 import { gradeShopBuy, gradeShopSell, saidPrice, saidSellPrice, type ShopNoun, type ShopVerdict } from './shopTalk';
 import type { GameState } from './state';
-import type { AffixKey, Item, Quality, Slot } from './types';
+import type { AffixKey, FxId, Item, Quality, Slot } from './types';
 
 export const SHOP_SLOTS = 8;
 /** What a piece costs on the shelf. Purple is 1 since 1.0.118.1 (Lucas; it was 0.5). With a full purse the refresh fee is
@@ -37,7 +38,8 @@ export interface ShopState {
   /** Hour key the refresh counter belongs to. */
   hour: string;
   refreshes: number;
-  wish: { slot?: Slot; affix?: AffixKey };
+  /** `affix`: a green weapon's percentage. `fx`: a purple weapon's 大词条 (1.0.125). */
+  wish: { slot?: Slot; affix?: AffixKey; fx?: FxId };
 }
 
 export function hourKey(t: number): string {
@@ -60,10 +62,14 @@ function matchesWish(it: Item, wish: ShopState['wish']): boolean {
   return !!(wish.slot || wish.affix);
 }
 
+/** A purple weapon on the shelf has the 大词条 you wish for this often (1/9 without a wish). */
+const WISH_FX = 1 / 3;
+
 /** One shelf item. A wishlist roughly triples the chance of a match (up to 3 tries). */
 export function stockItem(s: GameState, rng: Rng, wish: ShopState['wish']): Item {
   let it = makeItem(rng, s.level, rollStockQuality(rng));
   for (let i = 0; i < 2 && (wish.slot || wish.affix) && !matchesWish(it, wish); i++) it = makeItem(rng, s.level, rollStockQuality(rng));
+  if (wish.fx && it.fx && it.ilvl >= (FX[wish.fx].from ?? 0) && rng() < WISH_FX) it.fx = { ...it.fx, id: wish.fx };
   return it;
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeRng } from '../src/core/rng';
 import { CONFIG, monsterHpAt, xpToNext } from '../src/core/config';
-import { attack, critChance, gearRegion, maxHp, newGame, shardRegion } from '../src/core/state';
+import { attack, critChance, gearRegion, maxHp, newGame, shardRegion, throughCoat } from '../src/core/state';
 import { gearMain, makeItem, mainStatText } from '../src/core/loot';
 import type { Item } from '../src/core/types';
 
@@ -21,7 +21,7 @@ describe('装备和怪物数值重整 (2026-12-09)', () => {
     expect(high.main).toBe(0.1);
     expect(mainStatText(high)).toBe('伤害 +10%');
     expect(makeItem(rng, 150, 'red', 'amulet').main).toBe(0.08);
-    expect(makeItem(rng, 150, 'green', 'coat').main).toBe(0.05);
+    expect(makeItem(rng, 150, 'green', 'coat').main).toBe(0.08);
   });
 
   it('an old save item (main stored as attack points) is read by its quality', () => {
@@ -34,10 +34,11 @@ describe('装备和怪物数值重整 (2026-12-09)', () => {
     expect(attack(s) / bare).toBeCloseTo(1.05, 5);
     s.equipped.amulet = { ...old, slot: 'amulet', main: 0.5 } as Item;
     expect(critChance(s)).toBeCloseTo(CONFIG.player.baseCrit + 0.02, 5);
-    s.equipped.coat = { ...old, slot: 'coat', main: 400 } as Item;
+    // A coat takes damage off since 1.0.125: its HP of old is not read.
     const hp = maxHp(s);
-    delete s.equipped.coat;
-    expect(hp / maxHp(s)).toBeCloseTo(1.05, 1);
+    s.equipped.coat = { ...old, slot: 'coat', main: 400 } as Item;
+    expect(maxHp(s)).toBe(hp);
+    expect(throughCoat(s)).toBeCloseTo(0.92, 5);
   });
 
   it('gear damage affixes add up to at most +30%', () => {
