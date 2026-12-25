@@ -317,6 +317,9 @@ body.chest-playing #modal { visibility: hidden; }
 .lock-top { display: flex; align-items: center; gap: 22px; margin: 4px 0 12px; }
 .lock-top > :last-child { flex: 1; min-width: 0; }
 .lock-chest { flex: none; line-height: 0; }
+/* The chest of a beaten elite or boss comes while its banner is still up: the banner moves clear of the panel. */
+#ui:has(#modal .lock-top) > #banner { top: 12%; }
+#modal .bag + .acts { margin-top: 12px; }
 .lock-chest .cfx-chest { image-rendering: pixelated; }
 .lock-chest.drop { animation: lock-drop 0.26s ease-in; }
 @keyframes lock-drop { from { transform: translateY(-26px); opacity: 0; } 70% { transform: none; opacity: 1; } 85% { transform: translateY(-4px); } to { transform: none; } }
