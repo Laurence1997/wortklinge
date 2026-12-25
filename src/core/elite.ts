@@ -104,9 +104,11 @@ export function elitePick(s: GameState, sc: SceneDef, taken: Set<string> = new S
 }
 
 /** The elite the rhythm sends into one of these field scenes, the nearest first. One that asks for it by itself, else the
- *  nearest with three words you have met (not the ones you have just fought, if it can be helped), else the nearest, filled
- *  up from its zone, the region, the regions before it, your oldest retired words and at last words you have not met. So
- *  it comes on every map, C1 and one you know by heart included; null only without a scene or three words at all. */
+ *  nearest with three words you have met, else the nearest, filled up from its field, the region and the regions before.
+ *  Words you fought in the last minutes only when there are no others, then your oldest retired ones. So it comes on every
+ *  map, C1 and one you know by heart included. Words you have not met are asked only once you have met ten and too few can
+ *  stand here (named at once, they all wait for tomorrow). Null in the first fights of a character who starts past Lv9: it
+ *  is still owed and comes some monsters later. */
 export function eliteFor(s: GameState, scenes: SceneDef[], taken: Set<string>, t: number, rng: Rng): ElitePick | null {
   const fields = scenes.filter((sc) => sc.type === 'field');
   if (!has(s.level, 'elite') || !fields.length) return null;
@@ -122,22 +124,25 @@ export function eliteFor(s: GameState, scenes: SceneDef[], taken: Set<string>, t
   // Due monsters first (the most overdue), then the lowest stage, then the longest not seen.
   const order = by((w) => (kindOf(s, w, t) === 'due' ? [0, s.words[w.id].due, 0] : [1, s.words[w.id]?.stage ?? 0, s.words[w.id]?.lastSeen ?? 0]));
   const known = (ws: Word[]) => ws.filter((w) => free(s, w, taken, t) && met(s, w)).sort(order);
+  const first = fields[0];
+  const near = WORDS.filter((w) => (w.region ?? 1) <= first.region && free(s, w, taken, t));
+  const here = (w: Word) => (w.zone === first.zone ? 0 : (w.region ?? 1) === first.region ? 1 : 2);
+  const all = [...new Set([...known(groupWords(s, first)), ...known(near).sort(by((w) => [here(w)]))])];
   for (const old of [true, false]) {
+    const ok = (w: Word) => !old || !justSeen(s, w, t);
     for (const sc of fields) {
-      const ws = known(groupWords(s, sc)).filter((w) => !old || !justSeen(s, w, t));
+      const ws = known(groupWords(s, sc)).filter(ok);
       if (ws.length >= n) return send(sc, ws);
     }
+    if (all.filter(ok).length >= n) return send(first, all.filter(ok));
   }
-  const sc = fields[0];
-  const near = WORDS.filter((w) => (w.region ?? 1) <= sc.region && free(s, w, taken, t));
-  const here = (w: Word) => (w.zone === sc.zone ? 0 : (w.region ?? 1) === sc.region ? 1 : 2);
-  const words = new Set([
-    ...known(groupWords(s, sc)),
-    ...known(near).sort(by((w) => [here(w)])),
+  const started = Object.values(s.words).filter((p) => !p.placed).length >= ELITE_RHYTHM.min;
+  const words = [
+    ...all,
     ...near.filter((w) => isRetired(s.words[w.id])).sort(by((w) => [s.words[w.id].retired!])),
-    ...near.filter((w) => !met(s, w) && !isRetired(s.words[w.id])).sort(by((w) => [here(w)])),
-  ]);
-  return words.size >= n ? send(sc, [...words]) : null;
+    ...(started ? near.filter((w) => !met(s, w) && !isRetired(s.words[w.id])).sort(by((w) => [here(w), s.words[w.id] ? 1 : 0])) : []),
+  ];
+  return words.length >= n ? send(first, words) : null;
 }
 
 /** 精英 2.0 (1.0.79): a rule that fits the three words (they may swap places for it). Without an rng (tests that

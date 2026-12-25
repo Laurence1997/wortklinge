@@ -33,11 +33,11 @@ function eliteRow(s: GameState, at?: string): HTMLElement | string {
   if (!has(s.level, 'elite')) return '';
   if (rhythmDue(s)) {
     return at
-      ? h('div.hud-elite.here', { onclick: () => eliteClick?.(), title: '精英在这儿等你，点一下走过去。装备在它掉的宝箱里' }, `◈ 精英在「${at}」`)
+      ? h('div.hud-elite.here', { onclick: () => eliteClick?.(), title: '点一下走过去。它掉的宝箱里才可能有装备' }, `◈ 精英在「${at}」`)
       : h('div.hud-elite', '◈ 精英快到了');
   }
   const { kills, need } = rhythmState(s);
-  return kills ? h('div.hud-elite', { title: `再打倒 ${need - kills} 只怪来一只精英。装备在它掉的宝箱里` }, `◈ 精英 ${kills}/${need}`) : '';
+  return kills ? h('div.hud-elite', { title: `再打倒 ${need - kills} 只怪来一只精英，它掉的宝箱里才可能有装备` }, `◈ 精英 ${kills}/${need}`) : '';
 }
 
 /** The one-line tracker under the status box: chapter, task, what is left. */

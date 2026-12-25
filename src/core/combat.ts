@@ -303,7 +303,7 @@ export interface Battle {
   monster: MonsterState;
   fx: PlayerFx;
   cfx: ClassFx;
-  /** 宝箱怪 and rare monsters run away (「Ich muss los!」) and drop an iron chest. */
+  /** 宝箱怪 and rare monsters run away (「Ich muss los!」) and drop a big wood chest. */
   flees: boolean;
   /** Old class trial flag (classes were cancelled): always null. */
   trial: string | null;

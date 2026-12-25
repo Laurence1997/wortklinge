@@ -6,7 +6,6 @@
 // 铁匠打造和拓印 were cut (Lucas 2026-11-25, 「按推荐」): 碎片换装备 at the bonfire instead (九「碎片换装备」): the
 // shard 累计 unlocks tier n at 40 × n², the 余额 pays (first trade of a tier free, then 10 × n); quality and affixes
 // rolled as a drop; unwanted gear can be broken back into about 3 shards of the region you are in.
-// How set pieces are obtained waits for the docs thread. Numbers marked 暂定 are not in the doc yet.
 
 import { hourGold } from './classes';
 import { CONFIG } from './config';

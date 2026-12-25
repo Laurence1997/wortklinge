@@ -92,10 +92,9 @@ describe('an elite always finds three words', () => {
     for (const w of WORDS)
       if ((w.region ?? 1) <= (s.region ?? 1)) s.words[w.id] = { stage: 3, due: Date.now() + 90 * DAY, firstSeen: 1, lastSeen: 1, relapse: 0, correct: 3, wrong: 0, read: 2, write: 1, ...(retired ? { retired: Date.now() - DAY, sure: true } : {}) } as never;
   };
-  const cases: Array<[string, number, number, boolean | null]> = [
+  const cases: Array<[string, number, number, boolean]> = [
     ['every word retired', 40, 4, true],
     ['every word 归名, none due', 40, 4, false],
-    ['a placed player who has met nothing', 60, 6, null],
     ['C1 region 17', 165, 17, true],
     ['C1 region 18', 175, 18, true],
     ['C1 region 20 at the last level', 200, 20, true],
@@ -103,7 +102,7 @@ describe('an elite always finds three words', () => {
   for (const [name, level, region, retired] of cases)
     it(name, () => {
       const s = game(level, region);
-      if (retired !== null) know(s, retired);
+      know(s, retired);
       const fields = at(region);
       expect(fields.length).toBeGreaterThan(0);
       for (let seed = 1; seed <= 5; seed++) {
@@ -114,6 +113,22 @@ describe('an elite always finds three words', () => {
         expect(SCENE_BY_ID[p!.scene].region).toBe(region);
       }
     });
+
+  it('waits for three words you have met; not once ten are met and all of them wait for tomorrow', () => {
+    const s = game(60, 6);
+    const pick = () => eliteFor(s, at(6), new Set(), Date.now(), makeRng(1));
+    const words = WORDS.filter((w) => w.region === 6 && !w.tutorial);
+    expect(pick()).toBeNull();
+    const one = (id: string, more: object) => (s.words[id] = { stage: 1, due: Date.now() + DAY, firstSeen: 1, lastSeen: Date.now(), relapse: 0, correct: 1, wrong: 0, read: 1, ...more } as never);
+    for (const w of words.slice(0, 2)) one(w.id, {});
+    expect(pick()).toBeNull();
+    one(words[2].id, {});
+    expect(new Set(pick()!.words)).toEqual(new Set(words.slice(0, 3).map((w) => w.id)));
+    for (const w of words.slice(0, 9)) one(w.id, { pend: Date.now() });
+    expect(pick()).toBeNull();
+    one(words[9].id, { pend: Date.now() });
+    expect(pick()!.words.every((id) => !s.words[id])).toBe(true);
+  });
 
   it('on every map and in each of its fields, also when every word there is retired', () => {
     for (const region of [...new Set(SCENES.map((sc) => sc.region))]) {
@@ -133,6 +148,11 @@ describe('an elite always finds three words', () => {
     const far = fields[1].words!.filter((id) => WORD_BY_ID[id]).slice(0, 3);
     for (const id of near) seen(id, 1000);
     expect(new Set(eliteFor(s, fields, new Set(), t, makeRng(1))!.words)).toEqual(new Set(near));
+    // Three older ones from two other scenes are better than the three of a minute ago.
+    const mixed = [...far.slice(0, 2), fields[2].words!.find((id) => WORD_BY_ID[id])!];
+    for (const id of mixed) seen(id, 60 * 60000);
+    expect(eliteFor(s, fields, new Set(), t, makeRng(1))!.scene).toBe(fields[0].id);
+    expect(new Set(eliteFor(s, fields, new Set(), t, makeRng(1))!.words)).toEqual(new Set(mixed));
     for (const id of far) seen(id, 60 * 60000);
     const p = eliteFor(s, fields, new Set(), t, makeRng(1))!;
     expect(p.scene).toBe(fields[1].id);
