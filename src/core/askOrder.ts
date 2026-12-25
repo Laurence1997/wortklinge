@@ -71,10 +71,21 @@ export function nounForm(w: Word, p: { before: string; blank: string; after: str
   return flat(c && g ? `${DEF[g][c]} ${toks[toks.length - 1]}` : p.blank);
 }
 
-/** The form this question wants written, or undefined when it asks for something else (a choice, a whole sentence,
- *  grammar on other words). */
+/** The other half of a 接句怪's sentence when it is only the word itself (… zwanzig / Kilometer.). */
+function sayForm(w: Word, say: { a: string; b: string }): string | undefined {
+  const toks = say.b.replace(/[.,!?…]+$/, '').trim().split(/\s+/);
+  if (!hasArticleQuestion(w)) return toks.length === 1 ? flat(toks[0]) : undefined;
+  const noun = flat(toks[toks.length - 1]);
+  if (toks.length > 2 || (noun !== flat(w.de) && noun !== flat(w.pl))) return undefined;
+  return nounForm(w, { before: `${say.a} `, blank: toks.join(' '), after: '' });
+}
+
+/** The form this question wants written, or undefined when it asks for something else (a choice, a whole sentence). A
+ *  typed grammar answer counts as written too: Bitte wenden Sie … is not asked after wenden. */
 export function formOf(w: Word, q: Question): string | undefined {
-  if (q.options || !q.answer || q.write || q.gram || q.echo || q.combo || q.split || q.pool === 'colloc' || q.type === 'storm') return undefined;
+  if (q.type === 'saying') return q.say && sayForm(w, q.say);
+  if (q.gram) return q.options || q.gram.sys === 'notice' ? undefined : flat(q.gram.answer);
+  if (q.options || !q.answer || q.write || q.echo || q.combo || q.split || q.pool === 'colloc' || q.type === 'storm') return undefined;
   if (q.pat) return q.type === 'cloze' ? 'pat' : undefined; // the key words are the same in all its sentences
   if (q.type === 'plural') return flat(`die ${q.answer}`);
   if (q.type === 'conj') return flat(q.answer);

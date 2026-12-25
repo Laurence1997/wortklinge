@@ -1,7 +1,7 @@
 // Turn-based combat as a reading game: the monster says its next move in German,
 // you pick a counter, then answer a question. You act first.
 
-import { askedRight, askKey, flat, floorOf, formInLine, formOf, justGave, lastAsk, layerOf, mayAsk, newAsk, nounForm, ownDone, shownBy, type Asked } from './askOrder';
+import { askedRight, askKey, flat, floorOf, formInLine, formOf, justGave, lastAsk, layerOf, mayAsk, newAsk, ownDone, shownBy, written, type Asked } from './askOrder';
 import { isPreviewed } from './preview';
 import { genderHint } from './genderRules';
 import { CONFIG, DAY, HOUR, monsterHpAt, playerBaseHp } from './config';
@@ -786,14 +786,20 @@ function perfektLine(w: Word): { line: string; zh: string; full: string; fullZh:
 function perfektGuard(s: GameState, b: Battle): void {
   b.perfektRest = false;
   if (!b.perfekt || !b.intent?.full || b.intent.kind === 'charge' || b.intent.kind === 'flee') return;
-  const pp = ppOpen(s.level, b.word) ? ppQ(b.word) : null;
-  const left = !!pp && !askedRight(b, askKey(pp));
-  if (ownDone(b) && !(left && (b.turn % 2 === 0 || nothingNew(s, b)))) return;
+  if (ownDone(b) && !(participleLeft(s, b) && (b.turn % 2 === 0 || nothingNew(s, b)))) return;
   b.perfektRest = true;
-  const v = voiceLine(b.word, b.turn + (b.lineAt ?? 0));
+  const v = ownVoice(s, b);
   b.intent = v
     ? { ...b.intent, line: v.line, zh: v.zh, full: v.full, fullZh: v.fullZh, caseArt: undefined }
     : { ...b.intent, ...MUMBLE };
+}
+
+/** Its participle can still be asked in this fight: on its own (填分词) or in the gap of one of its sentences. */
+function participleLeft(s: GameState, b: Battle): boolean {
+  const pp = flat(PERFEKT[b.word.de].pp);
+  if (floorOf(b) > 2 || written(b).has(pp)) return false;
+  lookAt(b);
+  return ppOpen(s.level, b.word) || formGaps(s, b).some((q) => flat(q.answer) === pp);
 }
 
 /** Nothing to read in its line this turn. */
@@ -857,10 +863,7 @@ function nextIntent(s: GameState, b: Battle, rng: Rng): Intent {
       return !!c && open.includes(c);
     };
     const reads = !!b.word.art && s.level >= CONFIG.phase.accFrom;
-    const n = b.turn + (b.lineAt ?? 0);
-    // A never-met word is first written as the list has it, in the sentence on its lips when that one wants this form.
-    const first = b.kind === 'new' && b.stage === 0 && !ownDone(b) ? voiceLine(b.word, n, (i) => (!reads || caseOk(i)) && plainSlot(b.word, i)) : null;
-    const v = first && plainSlot(b.word, first.idx) ? first : voiceLine(b.word, n, reads ? caseOk : undefined);
+    const v = ownVoice(s, b, reads ? caseOk : undefined);
     if (v) intent = { ...intent, line: v.line, zh: v.zh, full: v.full, fullZh: v.fullZh, caseArt: reads && caseOk(v.idx) ? slotArticle(b.word, v.idx)! : undefined };
   }
   // 格位姿态: the stance stays picked while the case stays the same; a line in another case asks for a new pick.
@@ -871,10 +874,28 @@ function nextIntent(s: GameState, b: Battle, rng: Rng): Intent {
   return intent;
 }
 
-/** Its i-th sentence (as voiceLine counts them) wants the word as the list has it: ein Raum, mein Raum, kaufen. */
-function plainSlot(w: Word, i: number): boolean {
-  const p = (EXAMPLES[w.id] ?? []).map(parse).filter((x): x is Parsed => !!x)[i];
-  return !!p && (hasArticleQuestion(w) ? nounForm(w, p) : flat(p.blank)) === flat(fullForm(w));
+/** Its sentences in the order voiceLine counts them, as lineKey has them. */
+const ownSentences = (w: Word): string[] => (EXAMPLES[w.id] ?? []).map(parse).filter((x): x is Parsed => !!x).map((p) => lineKey(p.before + p.blank + p.after));
+
+/** The sentences one of whose gaps may come next: for its own word, or, once that is written, for another form of it. */
+function gapNext(s: GameState, b: Battle): Set<string> {
+  lookAt(b);
+  const qs = !ownDone(b) ? wordGaps(s, b) : floorOf(b) < 3 ? formGaps(s, b) : [];
+  return new Set(qs.map((q) => lineKey(q.full!)));
+}
+
+/** The sentence it mumbles, one on screen at a time (1.0.54): the one whose gap comes next; with no gap left, one that was
+ *  on screen already, so the others stay new for a question of their own. `fits`: the cases this level reads. */
+function ownVoice(s: GameState, b: Battle, fits: (i: number) => boolean = () => true): ReturnType<typeof voiceLine> {
+  const n = b.turn + (b.lineAt ?? 0);
+  const lines = ownSentences(b.word);
+  const next = gapNext(s, b);
+  const seen = (i: number) => !!b.shownLines?.includes(lines[i]) || !!b.saidLines?.includes(lines[i]);
+  const say = (ok: (i: number) => boolean) => {
+    const x = voiceLine(b.word, n, ok);
+    return x && ok(x.idx) ? x : null;
+  };
+  return say((i) => fits(i) && next.has(lines[i])) ?? say((i) => fits(i) && seen(i)) ?? say(seen) ?? say(fits) ?? voiceLine(b.word, n);
 }
 
 /** The case a line asks for (nom when the stance comes from the name alone). */
@@ -1333,14 +1354,23 @@ export function genderSlip(w: Word, art: string | undefined): boolean {
   return !gendersOf(w).some((x) => set.includes(x));
 }
 
-/** The article a typed answer put in front of the noun, when the answer holds the noun (umlaut folds, any case). */
+/** The article a typed answer put in front of the noun, when the answer holds the noun (umlaut folds, any case). A
+ *  possessive counts as the ein-word it is declined like (meine Tasse → eine). */
 export function typedArticle(input: string, w: Word): string | undefined {
   const toks = normalize(input).split(' ').filter(Boolean);
   const noun = normalize(w.de);
-  for (let i = 1; i < toks.length; i++) {
-    if (levenshtein(toks[i], noun) <= 1 && ART_GENDERS[toks[i - 1]]) return toks[i - 1];
-    // an adjective between article and noun (ein neues Bett)
-    if (i >= 2 && levenshtein(toks[i], noun) <= 1 && ART_GENDERS[toks[i - 2]]) return toks[i - 2];
+  const art = (i: number): string | undefined => {
+    if (i < 0) return undefined;
+    if (ART_GENDERS[toks[i]]) return toks[i];
+    const m = /^(?:mein|dein|sein|ihr|unser|euer|eur)(e|en|em|er|es)?$/.exec(toks[i]);
+    // Inside a sentence a bare ihr or sein may be the pronoun or the verb (Habt ihr Zeit?).
+    return m && (i === 0 || m[1] || !/^(ihr|sein)$/.test(toks[i])) ? `ein${m[1] ?? ''}` : undefined;
+  };
+  const n = noun.split(' ').length; // die E-Mail is three words here
+  for (let i = 1; i + n <= toks.length; i++) {
+    if (levenshtein(toks.slice(i, i + n).join(' '), noun) > 1) continue;
+    const a = art(i - 1) ?? art(i - 2); // an adjective may stand between article and noun (ein neues Bett)
+    if (a) return a;
   }
   return undefined;
 }
@@ -1695,8 +1725,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
   const promptZh = w.digit ? w.digit : w.zh;
   const unmet = b.kind === 'new' && b.stage === 0;
   const missed = lastAsk(b)?.ok === false;
-  /** Sentence forms open at 11, earlier for a player who gets nearly all blanks right (adaptive.ts). */
-  const formLv = clozeModeAt(s) === 'form' ? Math.max(s.level, 11) : s.level;
+  const formLv = formLevel(s);
   const open = (p: Parsed) => dictSlotOpen(w, p.blank, formLv, p);
   /** 难题就是预告 (0.4): a charging monster, one that strikes several times and 铭刻 take the hardest of what may come. */
   const hard = move === 'inscribe' || b.intent?.kind === 'charge' || (b.intent?.kind === 'attack' && b.intent.hits > 1);
@@ -1734,8 +1763,9 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
   };
   /** Between two tries at the same question when the word has no other sentence. */
   const between = (): Question | null => hearQ() ?? [pickDe(), listenDe()].find((q): q is Question => !!q && newAsk(b, q)) ?? null;
-  /** Shown whole, or said with only its own word swallowed: its order has been on screen. */
-  const heard = (full: string) => seenNow.has(lineKey(full)) || (b.saidLines ?? []).includes(lineKey(full));
+  /** Shown whole, or said with only its own word swallowed: its order has been on screen. A 现在完成时 monster keeps saying
+   *  its Perfekt sentence. */
+  const heard = (full: string) => seenNow.has(lineKey(full)) || (b.saidLines ?? []).includes(lineKey(full)) || (!!b.perfekt && lineKey(perfektFull(PERFEKT[w.de])) === lineKey(full));
   /** The words given with a sentence, and which sentences come first (whole.ts). */
   const wholeCtx: WholeCtx = { level: s.level, met: (id) => !!s.words[id], seen: heard, rng };
   const finisher = move === 'sentence' ? '终结技：' : '';
@@ -1819,7 +1849,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     const q = between() ?? (ownDone(b) && has(s.level, 'sentence') ? ownWhole() : null);
     if (q) return q;
     // Nothing stands between any more: the missed one once more, with a hint.
-    b = { ...b, asks: (b.asks ?? []).filter((a) => a.ok), justShown: [] };
+    b = { ...b, asks: (b.asks ?? []).filter((a) => a.ok), justShown: [], ...(b.notice ? { notice: { ...b.notice, last: undefined } } : {}) };
     return whisperOf(next() ?? (canType ? bareTyped() : pickDe()), w);
   }
 
@@ -1858,11 +1888,11 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     const old = all.filter((q) => askKey(q) !== last && !justGave(b, q));
     const bare = isNoun ? clozeQ(s, w, rng, 'base') : null;
     const v =
-      takeNew(unmet ? all.filter((q) => plainForm(w, q)) : all, rng) ??
+      takeNew(wordGaps(s, b), rng) ??
       (last !== 'typed' ? bareTyped() : null) ??
       takeNew(all, rng) ??
       (old.length ? pick(rng, old) : null) ??
-      (bare && bare.clozeMode === 'base' && newAsk(b, bare) ? bare : null) ??
+      (bare && bare.clozeMode === 'base' && mayAsk(b, bare) ? bare : null) ??
       between() ??
       bareTyped();
     const p = s.words[w.id];
@@ -1908,8 +1938,8 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     const add = (q: Question | null, wt: number, first = false) => {
       if (q && mayAsk(b, q) && !(ppShown && flat(q.answer) === flat(PERFEKT[w.de]?.pp))) out.push({ q, wt, first });
     };
-    const persons = new Set(canConj ? Object.values(CONJ[w.de].forms).map(flat) : []);
-    const gaps = dictAll(w, (p) => open(p) || persons.has(flat(p.blank))).filter((q) => !seenNow.has(lineKey(q.full!)) && mayAsk(b, q));
+    const persons = personForms(s, w);
+    const gaps = formGaps(s, b);
     add(takeNew(gaps, rng), 3);
     if (isNoun && w.pl && w.pl !== '-' && !w.plOnly && has(s.level, 'plural')) add(plural(), (s.words[w.id]?.plOk ?? 0) < CONFIG.phase.pluralRetire ? 2 : 0.7, b.pluralDue);
     if (w.pos === 'v' && ppOpen(s.level, w)) add(ppQ(w), 2);
@@ -1929,7 +1959,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
 
   /** 句子: finishing its shouted half, the grammar of its own sentences, 介词空, 槽位造句, 排句, 回音. */
   function sentences(): Cand[] {
-    if (b.saying && !b.sayingDone && !inPack) return [{ q: sayingQuestion(s, b.saying, rng), wt: 1, first: true }];
+    if (sayingDue(s, b, inPack)) return [{ q: sayingQuestion(s, b.saying!, rng), wt: 1, first: true }];
     const out: Cand[] = [];
     if ((b.gramAsked ?? 0) < GRAM_CFG.perFight) {
       const g = pickGramAsk(s, gramOwn(s, w, rng, (t) => mayAsk(b, gramQuestion(t))), rng);
@@ -2058,6 +2088,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     const { seg } = b.elite!;
     const rule = b.elite!.rule ?? null;
     if (seg === 0 || !canType) {
+      if (rule === 'echo') return [listenDe(), hearQ()].find((q): q is Question => !!q && newAsk(b, q)) ?? chooseQ();
       const q = rule === 'scramble' && canType ? scrambledQ() : null;
       return q && newAsk(b, q) ? q : q && !missed ? null : chooseQ();
     }
@@ -2261,6 +2292,26 @@ function patNext(s: GameState, b: Battle): PatLine | null {
   const lines = patLines(s, b);
   return lines.find((p) => flat(p.full) !== last) ?? lines[0] ?? null;
 }
+
+/** Sentence forms open at 11, earlier for a player who gets nearly all blanks right (adaptive.ts). */
+const formLevel = (s: GameState): number => (clozeModeAt(s) === 'form' ? Math.max(s.level, 11) : s.level);
+
+/** The gaps that ask its own word: singular, in a form this level writes; a never-met word only as the list has it. */
+function wordGaps(s: GameState, b: Battle): Question[] {
+  const w = b.word, lv = formLevel(s);
+  const all = dictAll(w, (p) => dictSlotOpen(w, p.blank, lv, p) && (!hasArticleQuestion(w) || !!w.plOnly || !pluralSlot(w, p)));
+  return (b.kind === 'new' && b.stage === 0 ? all.filter((q) => plainForm(w, q)) : all).filter((q) => !seenNow.has(lineKey(q.full!)));
+}
+
+/** The gaps that ask another form of it than the ones written in this fight (person forms as soon as they are open). */
+function formGaps(s: GameState, b: Battle): Question[] {
+  const w = b.word, lv = formLevel(s);
+  const persons = personForms(s, w);
+  return dictAll(w, (p) => dictSlotOpen(w, p.blank, lv, p) || persons.has(flat(p.blank))).filter((q) => !seenNow.has(lineKey(q.full!)) && mayAsk(b, q));
+}
+
+/** What a verb's person forms look like, once this level conjugates it. */
+const personForms = (s: GameState, w: Word): Set<string> => new Set(w.pos === 'v' && conjOpen(s, w) ? Object.values(CONJ[w.de].forms).map(flat) : []);
 
 /** What the sentence pickers below have to know about this fight. */
 function lookAt(b: Battle): void {
@@ -2805,7 +2856,7 @@ function answersOwn(b: Battle, q: Question, found: Word | undefined): boolean {
   if (q.type === 'sentence' || q.write || q.type === 'storm') return found?.id === b.word.id;
   if (q.type === 'plural') return !!b.pluralMon;
   if (q.type !== 'typed' && q.type !== 'cloze' && q.type !== 'steady') return false;
-  return !!q.pat || !!b.pluralMon || !hasArticleQuestion(b.word) || !!typedArticle(q.answer ?? '', b.word);
+  return !!q.pat || !!q.dict || !!b.pluralMon || !hasArticleQuestion(b.word) || !!typedArticle(q.answer ?? '', b.word);
 }
 
 /** A pack mate's own word was written in an answer to the target (齐鸣, und). */
@@ -3067,6 +3118,7 @@ export function resolveTurn(
     } else if (!q.review) cutFx = cutCheck(s, b, q, input, ok);
     if (cutFx.notes.length) verdict.notes.push(...cutFx.notes);
     if (!q.review && !q.partner && !q.aloud) noteAsk(b, q, layer, ok, verdict.correct);
+    if (b.saying && ownDone(b) && !sayingDue(s, b, multi)) b.sayingDone = true;
     if (q.type === 'saying') {
       b.sayingDone = true;
       const x = q.say!;
@@ -3933,9 +3985,11 @@ export function firstWriteDue(s: GameState, b: Battle): boolean {
 
 const ownRules = (b: Battle) => !!(b.tutorial || b.trial || b.elite || b.phrase || b.pluralMon || b.gramDungeon || isPattern(b.word) || isPhraseWord(b.word));
 
-/** 接句怪: its half sentence is still to be asked (it comes once its own word is written). */
+/** 接句怪: its half sentence is still to be asked (it comes once its own word is written). One whose other half is only
+ *  the word just written has nothing left to ask. */
 function sayingDue(s: GameState, b: Battle, inPack: boolean): boolean {
-  return !!b.saying && !b.sayingDone && !inPack && has(s.level, 'typing') && !ownRules(b);
+  if (!b.saying || b.sayingDone || inPack || !has(s.level, 'typing') || ownRules(b)) return false;
+  return mayAsk(b, { type: 'saying', prompt: '', focus: '', answer: b.saying.b, say: b.saying });
 }
 
 export function extraHit(q: Question): boolean {
