@@ -5,7 +5,8 @@
 // overdue comes back as a review monster (as before), a 推定会 word simply stays 推定会.
 // 语法补考 (1.0.120, Lucas 2026-12-25「单词怪只考自己句子里的语法」): a word monster asks only the grammar in its own sentences,
 // so what few sentences show (mir / dir, trennbare Verben …) hardly comes in a fight. Up to CAMP.grams of those end a
-// round, the never asked, weak and longest unseen first, in sentences of words you have met.
+// round, the never asked, weak and longest unseen first, in sentences of words you have met. The last of them is a 改写题
+// when one of its kinds has not come for that long (a 改写怪 only asks for its own word's sentences too).
 
 import { answerReview, bookEntryOfQuestion, genderSlip, gradeQuestion, gramQuestion, reviewQuestion, setArtKnown, typedArticle, type Battle, type Question, type TurnReport } from './combat';
 import type { Slip } from './formSlip';
@@ -13,11 +14,13 @@ import { flat } from './askOrder';
 import { xpToNext } from './config';
 import { noteBook } from './gram/bookStat';
 import { GRAM_LV, GRAM_SYSTEMS, gramOpen, gramTaskOf } from './gram/hook';
+import { ownRewrites } from './gram/ownRewrite';
 import { gramWeight, noteGram } from './gram/pickGram';
+import { noteRewrite, openRwKinds, rwKindOf, rwTask, type RwKind } from './gram/rewrite';
 import type { GramSys, GramTask } from './gram/task';
 import { noteRestMiss } from './restSummary';
 import { placedPick, isPlaced } from './placement';
-import { shuffle, type Rng } from './rng';
+import { pick, shuffle, type Rng } from './rng';
 import { contextDueWords } from './srs';
 import { addXp, dayKey, now, todayLog, type GameState } from './state';
 import type { Word } from './types';
@@ -83,6 +86,30 @@ function staleGrams(s: GameState): GramSys[] {
     .sort((a, b) => gramWeight(s, b) - gramWeight(s, a) || last(a) - last(b));
 }
 
+/** 改写题: the kind that has not come for as long, the longest first. */
+function staleRewrite(s: GameState): RwKind | undefined {
+  const last = (k: RwKind) => s.gram?.rw?.[k] ?? 0;
+  return openRwKinds(s.level - CAMP.gramLevels)
+    .filter((k) => (s.gram?.seq ?? 0) - last(k) >= CAMP.gramAfter)
+    .sort((a, b) => last(a) - last(b))[0];
+}
+
+/** How many words are asked for a sentence of their own before a hand-written one is taken (被动, 关系从句 and 名词式 are on few). */
+const RW_TRIES = 40;
+function campRewrite(k: RwKind, known: Word[], rng: Rng, had: Question[]): Question {
+  for (const word of shuffle(rng, [...known]).slice(0, RW_TRIES)) {
+    const ts = (k !== 'nominal' && ownRewrites(word).get(k)?.filter((t) => !had.some((q) => flat(q.gram!.full) === flat(t.full)))) || [];
+    if (ts.length) {
+      const t = pick(rng, ts);
+      return { ...gramQuestion({ ...t, prompt: t.prompt.replace('改写怪：', '改写：') }), word };
+    }
+  }
+  return gramQuestion(rwTask(k, rng, false));
+}
+
+/** Its rule is shown once, the first time it comes. */
+export const newGram = (s: GameState, t: GramTask): boolean => (t.sys === 'rewrite' ? s.gram?.rw?.[rwKindOf(t)] === undefined : !s.gram?.stat?.[t.sys]);
+
 /** Per save: how many words were known when a grammar was last looked for, and whether one of them had a sentence for it. A
  *  miss is looked for again once a tenth more of them are known. */
 const LOOKED = new WeakMap<GameState, Map<GramSys, { known: number; hit: boolean }>>();
@@ -109,7 +136,7 @@ const wordsMet = (s: GameState): Word[] => Object.keys(s.words).map((id) => WORD
 function gramsWaiting(s: GameState): number {
   if (gramsToday(s) >= CAMP.gramsDay) return 0;
   let known: Word[] | undefined;
-  let n = 0;
+  let n = staleRewrite(s) ? 1 : 0;
   for (const g of staleGrams(s)) {
     if (LOOKED.get(s)?.get(g)?.hit || campGram(s, g, (known ??= wordsMet(s)), Math.random, [])) n++;
     if (n >= CAMP.grams) break;
@@ -129,11 +156,13 @@ export function startCamp(s: GameState, rng: Rng): CampRun | null {
   }
   const grams: Question[] = [];
   const known = wordsMet(s).filter((w) => !taken.has(w.id));
+  const rewrite = staleRewrite(s);
   for (const g of staleGrams(s)) {
-    if (grams.length >= CAMP.grams) break;
+    if (grams.length >= CAMP.grams - (rewrite ? 1 : 0)) break;
     const x = campGram(s, g, known, rng, grams.map((q) => q.gram!));
     if (x) grams.push({ ...gramQuestion(x.task), word: x.word });
   }
+  if (rewrite) grams.push(campRewrite(rewrite, known, rng, grams));
   if (!ids.length && !grams.length) return null;
   const run: CampRun = { ids, grams, at: 0, q: null, right: 0, wrong: 0, shaky: 0, xp: 0, confirmed: 0 };
   nextQ(s, run, rng);
@@ -162,7 +191,8 @@ export function answerCamp(s: GameState, run: CampRun, input: string, rng: Rng):
   const ok = v.ok || !!slip;
   const review = q.gram ? undefined : answerReview(s, q, ok, slip ? 'shaky' : 'clean', slip?.book);
   if (q.gram) {
-    noteGram(s, q.gram.sys, ok);
+    if (q.gram.sys === 'rewrite') noteRewrite(s, q.gram);
+    else noteGram(s, q.gram.sys, ok);
     noteBook(s, bookEntryOfQuestion(q, q.word), ok);
     s.gram!.camp = [dayKey(now(s)), gramsToday(s) + 1];
   }

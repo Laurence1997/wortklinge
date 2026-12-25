@@ -6,7 +6,7 @@
 //     the B2 roll); every other attack question is its rewrite, always of a sentence with its own word (ownRewrite.ts,
 //     Lucas 2026-12-25). Which kind: a kind opened in the last 10 levels and not met yet first (so each new kind
 //     introduces itself), else the open kinds, entries not mastered weighted ×3.
-//   · 篝火 语法补考: one now and then (campCheck.ts).
+//   · 篝火 语法补考: the last question of a round, when a kind has not come for a while (campCheck.ts).
 //   · 语法书「练 5 道」: the last task of these seven entries is a rewrite (bookPractice.ts).
 
 import type { Rng } from '../rng';
@@ -52,6 +52,15 @@ export function openRwKinds(level: number): RwKind[] {
 /** 语法书 entry → its rewrite kind (练 5 道 ends with one). */
 export const RW_OF_ENTRY: Readonly<Record<string, RwKind>> = Object.fromEntries(RW_KINDS.map((k) => [rwEntry(k), k]));
 
+export const rwKindOf = (t: GramTask): RwKind => RW_OF_ENTRY[t.entry!];
+
+/** A rewrite was answered, wherever: 篝火 语法补考 asks for the kind that has not come for longest. */
+export function noteRewrite(s: GameState, t: GramTask): void {
+  if (t.sys !== 'rewrite') return;
+  s.gram ??= {};
+  s.gram.rw = { ...s.gram.rw, [rwKindOf(t)]: s.gram.seq ?? 0 };
+}
+
 const metKinds = (s: GameState): string[] => String(s.flags.rwMet ?? '').split(',').filter(Boolean);
 
 /** The kinds a word has sentences for (ownRewrite.ts). */
@@ -88,7 +97,7 @@ export function pickRwKind(s: GameState, rng: Rng, own: Has): RwKind | null {
   return k;
 }
 
-/** One hand-written item as a task. `battle`: worded for the 改写怪 (else for 练 5 道). */
+/** One item as a task. `battle`: worded for the 改写怪 (else for 练 5 道 and the bonfire). */
 export function rwItemTask(k: Exclude<RwKind, 'nominal'>, it: RwItem, battle = true): GramTask {
   const b = RW_BANKS[k];
   // 1.0.115: every other order that is right counts too (Weil es regnet, nehmen wir ein Taxi. · Morgen musst du kommen.);

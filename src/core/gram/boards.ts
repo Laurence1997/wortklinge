@@ -6,6 +6,7 @@ import { EXAMPLES, parse } from '../cloze';
 import type { GameState } from '../state';
 import type { GramSys } from './task';
 import type { BookSave } from './bookStat';
+import type { RwKind } from '../../data/grammar/rewrites';
 
 export interface Board {
   title: string;
@@ -188,4 +189,6 @@ export interface GramSave extends BookSave {
   stat?: Record<string, [number, number, number]>;
   /** 语法补考 at the bonfire (1.0.120): the day, and how many were asked then. */
   camp?: [string, number];
+  /** 改写题 (1.0.120): per kind, how many grammar questions had been answered when it was last asked. */
+  rw?: Partial<Record<RwKind, number>>;
 }

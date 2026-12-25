@@ -35,7 +35,7 @@ import { $, autoGrow, clear, h, umlautButtons } from './dom';
 import { artMark, nounEl } from './noun';
 import { BREAK, examParts, examPassed, PART_ZH, type Exam } from '../core/breakthrough';
 import { BATCH_ZH, pendingScenes, regionLeft, screenBatches, screenPool, type ScreenRun } from '../core/screen';
-import { campTotal, type CampRun } from '../core/campCheck';
+import { campTotal, newGram, type CampRun } from '../core/campCheck';
 import { bandRange, levelFor, PLACE, PLACE_CAP, regionFor, topPassed, type PickBoard, type PlaceRun } from '../core/placement';
 import { CHEST_ZH, type ChestKind } from '../core/chest';
 import { playChest } from './chestFx';
@@ -1782,7 +1782,7 @@ export class Panels {
     };
     const book = this.campBook(q, false, () => (wrap.querySelector('input.duel') as HTMLInputElement | null)?.focus());
     // A grammar that never came: its rule in one line first.
-    const rule = q.gram && !this.ctrl.state.gram?.stat?.[q.gram.sys] ? entryById(gramMark(q, q.word)?.page)?.one : undefined;
+    const rule = q.gram && newGram(this.ctrl.state, q.gram) ? entryById(gramMark(q, q.word)?.page)?.one : undefined;
     const notes = [rule ? h('div.bt-why', `规则：${rule}`) : '', book?.box ?? ''];
     const task = (t: HTMLElement | string | undefined) => (book ? h('span', t ?? '', ' · ', book.chip) : t);
     const skip = h('button.btn', { onclick: () => send('') }, '不会');

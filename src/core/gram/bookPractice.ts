@@ -15,7 +15,7 @@ import { noteGram } from './pickGram';
 import { noteBook } from './bookStat';
 import { PREP_SYS, prepSlots, prepTaskOf } from './prepBlank';
 import type { GramSys, GramTask } from './task';
-import { RW_OF_ENTRY, rwTask } from './rewrite';
+import { noteRewrite, RW_OF_ENTRY, rwTask } from './rewrite';
 
 export const PRACTICE_N = 5;
 
@@ -89,5 +89,6 @@ function prepPractice(s: GameState, sys: GramSys, w: Parameters<typeof prepSlots
 /** Computer only: count one practice answer (entry + the grammar's own statistics). No reward. */
 export function notePractice(s: GameState, e: EntryDef, t: GramTask, ok: boolean): void {
   noteBook(s, e.id, ok);
+  noteRewrite(s, t);
   if (GRAM_LV[t.sys as GramSys] !== undefined) noteGram(s, t.sys, ok);
 }

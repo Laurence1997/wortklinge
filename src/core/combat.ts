@@ -26,7 +26,7 @@ import type { LinkRow } from '../data/links';
 import { has } from './unlocks';
 import { B2_CFG, B2_MON, b2Task, rollB2Mon, type B2Mon } from './b2mons';
 import { ownRewrites } from './gram/ownRewrite';
-import { pickRwKind, rwMonLine, type RwKind } from './gram/rewrite';
+import { noteRewrite, pickRwKind, rwMonLine, type RwKind } from './gram/rewrite';
 import { echoOptions, echoTask, notePron, PRON_MON, pronMonOk, type EchoTask } from './pron';
 import { count } from './items';
 import { fullForm, genderOf, hasArticleQuestion, objForms, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
@@ -3167,6 +3167,7 @@ export function resolveTurn(
     if (q.gram?.pb && !q.whispered) notePrep(s, q.gram.pb, ok);
     // 按需出语法 (1.0.50): right / asked per grammar, so weak and long-unseen grammar comes first.
     if (q.gram && !q.gram.pb && !q.whispered && GRAM_LV[q.gram.sys] !== undefined) noteGram(s, q.gram.sys, ok);
+    if (q.gram) noteRewrite(s, q.gram);
     // 规律书 2.0 (1.0.78): the same answer counted on its book entry (我的语法、三档、弱项).
     if (!q.whispered && !unsure) noteBook(s, bookEntryOfQuestion(q, b.word), ok);
     if (b.notice) {
