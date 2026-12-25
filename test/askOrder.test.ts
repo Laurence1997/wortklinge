@@ -129,6 +129,8 @@ interface Seen {
   /** Everything on the last page, and which of it are whole sentences. */
   page: string;
   lines: string[];
+  /** The sentence of the question a finisher or a skill has just taken the place of. */
+  paper: string;
   last?: { face: string; ok: boolean };
   /** What was missed before the 选德语 that stands between two tries. */
   retry?: string;
@@ -162,8 +164,10 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
   if (q.gram && !q.gram.lock && /^[a-zäöüß]{4,}$/i.test(q.answer ?? '') && !SMALL.test(flat(q.answer)) && holds(flat(q.focus.replace(/（[^）]*）/g, ' ')), flat(q.answer))) bad(`3 要填的「${q.answer}」就写在同一句里：${q.focus}`);
   if (q.type === 'saying' && m.wrote && flat(q.say!.b) === flat(w.de)) bad(`2 已经写对的「${q.say!.b}」又当下半句要写一遍`);
   // 终结技 asks a whole sentence: one of the last page only when the word has no other.
-  if (move === 'sentence' && q.type === 'sentence' && !q.undWord && q.answer && m.lines.some((x) => holds(x, flat(q.answer)))) {
-    const other = !isPattern(w) && wholeFor(w, m.level < WHOLE.full ? ['short'] : ['zh', 'conj', 'front'], { level: m.level, met: () => true, seen: () => false, rng: () => 0, given: (x) => m.lines.some((y) => holds(y, flat(x))) || m.whole.has(flat(x)) });
+  // (Nor the one of the question it takes the place of, which was on the paper until the key was pressed.)
+  const lately = [...m.lines, m.paper];
+  if (move === 'sentence' && q.type === 'sentence' && !q.undWord && q.answer && lately.some((x) => holds(x, flat(q.answer)))) {
+    const other = !isPattern(w) && wholeFor(w, m.level < WHOLE.full ? ['short'] : ['zh', 'conj', 'front'], { level: m.level, met: () => true, seen: () => false, rng: () => 0, given: (x) => lately.some((y) => holds(y, flat(x))) || m.whole.has(flat(x)) });
     if (other) bad(`3 终结技要写的整句刚在上一页露过，它还有别的：${other.answer}`);
   }
   if (picked(move)) return;
@@ -280,7 +284,7 @@ function fight(p: Play, pack: Battle[], name: string): void {
   const acc = p.acc ?? 0.8;
   const seen = new Map<Battle, Seen>();
   for (const b of pack) {
-    seen.set(b, { story: [`${b.word.id} · ${name} · ${s.level} 级 · ${kindNames(b).join('、')}`], right: new Set(), forms: new Set(), whole: new Set(), gaps: [], top: 0, wrote: false, article: false, level: s.level, typing: has(s.level, 'typing'), page: '', lines: [] });
+    seen.set(b, { story: [`${b.word.id} · ${name} · ${s.level} 级 · ${kindNames(b).join('、')}`], right: new Set(), forms: new Set(), whole: new Set(), gaps: [], top: 0, wrote: false, article: false, level: s.level, typing: has(s.level, 'typing'), page: '', lines: [], paper: '' });
   }
   const standing = () => pack.filter((x) => !x.outcome && !x.cutReady); // 可斩杀: one key ends it
   let turns = 0;
@@ -317,6 +321,9 @@ function fight(p: Play, pack: Battle[], name: string): void {
       else if (r < 0.65 && can.includes('chorus')) move = 'chorus';
       else if (r < 0.75 && moveReady(s, b, 'whisper')) move = 'whisper';
     }
+    // The question of the turn is on the paper before a move is picked for it.
+    const first = move === 'sentence' || move === 'skill' ? makeQuestion(s, b, 'attack', rng, undefined, pack.length > 1, pack) : null;
+    m.paper = flat(first?.listen ?? first?.full ?? first?.gram?.full);
     const q = makeQuestion(s, b, move, rng, skill, pack.length > 1, pack);
     const stance = move !== 'skill' && stanceFirst(q, b);
     if (stance) {
@@ -365,7 +372,7 @@ const mine = (q: Question): boolean => !q.gram && !q.echo && !q.scrambled;
 function note(b: Battle, q: Question, move: Move, m: Seen, ok: boolean, whole: string | undefined, said: string | undefined, called: string): void {
   const w = b.word, a = flat(q.answer);
   // (Which answers give the monster's sentence back is the screen's own rule.)
-  const sentences = [q.full, q.gram?.full, q.type === 'sentence' || q.write === 'order' || q.write === 'slot' ? q.answer : undefined, lineBack(b, q, ok) ? whole : undefined].filter((x): x is string => !!x);
+  const sentences = [q.full, q.gram?.full, q.say ? `${q.say.a} ${q.say.b}` : undefined, q.type === 'sentence' || q.write === 'order' || q.write === 'slot' ? q.answer : undefined, lineBack(b, q, ok) ? whole : undefined].filter((x): x is string => !!x);
   // 墨水风暴: its boxes stand on the page, some of them in an example sentence.
   const boxes = (q.forms ?? []).map((f) => ({ line: f.label.includes('例句') ? f.label.replace(/^.*?：/, '').replace('___', f.answer) : '', text: f.label.replace('___', f.answer) }));
   m.lines = [...sentences, ...boxes.map((x) => x.line).filter(Boolean)].map(flat);

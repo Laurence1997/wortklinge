@@ -381,6 +381,8 @@ export interface Battle {
   shownLines?: string[];
   /** Sentences it said with its own word swallowed: their order has been on screen. */
   saidLines?: string[];
+  /** The sentence of the question that is on the paper and not answered yet. */
+  paper?: string;
   /** It carried a curse at the start (pays ×1.3 XP and one more shard even once lifted). */
   cursed?: boolean;
   /** 跟读 paid out in this fight (once per fight). */
@@ -1705,7 +1707,12 @@ const lineKey = (x: string) => x.replace(/\s+/g, ' ').replace(/[.!?…]+$/, '').
 export function makeQuestion(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, inPack = false, mates: Battle[] = []): Question {
   // 精英 2.0 三词合击: whatever the move, the elite's last blow is the combo sentence (a 药片 turn stays a 药片 turn).
   if (b.eliteCombo === 'due' && b.elite && move !== 'item') return comboQ(s, b);
+  // A finisher or a skill takes the place of the question on the paper, whose sentence was read or heard a moment ago.
+  const page = b.justShown;
+  if (b.paper && (move === 'sentence' || move === 'skill')) b.justShown = [...(page ?? []), b.paper];
   const q = makeQuestionRaw(s, b, move, rng, skillId, inPack, mates);
+  b.justShown = page;
+  if (move === 'attack') b.paper = lineOf(q) || undefined;
   return dedefQ(s, (q.review && WORD_BY_ID[q.review]) || b.word, q);
 }
 
@@ -3066,8 +3073,9 @@ function noteAsk(b: Battle, q: Question, lv: Asked['lv'], ok: boolean, correct: 
   (b.asks ??= []).push({ k: askKey(q), ...(f ? { f } : {}), a: flat(typedOf(q)), line: lineOf(q), lv, ok });
   // (The sentences in the boxes of 墨水风暴 stand there with the form in them.)
   const boxes = storm.map((x) => (x.label.includes('___') ? x.label.replace(/^[^A-Za-zÄÖÜäöü]*：/, '').replace('___', x.answer) : x.answer));
-  const lines = [q.full, q.gram?.full, whole, ...boxes, lineBack(b, q, ok) ? b.intent?.full : undefined].filter((x): x is string => !!x);
+  const lines = [q.full, q.gram?.full, q.say ? `${q.say.a} ${q.say.b}` : undefined, whole, ...boxes, lineBack(b, q, ok) ? b.intent?.full : undefined].filter((x): x is string => !!x);
   for (const x of [...lines, ...(q.listen ? [q.listen] : [])]) (b.shownLines ??= []).push(lineKey(x));
+  b.paper = undefined;
   // (A word picked from a list, or by ear, stands on its result page with its article: die Rechnung.)
   const page = [...lines, q.focus, correct, b.intent?.line, ...(q.type === 'pickDe' && !q.gram && hasArticleQuestion(w) ? [fullForm(w)] : [])];
   b.justShown = shownBy(page);
