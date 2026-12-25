@@ -24,11 +24,11 @@ describe('开箱动画 2.0 (1.0.117)', () => {
     expect(p.hush).toBeGreaterThan(p.rises.slice(-1)[0].at);
     expect(p.open).toBeGreaterThan(p.hush!);
   });
-  it('iron takes about 2 s, gold about 3 s, orange under a second more', () => {
-    const iron = chestPlan('iron', ['purple', 'white'], false).end;
+  it('iron (one piece since 1.0.118.1) takes about 1.5 s, gold about 3 s, orange under a second more', () => {
+    const iron = chestPlan('iron', ['purple'], false).end;
     const gold = chestPlan('gold', ['purple', 'white', 'green'], false).end;
-    expect(iron).toBeGreaterThan(1500);
-    expect(iron).toBeLessThan(2400);
+    expect(iron).toBeGreaterThan(1200);
+    expect(iron).toBeLessThan(1800);
     expect(gold).toBeGreaterThan(2500);
     expect(gold).toBeLessThan(3400);
     expect(chestPlan('gold', ['orange', 'white', 'green'], false).end - gold).toBeLessThan(1000);
