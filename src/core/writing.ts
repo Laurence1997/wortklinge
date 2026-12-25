@@ -20,7 +20,7 @@ import { WORDS } from '../data/words';
 import { CONJ } from '../data/verbs';
 
 /** Share of cloze slots that become 排句 / 槽位造句 once open (the rest stay normal cloze). */
-export const WRITE_CHANCE = { order: 0.25, slot: 0.3, link: 0.35 };
+export const WRITE_CHANCE = { order: 0.25, slot: 0.3, link: 0.7 };
 /** 槽位造句: nouns you answered with lately can't be used again until this many others came in between. */
 export const SLOT_RECENT = 5;
 

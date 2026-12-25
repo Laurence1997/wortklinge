@@ -95,6 +95,13 @@ export function typedOf(q: Question): string | undefined {
   return q.answer.slice(before.length, q.answer.length - after.length).trim();
 }
 
+/** A person form of a separable verb without its prefix, as the gaps of its sentences ask it: siehst aus, siehst … aus →
+ *  siehst (Du ___ heute müde aus.). `f` as flat() gives it. */
+export function bareForm(w: Word, f: string): string {
+  const i = f.indexOf(' '), rest = f.slice(i + 1).replace(/ /g, ''), verb = flat(w.de).replace(/^sich /, '');
+  return w.pos === 'v' && i > 0 && rest !== verb && verb.startsWith(rest) ? f.slice(0, i) : f;
+}
+
 /** The form this question wants written, or undefined when it asks for something else (a choice, a whole sentence). A
  *  typed grammar answer counts as written too: Bitte wenden Sie … is not asked after wenden. */
 export function formOf(w: Word, q: Question): string | undefined {
@@ -104,7 +111,7 @@ export function formOf(w: Word, q: Question): string | undefined {
   if (q.options || !q.answer || q.write || q.echo || q.combo || q.split || q.pool === 'colloc' || q.type === 'storm') return undefined;
   if (q.pat) return q.type === 'cloze' ? 'pat' : undefined; // the key words are the same in all its sentences
   if (q.type === 'plural') return flat(`die ${q.answer}`);
-  if (q.type === 'conj') return flat(q.answer);
+  if (q.type === 'conj') return bareForm(w, flat(q.answer));
   if (q.type !== 'typed' && q.type !== 'cloze' && q.type !== 'steady') return undefined;
   if (q.pron) return `pron ${flat(q.answer)}`;
   return hasArticleQuestion(w) ? nounForm(w, slotOf(q, q.answer)) : flat(q.answer);
@@ -120,7 +127,7 @@ function slotOf(q: Question, blank: string): { before: string; blank: string; af
  *  and gekauft. */
 export function stormWrote(w: Word, forms: Array<{ label: string; answer: string }>): string[] {
   return forms.flatMap(({ label, answer }) => {
-    if (!hasArticleQuestion(w)) return [...new Set([flat(answer), flat(answer.replace(/(^| )(hat|ist|sich|dich|dir)(?= |$)/g, ' '))])].filter(Boolean);
+    if (!hasArticleQuestion(w)) return [...new Set([flat(answer), flat(answer.replace(/(^| )(hat|ist|sich|dich|dir)(?= |$)/g, ' '))].flatMap((x) => [x, bareForm(w, x)]))].filter(Boolean);
     const [before, after] = label.includes('___') ? label.replace(/^[^A-Za-zÄÖÜäöü]*：/, '').split('___') : ['', ''];
     return [nounForm(w, { before, blank: answer, after: after.replace(/（.*$/, '') })];
   });
@@ -129,7 +136,7 @@ export function stormWrote(w: Word, forms: Array<{ label: string; answer: string
 /** A grammar answer that is the monster's own noun counts like the noun (Geben Sie mir bitte einen Koffer after den Koffer). */
 function gramForm(w: Word, q: Question): string {
   const a = q.gram!.answer, toks = flat(a).split(' ');
-  return hasArticleQuestion(w) && toks.length > 1 && [flat(w.de), flat(w.pl)].includes(toks[toks.length - 1]) ? nounForm(w, slotOf(q, a)) : flat(a);
+  return hasArticleQuestion(w) && toks.length > 1 && [flat(w.de), flat(w.pl)].includes(toks[toks.length - 1]) ? nounForm(w, slotOf(q, a)) : bareForm(w, flat(a));
 }
 
 /** The form its word has in a sentence that was written whole (Ich brauche einen Raum. → der Raum in the fourth case). */
@@ -266,7 +273,7 @@ export function justGave(b: Battle, q: Question): boolean {
   if (full && (shown.some((x) => holds(x, full)) || full === b.justHeard)) return true;
   if (spot && shown.some((x) => holds(x, spot))) return true;
   if (!lastAsk(b)?.ok || q.options) return false;
-  const a = formOf(b.word, q) ? flat(typedOf(q)) : '';
+  const a = formOf(b.word, q) ? bareForm(b.word, flat(typedOf(q))) : '';
   return !!a && shown.some((x) => holds(x, a));
 }
 

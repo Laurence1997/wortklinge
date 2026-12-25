@@ -68,6 +68,8 @@ function form(w: Word, answer: string): string {
   const t = flat(answer).split(' ');
   const m = w.art && t.length > 1 ? /^(?:k?ein|mein|dein|sein|ihr|unser|eur|euer)(e|en|em|er|es)?$/.exec(t[0]) : null;
   if (m && t[0] !== 'euer') t[0] = m[1] ? ENDINGS[m[1]] : w.art === 'das' ? 'das' : 'der';
+  // siehst … aus, siehst aus and siehst (Du ___ müde aus.) are one form of aussehen.
+  if (w.pos === 'v' && t.length > 1 && t[0] !== 'sich' && flat(w.de).replace(/^sich /, '').startsWith(t.slice(1).join(''))) return t[0];
   return t.join(' ');
 }
 const DEFINITE = /^(der|die|das|den|dem|des)$/;
@@ -170,6 +172,14 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
     const other = !isPattern(w) && wholeFor(w, m.level < WHOLE.full ? ['short'] : ['zh', 'conj', 'front'], { level: m.level, met: () => true, seen: () => false, rng: () => 0, given: (x) => lately.some((y) => holds(y, flat(x))) || m.whole.has(flat(x)) });
     if (other) bad(`3 终结技要写的整句刚在上一页露过，它还有别的：${other.answer}`);
   }
+  if (move === 'sentence' && q.type === 'sentence' && !q.undWord && q.answer) {
+    // One that was written right as a whole comes back only when it has no other.
+    if (m.whole.has(flat(q.answer)) && !isPattern(w) && wholeFor(w, m.level < WHOLE.full ? ['short'] : ['zh', 'conj', 'front'], { level: m.level, met: () => true, seen: () => false, rng: () => 0, given: (x) => m.whole.has(flat(x)) })) bad(`2 终结技要写的整句已经写对过，它还有别的`);
+    // What it shouts is not the beginning of that sentence, or the page does not show it.
+    const cry = flat(b.intent.line);
+    if (cry.includes(' ') && holds(flat(q.answer), cry) && !lineLeaks(b.intent.line, q)) bad(`3 终结技要写的整句，怪正说着前半句：${b.intent.line}`);
+  }
+  if (move === 'sentence' && q.write === 'link' && !m.wrote) bad('4 连句的两句话里写着它，它还没写过');
   if (picked(move)) return;
   const same = face(q);
   if (m.right.has(same) && !b.phrase) bad('2 答对过的同一题又问'); // ④
@@ -185,8 +195,10 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
     if (m.forms.has(f) && !samePlural) bad(`2 已经写对的「${f}」又要写一遍`);
     // ① a miss, or the page of a new word, may be followed by the same word.
     // (An article alone stands on every page: it is given away by the word behind it, die Hauptrolle.)
-    const given = q.gram && DEFINITE.test(flat(typed)) ? `${flat(typed)} ${flat(q.gram.focus.split(/_{3,}/)[1]).split(' ')[0]}`.trim() : flat(typed);
-    if (last?.ok && !samePlural && m.retry !== same && holds(m.page, given)) bad(`3 答案「${typed}」刚在上一页露过`);
+    const given = q.gram && DEFINITE.test(flat(typed)) ? `${flat(typed)} ${flat(q.gram.focus.split(/_{3,}/)[1]).split(' ')[0]}`.trim() : w.pos === 'v' ? f : flat(typed);
+    // (Einige ___ Leute（dieser，这些） → dieser: the task names it, which ending it takes is the question.)
+    const named = !!q.gram && holds(flat((q.focus.match(/（[^）]*）/g) ?? []).join(' ')), flat(typed));
+    if (last?.ok && !samePlural && !named && m.retry !== same && holds(m.page, given)) bad(`3 答案「${typed}」刚在上一页露过`);
   }
   // Kann ich bitte ein Glas Wasser haben? is on the page: no 「Ein ___ Wasser, bitte.」
   const [left, right, more] = q.gram ? q.gram.focus.split(/_{3,}/) : [];
@@ -351,12 +363,14 @@ function fight(p: Play, pack: Battle[], name: string): void {
       if (o !== b && !o.spellSeen && !o.wrote && !o.outcome && !q.mates?.includes(o.word.id) && flat(q.focus).indexOf(flat(o.word.de)) < 0 && holds(said, flat(o.word.de))) broken.push(`记录里写着还没写过的 ${o.word.de}：${said}`);
     }
     m.story[m.story.length - 1] += ok === r.correct ? (ok ? ' ✓' : ' ✗') : r.correct ? ' ✓（判对）' : ' ✗（示范答案判错）';
+    const top = m.top;
     note(b, q, move, m, r.correct, line0.full, line0.line, r.crit ? sayName(s, b) : '');
     // Nor does its page show the name of the one beside it that is still to be written.
     for (const o of pack) {
       if (o !== b && !o.outcome && !seen.get(o)!.wrote && !q.mates?.includes(o.word.id) && q.undWord?.id !== o.word.id && [o.word.de, o.word.pl].some((x) => !!x && x !== '-' && m.lines.some((y) => holds(y, flat(x))))) broken.push(`3 这一页写着旁边还没写过的 ${o.word.de}\n    ${m.story.join('\n    ')}`);
     }
-    if (!ok) m.last!.ok = false;
+    // (Right with a slip: das Koch macht Suppe. The word may be asked again.)
+    if (!ok) (m.last!.ok = false), (m.top = top);
     if (b.artCtx && q.type === 'pickZh' && !q.listen) m.last = undefined; // ①
     for (const id of q.mates ? b.chorusHits ?? [] : []) {
       const o = seen.get(pack.find((x) => x.word.id === id)!);
@@ -759,6 +773,19 @@ describe('他截图里的三道题', () => {
         const own = flat(q.answer).split(' ').pop() === flat(WORD_BY_ID[id].de);
         if (wrote && q.options) expect(own).toBe(false);
         if (!q.options && own) wrote = true;
+      });
+    }
+  });
+  // The gaps of its sentences ask siehst (Du ___ müde aus.), the person forms siehst aus, the grammar siehst … aus.
+  it('aussehen：一个人称只写一次，写过 siehst 不再写 siehst aus 或 siehst … aus', () => {
+    for (const lv of [9, 14, 25]) {
+      let first: string[] = [];
+      play('aussehen', lv, 'learning', (_b, q, n) => {
+        if (n === 0) first = [];
+        const form = !q.options && !q.write && q.type !== 'sentence' && q.type !== 'saying' && q.gram?.sys !== 'mein' ? flat(q.gram?.answer ?? q.answer).split(' ')[0] : '';
+        if (!/^(sehe|siehst|sieht|seht|sah|sahst)$/.test(form)) return;
+        expect(first).not.toContain(form);
+        first.push(form);
       });
     }
   });

@@ -1,7 +1,7 @@
 // Turn-based combat as a reading game: the monster says its next move in German,
 // you pick a counter, then answer a question. You act first.
 
-import { askedRight, askKey, auxShown, flat, floorOf, formInLine, formOf, hasPlural, justGave, lastAsk, layerOf, lineBack, lineDone, lineOf, mayAsk, newAsk, ownDone, shownBy, stormWrote, typedOf, written, type Asked } from './askOrder';
+import { askedRight, askKey, auxShown, bareForm, flat, floorOf, formInLine, formOf, hasPlural, justGave, lastAsk, layerOf, lineBack, lineDone, lineOf, mayAsk, newAsk, ownDone, shownBy, stormWrote, typedOf, written, type Asked } from './askOrder';
 import { isPreviewed } from './preview';
 import { genderHint } from './genderRules';
 import { CONFIG, DAY, HOUR, monsterHpAt, playerBaseHp } from './config';
@@ -1712,7 +1712,8 @@ export function makeQuestion(s: GameState, b: Battle, move: Move, rng: Rng, skil
   if (b.paper && (move === 'sentence' || move === 'skill')) b.justShown = [...(page ?? []), b.paper];
   const q = makeQuestionRaw(s, b, move, rng, skillId, inPack, mates);
   b.justShown = page;
-  if (move === 'attack') b.paper = lineOf(q) || undefined;
+  // (接句怪: only the half it shouted is on the paper; all of that sentence is still to be written.)
+  if (move === 'attack') b.paper = q.type === 'saying' ? undefined : lineOf(q) || undefined;
   return dedefQ(s, (q.review && WORD_BY_ID[q.review]) || b.word, q);
 }
 
@@ -2355,7 +2356,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     if (x) return wholeQ(x);
     const frame = sentenceQ();
     if (frame && mayAsk(b, frame)) return frame;
-    const old = wholeFor(w, kinds, wholeCtx);
+    const old = wholeFor(w, kinds, { ...wholeCtx, given: (answer) => lineDone(b, flat(answer)) }) ?? wholeFor(w, kinds, wholeCtx);
     return old ? wholeQ(old) : frame ?? wholeQ(templateWhole());
   }
 
@@ -2410,7 +2411,8 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
   /** 连句 (2026-11-22): two short sentences joined into one (und / oder / aber / denn; later weil / dass / wenn, verb to
    *  the end). From 30 on the connector comes with the Chinese alone (whole.ts). */
   function linkQ(): Question | null {
-    if (!has(s.level, 'link') || s.level >= WHOLE.full || b.tutorial || rng() >= WRITE_CHANCE.link) return null;
+    // (Its word stands in the two sentences: not before it was written.)
+    if (!has(s.level, 'link') || s.level >= WHOLE.full || b.tutorial || !ownDone(b) || rng() >= WRITE_CHANCE.link) return null;
     const r = linkTask(w, rng, has(s.level, 'linkSub'));
     if (!r) return null;
     const tip = ['weil', 'dass', 'wenn'].includes(r.conj) ? '（动词放到句末）' : r.conj === 'aber' || r.conj === 'denn' ? '（前面加逗号）' : '';
@@ -2453,7 +2455,7 @@ function formGaps(s: GameState, b: Battle): Question[] {
 }
 
 /** What a verb's person forms look like, once this level conjugates it. */
-const personForms = (s: GameState, w: Word): Set<string> => new Set(w.pos === 'v' && conjOpen(s, w) ? Object.values(CONJ[w.de].forms).map(flat) : []);
+const personForms = (s: GameState, w: Word): Set<string> => new Set(w.pos === 'v' && conjOpen(s, w) ? Object.values(CONJ[w.de].forms).map((f) => bareForm(w, flat(f))) : []);
 
 /** What the sentence pickers below have to know about this fight. */
 function lookAt(b: Battle): void {
@@ -4568,6 +4570,8 @@ export function splitSentenceZh(q: Question): { prompt: string; zh: string | nul
 export function lineLeaks(line: string | undefined, q: Question | null | undefined): boolean {
   if (!line || !q) return false;
   const l = line.replace(/…\s*mmh\s*…/g, ' ');
+  // All of a sentence is to be written, and this is how it begins (what a 接句怪 shouted).
+  if (q.type === 'sentence' && /\S\s+\S*[a-zäöüß]/i.test(l.trim()) && hasWords(q.answer ?? '', l)) return true;
   return [typedOf(q), ...(q.alts ?? []), ...(q.gram?.alts ?? [])].some((a) => !!a && hasWords(l, a));
 }
 /** These words stand in the text, one after the other. */
