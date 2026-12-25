@@ -211,7 +211,7 @@ export class Panels {
       const then = () => (r.swap ? this.showChest({ ...c, result: r, plain: true }) : this.ctrl.chestClosed());
       if (this.ctrl.state.settings.chestAnim !== false) after = () => this.playChest(c.chest, r, chestName(c.chest), then);
       else {
-        banner(chestName(c.chest), [...r.items.map((it) => it.name), lootLine(r), noItemLine(c.chest.kind, r)].filter(Boolean).join('、') || '背包满了');
+        banner(chestName(c.chest), [...r.items.map((it) => it.name), lootLine(r), noItemLine(c.chest.kind, r)].filter(Boolean).join('、'));
         after = then;
       }
     }
@@ -1940,12 +1940,11 @@ export class Panels {
       return wrap;
     }
     const r = c.result;
-    if (!c.plain) wrap.append(h(`div.feedback.${r.ok ? 'ok' : 'no'}`, r.ok ? '锁开了：' : '锁没认出来，正确是 ', nounEl(c.word), r.ok ? (isEliteChest(kind) ? '。碎片翻倍，品质掷了两次。' : '。品质各掷了两次。') : '。箱子还是开了。'));
+    if (!c.plain) wrap.append(h(`div.feedback.${r.ok ? 'ok' : 'no'}`, r.ok ? '锁开了：' : '锁没认出来，正确是 ', nounEl(c.word), r.ok ? (!isEliteChest(kind) ? '。品质各掷了两次。' : r.rolls.length ? '。碎片翻倍，品质掷了两次。' : '。碎片翻倍。') : '。箱子还是开了。'));
     if (lootLine(r)) wrap.append(h('p', lootLine(r)));
     if (noItemLine(kind, r)) wrap.append(h('p.muted', `${noItemLine(kind, r)}。`));
     const bag = h('div.bag');
     for (const it of r.items) bag.append(h(`div.item.${it.quality}`, h('div', this.itemBody(it))));
-    if (r.bagFull) bag.append(h('p.small.muted', `背包满了，${r.bagFull} 件没装下。`));
     wrap.append(bag);
     // 精英 2.0 专属奖励 (62+): the item, or every 言石 you wear one question further.
     if (r.swap) wrap.append(h('div.acts', h('button.btn', { title: '这件装备就不要了', onclick: () => { this.ctrl.swapChestGear(r); this.render(); } }, `不要装备，${r.swap} 颗言石各 +1 题`)));

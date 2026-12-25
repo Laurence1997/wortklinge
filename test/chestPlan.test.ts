@@ -75,7 +75,7 @@ describe('三种精英宝箱的动画 (1.0.118)', () => {
     expect(chestPlan('iron', ['purple', 'green'], false).loot).toBeNull();
   });
   it('without an item it says so, or what the 言石 got instead', () => {
-    const r = { items: [], rolls: [], gold: 60, shards: 5, bagFull: 0 };
+    const r = { items: [], rolls: [], gold: 60, shards: 5 };
     expect(noItemLine('dark', r)).toBe('这次没有装备');
     expect(noItemLine('dark', { ...r, nextSure: true })).toBe('这次没有装备，下一个必有');
     expect(noItemLine('dark', { ...r, carved: { n: 2, full: 0 } })).toBe('2 颗言石各 +1 题');

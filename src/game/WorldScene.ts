@@ -425,7 +425,7 @@ export class WorldScene extends Phaser.Scene {
       if (!q) {
         const ms = nav.monstersIn(sc).filter((m) => !m.isEcho && !m.elite && !m.rare && !m.phrase);
         q = {
-          open: sc.type === 'field' && sceneProgress(this.ctrl.state, sc).open,
+          open: sc.type === 'field' && (!sc.words?.length || sceneProgress(this.ctrl.state, sc).open), // C1: only words you know
           slots: nav.slotsOf(sc),
           rev: ms.filter((m) => m.kind === 'due').length,
           old: ms.filter((m) => m.kind === 'shadow').length,

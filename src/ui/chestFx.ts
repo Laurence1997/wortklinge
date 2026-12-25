@@ -15,13 +15,13 @@ import { h } from './dom';
 const Q_ZH: Record<Quality, string> = { white: '普通', green: '优秀', purple: '史诗', orange: '传说', red: '套装最高档' };
 const Q_COLOR: Record<Quality, string> = { white: '#e6ded4', green: '#5fdc7f', purple: '#b07cff', orange: '#ff9a3a', red: '#ff3a3a' };
 
-export type ChestLoot = Pick<ChestResult, 'items' | 'gold' | 'shards' | 'rolls' | 'bagFull' | 'carved' | 'nextSure'>;
+export type ChestLoot = Pick<ChestResult, 'items' | 'gold' | 'shards' | 'rolls' | 'carved' | 'nextSure'>;
 
 /** 「60 金币 · 10 片碎片」: what is in the chest besides items ('' = nothing). */
 export const lootLine = (r: ChestLoot): string => [r.gold ? `${r.gold} 金币` : '', r.shards ? `${r.shards} 片碎片` : ''].filter(Boolean).join(' · ');
 /** A 精英宝箱 without an item says so, or what the 言石 you wear got instead ('' = it has one, or this is another chest). */
 export function noItemLine(kind: ChestKind, r: ChestLoot): string {
-  if (!isEliteChest(kind) || r.items.length || r.bagFull) return '';
+  if (!isEliteChest(kind) || r.items.length) return '';
   if (!r.carved) return r.nextSure ? '这次没有装备，下一个必有' : '这次没有装备';
   const full = r.carved.full ? `，${r.carved.full} 颗刻满了，可以免费重刻` : '';
   return `${r.carved.n} 颗言石各 +1 题${full}${r.nextSure ? '，下一个必有装备' : ''}`;
@@ -68,7 +68,7 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
   // The rows are reserved from the start, so the chest does not move up as they arrive.
   const loot = lootLine(c.result);
   const none = noItemLine(c.kind, c.result);
-  const rows = items.length + (loot ? 1 : 0) + (c.result.bagFull ? 1 : 0) + (none ? 1 : 0);
+  const rows = items.length + (loot ? 1 : 0) + (none ? 1 : 0);
   list.style.minHeight = `${Math.max(1, rows) * 42 - 6}px`;
   const hint = h('div.cfx-hint', '任意键跳过');
   const panel = h('div.cfx-panel', h('div.cfx-title', c.title), scene, list, hint);
@@ -133,7 +133,6 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
   const tail = () => {
     showLoot(false);
     if (none) list.append(h('div.cfx-item.muted', none));
-    if (c.result.bagFull) list.append(h('div.cfx-item.small.muted', `背包满了，${c.result.bagFull} 件没装下`));
     if (!rows) list.append(h('div.cfx-item.small.muted', '空的'));
   };
 
@@ -229,11 +228,13 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
   });
 }
 
-/** What writing the 言灵锁 is worth, before and after. */
+/** What writing the 言灵锁 is worth. */
 export const lockRule = (kind: ChestKind): string =>
   isEliteChest(kind) ? '写对锁上的词，碎片翻倍，装备的品质掷两次取好的；写错了也照样打开。' : '写对锁上的词，箱子里的东西更好；写错了也照样打开。';
+/** The animation's title, read while the chest is still shut. An elite's chest may turn out to hold no gear, so its second
+ *  quality roll is not promised here: the item's own line shows it. */
 export const lockSays = (kind: ChestKind, ok: boolean): string =>
-  !ok ? '锁没认出来，箱子照样打开' : isEliteChest(kind) ? '锁开了，碎片翻倍，品质掷两次' : '锁开了，品质各掷两次';
+  !ok ? '锁没认出来，箱子照样打开' : isEliteChest(kind) ? '锁开了，碎片翻倍' : '锁开了，品质各掷两次';
 
 /** The chest on the 言灵锁 panel, so you see which one you got before you write. A 精英宝箱 lights its ◈ one by one. */
 export function chestPicture(kind: ChestKind, calm: boolean, rune: (n: number) => void): HTMLElement {

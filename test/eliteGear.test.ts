@@ -5,6 +5,7 @@ import { WORD_BY_ID, WORDS } from '../src/data/words';
 import { SCENE_BY_ID, SCENES, scenesOf } from '../src/data/world';
 import { startBattle, type Battle } from '../src/core/combat';
 import { applyWin } from '../src/core/outcomes';
+import { sceneOpen } from '../src/core/sceneProgress';
 import { eliteBeaten, eliteFor, ELITE_RHYTHM, noteKill, rhythmDue, rhythmState } from '../src/core/elite';
 import { addReviewLuck, CHESTS, chestName, eliteGearChance, ELITE_CHESTS, ELITE_GEAR, gearOwed, openChest, reviewLuck, rollEliteChest, swapGear, type HeldChest } from '../src/core/chest';
 import { CONFIG } from '../src/core/config';
@@ -136,6 +137,16 @@ describe('an elite always finds three words', () => {
       know(s, true);
       for (const zone of new Set(at(region).map((sc) => sc.zone)))
         expect(eliteFor(s, at(region).filter((sc) => sc.zone === zone), new Set(), Date.now(), makeRng(1))?.words, `${region} ${zone}`).toHaveLength(CONFIG.elite.segs);
+    }
+  });
+
+  it('a C1 map has no words of its own: monsters stand there, and the elite brings words of the region before', () => {
+    for (const region of [17, 18, 19, 20]) {
+      const s = game(200, region);
+      know(s, false);
+      const fields = at(region);
+      expect(fields.length === 0 || fields.every((sc) => !sc.words?.length && sceneOpen(s, sc)), `${region}`).toBe(true);
+      if (fields.length) expect(eliteFor(s, fields, new Set(), Date.now(), makeRng(1))!.words.map((id) => WORD_BY_ID[id].region), `${region}`).toEqual([16, 16, 16]);
     }
   });
 
@@ -311,13 +322,14 @@ describe('精英宝箱', () => {
     expect(right.rolls[0]).toHaveLength(2);
   });
 
-  it('its gear goes into a full bag too', () => {
-    const s = game(30);
-    while (s.bag.length < CONFIG.loot.bagSize) s.bag.push(makeItem(makeRng(s.bag.length), 30, 'white'));
-    const r = openChest(s, { kind: 'dark', ilvl: 30, gear: 'purple' }, makeRng(1));
-    expect(s.bag).toHaveLength(CONFIG.loot.bagSize + 1);
-    expect(s.bag).toContain(r.items[0]);
-    expect(r.bagFull).toBe(0);
+  it('the gear of every chest goes into a full bag too', () => {
+    for (const [c, n] of [[{ kind: 'dark', ilvl: 30, gear: 'purple' }, 1], [{ kind: 'iron', ilvl: 30 }, 2], [{ kind: 'gold', ilvl: 30 }, 3]] as const) {
+      const s = game(30);
+      while (s.bag.length < CONFIG.loot.bagSize) s.bag.push(makeItem(makeRng(s.bag.length), 30, 'white'));
+      const r = openChest(s, c, makeRng(1));
+      expect(r.items).toHaveLength(n);
+      expect(s.bag.slice(CONFIG.loot.bagSize)).toEqual(r.items);
+    }
   });
 
   it('reviews raise the chance, at most five for one chest, and are kept when it had gear anyway', () => {
