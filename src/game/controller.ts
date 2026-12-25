@@ -36,7 +36,7 @@ import { answerBoss, bossPay, bossTally, EARLY_BOSS_LEVEL, startBoss, type BossF
 import { addItem, bonfireRefill, grantStarter, tabletHeal, useItem, CONSUMABLE, count as itemCount, buyConsumable, type Consumable } from '../core/items';
 import { activateClue, ERRAND_BY_ID, effectZh, favorOf, finishSolve, goTitle, grantFavor, noteWins, payCost, startFight, startGo, startTalk, takeSoup, soupReadyIn, takeService, serviceReadyIn, TIER_ZH, TROUBLE_BY_ID, tryGoal, SOLVE, type Tier } from '../core/solve';
 import { PERSUADE_SPOTS } from '../data/solve';
-import { alignPairs, dropLetter, phaseCase, canHint, hintOf, holdForCombo, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, shoutLine, startBattle, toDungeon, type Battle, type Question, type TurnReport, type Tutorial } from '../core/combat';
+import { alignPairs, dropLetter, phaseCase, canHint, hintOf, holdForCombo, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, sayName, shoutLine, startBattle, toDungeon, type Battle, type Question, type TurnReport, type Tutorial } from '../core/combat';
 import { CONFIG, xpToNext } from '../core/config';
 import { favour, FAVOUR, KONRAD_WORDS, QUESTS, questEvent, questState, startQuest, type QuestEvent, type QuestId } from '../core/quests';
 import { CHEST_ZH, CHESTS, lockWord, openChest, type ChestKind } from '../core/chest';
@@ -76,7 +76,7 @@ import {
 } from '../core/state';
 import { shadowScore } from '../core/shadow';
 import { noteEliteWin, noteFieldWin, type ElitePick } from '../core/elite';
-import { ELITE_RULES } from '../core/eliteRules';
+import { ELITE_PARTS, ELITE_RULES } from '../core/eliteRules';
 import type { Item, Move, Quality, Slot, Word, ZoneId } from '../core/types';
 import { has, UNLOCK, UNLOCK_TEXT, unlockHead } from '../core/unlocks';
 import { draftOf, essayLine, essayWords, essayXp, keepEssay, marksOf, pickEssay, repairsOf, reworked, tooShort, wordsUsed } from '../core/essay';
@@ -891,7 +891,7 @@ export class Controller {
       this.entity = m;
       this.battle = startBattle(s, dog, this.rng, { tutorial: 'loss' });
     } else if (m.elite && !tutorial) {
-      // 场景精英 (9 级): part 1 of 3 (认 → 用 → 写), one word of its scene each.
+      // 场景精英 (9 级): part 1 of 3 (ELITE_PARTS), one word of its scene each.
       this.entity = m;
       this.battle = this.eliteBattle(m.elite, 0, undefined, c1Field(s, m.zone, m.node));
       const lesson: Line[] = [];
@@ -1028,7 +1028,7 @@ export class Controller {
     this.pack = [nb];
     this.packEntities = [m];
     const rz = nb.elite!.rule ? ` · ${ELITE_RULES[nb.elite!.rule].zh}` : '';
-    toast(`精英第 ${nb.elite!.seg + 1} / ${nb.elite!.words.length} 段：${['认', '用', '写'][nb.elite!.seg]}${rz}`, 'gold');
+    toast(`精英第 ${nb.elite!.seg + 1} / ${nb.elite!.words.length} 段：${ELITE_PARTS[nb.elite!.seg]}${rz}`, 'gold');
     this.refresh();
     this.persist();
     return true;
@@ -1518,7 +1518,8 @@ export class Controller {
     if (r.playerDamage > 0 && this.entity) this.scene.flashMonster(this.entity);
     if (r.crit) {
       this.scene.shake(0.008);
-      this.speak(fullForm(b.word));
+      const name = sayName(s, b);
+      if (name) this.speak(name);
     }
     // Tutorial bookkeeping.
     // 前 10 级连错 2 次自动给中文提示

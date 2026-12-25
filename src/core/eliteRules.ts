@@ -13,6 +13,9 @@ import { has } from './unlocks';
 
 export type EliteRule = 'shift' | 'echo' | 'scramble' | 'shield' | 'ask' | 'syn';
 
+/** What the three parts ask: the word written, its forms and sentences, a sentence of your own. */
+export const ELITE_PARTS = ['写', '用', '造句'];
+
 export interface EliteRuleDef {
   zh: string;
   /** From this level the rule may come. */
@@ -21,7 +24,7 @@ export interface EliteRuleDef {
   tip: string;
   /** A few words for the toast when a rhythm elite comes out. */
   short: string;
-  /** Does it fit these three words, in this order (part 1 认, part 2 用, part 3 写)? */
+  /** Does it fit these three words, in this order (ELITE_PARTS)? */
   fits: (ws: Word[], level: number) => boolean;
 }
 
@@ -34,7 +37,7 @@ export const ELITE_RULES: Record<EliteRule, EliteRuleDef> = {
   shift: {
     zh: '变形者',
     from: 11,
-    tip: '用和写两段，每题都要按句子变形：名词按格带冠词，动词变位',
+    tip: '后两段每题都要按句子变形：名词按格带冠词，动词变位',
     short: '每题按句子变形',
     fits: (ws) => formable(ws[1]) && formable(ws[2]),
   },
@@ -48,7 +51,7 @@ export const ELITE_RULES: Record<EliteRule, EliteRuleDef> = {
   scramble: {
     zh: '碎名',
     from: 9,
-    tip: '认那段，把打乱的字母拼回原词。字母摆在眼前，不算会写',
+    tip: '第一段把打乱的字母拼回原词。字母摆在眼前，不算会写',
     short: '名字的字母打乱了',
     fits: (ws) => scramblable(ws[0]),
   },
@@ -62,14 +65,14 @@ export const ELITE_RULES: Record<EliteRule, EliteRuleDef> = {
   ask: {
     zh: '反问者',
     from: 9,
-    tip: '写那段，它用德语问你，你用它的词回答一整句，冠词和格要对',
+    tip: '第三段它用德语问你，你用它的词回答一整句，冠词和格要对',
     short: '用德语回答它的问题',
     fits: (ws, level) => has(level, 'slot') && askable(ws[2]),
   },
   syn: {
     zh: '近义影',
     from: 9,
-    tip: '用那段，它装成近义词：看近义词和中文，写出它本人',
+    tip: '第二段它装成近义词：看近义词和中文，写出它本人',
     short: '装成近义词',
     fits: (ws) => synonymsOf(ws[1], true).length > 0,
   },

@@ -24,7 +24,7 @@ export interface ElitePick {
   review: boolean;
   /** 挑战怪 (rev 342): the part (always the 3rd, «write») that carries a challenge-pool word instead. */
   challengeSeg?: number;
-  /** 精英 2.0 (1.0.79): its rule (null = a plain 认 · 用 · 写 elite). Picked with the words, so the label shows it. */
+  /** 精英 2.0 (1.0.79): its rule (null = a plain elite). Picked with the words, so the label shows it. */
   rule?: EliteRule | null;
   /** 精英 2.0 按节奏: sent by the rhythm (12–15 field wins), not by the scene's own conditions. */
   rhythm?: boolean;

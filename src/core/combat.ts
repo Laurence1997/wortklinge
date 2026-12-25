@@ -1794,7 +1794,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
    *  (「… mmh …」). With no German voice the sentence is read. `again` = one asked before will do; `not` = an answer the
    *  sentence must not say. */
   const hearQ = (again = false, not = ''): Question | null => {
-    const hide = canType && !ownDone(b) && (b.elite?.seg !== 0 || b.elite.rule === 'scramble');
+    const hide = canType && !ownDone(b);
     const own = ownLines(w).filter((x) => (!hide || x.mmh) && !(not && ` ${flat(x.de)} `.includes(` ${flat(not)} `)));
     const ask = (x: { de: string; zh: string; mmh?: string }): Question => {
       const full = hide ? x.mmh! : x.de;
@@ -2165,19 +2165,18 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
 
   // ---- 场景精英 ----
 
-  /** Each part asks its own layer, every question once: ① 认 by meaning and by ear; ② 用 the word in its sentences;
-   *  ③ 写 the word, two of its forms, a sentence of your own. Nothing new left ends the part. */
+  /** Each part asks every question once (Lucas 2026-12-25: write first, no choices): ① 写 the word from memory, by ear or
+   *  from its letters; ② 用 the word, its forms and its sentences; ③ 造句 two of its forms, then a sentence of your own.
+   *  Nothing new left ends the part. */
   function eliteQ(): Question | null {
     const { seg } = b.elite!;
     const rule = b.elite!.rule === 'echo' && !ears ? null : b.elite!.rule ?? null;
-    if (seg === 0 || !canType) {
-      if (canType && ownDone(b)) return null; // written already: a choice would be a step back
-      // A word never met was on its page a moment ago: a choice would only copy it, so it is written (by ear, from its letters).
-      const fresh = canType && !!b.met;
-      if (rule === 'echo') return fresh ? echoedQ() ?? writeWord() : [listenDe(), hearQ()].find((q): q is Question => !!q && newAsk(b, q)) ?? chooseQ();
-      const q = rule === 'scramble' && canType ? scrambledQ() : null;
-      if (q && newAsk(b, q)) return q;
-      return q && !missed ? null : fresh ? writeWord() : (q && hearQ()) ?? chooseQ();
+    if (!canType) return chooseQ();
+    if (seg === 0) {
+      if (ownDone(b)) return null;
+      const letters = rule === 'scramble' ? scrambledQ() : null;
+      if (letters) return newAsk(b, letters) ? letters : missed ? between() : null;
+      return (rule === 'echo' && echoedQ()) || writeWord();
     }
     const ruled = rule === 'shift' ? shiftedQ() : rule === 'echo' ? echoedQ() : rule === 'syn' && seg === 1 && !ownDone(b) ? synQ() : null;
     if (ruled) return ruled;
@@ -2840,6 +2839,12 @@ export function logName(b: Battle, zh: string): string {
   if (!b.spellSeen && !b.wrote && !over) return zh;
   if (b.pluralMon && b.word.pl) return `die ${b.word.pl}`;
   return over || b.wrote || b.artSeen || !hasArticleQuestion(b.word) ? fullForm(b.word) : b.word.de;
+}
+
+/** What is read aloud when a question has no German sentence of its own (a crit, V on the result page): the monster's name,
+ *  nothing while that word is still to be written. */
+export function sayName(s: GameState, b: Battle): string {
+  return has(s.level, 'typing') && !ownDone(b) && !b.outcome ? '' : fullForm(b.word);
 }
 
 /**

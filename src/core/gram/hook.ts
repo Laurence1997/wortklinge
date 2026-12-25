@@ -228,11 +228,12 @@ export interface GramAsk {
 /** One question per open grammar that this word monster can ask now, all on its own word: its example sentences and the
  *  ones written for it. 单词怪只考自己句子里的语法 (Lucas 2026-12-25): the sentences 1.0.50 borrowed from other words are
  *  gone; what a word rarely brings (mir / dir, trennbare Verben …) is made up for at the bonfire (campCheck.ts).
- *  `ok` keeps out what this fight has asked or shown a moment ago. */
+ *  `ok` keeps out what this fight has asked or shown a moment ago. 看词尾选冠词 (___ Weiterbildung) asks for the article of
+ *  the very noun that was just written with it, so that one is left to the bonfire. */
 export function gramOwn(s: GameState, w: Word, rng: Rng, ok: (t: GramTask) => boolean = () => true): GramAsk[] {
   const out: GramAsk[] = [];
   for (const sys of GRAM_SYSTEMS) {
-    if (!gramOpen(s, sys)) continue;
+    if (!gramOpen(s, sys) || sys === 'artSuffix') continue;
     for (let i = 0; i < OWN_TRIES; i++) {
       const t = GENS[sys]!(s, w, rng);
       if (!t) break;

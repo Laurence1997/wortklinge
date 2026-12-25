@@ -15,13 +15,13 @@ import { asUsed } from '../core/slotAlt';
 import type { Word } from '../core/types';
 import { DEFAULT_LOOK } from '../core/look';
 import { B2_MON } from '../core/b2mons';
-import { ELITE_RULES } from '../core/eliteRules';
+import { ELITE_PARTS, ELITE_RULES } from '../core/eliteRules';
 import { rwMonLine } from '../core/gram/rewrite';
 import type { Battle, Question, TurnReport } from '../core/combat';
 import { count as itemCount, itemsOpen, tabletHeal } from '../core/items';
 import { CHARM, equippedCharms } from '../core/charms';
 import { listenRate } from '../core/listening';
-import { bestHeard, lineLeaks, logName, plateZh, castMs, gcdMs, realtimeOn, voiceOpen } from '../core/combat';
+import { bestHeard, lineLeaks, logName, plateZh, sayName, castMs, gcdMs, realtimeOn, voiceOpen } from '../core/combat';
 import { bookEntryOfQuestion } from '../core/combat';
 import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stanceFirst, stancesFor, phaseRight, phaseShown, autoPhase, meet, meetDue, meetPage, readTarget, readRecall, phaseWrongWhy, stanceZh, stanceRuleNote, nameStanceWhy, shieldUp, writeItFirst } from '../core/combat';
 import { lineBack } from '../core/askOrder';
@@ -312,7 +312,7 @@ export class BattleUI {
     const st = $('battle').querySelector<HTMLElement>('.b-stage');
     if (!el || el.seg !== 0 || !st) return;
     const scene = SCENE_BY_ID[el.scene]?.zh ?? '';
-    const parts = el.words.map((_, i) => ['认', '用', '写'][i] ?? String(i + 1)).join(' · ');
+    const parts = el.words.map((_, i) => ELITE_PARTS[i] ?? String(i + 1)).join(' · ');
     // 精英 2.0 画面: a rule elite says its rule in the banner (name in the title, its short line in the subtitle).
     const rule = el.rule ? ELITE_RULES[el.rule] : null;
     const title = `◈ ${rule ? rule.zh : el.review ? '复习精英' : '精英'}${scene ? ` · ${scene}` : ''}`;
@@ -1859,7 +1859,7 @@ export class BattleUI {
     const right = q.full ?? q.gram?.full ?? (q.say ? `${q.say.a} ${q.say.b}` : '');
     if (right) return right;
     const a = r.verdict.correct || q.answer || '';
-    if (/[\u3400-\u9fff]/.test(a) || q.forms) return fullForm((this.answeredAs ?? this.b).word);
+    if (/[\u3400-\u9fff]/.test(a) || q.forms) return sayName(this.ctrl.state, this.answeredLine?.b ?? this.b);
     return a;
   }
 
