@@ -14,7 +14,9 @@ import { genderOfText, nounParts } from '../core/nounPhrase';
 import { asUsed } from '../core/slotAlt';
 import type { Word } from '../core/types';
 import { DEFAULT_LOOK } from '../core/look';
+import { B2_MON } from '../core/b2mons';
 import { ELITE_RULES } from '../core/eliteRules';
+import { rwMonLine } from '../core/gram/rewrite';
 import type { Battle, Question, TurnReport } from '../core/combat';
 import { count as itemCount, itemsOpen, tabletHeal } from '../core/items';
 import { CHARM, equippedCharms } from '../core/charms';
@@ -2217,6 +2219,7 @@ export class BattleUI {
     if (pb.saying && !pb.sayingDone) out.push({ zh: '接句怪' });
     if (pb.rusty) out.push({ zh: '锈名', tip: '过期很久的词' });
     if (pb.letterMon) out.push({ zh: '只考这段短文' });
+    if (pb.b2Mon) out.push({ zh: `${B2_MON[pb.b2Mon].zh} · ${B2_MON[pb.b2Mon].tag}`, tip: (pb.rwKind ? rwMonLine(pb.rwKind) : B2_MON[pb.b2Mon].log).replace(/^[^：]+：/, '') });
     if (pb.stage === 2 && pb.kind === 'due' && !pb.verify) out.push({ zh: '可归名', tip: '最后一下写出全名，名字就叫回来了' });
     if (pb.presumed) out.push({ zh: '测试跳过', tip: '入学测试跳过的词，写对一次就斩杀' });
     if (pb.pluralMon) out.push({ zh: '一律 die', tip: isRetired(s.words[pb.word.id]) ? '单数已斩杀，这只考复数' : '复数的冠词都是 die' });

@@ -23,13 +23,14 @@ import { freshRwKinds, openRwKinds, RW_CFG } from './gram/rewrite';
 
 export type B2Mon = 'report' | 'numbers' | 'rewrite' | 'timeline' | 'register' | 'review';
 
-export const B2_MON: Record<B2Mon, { from: number; zh: string; log: string }> = {
-  report: { from: 121, zh: '转述怪', log: '转述怪：它只肯被「转述」。把它说的话用第一虚拟式转述出来（Er sagt, er sei …）。' },
-  numbers: { from: 131, zh: '数字怪', log: '数字怪：它身上挂着一张图表。读懂数字，说清涨了多少、涨到多少（um / auf）。' },
-  rewrite: { from: RW_CFG.from, zh: '改写怪', log: '改写怪：按要求把它的话改写，整句打出来才伤得了它。' },
-  timeline: { from: 161, zh: '时间线怪', log: '时间线怪：它把一段记载撕碎打乱了。按先后排好。' },
-  register: { from: 181, zh: '三语域怪', log: '三语域怪：同一件事它说三遍——口语、正式、书面。分清哪句是哪种。' },
-  review: { from: 191, zh: '回顾怪', log: '回顾怪：它从你走过的路上捡回了旧词和旧句式。' },
+/** `tag`: what it asks, on its name plate. 数字怪, 时间线怪, 三语域怪 and 回顾怪 ask nothing of their own word, so the plate says so. */
+export const B2_MON: Record<B2Mon, { from: number; zh: string; tag: string; log: string }> = {
+  report: { from: 121, zh: '转述怪', tag: '转述它的话', log: '转述怪：它只肯被「转述」。把它说的话用第一虚拟式转述出来（Er sagt, er sei …）。' },
+  numbers: { from: 131, zh: '数字怪', tag: '考读图表', log: '数字怪：它身上挂着一张图表。读懂数字，说清涨了多少、涨到多少（um / auf）。' },
+  rewrite: { from: RW_CFG.from, zh: '改写怪', tag: '改写它的话', log: '改写怪：按要求把它的话改写，整句打出来才伤得了它。' },
+  timeline: { from: 161, zh: '时间线怪', tag: '考排先后', log: '时间线怪：它把一段记载撕碎打乱了。按先后排好。' },
+  register: { from: 181, zh: '三语域怪', tag: '考分语体', log: '三语域怪：同一件事它说三遍——口语、正式、书面。分清哪句是哪种。' },
+  review: { from: 191, zh: '回顾怪', tag: '考旧词旧句式', log: '回顾怪：它从你走过的路上捡回了旧词和旧句式。' },
 };
 /** 暂定: chance that a word monster comes as one of the B2 kinds open to you; damage of other moves on it. */
 export const B2_CFG = { chance: 0.2, otherMult: 0.5 };
