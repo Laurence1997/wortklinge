@@ -16,6 +16,7 @@ import { AFFIX_RANGE, affixRange } from './loot';
 import { masteryAffix } from './mastery';
 import { readSentence, type Reading } from './readSentence';
 import { between, shuffle, type Rng } from './rng';
+import { setAffix } from './sets';
 import { reviewedByWriting } from './srs';
 import type { GameState } from './state';
 import type { Affix, AffixKey, Item, Word } from './types';
@@ -78,11 +79,13 @@ export const canReforge = (it: Item): boolean => !it.unidentified && it.affixes.
 function room(s: GameState, it: Item, line: number, key: AffixKey): number {
   const cap = CAPS[key];
   if (cap === undefined) return Infinity;
-  const worn = Object.values({ ...s.equipped, [it.slot]: it }).filter((x): x is Item => !!x && !x.unidentified);
+  const equipped = { ...s.equipped, [it.slot]: it };
+  const worn = Object.values(equipped).filter((x): x is Item => !!x && !x.unidentified);
   let t = 0;
   for (const x of worn) x.affixes.forEach((a, i) => (t += a.key === key && !(x === it && i === line) ? a.value : 0));
-  // 言灵精通 counts towards these caps, except for damage, where it comes on top; glasses take off the same wrong answers.
-  if (key !== 'dmg') t += masteryAffix(s.flags, key);
+  // 言灵精通 and 2 pieces of a set count towards these caps, except for damage, where they come on top; glasses take off the
+  // same wrong answers.
+  if (key !== 'dmg') t += masteryAffix(s.flags, key) + setAffix({ equipped }, key);
   if (key === 'wrongDmgReduce') t += worn.find((x) => x.slot === 'glasses')?.main ?? 0;
   return Math.max(0, cap - t);
 }

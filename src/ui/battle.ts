@@ -920,7 +920,7 @@ export class BattleUI {
     const target = this.b;
     const from = target.log.length;
     const heldStance = this.phase === 'answer' ? target.phase : undefined;
-    const r = this.ctrl.tick();
+    const r = this.ctrl.tick(this.phase === 'answer' ? this.question : null);
     if (!r) return;
     if (this.lastInput < this.castStart) this.idleHits += 1;
     if (!target.outcome && !target.direct && !this.question?.directName) autoPhase(this.ctrl.state, target); // 1.0.26: a proven noun has the new line's stance filled in
@@ -946,6 +946,7 @@ export class BattleUI {
     }
     this.startCast();
     this.render();
+    if (this.blocked(r, target)) this.num($('battle').querySelector<HTMLElement>('.st-me'), '挡住', '.miss');
   }
 
   private voiceMsg = '';
@@ -2324,6 +2325,11 @@ export class BattleUI {
     window.setTimeout(() => n.remove(), 1100);
   }
 
+  /** 稳住, 「定」 or a set took the blow, or 强化「护身」 did (it is used up, so it is not the turn that earned it). */
+  private blocked(r: TurnReport, b: Battle): boolean {
+    return !!r.guarded || (!!b.boonHit?.includes('guard') && !heldBoons(this.ctrl.state).some((x) => x.id === 'guard' && x.on));
+  }
+
   /** 打击感: the hero strikes or casts, the monster flashes and shakes with the damage number; its hit back throws the
    *  hero back. The stage says how the answer went (hit, weak point, resisted, missed), so the paper needs no red or
    *  green words. */
@@ -2362,8 +2368,7 @@ export class BattleUI {
       this.num(me, '躲开', '.miss');
       window.setTimeout(() => heroPlay(me, 'dodge'), moveMs('strike'));
     }
-    // 强化「护身」 took the blow (it is used up, so it is not the turn that earned it).
-    if (target.boonHit?.includes('guard') && !heldBoons(s).some((x) => x.id === 'guard' && x.on)) window.setTimeout(() => this.num(me, '挡住', '.miss'), r.correct ? 520 : 200);
+    if (this.blocked(r, target)) window.setTimeout(() => this.num(me, '挡住', '.miss'), r.correct ? 520 : 200);
     for (const k of r.kills) {
       const body = st.querySelectorAll<HTMLElement>('.st-foe')[this.stagePack.indexOf(k)];
       if (!body) continue;

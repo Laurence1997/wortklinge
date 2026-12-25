@@ -11,13 +11,14 @@ import type { GameState } from './state';
 import type { AffixKey, Item, Quality, Slot } from './types';
 
 export const SHOP_SLOTS = 8;
-/** What a piece costs on the shelf. Purple is 1 since 1.0.118.1 (Lucas; it was 0.5): the gold an hour of monsters leaves
- *  gets you about 3 of them instead of 4. With a full purse the refresh fee is the limit and not this price: about 6 an
- *  hour, before and after. */
+/** What a piece costs on the shelf. Purple is 1 since 1.0.118.1 (Lucas; it was 0.5). With a full purse the refresh fee is
+ *  the limit and not this price, so the shelf holds half as many of them as well (STOCK_WEIGHTS). */
 export const PRICE: Record<Quality, number> = { white: 0.04, green: 0.1, purple: 1, orange: 0, red: 0 };
 /** What selling counts from. Kept apart, so a dearer shelf does not make her pay more. */
 const WORTH: Record<Quality, number> = { ...PRICE, purple: 0.5 };
-const STOCK_WEIGHTS: Array<[Quality, number]> = [['white', 60], ['green', 32], ['purple', 8]];
+/** Purple was 8 before 1.0.123 (Lucas 2026-12-25「货架减半」). An hour of play now gets you about 2 of them out of what the
+ *  monsters leave (3 before), about 3 with a full purse (6 before). */
+const STOCK_WEIGHTS: Array<[Quality, number]> = [['white', 62], ['green', 34], ['purple', 4]];
 export const REFRESH_BASE = 0.05;
 export const SELL_SHARE = 0.2;
 

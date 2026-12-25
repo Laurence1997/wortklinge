@@ -12,10 +12,11 @@ import { CONFIG } from './config';
 import { has } from './unlocks';
 import { addGearKill, gearRegion, regionTier } from './state';
 import { regionLevels } from '../data/zones';
-import { makeItem, rollQuality } from './loot';
+import { AFFIX_ZH, makeItem, rollQuality } from './loot';
 import type { Rng } from './rng';
+import { SET_FOUR, setBonus, setCounts, setFour, type SetFour } from './sets';
 import type { GameState } from './state';
-import type { Affix, AffixKey, Item, Quality, Slot } from './types';
+import type { Affix, Item, Quality, Slot } from './types';
 import { AREAS } from '../data/world';
 
 export const FORGE = {
@@ -151,20 +152,6 @@ export function bossRed(s: GameState, rng: Rng, opts: { riftFloor?: number } = {
 
 // ---- 主题套装 -----------------------------------------------------------------------------------------------
 
-export type SetFour = 'killHeal' | 'firstMissFree' | 'startRes' | 'comboHalf' | 'goldUp' | 'typedCrit';
-
-/** 暂定: the 2-piece bonus is an affix (one of the four allowed kinds), the 4-piece one a German-behaviour effect. */
-export const SET_FOUR: Record<SetFour, string> = {
-  killHeal: '每打倒一只怪回 8% 生命',
-  firstMissFree: '每场第一次答错不扣血',
-  startRes: '每场开打时言灵 +1',
-  comboHalf: '答错时连击减半，不清零',
-  goldUp: '金币 +15%',
-  typedCrit: '打字答对暴击率 +10%',
-};
-const FOUR_CYCLE: SetFour[] = ['comboHalf', 'killHeal', 'typedCrit', 'firstMissFree', 'startRes', 'goldUp'];
-const TWO_CYCLE: Array<[AffixKey, number]> = [['dmg', 0.08], ['hp', 0.1], ['pen', 0.04], ['wrongDmgReduce', 0.08]];
-
 export interface SetDef {
   region: number;
   zh: string;
@@ -174,9 +161,24 @@ export interface SetDef {
 
 export function setDef(region: number): SetDef | null {
   const a = AREAS.find((x) => x.region === region);
-  if (!a) return null;
-  const [key, value] = TWO_CYCLE[(region - 1) % TWO_CYCLE.length];
-  return { region, zh: `${a.zh}套`, two: { key, value }, four: FOUR_CYCLE[(region - 1) % FOUR_CYCLE.length] };
+  return a ? { region, zh: `${a.zh}套`, ...setBonus(region) } : null;
+}
+
+/** What 2 or 4 pieces of this region's set give, in words. */
+export function setText(region: number, pieces: number): string {
+  const { two, four } = setBonus(region);
+  return pieces === 2 ? AFFIX_ZH[two.key](two.value) : SET_FOUR[four];
+}
+
+/** The name of the worn set whose 4-piece bonus is this one, '' when none is on. */
+export const setOn = (s: Pick<GameState, 'equipped' | 'rift'>, eff: SetFour): string => setDef(setFour(s, eff))?.zh ?? '';
+
+/** What putting this piece on does to your sets: the bonuses it opens and the ones it ends, in words. */
+export function setChange(s: Pick<GameState, 'equipped'>, it: Item): { opens: string[]; ends: string[] } {
+  const now = setCounts({ equipped: s.equipped }), then = setCounts({ equipped: { ...s.equipped, [it.slot]: it } });
+  const gained = (from: Record<number, number>, to: Record<number, number>) =>
+    Object.keys(to).map(Number).flatMap((r) => [2, 4].filter((n) => to[r] >= n && (from[r] ?? 0) < n).map((n) => `「${setDef(r)?.zh}」${n} 件：${setText(r, n)}`));
+  return { opens: gained(now, then), ends: gained(then, now) };
 }
 
 /** The region whose set you find here: the one your gear counts in, or on a 蚀变 map (a segment has no set) the map's own. */
@@ -201,27 +203,4 @@ export function setPiece(s: GameState, region: number, rng: Rng, q: Quality = 'p
 export function rollSetDrop(s: GameState, region: number, rng: Rng): Item | null {
   if (s.level < FORGE.setFrom || s.rift || rng() >= FORGE.setBoss) return null;
   return setPiece(s, region, rng);
-}
-
-/** Pieces of each set you wear. */
-export function setCounts(s: Pick<GameState, 'equipped' | 'rift'>): Record<number, number> {
-  const out: Record<number, number> = {};
-  if (s.rift) return out;
-  for (const it of Object.values(s.equipped)) if (it?.set) out[it.set] = (out[it.set] ?? 0) + 1;
-  return out;
-}
-
-/** Set affixes worn (2 pieces), added to affixTotal. */
-export function setAffix(s: Pick<GameState, 'equipped' | 'rift'>, key: string): number {
-  let t = 0;
-  for (const [r, n] of Object.entries(setCounts(s))) {
-    const d = setDef(Number(r));
-    if (d && n >= 2 && d.two.key === key) t += d.two.value;
-  }
-  return t;
-}
-
-/** Is this 4-piece effect on? */
-export function setFour(s: Pick<GameState, 'equipped' | 'rift'>, eff: SetFour): boolean {
-  return Object.entries(setCounts(s)).some(([r, n]) => n >= 4 && setDef(Number(r))?.four === eff);
 }
