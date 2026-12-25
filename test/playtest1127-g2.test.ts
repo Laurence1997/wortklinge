@@ -74,6 +74,7 @@ describe('1.0.12 g2 bosses', () => {
       let last = f.current.id;
       for (let i = 0; i < 25; i++) {
         answerBoss(s, f, f.current.model.split(' / ')[0], rng);
+        if (f.outcome) break; // 1.0.120: with nothing new left to ask it falls
         expect(f.current.id).not.toBe(last);
         last = f.current.id;
       }
