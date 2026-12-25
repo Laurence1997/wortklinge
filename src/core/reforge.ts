@@ -51,15 +51,15 @@ export const stones = (s: Pick<GameState, 'forge'>): number => Math.max(0, s.for
 
 // ---- 从哪里来 ------------------------------------------------------------------------------------------------------
 
-/** An elite's chest opens: does it hold a stone (1) or not (0)? The first one from level 17 does, also in an old save. */
-export function rollStone(s: GameState, kind: StoneChest, rng: Rng): number {
-  if (s.level < REFORGE.from) return 0;
+/** An elite's chest opens: does it hold a stone? The first one from level 17 does, also in an old save. */
+export function rollStone(s: GameState, kind: StoneChest, rng: Rng): boolean {
+  if (s.level < REFORGE.from) return false;
   const f = forge(s);
   const p = Math.min(REFORGE.chance[kind], s.rift ? REFORGE.rift : 1);
   const got = rng() < p || f.stoneDry === undefined || f.stoneDry >= REFORGE.dry;
   f.stoneDry = got ? 0 : (f.stoneDry ?? 0) + 1;
   if (got) f.stones = stones(s) + 1;
-  return got ? 1 : 0;
+  return got;
 }
 
 // ---- 新词缀 --------------------------------------------------------------------------------------------------------

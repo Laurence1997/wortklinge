@@ -1455,6 +1455,7 @@ canvas.pd-ic { width: 48px; height: 48px; image-rendering: pixelated; }
 .pd-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 14px 0 6px; }
 /* 重铸石: how many you hold, or whose new lines still wait */
 .pd-stone { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 4px 10px; border: 1px dashed var(--line-hi); font-size: 14px; }
+.pd-stone b { white-space: nowrap; }
 .pd-stone .btn { margin-left: auto; }
 .pd-detail .aff.new { width: fit-content; color: var(--ink); font-weight: 700; animation: pd-line .5s steps(1) 3; }
 .pd-wrap.calm .aff.new { animation: none; }

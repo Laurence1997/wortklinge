@@ -25,31 +25,31 @@ const KINDS = Object.keys(AFFIX_RANGE) as AffixKey[];
 describe('从哪里来: only elites\' chests', () => {
   it('nothing below level 17, and the first chest from there on holds one', () => {
     const s = player(16, []);
-    for (let i = 0; i < 20; i++) expect(rollStone(s, 'crystal', () => 0)).toBe(0);
+    for (let i = 0; i < 20; i++) expect(rollStone(s, 'crystal', () => 0)).toBe(false);
     expect(s.forge?.stoneDry).toBeUndefined();
     s.level = 17;
-    expect(rollStone(s, 'dark', () => 0.999)).toBe(1);
+    expect(rollStone(s, 'dark', () => 0.999)).toBe(true);
     expect(stones(s)).toBe(1);
   });
 
   it('dark 10%, silver 25%, crystal always; the 8th has one after 7 without', () => {
     const s = player(30, []);
     rollStone(s, 'dark', () => 0.999);
-    for (let i = 0; i < 7; i++) expect(rollStone(s, 'silver', () => 0.999)).toBe(0);
-    expect(rollStone(s, 'dark', () => 0.999)).toBe(1);
-    expect(rollStone(s, 'crystal', () => 0.999)).toBe(1);
-    expect(rollStone(s, 'dark', () => 0.099)).toBe(1);
-    expect(rollStone(s, 'dark', () => 0.101)).toBe(0);
-    expect(rollStone(s, 'silver', () => 0.249)).toBe(1);
-    expect(rollStone(s, 'silver', () => 0.251)).toBe(0);
+    for (let i = 0; i < 7; i++) expect(rollStone(s, 'silver', () => 0.999)).toBe(false);
+    expect(rollStone(s, 'dark', () => 0.999)).toBe(true);
+    expect(rollStone(s, 'crystal', () => 0.999)).toBe(true);
+    expect(rollStone(s, 'dark', () => 0.099)).toBe(true);
+    expect(rollStone(s, 'dark', () => 0.101)).toBe(false);
+    expect(rollStone(s, 'silver', () => 0.249)).toBe(true);
+    expect(rollStone(s, 'silver', () => 0.251)).toBe(false);
   });
 
   it('a crystal chest in the rift is no sure stone', () => {
     const s = player(200, []);
     s.rift = { floor: 40, bless: [] } as never;
     rollStone(s, 'crystal', () => 0.999); // the first one
-    expect(rollStone(s, 'crystal', () => 0.251)).toBe(0);
-    expect(rollStone(s, 'crystal', () => 0.249)).toBe(1);
+    expect(rollStone(s, 'crystal', () => 0.251)).toBe(false);
+    expect(rollStone(s, 'crystal', () => 0.249)).toBe(true);
   });
 
   it('about one from every four chests at 6 : 3 : 1', () => {
@@ -310,7 +310,7 @@ describe('旧存档', () => {
     expect(stones(s)).toBe(0);
     expect(waiting(s)).toBeNull();
     expect(s.forge).toEqual({ orangePity: 12, redPity: 3 });
-    expect(rollStone(s, 'dark', () => 0.999)).toBe(1);
+    expect(rollStone(s, 'dark', () => 0.999)).toBe(true);
     expect(s.forge).toMatchObject({ orangePity: 12, redPity: 3, stones: 1 });
   });
 });

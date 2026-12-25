@@ -553,7 +553,7 @@ export class Panels {
     // 重铸石: nothing here until there is one, or new lines wait for a choice (then for that piece alone).
     const wait = waiting(s);
     if (wait) wrap.append(h('div.pd-stone', pxIcon('reforge'), h('span', `「${wait.it.name}」的新词缀还没选`), h('button.btn', { onclick: () => this.openReforge(wait.item) }, '去选')));
-    else if (stones(s)) wrap.append(h('div.pd-stone', pxIcon('reforge'), h('b', `重铸石 ${stones(s)}`), h('span', '点一件装备，换掉它的一条词缀')));
+    else if (stones(s)) wrap.append(h('div.pd-stone', pxIcon('reforge'), h('b', `重铸石 ${stones(s)}`), h('span', '点一件装备，换一条词缀。词典、眼镜、耳机换区后还能用，更值')));
     const reforgeBtn = (it: Item) => (!wait && stones(s) && canReforge(it) ? h('button.btn', { title: '用 1 颗重铸石换一条词缀，要写对一句德语', onclick: () => this.openReforge(it.id) }, '重铸') : '');
 
     wrap.append(h('h3.pd-h', h('span', `背包 ${s.bag.length} / ${CONFIG.loot.bagSize}`), h('span.small.muted', '点一下看属性，双击穿上')));
