@@ -183,8 +183,7 @@ export interface ChestResult {
   /** Shards of the region your gear counts in. */
   shards: number;
   rerolled: boolean;
-  bagFull: number;
-  /** 开箱动画: the quality rolls per item that went into the bag (two when the 言灵锁 was written right). */
+  /** 开箱动画: the quality rolls per item (two when the 言灵锁 was written right). */
   rolls: Quality[][];
   /** 言石 from a forgotten chest (62+). */
   gem?: Gem;
@@ -203,7 +202,6 @@ export function openChest(s: GameState, c: HeldChest, rng: Rng, lockOk = false):
   const twice = def.locked && lockOk;
   const items: Item[] = [];
   const rolls: Quality[][] = [];
-  let bagFull = 0;
   for (let i = 0; i < def.items; i++) {
     const min = i === 0 ? def.first : 'white';
     let q = rollQ(rng, def, min);
@@ -215,14 +213,11 @@ export function openChest(s: GameState, c: HeldChest, rng: Rng, lockOk = false):
     q = pityOrange(s, q, 'orange');
     const it = makeItem(rng, c.ilvl, q);
     markUnidentified(s, it);
-    if (s.bag.length >= CONFIG.loot.bagSize) bagFull += 1;
-    else {
-      s.bag.push(it);
-      items.push(it);
-      rolls.push(seen);
-    }
+    s.bag.push(it); // also when the bag is full: gear is rare, none of it is thrown away
+    items.push(it);
+    rolls.push(seen);
   }
-  const out: ChestResult = { items, gold: 0, shards: 0, rerolled: twice, bagFull, rolls };
+  const out: ChestResult = { items, gold: 0, shards: 0, rerolled: twice, rolls };
   if (row) openElite(s, c, row, twice, rng, out);
   const times = c.times ?? 1;
   out.gold = (def.goldKills ?? 0) * times * CONFIG.gold.perKill(c.ilvl);
@@ -238,8 +233,7 @@ export function openChest(s: GameState, c: HeldChest, rng: Rng, lockOk = false):
   return out;
 }
 
-/** An elite's chest: its piece of gear, which goes into the bag even when that is full (it is the only way to get one), or
- *  from 62, with gems worn, one question further on each of them. */
+/** An elite's chest: its piece of gear, or from 62, with gems worn, one question further on each of them. */
 function openElite(s: GameState, c: HeldChest, row: EliteChest, twice: boolean, rng: Rng, out: ChestResult): void {
   const gems = s.level >= GEM.from ? wornGems(s).length : 0;
   if (!c.gear) {

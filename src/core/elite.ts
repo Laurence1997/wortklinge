@@ -126,7 +126,7 @@ export function eliteFor(s: GameState, scenes: SceneDef[], taken: Set<string>, t
   const known = (ws: Word[]) => ws.filter((w) => free(s, w, taken, t) && met(s, w)).sort(order);
   const first = fields[0];
   const near = WORDS.filter((w) => (w.region ?? 1) <= first.region && free(s, w, taken, t));
-  const here = (w: Word) => (w.zone === first.zone ? 0 : (w.region ?? 1) === first.region ? 1 : 2);
+  const here = (w: Word) => (w.zone === first.zone ? 0 : 1 + first.region - (w.region ?? 1)); // then the region before, …
   const all = [...new Set([...known(groupWords(s, first)), ...known(near).sort(by((w) => [here(w)]))])];
   for (const old of [true, false]) {
     const ok = (w: Word) => !old || !justSeen(s, w, t);

@@ -15,13 +15,13 @@ import { h } from './dom';
 const Q_ZH: Record<Quality, string> = { white: '普通', green: '优秀', purple: '史诗', orange: '传说', red: '套装最高档' };
 const Q_COLOR: Record<Quality, string> = { white: '#e6ded4', green: '#5fdc7f', purple: '#b07cff', orange: '#ff9a3a', red: '#ff3a3a' };
 
-export type ChestLoot = Pick<ChestResult, 'items' | 'gold' | 'shards' | 'rolls' | 'bagFull' | 'carved' | 'nextSure'>;
+export type ChestLoot = Pick<ChestResult, 'items' | 'gold' | 'shards' | 'rolls' | 'carved' | 'nextSure'>;
 
 /** 「60 金币 · 10 片碎片」: what is in the chest besides items ('' = nothing). */
 export const lootLine = (r: ChestLoot): string => [r.gold ? `${r.gold} 金币` : '', r.shards ? `${r.shards} 片碎片` : ''].filter(Boolean).join(' · ');
 /** A 精英宝箱 without an item says so, or what the 言石 you wear got instead ('' = it has one, or this is another chest). */
 export function noItemLine(kind: ChestKind, r: ChestLoot): string {
-  if (!isEliteChest(kind) || r.items.length || r.bagFull) return '';
+  if (!isEliteChest(kind) || r.items.length) return '';
   if (!r.carved) return r.nextSure ? '这次没有装备，下一个必有' : '这次没有装备';
   const full = r.carved.full ? `，${r.carved.full} 颗刻满了，可以免费重刻` : '';
   return `${r.carved.n} 颗言石各 +1 题${full}${r.nextSure ? '，下一个必有装备' : ''}`;
@@ -68,7 +68,7 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
   // The rows are reserved from the start, so the chest does not move up as they arrive.
   const loot = lootLine(c.result);
   const none = noItemLine(c.kind, c.result);
-  const rows = items.length + (loot ? 1 : 0) + (c.result.bagFull ? 1 : 0) + (none ? 1 : 0);
+  const rows = items.length + (loot ? 1 : 0) + (none ? 1 : 0);
   list.style.minHeight = `${Math.max(1, rows) * 42 - 6}px`;
   const hint = h('div.cfx-hint', '任意键跳过');
   const panel = h('div.cfx-panel', h('div.cfx-title', c.title), scene, list, hint);
@@ -133,7 +133,6 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
   const tail = () => {
     showLoot(false);
     if (none) list.append(h('div.cfx-item.muted', none));
-    if (c.result.bagFull) list.append(h('div.cfx-item.small.muted', `背包满了，${c.result.bagFull} 件没装下`));
     if (!rows) list.append(h('div.cfx-item.small.muted', '空的'));
   };
 

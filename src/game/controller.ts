@@ -1701,9 +1701,9 @@ export class Controller {
         // 精英 2.0 (1.0.79): the combo bonus.
         if (res.combo) toast(`三词合击：+${res.combo.xp} 经验 · +${res.combo.gold} 金币`, 'gold');
         // 装备从哪里来 (1.0.118): once, for a save that was past 9 级 already (the 9 级 card says it to the others).
-        if (!b.elite && has(s.level, 'elite') && !s.flags.gearSourceTold && !res.levelUp.levels.includes(UNLOCK.elite)) {
+        if (!b.elite && has(s.level, 'elite') && !s.flags.gearSourceTold) {
           s.flags.gearSourceTold = true;
-          say([{ who: SYS, text: '【装备】普通怪只给经验、金币和碎片，不掉装备。每打倒 10–15 只怪来一只精英 ◈，它掉的宝箱里才可能有装备。还差几只，看状态栏。' }]);
+          if (!res.levelUp.levels.includes(UNLOCK.elite)) say([{ who: SYS, text: '【装备】普通怪只给经验、金币和碎片，不掉装备。每打倒 10–15 只怪来一只精英 ◈，它掉的宝箱里才可能有装备。还差几只，看状态栏。' }]);
         }
         if (b.word.family === 'krume') this.questFire('krumeKill');
         this.dailyTick(m.zone, false);
@@ -3834,7 +3834,7 @@ export class Controller {
       // 首领宝箱 comes home whatever happens next.
       const il = riftItemLevel(s, s.level);
       const red = bossRed(s, this.rng, { riftFloor: r.floor });
-      if (red && s.bag.length < CONFIG.loot.bagSize) (s.bag.push(red), sfx.orange(), banner('套装最高档', red.name));
+      if (red) (s.bag.push(red), sfx.orange(), banner('套装最高档', red.name));
       // Any number of runs a day, so it follows the elites' rule (1.0.118): deep down at full level always a 水晶符文箱.
       const { chest } = rollEliteChest(s, il, this.rng, { ...eliteLuck(b), kind: s.level >= RIFT.deepFrom && r.floor >= 10 ? 'crystal' : undefined });
       this.gotChest(chest);
@@ -4050,11 +4050,10 @@ export class Controller {
     s.flags.weberForms = forms;
     const W = WEBER.name;
     const lines: Line[] = [{ who: W, text: `「Danke schön. Alles richtig ausgefüllt.」（秩序会登记表 ${forms} 份）` }];
-    const room = () => s.bag.length < CONFIG.loot.bagSize;
     if (forms === WEBER.tiers[0]) {
       const it = makeItem(this.rng, s.level, 'green', 'dict');
-      if (room()) s.bag.push(it);
-      lines.push({ who: SYS, text: `【秩序会声望 1 档】Frau Weber 送你一本${it.name}${room() ? '' : '（背包满了，没拿到）'}。` });
+      s.bag.push(it);
+      lines.push({ who: SYS, text: `【秩序会声望 1 档】Frau Weber 送你一本${it.name}。` });
       this.achieve('order10');
     } else if (forms === WEBER.tiers[1]) {
       // 句子技能整类删除 (游戏设计 十): the tier-2 reward is a gold chest now.
@@ -4062,9 +4061,9 @@ export class Controller {
       lines.push({ who: SYS, text: '【秩序会声望 2 档】Frau Weber 给了你一个金箱。' });
     } else if (forms === WEBER.tiers[2]) {
       const it = makeItem(this.rng, s.level, 'purple', 'dict');
-      if (room()) s.bag.push(it);
+      s.bag.push(it);
       s.flags.title = '秩序会书记';
-      lines.push({ who: SYS, text: `【秩序会声望 3 档】称号「秩序会书记」，还有一本${it.name}${room() ? '' : '（背包满了，没拿到）'}。` });
+      lines.push({ who: SYS, text: `【秩序会声望 3 档】称号「秩序会书记」，还有一本${it.name}。` });
     }
     this.persist();
     say(lines);
@@ -4116,7 +4115,7 @@ export class Controller {
       s.flags.linaFreed = true;
       this.questFire('linaFreed');
       const o = makeItem(this.rng, s.level, 'orange');
-      if (s.bag.length < CONFIG.loot.bagSize) s.bag.push(o);
+      s.bag.push(o);
       s.flags.title = '还名者';
       sfx.orange();
       banner('Lina', '她的名字回来了 · 传说装备 + 称号「还名者」');
@@ -4204,7 +4203,7 @@ export class Controller {
     this.bossRedDrop(!!chest);
     if (first) {
       const o = makeItem(this.rng, s.level, 'orange');
-      if (s.bag.length < CONFIG.loot.bagSize) s.bag.push(o);
+      s.bag.push(o);
       s.flags.title = '准点者';
     }
     (first ? sfx.firstKill : sfx.orange)();
@@ -4261,7 +4260,7 @@ export class Controller {
     this.bossRedDrop(!!chest);
     if (first) {
       const o = makeItem(this.rng, s.level, 'orange');
-      if (s.bag.length < CONFIG.loot.bagSize) s.bag.push(o);
+      s.bag.push(o);
       s.flags.title = 'Preisbrecher';
     }
     (first ? sfx.firstKill : sfx.orange)();
@@ -4377,7 +4376,7 @@ export class Controller {
     this.bossRedDrop(!!chest);
     if (first) {
       const o = makeItem(this.rng, s.level, 'orange');
-      if (s.bag.length < CONFIG.loot.bagSize) s.bag.push(o);
+      s.bag.push(o);
       s.flags.title = b.title;
     }
     (first ? sfx.firstKill : sfx.orange)();
@@ -4518,7 +4517,7 @@ export class Controller {
     const s = this.state;
     const red = bossRed(s, this.rng);
     const piece = red ?? (chest ? rollSetDrop(s, s.region ?? 1, this.rng) : null);
-    if (!piece || s.bag.length >= CONFIG.loot.bagSize) return;
+    if (!piece) return;
     s.bag.push(piece);
     sfx.orange();
     banner(red ? '套装最高档' : '套装', piece.name);
@@ -4563,7 +4562,7 @@ export class Controller {
       if (first) drops.unshift(makeItem(this.rng, 9, 'orange'));
       const red = bossRed(s, this.rng);
       if (red) drops.unshift(red);
-      for (const d of drops) if (s.bag.length < CONFIG.loot.bagSize) s.bag.push(d);
+      s.bag.push(...drops);
       (first ? sfx.firstKill : sfx.orange)();
       banner('首领被唤醒', first ? '首杀：传说装备 + 称号「被记住的人」' : dailyFirst ? '金箱' : chest ? '铁箱' : '今天的宝箱已领完');
       const lines: Line[] = bossLines(first ? BOSS.outro : BOSS.outroAgain, SYS);
