@@ -2,7 +2,8 @@
 // (grammar tasks on a word monster, the passage box, choice and typed answers).
 //   转述怪 121 · 数字怪 131 · 改写题 141 · 时间线怪 161 · 三语域怪 181 · 回顾怪 191
 // 改写怪 starts at 13 (改写题, Lucas 2026-12-10 选 14, ./gram/rewrite.ts): below 121 it is the only kind open and
-// comes with its own small chance (RW_CFG.lowChance); its kind (时间词放句首 … 名词式) is picked per monster.
+// comes with its own small chance (RW_CFG.lowChance); its kind (时间词放句首 … 名词式) is picked per monster, among those
+// its word has a sentence for (1.0.120, ./gram/ownRewrite.ts).
 // Like 结构魔: the monster is still a word monster; every other attack question is its own kind, other moves only
 // graze it. Chances and the share of questions are 暂定 (not in the doc).
 //
@@ -17,7 +18,8 @@ import { gramOpen } from './gram/hook';
 import { finOf } from './gram/weil';
 import { WORDS } from '../data/words';
 import { CONJ } from '../data/verbs';
-import { freshRwKinds, RW_CFG, rwTask, type RwKind } from './gram/rewrite';
+import { ownRewrites } from './gram/ownRewrite';
+import { freshRwKinds, openRwKinds, RW_CFG } from './gram/rewrite';
 
 export type B2Mon = 'report' | 'numbers' | 'rewrite' | 'timeline' | 'register' | 'review';
 
@@ -239,6 +241,7 @@ export function reviewTask(s: GameState, rng: Rng, not?: string): GramTask | nul
 export function b2MonOk(s: GameState, w: Word, k: B2Mon): boolean {
   if (s.level < B2_MON[k].from) return false;
   if (k === 'report') return w.pos === 'v' && reportTasks(w).length > 0;
+  if (k === 'rewrite') return openRwKinds(s.level).some((x) => ownRewrites(w).has(x)); // only sentences with its word
   return true;
 }
 
@@ -253,19 +256,19 @@ export function rollB2Mon(s: GameState, w: Word, rng: Rng): B2Mon | null {
   // 改写题 (Lucas 2026-12-10 选 14): below 121 the 改写怪 is the only kind and comes less often; a rewrite kind opened in
   // the last 10 levels and not asked yet makes this monster a 改写怪 (each kind introduces itself, gram/rewrite.ts).
   const chance = s.level < B2_MON.report.from ? RW_CFG.lowChance : B2_CFG.chance;
-  const freshRw = open.includes('rewrite') && freshRwKinds(s).length > 0;
+  const freshRw = open.includes('rewrite') && freshRwKinds(s, ownRewrites(w)).length > 0;
   const k = fresh ?? (freshRw ? 'rewrite' : rng() < chance ? open[Math.floor(rng() * open.length)] : null);
   if (k && !met.includes(k)) s.flags.b2Met = [...met, k].join(',');
   return k;
 }
 
-/** `rw`: the 改写怪's kind for this fight (picked when it shows up); 名词式 without one. */
-export function b2Task(s: GameState, w: Word, rng: Rng, k: B2Mon, rw?: RwKind): GramTask | null {
-  const t = k === 'rewrite' ? rwTask(rw ?? 'nominal', rng) : b2TaskRaw(s, w, rng, k);
+/** A question of this kind. (What a 改写怪 asks: gram/ownRewrite.ts.) */
+export function b2Task(s: GameState, w: Word, rng: Rng, k: Exclude<B2Mon, 'rewrite'>): GramTask | null {
+  const t = b2TaskRaw(s, w, rng, k);
   return t?.options ? { ...t, options: shuffle(rng, [...t.options]) } : t;
 }
 
-function b2TaskRaw(s: GameState, w: Word, rng: Rng, k: B2Mon): GramTask | null {
+function b2TaskRaw(s: GameState, w: Word, rng: Rng, k: Exclude<B2Mon, 'rewrite'>): GramTask | null {
   switch (k) {
     case 'report': {
       const ts = reportTasks(w);
@@ -273,8 +276,6 @@ function b2TaskRaw(s: GameState, w: Word, rng: Rng, k: B2Mon): GramTask | null {
     }
     case 'numbers':
       return numbersTask(rng);
-    case 'rewrite':
-      return rwTask('nominal', rng);
     case 'timeline':
       return timelineTask(rng);
     case 'register':

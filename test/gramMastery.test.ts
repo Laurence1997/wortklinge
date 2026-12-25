@@ -5,6 +5,7 @@ import { ENTRY_DEFS } from '../src/data/rulesBookDefs';
 import { RW_BANKS, type RwKind } from '../src/data/grammar/rewrites';
 import { freshRwKinds, nominalTask, pickRwKind, RW_KINDS, RW_OF_ENTRY, rwItemTask, rwTask } from '../src/core/gram/rewrite';
 import { gradeGram, wordDiffNote } from '../src/core/gram/task';
+import { ownRewrites } from '../src/core/gram/ownRewrite';
 import { practiceTasks } from '../src/core/gram/bookPractice';
 import { rollB2Mon } from '../src/core/b2mons';
 import { STAR_ENTRY, STAR_IDS } from '../src/core/stars';
@@ -62,33 +63,40 @@ describe('14 改写题', () => {
   });
 
   it('kinds open by level; a kind opened in the last 10 levels and not met is asked first', () => {
+    const all = new Set(RW_KINDS);
     const s = newGame('T', 'x');
     s.level = 12;
-    expect(pickRwKind(s, makeRng(1))).toBe(null);
+    expect(pickRwKind(s, makeRng(1), all)).toBe(null);
     s.level = 13;
-    expect(freshRwKinds(s)).toEqual(['front']);
-    expect(pickRwKind(s, makeRng(1))).toBe('front');
-    expect(freshRwKinds(s)).toEqual([]);
+    expect(freshRwKinds(s, all)).toEqual(['front']);
+    expect(pickRwKind(s, makeRng(1), all)).toBe('front');
+    expect(freshRwKinds(s, all)).toEqual([]);
     s.level = 17;
-    expect(pickRwKind(s, makeRng(1))).toBe('modal');
+    // A word without a sentence for the new kind asks one it has; the new kind waits for the next.
+    expect(pickRwKind(s, makeRng(1), new Set<RwKind>(['front']))).toBe('front');
+    expect(pickRwKind(s, makeRng(1), new Set<RwKind>(['weil']))).toBe(null);
+    expect(pickRwKind(s, makeRng(1), all)).toBe('modal');
     // A player placed high gets no burst of old kinds.
     const p = newGame('T', 'x');
     p.level = 100;
-    expect(freshRwKinds(p)).toEqual([]);
-    for (let i = 0; i < 30; i++) expect(RW_KINDS).toContain(pickRwKind(p, makeRng(i)));
-    for (let i = 0; i < 30; i++) expect(pickRwKind(p, makeRng(i))).not.toBe('nominal');
+    expect(freshRwKinds(p, all)).toEqual([]);
+    for (let i = 0; i < 30; i++) expect(RW_KINDS).toContain(pickRwKind(p, makeRng(i), all));
+    for (let i = 0; i < 30; i++) expect(pickRwKind(p, makeRng(i), all)).not.toBe('nominal');
   });
 
-  it('改写怪 below 121: the only kind, 5%; a fresh rewrite kind makes the next met monster one', () => {
+  it('改写怪 below 121: the only kind, only for a word with a sentence for it; a fresh rewrite kind makes the next met monster one', () => {
     const s = newGame('T', 'x');
-    const w = WORDS.find((x) => x.pos === 'n')!;
+    const w = WORDS.find((x) => x.pos === 'n' && ownRewrites(x).has('front') && ownRewrites(x).has('modal'))!;
+    const none = WORDS.find((x) => x.pos === 'n' && !ownRewrites(x).size)!;
     s.level = 17;
     s.flags.b2Met = 'rewrite';
     s.flags.rwMet = 'front';
+    expect(rollB2Mon(s, none, () => 0)).toBe(null);
     expect(rollB2Mon(s, w, () => 0.99)).toBe('rewrite'); // 情态动词 just opened
     s.flags.rwMet = 'front,modal';
     expect(rollB2Mon(s, w, () => 0.99)).toBe(null);
     expect(rollB2Mon(s, w, () => 0.01)).toBe('rewrite');
+    expect(rollB2Mon(s, none, () => 0)).toBe(null);
     const t = rwTask('modal', makeRng(2));
     expect(t.sys).toBe('rewrite');
     expect(t.special).toBe(true);

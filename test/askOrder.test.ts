@@ -123,13 +123,16 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
   const bad = (rule: string) => broken.push(`${rule}\n    ${m.story.join('\n    ')}`);
   if (q.review || q.partner) bad('1 别的词的题混进来了');
   const line = q.gram?.full ?? q.full;
-  if (q.gram && !ownKind(b, q) && line) {
+  const rewrite = q.gram?.sys === 'rewrite';
+  if (q.gram && (rewrite || !ownKind(b, q)) && line) {
     const own = (EXAMPLES[w.id] ?? []).some((x) => {
       const p = parse(x);
       return !!p && flat(p.before + p.blank + p.after) === flat(line);
     });
-    if (!own && !hasWordIn(line, w)) bad(`1 语法题的句子里没有这个词：${line}`);
+    if (!own && !hasWordIn(line, w) && !(rewrite && hasWordIn(q.focus, w))) bad(`1 语法题的句子里没有这个词：${line}`);
   }
+  // 改写怪 while the whole sentence is typed, it must not be saying it (half a sentence of three words or more).
+  if (rewrite && flat(b.intent.line).split(' ').length > 2 && holds(flat(q.answer), flat(b.intent.line))) bad(`3 要写的整句，怪正说着前半句：${b.intent.line}`);
   if (picked(move)) return;
   const same = face(q);
   if (m.right.has(same) && !b.phrase) bad('2 答对过的同一题又问'); // ④
@@ -365,7 +368,7 @@ function known(s: GameState, w: Word, past: Past, rng: Rng): void {
 /** The half sentence some monsters shout first, as the controller gives it. */
 function withSaying(p: Play, b: Battle): Battle {
   if (b.verify || b.pluralMon || b.letterMon) return b;
-  const say = rollSaying(p.s, b.word, p.rng);
+  const say = rollSaying(p.s, b, p.rng);
   if (say) {
     b.saying = say;
     if (b.intent.kind !== 'charge' && b.intent.kind !== 'flee') b.intent = { ...b.intent, ...shoutLine(say), caseArt: undefined };
@@ -521,8 +524,7 @@ describe('一场里的出题顺序：四条规矩', () => {
               const w = WORD_BY_ID[id];
               if (!w) continue;
               if (p.rng() < 0.7) known(p.s, w, 'due', p.rng);
-              const b = startBattle(p.s, w, p.rng);
-              if (b.letterMon) continue;
+              const b = startBattle(p.s, w, p.rng, { plain: true });
               toDungeon(b, kind, f.id === 'fam' ? '' : f.id);
               b.directOffer = false;
               b.monster.hp = b.monster.maxHp = monsterStats(p.s.level, b.stage, b.kind, b.overdue).hp;
@@ -547,6 +549,8 @@ describe('一场里的出题顺序：四条规矩', () => {
     ['镜像怪', 45, (b) => b.mirror],
     ['结构魔', 100, (b) => b.structMon],
     ['发音怪', 100, (b) => b.pronMon],
+    // Its kinds open one after the other: 放句首 13, 情态动词 17, 完成时 32, weil 36, 被动 82, 关系从句 86, 名词式 141.
+    ...[14, 18, 33, 90, 150].map((lv): [string, number, (b: Battle) => unknown] => [B2_MON.rewrite.zh, lv, (b) => b.b2Mon === 'rewrite']),
     ...(Object.keys(B2_MON) as B2Mon[]).map((k): [string, number, (b: Battle) => unknown] => [B2_MON[k].zh, Math.max(45, B2_MON[k].from + 1), (b) => b.b2Mon === k]),
   ];
   for (const [zh, lv, is, region] of RARE)

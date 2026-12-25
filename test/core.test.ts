@@ -919,10 +919,10 @@ describe('接句怪', () => {
     expect(resolveTurn(s, b, 'attack', q, `${say.a} ${say.b}`, makeRng(9)).correct).toBe(true);
     // Lv3+, and never on a word without any line.
     let n = 0;
-    for (let i = 0; i < 400; i++) if (rollSaying(s, mail, makeRng(i))) n++;
+    for (let i = 0; i < 400; i++) if (rollSaying(s, startBattle(s, mail, makeRng(3)), makeRng(i))) n++;
     expect(n).toBeGreaterThan(20);
     s.level = 2;
-    expect(rollSaying(s, mail, makeRng(1))).toBeUndefined();
+    expect(rollSaying(s, startBattle(s, mail, makeRng(3)), makeRng(1))).toBeUndefined();
   });
   it('is typed from Lv6, picked from three below', async () => {
     const { sayingQuestion } = await import('../src/core/combat');

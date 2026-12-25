@@ -25,6 +25,7 @@ import { gradeOrder, gradeSlot, ownOrder, linkTask, orderTask, SLOT_RECENT, slot
 import type { LinkRow } from '../data/links';
 import { has } from './unlocks';
 import { B2_CFG, B2_MON, b2Task, rollB2Mon, type B2Mon } from './b2mons';
+import { ownRewrites } from './gram/ownRewrite';
 import { pickRwKind, rwMonLine, type RwKind } from './gram/rewrite';
 import { echoOptions, echoTask, notePron, PRON_MON, pronMonOk, type EchoTask } from './pron';
 import { count } from './items';
@@ -567,7 +568,8 @@ export function startBattle(
   s: GameState,
   word: Word,
   rng: Rng,
-  opts: { isEcho?: boolean; tutorial?: Tutorial; trial?: string; rare?: boolean; elite?: boolean; challenge?: boolean; struct?: boolean; c1?: boolean } = {},
+  /** `plain`: a fight with questions of its own (语法秘境): the word comes as none of the special kinds. */
+  opts: { isEcho?: boolean; tutorial?: Tutorial; trial?: string; rare?: boolean; elite?: boolean; plain?: boolean; challenge?: boolean; struct?: boolean; c1?: boolean } = {},
 ): Battle {
   const t = now(s);
   // 快速通道: a 推定会 word comes as a new monster with the 「我认识它」 offer; its entry is dropped (missed unless named).
@@ -598,6 +600,7 @@ export function startBattle(
   const hp0 = st.hp;
   const monster: MonsterState = { lvl, hp: hp0, maxHp: hp0, dmg: st.dmg, vulnerable: 0, burn: 0, poison: 0, chilled: false, broken: 0 };
   const tutorial = opts.tutorial ?? null;
+  const special = !tutorial && !opts.trial && !opts.elite && !opts.plain;
   if (tutorial === 'loss') {
     monster.lvl = s.level + 6;
     monster.hp = monster.maxHp = 999;
@@ -656,7 +659,7 @@ export function startBattle(
   const retiredPl = canPlural && !!s.words[word.id]?.retired;
   // 试玩 2026-12-09: a 挑战怪 or 复习怪 opens with a sentence of the singular word, so it never comes as a crowd; nor does a
   // word never met before (its page and its first writing are the singular), nor a C1 field monster (it asks the hard ones).
-  if (canPlural && !c1 && kind !== 'new' && !opts.isEcho && !tutorial && !opts.trial && !opts.elite && word.family !== 'truhe' && (retiredPl || (!challenge && !isReview && rng() < CONFIG.phase.pluralChance))) {
+  if (canPlural && !c1 && kind !== 'new' && !opts.isEcho && special && word.family !== 'truhe' && (retiredPl || (!challenge && !isReview && rng() < CONFIG.phase.pluralChance))) {
     b.pluralMon = true;
     b.pluralDue = true;
     monster.hp = monster.maxHp = Math.round(monster.maxHp * CONFIG.phase.pluralHp);
@@ -666,9 +669,9 @@ export function startBattle(
     delete s.flags.nextHalt;
   }
   // 红名怪 (opts.struct) is always the 结构魔: no Perfekt, notice or mirror roll.
-  b.perfekt = opts.struct ? false : perfektBattle(s, word, kind, rng, !!tutorial || !!opts.trial);
+  b.perfekt = opts.struct ? false : perfektBattle(s, word, kind, rng, !!tutorial || !!opts.trial || !!opts.plain);
   // 告示怪 / 信件怪 (15): now and then a field monster of a zone with a notice carries it.
-  if (!b.perfekt && !opts.struct && !tutorial && !opts.trial && !opts.elite && !opts.isEcho && !challenge && s.level >= NOTICE_CFG.from && kind !== 'new' && rng() < NOTICE_CFG.chance) {
+  if (!b.perfekt && !opts.struct && special && !opts.isEcho && !challenge && s.level >= NOTICE_CFG.from && kind !== 'new' && rng() < NOTICE_CFG.chance) {
     // A C1 field monster below region 17 stands in a 蚀变④ scene (s.region stays 9–12 there): it draws from the
     // segment-19 C1 articles, not the region's B1 ones. `reread`: the article was drawn before (the draw stamps it
     // read), so a C1 article bonus is for a really unread one only (review 1.0.12).
@@ -694,7 +697,7 @@ export function startBattle(
     }
   }
   // 文章群怪 (121+): a new word of a B2 article always comes with its article (the pack joins in the controller).
-  if (!b.notice && !opts.struct && !tutorial && !opts.trial && !opts.elite && !opts.isEcho && !challenge && kind === 'new' && s.level >= ARTICLE_B2_CFG.from) {
+  if (!b.notice && !opts.struct && special && !opts.isEcho && !challenge && kind === 'new' && s.level >= ARTICLE_B2_CFG.from) {
     const a = articleOfWord(word);
     if (a) {
       b.notice = { id: a.id, i: 0 };
@@ -705,33 +708,33 @@ export function startBattle(
     }
   }
   // 镜像怪 (35): a verb with a reflexive use sometimes comes as its mirror (not before you have met it).
-  if (!b.perfekt && !b.notice && !opts.struct && !tutorial && !opts.trial && !opts.elite && s.level >= MIRROR.from && kind !== 'new' && hasMirror(word) && rng() < MIRROR.chance) {
+  if (!b.perfekt && !b.notice && !opts.struct && special && s.level >= MIRROR.from && kind !== 'new' && hasMirror(word) && rng() < MIRROR.chance) {
     b.mirror = true;
     b.log.push({ text: `镜像怪：它照出了你的样子——这一战考反身代词（mich / dich / sich…）。`, tone: 'info' });
   }
   // 结构魔 (B1 红名): a verb you have met sometimes comes as a weil-worm — it drags the verb to the end of the clause.
-  if (!b.perfekt && !b.notice && !b.mirror && !tutorial && !opts.trial && !opts.elite && s.level >= STRUCT.from && kind !== 'new' && word.pos === 'v' && structTasks(word).length && (opts.struct || rng() < STRUCT.chance)) {
+  if (!b.perfekt && !b.notice && !b.mirror && special && s.level >= STRUCT.from && kind !== 'new' && word.pos === 'v' && structTasks(word).length && (opts.struct || rng() < STRUCT.chance)) {
     b.structMon = true;
     b.log.push({ text: `结构魔：weil 蠕虫缠在它身上，把动词拖到了句尾。用从句语序回答（…, weil ich … 动词），别的招式只刮掉一半。`, tone: 'info' });
   }
   // 发音怪 (83): a word on a hard sound pair sometimes comes as one.
-  if (!b.perfekt && !b.notice && !b.mirror && !b.structMon && !tutorial && !opts.trial && !opts.elite && !opts.isEcho && s.level >= PRON_MON.from && kind !== 'new' && pronMonOk(word) && rng() < PRON_MON.chance) {
+  if (!b.perfekt && !b.notice && !b.mirror && !b.structMon && special && !opts.isEcho && s.level >= PRON_MON.from && kind !== 'new' && !b.pluralMon && pronMonOk(word) && rng() < PRON_MON.chance) {
     b.pronMon = true;
     b.log.push({ text: `发音怪：它只认清楚的发音——每一击都要分清它和它的近音词。别的招式只擦过它。`, tone: 'info' });
   }
   // B2 怪种 (121+; the 改写怪 from 13, Lucas 2026-12-10 选 14): a met word monster sometimes comes as one of the kinds
   // open at your level.
-  if (!b.perfekt && !b.notice && !b.mirror && !b.structMon && !b.pronMon && !tutorial && !opts.trial && !opts.elite && !opts.isEcho && !challenge && kind !== 'new' && word.pos !== 'phr') {
+  if (!b.perfekt && !b.notice && !b.mirror && !b.structMon && !b.pronMon && special && !opts.isEcho && !challenge && kind !== 'new' && word.pos !== 'phr' && !b.pluralMon) {
     const k = rollB2Mon(s, word, rng);
     if (k) {
       b.b2Mon = k;
-      if (k === 'rewrite') b.rwKind = pickRwKind(s, rng) ?? 'nominal';
+      if (k === 'rewrite') b.rwKind = pickRwKind(s, rng, ownRewrites(word)) ?? undefined;
       b.log.push({ text: `${k === 'rewrite' ? rwMonLine(b.rwKind!) : B2_MON[k].log}别的招式只擦过它。`, tone: 'info' });
     }
   }
   // 听段题 (34) / 盲听 (91): about 1 in 8 field monsters opens with a listening question.
   // (Not on a 斩杀 / 回响 check: that one has to be written before anything of it is heard.)
-  if (!b.perfekt && !b.notice && !b.mirror && !b.structMon && !b.pronMon && !b.b2Mon && !b.verify && !tutorial && !opts.trial && !opts.elite && !opts.isEcho && kind !== 'new') {
+  if (!b.perfekt && !b.notice && !b.mirror && !b.structMon && !b.pronMon && !b.b2Mon && !b.verify && special && !opts.isEcho && kind !== 'new') {
     const lk = rollListen(s.level, word, rng);
     if (lk) {
       b.listenMon = lk;
@@ -739,12 +742,12 @@ export function startBattle(
     }
   }
   // 回音怪 (2026-11-23): a word with a minimal-pair partner sometimes asks the pair, once its own word is written.
-  if (has(s.level, 'pron') && !tutorial && !opts.trial && !opts.elite && !b.pluralMon && !b.pronMon && !b.letterMon) b.echoPair = echoTask(s, word, rng) ?? undefined;
+  if (has(s.level, 'pron') && special && !b.pluralMon && !b.pronMon && !b.letterMon) b.echoPair = echoTask(s, word, rng) ?? undefined;
   b.intent = nextIntent(s, b, rng);
   perfektGuard(s, b);
   // 直接叫名: only on the very first meeting, once typing is open, never in teaching, trial, elite or phrase fights.
   // 挑战怪开场 (Lucas 2026-12-16): a never-met 挑战怪 gets the same offer instead of a forced dictation.
-  if (kind === 'new' && !s.words[word.id] && has(s.level, 'typing') && !tutorial && !opts.trial && !opts.elite && !opts.isEcho && !b.pluralMon && word.family !== 'truhe' && word.pos !== 'phr') {
+  if (kind === 'new' && !s.words[word.id] && has(s.level, 'typing') && special && !opts.isEcho && !b.pluralMon && word.family !== 'truhe' && word.pos !== 'phr') {
     b.directOffer = true;
     if (challenge) b.challengeDirect = true;
   }
@@ -888,7 +891,8 @@ function nextIntent(s: GameState, b: Battle, rng: Rng): Intent {
     };
     const reads = !!b.word.art && s.level >= CONFIG.phase.accFrom;
     const v = ownVoice(s, b, reads ? caseOk : undefined);
-    if (v) intent = { ...intent, line: v.line, zh: v.zh, full: v.full, fullZh: v.fullZh, caseArt: reads && caseOk(v.idx) ? slotArticle(b.word, v.idx)! : undefined };
+    if (!v && b.rwKind) intent = { ...intent, ...MUMBLE };
+    else if (v) intent = { ...intent, line: v.line, zh: v.zh, full: v.full, fullZh: v.fullZh, caseArt: reads && caseOk(v.idx) ? slotArticle(b.word, v.idx)! : undefined };
   }
   // 格位姿态: the stance stays picked while the case stays the same; a line in another case asks for a new pick.
   if (b.intent) b.phasePrev = { phase: b.phase, affinityPaid: b.affinityPaid, c: lineCase(b, b.intent) };
@@ -915,11 +919,14 @@ function ownVoice(s: GameState, b: Battle, fits: (i: number) => boolean = () => 
   const lines = ownSentences(b.word);
   const next = gapNext(s, b);
   const seen = (i: number) => !!b.shownLines?.includes(lines[i]) || !!b.saidLines?.includes(lines[i]);
+  // 改写怪: a sentence it will ask for (again) is not said before.
+  const kept = new Set(rewritesLeft(b).map((t) => lineKey(t.full!)));
   const say = (ok: (i: number) => boolean) => {
-    const x = voiceLine(b.word, n, ok);
-    return x && ok(x.idx) ? x : null;
+    const free = (i: number) => !kept.has(lines[i]) && ok(i);
+    const x = voiceLine(b.word, n, free);
+    return x && free(x.idx) ? x : null;
   };
-  return say((i) => fits(i) && next.has(lines[i])) ?? say((i) => fits(i) && seen(i)) ?? say(seen) ?? say(fits) ?? voiceLine(b.word, n);
+  return say((i) => fits(i) && next.has(lines[i])) ?? say((i) => fits(i) && seen(i)) ?? say(seen) ?? say(fits) ?? say(() => true);
 }
 
 /** The case a line asks for (nom when the stance comes from the name alone). */
@@ -1617,7 +1624,8 @@ export function dictAll(w: Word, open: (p: Parsed) => boolean = () => true): Que
   const noun = hasArticleQuestion(w);
   return (EXAMPLES[w.id] ?? [])
     .map(parse)
-    .filter((p): p is Parsed => !!p && !!p.zh && (!noun || ARTICLE_RE.test(`${p.blank} `)) && !showsWord(w, `${p.before} ${p.after}`) && open(p))
+    // (Es ___ manchmal vor, dass der Bus einfach nicht kommt.: the answer stands in the rest of the sentence.)
+    .filter((p): p is Parsed => !!p && !!p.zh && (!noun || ARTICLE_RE.test(`${p.blank} `)) && !showsWord(w, `${p.before} ${p.after}`) && !hasWords(`${p.before} ${p.after}`, p.blank) && open(p))
     .map((p) => {
       // The dictionary form in its sentence (das Brot, kaufen) is a typed question; a changed form (einen Tee, kaufst) is 填变形.
       const same = normalize(p.blank) === normalize(fullForm(w)) || normalize(p.blank) === normalize(w.de);
@@ -2123,8 +2131,8 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     }
     if (b.mirror) return draw(() => mirrorTask(w, rng, s.level));
     const kind = b.b2Mon;
-    const tasks = b.structMon ? structTasks(w) : [];
-    const own = kind ? draw(() => b2Task(s, w, rng, kind, b.rwKind), false) : tasks.length ? draw(() => pick(rng, tasks), false) : null;
+    const tasks = b.structMon ? structTasks(w) : rewritesLeft(b);
+    const own = kind && kind !== 'rewrite' ? draw(() => b2Task(s, w, rng, kind), false) : tasks.length ? draw(() => pick(rng, tasks), false) : null;
     return own && lastAsk(b)?.lv === null ? deeper() ?? own : own;
   }
 
@@ -2400,8 +2408,17 @@ function lookAt(b: Battle): void {
   seenNow = new Set(b.shownLines ?? []);
   // Its shouted half comes back as a question of its own, so no other question shows that sentence first.
   if (b.saying && !b.sayingDone) seenNow.add(lineKey(`${b.saying.a} ${b.saying.b}`));
+  for (const t of rewritesLeft(b)) seenNow.add(lineKey(t.full!));
   const cur = b.intent?.full ? lineKey(b.intent.full) : '';
   preferNow = cur && !seenNow.has(cur) ? cur : '';
+}
+
+/** 改写怪: what it can still ask to be rewritten: sentences not on screen yet, and the ones missed. */
+function rewritesLeft(b: Battle): GramTask[] {
+  return ((b.rwKind && ownRewrites(b.word).get(b.rwKind)) || []).filter((t) => {
+    const k = askKey(gramQuestion(t)), had = (b.asks ?? []).filter((a) => a.k === k);
+    return had.length ? !had.some((a) => a.ok) : !b.shownLines?.includes(lineKey(t.full!));
+  });
 }
 
 /** Several draws: a generator that came up with a known question may still have a new one. */
@@ -2554,12 +2571,13 @@ export function sayingQuestion(s: GameState, say: SayLine, rng: Rng): Question {
   return { type: 'saying', prompt, focus, options: shuffle(rng, [say.b, ...others]), answer: say.b, say };
 }
 
-/** Rolls whether a fresh one-on-one monster is a 接句怪 (Lv3+, about 1 in 8) — only when its word has a line. */
-export function rollSaying(s: GameState, w: Word, rng: Rng): SayLine | undefined {
+/** Rolls whether a fresh one-on-one monster is a 接句怪 (Lv3+, about 1 in 8) — only when its word has a line (a 改写怪: one it
+ *  will not ask to be rewritten). */
+export function rollSaying(s: GameState, b: Battle, rng: Rng): SayLine | undefined {
   if (s.level < SAYING_CFG.fromLevel || rng() >= SAYING_CFG.chance) return undefined;
-  return sayLineFor(w, rng);
+  const say = sayLineFor(b.word, rng);
+  return say && rewritesLeft(b).some((t) => lineKey(t.full!) === lineKey(`${say.a} ${say.b}`)) ? undefined : say;
 }
-
 
 /** The sentence pattern the next 句式 on this monster uses: only for words in your wordbook, each pattern once per fight. */
 export function sentencePattern(s: GameState, b: Battle): Pattern | null {
@@ -3469,7 +3487,7 @@ export function resolveTurn(
         mult *= talentDamage(s, b, q, { typedLike, clozeTyped, tier, phaseRight: phaseFx === 'right', broken: wasBroken || tier === 2, log });
         if (b.structMon && q.gram?.sys !== 'struct') mult *= STRUCT.otherMult;
         if (b.pronMon && !q.echo) mult *= PRON_MON.otherMult;
-        if (b.b2Mon && !q.gram?.special) mult *= B2_CFG.otherMult;
+        if (b.b2Mon && !q.gram?.special && (!b.rwKind || rewritesLeft(b).length)) mult *= B2_CFG.otherMult;
         const judged = b.judgement;
         if (judged) {
           mult *= 2;
@@ -4444,13 +4462,14 @@ export function splitSentenceZh(q: Question): { prompt: string; zh: string | nul
 
 export function lineLeaks(line: string | undefined, q: Question | null | undefined): boolean {
   if (!line || !q) return false;
+  const l = line.replace(/…\s*mmh\s*…/g, ' ');
+  return [q.answer, ...(q.alts ?? []), ...(q.gram?.alts ?? [])].some((a) => !!a && hasWords(l, a));
+}
+/** These words stand in the text, one after the other. */
+function hasWords(text: string, part: string): boolean {
   const norm = (x: string) => ` ${x.toLowerCase().replace(/[^a-zäöüß\s]/g, ' ').replace(/\s+/g, ' ').trim()} `;
-  const l = norm(line.replace(/…\s*mmh\s*…/g, ' '));
-  const answers = [q.answer, ...(q.alts ?? []), ...(q.gram?.alts ?? [])].filter((a): a is string => !!a);
-  return answers.some((a) => {
-    const n = norm(a).trim();
-    return n.length >= 2 && l.includes(` ${n} `);
-  });
+  const n = norm(part).trim();
+  return n.length >= 2 && norm(text).includes(` ${n} `);
 }
 
 /** 规律书 2.0 (1.0.78): the book entry a question belongs to (counted, and 「看语法」 after a wrong answer), or null. */

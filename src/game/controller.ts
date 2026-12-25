@@ -916,11 +916,11 @@ export class Controller {
       this.battle = startPhraseBattle(s, m.phrase, this.rng, m.zone);
     } else {
       this.entity = m;
-      this.battle = startBattle(s, m.word, this.rng, { isEcho: m.isEcho, tutorial, trial: opts.trial, rare: m.rare, challenge: m.challenge, struct: opts.struct || m.red, c1: c1Field(s, m.zone, m.node) });
+      this.battle = startBattle(s, m.word, this.rng, { isEcho: m.isEcho, tutorial, trial: opts.trial, plain: !!this.gramRun, rare: m.rare, challenge: m.challenge, struct: opts.struct || m.red, c1: c1Field(s, m.zone, m.node) });
       // 斩杀: a word being verified shouts no half sentence (it could show its letters).
       // 试玩 #22/#81: a 复数怪 (its stance is always die) and a grammar-dungeon fight (every question asks the floor's rule) shout none either.
       if (!tutorial && !opts.trial && !this.battle.verify && !this.battle.pluralMon && !this.battle.letterMon && !this.gramRun) {
-        const say = rollSaying(s, m.word, this.rng);
+        const say = rollSaying(s, this.battle, this.rng);
         if (say) {
           this.milestone('m_saying');
           this.battle.saying = say;

@@ -20,6 +20,7 @@ const strip = (s: string) => s.trim().replace(/[.!?]$/, '');
 /** The first word small again, unless it is a noun, a name or Sie (Sie kommt: small, that is she). */
 export const small = (s: string, verb = '') => {
   const w = s.split(' ')[0];
+  if (w === 'Morgen') return `m${s.slice(1)}`; // Morgen früh …: the noun would have its article
   const v = verb || (s.split(' ')[1] ?? '');
   if ((w === 'Sie' && /[a-zäöüß]$/.test(v) && (!/(n|sind)$/.test(v) || /^(kann|begann|gewann)$/.test(v))) || /^Ihr(e|en|em|er|es)?$/.test(w)) return s[0].toLowerCase() + s.slice(1);
   return NAMES.test(w) || (nounOf(w) && !/^(der|die|das|mein|dein|sein|ihr|ein)/i.test(w)) ? s : s[0].toLowerCase() + s.slice(1);
