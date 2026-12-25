@@ -28,6 +28,8 @@ export interface Echo {
   y: number;
   /** 1.0.11: the region you died in (the echo stands there, even on a word from another region). Older saves: the word's. */
   region?: number;
+  /** 精英三选一 (1.0.119): the boons you held when you fell. Beat it and they are yours again. */
+  boons?: import('./boons').Boon[];
 }
 
 export interface Settings {
@@ -151,6 +153,8 @@ export interface GameState {
   talents: Record<string, Record<string, number>>;
   /** 裂隙 run in progress (0.8, 91 级): gear counts for nothing while it is set. */
   rift?: RiftRun;
+  /** 精英三选一 (1.0.119): the boons of this trip, and three on offer until one is picked. Optional: absent = none. */
+  trip?: import('./boons').TripSave;
   /** 技能池: skills given beyond the level schedule (optional) and the skills taken into battle (optional). */
   pool?: import('./skillPool').PoolId[];
   loadout?: import('./skillPool').PoolId[];
