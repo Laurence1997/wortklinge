@@ -81,10 +81,18 @@ function sayForm(w: Word, say: { a: string; b: string }): string | undefined {
   return nounForm(w, { before: `${say.a} `, blank: toks.join(' '), after: '' });
 }
 
+/** What is typed: the answer, or only the blank of a frame that stands on the paper (Was hast du? Ich habe ___.). */
+export function typedOf(q: Question): string | undefined {
+  if (q.write !== 'slot' || !q.slot || !q.answer) return q.answer;
+  const [before, after = ''] = q.slot.frame.split('___');
+  return q.answer.slice(before.length, q.answer.length - after.length).trim();
+}
+
 /** The form this question wants written, or undefined when it asks for something else (a choice, a whole sentence). A
  *  typed grammar answer counts as written too: Bitte wenden Sie … is not asked after wenden. */
 export function formOf(w: Word, q: Question): string | undefined {
   if (q.type === 'saying') return q.say && sayForm(w, q.say);
+  if (q.write === 'slot' && q.slot) return nounForm(w, { before: q.slot.frame.split('___')[0], blank: typedOf(q)!, after: '.' });
   if (q.gram) return q.options || q.gram.sys === 'notice' ? undefined : gramForm(w, q);
   if (q.options || !q.answer || q.write || q.echo || q.combo || q.split || q.pool === 'colloc' || q.type === 'storm') return undefined;
   if (q.pat) return q.type === 'cloze' ? 'pat' : undefined; // the key words are the same in all its sentences
@@ -219,7 +227,7 @@ export function justGave(b: Battle, q: Question): boolean {
   const full = lineOf(q);
   if (full && (shown.includes(full) || full === b.justHeard)) return true;
   if (!lastAsk(b)?.ok || q.options) return false;
-  const a = formOf(b.word, q) ? flat(q.answer) : '';
+  const a = formOf(b.word, q) ? flat(typedOf(q)) : '';
   return !!a && shown.some((x) => ` ${x} `.includes(` ${a} `));
 }
 

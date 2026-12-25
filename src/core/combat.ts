@@ -1,7 +1,7 @@
 // Turn-based combat as a reading game: the monster says its next move in German,
 // you pick a counter, then answer a question. You act first.
 
-import { askedRight, askKey, auxShown, flat, floorOf, formInLine, formOf, hasPlural, justGave, lastAsk, layerOf, lineBack, lineDone, mayAsk, newAsk, ownDone, shownBy, written, type Asked } from './askOrder';
+import { askedRight, askKey, auxShown, flat, floorOf, formInLine, formOf, hasPlural, justGave, lastAsk, layerOf, lineBack, lineDone, mayAsk, newAsk, ownDone, shownBy, typedOf, written, type Asked } from './askOrder';
 import { isPreviewed } from './preview';
 import { genderHint } from './genderRules';
 import { CONFIG, DAY, HOUR, monsterHpAt, playerBaseHp } from './config';
@@ -1844,7 +1844,8 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     }
     return null;
   };
-  /** 槽位造句 (2026-11-22): it asks, you answer with its word. The same form goes into every frame, so once a fight. */
+  /** 槽位造句 (2026-11-22): it asks, you answer with its word. The same form goes into every frame, so once a fight, and
+   *  only while that form is still to be written (after einen Onkel no 「Was hast du?」). */
   const slotQ = (who = ''): Question | null => {
     if (!isNoun || (b.asks ?? []).some((a) => a.ok && a.k.startsWith('slot|'))) return null;
     const t = slotTask(w, rng, (p) => lastAsk(b)?.k !== `slot|${p}`);
@@ -2035,7 +2036,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     const pb = prepBlankTask(s, w, rng, (full) => seenNow.has(lineKey(full)), (t) => mayAsk(b, gramQuestion(t)));
     if (pb) out.push({ q: gramQuestion(pb, boardDue(s, pb.sys)), wt: 1.5 });
     const slot = has(s.level, 'slot') ? slotQ() : null;
-    if (slot) out.push({ q: slot, wt: 2 });
+    if (slot && mayAsk(b, slot)) out.push({ q: slot, wt: 2 });
     if (has(s.level, 'wordOrder')) {
       const order = (answer: string, prompt = '', focus = ''): Question => ({ type: 'cloze', write: 'order', prompt, focus, answer, full: answer });
       const t = orderTask(w, rng, (full) => !heard(full) && mayAsk(b, order(full)));
@@ -2185,10 +2186,12 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     }
     const ruled = rule === 'shift' ? shiftedQ() : rule === 'echo' ? echoedQ() : rule === 'syn' && seg === 1 && !ownDone(b) ? synQ() : null;
     if (ruled) return ruled;
-    if (!ownDone(b)) return writeWord();
+    // 反问者: its question has the word written, with its article; after that it would only be the same again.
+    const asks = rule === 'ask' && seg === 2 ? slotQ('反问者：') : null;
+    if (!ownDone(b)) return asks && !missed ? asks : writeWord();
     if (seg === 1) return deeper();
     // ③ 写 (rev 425/459): rule-checked here; from level 10 a logged-in player's sentence also goes to the AI teacher.
-    const more = [rule === 'ask' ? slotQ('反问者：') : null, ...((b.asks ?? []).filter((a) => a.ok && a.lv === 2).length < 2 && floorOf(b) < 3 ? forms().map((x) => x.q) : []), composeQ(s, w)];
+    const more = [asks && mayAsk(b, asks) ? asks : null, ...((b.asks ?? []).filter((a) => a.ok && a.lv === 2).length < 2 && floorOf(b) < 3 ? forms().map((x) => x.q) : []), composeQ(s, w)];
     return more.find((q): q is Question => !!q && newAsk(b, q)) ?? null;
   }
 
@@ -4474,7 +4477,7 @@ export function splitSentenceZh(q: Question): { prompt: string; zh: string | nul
 export function lineLeaks(line: string | undefined, q: Question | null | undefined): boolean {
   if (!line || !q) return false;
   const l = line.replace(/…\s*mmh\s*…/g, ' ');
-  return [q.answer, ...(q.alts ?? []), ...(q.gram?.alts ?? [])].some((a) => !!a && hasWords(l, a));
+  return [typedOf(q), ...(q.alts ?? []), ...(q.gram?.alts ?? [])].some((a) => !!a && hasWords(l, a));
 }
 /** These words stand in the text, one after the other. */
 function hasWords(text: string, part: string): boolean {

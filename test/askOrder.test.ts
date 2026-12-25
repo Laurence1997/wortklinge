@@ -68,6 +68,16 @@ function form(w: Word, answer: string): string {
 }
 const noArticle = (x: string): string => x.replace(/^(der|die|das|den|dem|des) /, '');
 
+/** What is typed into a question that wants a word written: its answer, for 「它问…」 what goes into the blank of the
+ *  frame on the paper (Ich habe ___.); undefined for a choice or a whole sentence. */
+function typedInto(q: Question): string | undefined {
+  if (q.write === 'slot' && q.slot) {
+    const [a, z] = q.slot.frame.split('___');
+    return q.answer!.slice(a.length, q.answer!.length - z.length);
+  }
+  return q.options || q.write || q.type === 'sentence' || q.pat ? undefined : q.gram?.answer ?? q.answer;
+}
+
 /** Special monsters' own questions (③) and the player's own moves (②). */
 const picked = (move: Move): boolean => move === 'skill' || move === 'sentence';
 const ownKind = (b: Battle, q: Question): boolean =>
@@ -144,13 +154,13 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
   if (last?.face === same && !last.ok && !oneLeft && !q.whispered) bad('2 刚答错的同一题马上原样再问');
   if (line && m.whole.has(flat(line)) && !b.phrase) bad(`2 整句已经答对过，又拿这一句来问：${line}`);
   if (q.gram?.sys === 'hinHer' && m.wrote && flat(w.de).startsWith(flat(q.answer))) bad(`3 要填的「${q.answer}」就在刚写过的词里`);
-  const typed = !q.options && !q.write && q.type !== 'sentence' && !q.pat && !!q.answer;
+  const typed = typedInto(q);
   const samePlural = q.type === 'plural' && w.pl === w.de; // der Besucher, die Besucher: the letters are not the question
   if (typed && !ownKind(b, q)) {
-    const f = form(w, q.gram?.answer ?? q.answer!);
+    const f = form(w, typed);
     if (m.forms.has(f) && !samePlural) bad(`2 已经写对的「${f}」又要写一遍`);
     // ① a miss, or the page of a new word, may be followed by the same word.
-    if (last?.ok && !samePlural && m.retry !== same && holds(m.page, flat(q.answer))) bad(`3 答案「${q.answer}」刚在上一页露过`);
+    if (last?.ok && !samePlural && m.retry !== same && holds(m.page, flat(typed))) bad(`3 答案「${typed}」刚在上一页露过`);
   }
   if (q.gram?.lock) {
     // 锁链: three questions on one sentence, each only while its answer has not been read. (sich is part of the verb's name,
@@ -159,8 +169,8 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
   } else if (line && !b.phrase && m.lines.includes(flat(line))) bad(`3 这句话刚在上一页整句露过：${line}`);
   if (typed && !q.gram && !q.pron && !q.whispered && !q.scrambled && w.pl !== w.de) {
     // (CD, DVD: the Chinese has the same letters.)
-    if (holds(flat(`${q.prompt} ${q.focus}`), flat(q.answer)) && !/^[A-Z]{2,}$/.test(q.answer!)) bad(`3 答案「${q.answer}」就写在题面上`);
-    if (!lineLeaks(b.intent.line, q) && holds(flat(b.intent.line), flat(q.answer))) bad(`3 答案「${q.answer}」就在怪说的话里`);
+    if (holds(flat(`${q.prompt} ${q.focus}`), flat(typed)) && !/^[A-Z]{2,}$/.test(typed)) bad(`3 答案「${typed}」就写在题面上`);
+    if (!lineLeaks(b.intent.line, q) && holds(flat(b.intent.line), flat(typed))) bad(`3 答案「${typed}」就在怪说的话里`);
   }
   // While the article is picked its line is on screen (in the answer phase the page hides a line that has the answer in it).
   if (stance && lineLeaks(b.intent.line, q)) bad(`3 选冠词的时候，怪说的话里就有这题的答案「${q.answer}」`);
@@ -327,9 +337,9 @@ function note(b: Battle, q: Question, move: Move, m: Seen, ok: boolean, whole: s
   if (!ok) return;
   m.right.add(face(q));
   if (q.write === 'order' || q.type === 'sentence' || (q.gram?.full && a === flat(q.gram.full))) m.whole.add(a);
-  const typed = !q.options && !q.write && q.type !== 'sentence' && !q.pat && !q.pool;
+  const typed = q.pool ? undefined : typedInto(q);
   if (mine(q) && typed && !b.phrase) {
-    const f = form(w, q.answer ?? '');
+    const f = form(w, typed);
     m.forms.add(f).add(noArticle(f));
     // A noun is written once it stands there with its article.
     const whole = !hasArticleQuestion(w) || f !== noArticle(f);
