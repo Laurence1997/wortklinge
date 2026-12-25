@@ -14,12 +14,12 @@ const s = (keys: string[], zh: string, ans: string, wrong: string[]): GapItem =>
 /** nomAdj without etwas / nichts in front (der Kranke, ein Bekannter): the ending is the adjective's, not always -es. */
 const like = (x: GapItem): GapItem => ({ ...x, prompt: '形容词变名词：大写，词尾照形容词变' });
 /** posVerb: how the thing is put, or how it is (hängen, setzen, stecken next to stellen, legen). */
-const put = (x: GapItem): GapItem => ({ ...x, prompt: '放：竖着 stellen，平着 legen，挂 hängen，让人坐下 setzen，塞进去 stecken' });
-const is = (x: GapItem): GapItem => ({ ...x, prompt: '在：立着 stehen，平放着 liegen，挂着 hängen，坐着 sitzen，插着 stecken' });
+const put = (x: GapItem): GapItem => ({ ...x, prompt: '放（Wohin?）：选对的动词' });
+const is = (x: GapItem): GapItem => ({ ...x, prompt: '在（Wo?）：选对的动词' });
 /** compare, in front of a noun: the degree and the adjective's ending. */
 const most = (x: GapItem): GapItem => ({ ...x, prompt: '名词前面的最高级：形容词 + (e)st + 词尾' });
 const more = (x: GapItem): GapItem => ({ ...x, prompt: '名词前面的比较级：形容词 + er + 词尾' });
-const home = (x: GapItem): GapItem => ({ ...x, prompt: '回家 nach Hause，在家 zu Hause' });
+const home = (x: GapItem): GapItem => ({ ...x, prompt: '「家」：选对的说法' });
 
 export const GAP_MORE: Record<string, GapItem[]> = {
   subConj: [

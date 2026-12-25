@@ -271,7 +271,7 @@ const POS_VERB: Spec = {
   sys: 'posVerb',
   re: /\b(stelle|stellst|stellt|stellen|stehe|stehst|steht|stehen|lege|legst|legt|legen|liege|liegst|liegt|liegen)\b/,
   group: 1,
-  prompt: '放还是在：stellen / legen 是放（Wohin?），stehen / liegen 是在（Wo?）',
+  prompt: '放（Wohin?）还是在（Wo?）：选对的动词',
   rule: 'stellen / legen：把东西放到某处（动作，Wohin? + 第四格）；stehen / liegen：东西在某处（状态，Wo? + 第三格）。',
   // Separable or fixed uses (aufstehen, vorstellen, es liegt an …) are not the place pair.
   skip: (m, de) => /\b(auf|an|vor|fest|her|aus|zu|ein|ab|um|still|bereit|hin|fern|zurück|dar|weg)[.!?,]/.test(de.slice(m.index)) || /\bsich\b|\b(mich|dich|uns|euch)\b/.test(de) || !/\b(?:(?:auf|in|an|unter|über|neben|hinter|vor|zwischen) (?:dem|den|der|die|das|einem|einen|einer|eine|ein|meinem|meinen|meiner|meine|mein|deinem|deinen|deiner|deine|dein|seinem|seinen|seiner|seine|sein|ihrem|ihren|ihrer|ihre|unserem|unseren|unserer|unsere)|im|am|ins|aufs)\b/.test(de),
@@ -426,7 +426,7 @@ const NEG_ADV: Spec = {
   sys: 'negAdv',
   re: /\b(noch nicht|nicht mehr)\b(?! als)/,
   group: 1,
-  prompt: '还没 / 不再：选 noch nicht 还是 nicht mehr',
+  prompt: '选 noch nicht 还是 nicht mehr',
   rule: 'noch nicht = 还没有（以后会）；nicht mehr = 不再（以前是）。名词前：noch kein … / kein … mehr。',
   options: () => ['noch nicht', 'nicht mehr'],
 };
@@ -531,7 +531,7 @@ const CONNECTOR: Spec = {
   sys: 'zuInf',
   re: /(?:^|, )(um|damit|obwohl|weil)\b/i,
   group: 1,
-  prompt: '选连接词：为了 um … zu / 为了 damit / 虽然 obwohl / 因为 weil',
+  prompt: '选连接词：um … zu / damit / obwohl / weil',
   rule: '目的：主语相同用 um … zu + 不定式，不同用 damit + 从句；让步「虽然」用 obwohl；原因用 weil。',
   // um must really be um … zu here (not "um acht Uhr"), and damit the conjunction («Damit löste er …» = with that).
   skip: (m, de) => {
@@ -576,7 +576,7 @@ const NACHDEM: Spec = {
   sys: 'nachdem',
   re: /(?:^|, )(Nachdem|nachdem|Bevor|bevor)\b/,
   group: 1,
-  prompt: '选连接词：nachdem（在……之后）还是 bevor（在……之前）',
+  prompt: '选连接词：nachdem 还是 bevor',
   rule: 'nachdem = 在……之后（从句常用过去完成时）；bevor = 在……之前；两个都是从句，动词放末尾。',
   options: () => ['nachdem', 'bevor'],
 };
@@ -647,7 +647,7 @@ const GEN_PREP: Spec = {
   sys: 'genPrep',
   re: /\b(Wegen|wegen|Trotz|trotz|Während|während|Innerhalb|innerhalb|Statt|statt) (des|der|eines|einer|meines|meiner|seines|seiner|ihres|ihrer|unseres|unserer)\b/,
   group: 1,
-  prompt: '属格介词：wegen（因为）/ trotz（尽管）/ während（在……期间）/ innerhalb（在……之内）',
+  prompt: '属格介词：选 wegen / trotz / während / innerhalb',
   rule: 'wegen、trotz、während、innerhalb、statt 后面跟属格（wegen des Regens, während der Arbeit）。',
   // während der Arbeitszeit = innerhalb der Arbeitszeit: the two are never offered side by side.
   options: (a) => ['wegen', 'trotz', 'während', 'innerhalb'].filter((x) => x === a.toLowerCase() || !(TIME_SPAN.test(a) && TIME_SPAN.test(x))),
@@ -698,7 +698,7 @@ const TEMP_CLAUSE: Spec = {
   sys: 'tempClause',
   re: new RegExp(`(?:^|, )(Während|während|Seit|seit|Seitdem|seitdem|Bis|bis) ${SUBJ} [^,.!?]*[a-zäöüß][,.!?]`),
   group: 1,
-  prompt: '时间从句：während（一边……/在……期间）/ seit（自从）/ bis（直到）',
+  prompt: '时间从句：选 während / seit / bis',
   rule: 'während = 同时进行；seit(dem) = 从过去某时开始一直到现在；bis = 直到某时为止。都是从句，动词放末尾。',
   skip: (m, de) => m.index === 0 && !de.slice(0, de.search(/[.!?]/)).includes(','),
   options: (a) => [a.toLowerCase().startsWith('seitdem') ? 'seitdem' : 'seit', 'während', 'bis'].map((o) => (o === 'seit' && a.toLowerCase() === 'seitdem' ? 'seitdem' : o)),
@@ -748,7 +748,7 @@ const SEIN_ZU: Spec = {
   sys: 'passAlt',
   re: /\b(ist|sind|war|waren)\b ([^.!?,]*?) zu ([a-zäöüß]+en)([.!?,])/,
   group: 1,
-  prompt: '被动的替代：sein + zu（能被 / 必须被）还是 haben + zu（必须做）？',
+  prompt: '被动的替代：sein + zu 还是 haben + zu？',
   rule: 'sein + zu + 不定式 = 能被 / 必须被（Der Bahnhof ist nur über den Seiteneingang zu erreichen.），主语是被做的东西；haben + zu + 不定式 = 必须做（Ich habe viel zu tun.），主语是做事的人。',
   skip: (m, de) =>
     /^(trocken|offen|eigen|golden|seltsam)$/.test(m[3]) ||
@@ -764,7 +764,7 @@ const LASSEN_SICH: Spec = {
   sys: 'passAlt',
   re: /\b(?:lässt|lassen) (sich) (?:[^.!?,]* )?[a-zäöüß]+en[.!?,]/,
   group: 1,
-  prompt: 'sich lassen + 不定式（= 能被……）：填缺的词',
+  prompt: '「能被……」：带 lassen 的句子里缺哪个词？',
   rule: 'sich lassen + 不定式 = 能被……（Das lässt sich reparieren. = Das kann repariert werden.）。',
   // sich etwas einfallen lassen, sich scheiden lassen … say what somebody does.
   skip: (m) => /\b(einfallen|scheiden|gehen|anmerken|entgehen|gefallen|bieten)[.!?,]$/.test(m[0]),
@@ -870,7 +870,7 @@ const B2_CONJ: Spec = {
   sys: 'b2Conj',
   re: /(?:^|, )(Sofern|sofern|Indem|indem|Soweit|soweit|Wohingegen|wohingegen)\b/,
   group: 1,
-  prompt: 'sofern（只要、如果）/ indem（通过……方式）/ soweit（就……而言）/ wohingegen（而）',
+  prompt: '选连接词：sofern / indem / soweit / wohingegen',
   rule: 'sofern = 只要、如果（条件）；indem = 通过……（方式：Man lernt, indem man spricht.）；soweit = 就……而言（Soweit ich weiß …）；wohingegen = 而（对比）。都是从句连词，动词放末尾。',
   // «Sofern möglich» and «Soweit möglich», «sofern / soweit ich das beurteilen kann» are both right: never side by side.
   options: (a) => {

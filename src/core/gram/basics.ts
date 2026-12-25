@@ -50,7 +50,7 @@ export const wissenAll: Many = (w) => {
     const isW = low.startsWith('w');
     out.push({
       sys: 'wissen',
-      prompt: `wissen 还是 kennen：知道一件事用 wissen，认识人、地方、东西用 kennen · ${zh}`,
+      prompt: `wissen 还是 kennen · ${zh}`,
       focus: `${de.slice(0, at)}___${de.slice(at + m[2].length)}`,
       answer: m[2],
       options: [m[2], other],
@@ -137,7 +137,7 @@ const WFRAGE = byHost(WFRAGE_ITEMS);
 export const dochAll: Many = (w) =>
   (DOCH.get(w.de) ?? []).map(([, q, reply, ans, zh]) => ({
     sys: 'doch' as const,
-    prompt: `ja、nein 还是 doch：对否定问句说「不，是……」要用 doch · ${zh}`,
+    prompt: `怎么回答：ja、nein 还是 doch · ${zh}`,
     focus: `${q}  —  ${reply}`,
     answer: ans,
     options: ['Ja', 'Nein', 'Doch'],
@@ -151,7 +151,7 @@ export const dochAll: Many = (w) =>
 export const wfrageAll: Many = (w) =>
   (WFRAGE.get(w.de) ?? []).map(([, q, reply, ans, zh]) => ({
     sys: 'wfrage' as const,
-    prompt: `疑问词：问人，主语用 wer，第四格 wen，第三格 wem；问东西用 was · ${zh}`,
+    prompt: `疑问词：wer、wen、wem 还是 was · ${zh}`,
     focus: `${q}  —  ${reply}`,
     answer: ans,
     options: ['Wer', 'Wen', 'Wem', 'Was'],

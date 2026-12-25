@@ -478,7 +478,7 @@ export const GAP3_BANKS: Record<Gap3Sys, Bank3> = {
   },
   passK2: {
     lv: 161,
-    prompt: '被动的虚拟式：wäre … worden，本来会被……',
+    prompt: '被动的虚拟式（本来会被……）：选对的形式',
     rule: '被动完成时 ist … gemacht worden，把 ist 换成虚拟式 wäre，就是「本来会被做」：Das Spiel wäre abgesagt worden. 带情态动词：hätte … werden müssen / können / sollen（Wir hätten früher informiert werden müssen.）。被动里永远是 worden，不是 geworden；助动词是 wäre，不是 hätte。',
     items: [
       c(['absagen'], '要不是下雨，比赛本来不会被取消。', 'Ohne den Regen wäre das Spiel nicht abgesagt ___.', 'worden', ['geworden', 'werden']),

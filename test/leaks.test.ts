@@ -5,8 +5,10 @@ import { flat } from '../src/core/askOrder';
 import { EXAMPLES, parse } from '../src/core/cloze';
 import { gramQuestion, typedArticle } from '../src/core/combat';
 import { defDe } from '../src/core/dedef';
-import { GRAM_SYSTEMS } from '../src/core/gram/hook';
+import { GRAM_SYSTEMS, gramTaskOf } from '../src/core/gram/hook';
 import { allLineTasks } from '../src/core/gram/lines';
+import { makeRng } from '../src/core/rng';
+import { newGame } from '../src/core/state';
 import { CONJ } from '../src/data/verbs';
 import { fullForm, hasArticleQuestion, WORDS } from '../src/data/words';
 import { gramMark } from '../src/ui/gramMark';
@@ -59,6 +61,40 @@ describe('题面上没有答案', () => {
           if (words.some((x) => said.has(x))) bad.push(`${sys} · ${m!.zh}：${t.focus} → ${t.answer}`);
         }
     expect(bad.slice(0, 10)).toEqual([]);
+  });
+
+  // 「虽然 obwohl / 因为 weil」 next to the sentence's Chinese (…，因为房东要自住) picks the answer for the player.
+  it('语法题的题目不翻译选项，也不写出要填的词', () => {
+    const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const L = '(?<![A-Za-zÄÖÜäöüß])';
+    const R = '(?![A-Za-zÄÖÜäöüß])';
+    /** The words around the options of a prompt that say nothing about their meaning. */
+    const PLAIN = /(选|填|用|还是|或|和|从句|介词|连接词|回答|疑问词|说法|后面的|连词|被动|比较|时间|选择|不用|分词|完成时|过去时|虚拟式|的变位|互相|对比|程度)$/;
+    /** Prompts that name the verb or the word the whole entry is about. */
+    const NAMED = new Set(['werden3', 'einander']);
+    const s = newGame('L');
+    s.level = 200;
+    s.region = 16;
+    const rng = makeRng(11);
+    const bad = new Set<string>();
+    for (const sys of GRAM_SYSTEMS) {
+      let left = 60;
+      for (const w of WORDS) {
+        if (left <= 0) break;
+        const t = gramTaskOf(s, sys, w, rng);
+        if (!t?.options) continue;
+        left--;
+        const p = t.prompt.replace(t.zh ?? '', '');
+        const named = t.options.filter((o) => o.length > 1 && new RegExp(`${L}${esc(o)}${R}`, 'i').test(p));
+        const gloss = named.filter((o) => {
+          const x = new RegExp(`([\\u4e00-\\u9fff]{2,}) ?${esc(o)}${R}`, 'i').exec(p);
+          return new RegExp(`${L}${esc(o)}[ …]*(zu)? ?（[^）]*[\\u4e00-\\u9fff]`, 'i').test(p) || (!!x && !PLAIN.test(x[1]));
+        });
+        const listed = (o: string) => new RegExp(`[、/] ?${esc(o)}${R}|${L}${esc(o)} ?[、/]`, 'i').test(p);
+        if (gloss.length || (named.length === 1 && named[0] === t.answer && !listed(named[0]) && !NAMED.has(sys))) bad.add(`${sys}：${p}`);
+      }
+    }
+    expect([...bad].slice(0, 20)).toEqual([]);
   });
 
   it('带连字符的名词也认得出冠词', () => {
