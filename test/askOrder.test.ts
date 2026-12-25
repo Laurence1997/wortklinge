@@ -138,7 +138,7 @@ interface Seen {
   /** The sentence of the question a finisher or a skill has just taken the place of. */
   paper: string;
   last?: { face: string; ok: boolean };
-  /** What was missed before the 选德语 that stands between two tries. */
+  /** What was missed before the 选德语 (or the player's 稳住) that stands between two tries. */
   retry?: string;
   level: number;
   /** This level can type; the page of a new word was just read. */
@@ -400,7 +400,7 @@ function note(b: Battle, q: Question, move: Move, m: Seen, ok: boolean, whole: s
   const named = q.type === 'pickDe' && mine(q) && hasArticleQuestion(w) ? flat(fullForm(w)) : '';
   // (A crit calls the monster by its name aloud.)
   m.page = [...m.lines, ...boxes.map((x) => flat(x.text)), flat(q.focus), a, flat(said), named, flat(called)].filter(Boolean).join(' ¦ ');
-  m.retry = q.type === 'pickDe' && m.last?.ok === false ? m.last.face : undefined;
+  m.retry = q.type === 'pickDe' || q.type === 'steady' ? (m.last?.ok === false ? m.last.face : m.retry) : undefined;
   m.last = { face: face(q), ok };
   if (w.art && ['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'eines'].some((x) => holds(m.page, `${x} ${flat(w.de)}`))) m.article = true;
   if (auxOn(b, m.page)) m.article = true;

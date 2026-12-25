@@ -1939,16 +1939,22 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
   function again(): Question {
     const q = between() ?? (ownDone(b) && has(s.level, 'sentence') ? ownWhole() : null);
     if (q) return q;
-    // Nothing stands between any more: what was missed once more, with a hint. Its sentences may have been on screen, the
-    // ones of the last page only when there are no others.
-    const asks = b.asks ?? [], lost = new Set(asks.filter((a) => !a.ok).map((a) => a.k));
+    // Nothing stands between any more: what was missed once more, with a hint. Its sentences may have been on screen, but
+    // only a missed one may come from the last page.
+    const page = b, asks = b.asks ?? [], lost = new Set(asks.filter((a) => !a.ok).map((a) => a.k));
+    const talk = [...lost].some((k) => /^gram\|(listen|blind)\|/.test(k)) ? { listenDone: false } : {};
     for (const justShown of [b.justShown ?? [], []]) {
-      b = { ...b, asks: asks.filter((a) => a.ok), justShown, shownLines: [], saidLines: [], gramAsked: 0, ...(b.notice ? { notice: { ...b.notice, last: undefined } } : {}) };
+      b = { ...b, ...talk, asks: asks.filter((a) => a.ok), justShown, shownLines: [], saidLines: [], gramAsked: 0, ...(b.notice ? { notice: { ...b.notice, last: undefined } } : {}) };
       lookAt(b);
-      const x = next();
-      if (x) return lost.has(askKey(x)) ? whisperOf(x, w) : x;
+      for (let i = 0; i < 8; i++) {
+        const x = next() ?? hearQ();
+        if (!x) break;
+        if (lost.has(askKey(x))) return whisperOf(x, w);
+        if (justShown.length || !justGave(page, x)) return x;
+      }
     }
-    return whisperOf(canType ? bareTyped() : pickDe(), w);
+    // (A word that was written is not written again.)
+    return (ownDone(b) ? hearQ(false, '', true) ?? hearQ(true, '', true) : null) ?? whisperOf(canType ? bareTyped() : pickDe(), w);
   }
 
   // ---- the word itself ----
