@@ -17,6 +17,8 @@ export type Stage = 0 | 1 | 2 | 3;
 // First clean 会写 in the field → 待验证 (pend), gone for the rest of that day. On a later day it comes back
 // with a glitched name and a fixed first question (typing, no hint): right → 可斩杀 and the word retires.
 // A retired word comes back once after 30 days as a 回响 check; right → retired for good.
+// 复习加密 (1.0.124, off unless the player turns it on in 学习记录) checks it after 7 days too. The simulation behind it:
+// about 7 of 10 new words are 斩杀 words, and with one check in 30 days about 3 in 10 of those are gone by then.
 
 export function isRetired(p: WordProgress | undefined): boolean {
   return !!p?.retired;
@@ -27,9 +29,46 @@ export function pendingToday(p: WordProgress | undefined, t: number): boolean {
   return !!p?.pend && dayKey(p.pend) === dayKey(t);
 }
 
+/** When the next 回响 check of a retired word is due: 30 days after 斩杀, or the extra 7-day one of 复习加密 if that is still
+ *  to come. The last check keeps its distance to the extra one when that was answered late. */
+export function recheckAt(p: WordProgress): number {
+  const { recheck, recheckMid } = CONFIG.srs;
+  if (p.midCheck === 0) return p.retired! + recheckMid;
+  return p.midCheck ? p.midCheck + recheck - recheckMid : p.retired! + recheck;
+}
+
 /** The 回响 check of a retired word is due. */
 export function recheckDue(p: WordProgress | undefined, t: number): boolean {
-  return !!p?.retired && !p.sure && t >= p.retired + CONFIG.srs.recheck;
+  return !!p?.retired && !p.sure && t >= recheckAt(p);
+}
+
+/** 复习加密 is on. */
+export function isDense(s: GameState): boolean {
+  return !!s.flags.srsDense;
+}
+
+/** Turn 复习加密 on or off (flags.srsDense; srsSwitch = when, for keepRows). On: words 斩杀 less than 7 days ago get the
+ *  extra check too; older ones keep their 30-day date. Off: the extra checks still to come fall away. Returns how many
+ *  words got one. */
+export function setDense(s: GameState, on: boolean, t = now(s)): number {
+  if (on === isDense(s)) return 0;
+  s.flags.srsDense = on;
+  // Switched back within 23 days, before the new rule can show in the numbers: they go on as if nothing had happened.
+  const last = Number(s.flags.srsSwitch) || 0;
+  const back = !!last && t < last + CONFIG.srs.recheck - CONFIG.srs.recheckMid;
+  s.flags.srsSwitch = back ? (s.flags.srsSwitchPrev ?? 0) : t;
+  s.flags.srsSwitchPrev = back ? 0 : last;
+  let n = 0;
+  for (const p of Object.values(s.words)) {
+    if (!p.retired || p.sure) continue;
+    if (on && p.midCheck === undefined && t < p.retired + CONFIG.srs.recheckMid) {
+      p.midCheck = 0;
+      n++;
+    } else if (!on && p.midCheck === 0) delete p.midCheck;
+    else continue;
+    p.due = recheckAt(p);
+  }
+  return n;
 }
 
 /** Its next fight is a verification: 待验证 from an earlier day, or a due 回响 check. */
@@ -59,20 +98,23 @@ export function needsVerify(s: GameState, w: Word, t = now(s)): boolean {
   return !!verifyOf(s.words[w.id], t);
 }
 
-/** Retire a word (斩杀): it counts as 归名 everywhere and leaves the reviews. A normal 斩杀 gets one 回响 check after 30 days. */
+/** Retire a word (斩杀): it counts as 归名 everywhere and leaves the reviews. A normal 斩杀 gets one 回响 check after 30 days
+ *  (复习加密: one after 7 days first). Called again when a check is due, it is that check answered right. */
 export function retire(s: GameState, w: Word, t = now(s), known = false): void {
   const p = s.words[w.id];
   if (!p) return;
+  const passed = recheckDue(p, t);
+  if (!passed) p.retired = t;
   // 会的词 (入学测试, 主城筛选, 直接叫名) skip the 30-day 回响 check (Lucas 2026-11-27).
-  if (p.retired && !p.sure && t >= p.retired + CONFIG.srs.recheck) p.sure = true;
-  else {
-    p.retired = t;
-    if (known) p.sure = true;
-  }
+  if (known || (passed && p.midCheck !== 0)) p.sure = true;
+  if (p.sure) delete p.midCheck;
+  else if (passed) p.midCheck = t;
+  else if (isDense(s)) p.midCheck = 0;
+  else delete p.midCheck;
   delete p.pend;
   delete p.hinted;
   p.stage = 3;
-  p.due = Math.max(p.due, t + CONFIG.srs.recheck);
+  p.due = p.sure ? Math.max(p.due, t + CONFIG.srs.recheck) : recheckAt(p);
 }
 
 /** A failed verification: back to the normal reviews, no other penalty. A failed 回响 check is due again now. */
@@ -83,6 +125,7 @@ export function failVerify(s: GameState, w: Word, t = now(s)): void {
   else if (p.retired) {
     delete p.retired;
     delete p.sure;
+    delete p.midCheck;
     p.stage = 2;
     p.lapsed = true;
     p.due = t;
@@ -148,6 +191,7 @@ export function gapZh(ms: number): string {
   const d = Math.round(ms / DAY);
   if (d >= 85) return '3 个月后';
   if (d >= 28) return '1 个月后';
+  if (d >= 11) return `${Math.round(d / 7)} 周后`;
   if (d >= 6) return '1 周后';
   return `${Math.max(1, d)} 天后`;
 }

@@ -1,5 +1,5 @@
 // 学习记录页 (1.0.42, Lucas 2026-12-04「按推荐」): totals and day series for the panel that replaced 「数据与存档」.
-// Reads only s.log (the per-day counters) and s.words; writes nothing, so the save is untouched.
+// Reads only s.log (the per-day counters) and s.words; writes nothing, so the save is untouched. (单词记得牢不牢: keep.ts.)
 
 import { confirmed } from './board';
 import { dayKey, now, type DayLog, type GameState } from './state';

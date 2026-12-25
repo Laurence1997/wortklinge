@@ -932,6 +932,19 @@ canvas.slot-icon.big.q-orange { box-shadow: 0 0 8px rgba(255,154,58,.6); } canva
 .c-gm { background: var(--good); }
 .sl-day { font-size: 12px; color: var(--muted); text-align: center; height: 16px; line-height: 16px; white-space: nowrap; overflow: visible; }
 .sl-col.today .sl-day { color: var(--ink); font-weight: 700; }
+.sl-keep { margin-bottom: 16px; }
+.sl-kcs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sl-kc { border: 2px solid var(--line); padding: 8px 12px; background: rgba(255, 255, 255, .03); }
+.sl-kh { display: flex; justify-content: space-between; align-items: baseline; }
+.sl-kh .sl-num { color: var(--ink); }
+.sl-kc.good .sl-num { color: var(--good); }
+.sl-kc.low .sl-num { color: var(--red); }
+.sl-kb { position: relative; height: 8px; margin: 4px 0; background: var(--line); }
+.sl-kb i { display: block; height: 100%; background: var(--muted); }
+.sl-kc.good .sl-kb i { background: var(--good); }
+.sl-kc.low .sl-kb i { background: var(--red); }
+.sl-kb u { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--ink); }
+.sl-kf { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; margin-top: 8px; font-size: 14px; }
 .sl-details { margin: 0 0 12px; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; }
 .sl-details > summary { cursor: pointer; font-size: 13px; font-weight: 700; }
 .sl-details[open] > summary { margin-bottom: 8px; }

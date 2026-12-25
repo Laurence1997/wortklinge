@@ -128,6 +128,8 @@ export interface WordProgress {
   plOk?: number;
   /** 斩杀: the 30-day 回响 check was passed: retired for good. */
   sure?: boolean;
+  /** 复习加密 (1.0.124): the extra 回响 check 7 days after 斩杀: 0 = still to come, else when it was passed. */
+  midCheck?: number;
   /** 语境复习 (2026-11-24): context reviews passed since the last 归名 (index into CONFIG.srs.context). */
   ctx?: number;
   /** 语境复习: the gap that set `due` (for 「过期 2 个间隔」 and 越久越肥). */
@@ -136,6 +138,8 @@ export interface WordProgress {
   fix?: number;
   /** 语境复习: every review passed (or the clean 2 / 7 / 30-day ladder done): no more reviews. */
   ctxDone?: boolean;
+  /** 单词记得牢不牢 (1.0.124): the `due` whose first answer is counted already. */
+  kept?: number;
   /** 入学测试 (2026-11-25): 推定会 since this time: counts as 归名 on trust, spot-checked one per fight. */
   placed?: number;
   /** A context review was answered wrong: back in the field as a 半名 review monster (复发中). */

@@ -33,6 +33,8 @@ export const CONFIG = {
     relapse: [7 * DAY, 30 * DAY, 90 * DAY, 180 * DAY],
     /** 斩杀 (0.6.x): a retired word comes back once as a 回响 check after this long. */
     recheck: 30 * DAY,
+    /** 复习加密 (1.0.124, the player's choice in 学习记录): it is checked after this long too, before the last check. */
+    recheckMid: 7 * DAY,
     // 言灵过载 removed (Lucas 2026-11-20): no mechanic may pay less because you learn more. New words have no
     // daily cap; the ones you meet today come back as review monsters on schedule, and those pay extra (xp.dueBonus).
   },

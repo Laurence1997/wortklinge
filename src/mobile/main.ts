@@ -611,7 +611,7 @@ function home(note = ''): void {
         h('summary', '怎么用'),
         h(
           'div.m-card.m-muted',
-          h('p', '「今天这一组」：先做今天该复习的题（句子里填空，每次换一句；一个词的最后一次复习不给句子、看中文写；还有「明天再写一次确认」、30 天回响抽查和忘了的词），再回想今天和昨天在电脑上新遇到的词，最后预习几个游戏里接下来要遇到的新词（一般 5 个；要复习的超过 20 个、或这一组错得多时只预习 2 个）。不扣血、不限时，随时退出，答过的都算数。做完一组在电脑上攒 1 颗火种（每天最多 3 颗）。'),
+          h('p', '「今天这一组」：先做今天该复习的题（句子里填空，每次换一句；一个词的最后一次复习不给句子、看中文写；还有「明天再写一次确认」、斩杀的词回响抽查和忘了的词），再回想今天和昨天在电脑上新遇到的词，最后预习几个游戏里接下来要遇到的新词（一般 5 个；要复习的超过 20 个、或这一组错得多时只预习 2 个）。不扣血、不限时，随时退出，答过的都算数。做完一组在电脑上攒 1 颗火种（每天最多 3 颗）。'),
           h('p', ai ? `每组挑最多 ${MAX_COMPOSE} 个最需要的词（以前错过的、没造过句的优先），填对后在一个生活情境里用它造一句（21 级起再加一个语法小要求），AI 批改，可以换个情境，也可以跳过。` : `${AI_TUTOR.grade} 级起，每组还会挑几个词让你用它造一句，AI 批改。`),
           h('p', '答错的词在这一组最后会再练一遍，这一遍只练习；忘了的词第二天会回到这里，在句子里重新写对就回到复习。电脑上没做的，照样作为复习怪出现，谁先做算谁的。'),
           h('p', `单词复习：学过的词 ${DRILL.size} 个一组，补元音、听写，再看例句。只练习，不改复习时间；今天该复习的词留给句子里的复习。听着复习里「没记住」的词会先出。`),
@@ -946,7 +946,8 @@ type Mode = 'count' | 'retry' | 'recall';
 function checkQuestion(id: string, kind: 'pend' | 'recheck'): Question {
   const w = WORD_BY_ID[id];
   const art = hasArticleQuestion(w);
-  return { type: 'typed', review: id, prompt: `${kind === 'pend' ? '再写一次确认（写对就斩杀）' : '回响抽查：30 天前斩杀的词，还记得吗'}：看中文默写${art ? '，带上冠词' : ''}`, focus: zhWithPos(w), withArticle: art, answer: fullForm(w) } as Question;
+  const days = Math.round((now(s!) - (s!.words[id]?.retired ?? 0)) / DAY);
+  return { type: 'typed', review: id, prompt: `${kind === 'pend' ? '再写一次确认（写对就斩杀）' : `回响抽查：${days} 天前斩杀的词，还记得吗`}：看中文默写${art ? '，带上冠词' : ''}`, focus: zhWithPos(w), withArticle: art, answer: fullForm(w) } as Question;
 }
 
 function questionFor(id: string, mode: Mode, seen = ''): Question | null {
@@ -1115,7 +1116,7 @@ function answer(r: Round, q: Question, text: string): Shown | 'compose' {
       return ok ? { ok, lines: [h('b', `✓ 抽查 · ${fullForm(w)}：确认会了，已斩杀`), full, ...notes] } : { ok, lines: [h('b', `没答上：${fullForm(w)}，明天在这里重新写（电脑上也会作为复习怪出现）`), ...wrongLines] };
     case 'pend':
     case 'recheck': {
-      const pass = kind === 'recheck' ? '还记得，永久斩杀' : '斩杀了';
+      const pass = kind !== 'recheck' ? '斩杀了' : s?.words[id]?.sure ? '还记得，永久斩杀' : '还记得，三周后再查最后一次';
       return ok ? { ok, lines: [h('b', typo ? `差一个字母：${fullForm(w)}。算你会，${pass}` : `✓ ${fullForm(w)}：${pass}`), full, ...notes] } : { ok, lines: [h('b', kind === 'recheck' ? `有点忘了：${fullForm(w)}，明天在这里重新写` : `还没牢：${fullForm(w)}，回到正常复习`), ...wrongLines] };
     }
     case 'relearn':

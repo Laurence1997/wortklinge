@@ -2251,7 +2251,7 @@ export class BattleUI {
     if (pb.cutReady && !pb.outcome) out.push({ zh: pb.cutPend ? '一下打死' : '可斩杀', hot: true });
     if (shieldUp(pb)) out.push({ zh: '护盾 · 冠词对了才破', tip: ELITE_RULES.shield.tip, hot: true });
     if (el) out.push({ zh: `◈ ${el.rule ? `${ELITE_RULES[el.rule].zh} ` : '精英 '}${el.seg + 1}/${el.words.length}${pb.eliteCombo === 'due' ? ' · 三词合击' : ''}`, tip: el.rule ? ELITE_RULES[el.rule].tip : undefined });
-    if (pb.verify && !pb.verifyDone) out.push(pb.verify === 'recheck' ? { zh: '抽查 · 写对永久斩杀' } : { zh: '待验证 · 写对就斩杀' });
+    if (pb.verify && !pb.verifyDone) out.push(pb.verify === 'recheck' ? { zh: s.words[pb.word.id]?.midCheck === 0 ? '抽查 · 斩杀满 7 天' : '抽查 · 写对永久斩杀' } : { zh: '待验证 · 写对就斩杀' });
     if (pb.curse) out.push(pb.curse === 'forget' ? { zh: '诅咒 · 遗忘', tip: '没有提示和中文，答对一道难题就破' } : { zh: '诅咒 · 沉默', tip: '不能读出来和跟读，答对一道难题就破' });
     if (pb.isEcho) out.push({ zh: '带着你的回响', tip: '打败它，拿回上次掉的金币和经验' });
     if (pb.phrase) out.push({ zh: `残句 ${pb.phraseStep ?? 0}/3` });

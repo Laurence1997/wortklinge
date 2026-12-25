@@ -1656,7 +1656,8 @@ export class Controller {
           this.speak(fullForm(b.word));
         } else if (b.cutReady) {
           this.nameMoment('斩杀', b);
-          toast(b.verify === 'recheck' || s.words[b.word.id]?.sure ? `斩杀 · ${fullForm(b.word)}（${b.word.zh}）永久退役` : `斩杀 · ${fullForm(b.word)}（${b.word.zh}）已退役，30 天后回响抽查一次`, 'gold');
+          const cut = s.words[b.word.id];
+          toast(`斩杀 · ${fullForm(b.word)}（${b.word.zh}）${cut?.sure ? '永久退役' : cut?.midCheck ? '还记得，三周后再抽查最后一次' : cut?.midCheck === 0 ? '已退役，第 7 天和第 30 天各回响抽查一次' : '已退役，30 天后回响抽查一次'}`, 'gold');
         } else if (res.kill.guiming) this.nameMoment('归名', b);
         if (res.card) this.achieve('card1');
         if (b.c1Article) toast(`文章「${noticeById(b.notice!.id)?.title ?? ''}」的题全答对了：经验 ×1.75`, 'gold');
@@ -2851,7 +2852,7 @@ export class Controller {
       const w = WORD_BY_ID[l.word];
       if (!w) continue;
       if (l.placed) logLine(l.ok ? `✓ 手机复习 · ${fullForm(w)}：确认会了，斩杀` : `手机复习没答上：${fullForm(w)} 会作为复习怪跟着你。`, l.ok ? 'good' : 'bad');
-      else if (l.kind === 'pend' || l.kind === 'recheck') logLine(l.ok ? `✓ 手机上再写对 · ${fullForm(w)}：${l.kind === 'recheck' ? '永久斩杀' : '斩杀'}` : `手机上没写对：${fullForm(w)}${l.kind === 'recheck' ? ' 会作为复习怪跟着你。' : '，回到正常复习。'}`, l.ok ? 'good' : 'bad');
+      else if (l.kind === 'pend' || l.kind === 'recheck') logLine(l.ok ? `✓ 手机上再写对 · ${fullForm(w)}：${l.kind !== 'recheck' ? '斩杀' : this.state.words[w.id]?.sure ? '永久斩杀' : '还记得，三周后再查最后一次'}` : `手机上没写对：${fullForm(w)}${l.kind === 'recheck' ? ' 会作为复习怪跟着你。' : '，回到正常复习。'}`, l.ok ? 'good' : 'bad');
       else if (l.kind === 'relearn') logLine(l.ok ? `✓ 手机重学 · ${fullForm(w)}：回到归名，${l.next ? `下次 ${gapZh(l.next)}` : '明天再复习'}` : `手机重学没写对：${fullForm(w)} 明天手机上再来。`, l.ok ? 'good' : 'bad');
       else logLine(l.ok ? `✓ 手机复习 · ${fullForm(w)}，${l.next ? `下次 ${gapZh(l.next)}` : '不用再复习了'}` : `手机复习没答上：${fullForm(w)} 会作为复习怪跟着你。`, l.ok ? 'good' : 'bad');
       if (l.ok) this.dailyTick(undefined, true);

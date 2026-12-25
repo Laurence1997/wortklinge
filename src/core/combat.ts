@@ -10,6 +10,7 @@ import { boonBlocks, boonHurt, boonsOnAnswer, type BoonId } from './boons';
 import { gradeTyped, levenshtein, normalize, spellingNotes, type Verdict } from './grading';
 import { ELEMENT_ZH, generateIntent, INTENT_ZH } from './intents';
 import { between, makeRng, pick, shuffle, type Rng } from './rng';
+import { noteKeep } from './keep';
 import { contextFail, contextPass, finalReview, reviewedByUse, reviewedByWriting, reviewMon, failVerify, retire, setGuiming, isRetired, kindOf, stageOf, overdueSteps, verifyOf, type Kind, type Stage } from './srs';
 import { typoOk } from './cut';
 import { isPlaced, placedCheck, placedConfirm, regionFor } from './placement';
@@ -3083,12 +3084,13 @@ function cutCheck(s: GameState, b: Battle, q: Question, input: string, ok: boole
   const typo = !ok && plainTyped && q.answer === fullForm(w) && typoOk(input, w, !!w.art);
   if (b.verify && !b.verifyDone && (q.type === 'typed' || q.dict || (q.pat && !q.options))) {
     b.verifyDone = true;
+    if (b.verify === 'recheck') noteKeep(s, p, ok || typo);
     if (ok || typo) {
       b.cutReady = true;
       retire(s, w); // retired now, so fleeing or falling afterwards keeps it
       report.cut = 'ready';
       report.cutTypo = typo || undefined;
-      const pass = b.verify === 'recheck' ? '还记得，永久斩杀' : '可以斩杀了';
+      const pass = b.verify !== 'recheck' ? '可以斩杀了' : p?.sure ? '还记得，永久斩杀' : '还记得，三周后再查最后一次';
       notes.push(typo ? `差一个字母：${fullForm(w)}。算你会，${pass}` : `✓ ${pass}`);
     } else {
       failVerify(s, w);
@@ -3188,6 +3190,7 @@ export function answerReview(s: GameState, q: Question, ok: boolean, quality: 'c
     if (ok) addGearKill(s, shardRegion(s, w.region ?? 1), 1, 1);
     return { word: w, ok, next: null, placed: true, reverted, confirmed };
   }
+  noteKeep(s, p, ok);
   if (p) {
     if (ok) p.correct += 1;
     else p.wrong += 1;
@@ -3358,6 +3361,8 @@ export function resolveTurn(
       p.mix = [...new Set([...(p.mix ?? []), q.gram.mix])];
     }
     if (q.partner) b.partnerDone = true;
+    // 单词记得牢不牢 (1.0.124): a 归名 word that waited too long is asked cold here, like a review at the 守火人.
+    if (b.reviewMon && (q.dict || q.type === 'typed') && b.qIndex === 1) noteKeep(s, s.words[b.word.id], ok && !q.whispered);
     // 复习怪: its opening writing right → back to 归名 now (the gap restarts at 1 day).
     if (b.reviewMon && (q.dict || q.type === 'typed') && ok && !q.whispered && b.qIndex === 1) {
       const p = s.words[b.word.id];
