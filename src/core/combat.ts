@@ -1902,9 +1902,14 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     if (b.gramDungeon) {
       const q = dungeonQ();
       if (q) return q;
-      // Every step answered: nothing left. Only the one just missed is left: its own word in between.
+      // Every step answered: nothing left. Only the one just missed is left: its own word in between, in a form that no
+      // step had (er gleicht is not written into a sentence once more).
       const { kind, floor } = b.gramDungeon;
-      if (dungeonTask(s, kind, floor, w, rng, 0)) return !missed ? null : b.wrote || !canType ? between() : writeWord();
+      if (dungeonTask(s, kind, floor, w, rng, 0)) {
+        if (!missed) return null;
+        const own = b.wrote || !canType ? null : takeNew(wordGaps(s, b).filter((x) => mayAsk(b, x)), rng);
+        return own ?? between() ?? (canType ? writeWord() : null);
+      }
     }
     // 听段怪 (34): the talk has its word in it, so the word is written first.
     const talk = ownDone(b) ? listenAsk('passage') : null;

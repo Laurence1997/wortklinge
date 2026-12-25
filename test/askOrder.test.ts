@@ -394,6 +394,7 @@ function note(b: Battle, q: Question, move: Move, m: Seen, ok: boolean, whole: s
     const whole = !hasArticleQuestion(w) || f !== noArticle(f);
     if (whole && (findUse(a, w) || f === flat(fullForm(w)) || noArticle(f) === flat(w.de))) m.wrote = true;
   }
+  if (b.gramDungeon && q.gram && !q.options) m.forms.add(a); // er gleicht: written in a step of the 秘境
   if (!ownKind(b, q) && !picked(move)) m.top = Math.max(m.top, step(w, q)); // ②
 }
 
