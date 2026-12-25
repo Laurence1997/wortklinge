@@ -17,7 +17,7 @@ import { has, UNLOCK } from '../core/unlocks';
 import { BLIND_FROM, blindBoxes, boxLabel, boxPrice, buyBox } from '../core/blindbox';
 import { FAMILIES } from '../data/families';
 import { loadout, owned, POOL, slotCount } from '../core/skillPool';
-import { phraseCards, splitSentenceZh } from '../core/combat';
+import { phraseCards, splitSentenceZh, type Question } from '../core/combat';
 import { gemText } from '../core/gems';
 import { CHARM, CHARM_BY_ID, equipCharm, equippedCharms, SLANG } from '../core/charms';
 import { SAYINGS, SAYING_CFG } from '../data/sayings';
@@ -35,7 +35,7 @@ import { $, autoGrow, clear, h, umlautButtons } from './dom';
 import { artMark, nounEl } from './noun';
 import { BREAK, examParts, examPassed, PART_ZH, type Exam } from '../core/breakthrough';
 import { BATCH_ZH, pendingScenes, regionLeft, screenBatches, screenPool, type ScreenRun } from '../core/screen';
-import type { CampRun } from '../core/campCheck';
+import { campTotal, type CampRun } from '../core/campCheck';
 import { bandRange, levelFor, PLACE, PLACE_CAP, regionFor, topPassed, type PickBoard, type PlaceRun } from '../core/placement';
 import { CHEST_ZH, type ChestKind } from '../core/chest';
 import { playChest } from './chestFx';
@@ -68,7 +68,8 @@ import { archive, isRead, LETTER_BY_ID } from '../core/letters';
 import { inbox } from '../core/post';
 import { blanksOf, checkBlank, DIARY_MISSES, DIARY_XP, lineText, pageLines, pageNo, pageRegion, pageState } from '../core/diary';
 import { MENU, MENU_BY_ID, menuFor, type MenuId } from './menu';
-import { answerBox, answerSheet, askRows, doneRows, nextKey, wordAnswer, wordHint } from './sheet';
+import { answerBox, answerSheet, askRows, doneRows, nextKey, pickRows, wordAnswer, wordHint } from './sheet';
+import { gramMark } from './gramMark';
 import { lookPicker, ORIGINS, originPicker } from './title';
 import { CONSUMABLE, cap as itemCap, count as itemCount, itemPrice, type Consumable } from '../core/items';
 import { matchRows, mergeImport, readTable } from '../core/wordImport';
@@ -101,6 +102,7 @@ export class Panels {
     // 日记残页: hold S to read the current line (release ends it; battle.ts stops the hold on keyup).
     window.addEventListener('keydown', (e) => this.examKey(e));
     window.addEventListener('keydown', (e) => this.mainKey(e));
+    window.addEventListener('keydown', (e) => this.campKey(e));
     window.addEventListener('keydown', (e) => {
       if (this.open !== 'diary' || e.repeat || e.key.toLowerCase() !== 's' || document.activeElement?.tagName === 'INPUT') return;
       e.preventDefault();
@@ -1692,52 +1694,80 @@ export class Panels {
 
   /** The question that was answered last: its line stays on the paper, corrected. */
   private campAsked: CampRun['q'] = null;
+  /** What picks an answer of the question on the page (keys 1–9). */
+  private campPick: ((v: string) => void) | null = null;
+
+  private campKey(e: KeyboardEvent): void {
+    const o = this.open === 'camp' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey ? this.camp?.q?.options?.[Number(e.key) - 1] : undefined;
+    if (o === undefined || !this.campPick) return;
+    e.preventDefault();
+    this.campPick(o);
+  }
+
+  /** 语法补考: the mark that opens the entry under the question, and the box it opens in. */
+  private campBook(q: Question, done: boolean, back: () => void): { chip: HTMLElement; box: HTMLElement } | null {
+    const m = q.gram ? gramMark(q, q.word, done) : null;
+    if (!m) return null;
+    const box = h('div.qs-book');
+    let open = false;
+    const chip = h('button.bt-link', { type: 'button', tabindex: -1, title: '看语法书这一条', onmousedown: (e: Event) => e.preventDefault(), onclick: () => ((open = !open), clear(box).append(open ? entryBrief(m.page) ?? '' : ''), back()) }, `语法 · ${m.zh}`);
+    return { chip, box };
+  }
 
   private campBody(): HTMLElement {
     const run = this.camp!;
     const wrap = h('div');
-    const total = run.ids.length;
+    const total = campTotal(run);
     const l = run.last;
     const held = this.campHold && l && this.campAsked;
-    const at = `第 ${Math.min(held ? run.at : run.at + 1, total)} / ${total} 题${!l && total > 1 ? '。随时能离开，答过的都算数' : ''}`;
+    const at = `第 ${Math.min(held ? run.at : run.at + 1, total)} / ${total} 题${!l && total > 1 ? '。随时能离开，答过的都算数' : (held ? this.campAsked : run.q)?.gram ? ' · 很久没练的语法' : ''}`;
     const sum = [run.right ? `对 ${run.right}` : '', run.shaky ? `差一点 ${run.shaky}` : '', run.wrong ? `错 ${run.wrong}` : '', run.xp ? `+${run.xp} 经验` : ''].filter(Boolean).join(' · ');
     const bar = Math.min(run.at, total) / total;
-    const w = l?.review.word;
+    const r1 = l?.review;
+    const w = r1?.word;
     const tips = l ? l.notes.filter((n) => n !== l.full && !n.startsWith('正确答案')) : [];
-    const more = l?.review.confirmed ? `这一段几乎全对，另外 ${l.review.confirmed} 个测试跳过的词一起确认了。` : '';
+    const more = r1?.confirmed ? `这一段几乎全对，另外 ${r1.confirmed} 个测试跳过的词一起确认了。` : '';
+    this.campPick = null;
     // Wrong, or 差一点: the sentence with the right word in it, until Enter.
-    if (held && w) {
+    if (held) {
+      const asked = this.campAsked!;
       const said = l.full ?? l.answer;
-      const d = doneRows(this.campAsked!, false, l.input, l.answer, w, sayButton(() => this.ctrl.speak(said)));
-      const base = fullFormLong(w);
+      const d = doneRows(asked, false, l.input, l.answer, w, sayButton(() => this.ctrl.speak(said)));
+      const next = () => (wrap.querySelector('button.duel-next') as HTMLButtonElement | null)?.focus();
+      const book = this.campBook(asked, true, next);
       const notes: Array<HTMLElement | string> = [...(d.notes ?? [])];
-      if (l.slip) {
+      if (l.slip && r1) {
         // 三档判分 (手机复习页教学评估 1): 差一点 = the right word with its form off, counted as 勉强通过.
-        notes.push(`差一点：词对了，${l.slip.what}。${l.review.placed ? '确认会了，永久斩杀' : `不算忘${l.review.next ? `，下次 ${gapZh(l.review.next)}` : ''}`}`, ...l.slip.lines);
+        notes.push(`差一点：词对了，${l.slip.what}。${r1.placed ? '确认会了，永久斩杀' : `不算忘${r1.next ? `，下次 ${gapZh(r1.next)}` : ''}`}`, ...l.slip.lines);
         const def = l.slip.book ? BOOK_DEFS.find((x) => x.id === l.slip!.book) : undefined;
         if (def) {
           const box = h('div.qs-book');
           let open = false;
           // Enter still goes on after opening it: the focus goes back to 「下一题」.
-          const toggle = () => ((open = !open), clear(box).append(open ? entryBrief(def.id) ?? '' : ''), (wrap.querySelector('button.duel-next') as HTMLButtonElement | null)?.focus());
+          const toggle = () => ((open = !open), clear(box).append(open ? entryBrief(def.id) ?? '' : ''), next());
           notes.push(h('div', h('button.btn.small.ghost', { onclick: toggle }, pxIcon('gram'), `语法：${def.tab}`)), box);
         }
-      } else notes.push(h('div.bt-why', nounEl(w, base), l.review.placed ? '　它会作为复习怪跟着你，等级不受影响。' : '　它会作为复习怪跟着你。'), ...tips);
-      wrap.append(answerSheet({ at, sum, bar, ...d, notes: [...notes, more], keys: [nextKey(run.q ? '下一题 ↵' : '看结果 ↵', () => { this.campHold = false; this.render(); })] }));
+      } else if (w && r1) notes.push(h('div.bt-why', nounEl(w, fullFormLong(w)), r1.placed ? '　它会作为复习怪跟着你，等级不受影响。' : '　它会作为复习怪跟着你。'), ...tips);
+      else notes.push(...tips);
+      wrap.append(answerSheet({ at, sum, bar, ...d, task: book ? h('span', d.task ?? '', ' · ', book.chip) : d.task, notes: [...notes, more, book?.box ?? ''], keys: [nextKey(run.q ? '下一题 ↵' : '看结果 ↵', () => { this.campHold = false; this.render(); })] }));
       return wrap;
     }
     // Right: straight on, one line about the last one. 大小写和 ae / oe / ue / ss 不扣分，但提醒 (手机复习页教学评估 5).
-    const last = l && w && l.ok && !l.slip
-      ? h('span', '✓ ', nounEl(w), l.review.placed ? '　确认会了，永久斩杀' : l.review.next ? `　下次 ${gapZh(l.review.next)}` : '　以后不用再复习了', tips.length ? `　提醒：${tips.join('；')}` : '', more ? `　${more}` : '')
+    const reminder = tips.length ? `　提醒：${tips.join('；')}` : '';
+    const last = l?.ok && !l.slip
+      ? w && r1
+        ? h('span', '✓ ', nounEl(w), r1.placed ? '　确认会了，永久斩杀' : r1.next ? `　下次 ${gapZh(r1.next)}` : '　以后不用再复习了', reminder, more ? `　${more}` : '')
+        : h('span', `✓ ${l.full ?? l.answer}`, reminder)
       : '';
     if (!run.q) {
       const left = this.ctrl.campLeft();
       const again = this.ctrl.campBadge();
+      const rest = [left.due || !left.gram ? `到期的 ${left.due} 个` : '', left.placed ? `测试跳过的 ${left.placed} 个` : '', left.gram ? '几条很久没练的语法' : ''].filter(Boolean).join('，');
       wrap.append(
         answerSheet({
           at, sum: run.xp ? `+${run.xp} 经验` : '', bar: 1, last,
           line: h('div.qs-word', `对 ${run.right}${run.shaky ? `，差一点 ${run.shaky}` : ''}，错 ${run.wrong}`),
-          under: [left.due || left.placed ? `还剩：到期的 ${left.due} 个${left.placed ? `，测试跳过的 ${left.placed} 个` : ''}。` : '都问完了。'],
+          under: [again ? `还剩：${rest}。` : '都问完了。'],
           keys: again ? [h('button.btn', { onclick: () => this.close() }, '离开'), nextKey('再来一组 ↵', () => { this.close(); this.ctrl.openCamp(); })] : [nextKey('离开 ↵', () => this.close())],
         }),
       );
@@ -1750,14 +1780,26 @@ export class Panels {
       this.campHold = !run.last?.ok || !!run.last?.slip;
       this.render();
     };
+    const book = this.campBook(q, false, () => (wrap.querySelector('input.duel') as HTMLInputElement | null)?.focus());
+    // A grammar that never came: its rule in one line first.
+    const rule = q.gram && !this.ctrl.state.gram?.stat?.[q.gram.sys] ? entryById(gramMark(q, q.word)?.page)?.one : undefined;
+    const notes = [rule ? h('div.bt-why', `规则：${rule}`) : '', book?.box ?? ''];
+    const task = (t: HTMLElement | string | undefined) => (book ? h('span', t ?? '', ' · ', book.chip) : t);
+    const skip = h('button.btn', { onclick: () => send('') }, '不会');
+    if (q.options) {
+      const rows = pickRows(q, send);
+      this.campPick = send;
+      wrap.append(answerSheet({ at, sum, bar, last, ...rows, task: task(rows.task), notes, keys: [skip] }));
+      return wrap;
+    }
     // 德语释义: the Chinese is a tap away.
     const zh = q.zhHidden ? h('button.bt-link', { type: 'button', tabindex: -1, onclick: (e: Event) => { const el = e.currentTarget as HTMLElement; el.replaceWith(q.zhHidden!); r.box.focus(); } }, '看中文') : undefined;
     const { box, ...r0 } = askRows(q, send, zh);
     const r = { box };
     wrap.append(
       answerSheet({
-        at, sum, bar, last, ...r0,
-        keys: [h('button.btn', { onclick: () => send('') }, '不会'), h('button.btn.primary', { onclick: () => box.value.trim() && send(box.value) }, '写 ↵')],
+        at, sum, bar, last, ...r0, task: task(r0.task), notes,
+        keys: [skip, h('button.btn.primary', { onclick: () => box.value.trim() && send(box.value) }, '写 ↵')],
       }),
     );
     return wrap;

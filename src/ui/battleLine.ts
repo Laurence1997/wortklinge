@@ -320,6 +320,12 @@ export function whyNotes(q: Question, notes: string[], shown: string): string[] 
 
 // ---- size --------------------------------------------------------------------------------------------
 
+/** Options that are sentences stand one under the other (one long meaning among short ones does not). */
+export const longOptions = (q: Question): boolean => {
+  const n = (q.options ?? []).map(ems);
+  return n.length > 0 && Math.max(...n) > 22 && Math.min(...n) > 12;
+};
+
 /** Width in em at the paper's face: JetBrains Mono 0.6 a letter, Chinese 1. */
 export function ems(s: string): number {
   let n = 0;

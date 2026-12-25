@@ -2768,7 +2768,7 @@ export class Controller {
     if (!run) return say([{ who: '守火人', text: '今天没什么要问你的。去外面走走吧。' }]);
     if (!s.flags.campIntro) {
       s.flags.campIntro = true;
-      say([{ who: '守火人', text: `坐下，我问你几句。一组 ${CAMP.round} 句，句子里挖了个空，填你会的那个词。答对的就算数，答不上的明天在外面再碰见它。` }], () => this.panels.showCamp(run));
+      say([{ who: '守火人', text: `坐下，我问你几句。一组最多 ${CAMP.round} 句，句子里挖了个空，填你会的那个词。答对的就算数，答不上的明天在外面再碰见它。最后再问你几句很久没练的语法。` }], () => this.panels.showCamp(run));
       return;
     }
     this.panels.showCamp(run);
@@ -2776,9 +2776,16 @@ export class Controller {
 
   campAnswer(run: CampRun, input: string): void {
     const s = this.state;
+    const q = run.q;
     answerCamp(s, run, input, this.rng);
     const l = run.last;
-    if (l) {
+    if (l && q?.gram) {
+      // 语法补考 (1.0.120)
+      noteGram(s, l.ok);
+      logLine(`${l.ok ? '✓ 语法' : '语法没答上'} · ${l.full ?? l.answer}`, l.ok ? 'good' : 'bad');
+      if (l.ok) this.dailyTick(undefined, true);
+      for (const lv of l.levels) this.onLevelUp(lv);
+    } else if (l?.review) {
       const w = l.review.word;
       if (l.review.placed) {
         logLine(l.ok ? `✓ ${fullForm(w)}：${l.slip ? `差一点（${l.slip.what}），也算` : ''}确认会了，斩杀` : `没答上：${fullForm(w)} 会作为复习怪跟着你。`, l.ok ? 'good' : 'bad');
@@ -2795,7 +2802,7 @@ export class Controller {
   }
 
   /** What is waiting at the 守火人, for the round's end screen. */
-  campLeft(): { due: number; placed: number } {
+  campLeft(): { due: number; placed: number; gram: number } {
     return campPending(this.state);
   }
 

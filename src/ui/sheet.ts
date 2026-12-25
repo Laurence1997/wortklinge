@@ -4,7 +4,7 @@
 import type { Question } from '../core/combat';
 import type { Word } from '../core/types';
 import { fullForm, fullFormLong, hasArticleQuestion } from '../data/words';
-import { askLine, doneLine, ems, fitLine, gapWidth, markDiff, type DonePart } from './battleLine';
+import { askLine, doneLine, ems, fitLine, gapWidth, longOptions, markDiff, type DonePart } from './battleLine';
 import { h, umlautButtons } from './dom';
 import { lineEl, mineEl } from './lineEl';
 
@@ -21,7 +21,7 @@ export interface SheetRows {
   bar?: number;
   /** The answer before, when the page went straight on. */
   last?: Row;
-  task?: string;
+  task?: Row;
   line: Row;
   /** Its Chinese first, then notes. */
   under?: Row[];
@@ -98,6 +98,13 @@ export function askRows(q: Question, send: (v: string) => void, zh?: Row): Pick<
   };
 }
 
+/** A question with a few answers to choose from (语法补考): the keys 1–9 pick them too. */
+export function pickRows(q: Question, send: (v: string) => void): Pick<SheetRows, 'task' | 'line' | 'under' | 'entry'> {
+  const ask = askLine(q);
+  const opts = q.options!.map((o, i) => h('button.bt-opt', { type: 'button', onclick: () => send(o) }, h('kbd', String(i + 1)), h('span', o)));
+  return { task: bare(ask.task), line: lineEl(ask.parts, sizeOf(q)), under: ask.under, entry: h(`div.bt-opts${longOptions(q) ? '.long' : ''}`, ...opts) };
+}
+
 /** The same question once it is answered: the right words in their place. */
 export function doneRows(q: Question, ok: boolean, typed: string, right: string, word: Word | undefined, tail?: HTMLElement): Pick<SheetRows, 'task' | 'line' | 'under' | 'notes'> {
   const ask = askLine(q);
@@ -107,7 +114,7 @@ export function doneRows(q: Question, ok: boolean, typed: string, right: string,
   const asked = ask.parts.map((p) => p.s).join('').trim();
   if (ask.mode === 'line' && !ok && asked) under.unshift(asked);
   if (q.zhHidden && !under.includes(q.zhHidden)) under.push(q.zhHidden);
-  return { task: bare(ask.task), line: lineEl(d.parts, sizeOf(q), { word, done: true, whole: ask.mode === 'line', tail }), under, notes: [wrote(d.mine, typed)] };
+  return { task: bare(ask.task), line: lineEl(d.parts, sizeOf(q), { word, done: true, whole: ask.mode === 'line', tail }), under, notes: [ask.mode === 'options' && typed ? h('div.bt-mine', '你选的：', h('s', typed)) : wrote(d.mine, typed)] };
 }
 
 /** 「复习：打出空里的词」: the page's title says 复习 already. */
@@ -117,7 +124,7 @@ const bare = (task: string) => task.replace(/^复习(：| · )/, '');
  *  its loudspeaker take the same number of rows, so what stands under the line stays where it was. */
 function sizeOf(q: Question): number {
   const ask = askLine(q);
-  const open = ask.parts.map((p) => (p.k === 'gap' ? GAP : p.s)).join(''), whole = `${q.full ?? q.answer ?? ''}${GAP}`;
+  const open = ask.parts.map((p) => (p.k === 'gap' ? GAP : p.s)).join(''), whole = `${q.full ?? q.gram?.full ?? q.answer ?? ''}${GAP}`;
   const blank = ask.gaps === 1 ? gapWidth('', 36, 1) + 8 : 130, sound = 48;
   for (const s of [36, 32, 29]) {
     const n = rowsOf(open, s, blank);

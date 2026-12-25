@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
 import { makeRng } from '../src/core/rng';
 import { formHint, makeQuestion, startBattle } from '../src/core/combat';
-import { answerCamp, campBadge, CAMP, startCamp } from '../src/core/campCheck';
+import { answerCamp, campBadge, campPending, CAMP, campTotal, startCamp } from '../src/core/campCheck';
+import { GRAM_LV } from '../src/core/gram/hook';
+import type { GramSys } from '../src/core/gram/task';
 import { bandOf, isPlaced, PLACE, placeWords } from '../src/core/placement';
 import { EXAMPLES } from '../src/core/cloze';
 import { WORDS, WORD_BY_ID } from '../src/data/words';
@@ -65,3 +67,68 @@ describe('篝火抽查和复习 (1.0.13)', () => {
     void WORD_BY_ID;
   });
 });
+
+describe('语法补考 (1.0.120)', () => {
+  /** A level-45 player who knows most words of regions 1–5 and has answered `seq` grammar questions. */
+  const player = (seq: number, stat: Record<string, [number, number, number]> = {}) => {
+    const s = newGame('T', 'student', T0);
+    s.level = 45;
+    for (const w of WORDS) if ((w.region ?? 1) <= 5 && w.pos !== 'phr' && !w.digit) s.words[w.id] = { stage: 3, due: 9e15, firstSeen: 0, lastSeen: 0, relapse: 0, correct: 3, wrong: 0, read: 1, write: 1 } as never;
+    s.gram = { seq, stat };
+    return s;
+  };
+
+  it('waits until fights have asked grammar for a while, then ends a round with at most three, never asked first', () => {
+    expect(campBadge(player(CAMP.gramAfter - 1))).toBe(0);
+    const s = player(500, { kein: [9, 10, 495], datPron: [4, 5, 100] });
+    expect(campBadge(s)).toBe(CAMP.grams);
+    const run = startCamp(s, makeRng(1))!;
+    expect(run.ids).toEqual([]);
+    expect(run.grams.length).toBe(CAMP.grams);
+    expect(campTotal(run)).toBe(CAMP.grams);
+    expect(new Set(run.grams.map((q) => q.gram!.sys)).size).toBe(CAMP.grams);
+    for (const q of run.grams) {
+      expect(['kein', 'datPron']).not.toContain(q.gram!.sys); // the one just asked, and the one asked before
+      expect(GRAM_LV[q.gram!.sys as GramSys]!).toBeLessThanOrEqual(45 - CAMP.gramLevels);
+      expect(s.words[q.word!.id]).toBeDefined(); // a word you have met
+    }
+  });
+
+  it('due words come first; an answer counts on the grammar, pays like a word and touches no word', () => {
+    const s = player(500);
+    const due = WORDS.find((x) => x.art && EXAMPLES[x.id]?.length)!;
+    s.words[due.id] = { stage: 3, due: T0 - 1000, ivl: 86400000, ctx: 0, firstSeen: 0, lastSeen: 0, relapse: 0, correct: 3, wrong: 0 } as never;
+    const run = startCamp(s, makeRng(2))!;
+    expect(run.q!.review).toBe(due.id);
+    answerCamp(s, run, run.q!.answer!, makeRng(3));
+    const q = run.q!;
+    expect(q.gram).toBeDefined();
+    const words = JSON.stringify(s.words);
+    const xp = s.xp;
+    answerCamp(s, run, q.answer!, makeRng(4));
+    expect(run.last!.ok).toBe(true);
+    expect(run.last!.review).toBeUndefined();
+    expect(s.gram!.stat![q.gram!.sys]).toEqual([1, 1, 501]);
+    expect(s.xp).toBeGreaterThan(xp);
+    expect(JSON.stringify(s.words)).toBe(words);
+    const q2 = run.q!;
+    answerCamp(s, run, 'xyz', makeRng(5));
+    expect(run.last!.ok).toBe(false);
+    expect(s.gram!.stat![q2.gram!.sys]).toEqual([0, 1, 502]);
+  });
+
+  it('what was asked is done for the day: other grammar next, and after nine the 「!」 goes out', () => {
+    const s = player(500);
+    const asked: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const run = startCamp(s, makeRng(i))!;
+      while (run.q) (asked.push(run.q.gram!.sys), answerCamp(s, run, run.q.answer!, makeRng(i)));
+    }
+    expect(asked.length).toBe(CAMP.gramsDay);
+    expect(new Set(asked).size).toBe(CAMP.gramsDay);
+    expect(campPending(s).gram).toBe(0);
+    s.timeOffset = 24 * 3600_000;
+    expect(campPending(s).gram).toBe(CAMP.grams);
+  });
+});
+

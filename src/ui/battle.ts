@@ -1,8 +1,9 @@
-import { CHAPTERS, entryById, entryForGenderRule, entryForSys } from './rulesBook';
+import { entryForGenderRule, entryForSys } from './rulesBook';
+import { gramMark } from './gramMark';
 import { battleBackdropURL, SH, SW } from './battleStage';
 import { normalize } from '../core/grading';
 import { castFx, comboFx, critFx, dodgeFx, elementColor, eliteBanner, eliteCoreBreak, eliteFinaleFx, foeAttackFx, foeAttackOf, hpGhost, kick as fxKick, shatterFx, type FxKind } from './battleFx';
-import { askLine, doneLine, ems, fitLine, gapParts, gapWidth, LINE_STEPS, markDiff, whyNotes, type DonePart, type LinePart } from './battleLine';
+import { askLine, doneLine, ems, fitLine, gapParts, gapWidth, LINE_STEPS, longOptions, markDiff, whyNotes, type DonePart, type LinePart } from './battleLine';
 import { coloured, lineEl, mineEl, type LineOpts } from './lineEl';
 import { SCENE_BY_ID } from '../data/world';
 import { noteFoePoint } from './rewardFx';
@@ -2397,11 +2398,6 @@ const textOf = (x: Box): string => {
   return start && x.value.trim().toLowerCase().startsWith(`${start} ${start} `.toLowerCase()) ? x.value.trim().slice(start.length + 1) : x.value;
 };
 
-/** Options that are sentences stand one under the other (one long meaning among short ones does not). */
-const longOptions = (q: Question): boolean => {
-  const n = (q.options ?? []).map(ems);
-  return n.length > 0 && Math.max(...n) > 22 && Math.min(...n) > 12;
-};
 const tokensOf = (s: string | undefined): number => (s ?? '').trim().split(/\s+/).filter(Boolean).length;
 const sayOf = (s: string) => normalize(s).replace(/\s+/g, ' ').trim();
 
@@ -2471,18 +2467,6 @@ export function longRead(q: Question | null | undefined): boolean {
 function asksMeaning(q: Question | null | undefined): boolean {
   if (!q) return false;
   return q.type === 'pickZh' || (!!q.echo && !q.echo.say) || !!q.options?.some((o) => /[\u4e00-\u9fff]/.test(o));
-}
-
-/** The grammar book page of a question and its short name. While the question is open the name must not hold the answer
- *  (「war、hatte」 for 「Ich ___ müde」): then it only says which chapter. */
-export function gramMark(q: Question, w: Word | undefined, done = false): { page: string; zh: string } | null {
-  const e = entryById(bookEntryOfQuestion(q, w) ?? undefined);
-  if (!e) return null;
-  const words = (x: string | undefined) => normalize(x ?? '').split(/[^a-z]+/).filter((y) => y.length > 2);
-  const asked = words(`${q.prompt} ${q.focus}`);
-  const answers = [q.answer, ...(q.alts ?? []), ...(q.gram?.alts ?? [])].flatMap(words);
-  const tells = !done && words(e.tab).some((x) => !asked.includes(x) && answers.some((a) => a.slice(0, 3) === x.slice(0, 3)));
-  return { page: e.id, zh: tells ? CHAPTERS[e.ch - 1].title : e.tab };
 }
 
 /** 答错跳转 after a turn: the question's own entry, else (a stance that missed) 完成时 or the gender page. */

@@ -3,20 +3,35 @@
 // chooses when: a round of CAMP.round questions (due reviews first, then spot checks), no damage, no timer, leave
 // any time; every answer counts as soon as it is given. Not doing them costs nothing: a due word left 2 gaps
 // overdue comes back as a review monster (as before), a 推定会 word simply stays 推定会.
+// 语法补考 (1.0.120, Lucas 2026-12-25「单词怪只考自己句子里的语法」): a word monster asks only the grammar in its own sentences,
+// so what few sentences show (mir / dir, trennbare Verben …) hardly comes in a fight. Up to CAMP.grams of those end a
+// round, the never asked, weak and longest unseen first, in sentences of words you have met.
 
-import { answerReview, genderSlip, gradeQuestion, reviewQuestion, setArtKnown, typedArticle, type Battle, type Question, type TurnReport } from './combat';
+import { answerReview, bookEntryOfQuestion, genderSlip, gradeQuestion, gramQuestion, reviewQuestion, setArtKnown, typedArticle, type Battle, type Question, type TurnReport } from './combat';
 import type { Slip } from './formSlip';
+import { flat } from './askOrder';
 import { xpToNext } from './config';
+import { noteBook } from './gram/bookStat';
+import { GRAM_LV, GRAM_SYSTEMS, gramOpen, gramTaskOf } from './gram/hook';
+import { gramWeight, noteGram } from './gram/pickGram';
+import type { GramSys, GramTask } from './gram/task';
 import { noteRestMiss } from './restSummary';
 import { placedPick, isPlaced } from './placement';
-import type { Rng } from './rng';
+import { shuffle, type Rng } from './rng';
 import { contextDueWords } from './srs';
-import { addXp, todayLog, type GameState } from './state';
+import { addXp, dayKey, now, todayLog, type GameState } from './state';
+import type { Word } from './types';
 import { WORD_BY_ID } from '../data/words';
 
 export const CAMP = {
   /** Questions per round: about 3 minutes at ~15–20 s a typed sentence; 「再来一组」 for more. */
   round: 10,
+  /** Grammar questions after them, and how many a day the 「!」 counts. */
+  grams: 3,
+  gramsDay: 9,
+  /** A grammar is long unseen after this many other grammar questions; a new one is left to the fights for two levels. */
+  gramAfter: 40,
+  gramLevels: 2,
   /** XP per right answer, as a share of the current level (the hit it used to deal in a fight). */
   xpShare: 0.01,
   /** The 「!」 count shows at most this (「99+」 above). */
@@ -25,6 +40,8 @@ export const CAMP = {
 
 export interface CampRun {
   ids: string[];
+  /** 语法补考: they follow the words. */
+  grams: Question[];
   at: number;
   q: Question | null;
   right: number;
@@ -33,23 +50,74 @@ export interface CampRun {
   shaky: number;
   xp: number;
   confirmed: number;
-  last?: { ok: boolean; slip?: Slip; input: string; answer: string; full?: string; notes: string[]; review: NonNullable<TurnReport['review']>; levels: number[] };
+  /** `review`: what it did to the word; missing for a grammar question. */
+  last?: { ok: boolean; slip?: Slip; input: string; answer: string; full?: string; notes: string[]; review?: NonNullable<TurnReport['review']>; levels: number[] };
 }
 
-/** How many are waiting: due 语境复习 words plus 推定会 words. */
-export function campPending(s: GameState): { due: number; placed: number } {
+/** How many questions a round has. */
+export const campTotal = (run: CampRun): number => run.ids.length + run.grams.length;
+
+/** How many are waiting: due 语境复习 words, 推定会 words, and the grammar of the next round. */
+export function campPending(s: GameState): { due: number; placed: number; gram: number } {
   const due = contextDueWords(s).filter((id) => WORD_BY_ID[id]).length;
   const placed = Object.values(s.words).filter(isPlaced).length;
-  return { due, placed };
+  return { due, placed, gram: gramsWaiting(s) };
 }
 
 /** The badge over the 守火人: due reviews always count; 推定会 words only while there are some (never more than a round). */
 export function campBadge(s: GameState): number {
   const p = campPending(s);
-  return p.due + Math.min(p.placed, CAMP.round);
+  return p.due + Math.min(p.placed, CAMP.round) + p.gram;
 }
 
-/** A round: due words first (most overdue first), the rest spot checks spread over the bands. */
+/** Grammar asked at the bonfire today. */
+function gramsToday(s: GameState): number {
+  const c = s.gram?.camp;
+  return c && c[0] === dayKey(now(s)) ? c[1] : 0;
+}
+
+/** Open grammar that has not come for a long while, or never: what the player needs most first. */
+function staleGrams(s: GameState): GramSys[] {
+  const last = (g: GramSys) => s.gram?.stat?.[g]?.[2] ?? 0;
+  return GRAM_SYSTEMS.filter((g) => gramOpen(s, g) && s.level >= GRAM_LV[g]! + CAMP.gramLevels && (s.gram?.seq ?? 0) - last(g) >= CAMP.gramAfter)
+    .sort((a, b) => gramWeight(s, b) - gramWeight(s, a) || last(a) - last(b));
+}
+
+/** Per save: how many words were known when a grammar was last looked for, and whether one of them had a sentence for it. A
+ *  miss is looked for again once a tenth more of them are known. */
+const LOOKED = new WeakMap<GameState, Map<GramSys, { known: number; hit: boolean }>>();
+
+/** One question of this grammar on a word you have met, or null. */
+function campGram(s: GameState, g: GramSys, known: Word[], rng: Rng, had: GramTask[]): { task: GramTask; word: Word } | null {
+  const seen = LOOKED.get(s) ?? new Map<GramSys, { known: number; hit: boolean }>();
+  LOOKED.set(s, seen);
+  const last = seen.get(g);
+  if (last && !last.hit && known.length < last.known * 1.1) return null;
+  for (const word of shuffle(rng, [...known])) {
+    const task = gramTaskOf(s, g, word, rng);
+    if (!task || task.passage || had.some((x) => flat(x.full) === flat(task.full))) continue;
+    seen.set(g, { known: known.length, hit: true });
+    return { task, word };
+  }
+  if (!had.length) seen.set(g, { known: known.length, hit: false });
+  return null;
+}
+
+const wordsMet = (s: GameState): Word[] => Object.keys(s.words).map((id) => WORD_BY_ID[id]).filter((w): w is Word => !!w && w.pos !== 'phr');
+
+/** How many grammar questions the next round would bring. */
+function gramsWaiting(s: GameState): number {
+  if (gramsToday(s) >= CAMP.gramsDay) return 0;
+  let known: Word[] | undefined;
+  let n = 0;
+  for (const g of staleGrams(s)) {
+    if (LOOKED.get(s)?.get(g)?.hit || campGram(s, g, (known ??= wordsMet(s)), Math.random, [])) n++;
+    if (n >= CAMP.grams) break;
+  }
+  return n;
+}
+
+/** A round: due words first (most overdue first), the rest spot checks spread over the bands, then the grammar. */
 export function startCamp(s: GameState, rng: Rng): CampRun | null {
   const ids = contextDueWords(s).filter((id) => WORD_BY_ID[id]).slice(0, CAMP.round);
   const taken = new Set(ids);
@@ -59,8 +127,15 @@ export function startCamp(s: GameState, rng: Rng): CampRun | null {
     ids.push(id);
     taken.add(id);
   }
-  if (!ids.length) return null;
-  const run: CampRun = { ids, at: 0, q: null, right: 0, wrong: 0, shaky: 0, xp: 0, confirmed: 0 };
+  const grams: Question[] = [];
+  const known = wordsMet(s).filter((w) => !taken.has(w.id));
+  for (const g of staleGrams(s)) {
+    if (grams.length >= CAMP.grams) break;
+    const x = campGram(s, g, known, rng, grams.map((q) => q.gram!));
+    if (x) grams.push({ ...gramQuestion(x.task), word: x.word });
+  }
+  if (!ids.length && !grams.length) return null;
+  const run: CampRun = { ids, grams, at: 0, q: null, right: 0, wrong: 0, shaky: 0, xp: 0, confirmed: 0 };
   nextQ(s, run, rng);
   return run;
 }
@@ -71,6 +146,7 @@ function nextQ(s: GameState, run: CampRun, rng: Rng): void {
     run.q = reviewQuestion(s, run.ids[run.at], rng);
     if (!run.q) run.at++;
   }
+  run.q ??= run.grams[run.at - run.ids.length] ?? null;
 }
 
 /** Grade one answer and move on. A word confirmed for a whole band (placedConfirm) may empty later questions of
@@ -78,15 +154,20 @@ function nextQ(s: GameState, run: CampRun, rng: Rng): void {
 export function answerCamp(s: GameState, run: CampRun, input: string, rng: Rng): void {
   const q = run.q;
   if (!q) return;
-  // A review question never looks at the fight's monster (typed / cloze grade the reviewed word itself).
+  // Neither a review nor a grammar question looks at the fight's monster (typed / cloze grade the reviewed word itself).
   const v = gradeQuestion(s, null as unknown as Battle, q, input);
   // 三档判分 (手机复习页教学评估 1, Lucas 2026-12-10 按推荐): the right word with its form off is 勉强通过 — reviewed
   // sooner, no relapse, counted right with its XP; a spot check counts as confirmed.
   const slip = v.ok ? undefined : v.slip;
   const ok = v.ok || !!slip;
-  const review = answerReview(s, q, ok, slip ? 'shaky' : 'clean', slip?.book);
+  const review = q.gram ? undefined : answerReview(s, q, ok, slip ? 'shaky' : 'clean', slip?.book);
+  if (q.gram) {
+    noteGram(s, q.gram.sys, ok);
+    noteBook(s, bookEntryOfQuestion(q, q.word), ok);
+    s.gram!.camp = [dayKey(now(s)), gramsToday(s) + 1];
+  }
   // 1.0.48 (Lucas 2026-12-04): reviews at the 守火人 count in today's 答对 / 答错 (学习记录, 今日答对) like any answer.
-  if (review) {
+  if (review || q.gram) {
     const log = todayLog(s);
     if (ok) log.correct += 1;
     else log.wrong += 1;
@@ -110,7 +191,7 @@ export function answerCamp(s: GameState, run: CampRun, input: string, rng: Rng):
     if (q.review) noteRestMiss(s, q.review); // 篝火小结 (1.0.26)
   }
   run.confirmed += review?.confirmed ?? 0;
-  if (review) run.last = { ok, slip, input, answer: q.answer ?? '', full: q.full, notes: v.notes, review, levels };
+  if (review || q.gram) run.last = { ok, slip, input, answer: q.answer ?? '', full: q.full ?? q.gram?.full, notes: v.notes, review: review ?? undefined, levels };
   run.at++;
   // Skip words that stopped being due / 推定会 meanwhile (a band confirmed as a whole).
   while (run.at < run.ids.length) {

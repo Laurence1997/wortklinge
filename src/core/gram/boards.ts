@@ -186,4 +186,6 @@ export interface GramSave extends BookSave {
   /** 按需出语法 (1.0.50): grammar questions answered so far, and per grammar [right, asked, seq of the last]. */
   seq?: number;
   stat?: Record<string, [number, number, number]>;
+  /** 语法补考 at the bonfire (1.0.120): the day, and how many were asked then. */
+  camp?: [string, number];
 }
