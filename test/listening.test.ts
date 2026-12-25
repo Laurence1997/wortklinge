@@ -36,7 +36,7 @@ describe('听力', () => {
     const own = makeQuestion(s, b, 'attack', makeRng(2));
     expect(own.gram).toBeUndefined();
     resolveTurn(s, b, 'attack', own, own.answer!, makeRng(3));
-    expect(b.outcome).toBeUndefined();
+    expect(b.outcome).toBeFalsy();
     expect(b.monster.hp).toBe(1);
     const q = makeQuestion(s, b, 'attack', makeRng(2));
     expect(q.gram?.sys).toBe('listen');

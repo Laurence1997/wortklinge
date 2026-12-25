@@ -3586,21 +3586,10 @@ export function resolveTurn(
           log.push({ text: `${tagOf(b)}只剩一口气：最后一下要答它自己的词。`, tone: 'info' });
         } else log.push({ text: `${tagOf(b)}只剩一口气，可文章还有题没答：答完它们，最后一下再答它自己的词。`, tone: 'info' });
       }
-      // 接句怪: it stays until its half sentence was asked.
-      if (m.hp <= 0 && sayingDue(s, b, multi)) {
+      const due = m.hp <= 0 ? owes(s, b, multi) : null;
+      if (due) {
         m.hp = 1;
-        log.push({ text: `${tagOf(b)}还有半句话没说完：接上它。`, tone: 'info' });
-      }
-      // 听段怪: it stays until its talk was heard.
-      if (m.hp <= 0 && talkDue(s, b, multi)) {
-        m.hp = 1;
-        log.push({ text: `${tagOf(b)}还有一段话没放：听完它。`, tone: 'info' });
-      }
-      // 1.0.28 新词第一场走完认和写 (Lucas 2026-12-03): a never-written new word stays at 1 HP until it is written
-      // (先认后写; misses add hints, never a lock).
-      if (m.hp <= 0 && firstWriteDue(s, b)) {
-        m.hp = 1;
-        log.push({ text: `${tagOf(b)}只剩一口气：写一次它的名字，收掉它。`, tone: 'info' });
+        log.push({ text: `${tagOf(b)}${due}`, tone: 'info' });
       }
       // 精英 2.0 三词合击: the last part holds at 1 HP; its last blow is the combo sentence.
       if (m.hp <= 0 && holdForCombo(b)) holdCombo(b, log);
@@ -3852,10 +3841,11 @@ export function resolveTurn(
 
   for (const x of pack) {
     if (x.outcome || x.monster.hp > 0) continue;
-    // 1.0.28: burn, poison, 齐鸣 and und never finish a never-written new word either; it waits at 1 HP for its writing.
-    if (firstWriteDue(s, x)) {
+    // 1.0.28: burn, poison, 齐鸣 and und never finish one that still has to be written or heard either.
+    const due = owes(s, x, multi);
+    if (due) {
       x.monster.hp = 1;
-      log.push({ text: `${tagOf(x)}只剩一口气：写一次它的名字，收掉它。`, tone: 'info' });
+      log.push({ text: `${tagOf(x)}${due}`, tone: 'info' });
       continue;
     }
     if (holdForCombo(x)) {
@@ -4084,6 +4074,14 @@ function sayingDue(s: GameState, b: Battle, inPack: boolean): boolean {
 /** 听段怪: its talk is still to be heard (it comes once its word is written). */
 function talkDue(s: GameState, b: Battle, inPack: boolean): boolean {
   return b.listenMon === 'passage' && !b.listenDone && !inPack && !b.gramDungeon && s.settings.tts !== false && !b.deaf && !!passageFor(b.word);
+}
+
+/** What it holds on to its last point for: the other half of what it shouted (接句怪), its talk (听段怪), being written
+ *  for the first time (1.0.28 新词第一场走完认和写, Lucas 2026-12-03; misses add hints, never a lock). */
+function owes(s: GameState, b: Battle, inPack: boolean): string | null {
+  if (sayingDue(s, b, inPack)) return '还有半句话没说完：接上它。';
+  if (talkDue(s, b, inPack)) return '还有一段话没放：听完它。';
+  return firstWriteDue(s, b) ? '只剩一口气：写一次它的名字，收掉它。' : null;
 }
 
 export function extraHit(q: Question): boolean {

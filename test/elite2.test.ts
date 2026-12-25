@@ -3,7 +3,7 @@ import { newGame, type GameState } from '../src/core/state';
 import { makeRng } from '../src/core/rng';
 import { WORD_BY_ID, WORDS, hasArticleQuestion } from '../src/data/words';
 import { SCENES } from '../src/data/world';
-import { autoPhase, makeQuestion, needsPhase, phasePair, resolveTurn, setArtKnown, shieldUp, startBattle, type Battle } from '../src/core/combat';
+import { autoPhase, makeQuestion, needsPhase, phasePair, resolveTurn, setArtKnown, shieldUp, startBattle, type Battle, type Question } from '../src/core/combat';
 import type { Stance } from '../src/core/cloze';
 import { applyWin } from '../src/core/outcomes';
 import { elitePick, eliteToday, noteEliteWin, noteFieldWin, resetRhythm, rhythmDue, rhythmState, ELITE_RHYTHM } from '../src/core/elite';
@@ -101,19 +101,20 @@ describe('精英 2.0 规则: how they ask', () => {
     expect(b.readOk ?? 0).toBeGreaterThan(0);
   });
 
-  it('护盾: the stance is the key — a wrong stance gets nothing through and is cleared; a right one breaks it and hits in full', () => {
+  it('护盾: the article is the key — a wrong stance gets nothing through and is cleared; a right one, picked or written, breaks it and hits in full', () => {
     const s = newGame('T', 'student');
     s.level = 12;
     const w = nouns[0];
     learned(s, [w.id], 2);
-    const hit = (stance: 'right' | 'wrong', rule: EliteRule | null) => {
+    const hit = (stance: 'right' | 'wrong', rule: EliteRule | null, write = false) => {
       const s2 = structuredClone(s);
       const b2 = eliteBattle(s2, w, 1, rule);
       b2.monster.hp = b2.monster.maxHp = 999;
       expect(needsPhase(b2)).toBe(true);
       const right = phasePair(b2);
       b2.phase = stance === 'right' ? right[0] : (['der', 'die', 'das', 'den', 'dem'] as Stance[]).find((x) => !right.includes(x))!;
-      const q2 = makeQuestion(s2, b2, 'attack', makeRng(4));
+      // The stance is asked before a question that shows no article to write.
+      const q2: Question = write ? { type: 'typed', prompt: '', focus: w.zh, withArticle: true, answer: `${w.art} ${w.de}` } : { type: 'pickZh', prompt: '', focus: w.de, options: [w.zh, '别的'], answer: w.zh };
       return { r: resolveTurn(s2, b2, 'attack', q2, q2.answer ?? '', makeRng(4)), b: b2 };
     };
     const blocked = hit('wrong', 'shield');
@@ -127,6 +128,8 @@ describe('精英 2.0 规则: how they ask', () => {
     const plain = hit('right', null);
     expect(plain.r.playerDamage).toBeGreaterThan(1);
     expect(broke.r.playerDamage).toBe(plain.r.playerDamage);
+    // 1.0.120: writing the noun with its article right breaks it too.
+    expect(hit('wrong', 'shield', true).b.shieldDown).toBe(true);
   });
 
   it('护盾: no auto-picked stance while it stands, and no stance at all on the 三词合击 sentence', () => {

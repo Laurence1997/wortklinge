@@ -136,7 +136,8 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
     if (last?.ok && holds(m.page, flat(q.answer))) bad(`3 答案「${q.answer}」刚在上一页露过`);
   } else if (line && !b.phrase && m.lines.includes(flat(line))) bad(`3 这句话刚在上一页整句露过：${line}`);
   if (typed && !q.gram && !q.pron && !q.whispered && !q.scrambled && w.pl !== w.de) {
-    if (holds(flat(`${q.prompt} ${q.focus}`), flat(q.answer))) bad(`3 答案「${q.answer}」就写在题面上`);
+    // (CD, DVD: the Chinese has the same letters.)
+    if (holds(flat(`${q.prompt} ${q.focus}`), flat(q.answer)) && !/^[A-Z]{2,}$/.test(q.answer!)) bad(`3 答案「${q.answer}」就写在题面上`);
     if (!lineLeaks(b.intent.line, q) && holds(flat(b.intent.line), flat(q.answer))) bad(`3 答案「${q.answer}」就在怪说的话里`);
   }
   if (stance && m.article) bad('4 冠词写过或看过，又要选冠词');
@@ -539,9 +540,81 @@ describe('一场里的出题顺序：四条规矩', () => {
         });
       }));
 
+  for (const lv of [9, 25, 60, 100])
+    it(`${lv} 级：关掉朗读`, () =>
+      kept(() => {
+        const p = world(lv, lv + 10);
+        p.s.settings.tts = false;
+        times(12, () => {
+          const w = choose(p.rng, p.words);
+          delete p.s.words[w.id];
+          for (let n = 1; n <= 3; n++) {
+            const b = withSaying(p, startBattle(p.s, w, p.rng));
+            fight(p, [b], `不朗读，第 ${n} 场`);
+            rest(p, b, lv);
+          }
+        });
+      }));
+
   it('上面真的打到了每一种怪和每一种精英规则', () => {
     const want = ['新词', '复数怪', '精英 1', '精英 2', '精英 3', '告示信件', '文章怪', '文章新词', '结构魔', '镜像怪', '发音怪', '回音', '听 passage', '听 blind', '接句', '完成时', '验证 pend', '验证 recheck', '复习怪', '推定会', '挑战怪', 'C1', '残句', '句型怪', '秘境 ablaut', '秘境 prep', '秘境 wordfam', '直接叫名'];
     want.push(...Object.keys(B2_MON).map((k) => `B2 ${k}`), ...Object.keys(ELITE_RULES).map((k) => `精英规则 ${k}`));
     expect(want.filter((x) => !met.has(x))).toEqual([]);
+  });
+});
+
+// The three questions Lucas sent on 2026-12-25.
+describe('他截图里的三道题', () => {
+  /** Fights of this word at this level, every answer right; `each` sees every question before it is answered. */
+  const play = (id: string, lv: number, past: Past | null, each: (b: Battle, q: Question, n: number, stance: boolean) => void): void => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const p = world(lv, seed);
+      const w = WORD_BY_ID[id];
+      if (past) known(p.s, w, past, p.rng);
+      const b = startBattle(p.s, w, p.rng);
+      if (b.letterMon || b.pluralMon) continue;
+      const page = meetDue(p.s, b);
+      expect(page).toBe(!past);
+      if (page) meet(p.s, b);
+      for (let n = 0; n < 12 && !b.outcome && !b.cutReady; n++) {
+        p.s.hp = 1e6;
+        if (needsPhase(b) && b.phase && !phaseRight(b)) b.phase = undefined;
+        autoPhase(p.s, b);
+        const q = makeQuestion(p.s, b, 'attack', p.rng);
+        const stance = stanceFirst(q, b);
+        each(b, q, n, stance);
+        if (stance) b.phase = phaseShown(b)!;
+        const r = resolveTurn(p.s, b, 'attack', q, q.answer ?? '', p.rng);
+        expect(r.correct).toBe(true);
+        expect(r.log.filter((l) => l.text.includes('你造成')).length).toBeLessThanOrEqual(1);
+      }
+      expect(b.outcome === 'win' || b.cutReady).toBe(true);
+    }
+  };
+  it('没见过的 der Raum：看完那一页直接写，不出冠词和意思都写在屏幕上的选择题', () => {
+    for (const lv of [7, 14, 25])
+      play('raum', lv, null, (_b, q, n, stance) => {
+        expect(stance).toBe(false);
+        if (n === 0) expect([q.options, q.answer]).toEqual([undefined, expect.stringMatching(/Raum$/)]);
+      });
+  });
+  it('der Herd：带冠词写对以后，不再问它的冠词', () => {
+    for (const past of ['learning', 'due'] as Past[])
+      for (const lv of [14, 25]) {
+        let wrote = false;
+        play('herd', lv, past, (b, q, n, stance) => {
+          if (n === 0) wrote = false;
+          if (wrote) expect([stance, q.options?.includes('der') ?? false]).toEqual([false, false]);
+          if (/\bder Herd$|\bden Herd$|\bdem Herd$/.test(q.answer ?? '')) wrote = true;
+          expect(b.word.id).toBe('herd');
+        });
+      }
+  });
+  it('fehlen：只问 es / sie，不问「ihr …（fehlen）」', () => {
+    for (const past of [null, 'learning'] as Array<Past | null>)
+      for (const lv of [12, 25])
+        play('fehlen', lv, past, (_b, q) => {
+          if (q.type === 'conj') expect(['ich', 'du', 'ihr', 'wir']).not.toContain(q.person);
+        });
   });
 });
