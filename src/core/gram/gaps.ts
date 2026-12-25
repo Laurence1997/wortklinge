@@ -47,7 +47,7 @@ export function gapTask(sys: GapSys, it: GapItem, wordId?: string): GramTask {
     alts: it.alts,
     options: it.wrong ? [it.ans, ...it.wrong] : undefined,
     tier: it.wrong ? 0 : 1,
-    rule: b.rule,
+    rule: it.why ?? b.rule,
     full: whole ? it.ans : fillGap(it.focus!, it.ans),
     zh: it.zh,
     wordId,

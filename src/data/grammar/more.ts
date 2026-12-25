@@ -14,12 +14,12 @@ const s = (keys: string[], zh: string, ans: string, wrong: string[]): GapItem =>
 /** nomAdj without etwas / nichts in front (der Kranke, ein Bekannter): the ending is the adjective's, not always -es. */
 const like = (x: GapItem): GapItem => ({ ...x, prompt: '形容词变名词：大写，词尾照形容词变' });
 /** posVerb: how the thing is put, or how it is (hängen, setzen, stecken next to stellen, legen). */
-const put = (x: GapItem): GapItem => ({ ...x, prompt: '放：竖着 stellen，平着 legen，挂 hängen，让人坐下 setzen，塞进去 stecken' });
-const is = (x: GapItem): GapItem => ({ ...x, prompt: '在：立着 stehen，平放着 liegen，挂着 hängen，坐着 sitzen，插着 stecken' });
+const put = (x: GapItem): GapItem => ({ ...x, prompt: '放（Wohin?）：选对的动词' });
+const is = (x: GapItem): GapItem => ({ ...x, prompt: '在（Wo?）：选对的动词' });
 /** compare, in front of a noun: the degree and the adjective's ending. */
 const most = (x: GapItem): GapItem => ({ ...x, prompt: '名词前面的最高级：形容词 + (e)st + 词尾' });
 const more = (x: GapItem): GapItem => ({ ...x, prompt: '名词前面的比较级：形容词 + er + 词尾' });
-const home = (x: GapItem): GapItem => ({ ...x, prompt: '回家 nach Hause，在家 zu Hause' });
+const home = (x: GapItem): GapItem => ({ ...x, prompt: '「家」：选对的说法' });
 
 export const GAP_MORE: Record<string, GapItem[]> = {
   subConj: [
@@ -51,7 +51,7 @@ export const GAP_MORE: Record<string, GapItem[]> = {
   ],
   measure: [
     c(['Glas', 'Wasser'], '请给我一杯水。', 'Ein ___ Wasser, bitte.', 'Glas', ['Glas von', 'Gläser']),
-    c(['Glas', 'Wein'], '我们要两杯红酒。', 'Wir nehmen zwei ___ Rotwein.', 'Glas', ['Glas von', 'Gläsern']),
+    c(['Glas', 'Rotwein'], '我们要两杯红酒。', 'Wir nehmen zwei ___ Rotwein.', 'Glas', ['Glas von', 'Gläsern']),
     c(['Stück', 'Kuchen'], '我想要一块蛋糕。', 'Ich möchte ein ___ Kuchen.', 'Stück', ['Stück von', 'Stücke']),
     c(['Stück', 'Kuchen'], '他吃了三块蛋糕。', 'Er hat drei ___ Kuchen gegessen.', 'Stück', ['Stücke von', 'Stücken']),
     c(['Flasche', 'Bier'], '他买了一瓶啤酒。', 'Er kauft eine ___ Bier.', 'Flasche', ['Flasche von', 'Flaschen']),
@@ -88,7 +88,7 @@ export const GAP_MORE: Record<string, GapItem[]> = {
     c(['helfen'], '在这里你会得到帮助。', 'Hier ___ dir geholfen.', 'wird', ['wirst', 'werden']),
     c(['feiern'], '昨天晚上大家庆祝了很久。', 'Gestern Abend ___ lange gefeiert.', 'wurde', ['wurden', 'war']),
     c(['sprechen', 'Kurs'], '课上只说德语。', 'Im Kurs ___ nur Deutsch gesprochen.', 'wird', ['werden', 'ist']),
-    c(['Streik'], '明天全国罢工。', 'Morgen ___ im ganzen Land gestreikt.', 'wird', ['werden', 'ist']),
+    c(['Land', 'morgen'], '明天全国罢工。', 'Morgen ___ im ganzen Land gestreikt.', 'wird', ['werden', 'ist']),
     c(['diskutieren', 'Sitzung'], '会上讨论了很久。', 'In der Sitzung ___ lange diskutiert.', 'wurde', ['wurden', 'hat']),
     c(['essen'], '在我们家晚上七点吃饭。', 'Bei uns ___ um sieben Uhr gegessen.', 'wird', ['werden', 'ist']),
     c(['parken'], '这里禁止停车。', 'Hier ___ nicht geparkt.', 'wird', ['werden', 'hat']),
@@ -129,7 +129,7 @@ export const GAP_MORE: Record<string, GapItem[]> = {
     s(['Zeit'], '万一您没时间，请提前告诉我们。', 'Sollten Sie keine Zeit haben, sagen Sie uns bitte vorher Bescheid.', ['Sie sollten keine Zeit haben, sagen Sie uns bitte vorher Bescheid.', 'Wenn sollten Sie keine Zeit haben, sagen Sie uns bitte vorher Bescheid.']),
     s(['Auto'], '要是我有车，就开车去了。', 'Hätte ich ein Auto, würde ich fahren.', ['Ich hätte ein Auto, würde ich fahren.', 'Wenn hätte ich ein Auto, würde ich fahren.']),
     s(['krank'], '万一你病了，就待在家里。', 'Solltest du krank werden, bleib zu Hause.', ['Du solltest krank werden, bleib zu Hause.', 'Wenn solltest du krank werden, bleib zu Hause.']),
-    s(['Hilfe'], '要是你帮我，我们就快一点。', 'Hilfst du mir, sind wir schneller fertig.', ['Du hilfst mir, sind wir schneller fertig.', 'Hilfst du mir, wir sind schneller fertig.']),
+    s(['helfen', 'fertig'], '要是你帮我，我们就快一点。', 'Hilfst du mir, sind wir schneller fertig.', ['Du hilfst mir, sind wir schneller fertig.', 'Hilfst du mir, wir sind schneller fertig.']),
     s(['Fehler'], '万一您发现错误，请告诉我们。', 'Sollten Sie einen Fehler finden, informieren Sie uns bitte.', ['Sie sollten einen Fehler finden, informieren Sie uns bitte.', 'Sollten Sie einen Fehler finden, Sie informieren uns bitte.']),
     s(['Wetter'], '要是天气更好一点，我们就去散步了。', 'Wäre das Wetter besser, würden wir spazieren gehen.', ['Das Wetter wäre besser, würden wir spazieren gehen.', 'Wäre besser das Wetter, würden wir spazieren gehen.']),
   ],
@@ -142,7 +142,7 @@ export const GAP_MORE: Record<string, GapItem[]> = {
     c(['Schule'], '学校对面有个公园。', 'Der Schule ___ liegt ein Park.', 'gegenüber', ['entlang', 'zufolge']),
     c(['Polizei'], '据警方说，没有人受伤。', 'Der Polizei ___ wurde niemand verletzt.', 'zufolge', ['gegenüber', 'entlang']),
     c(['Zeitung'], '据报纸说，物价又涨了。', 'Der Zeitung ___ sind die Preise wieder gestiegen.', 'zufolge', ['entlang', 'gegenüber']),
-    c(['Wetter'], '据天气预报，明天下雪。', 'Dem Wetterbericht ___ schneit es morgen.', 'zufolge', ['gegenüber', 'entlang']),
+    c(['schneien', 'morgen'], '据天气预报，明天下雪。', 'Dem Wetterbericht ___ schneit es morgen.', 'zufolge', ['gegenüber', 'entlang']),
     c(['Kollege'], '他对同事很友好。', 'Er ist seinen Kollegen ___ sehr freundlich.', 'gegenüber', ['zufolge', 'entlang']),
     c(['Grenze'], '这条路沿着边境走。', 'Der Weg führt die Grenze ___.', 'entlang', ['gegenüber', 'zufolge']),
     c(['Studie'], '据一项研究，咖啡是健康的。', 'Einer Studie ___ ist Kaffee gesund.', 'zufolge', ['gegenüber', 'entlang']),
@@ -192,7 +192,7 @@ export const LINE_MORE: Record<LineMoreSys, GapItem[]> = {
     t(['passieren', 'Unfall'], '警察到的时候，事故已经发生了。', 'Als die Polizei kam, ___ der Unfall schon passiert.', 'war', 'sein，过去'),
     t(['sehen', 'Film'], '这部电影我以前已经看过了。', 'Den Film ___ ich vorher schon gesehen.', 'hatte', 'haben，过去'),
     t(['reisen'], '那以前我们还从来没去过国外。', 'Vorher ___ wir noch nie ins Ausland gereist.', 'waren', 'sein，过去'),
-    t(['Frühstück'], '吃完早饭以后，我们出发了。', 'Nachdem wir gefrühstückt ___, fuhren wir los.', 'hatten', 'haben，过去'),
+    t(['losfahren'], '吃完早饭以后，我们出发了。', 'Nachdem wir gefrühstückt ___, fuhren wir los.', 'hatten', 'haben，过去'),
     t(['bleiben'], '他在国外待了三年以后回来了。', 'Nachdem er drei Jahre im Ausland geblieben ___, kam er zurück.', 'war', 'sein，过去'),
     t(['schreiben', 'Brief'], '她写完信以后，把它寄走了。', 'Nachdem sie den Brief geschrieben ___, schickte sie ihn ab.', 'hatte', 'haben，过去'),
     t(['einkaufen'], '买完东西以后，我们回家了。', 'Nachdem wir eingekauft ___, gingen wir nach Hause.', 'hatten', 'haben，过去'),
@@ -286,7 +286,7 @@ export const LINE_MORE: Record<LineMoreSys, GapItem[]> = {
     c(['gehen'], '你要去哪儿？', 'Wo gehst du ___?', 'hin', ['her', 'rauf']),
     c(['kommen'], '你是哪里人？', 'Wo kommst du ___?', 'her', ['hin', 'rein']),
     c(['Lärm'], '这噪音是从哪儿来的？', 'Wo kommt der Lärm ___?', 'her', ['hin', 'rauf']),
-    c(['Stuhl', 'stellen'], '椅子我该放到哪儿？', 'Wo soll ich den Stuhl ___?', 'hinstellen', ['herstellen', 'hinkommen']),
+    c(['Stuhl'], '椅子我该放到哪儿？', 'Wo soll ich den Stuhl ___?', 'hinstellen', ['herstellen', 'hinkommen']),
     c(['müde', 'legen'], '你累了，去躺一会儿吧。', 'Du bist müde. Leg dich ein bisschen ___.', 'hin', ['raus', 'rein']),
     c(['Katze', 'Baum'], '猫往树上爬。', 'Die Katze klettert den Baum ___.', 'hinauf', ['hinunter', 'hinein']),
     c(['Schlüssel', 'Tasche'], '我把钥匙从包里拿出来。', 'Ich hole den Schlüssel aus der Tasche ___.', 'heraus', ['herein', 'hinein']),
@@ -414,7 +414,7 @@ export const LINE_MORE: Record<LineMoreSys, GapItem[]> = {
     c(['Freund', 'übernachten'], '我昨天在一个朋友家过的夜。', 'Ich habe gestern ___ einem Freund übernachtet.', 'bei', ['zu', 'nach']),
     c(['Freundin'], '她刚从一个女朋友那儿回来。', 'Sie kommt gerade ___ einer Freundin.', 'von', ['aus', 'bei']),
     c(['fliegen', 'Sommer'], '夏天我们飞去土耳其。', 'Im Sommer fliegen wir ___ Türkei.', 'in die', ['nach', 'zur']),
-    c(['Urlaub'], '夏天我们飞去西班牙度假。', 'Im Sommer fliegen wir ___ Spanien.', 'nach', ['in', 'zu']),
+    c(['Sommer', 'fliegen'], '夏天我们飞去西班牙度假。', 'Im Sommer fliegen wir ___ Spanien.', 'nach', ['in', 'zu']),
     c(['Schweiz'], '她是瑞士人。', 'Sie kommt ___ Schweiz.', 'aus der', ['von der', 'aus']),
     c(['Meer'], '周末我们去海边。', 'Am Wochenende fahren wir ___ Meer.', 'ans', ['nach', 'ins']),
     c(['Kino', 'Abend'], '今晚我们去看电影。', 'Heute Abend gehen wir ___ Kino.', 'ins', ['nach', 'im']),

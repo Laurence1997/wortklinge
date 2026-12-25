@@ -7,7 +7,7 @@ import { phaseRight, resolveTurn, stanceFirst, startBattle, writesStance, type B
 import { applyWin, bringsNameBack } from '../src/core/outcomes';
 import { WORD_BY_ID, WORDS } from '../src/data/words';
 import { garbled } from '../src/game/sprites';
-GRAM_CFG.chance = 0;
+GRAM_CFG.perFight = 0;
 
 const DAY = 864e5;
 const tisch = WORD_BY_ID['tisch'];
@@ -68,12 +68,18 @@ describe('写出的冠词就算选相', () => {
     expect(b.phase).toBe('der');
   });
 
-  it('a verb never asks, and a shielded elite always does', () => {
+  it('a verb never asks', () => {
     const verb = WORDS.find((w) => w.pos === 'v' && w.lvl <= 6)!;
     expect(stanceFirst({ type: 'typed', prompt: '', focus: '', answer: verb.de }, { ...fight(5, verb).b, perfekt: undefined } as Battle)).toBe(false);
-    const { b } = fight();
-    b.elite = { rule: 'shield' } as never;
-    expect(stanceFirst(typed, b)).toBe(true);
+  });
+
+  it('a shielded elite asks like any other: the article written right breaks the shield too (1.0.122)', () => {
+    const { s, b } = fight();
+    b.elite = { rule: 'shield', words: ['tisch', 'tee', 'tasche'], seg: 0 } as never;
+    expect(stanceFirst(typed, b)).toBe(false);
+    expect(stanceFirst({ type: 'pickDe', prompt: '', focus: '桌子', options: ['Tisch', 'Tee'], answer: 'Tisch' }, b)).toBe(true);
+    resolveTurn(s, b, 'attack', typed, 'der Tisch', makeRng(4));
+    expect(b.shieldDown).toBe(true);
   });
 });
 

@@ -1,6 +1,6 @@
 // 1.0.12 · 从头试玩 2026-11-27, group 2 (bosses): items 19, 20, 32, 33, 55, 96.
 import { describe, expect, it } from 'vitest';
-import { answerBoss, bossPay, noRepeat, startBoss } from '../src/core/boss';
+import { answerBoss, bossPay, startBoss } from '../src/core/boss';
 import { BOSS_QUESTIONS, type BossQuestion } from '../src/data/boss';
 import { LATER_BOSS } from '../src/data/bossesLater';
 import { normalize } from '../src/core/grading';
@@ -63,10 +63,6 @@ describe('1.0.12 g2 bosses', () => {
   });
 
   it('96: a refilled queue never repeats the question just asked', () => {
-    const a = { id: 'a' } as BossQuestion;
-    const b = { id: 'b' } as BossQuestion;
-    expect(noRepeat([a, b], 'a').map((q) => q.id)).toEqual(['b', 'a']);
-    expect(noRepeat([a], 'a').map((q) => q.id)).toEqual(['a']);
     const s = newGame('Lucas', 'student', Date.now());
     s.level = 90;
     s.hp = 10_000;
@@ -78,6 +74,7 @@ describe('1.0.12 g2 bosses', () => {
       let last = f.current.id;
       for (let i = 0; i < 25; i++) {
         answerBoss(s, f, f.current.model.split(' / ')[0], rng);
+        if (f.outcome) break; // 1.0.122: with nothing new left to ask it falls
         expect(f.current.id).not.toBe(last);
         last = f.current.id;
       }

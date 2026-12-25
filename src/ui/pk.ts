@@ -31,6 +31,7 @@ export function runPk(s: GameState, a: Adventurer, region: number, rng: Rng, onA
   let me = 0;
   let rival = 0;
   let timers: number[] = [];
+  const had = new Set<string>();
   const pick = (xs: string[]) => xs[Math.floor(rng() * xs.length)];
   const stopTimers = () => {
     for (const t of timers) window.clearTimeout(t);
@@ -53,8 +54,9 @@ export function runPk(s: GameState, a: Adventurer, region: number, rng: Rng, onA
   };
 
   const round = () => {
-    const q = pkQuestion(s, region, rng);
+    const q = pkQuestion(s, region, rng, had);
     if (!q) return finish();
+    had.add(q.word.id);
     const rv = rivalFor(s, q.kind, rng);
     const rivalRight = rng() < rv.acc;
     let myDone = false;

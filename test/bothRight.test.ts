@@ -24,7 +24,7 @@ import type { Word } from '../src/core/types';
 import { boss2Questions } from '../src/data/boss2';
 import { genderOf, objForms, WORDS } from '../src/data/words';
 
-GRAM_CFG.chance = 0;
+GRAM_CFG.perFight = 0;
 const T0 = new Date('2026-12-24T10:00:00').getTime();
 const noun = (de: string): Word => WORDS.find((w) => w.pos === 'n' && w.de === de)!;
 const word = (de: string): Word => WORDS.find((w) => w.de === de)!;

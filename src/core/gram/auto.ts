@@ -163,7 +163,7 @@ export const timePrepAll: Many = (w) => {
     // «Das Gute am Winter»: the good thing about it, no time.
     if (/^am$/i.test(m[2]) && AM_NOT_TIME.test(de.slice(m.index + m[0].length))) continue;
     const at = m.index + m[1].length;
-    out.push(blank(w, 'timePrep', de, zh, at, m[2], '时间介词：填 am / um / im（夜里是 in der）', '', '星期、一天的时段、周末用 am；钟点用 um；月份、季节用 im；夜里说 in der Nacht'));
+    out.push(blank(w, 'timePrep', de, zh, at, m[2], '时间介词：填 am / um / im / in der', '', '星期、一天的时段、周末用 am；钟点用 um；月份、季节用 im；夜里说 in der Nacht'));
   }
   return out;
 };

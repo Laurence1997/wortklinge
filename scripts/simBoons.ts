@@ -4,12 +4,13 @@
 // Run: npx vite-node scripts/simBoons.ts      Knobs: LV=12,30,60,100,150 TYPE=grind|balance|learn N=600 (fights, ×3 seeds)
 // ONLY=<ids|all> (each held all the time; ONLYLV=2 for its level II) INSCRIBE=0 (never uses 铭刻) TIER=4 (gear tier)
 // DMG=2 adds a row with no boons and double damage: why no boon gives damage.
-// One level and type takes about half a minute at N=300: run several side by side.
+// One level and type takes about half a minute at N=1600 (4,800 fights a row, good to about ±2 points of XP): run several
+// side by side.
 import { makeRng } from '../src/core/rng';
 import { CONFIG, DAY } from '../src/core/config';
 import { newGame, maxHp, type GameState } from '../src/core/state';
 import { bonfireRefill, count as itemCount, grantStarter } from '../src/core/items';
-import { canHint, hintOf, ITEM_TURN, makeQuestion, moveReady, needsPhase, phaseOf, qTier, resetClassFx, resolveTurn, startBattle, type Battle, type Question } from '../src/core/combat';
+import { autoPhase, canHint, hintOf, ITEM_TURN, makeQuestion, meet, meetDue, moveReady, needsPhase, phaseRight, phaseShown, qTier, resetClassFx, resolveTurn, stanceFirst, stancesFor, startBattle, type Battle, type Question, type Stance } from '../src/core/combat';
 import { applyLoss, applyWin } from '../src/core/outcomes';
 import { runEnd, runWin } from '../src/core/run';
 import { BOON_IDS, clearBoons, heldBoons, isKind, MAX_LV, rollOffer, takeBoon, type Boon, type BoonId } from '../src/core/boons';
@@ -18,7 +19,7 @@ import { eliteBeaten, rhythmDue } from '../src/core/elite';
 import { makeItem } from '../src/core/loot';
 import { fullForm, WORD_BY_ID, WORDS } from '../src/data/words';
 import { regionLevels } from '../src/data/zones';
-import type { Article, Item, Move, Word } from '../src/core/types';
+import type { Item, Move, Word } from '../src/core/types';
 
 type T = 'grind' | 'balance' | 'learn';
 const TYPES: Record<T, { acc: [number, number, number]; tm: [number, number, number]; inscribe: boolean; whisper: boolean; pa: number }> = {
@@ -31,6 +32,7 @@ const WALK = 8;
 const DEATH = 60;
 const REST = 30;
 const PICK = 4; // seconds to choose
+const READ = 6; // seconds for the page of a new word (1.0.122)
 const N = +(process.env.N ?? 600);
 if (process.env.INSCRIBE === '0') for (const k of Object.keys(TYPES) as T[]) TYPES[k].inscribe = false;
 const TIER = +(process.env.TIER ?? 4);
@@ -190,22 +192,28 @@ function pick(s: GameState, policy: Policy, only: BoonId | null, rng: () => numb
   takeBoon(s, i);
 }
 
+/** One fight as the battle screen plays it: the page of a new word, the question, the article only where the answer does not
+ *  hold it (1.0.122: the question comes first). */
 function fight(s: GameState, b: Battle, known: boolean, P: (typeof TYPES)[T], rng: () => number) {
   let sec = 0, qs = 0;
-  const tried: string[] = [];
+  const tried: Stance[] = [];
   const pickPhase = () => {
-    const right = phaseOf(b)! as string;
-    const all = b.perfekt ? ['haben', 'sein'] : ['der', 'die', 'das'];
-    const left = all.filter((p) => !tried.includes(p));
+    const right = phaseShown(b)!;
+    const left = stancesFor(s.level, b).filter((p) => !tried.includes(p));
     const wrong = left.filter((x) => x !== right);
     const pa = known ? Math.min(0.99, P.pa + 0.1) : P.pa;
-    const p = tried.length === 0 ? (rng() < pa ? right : wrong[Math.floor(rng() * wrong.length)] ?? right) : left.includes(right) && rng() < 1 / Math.max(1, left.length) ? right : left[Math.floor(rng() * left.length)] ?? right;
-    b.phase = p as Article;
+    const p = tried.length === 0 ? (rng() < pa ? right : wrong[Math.floor(rng() * wrong.length)] ?? right) : left[Math.floor(rng() * left.length)] ?? right;
+    b.phase = p;
     tried.push(p);
     sec += 1.2;
   };
   while (!b.outcome && qs < 60) {
-    if (needsPhase(b) && !b.phase) { tried.length = 0; pickPhase(); }
+    if (meetDue(s, b)) {
+      meet(s, b);
+      sec += READ;
+    }
+    if (needsPhase(b) && b.phase && !phaseRight(b)) b.phase = undefined;
+    autoPhase(s, b);
     if (s.hp < maxHp(s) * 0.3 && itemCount(s, 'tablet') > 0) {
       s.flags.invTablet = itemCount(s, 'tablet') - 1;
       s.hp = Math.min(maxHp(s), s.hp + Math.round(maxHp(s) * CONFIG.items.tabletHeal));
@@ -220,6 +228,7 @@ function fight(s: GameState, b: Battle, known: boolean, P: (typeof TYPES)[T], rn
       else if (!q.review && P.inscribe && moveReady(s, b, 'inscribe') && qTier(q) < 2) { move = 'inscribe'; q = makeQuestion(s, b, move, rng); }
       else if (P.whisper && qTier(q) > 0 && canHint(s, b, 'attack', q)) { move = 'whisper'; q = hintOf(b, q); s.flags.invHint = Math.max(0, itemCount(s, 'hint') - 1); }
     }
+    if (stanceFirst(q, b)) pickPhase();
     const tier = q.combo ? 2 : qTier(q);
     const acc = P.acc[tier] + (known && tier > 0 ? KB : 0) + (q.whispered ? 0.25 : 0);
     const right = rng() < Math.min(0.99, acc);
@@ -229,8 +238,8 @@ function fight(s: GameState, b: Battle, known: boolean, P: (typeof TYPES)[T], rn
     const input = !right ? 'zzz' : q.combo ? `Heute sehe ich ${b.elite!.words.map((id) => fullForm(WORD_BY_ID[id])).join(' und ')}.` : q.write === 'compose' ? own : q.answer ?? '';
     const r = resolveTurn(s, b, move, q, input, rng);
     qs++;
-    if (r.phase === 'soft') b.phase = phaseOf(b)! as Article;
-    else if (r.phase === 'wrong') pickPhase();
+    if (r.phase === 'soft') b.phase = phaseShown(b)!;
+    if (r.phase !== 'wrong') tried.length = 0;
   }
   if (!b.outcome) b.outcome = 'win';
   return { sec, qs };

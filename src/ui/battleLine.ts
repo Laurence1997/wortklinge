@@ -289,6 +289,17 @@ export function doneLine(q: Question, ask: AskLine, ok: boolean, typed: string[]
 }
 
 const shownKey = (s: string) => normalize(s).replace(/\s+/g, ' ');
+/** All words of `part` stand in `line`, in order (the key words of two blanks: 「Kannst du mir … helfen」). */
+function inOrder(line: string, part: string): boolean {
+  const words = line.split(' ');
+  let i = 0;
+  for (const w of part.split(' ')) {
+    const j = words.indexOf(w, i);
+    if (j < 0) return false;
+    i = j + 1;
+  }
+  return true;
+}
 
 /** The reasons under the line: the verdict's notes without what the paper already says (the big line, the right option,
  *  the boxes of 墨水风暴 with their right forms). */
@@ -310,7 +321,7 @@ export function whyNotes(q: Question, notes: string[], shown: string): string[] 
     }
     const half = /（这次只挡一半）$/.test(m[2]);
     const body = m[2].replace(/（[^（）]*）$/, '');
-    if (!big.includes(shownKey(body))) out.push(n);
+    if (!big.includes(shownKey(body)) && !(q.pat && inOrder(big, shownKey(body)))) out.push(n);
     else if (m[1] === '要带冠词') out.push('要带上冠词');
     else if (half) out.push('这次只挡一半');
   }
@@ -319,6 +330,12 @@ export function whyNotes(q: Question, notes: string[], shown: string): string[] 
 }
 
 // ---- size --------------------------------------------------------------------------------------------
+
+/** Options that are sentences stand one under the other (one long meaning among short ones does not). */
+export const longOptions = (q: Question): boolean => {
+  const n = (q.options ?? []).map(ems);
+  return n.length > 0 && Math.max(...n) > 22 && Math.min(...n) > 12;
+};
 
 /** Width in em at the paper's face: JetBrains Mono 0.6 a letter, Chinese 1. */
 export function ems(s: string): number {

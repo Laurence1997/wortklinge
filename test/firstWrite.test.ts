@@ -1,37 +1,43 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
 import { WORDS, WORD_BY_ID } from '../src/data/words';
-import { makeQuestion, resolveTurn, startBattle } from '../src/core/combat';
+import { makeQuestion, meet, meetDue, meetPage, resolveTurn, startBattle, type Question } from '../src/core/combat';
+import { flat } from '../src/core/askOrder';
+import { EXAMPLES, parse } from '../src/core/cloze';
 import { makeRng } from '../src/core/rng';
 
-// 先认后写 (Lucas 2026-11-27): one choice question teaches a new word, the next one writes it, and it cannot die
-// in its first fight before it was written once.
-const WRITE = new Set(['typed', 'cloze', 'conj', 'plural', 'sentence']);
+// 先认后写 (Lucas 2026-11-27; 2026-12-25「1」): a page teaches a new word, then it is written from memory at once, and it
+// cannot die in its first fight before it was written once.
+const WRITE = new Set(['typed', 'cloze']);
 
 describe('先认后写', () => {
   const words = WORDS.filter((w) => (w.region ?? 99) <= 3 && !w.tutorial && w.pos !== 'phr').slice(0, 60);
 
-  it('step 0 is one teaching choice (word, meaning, sound); step 1 is written (Lv2+)', () => {
-    let n = 0;
+  it('its page (word, meaning, one sentence) comes first, then it is written from memory (Lv2+)', () => {
+    let n = 0, other = 0;
     for (const w of words) {
       const s = newGame('T', 'student');
       s.level = 4;
       const b = startBattle(s, w, makeRng(3));
-      if (b.kind !== 'new' || b.elite || b.pluralMon || b.phrase || b.saying) continue;
-      b.directOffer = false;
-      if (b.phase === undefined) b.phase = (w.art as never) ?? undefined;
-      const q0 = makeQuestion(s, b, 'attack', makeRng(4));
-      if (q0.type === 'saying') continue;
-      expect(q0.options?.length, `${w.de} ${q0.type}`).toBeGreaterThan(0);
-      expect(q0.teach?.zh).toBeTruthy();
-      b.step = 1;
-      const q1 = makeQuestion(s, b, 'attack', makeRng(5));
-      expect(WRITE.has(q1.type), `${w.de}: ${q1.type}`).toBe(true);
-      expect(q1.clozeMode).not.toBe('pick');
-      expect(q1.firstWrite).toBe(true);
+      if (b.kind !== 'new' || b.elite || b.phrase) continue;
+      expect(b.pluralMon, w.de).toBeFalsy(); // a never-met word is no crowd
+      expect(meetDue(s, b), w.de).toBe(true);
+      const page = meetPage(s, b);
+      expect(page.zh).toBeTruthy();
+      expect(page.ex?.zh, w.de).toBeTruthy();
+      meet(s, b);
+      expect(meetDue(s, b)).toBe(false);
+      const q = makeQuestion(s, b, 'attack', makeRng(4));
+      expect(WRITE.has(q.type), `${w.de}: ${q.type}`).toBe(true);
+      expect(q.options, w.de).toBeUndefined();
+      expect(q.firstWrite).toBe(true);
+      // The page showed this sentence: the question takes another one, or the Chinese alone.
+      if (q.full) expect(flat(q.full), w.de).not.toBe(flat(page.ex!.de));
+      if ((EXAMPLES[w.id] ?? []).map(parse).filter(Boolean).length > 1 && q.full) other++;
       n++;
     }
     expect(n).toBeGreaterThan(20);
+    expect(other).toBeGreaterThan(5);
   });
 
   it('Lv1 (typing closed) keeps choices and no gate', () => {
@@ -42,26 +48,33 @@ describe('先认后写', () => {
     expect(makeQuestion(s, b, 'attack', makeRng(2)).firstWrite).toBeUndefined();
   });
 
-  it('1.0.28: a choice answer leaves a never-written new word at 1 HP; the writing finishes it', () => {
+  it('1.0.28: whatever else hits it, a never-written new word holds at 1 HP; the writing finishes it', () => {
     const s = newGame('T', 'student');
     s.level = 4;
     const w = WORDS.find((x) => x.region === 1 && x.pos === 'v' && !x.tutorial)!;
     const b = startBattle(s, w, makeRng(7));
-    b.directOffer = false;
+    meet(s, b);
     b.monster.hp = 1;
-    const q0 = makeQuestion(s, b, 'attack', makeRng(8));
-    expect(q0.options).toBeTruthy();
+    const q0: Question = { type: 'pickZh', prompt: '', focus: w.de, options: [w.zh, '别的'], answer: w.zh };
     resolveTurn(s, b, 'attack', q0, q0.answer!, makeRng(9));
     expect(b.outcome).toBeFalsy();
     expect(b.monster.hp).toBe(1);
     const qw = makeQuestion(s, b, 'attack', makeRng(20));
     expect(qw.firstWrite).toBe(true);
-    // A miss is not a lock: hints come, and a later right answer kills it.
+    expect(qw.whispered).toBeUndefined();
+    // A miss is not a lock: first its first letter, then the word itself to copy; the later right answer kills it.
     resolveTurn(s, b, 'attack', qw, 'zzz', makeRng(21));
     s.hp = 999;
     const qw2 = makeQuestion(s, b, 'attack', makeRng(22));
-    resolveTurn(s, b, 'attack', qw2, qw2.answer!, makeRng(23));
+    expect(qw2.firstWrite).toBe(true);
+    expect(qw2.whisper).toMatch(/…$/);
+    resolveTurn(s, b, 'attack', qw2, 'zzz', makeRng(23));
+    s.hp = 999;
+    const qw3 = makeQuestion(s, b, 'attack', makeRng(24));
+    expect(qw3.whisper).toBe(qw3.answer);
+    resolveTurn(s, b, 'attack', qw3, qw3.answer!, makeRng(25));
     expect(b.outcome).toBe('win');
+    expect(b.lastKillTyped).toBe(false); // copied: not 会写
   });
 
   it('1.0.28: a burn tick at the end of the round does not finish a never-written new word', () => {
@@ -89,12 +102,18 @@ describe('先认后写', () => {
     s.hp = 999;
     const b2 = startBattle(s, w, makeRng(10));
     b2.directOffer = false;
+    delete b2.saying;
+    expect(meetDue(s, b2)).toBe(false); // met before: no page
     const q1 = makeQuestion(s, b2, 'attack', makeRng(11));
     expect(q1.firstWrite).toBe(true);
     expect(q1.prompt).toContain('这场先写一次');
-    // One try only in that fight: a miss is not a lock.
+    // A miss brings its first letter, not a lock: written right, the fight goes on.
     resolveTurn(s, b2, 'attack', q1, 'zzz', makeRng(12));
-    expect(makeQuestion(s, b2, 'attack', makeRng(13)).firstWrite).toBeUndefined();
+    const q2 = makeQuestion(s, b2, 'attack', makeRng(13));
+    expect(q2.whisper).toMatch(/…$/);
+    b2.monster.hp = b2.monster.maxHp = 999;
+    resolveTurn(s, b2, 'attack', q2, q2.answer!, makeRng(12));
+    if (!b2.outcome) expect(makeQuestion(s, b2, 'attack', makeRng(13)).firstWrite).toBeUndefined();
     // Written once (write > 0): later fights are not forced.
     s.words[w.id].write = 1;
     const b3 = startBattle(s, w, makeRng(14));

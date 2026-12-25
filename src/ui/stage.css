@@ -139,6 +139,7 @@ body.calm #battle.bt { animation: none; }
 .bt-task .bt-spk { align-self: center; margin: -8px 0; }
 .bt-line .bt-spk.big { width: 60px; height: 60px; margin: 0; color: var(--p-2); }
 .bt-spk:disabled { opacity: .35; cursor: default; }
+.bt-heard { margin-right: 20px; }
 .bt-heard small { margin-left: 12px; font: 400 15px/1 var(--sans); color: var(--p-3); letter-spacing: 0; }
 
 /* what has to be read */
@@ -237,6 +238,13 @@ body.bright #battle.bt .bt-own textarea.bt-in { display: inline-block; height: a
 .bt-body.tight .bt-opt { min-height: 36px; padding-top: 3px; padding-bottom: 3px; }
 .bt-body.tight .bt-opts.long .rest { display: none; }
 .bt-body.tight .bt-own { margin-top: 2px; }
+/* One step more, for three long options and their rule in a small window: options neither picked nor right make room. */
+.bt-body.tight.tighter { padding-top: 0; }
+.bt-body.tight.tighter .bt-opts { margin-top: 2px; gap: 3px 10px; }
+.bt-body.tight.tighter .bt-opt { min-height: 31px; padding-top: 0; padding-bottom: 0; }
+.bt-body.tight.tighter .bt-zh { font-size: 16px; line-height: 21px; }
+.bt-body.tight.tighter .bt-why, .bt-body.tight.tighter .bt-mine { font-size: 14px; line-height: 19px; }
+.bt-body.tight.tighter .bt-opts .rest { display: none; }
 .bt-body.tight .bt-boxes, .bt-body.tight .bt-mates { margin-top: 2px; row-gap: 2px; }
 .bt-body.tight .bt-boxes.done label { gap: 0; }
 .bt-body.tight .bt-boxes.done b { font-size: 20px; }

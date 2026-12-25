@@ -5,6 +5,7 @@ import { gradeGram } from '../src/core/gram/task';
 import { newGame } from '../src/core/state';
 import { makeRng } from '../src/core/rng';
 import { startBattle } from '../src/core/combat';
+import { ownRewrites } from '../src/core/gram/ownRewrite';
 
 describe('B2 怪种', () => {
   it('转述怪: ich + present → er + K1, from the word’s own sentences', () => {
@@ -61,7 +62,7 @@ describe('B2 怪种', () => {
 
   it('open by level, and a battle can come as one', () => {
     const s = newGame('T', 'student');
-    const verb = WORDS.find((w) => w.pos === 'v' && reportTasks(w).length)!;
+    const verb = WORDS.find((w) => w.pos === 'v' && reportTasks(w).length && ownRewrites(w).has('perfekt'))!;
     s.level = 12;
     expect(rollB2Mon(s, verb, () => 0)).toBe(null);
     // 改写题 (Lucas 2026-12-10 选 14): below 121 the 改写怪 is the only kind.
@@ -72,6 +73,7 @@ describe('B2 怪种', () => {
     s.words[verb.id] = { stage: 2, due: Date.now() + 9e9, firstSeen: 1, lastSeen: 1, relapse: 0, correct: 2, wrong: 0, read: 1 } as never;
     expect(rollB2Mon(s, verb, () => 0)).toBeTruthy();
     for (const k of Object.keys(B2_MON) as Array<keyof typeof B2_MON>) {
+      if (k === 'rewrite') continue; // its own sentences: test/ownRewrite.test.ts
       const t = b2Task(s, verb, makeRng(2), k);
       if (k === 'review') continue; // needs a met word with an open grammar sentence
       expect(t?.special, k).toBe(true);

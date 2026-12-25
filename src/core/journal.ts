@@ -75,6 +75,7 @@ function compareForms(bare: string): Array<(t: string) => boolean> {
     if (b.length < 2) continue;
     stems.add(`${b}er`);
     stems.add(/[sztd]$|sch$|ss$/.test(b) ? `${b}est` : `${b}st`);
+    if (/[aeiouh]$/.test(b)) stems.add(`${b}est`); // am frühesten, am frohesten
   }
   return [...stems].map((st) => (t: string) => t.startsWith(st) && /^(|e|en|em|er|es)$/.test(t.slice(st.length)));
 }

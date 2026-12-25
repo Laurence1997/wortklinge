@@ -1,9 +1,9 @@
 // 听段题 (游戏设计 「听力」, Lucas 2026-11-25, 34 级) and 盲听 (91 级).
-// 听段: about 1 field monster in 8 opens with a 2–4 sentence talk or announcement (station, doctor's call, landlord's
-// message …) read at normal speed, no text shown; one 3-choice content question, one free replay; after answering the
-// text and its Chinese are shown. It must use this monster's word. A right answer hits like a choice question; it
-// doesn't move the word's question ladder and is neither 认得 nor 会写; like a notice question it never finishes the
-// monster (额外伤害).
+// 听段: about 1 field monster in 8 has a 2–4 sentence talk or announcement (station, doctor's call, landlord's message …)
+// read at normal speed, no text shown; one 3-choice content question, one free replay; after answering the text and its
+// Chinese are shown. It must use this monster's word, so it comes once that word is written (1.0.122), and the monster
+// stands until it was heard. A right answer hits like a choice question; it doesn't move the word's question ladder and is
+// neither 认得 nor 会写.
 // 91+: faster speech and colloquial contractions (hab', gibt's, 'n — only what the voice reads well), and 盲听: one
 // sentence at normal speed, no text, type the missing word (this monster's word); breaks armor like a hard question;
 // one free replay. 耳机 and the 听音 / 静听 talents count for both.
@@ -41,12 +41,15 @@ export function passageFor(w: Word): Passage | null {
   return byWord.get(w.id) ?? null;
 }
 
-/** A sentence for 盲听: one of the word's examples with its form blanked (none starting with the blank). */
-export function blindLine(w: Word, rng: Rng): { full: string; answer: string; zh: string } | null {
-  const ps = (EXAMPLES[w.id] ?? []).map(parse).filter((x): x is NonNullable<typeof x> => !!x && !!x.blank.trim() && !!x.before.trim());
-  if (!ps.length) return null;
-  const p = pick(rng, ps);
-  return { full: `${p.before}${p.blank}${p.after}`.replace(/\s+/g, ' ').trim(), answer: p.blank.trim(), zh: p.zh };
+/** A sentence for 盲听: one of the word's examples with its form blanked (none starting with the blank), of those `open`
+ *  lets through. */
+export function blindLine(w: Word, rng: Rng, open: (full: string) => boolean = () => true): { full: string; answer: string; zh: string } | null {
+  const ps = (EXAMPLES[w.id] ?? [])
+    .map(parse)
+    .filter((x): x is NonNullable<typeof x> => !!x && !!x.blank.trim() && !!x.before.trim())
+    .map((p) => ({ full: `${p.before}${p.blank}${p.after}`.replace(/\s+/g, ' ').trim(), answer: p.blank.trim(), zh: p.zh }))
+    .filter((x) => open(x.full));
+  return ps.length ? pick(rng, ps) : null;
 }
 
 /** Which listening kind this monster carries (null = none). */

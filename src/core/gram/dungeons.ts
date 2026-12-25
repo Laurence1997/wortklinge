@@ -246,14 +246,16 @@ export function prepTask(w: Word, floor: string, lock: number, rng: Rng): GramTa
   const lockInfo = { i, of };
   const rule = `${r.combo}：${r.zh}`;
   if (refl && i === 0) {
+    // The next lock asks for the preposition: neither this one nor its result page says it.
+    const ex = r.ex.replace(` ${r.prep} `, ' … ');
     return {
       sys: 'mirror',
-      prompt: `锁链 1/3 · 反身代词：${r.combo.replace(/ \+ .*$/, '')} · ${r.exZh}`,
-      focus: r.ex.replace(new RegExp(`\\b${refl[1]}\\b`), '___'),
+      prompt: `锁链 1/3 · 反身代词：sich ${w.de} · ${r.exZh}`,
+      focus: ex.replace(new RegExp(`\\b${refl[1]}\\b`), '___'),
       answer: refl[1],
       tier: 1,
       rule: '反身代词：mich, dich, sich, uns, euch, sich',
-      full: r.ex,
+      full: ex,
       zh: r.exZh,
       lock: lockInfo,
       wordId: w.id,
@@ -268,7 +270,7 @@ export function prepTask(w: Word, floor: string, lock: number, rng: Rng): GramTa
       answer: r.prep,
       options: shuffle(rng, [r.prep, ...others]),
       tier: 0,
-      rule,
+      rule: `${r.combo.replace(/ \+ .*$/, '')}：${r.zh}`, // (which case it takes is the next lock)
       full: r.ex,
       zh: r.exZh,
       lock: lockInfo,

@@ -9,14 +9,19 @@ export const PERSONS: Person[] = ['ich', 'du', 'er', 'wir', 'ihr', 'sie'];
 export const PERSON_LABEL: Record<Person, string> = { ich: 'ich', du: 'du', er: 'er / sie / es', wir: 'wir', ihr: 'ihr', sie: 'sie / Sie' };
 
 /** 1.0.110: verbs nobody says with ich / du / wir / ihr, so those forms are not asked. Weather only with es (es regnet),
- *  the others with a thing (die Zahlung erfolgt, die Kosten entstehen). */
+ *  the others with a thing (die Zahlung erfolgt, die Kosten entstehen). 1.0.122: also the ones whose usual subject is the
+ *  thing and the person stands in the dative (es fehlt mir, das gefällt dir): „ihr … (fehlen)“ next to 缺少 reads as «you
+ *  lack», which German says the other way round (euch fehlt …). */
 const ES_VERBS = new Set(['regnen', 'schneien', 'donnern']);
 const THING_VERBS = new Set([
-  'ablaufen', 'anfallen', 'ausfallen', 'auslaufen', 'ausreichen', 'auswirken', 'basieren', 'beinhalten', 'beruhen', 'betragen',
-  'betreffen', 'bevorstehen', 'blühen', 'dauern', 'einfallen', 'entfallen', 'entspringen', 'entstehen', 'erfolgen', 'erklingen',
-  'erlöschen', 'ertönen', 'faulen', 'fließen', 'gelingen', 'gerinnen', 'geschehen', 'herausstellen', 'jucken', 'kaputtgehen',
-  'klappen', 'lauten', 'lohnen', 'mangeln', 'passieren', 'rauschen', 'schiefgehen', 'spuken', 'stattfinden', 'vergehen',
-  'vorkommen', 'vorliegen', 'wehen', 'widerfahren', 'zerfallen', 'zustehen', 'zutreffen',
+  'abhängen', 'ablaufen', 'anfallen', 'angehen', 'aufgehen', 'ausfallen', 'auslaufen', 'ausreichen', 'auswirken', 'basieren',
+  'bedeuten', 'beinhalten', 'beruhen', 'betragen', 'betreffen', 'bevorstehen', 'blühen', 'brennen', 'dauern', 'einfallen',
+  'entfallen', 'enthalten', 'entsprechen', 'entspringen', 'entstehen', 'erfolgen', 'ergeben', 'erklingen', 'erlöschen',
+  'ertönen', 'faulen', 'fehlen', 'fließen', 'funktionieren', 'gefallen', 'gehören', 'gelingen', 'gelten', 'genügen', 'gerinnen',
+  'geschehen', 'herausstellen', 'jucken', 'kaputtgehen', 'klappen', 'kosten', 'lauten', 'lohnen', 'mangeln', 'nützen', 'passen',
+  'passieren', 'rauschen', 'schiefgehen', 'schmecken', 'schmelzen', 'schrumpfen', 'spuken', 'stattfinden', 'stimmen',
+  'überwiegen', 'umfassen', 'untergehen', 'vergehen', 'vorkommen', 'vorliegen', 'wehen', 'wehtun', 'widerfahren', 'zerfallen',
+  'zustehen', 'zutreffen',
 ]);
 
 /** The persons a question may ask for this verb, out of the ones it would ask. */

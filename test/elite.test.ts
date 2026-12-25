@@ -7,6 +7,7 @@ import { makeQuestion, qTier, resolveTurn, startBattle } from '../src/core/comba
 import { applyWin } from '../src/core/outcomes';
 import { elitePick, noteEliteWin } from '../src/core/elite';
 import { CONFIG } from '../src/core/config';
+import type { Word } from '../src/core/types';
 import { ELITE_CHESTS } from '../src/core/chest';
 
 // 游戏设计「野外精英：场景精英」 (Lucas 2026-11-23).
@@ -87,25 +88,35 @@ describe('场景精英: how it fights', () => {
     return { tiers, types, b };
   };
 
-  it('part 1 asks recognition only, part 3 typing only', () => {
-    expect([...parts(0).tiers]).toEqual([0]);
-    const p3 = parts(2);
+  it('part 1 asks for the word itself, written, never a choice; part 3 typing only (Lucas 2026-12-25)', () => {
+    const p1 = parts(0), p3 = parts(2);
+    expect(p1.tiers.has(0)).toBe(false);
+    expect([...p1.types].every((t) => t === 'typed' || t === 'cloze')).toBe(true);
     expect([...p3.types].every((t) => t === 'typed' || t === 'conj' || t === 'cloze')).toBe(true); // 句中默写 is a typed cloze (rev 425)
   });
 
-  it('part 3 asks a sentence of your own every other attack, rule-checked (rev 425/459)', () => {
-    const { b } = parts(2);
-    const s = newGame('T', 'student');
-    s.level = 9;
-    b.step = 0;
-    const q = makeQuestion(s, b, 'attack', makeRng(1));
-    expect(q.write).toBe('compose');
-    const w = b.word;
-    const ok = resolveTurn(s, b, 'attack', q, `Ich sehe ${w.art === 'der' ? 'den' : w.art} ${w.de}.`, makeRng(1));
-    expect(ok.correct).toBe(true);
-    b.step = 0;
-    const q2 = makeQuestion(s, b, 'attack', makeRng(1));
-    expect(resolveTurn(s, b, 'attack', q2, 'Ich bin müde.', makeRng(1)).correct).toBe(false);
+  it('part 3: the word, at most two of its forms, then one sentence of your own, rule-checked (rev 425/459)', () => {
+    const play = (last: (w: Word) => string) => {
+      const { b } = parts(2);
+      const s = newGame('T', 'student');
+      s.level = 9;
+      const w = b.word;
+      const kinds: string[] = [];
+      for (let i = 0; i < 6 && !b.outcome; i++) {
+        b.monster.hp = b.monster.maxHp = 9999;
+        const q = makeQuestion(s, b, 'attack', makeRng(i));
+        kinds.push(q.write ?? q.type);
+        const r = resolveTurn(s, b, 'attack', q, q.write === 'compose' ? last(w) : q.answer!, makeRng(i));
+        if (q.write === 'compose') return { kinds, r, b };
+        expect(r.correct, q.prompt).toBe(true);
+      }
+      throw new Error('no 造句');
+    };
+    const good = play((w) => `Ich sehe ${w.art === 'der' ? 'den' : w.art} ${w.de}.`);
+    expect(['typed', 'cloze']).toContain(good.kinds[0]);
+    expect(good.kinds.length).toBeLessThanOrEqual(4);
+    expect(good.r.correct).toBe(true);
+    expect(play(() => 'Ich bin müde.').r.correct).toBe(false);
   });
 
   it('part 2 asks cloze (or typing when there is no example)', () => {

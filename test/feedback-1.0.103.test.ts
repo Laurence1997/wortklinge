@@ -4,7 +4,7 @@ import { newGame, type GameState } from '../src/core/state';
 import { markBoard } from '../src/core/gram/boards';
 import { GRAM_SYSTEMS } from '../src/core/gram/hook';
 import { makeRng } from '../src/core/rng';
-import { autoPhase, makeQuestion, resolveTurn, startBattle, teachPhase } from '../src/core/combat';
+import { autoPhase, makeQuestion, meet, resolveTurn, startBattle } from '../src/core/combat';
 import { answerScreen, nearWord, startScreen, screenPool } from '../src/core/screen';
 import { synonymsOf } from '../src/core/dedef';
 import { WORD_BY_ID, WORDS, fullForm } from '../src/data/words';
@@ -26,14 +26,15 @@ describe('包含关系 (1.0.103)', () => {
       const rng = makeRng(seed + 100);
       let wrote = false;
       const kinds: string[] = [];
+      meet(s, b);
       for (let t = 0; t < 8 && !b.outcome; t++) {
-        teachPhase(b);
+        b.monster.hp = b.monster.maxHp = 9999; // as long as it has something new to ask
         autoPhase(s, b);
         if (wrote && b.intent.kind !== 'charge') expect(!!b.phase || b.pluralMon).toBe(true);
         const q = makeQuestion(s, b, 'attack', rng);
         if (wrote && !q.gram && !q.echo && !q.review) {
           expect(q.options).toBeFalsy();
-          kinds.push(q.deep ?? q.type);
+          kinds.push(q.type);
         }
         const ans = q.options ? q.answer! : q.answer!;
         if (b.phase === undefined && !b.pluralMon) b.phase = (b.intent.caseArt ?? w.art) as never;
@@ -41,7 +42,9 @@ describe('包含关系 (1.0.103)', () => {
         if (b.wrote) wrote = true;
         b.turn += 1;
       }
-      if (kinds.length) expect(kinds.some((k) => k === 'plural' || k === 'form' || k === 'cloze' || k === 'typed' || k === 'conj' || k === 'pp')).toBe(true);
+      expect(wrote).toBe(true);
+      expect(kinds).not.toContain('typed'); // no second dictation of the bare word
+      expect(kinds.some((k) => k === 'plural' || k === 'cloze' || k === 'saying'), kinds.join()).toBe(true);
     }
   });
   it('a verb written right gets forms (conjugation, form cloze, grammar), never a choice', () => {
@@ -58,9 +61,9 @@ describe('包含关系 (1.0.103)', () => {
       const q = makeQuestion(s, b, 'attack', makeRng(i));
       if (q.gram || q.echo) continue;
       expect(q.options).toBeFalsy();
-      seen.add(q.deep ?? `${q.type}:${q.clozeMode ?? ''}`);
+      seen.add(`${q.type}:${q.clozeMode ?? ''}`);
     }
-    expect([...seen].some((k) => k === 'conj' || k === 'conj:' || k === 'cloze:form' || k === 'pp')).toBe(true);
+    expect([...seen].some((k) => k === 'conj:' || k === 'cloze:form')).toBe(true);
   });
 });
 

@@ -20,11 +20,13 @@ describe('C1 野怪出难题 + C1 装备 (2026-12-09)', () => {
       known(s, w.id);
       const b = startBattle(s, w, rng, { c1: true });
       const q = makeQuestion(s, b, 'attack', rng);
+      expect(b.pluralMon, w.de).toBeFalsy(); // no crowds here: they open with the plain plural
       if (b.notice || q.gram || q.echo) continue;
       if (qTier(q) === 2) hard++; else plain++;
     }
-    expect(hard).toBeGreaterThan(0);
-    expect(plain).toBe(0);
+    // (A word whose only sentence is on its lips is written plainly.)
+    expect(hard).toBeGreaterThan(80);
+    expect(plain).toBeLessThanOrEqual(2);
   });
 
   it('the same known word outside a C1 field keeps its usual question mix', () => {

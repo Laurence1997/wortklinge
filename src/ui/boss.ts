@@ -34,6 +34,7 @@ const GRETA_ENG = { name: '导师 Greta · 刻字', de: 'Greta', healLine: '', h
 const single = (f: BossFight) => (f.current.id.startsWith('engrave-') ? GRETA_ENG : MIRA_ID);
 import type { Controller } from '../game/controller';
 import { $, bar, h, umlautButtons } from './dom';
+import { dialogOpen } from './feedback';
 
 export class BossUI {
   fight: BossFight | null = null;
@@ -321,6 +322,7 @@ export class BossUI {
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
+          if (dialogOpen()) return; // it turns the page of the dialog on top (controller.onKey)
           e.stopPropagation();
           this.submit(input.value);
         }
@@ -345,7 +347,7 @@ export class BossUI {
     } else if (this.last) {
       const v = this.last;
       panel.append(
-        h('div.feedback.' + (v.ok ? 'ok' : 'no'), h('b', f.which === 6 ? (f.current.id.startsWith('engrave-') ? (v.ok ? '字刻进去了。' : '刻歪了，这次没刻上。') : v.ok ? '「Genau!」Mira 擦掉灰：词缀亮了，而且每条都挑了更好的那个。' : '「Fast …」Mira 还是帮你把词缀擦亮了。') : f.which === 5 ? (v.ok ? 'Frau Weber 点点头，在表格上写了一行。' : '这一项还没填好，再说一次。') : v.ok ? (f.which === 4 ? '她点点头，在票上打了个孔。' : `它听懂了。${this.gained > 1 ? `名牌上多了 ${this.gained} 个字母。` : this.gained === 1 ? '名牌上多了一个字母。' : ''}`) : f.which === 4 ? `${this.lastTimedOut ? '时间到了。' : ''}她皱起眉：「Schwarzfahren!」` : this.lastTimedOut ? `时间到了，它不等你了。你受到 ${v.damageTaken} 点伤害。` : v.healed && !v.damageTaken ? '它没听懂。' : `它没听懂，你受到 ${v.damageTaken} 点伤害。`)),
+        h('div.feedback.' + (v.ok ? 'ok' : 'no'), h('b', f.which === 6 ? (f.current.id.startsWith('engrave-') ? (v.ok ? '字刻进去了。' : '刻歪了，这次没刻上。') : v.ok ? '「Genau!」Mira 擦掉灰：词缀亮了，而且每条都挑了更好的那个。' : '「Fast …」Mira 还是帮你把词缀擦亮了。') : f.which === 5 ? (v.ok ? 'Frau Weber 点点头，在表格上写了一行。' : v.later ? '这一项还没填好，她先问下一项，等会儿再回来问你。' : '这一项还没填好，再说一次。') : v.ok ? (f.which === 4 ? '她点点头，在票上打了个孔。' : `它听懂了。${this.gained > 1 ? `名牌上多了 ${this.gained} 个字母。` : this.gained === 1 ? '名牌上多了一个字母。' : ''}`) : f.which === 4 ? `${this.lastTimedOut ? '时间到了。' : ''}她皱起眉：「Schwarzfahren!」` : this.lastTimedOut ? `时间到了，它不等你了。你受到 ${v.damageTaken} 点伤害。` : v.healed && !v.damageTaken ? '它没听懂。' : `它没听懂，你受到 ${v.damageTaken} 点伤害。`)),
         // The right sentence first and biggest, what you said small under it (1.0.108).
         !v.ok ? h('div.bs-model', v.model) : '',
         this.lastAnswer || v.note ? h('div.small', this.lastAnswer ? h('span.muted', `你说：${this.lastAnswer}　`) : '', v.note ?? '') : '',

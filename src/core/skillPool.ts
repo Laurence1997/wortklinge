@@ -27,7 +27,7 @@ export interface PoolSkill {
 
 export const POOL: Record<PoolId, PoolSkill> = {
   storm: { id: 'storm', zh: '墨水风暴', lv: 10, cd: 4, asks: '连写这个词的 2–3 种变形', effect: '每写对一种 +50% 伤害；全对算会写，能当归名一击' },
-  steady: { id: 'steady', zh: '稳住', lv: 10, cd: 5, asks: '一道简单题：选意思或选冠词', effect: '答对：接下来 2 次答错不扣血、不断连击；答错只保 1 次。不造成伤害' },
+  steady: { id: 'steady', zh: '稳住', lv: 10, cd: 5, asks: '一道简单题：选冠词，或者听一句话选意思', effect: '答对：接下来 2 次答错不扣血、不断连击；答错只保 1 次。不造成伤害' },
   split: { id: 'split', zh: '拆词', lv: 15, cd: 5, asks: '复合词写出两部分（Haus + Tür），可分动词用 ich 拆开说（Ich rufe an）', effect: '破甲 3 下（同难题）。拆不开的词不能放' },
   colloc: { id: 'colloc', zh: '搭配', lv: 41, cd: 4, asks: '这个词的固定搭配（warten auf）', effect: '伤害 ×1.6，写对算「会用」。没有搭配的词不能放' },
   seal: { id: 'seal', zh: '格之封印', lv: 61, cd: 6, asks: '把这个词放进要变格或变位的短句', effect: '伤害 ×1.4，写对破甲 3 下（同难题）；对精英和首领怪也有效' },
