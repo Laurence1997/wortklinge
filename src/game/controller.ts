@@ -1853,7 +1853,7 @@ export class Controller {
     if (r.bagFull) toast('背包满了，有东西没装下');
   }
 
-  readonly chestSfx = { open: () => sfx.loot(), rise: (step: number) => sfx.chestRise(step), item: (q: Quality) => (q === 'orange' ? sfx.orange : q === 'white' ? () => {} : sfx.loot)() };
+  readonly chestSfx = { open: () => sfx.loot(), rune: (n: number) => sfx.chestRune(n), rise: (step: number) => sfx.chestRise(step), item: (q: Quality) => (q === 'orange' ? sfx.orange : q === 'white' ? () => {} : sfx.loot)() };
 
   private chestWait = 0;
 

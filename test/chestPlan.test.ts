@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { chestPlan } from '../src/ui/chestPlan';
+import { runesOf } from '../src/ui/chestArt';
+import { chestPlan, isElite, isGrand } from '../src/ui/chestPlan';
 
 describe('开箱动画 2.0 (1.0.117)', () => {
   it('wood stays at about a second, whatever is inside', () => {
@@ -36,5 +37,39 @@ describe('开箱动画 2.0 (1.0.117)', () => {
   });
   it('减少动效: no build-up at all', () => {
     expect(chestPlan('gold', ['orange', 'white', 'green'], true)).toMatchObject({ rises: [], hush: null, open: 0, end: 0 });
+  });
+});
+
+describe('三种精英宝箱的动画 (1.0.118)', () => {
+  const KINDS = ['dark', 'silver', 'crystal'] as const;
+  it('one, two and three ◈, and the light column of the better chests', () => {
+    expect(KINDS.map(runesOf)).toEqual([1, 2, 3]);
+    expect(KINDS.every((k) => isElite(k) && isGrand(k))).toBe(true);
+    expect((['wood', 'iron', 'gold', 'forgotten'] as const).some((k) => isElite(k) || runesOf(k) > 0)).toBe(false);
+  });
+  it('without an item the light stays white and it is over in about a second', () => {
+    for (const k of ['dark', 'silver'] as const) {
+      const p = chestPlan(k, [], false);
+      expect(p.rises.map((r) => r.q)).toEqual(['white']);
+      expect(p.end).toBeLessThanOrEqual(1000);
+      expect(p.hold).toBeLessThan(chestPlan(k, ['green'], false).hold);
+    }
+  });
+  it('the start is the same with and without an item, so nothing is given away before the light turns green', () => {
+    for (const k of KINDS) expect(chestPlan(k, ['orange'], false).rises[0]).toEqual(chestPlan(k, [], false).rises[0]);
+  });
+  it('the better the chest, the longer it builds up, and a gold chest still takes longest', () => {
+    for (const q of ['green', 'purple', 'orange'] as const) {
+      const [dark, silver, crystal] = KINDS.map((k) => chestPlan(k, [q], false).end);
+      expect(dark).toBeLessThan(silver);
+      expect(silver).toBeLessThan(crystal);
+      expect(crystal).toBeLessThan(chestPlan('gold', [q, 'white', 'white'], false).end);
+    }
+  });
+  it('gold and shards come out first, then the item', () => {
+    const p = chestPlan('silver', ['purple'], false);
+    expect(p.loot).toBeGreaterThan(p.open);
+    expect(p.items[0]).toBeGreaterThan(p.loot!);
+    expect(chestPlan('iron', ['purple', 'green'], false).loot).toBeNull();
   });
 });

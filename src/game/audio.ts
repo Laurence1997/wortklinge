@@ -755,6 +755,8 @@ export const sfx = {
     file('glass', 0.5);
   },
   loot: () => file('loot', 0.6) || blip([880, 1175], 0.06, 'triangle'),
+  /** 精英宝箱: one ◈ after the other lights up on the lock panel. */
+  chestRune: (n: number) => chime([[659], [784], [988]][n - 1] ?? [988], 0.06, 0.16, 0.5),
   /** 开箱动画: the light climbs a quality, one chord tone higher each time. */
   chestRise: (step: number) => chime([392, 494, 587, 784].slice(0, step + 1).slice(-2), 0.07, 0.16, 0.7),
   orange: () => {

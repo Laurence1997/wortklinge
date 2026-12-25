@@ -38,7 +38,8 @@ import { BATCH_ZH, pendingScenes, regionLeft, screenBatches, screenPool, type Sc
 import type { CampRun } from '../core/campCheck';
 import { bandRange, levelFor, PLACE, PLACE_CAP, regionFor, topPassed, type PickBoard, type PlaceRun } from '../core/placement';
 import { CHEST_ZH, type ChestKind } from '../core/chest';
-import { playChest } from './chestFx';
+import { chestPicture, lockRule, lockSays, lootLine, noItemLine, playChest } from './chestFx';
+import { isElite } from './chestPlan';
 import { favour, FAVOUR, QUESTS, type QuestId } from '../core/quests';
 import { canCheck, chapterOf, chapterTasks, currentItem, currentTask, isDone, placedPast, isMust, MAIN, MAIN_TASKS, mainTaskOfScene, taskMinutes, taskProgress, upcoming, type MainRun } from '../core/mainline';
 import { MAIN_CHAPTERS, type MainTask } from '../data/mainline';
@@ -1884,7 +1885,7 @@ export class Panels {
 
   // ---- Chest (言灵锁) -------------------------------------------------------------
 
-  private chest: { kind: ChestKind; ilvl: number; word: Word; result?: ReturnType<Controller['openLockedChest']>; syn?: string } | null = null;
+  private chest: { kind: ChestKind; ilvl: number; word: Word; result?: ReturnType<Controller['openLockedChest']>; syn?: string; seen?: boolean } | null = null;
 
   showChest(c: { kind: ChestKind; ilvl: number; word: Word }): void {
     this.chest = { ...c };
@@ -1906,7 +1907,9 @@ export class Panels {
         }
         c.result = this.ctrl.openLockedChest(c.kind, c.ilvl, c.word, input.value);
         this.render();
-        if (this.ctrl.state.settings.chestAnim !== false) playChest({ kind: c.kind, title: `${CHEST_ZH[c.kind]} · ${c.result.ok ? '锁开了，品质各掷两次' : '锁没认出来，箱子照样打开'}`, result: c.result, calm: !!this.ctrl.state.settings.lessMotion }, () => {}, this.ctrl.chestSfx);
+        // 精英宝箱 with the lock right and no item: the animation has said it all, so there is no second page to close.
+        const plain = c.result.ok && !!noItemLine(c.kind, c.result);
+        if (this.ctrl.state.settings.chestAnim !== false) playChest({ kind: c.kind, title: `${CHEST_ZH[c.kind]} · ${lockSays(c.kind, c.result.ok)}`, result: c.result, calm: !!this.ctrl.state.settings.lessMotion }, () => plain && this.chest === c && this.close(), this.ctrl.chestSfx);
       };
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
@@ -1915,16 +1918,22 @@ export class Panels {
           go();
         }
       });
+      const still = !!c.seen || !!this.ctrl.state.settings.lessMotion;
+      c.seen = true;
       wrap.append(
-        h('p', '写对锁上的词，箱子里的东西更好；写错了也照样打开。'),
-        ...this.writeClue(c.word),
+        h('div.lock-top',
+          chestPicture(c.kind, still, (n) => this.ctrl.chestSfx.rune(n)),
+          h('div', h('p', lockRule(c.kind)), ...this.writeClue(c.word)),
+        ),
         c.syn ? h('div.note', { style: 'color:var(--gold, #ffcf4a)' }, c.syn) : '',
         h('div.typing', input, umlautButtons(input), h('button.btn.primary', { onclick: go }, '开锁 ↵')),
       );
       return wrap;
     }
     const r = c.result;
-    wrap.append(h(`div.feedback.${r.ok ? 'ok' : 'no'}`, r.ok ? '锁开了：' : '锁没认出来，正确是 ', nounEl(c.word), r.ok ? '。品质各掷了两次。' : '。箱子还是开了。'));
+    wrap.append(h(`div.feedback.${r.ok ? 'ok' : 'no'}`, r.ok ? '锁开了：' : '锁没认出来，正确是 ', nounEl(c.word), r.ok ? (isElite(c.kind) ? '。碎片翻倍，品质掷了两次。' : '。品质各掷了两次。') : '。箱子还是开了。'));
+    if (lootLine(r)) wrap.append(h('p', lootLine(r)));
+    if (noItemLine(c.kind, r)) wrap.append(h('p.muted', `${noItemLine(c.kind, r)}。`));
     const bag = h('div.bag');
     for (const it of r.items) bag.append(h(`div.item.${it.quality}`, h('div', this.itemBody(it))));
     if (r.bagFull) bag.append(h('p.small.muted', `背包满了，${r.bagFull} 件没装下。`));
@@ -2866,7 +2875,7 @@ export class Panels {
           s.level >= HEAR_FIRST ? toggle('对话先听后看', 'hearFirst', '首领、麻烦事、说服、AI 对话：先念，念完再出德语字') : '',
           this.defLangRow(),
           toggle('主线 ★ 标记', 'mainStar', '在地图上标出主线还没写对的词'),
-          toggle('开箱动画', 'chestAnim', '铁箱和金箱的光会一档档升到里面最好的品质，任意键跳过'),
+          toggle('开箱动画', 'chestAnim', '铁箱、金箱和精英宝箱的光会一档档升到里面最好的品质，任意键跳过'),
         ),
         group('战斗', ...battleRows),
         group('麦克风和发音', h('label.toggle.set-mic', h('span.set-name', '跟读'), btn, out), this.pronSetting()),
