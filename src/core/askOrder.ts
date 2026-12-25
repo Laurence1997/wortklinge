@@ -22,6 +22,9 @@ export interface Asked {
   k: string;
   /** The form it wanted written (formOf). */
   f?: string;
+  /** What was answered, and the sentence it stands in (both as flat() gives them). */
+  a?: string;
+  line?: string;
   /** null: a special monster's own question, or a move the player chose. */
   lv: Layer | null;
   ok: boolean;
@@ -216,7 +219,7 @@ export function newAsk(b: Battle, q: Question): boolean {
 }
 
 /** The whole sentence of a question. */
-const lineOf = (q: Question): string => flat(q.listen ?? q.full ?? q.gram?.full ?? (q.write === 'order' || q.type === 'sentence' ? q.answer : undefined));
+export const lineOf = (q: Question): string => flat(q.listen ?? q.full ?? q.gram?.full ?? (q.write === 'order' || q.type === 'sentence' ? q.answer : undefined));
 
 /** These words stand in the text one after the other (both as flat() gives them). */
 const holds = (text: string, part: string): boolean => ` ${text} `.includes(` ${part} `);
@@ -236,9 +239,18 @@ export const lineDone = (b: Battle, full: string): boolean =>
 /** hin or her for a verb that was just written with it (hinsetzen → Du kannst dich ___ setzen). */
 const ownPrefix = (b: Battle, q: Question): boolean => q.gram?.sys === 'hinHer' && ownDone(b) && flat(b.word.de).startsWith(flat(q.answer));
 
+/** What goes into this gap was written already: the same sentence had it in its gap (Er kann sich ___ kaufen. → kein Auto,
+ *  then ___ Auto), or it was written with the word that stands behind the gap (das Salz → Kannst du mir ___ Salz geben?). */
+function filled(b: Battle, q: Question): boolean {
+  const after = (q.gram?.focus ?? q.focus ?? '').split(/_{3,}/)[1];
+  if (after === undefined) return false;
+  const a = flat(typedOf(q)), next = flat(after).split(' ')[0], line = lineOf(q);
+  return (b.asks ?? []).some((x) => x.ok && ((!!line && x.line === line && holds(x.a ?? '', a)) || (!!next && holds(x.a ?? x.f ?? '', `${a} ${next}`))));
+}
+
 /** Rules 2 and 3 for a question that would come next (rule 4 is the caller's: it asks for the layer it wants). */
 export function mayAsk(b: Battle, q: Question): boolean {
-  if (!newAsk(b, q) || lineDone(b, lineOf(q)) || ownPrefix(b, q)) return false;
+  if (!newAsk(b, q) || lineDone(b, lineOf(q)) || filled(b, q) || ownPrefix(b, q)) return false;
   const f = formOf(b.word, q);
   if (f && written(b).has(f)) return false;
   // Nor is a word that was just written picked from a list (desto → je mehr, ___ besser).

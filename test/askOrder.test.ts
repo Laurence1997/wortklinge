@@ -119,6 +119,8 @@ interface Seen {
   forms: Set<string>;
   /** Sentences that were a right answer as a whole (put in order, written, nicht put in its place). */
   whole: Set<string>;
+  /** What was answered right, and its sentence. */
+  gaps: Array<{ line: string; a: string }>;
   /** The hardest step answered right; whether its word was written right; whether its article (a 完成时怪: haben / sein with
    *  the participle) has been on screen. */
   top: number;
@@ -185,6 +187,11 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
   // Kann ich bitte ein Glas Wasser haben? is on the page: no 「Ein ___ Wasser, bitte.」
   const [left, right, more] = q.gram ? q.gram.focus.split(/_{3,}/) : [];
   const spot = right !== undefined && more === undefined ? [flat(left).split(' ').pop(), flat(q.answer), flat(right).split(' ')[0]] : [];
+  // Er kann sich ___ kaufen. → kein Auto. After that no 「Er kann sich ___ Auto kaufen.」, nor 「Wir haben ___ Auto.」 → kein.
+  if (right !== undefined && !ownKind(b, q)) {
+    const a = flat(q.answer), next = `${a} ${flat(right).split(' ')[0]}`;
+    if (m.gaps.some((x) => (!!line && x.line === flat(line) && holds(x.a, a)) || (next !== `${a} ` && holds(x.a, next)))) bad(`2 写对过的空，又问其中的「${q.answer}」`);
+  }
   const hintAgain = !!q.whispered && move !== 'whisper' && last?.ok === false; // nothing else left: one that was missed, with a hint
   if (spot[0] && spot[2] && !hintAgain && holds(m.page, spot.join(' '))) bad(`3 要填的「${spot.join(' ')}」刚在上一页露过`);
   // Ich komme auch mit. was just put in order: all of Ich komme auch. stands in it.
@@ -273,7 +280,7 @@ function fight(p: Play, pack: Battle[], name: string): void {
   const acc = p.acc ?? 0.8;
   const seen = new Map<Battle, Seen>();
   for (const b of pack) {
-    seen.set(b, { story: [`${b.word.id} · ${name} · ${s.level} 级 · ${kindNames(b).join('、')}`], right: new Set(), forms: new Set(), whole: new Set(), top: 0, wrote: false, article: false, level: s.level, typing: has(s.level, 'typing'), page: '', lines: [] });
+    seen.set(b, { story: [`${b.word.id} · ${name} · ${s.level} 级 · ${kindNames(b).join('、')}`], right: new Set(), forms: new Set(), whole: new Set(), gaps: [], top: 0, wrote: false, article: false, level: s.level, typing: has(s.level, 'typing'), page: '', lines: [] });
   }
   const standing = () => pack.filter((x) => !x.outcome && !x.cutReady); // 可斩杀: one key ends it
   let turns = 0;
@@ -372,6 +379,7 @@ function note(b: Battle, q: Question, move: Move, m: Seen, ok: boolean, whole: s
   if (auxOn(b, m.page)) m.article = true;
   if (!ok) return;
   m.right.add(face(q));
+  if (!q.write && !q.forms) m.gaps.push({ line: flat(q.gram?.full ?? q.full), a });
   if (q.write === 'order' || q.type === 'sentence' || (q.gram?.full && a === flat(q.gram.full))) m.whole.add(a);
   for (const f of (q.forms ?? []).slice(0, b.stormHits)) {
     const x = form(w, f.answer);

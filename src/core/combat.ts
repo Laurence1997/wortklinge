@@ -1,7 +1,7 @@
 // Turn-based combat as a reading game: the monster says its next move in German,
 // you pick a counter, then answer a question. You act first.
 
-import { askedRight, askKey, auxShown, flat, floorOf, formInLine, formOf, hasPlural, justGave, lastAsk, layerOf, lineBack, lineDone, mayAsk, newAsk, ownDone, shownBy, stormWrote, typedOf, written, type Asked } from './askOrder';
+import { askedRight, askKey, auxShown, flat, floorOf, formInLine, formOf, hasPlural, justGave, lastAsk, layerOf, lineBack, lineDone, lineOf, mayAsk, newAsk, ownDone, shownBy, stormWrote, typedOf, written, type Asked } from './askOrder';
 import { isPreviewed } from './preview';
 import { genderHint } from './genderRules';
 import { CONFIG, DAY, HOUR, monsterHpAt, playerBaseHp } from './config';
@@ -3049,7 +3049,7 @@ function noteAsk(b: Battle, q: Question, lv: Asked['lv'], ok: boolean, correct: 
   const f = formOf(w, q) ?? (ok ? formInLine(w, whole) : undefined);
   const storm = q.type === 'storm' ? q.forms ?? [] : [];
   for (const x of stormWrote(w, storm.slice(0, b.stormHits ?? 0))) (b.asks ??= []).push({ k: `storm|${x}`, f: x, lv: null, ok: true });
-  (b.asks ??= []).push({ k: askKey(q), ...(f ? { f } : {}), lv, ok });
+  (b.asks ??= []).push({ k: askKey(q), ...(f ? { f } : {}), a: flat(typedOf(q)), line: lineOf(q), lv, ok });
   // (The sentences in the boxes of 墨水风暴 stand there with the form in them.)
   const boxes = storm.map((x) => (x.label.includes('___') ? x.label.replace(/^[^A-Za-zÄÖÜäöü]*：/, '').replace('___', x.answer) : x.answer));
   const lines = [q.full, q.gram?.full, whole, ...boxes, lineBack(b, q, ok) ? b.intent?.full : undefined].filter((x): x is string => !!x);
