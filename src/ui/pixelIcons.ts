@@ -830,6 +830,21 @@ export const PX_ICONS = {
     '.kyyyyyyyyk.',
     '.kkkkkkkkkk.',
   ],
+  /** 重铸石: a rough stone with a glowing crack, nothing like the cut gem of a 言石. */
+  reforge: [
+    '............',
+    '.....kkkk...',
+    '...kkEEEek..',
+    '..kEEEoyeek.',
+    '.kEEEoyoeeek',
+    '.kEEoyoeeeek',
+    'kEEEeoyyoeek',
+    'kEEeeeoyoeek',
+    'kEeeeoyoeeek',
+    'kkeeoyoeeekk',
+    '.kkkkkkkkkk.',
+    '............',
+  ],
   gem: [
     '............',
     '..kkkkkkkk..',

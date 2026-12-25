@@ -360,6 +360,7 @@ body.chest-playing #modal { visibility: hidden; }
 #chest-fx .cfx-items { display: flex; flex-direction: column; gap: 6px; min-height: 28px; text-align: left; }
 #chest-fx .cfx-item { display: flex; align-items: center; gap: 8px; min-height: 32px; color: #e8dccf; }
 #chest-fx .cfx-item.pop { animation: cfx-pop 0.28s ease-out; }
+.stone-row { display: flex; align-items: center; gap: 8px; }
 @keyframes cfx-pop { from { transform: translateY(-14px) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
 #chest-fx .cfx-pair { display: inline-flex; gap: 4px; margin-right: 4px; }
 #chest-fx .cfx-roll { display: inline-block; min-width: 34px; padding: 2px 4px; font-size: 12px; text-align: center; border: 1px solid var(--q); color: var(--q); background: #140a0c; }
@@ -1463,6 +1464,13 @@ canvas.pd-ic { width: 48px; height: 48px; image-rendering: pixelated; }
 .pd-slot.q-red, .pd-cell.q-red { background: radial-gradient(circle at 50% 45%, rgba(255,58,58,.3), var(--panel) 70%); box-shadow: inset 0 0 0 2px rgba(0,0,0,.2), 0 0 12px rgba(255,58,58,.6); animation: pd-glow 2.4s ease-in-out infinite; }
 @keyframes pd-glow { 50% { box-shadow: inset 0 0 0 2px rgba(0,0,0,.2), 0 0 18px rgba(255,58,58,.85); } }
 .pd-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 14px 0 6px; }
+/* 重铸石: how many you hold, or whose new lines still wait */
+.pd-stone { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 4px 10px; border: 1px dashed var(--line-hi); font-size: 14px; }
+.pd-stone b { white-space: nowrap; }
+.pd-stone .btn { margin-left: auto; }
+.pd-detail .aff.new { width: fit-content; color: var(--ink); font-weight: 700; animation: pd-line .5s steps(1) 3; }
+.pd-wrap.calm .aff.new { animation: none; }
+@keyframes pd-line { 50% { background: rgba(255, 190, 60, .55); } }
 .pd-bag { display: grid; grid-template-columns: repeat(auto-fill, 46px); gap: 5px; }
 .pd-cell { width: 46px; height: 46px; }
 .pd-cell.void { cursor: default; border-style: dotted; opacity: .35; box-shadow: none; }

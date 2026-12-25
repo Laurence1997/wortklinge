@@ -118,9 +118,10 @@ async function call<T>(body: Record<string, unknown>): Promise<T | { error: stri
   }
 }
 
-export function aiGrade(sentence: string, w: Word, task: string, level: number, known: string[] = []) {
-  const text = canonTargets(sentence, [w]);
-  return call<AiGrade>({ mode: 'grade', sentence: text, forms: sendForms(text, w), task, level, known });
+/** `w`: the word it has to use. A list: words it may use, spelled right for the AI if it does; none is asked for (重铸石). */
+export function aiGrade(sentence: string, w: Word | Word[], task: string, level: number, known: string[] = []) {
+  const text = canonTargets(sentence, [w].flat());
+  return call<AiGrade>({ mode: 'grade', sentence: text, forms: Array.isArray(w) ? [] : sendForms(text, w), task, level, known });
 }
 
 /** `round` / `rounds`: which player line this is and how many the talk allows, so the NPC can wrap up in time. */

@@ -113,6 +113,7 @@ import { REGION_PERSUADE, regionPersuade } from '../data/persuadeRegions';
 import { ltCheck } from '../net/languageTool';
 import { aiTask, byAi, type ReadResult } from '../core/written';
 import type { Reading } from '../core/readSentence';
+import { stones, stoneWords, type StoneTask } from '../core/reforge';
 import { berlinHour, CHARM, CHARM_BY_ID, equippedCharms, grantSlang, rotateCard, shoutCharm, SLANG, slangOwed, type ShoutResult } from '../core/charms';
 import { floorRun, floorsOf, GRAM_DUNGEON, markCleared, type DungeonKind, type Floor } from '../core/gram/dungeons';
 import { fullForm, fullFormLong, genderOf, hasArticleQuestion, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
@@ -1394,10 +1395,10 @@ export class Controller {
 
   /** 写整句 (1.0.115): the rules can't tell whether this sentence is right, so the AI reads it once. Null when it can't
    *  (below level 10, not logged in, offline, out of turns, too slow): the player decides then. */
-  async readOpen(q: Question, input: string, open: Reading): Promise<ReadResult | null> {
-    const s = this.state, b = this.battle;
-    if (!b || !s.owner || s.level < AI_TUTOR.grade) return null;
-    const r = await within(READ_MS, aiGrade(input.trim(), b.word, aiTask(q), s.level, knownWords(s)));
+  async readOpen(q: Parameters<typeof aiTask>[0], input: string, open: Reading, w: Word | Word[] | undefined = this.battle?.word): Promise<ReadResult | null> {
+    const s = this.state;
+    if (!w || !s.owner || s.level < AI_TUTOR.grade) return null;
+    const r = await within(READ_MS, aiGrade(input.trim(), w, aiTask(q), s.level, knownWords(s)));
     return !r || 'error' in r ? null : byAi(r, open);
   }
 
@@ -1914,7 +1915,20 @@ export class Controller {
     const elite = this.eliteOpened;
     this.eliteOpened = null;
     if (elite) this.eliteDone(elite);
+    this.teachStone();
     this.nextChest();
+  }
+
+  /** The first 重铸石 (1.0.121): what it is for, once, as soon as its chest is put away. */
+  private teachStone(): void {
+    const s = this.state;
+    if (s.flags.stoneTaught || !stones(s)) return;
+    s.flags.stoneTaught = true;
+    say([
+      { who: SYS, text: '【重铸石】能换掉一件装备的一条词缀。按 C，点那件装备，再点「重铸」。' },
+      { who: SYS, text: '要写对一句德语。写错不扣石头；新的不好，就留着原来的。' },
+      ...(s.level >= GEM.from ? [{ who: SYS, text: '它不是言石：言石刻着语法，镶在装备上；重铸石用一次就没了。' }] : []),
+    ]);
   }
 
   /** A field elite is beaten and its chest is put away (once per elite, also when the page was reloaded in between). The
@@ -4677,6 +4691,17 @@ export class Controller {
     this.state.bag = this.state.bag.filter((x) => x.id !== id);
     this.panels.render();
   }
+
+  /** 重铸石 (1.0.121): what its page (ui/reforgePage.ts) needs from the game besides drawing. */
+  readonly reforge = {
+    read: (t: StoneTask, input: string, open: Reading) => this.readOpen({ whole: t.whole, answer: t.whole.answer }, input, open, stoneWords(t)),
+    sound: { right: () => sfx.correct(), wrong: () => sfx.wrong(), take: () => sfx.loot() },
+    changed: () => {
+      this.state.hp = Math.min(this.state.hp, maxHp(this.state));
+      this.refresh();
+      this.persist();
+    },
+  };
 
   // ---- Saves ---------------------------------------------------------------------------------
 
