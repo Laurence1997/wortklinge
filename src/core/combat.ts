@@ -142,6 +142,8 @@ export interface Question {
   finalReview?: boolean;
   /** 德语释义: the Chinese clue the definition replaced — one tap away, and shown once the question is answered. */
   zhHidden?: string;
+  /** Its German definition would say the answer of a question to come: the Chinese stays. */
+  keepZh?: boolean;
   /** 句型怪 (Lucas 2026-11-27): the key words of a classic pattern; typing the whole example also counts. */
   pat?: boolean;
   /** 句型怪 whole-sentence question: the key words that must all be there, in order (审核 1.0.9 M2). */
@@ -1726,7 +1728,7 @@ export function makeQuestion(s: GameState, b: Battle, move: Move, rng: Rng, skil
 export function dedefQ(s: Pick<GameState, 'settings'>, w: Word, q: Question): Question {
   const tier = defTier(w, s.settings);
   const def = defDe(w);
-  if (tier === 'zh' || !def || q.gram || q.echo || q.listen || q.say || q.mates?.length) return q;
+  if (tier === 'zh' || !def || q.keepZh || q.gram || q.echo || q.listen || q.say || q.mates?.length) return q;
   const out = q;
   if (tier !== 'de' || w.digit) return out;
   if (out.type === 'pickDe' && out.focus === w.zh) return { ...out, focus: def, defDe: def, zhHidden: w.zh };
@@ -1800,8 +1802,10 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     const ex = ears ? exampleOf(w, rng, (x) => !(b.justShown ?? []).includes(flat(x)) && flat(x) !== b.justHeard) : null;
     return ex ? { type: 'pickDe', prompt: '听整句，选出你听到的那个词', focus: '🔊 …', listen: ex, full: ex, options: shuffle(rng, [w.de, ...soundAlikes(rng, w, 2)]), answer: w.de } : null;
   };
+  /** 介词秘境: its German definition says the preposition of this floor (sich mit etwas beschäftigen). */
+  const defTells = b.gramDungeon?.kind === 'prep' && hasWords(defDe(w) ?? '', b.gramDungeon.floor);
   /** 看中文写 (nouns with the article). */
-  const bareTyped = (): Question => ({ type: 'typed', prompt: isNoun ? '默写：带上冠词（der / die / das）' : '默写这个词', focus: zhWithPos(w), withArticle: isNoun, answer: fullForm(w) });
+  const bareTyped = (): Question => ({ type: 'typed', prompt: isNoun ? '默写：带上冠词（der / die / das）' : '默写这个词', focus: zhWithPos(w), withArticle: isNoun, answer: fullForm(w), ...(defTells ? { keepZh: true } : {}) });
   const conj = (person: Person): Question => {
     const c = CONJ[w.de];
     return { type: 'conj', prompt: `写出变位：${PERSON_LABEL[person]} ___（${w.de}）`, focus: `${subjectOf(w.de, person)} … (${w.de})`, answer: c.forms[person], person, alts: c.alt?.[person] };
@@ -1984,9 +1988,13 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     // (Der ___ ist schnell vorbei. would leave der Vormittag on the page, the very answer that is still open.)
     const base = isNoun ? clozeQ(s, w, rng, 'base') : null;
     const bare = base && !` ${flat(base.full)} `.includes(` ${flat(fullForm(w))} `) ? base : null;
+    const gaps = wordGaps(s, b), plain = last !== 'typed' ? bareTyped() : null;
     const v =
-      takeNew(wordGaps(s, b), rng) ??
-      (last !== 'typed' ? bareTyped() : null) ??
+      // (Its text said eine Elfe: die Elfe comes first.)
+      takeNew(gaps.filter((q) => !justGave(b, q)), rng) ??
+      (plain && !justGave(b, plain) ? plain : null) ??
+      takeNew(gaps, rng) ??
+      plain ??
       takeNew(all, rng) ??
       (old.length ? pick(rng, old) : null) ??
       (bare && bare.clozeMode === 'base' && mayAsk(b, bare) ? bare : null) ??
@@ -2149,14 +2157,14 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
    *  answer in it. With neither, the lock again with a hint. */
   function aside(lock: Question): Question {
     const own = canType && !b.wrote ? bareTyped() : null;
-    const clue = own && `${own.answer} ${hidesZh(w, s.settings) ? defDe(w) ?? '' : ''}`; // (vorbeigehen: an jemandem vorübergehen)
+    const clue = own && `${own.answer} ${hidesZh(w, s.settings) && !own.keepZh ? defDe(w) ?? '' : ''}`; // (sich freuen: lock 1 is sich)
     return (own && !hasWords(clue!, lock.answer!) ? own : hearQ(false, lock.answer)) ?? whisperOf(lock, w);
   }
 
   /** 听段题 / 盲听, once a fight. */
   function listenAsk(kind: 'passage' | 'blind'): Question | null {
     if (b.listenMon !== kind || b.listenDone || !ears) return null;
-    const p = kind === 'passage' ? passageFor(w) : null, line = kind === 'blind' ? blindLine(w, rng, (full) => !(b.justShown ?? []).includes(flat(full))) : null;
+    const p = kind === 'passage' ? passageFor(w) : null, line = kind === 'blind' ? blindLine(w, rng, (full) => !lineDone(b, flat(full)) && !onPage(b, flat(full))) : null;
     const t = p ? passageTask(p, rng) : line ? blindTask(w, line) : null;
     return t && { ...gramQuestion(t), listen: t.full };
   }
@@ -3693,9 +3701,10 @@ export function resolveTurn(
           const o = pack.find((x) => x !== b && !x.outcome && x.word.id === q.undWord!.id);
           if (o) {
             const d = Math.max(1, Math.round(dealt * (1 - effArmor(s, o, tier))));
-            if (verdict.read?.as === 'right') nameWritten(o, askKey(q), formInLine(o.word, q.answer), !q.whispered);
+            const clean = verdict.read?.as === 'right';
+            if (clean || ownInLine(input, verdict.read?.fix, o.word)) nameWritten(o, askKey(q), formInLine(o.word, q.answer), clean && !q.whispered);
             o.monster.hp = nothingNew(s, o, true) ? 0 : Math.max(0, o.monster.hp - d);
-            log.push({ text: `und：${q.undWord.de} 也挨了 ${d}。`, tone: 'good' });
+            log.push({ text: `und：${logName(o, plateMeaning(o.word, s.settings))} 也挨了 ${d}。`, tone: 'good' });
           }
         }
 

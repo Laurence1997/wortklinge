@@ -129,6 +129,8 @@ interface Seen {
    *  the participle) has been on screen. */
   top: number;
   wrote: boolean;
+  /** Its word stood in a sentence that was taken for right, perhaps with a slip elsewhere. */
+  inLine?: boolean;
   article: boolean;
   /** Everything on the last page, and which of it are whole sentences. */
   page: string;
@@ -181,7 +183,7 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
     const cry = flat(b.intent.line);
     if (cry.includes(' ') && holds(flat(q.answer), cry) && !lineLeaks(b.intent.line, q)) bad(`3 终结技要写的整句，怪正说着前半句：${b.intent.line}`);
   }
-  if (move === 'sentence' && q.write === 'link' && !m.wrote) bad('4 连句的两句话里写着它，它还没写过');
+  if (move === 'sentence' && q.write === 'link' && !(b.pluralMon ? b.wrote : m.wrote || m.inLine)) bad('4 连句的两句话里写着它，它还没写过');
   if (picked(move)) return;
   const same = face(q);
   if (m.right.has(same) && !b.phrase) bad('2 答对过的同一题又问'); // ④
@@ -374,6 +376,7 @@ function fight(p: Play, pack: Battle[], name: string): void {
     }
     // (Right with a slip: das Koch macht Suppe. The word may be asked again.)
     if (!ok) (m.last!.ok = false), (m.top = top);
+    if (r.correct && q.type === 'sentence' && !b.pluralMon && findUse(input, b.word)) (m.inLine = true), (m.wrote ||= ok && q.write !== 'link');
     if (b.artCtx && q.type === 'pickZh' && !q.listen) m.last = undefined; // ①
     for (const id of q.mates ? b.chorusHits ?? [] : []) {
       const o = seen.get(pack.find((x) => x.word.id === id)!);
