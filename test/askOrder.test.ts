@@ -137,6 +137,8 @@ interface Seen {
   /** Everything on the last page, and which of it are whole sentences. */
   page: string;
   lines: string[];
+  /** What the monster said on it with only its own word mumbled, and that sentence whole (the page did not give it back). */
+  said?: { line: string; full: string };
   /** The question a finisher or a skill has just taken the place of: its sentence, and what is read in its task. */
   paper: string[];
   last?: { face: string; ok: boolean };
@@ -200,6 +202,15 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
   if (m.right.has(same) && !b.phrase && move !== 'sentence' && q.type !== 'storm' && !heardAll) bad('2 答对过的同一题又问'); // ④
   if (picked(move)) return;
   const last = m.last;
+  // Das war … mmh …. stood on the last page: no 「Das ___ kein schönes Erlebnis.」, nor what the whole sentence means. (By ear
+  // it is asked once more when the word has no other sentence.)
+  if (m.said && !q.whispered && [flat(q.listen), flat(line)].includes(m.said.full)) {
+    const other = (EXAMPLES[w.id] ?? []).some((x) => {
+      const p = parse(x), l = flat(p ? p.before + p.blank + p.after : x);
+      return l !== m.said!.full && l !== shout && !m.heard.has(l) && !m.whole.has(l) && !lately.some((y) => holds(y, l));
+    });
+    if (q.type === 'pickZh' ? other && !b.gramDungeon : flat(q.answer) === m.said.full || holds(m.said.line, flat(typedInto(q) ?? q.answer))) bad(`3 怪刚在上一页说过这一句，只含糊了它自己的词：${m.said.line} → ${q.answer}`);
+  }
   const oneLeft = !!b.notice && q.gram?.sys === 'notice'; // ⑧
   if (last?.face === same && !last.ok && !oneLeft && !q.whispered) bad('2 刚答错的同一题马上原样再问');
   // (Let through with a slip in the word itself: after a miss its gap in there is the only other question.)
@@ -336,6 +347,7 @@ function fight(p: Play, pack: Battle[], name: string): void {
       m.page = [page.de, page.ex?.de, page.pl].map(flat).join(' ¦ ');
       m.article = !!b.word.art || auxOn(b, m.page);
       m.lines = page.ex ? [flat(page.ex.de)] : [];
+      m.said = undefined;
       m.last = undefined; // ①
       m.fresh = m.typing;
       m.story.push(`先看一页：${page.de} · ${page.ex?.de ?? ''}`);
@@ -415,6 +427,7 @@ function note(b: Battle, q: Question, move: Move, m: Seen, ok: boolean, whole: s
   const named = q.type === 'pickDe' && mine(q) && hasArticleQuestion(w) ? flat(fullForm(w)) : '';
   // (A crit calls the monster by its name aloud.)
   m.page = [...m.lines, ...boxes.map((x) => flat(x.text)), flat(q.focus), a, flat(said), named, flat(called)].filter(Boolean).join(' ¦ ');
+  m.said = whole && said?.includes('mmh') && !m.lines.includes(flat(whole)) ? { line: flat(said), full: flat(whole) } : undefined;
   m.retry = q.type === 'pickDe' && m.last?.ok === false ? m.last.face : undefined;
   m.last = { face: face(q), ok };
   if (w.art && ['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'eines'].some((x) => holds(m.page, `${x} ${flat(w.de)}`))) m.article = true;

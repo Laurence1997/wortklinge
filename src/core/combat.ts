@@ -493,6 +493,8 @@ export interface Battle {
   /** The sentence the last question read aloud (its page may keep the word swallowed), and the one whose first half the
    *  monster shouted meanwhile. */
   justHeard?: string[];
+  /** The sentence the monster said on that page with its own word mumbled (as flat() gives it), and what could be read of it. */
+  justSaid?: { full: string; line: string };
   /** 先认识它 (Lucas 2026-12-25): the page of a never-met word was read. */
   met?: boolean;
   /** Its article (haben / sein with the participle, for a 完成时怪) stood on the page or on a result of this fight: the
@@ -1947,7 +1949,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     const page = b, asks = b.asks ?? [], lost = new Set(asks.filter((a) => !a.ok).map((a) => a.k));
     const talk = [...lost].some((k) => /^gram\|(listen|blind)\|/.test(k)) ? { listenDone: false } : {};
     for (const justShown of [b.justShown ?? [], []]) {
-      b = { ...b, ...talk, asks: asks.filter((a) => a.ok), justShown, ...(justShown.length ? {} : { justHeard: [] }), shownLines: [], saidLines: [], gramAsked: 0, ...(b.notice ? { notice: { ...b.notice, last: undefined } } : {}) };
+      b = { ...b, ...talk, asks: asks.filter((a) => a.ok), justShown, ...(justShown.length ? {} : { justHeard: [], justSaid: undefined }), shownLines: [], saidLines: [], gramAsked: 0, ...(b.notice ? { notice: { ...b.notice, last: undefined } } : {}) };
       lookAt(b);
       for (let i = 0; i < 8; i++) {
         const x = next() ?? hearQ();
@@ -3121,6 +3123,7 @@ function noteAsk(b: Battle, q: Question, lv: Asked['lv'], ok: boolean, correct: 
   // (A word picked from a list, or by ear, stands on its result page with its article: die Rechnung.)
   const page = [...lines, q.focus, correct, b.intent?.line, ...(q.type === 'pickDe' && !q.gram && hasArticleQuestion(w) ? [fullForm(w)] : [])];
   b.justShown = shownBy(page);
+  b.justSaid = b.intent?.full && b.intent.line.includes('mmh') ? { full: flat(b.intent.full), line: flat(b.intent.line) } : undefined;
   const shout = b.saying && b.intent.line === shoutLine(b.saying).line ? `${b.saying.a} ${b.saying.b}` : undefined;
   b.justHeard = shownBy([q.listen, shout]);
   if (w.art && (q.type === 'article' || (q.type === 'steady' && !!q.options?.includes('der')) || page.some((x) => !!typedArticle(x, w)))) b.artSeen = true;

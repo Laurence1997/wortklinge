@@ -270,12 +270,20 @@ export function mayAsk(b: Battle, q: Question): boolean {
 /** This sentence stands on the last result page (as flat() gives it). */
 export const onPage = (b: Battle, full: string): boolean => (b.justShown ?? []).some((x) => holds(x, full));
 
+/** On the last page the monster said this very sentence with its own word mumbled, and what is asked is not that word: Das war
+ *  … mmh …. → Das ___ kein schönes Erlebnis. Its Chinese stood under it. */
+function saidIt(b: Battle, q: Question, full: string): boolean {
+  const said = b.justSaid;
+  if (!said || (full !== said.full && full !== said.line)) return false;
+  return q.type === 'pickZh' || q.type === 'steady' || flat(q.answer) === full || holds(said.line, flat(typedOf(q)));
+}
+
 /** The last result page still shows what this question wants: its whole sentence, or (after a right answer) its form.
  *  After a miss the same word in another sentence is the point, so a form alone doesn't count there. */
 export function justGave(b: Battle, q: Question): boolean {
   const shown = b.justShown ?? [];
   const full = lineOf(q), spot = spotOf(q);
-  if (full && (onPage(b, full) || b.justHeard?.includes(full))) return true;
+  if (full && (onPage(b, full) || b.justHeard?.includes(full) || saidIt(b, q, full))) return true;
   if (spot && shown.some((x) => holds(x, spot))) return true;
   if (!lastAsk(b)?.ok || q.options) return false;
   const a = formOf(b.word, q) ? bareForm(b.word, flat(typedOf(q))) : '';
