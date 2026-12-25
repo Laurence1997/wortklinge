@@ -67,7 +67,7 @@ export function goalCandidates(s: GameState): Goal[] {
     const lo = CONFIG.gear.shardsPerTierSq * t * t;
     const hi = CONFIG.gear.shardsPerTierSq * (t + 1) * (t + 1);
     const need = Math.max(1, hi - have);
-    out.push({ kind: 'tier', title: `装备第 ${t + 1} 档`, left: Math.min(1, need / (hi - lo)), text: `再攒 ${need} 片碎片，装备升到第 ${t + 1} 档（伤害、生命、破甲一起涨）。`, short: `再攒 ${need} 片碎片升第 ${t + 1} 档` });
+    out.push({ kind: 'tier', title: `装备第 ${t + 1} 档`, left: Math.min(1, need / (hi - lo)), text: `再攒 ${need} 片碎片，就能回篝火换一件第 ${t + 1} 档的装备，第一件免费。`, short: `再攒 ${need} 片碎片升第 ${t + 1} 档` });
   }
 
   // 升级 / 下一个新功能.
