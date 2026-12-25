@@ -229,11 +229,13 @@ export function playChest(c: ChestShow, done: () => void, sfx: ChestSfx): void {
   });
 }
 
-/** What writing the 言灵锁 is worth, before and after. */
+/** What writing the 言灵锁 is worth. */
 export const lockRule = (kind: ChestKind): string =>
   isEliteChest(kind) ? '写对锁上的词，碎片翻倍，装备的品质掷两次取好的；写错了也照样打开。' : '写对锁上的词，箱子里的东西更好；写错了也照样打开。';
+/** The animation's title, read while the chest is still shut. An elite's chest may turn out to hold no gear, so its second
+ *  quality roll is not promised here: the item's own line shows it. */
 export const lockSays = (kind: ChestKind, ok: boolean): string =>
-  !ok ? '锁没认出来，箱子照样打开' : isEliteChest(kind) ? '锁开了，碎片翻倍，品质掷两次' : '锁开了，品质各掷两次';
+  !ok ? '锁没认出来，箱子照样打开' : isEliteChest(kind) ? '锁开了，碎片翻倍' : '锁开了，品质各掷两次';
 
 /** The chest on the 言灵锁 panel, so you see which one you got before you write. A 精英宝箱 lights its ◈ one by one. */
 export function chestPicture(kind: ChestKind, calm: boolean, rune: (n: number) => void): HTMLElement {
