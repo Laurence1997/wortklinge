@@ -288,6 +288,8 @@ export function justGave(b: Battle, q: Question): boolean {
   const full = lineOf(q), spot = spotOf(q);
   if (full && (onPage(b, full) || b.justHeard?.includes(full) || saidIt(b, q, full))) return true;
   if (spot && shown.some((x) => holds(x, spot))) return true;
+  // 接句怪: its line was rewritten or filled in a moment ago, so the other half stands there (Der Kurs findet heute in … Raum drei statt.).
+  if (q.type === 'saying' && !b.phrase && shown.some((x) => holds(x, flat(q.say!.b)))) return true;
   const last = lastAsk(b), f = q.options ? undefined : formOf(b.word, q);
   if (!last || !f || (!last.ok && (!ownDone(b) || last.f === f || last.a === flat(typedOf(q))))) return false;
   const a = bareForm(b.word, flat(typedOf(q)));
