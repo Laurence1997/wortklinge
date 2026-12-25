@@ -758,7 +758,7 @@ export class Controller {
         break;
       case 3:
         lines.push({ who: HILDE, text: this.scene.nodes ? '累了就回营地坐坐。打散的东西会再长出来。牙少一点。' : '累了就回来坐（E）。打散的东西会再长出来。牙少一点。' });
-        lines.push({ who: SYS, text: `【装备】${s.flags.firstGreen ? '刚才那只怪掉了一件装备。' : '下一只怪会掉东西。'}按 C 穿上。打怪还会攒碎片，够了装备就升一档。` });
+        lines.push({ who: SYS, text: `【装备】${s.flags.firstGreen ? '刚才那只怪掉了一件装备。' : '下一只怪会掉东西。'}按 C 穿上。打怪还会攒碎片，每够一档就回篝火换一件高一档的，第一件免费。` });
         s.flags.teachRest = true;
         if (!quiet) s.flags.taughtGear = true; // the line above already says C (试玩 48: no second 【装备】 popup on the drop)
         break;
