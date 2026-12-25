@@ -319,20 +319,13 @@ export function openSlots(s: GameState, w: Word, seen: (full: string) => boolean
 }
 
 /** The 介词空 for this word, weighted toward the prepositions and kinds the player gets wrong; null if none fits. */
-export function prepBlankTask(s: GameState, w: Word, rng: () => number, seen?: (full: string) => boolean): GramTask | null {
-  const slots = openSlots(s, w, seen);
-  if (!slots.length) return null;
-  const weights = slots.map((x) => 1 + 3 * errRate(s, `p:${x.info.prep}`) + 2 * errRate(s, `c:${x.info.cat}`));
+export function prepBlankTask(s: GameState, w: Word, rng: () => number, seen?: (full: string) => boolean, ok: (t: GramTask) => boolean = () => true): GramTask | null {
+  const tasks = openSlots(s, w, seen).map((slot) => prepTaskOf(s, w, slot, rng)).filter(ok);
+  if (!tasks.length) return null;
+  const weights = tasks.map((t) => 1 + 3 * errRate(s, `p:${t.pb!.prep}`) + 2 * errRate(s, `c:${t.pb!.cat}`));
   let r = rng() * weights.reduce((a, b) => a + b, 0);
-  let slot = slots[slots.length - 1];
-  for (let i = 0; i < slots.length; i++) {
-    r -= weights[i];
-    if (r < 0) {
-      slot = slots[i];
-      break;
-    }
-  }
-  return prepTaskOf(s, w, slot, rng);
+  for (let i = 0; i < tasks.length; i++) if ((r -= weights[i]) < 0) return tasks[i];
+  return tasks[tasks.length - 1];
 }
 
 export function prepTaskOf(s: GameState, w: Word, slot: PrepSlot, rng: () => number): GramTask {

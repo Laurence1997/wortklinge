@@ -9,7 +9,7 @@ import { adjAll, adjEnding } from '../src/core/gram/adj';
 import { keinAll, meinAll } from '../src/core/gram/realDet';
 import { praetFull } from '../src/core/gram/praet';
 import { praetModalAll } from '../src/core/gram/auto';
-import { gramFor } from '../src/core/gram/hook';
+import { gramOwn } from '../src/core/gram/hook';
 import { BOARDS, boardDue } from '../src/core/gram/boards';
 import { WORDS } from '../src/data/words';
 import { EXAMPLES } from '../src/core/cloze';
@@ -64,11 +64,13 @@ describe('grammar on word monsters', () => {
     s.level = 10;
     const w = byDe('Montag');
     s.words[w.id] = { stage: 1, due: 9e15, firstSeen: 0, lastSeen: 0, relapse: 0, correct: 1, wrong: 0, read: 1, write: 1 };
-    const g = gramFor(s, w, makeRng(3))!;
-    expect(g.board).not.toBeNull();
+    expect(gramOwn(s, w, makeRng(3)).some((g) => g.board)).toBe(true);
     const b = startBattle(s, w, makeRng(3));
+    delete b.saying;
     b.kind = 'shadow';
-    b.step = 1;
+    expect(makeQuestion(s, b, 'attack', makeRng(3)).type).not.toBe('grammar'); // the word itself comes first
+    b.wrote = true;
+    b.monster.hp = b.monster.maxHp = 500;
     const q = makeQuestion(s, b, 'attack', makeRng(3));
     expect(q.type).toBe('grammar');
     expect(q.board).toBeTruthy();
@@ -79,7 +81,7 @@ describe('grammar on word monsters', () => {
   it('nothing before the unlock level, and a wrong answer costs 1 resource (言灵反噬)', () => {
     const s = newGame('T', 'student', T0);
     s.level = 4;
-    expect(gramFor(s, byDe('Montag'), makeRng(1))).toBeNull();
+    expect(gramOwn(s, byDe('Montag'), makeRng(1))).toEqual([]);
     s.level = 15;
     s.hp = 999;
     const w = byDe('helfen');
@@ -88,8 +90,9 @@ describe('grammar on word monsters', () => {
     s.flags.b2Met = 'rewrite'; // not a 改写怪 (opens at 13, Lucas 2026-12-10 选 14)
     s.flags.rwMet = 'front';
     const b = startBattle(s, w, makeRng(4));
+    delete b.saying;
     b.kind = 'shadow';
-    b.step = 1;
+    b.wrote = true;
     b.cfx.res = 3;
     const q = makeQuestion(s, b, 'attack', makeRng(4));
     expect(q.gram?.sys).toBe('datPron');

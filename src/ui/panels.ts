@@ -19,7 +19,7 @@ import { has, UNLOCK } from '../core/unlocks';
 import { BLIND_FROM, blindBoxes, boxLabel, boxPrice, buyBox } from '../core/blindbox';
 import { FAMILIES } from '../data/families';
 import { loadout, owned, POOL, slotCount } from '../core/skillPool';
-import { phraseCards, splitSentenceZh } from '../core/combat';
+import { phraseCards, splitSentenceZh, type Question } from '../core/combat';
 import { GEM, gemText } from '../core/gems';
 import { CHARM, CHARM_BY_ID, equipCharm, equippedCharms, SLANG } from '../core/charms';
 import { SAYINGS, SAYING_CFG } from '../data/sayings';
@@ -37,7 +37,7 @@ import { $, autoGrow, clear, h, isTyping, umlautButtons } from './dom';
 import { artMark, nounEl } from './noun';
 import { BREAK, examParts, examPassed, PART_ZH, type Exam } from '../core/breakthrough';
 import { BATCH_ZH, pendingScenes, regionLeft, screenBatches, screenPool, type ScreenRun } from '../core/screen';
-import type { CampRun } from '../core/campCheck';
+import { campTotal, newGram, type CampRun } from '../core/campCheck';
 import { bandRange, levelFor, PLACE, PLACE_CAP, regionFor, topPassed, type PickBoard, type PlaceRun } from '../core/placement';
 import { chestName, isEliteChest, type ChestResult, type HeldChest } from '../core/chest';
 import { chestPicture, lockRule, lockSays, lootLine, noItemLine, playChest, stoneRow } from './chestFx';
@@ -70,7 +70,8 @@ import { archive, isRead, LETTER_BY_ID } from '../core/letters';
 import { inbox } from '../core/post';
 import { blanksOf, checkBlank, DIARY_MISSES, DIARY_XP, lineText, pageLines, pageNo, pageRegion, pageState } from '../core/diary';
 import { MENU, MENU_BY_ID, menuFor, type MenuId } from './menu';
-import { answerBox, answerSheet, askRows, doneRows, nextKey, wordAnswer, wordHint } from './sheet';
+import { answerBox, answerSheet, askRows, doneRows, nextKey, pickRows, wordAnswer, wordHint } from './sheet';
+import { gramMark } from './gramMark';
 import { lookPicker, ORIGINS, originPicker } from './title';
 import { CONSUMABLE, cap as itemCap, count as itemCount, itemPrice, type Consumable } from '../core/items';
 import { matchRows, mergeImport, readTable } from '../core/wordImport';
@@ -105,6 +106,7 @@ export class Panels {
     // 日记残页: hold S to read the current line (release ends it; battle.ts stops the hold on keyup).
     window.addEventListener('keydown', (e) => this.examKey(e));
     window.addEventListener('keydown', (e) => this.mainKey(e));
+    window.addEventListener('keydown', (e) => this.campKey(e));
     window.addEventListener('keydown', (e) => this.reforgeKey(e));
     window.addEventListener('keydown', (e) => {
       if (this.open !== 'diary' || e.repeat || e.key.toLowerCase() !== 's' || document.activeElement?.tagName === 'INPUT') return;
@@ -1749,52 +1751,80 @@ export class Panels {
 
   /** The question that was answered last: its line stays on the paper, corrected. */
   private campAsked: CampRun['q'] = null;
+  /** What picks an answer of the question on the page (keys 1–9). */
+  private campPick: ((v: string) => void) | null = null;
+
+  private campKey(e: KeyboardEvent): void {
+    const o = this.open === 'camp' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey ? this.camp?.q?.options?.[Number(e.key) - 1] : undefined;
+    if (o === undefined || !this.campPick) return;
+    e.preventDefault();
+    this.campPick(o);
+  }
+
+  /** 语法补考: the mark that opens the entry under the question, and the box it opens in. */
+  private campBook(q: Question, done: boolean, back: () => void): { chip: HTMLElement; box: HTMLElement } | null {
+    const m = q.gram ? gramMark(q, q.word, done) : null;
+    if (!m) return null;
+    const box = h('div.qs-book');
+    let open = false;
+    const chip = h('button.bt-link', { type: 'button', tabindex: -1, title: '看语法书这一条', onmousedown: (e: Event) => e.preventDefault(), onclick: () => ((open = !open), clear(box).append(open ? entryBrief(m.page) ?? '' : ''), back()) }, `语法 · ${m.zh}`);
+    return { chip, box };
+  }
 
   private campBody(): HTMLElement {
     const run = this.camp!;
     const wrap = h('div');
-    const total = run.ids.length;
+    const total = campTotal(run);
     const l = run.last;
     const held = this.campHold && l && this.campAsked;
-    const at = `第 ${Math.min(held ? run.at : run.at + 1, total)} / ${total} 题${!l && total > 1 ? '。随时能离开，答过的都算数' : ''}`;
+    const at = `第 ${Math.min(held ? run.at : run.at + 1, total)} / ${total} 题${!l && total > 1 ? '。随时能离开，答过的都算数' : (held ? this.campAsked : run.q)?.gram ? ' · 很久没练的语法' : ''}`;
     const sum = [run.right ? `对 ${run.right}` : '', run.shaky ? `差一点 ${run.shaky}` : '', run.wrong ? `错 ${run.wrong}` : '', run.xp ? `+${run.xp} 经验` : ''].filter(Boolean).join(' · ');
     const bar = Math.min(run.at, total) / total;
-    const w = l?.review.word;
+    const r1 = l?.review;
+    const w = r1?.word;
     const tips = l ? l.notes.filter((n) => n !== l.full && !n.startsWith('正确答案')) : [];
-    const more = l?.review.confirmed ? `这一段几乎全对，另外 ${l.review.confirmed} 个测试跳过的词一起确认了。` : '';
+    const more = r1?.confirmed ? `这一段几乎全对，另外 ${r1.confirmed} 个测试跳过的词一起确认了。` : '';
+    this.campPick = null;
     // Wrong, or 差一点: the sentence with the right word in it, until Enter.
-    if (held && w) {
+    if (held) {
+      const asked = this.campAsked!;
       const said = l.full ?? l.answer;
-      const d = doneRows(this.campAsked!, false, l.input, l.answer, w, sayButton(() => this.ctrl.speak(said)));
-      const base = fullFormLong(w);
+      const d = doneRows(asked, false, l.input, l.answer, w, sayButton(() => this.ctrl.speak(said)));
+      const next = () => (wrap.querySelector('button.duel-next') as HTMLButtonElement | null)?.focus();
+      const book = this.campBook(asked, true, next);
       const notes: Array<HTMLElement | string> = [...(d.notes ?? [])];
-      if (l.slip) {
+      if (l.slip && r1) {
         // 三档判分 (手机复习页教学评估 1): 差一点 = the right word with its form off, counted as 勉强通过.
-        notes.push(`差一点：词对了，${l.slip.what}。${l.review.placed ? '确认会了，永久斩杀' : `不算忘${l.review.next ? `，下次 ${gapZh(l.review.next)}` : ''}`}`, ...l.slip.lines);
+        notes.push(`差一点：词对了，${l.slip.what}。${r1.placed ? '确认会了，永久斩杀' : `不算忘${r1.next ? `，下次 ${gapZh(r1.next)}` : ''}`}`, ...l.slip.lines);
         const def = l.slip.book ? BOOK_DEFS.find((x) => x.id === l.slip!.book) : undefined;
         if (def) {
           const box = h('div.qs-book');
           let open = false;
           // Enter still goes on after opening it: the focus goes back to 「下一题」.
-          const toggle = () => ((open = !open), clear(box).append(open ? entryBrief(def.id) ?? '' : ''), (wrap.querySelector('button.duel-next') as HTMLButtonElement | null)?.focus());
+          const toggle = () => ((open = !open), clear(box).append(open ? entryBrief(def.id) ?? '' : ''), next());
           notes.push(h('div', h('button.btn.small.ghost', { onclick: toggle }, pxIcon('gram'), `语法：${def.tab}`)), box);
         }
-      } else notes.push(h('div.bt-why', nounEl(w, base), l.review.placed ? '　它会作为复习怪跟着你，等级不受影响。' : '　它会作为复习怪跟着你。'), ...tips);
-      wrap.append(answerSheet({ at, sum, bar, ...d, notes: [...notes, more], keys: [nextKey(run.q ? '下一题 ↵' : '看结果 ↵', () => { this.campHold = false; this.render(); })] }));
+      } else if (w && r1) notes.push(h('div.bt-why', nounEl(w, fullFormLong(w)), r1.placed ? '　它会作为复习怪跟着你，等级不受影响。' : '　它会作为复习怪跟着你。'), ...tips);
+      else notes.push(...tips);
+      wrap.append(answerSheet({ at, sum, bar, ...d, task: book ? h('span', d.task ?? '', ' · ', book.chip) : d.task, notes: [...notes, more, book?.box ?? ''], keys: [nextKey(run.q ? '下一题 ↵' : '看结果 ↵', () => { this.campHold = false; this.render(); })] }));
       return wrap;
     }
     // Right: straight on, one line about the last one. 大小写和 ae / oe / ue / ss 不扣分，但提醒 (手机复习页教学评估 5).
-    const last = l && w && l.ok && !l.slip
-      ? h('span', '✓ ', nounEl(w), l.review.placed ? '　确认会了，永久斩杀' : l.review.next ? `　下次 ${gapZh(l.review.next)}` : '　以后不用再复习了', tips.length ? `　提醒：${tips.join('；')}` : '', more ? `　${more}` : '')
+    const reminder = tips.length ? `　提醒：${tips.join('；')}` : '';
+    const last = l?.ok && !l.slip
+      ? w && r1
+        ? h('span', '✓ ', nounEl(w), r1.placed ? '　确认会了，永久斩杀' : r1.next ? `　下次 ${gapZh(r1.next)}` : '　以后不用再复习了', reminder, more ? `　${more}` : '')
+        : h('span', `✓ ${l.full ?? l.answer}`, reminder)
       : '';
     if (!run.q) {
       const left = this.ctrl.campLeft();
       const again = this.ctrl.campBadge();
+      const rest = [left.due || !left.gram ? `到期的 ${left.due} 个` : '', left.placed ? `测试跳过的 ${left.placed} 个` : '', left.gram ? '几条很久没练的语法' : ''].filter(Boolean).join('，');
       wrap.append(
         answerSheet({
           at, sum: run.xp ? `+${run.xp} 经验` : '', bar: 1, last,
           line: h('div.qs-word', `对 ${run.right}${run.shaky ? `，差一点 ${run.shaky}` : ''}，错 ${run.wrong}`),
-          under: [left.due || left.placed ? `还剩：到期的 ${left.due} 个${left.placed ? `，测试跳过的 ${left.placed} 个` : ''}。` : '都问完了。'],
+          under: [again ? `还剩：${rest}。` : '都问完了。'],
           keys: again ? [h('button.btn', { onclick: () => this.close() }, '离开'), nextKey('再来一组 ↵', () => { this.close(); this.ctrl.openCamp(); })] : [nextKey('离开 ↵', () => this.close())],
         }),
       );
@@ -1807,14 +1837,26 @@ export class Panels {
       this.campHold = !run.last?.ok || !!run.last?.slip;
       this.render();
     };
+    const book = this.campBook(q, false, () => (wrap.querySelector('input.duel') as HTMLInputElement | null)?.focus());
+    // A grammar that never came: its rule in one line first.
+    const rule = q.gram && newGram(this.ctrl.state, q.gram) ? entryById(gramMark(q, q.word)?.page)?.one : undefined;
+    const notes = [rule ? h('div.bt-why', `规则：${rule}`) : '', book?.box ?? ''];
+    const task = (t: HTMLElement | string | undefined) => (book ? h('span', t ?? '', ' · ', book.chip) : t);
+    const skip = h('button.btn', { onclick: () => send('') }, '不会');
+    if (q.options) {
+      const rows = pickRows(q, send);
+      this.campPick = send;
+      wrap.append(answerSheet({ at, sum, bar, last, ...rows, task: task(rows.task), notes, keys: [skip] }));
+      return wrap;
+    }
     // 德语释义: the Chinese is a tap away.
     const zh = q.zhHidden ? h('button.bt-link', { type: 'button', tabindex: -1, onclick: (e: Event) => { const el = e.currentTarget as HTMLElement; el.replaceWith(q.zhHidden!); r.box.focus(); } }, '看中文') : undefined;
     const { box, ...r0 } = askRows(q, send, zh);
     const r = { box };
     wrap.append(
       answerSheet({
-        at, sum, bar, last, ...r0,
-        keys: [h('button.btn', { onclick: () => send('') }, '不会'), h('button.btn.primary', { onclick: () => box.value.trim() && send(box.value) }, '写 ↵')],
+        at, sum, bar, last, ...r0, task: task(r0.task), notes,
+        keys: [skip, h('button.btn.primary', { onclick: () => box.value.trim() && send(box.value) }, '写 ↵')],
       }),
     );
     return wrap;
@@ -2833,7 +2875,8 @@ export class Panels {
         `div.sl-kc${r.verdict === 'low' ? '.low' : r.verdict === 'good' ? '.good' : ''}`,
         h('div.sl-kh', h('span', `隔 ${r.days} 天`), h('b.sl-num', r.share === null ? '—' : pct(r.share))),
         h('div.sl-kb', h('i', { style: `width:${Math.round(100 * (r.share ?? 0))}%` }), h('u', { style: `left:${100 * KEEP.good}%`, title: '八成' })),
-        h('div.sl-sub', r.asked ? `${r.asked} 次记得 ${r.right} 次${r.verdict === 'few' ? `，再考 ${KEEP.enough - r.asked} 次才算得准` : ''}` : '还没有复习记录', r.before !== null ? `（切换前 ${pct(r.before)}）` : ''),
+        h('div.sl-sub', r.asked ? `${r.asked} 次记得 ${r.right} 次${r.verdict === 'few' ? `，再考 ${KEEP.enough - r.asked} 次才算得准` : ''}` : '还没有复习记录'),
+        r.before !== null ? h('div.sl-sub', `切换前 ${pct(r.before)}`) : '',
       );
     const toggle = (on: boolean) => {
       const n = setDense(s, on);
@@ -3072,9 +3115,10 @@ export class Panels {
       {
         title: '战斗',
         items: [
-          ['选冠词', '名词怪先选 {1} der {2} die {3} das，选对它的护甲就降一档。复数一律 die。要你写冠词的题不用先选。'],
+          ['选冠词', '名词怪先选 {1} der {2} die {3} das，选对它的护甲就降一档。复数一律 die。题目要你写冠词，或者冠词这一场已经露过，就不用选。'],
           ['出招', '每回合直接出一道题。想用别的招就按它的键：{Q} 铭刻，{E} 齐鸣，{F} 终结技，{R} {G} {T} {Y} 技能，{H} 药片。打字时先按 {Esc}。'],
           ['挨打', '答对，它这一下就落空；答错才挨打。'],
+          ['出题', '先写这个词，再写它的变形，再进它的句子。答对过的不再问；没有新的可问，它就倒下。'],
           ['答题', '{1} {2} {3} 选，打字按 {Enter} 交。卡住了按 {W} 用纸条，{Z} 看中文，{V} 再听，{S} 跟读。'],
           ...(s.level >= 5 ? [['写句子', '终结技写一句话：意思一样、德语没错就算对，不必和原句一样。错一两处也打中，伤害少一些，改好的句子会摆出来。'] as [string, string]] : []),
           ['连斩', '离开篝火后连着打赢，每场经验金币 +1%，最多 +20%。回篝火把金币存下。'],
@@ -3097,12 +3141,12 @@ export class Panels {
       {
         title: '学习',
         items: [
-          ['新词', '第一次见先教再考。本来就会的，点「我认识它」直接写，写对就永久斩杀。'],
+          ['新词', '第一次见先看一页：词、读音和一句话。按 {Enter} 继续，马上写一次。本来就会的，点「我认识它」直接写，写对就永久斩杀。'],
           ['归名', '一个词就是一只怪。一般打赢 3 次，最后写出带冠词的全名，它就变回原样。'],
-          ['复习', '到期的词由守火人来问：2 天、7 天、30 天各一次，都对就毕业。记得牢不牢，看「学习记录」。'],
+          ['复习', '到期的词由守火人来问：2 天、7 天、30 天各一次，都对就毕业。每组最后补几道你很久没碰到的语法。单词记得牢不牢，看「记录」。'],
           ['带「!」的怪', '复习答错，或者太久没复习的词。'],
           ['半透明的怪', '还没到期的词：给金币和经验，不算进度。'],
-          ['语法', '一本语法书，每条能练 5 道。战斗里答错了，点「看语法」就翻到那一条。'],
+          ['语法', '一本语法书，每条能练 5 道。战斗里的语法题标着「语法 · …」，点它就翻到那一条。'],
           ...(s.level >= AI_TUTOR.essay ? [['小作文', '在篝火边写便条、邮件、论坛发言，等级越高越长。AI 先只标出错在哪，你自己改一遍，再看改法。'] as [string, string]] : []),
           ['ä ö ü ß', '点按钮，或写 ae oe ue ss。大小写不算错。'],
         ],

@@ -1,6 +1,6 @@
 // 语法题挂在单词怪上 (语法教学统一框架, Lucas 2026-11-25): after a system unlocks, the word monster in front of you
-// sometimes asks that system on its own word instead of the usual question. The first question of a new system
-// always comes (with its 规则怪谈看板); after that about one attack question in four, at most two per fight.
+// sometimes asks that system on its own word, once that word was written right (一场里的出题顺序, combat.ts). The first
+// question of a new system always comes (with its 规则怪谈看板); at most two per fight.
 
 import { chunks, goodOrders } from '../order';
 import { shuffle, type Rng } from '../rng';
@@ -25,7 +25,6 @@ import { daWoAll, dieserAll, dochAll, manAll, wfrageAll, wissenAll } from './bas
 import { gramBlocked } from './block';
 import { gramWeight } from './pickGram';
 import { pastOf } from '../../data/past';
-import { WORD_BY_ID } from '../../data/words';
 import { GAP_LV, GAP_SYSTEMS, LINE_MORE_SYSTEMS, gapTaskOn, impFormTask, lineMoreTaskOn } from './gaps';
 
 /** Unlock levels (游戏设计 十六「语法线」). */
@@ -57,7 +56,7 @@ export const GRAM_LV: Partial<Record<GramSys, number>> = {
   ...GAP_LV,
 };
 
-export const GRAM_CFG = { chance: 0.25, perFight: 2 };
+export const GRAM_CFG = { perFight: 2 };
 
 type Gen = (s: GameState, w: Word, rng: Rng) => GramTask | null;
 
@@ -217,37 +216,40 @@ export function gramOpen(s: GameState, sys: GramSys): boolean {
   return lv !== undefined && s.level >= lv;
 }
 
-/** How many met words a grammar the monster's sentences can't show is looked for on (借句). */
-const BORROW_TRIES = 300;
+/** How often a grammar is drawn on this word before it counts as having nothing new (a generator draws one of its
+ *  sentences at random). */
+const OWN_TRIES = 6;
 
-/** A grammar task on this word right now, or null (then the usual question). `asked` = grammar questions this fight.
- *  1.0.50 (语法体检 选 1): which grammar is asked follows the player — weak, long-unseen and newly opened grammar
- *  comes first, mein / kein / 词尾 already mastered rarely (pickGram.ts). When the chosen grammar can't be asked on this
- *  monster's own sentences, a sentence of another word the player has met is borrowed; only monsters that can ask
- *  some grammar ask any, so the share of grammar questions stays what it was. */
-export function gramFor(s: GameState, w: Word, rng: Rng, asked = 0): { task: GramTask; board: ShownBoard | null } | null {
-  if (asked >= GRAM_CFG.perFight) return null;
-  const open = GRAM_SYSTEMS.filter((sys) => gramOpen(s, sys));
-  const tasks: GramTask[] = [];
-  for (const sys of open) {
-    const t = GENS[sys]!(s, w, rng);
-    if (t) tasks.push(t);
+export interface GramAsk {
+  task: GramTask;
+  board: ShownBoard | null;
+}
+
+/** One question per open grammar that this word monster can ask now, all on its own word: its example sentences and the
+ *  ones written for it. 单词怪只考自己句子里的语法 (Lucas 2026-12-25): the sentences 1.0.50 borrowed from other words are
+ *  gone; what a word rarely brings (mir / dir, trennbare Verben …) is made up for at the bonfire (campCheck.ts).
+ *  `ok` keeps out what this fight has asked or shown a moment ago. 看词尾选冠词 (___ Weiterbildung) asks for the article of
+ *  the very noun that was just written with it, so that one is left to the bonfire. */
+export function gramOwn(s: GameState, w: Word, rng: Rng, ok: (t: GramTask) => boolean = () => true): GramAsk[] {
+  const out: GramAsk[] = [];
+  for (const sys of GRAM_SYSTEMS) {
+    if (!gramOpen(s, sys) || sys === 'artSuffix') continue;
+    for (let i = 0; i < OWN_TRIES; i++) {
+      const t = GENS[sys]!(s, w, rng);
+      if (!t) break;
+      if (!ok(t)) continue;
+      out.push({ task: t, board: boardDue(s, t.sys) });
+      break;
+    }
   }
-  if (!tasks.length) return null;
-  // A system whose board hasn't been shown comes first and always.
-  const fresh = tasks.find((t) => boardDue(s, t.sys));
-  if (fresh) return { task: fresh, board: boardDue(s, fresh.sys) };
-  if (rng() >= GRAM_CFG.chance) return null;
-  const sys = weighted(rng, open, (k) => gramWeight(s, k));
-  const own = tasks.find((t) => t.sys === sys);
-  if (own) return { task: own, board: null };
-  const met = Object.keys(s.words).filter((id) => id !== w.id && WORD_BY_ID[id]);
-  const start = Math.floor(rng() * Math.max(1, met.length));
-  for (let i = 0; i < Math.min(BORROW_TRIES, met.length); i++) {
-    const t = GENS[sys]!(s, WORD_BY_ID[met[(start + i) % met.length]], rng);
-    if (t) return { task: t, board: boardDue(s, t.sys) };
-  }
-  return { task: weighted(rng, tasks, (t) => gramWeight(s, t.sys)), board: null };
+  return out;
+}
+
+/** Which of them comes (1.0.50, 语法体检 选 1): a grammar whose board was never shown first, then by what the player needs —
+ *  weak, long unseen and newly opened grammar before what is mastered (pickGram.ts). */
+export function pickGramAsk(s: GameState, xs: GramAsk[], rng: Rng): GramAsk | null {
+  if (!xs.length) return null;
+  return xs.find((x) => x.board) ?? weighted(rng, xs, (x) => gramWeight(s, x.task.sys));
 }
 
 function weighted<T>(rng: Rng, xs: T[], wt: (x: T) => number): T {

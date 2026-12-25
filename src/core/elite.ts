@@ -1,7 +1,7 @@
 // 野外精英 · 场景精英 (游戏设计「野外精英：场景精英」, Lucas 2026-11-23).
-// An elite is a three-part quiz on one field scene: it carries three of the scene's words and asks
-// ① recognise (stance / meaning) → ② use (cloze; conjugation for verbs; typing when there is no example)
-// → ③ write (typing; conjugation for verbs). Each part is one same-level monster's HP of that word.
+// An elite is a three-part quiz on one field scene: it carries three of the scene's words and asks (ELITE_PARTS)
+// ① the word written → ② its other forms and its sentences → ③ a sentence of your own, never the same thing twice.
+// Each part is one same-level monster's HP of that word.
 // When: one after every 10–15 monsters beaten (Lucas 2026-12-25「刷10-15个普通怪会出精英怪，精英怪宝箱才可能掉装备」,
 // 1.0.118). Gear is only farmed from its chest, so one always has to come: `eliteFor` ends with words from anywhere you
 // have been, however many you have retired. A scene with half of its group at 半名 and no elite yet, or with 3+ group words
@@ -19,6 +19,8 @@ import { WORDS, WORD_BY_ID } from '../data/words';
 import { pickChallenge } from './challenge';
 import type { Rng } from './rng';
 import { assignRule, type EliteRule } from './eliteRules';
+import { quietOnes, sayEachOther } from './askOrder';
+import { isPattern } from './satzmuster';
 
 export interface ElitePick {
   scene: string;
@@ -28,7 +30,7 @@ export interface ElitePick {
   review: boolean;
   /** 挑战怪 (rev 342): the part (always the 3rd, «write») that carries a challenge-pool word instead. */
   challengeSeg?: number;
-  /** 精英 2.0 (1.0.79): its rule (null = a plain 认 · 用 · 写 elite). Picked with the words, so the label shows it. */
+  /** 精英 2.0 (1.0.79): its rule (null = a plain elite). Picked with the words, so the label shows it. */
   rule?: EliteRule | null;
 }
 
@@ -38,7 +40,7 @@ export const ELITE_CHALLENGE = 0.3;
 function withChallenge(s: GameState, sc: SceneDef, pick: ElitePick, taken: Set<string>, rng?: Rng): ElitePick {
   if (!rng || !sc.zone || rng() >= ELITE_CHALLENGE) return pick;
   const seg = CONFIG.elite.segs - 1;
-  const c = pickChallenge(s, sc.zone, 1, new Set([...taken, ...pick.words]), rng).find((w) => eligible(s, w));
+  const c = pickChallenge(s, sc.zone, 1, new Set([...taken, ...pick.words]), rng).find((w) => eligible(s, w) && !isPattern(w) && !pick.words.some((id) => sayEachOther(WORD_BY_ID[id], w)));
   if (!c) return pick;
   const words = [...pick.words];
   words[seg] = c.id;
@@ -67,9 +69,10 @@ const JUST_SEEN = 5 * 60 * 1000;
 const justSeen = (s: GameState, w: Word, t: number): boolean => !!s.words[w.id] && t - s.words[w.id].lastSeen < JUST_SEEN;
 
 /** Can stand in an elite now: can be met at all, not on the map, not put off until tomorrow, not due to be verified (that
- *  has a fight of its own). Retired words can, but only `eliteFor` asks for them, last. */
+ *  has a fight of its own). Retired words can, but only `eliteFor` asks for them, last. A sentence pattern never: an elite
+ *  asks for a word and its forms, and 「Ab wann / Bis wann …?」 is no word to write down. */
 const free = (s: GameState, w: Word, taken: Set<string>, t: number): boolean =>
-  !w.tutorial && !taken.has(w.id) && eligible(s, w) && !pendingToday(s.words[w.id], t) && !needsVerify(s, w, t);
+  !w.tutorial && !isPattern(w) && !taken.has(w.id) && eligible(s, w) && !pendingToday(s.words[w.id], t) && !needsVerify(s, w, t);
 
 /** The words of a scene's elite: its group, and once its segment is open the 蚀变 one. */
 function groupWords(s: GameState, sc: SceneDef): Word[] {
@@ -96,11 +99,11 @@ export function elitePick(s: GameState, sc: SceneDef, taken: Set<string> = new S
     if (group.filter((w) => halfOrBetter(s, w.id)).length < Math.ceil(group.length * CONFIG.elite.half)) return null;
     // Words you have met, not a minute ago; then not written yet, then the lowest stage.
     const order = by((w) => [met(s, w) ? 0 : 1, justSeen(s, w, t) ? 1 : 0, (s.words[w.id]?.write ?? 0) > 0 ? 1 : 0, s.words[w.id]?.stage ?? 0]);
-    return finish([...usable].sort(order).slice(0, CONFIG.elite.segs), false);
+    return finish(quietOnes([...usable].sort(order), CONFIG.elite.segs), false);
   }
   // 复习精英 (游戏设计 六, 2026-11-24): only words that relapsed into review monsters count, not learning respawns.
   const due = usable.filter((w) => reviewMon(s.words[w.id], t)).sort(by((w) => [s.words[w.id]?.due ?? 0]));
-  return due.length >= CONFIG.elite.due ? finish(due.slice(0, CONFIG.elite.segs), true) : null;
+  return due.length >= CONFIG.elite.due ? finish(quietOnes(due, CONFIG.elite.segs), true) : null;
 }
 
 /** The elite the rhythm sends into one of these field scenes, the nearest first. One that asks for it by itself, else the
@@ -118,7 +121,7 @@ export function eliteFor(s: GameState, scenes: SceneDef[], taken: Set<string>, t
   }
   const n = CONFIG.elite.segs;
   const send = (sc: SceneDef, ws: Word[]): ElitePick => {
-    const words = ws.slice(0, n);
+    const words = quietOnes(ws, n);
     return withRule(s, { scene: sc.id, words: words.map((w) => w.id), review: words.every((w) => reviewMon(s.words[w.id], t)) }, rng);
   };
   // Due monsters first (the most overdue), then the lowest stage, then the longest not seen.

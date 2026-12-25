@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
 import { WORD_BY_ID, WORDS } from '../src/data/words';
 import { makeRng } from '../src/core/rng';
-import { makeQuestion, startBattle } from '../src/core/combat';
+import { makeQuestion, resolveTurn, startBattle } from '../src/core/combat';
 import { gradeGram } from '../src/core/gram/task';
 import { gradePrep, otherCaseDet, prepParts } from '../src/core/gram/prepGrade';
 import { notePrep, openSlots, prepBlankTask, prepOptions, prepSlots, prepTaskOf, PREP_CFG } from '../src/core/gram/prepBlank';
@@ -160,7 +160,7 @@ describe('介词空 · asking', () => {
     for (let i = 0; i < 200; i++) if (prepBlankTask(s, w, makeRng(i))?.pb?.prep === 'in') inQ++;
     expect(inQ).toBeGreaterThan(120);
   });
-  it('shows up in fights in place of some clozes, and a right answer counts as 会用 not 会写', () => {
+  it('shows up in fights once the word is written, and a right answer counts as 会用 not 会写', () => {
     const s = newGame('T', 'student');
     s.level = 40;
     const w = WORD_BY_ID.tisch;
@@ -168,10 +168,12 @@ describe('介词空 · asking', () => {
     for (let seed = 1; seed < 120 && !seen; seed++) {
       s.words[w.id] = { stage: 1, due: 0, firstSeen: 1, lastSeen: 1, relapse: 0, correct: 1, wrong: 0, read: 1 } as never;
       const b = startBattle(s, w, makeRng(seed));
-      for (let step = 0; step < 4; step++) {
-        b.step = step;
-        const q = makeQuestion(s, b, 'attack', makeRng(seed * 7 + step));
+      for (let i = 0; i < 4 && !b.outcome; i++) {
+        b.monster.hp = b.monster.maxHp = 9999;
+        const q = makeQuestion(s, b, 'attack', makeRng(seed * 7 + i));
+        if (i === 0) expect(q.gram?.pb).toBeUndefined();
         if (q.gram?.pb?.blank) seen++;
+        resolveTurn(s, b, 'attack', q, q.answer!, makeRng(i));
       }
     }
     expect(seen).toBeGreaterThan(0);

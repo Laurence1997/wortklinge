@@ -157,6 +157,7 @@ function sticks(a: string, b: string): boolean {
   if (/^(gestern|heute|morgen|gleich)$/.test(low) && /^(um|gegen|vor|nach|ab|bis)$/.test(f) && TIME_NOUN.test(lastOf(b))) return true;
   if (/^(heute|morgen|gestern|vorgestern|übermorgen)$/.test(low) && /^(Früh|früh|Morgen|Vormittag|Mittag|Nachmittag|Abend|Nacht)$/.test(f)) return true;
   if (cap(l) && /^(als|wie)$/.test(f)) return true;
+  if (low === 'halb' && NUM.test(f)) return true; // um halb + acht
   // den Vereinigten + Staaten, der Berliner + Unterwelt · zu drei Jahren + Haft · eine Nummer + zu groß
   if (cap(l) && cap(f) && words(a).length > 1 && ((/(en|e)$/.test(l) && !nounOf(l) && !datPlural(l) && !NAME.has(l)) || /^(Berliner|Wiener|Hamburger|Münchner|Münchener|Kölner|Frankfurter|Leipziger|Dresdner|Pariser|Londoner|Schweizer|Yorker)$/.test(l))) return true;
   if (/^Uhr$/.test(l) && /^(morgens|abends|früh|nachts|mittags|nachmittags|vormittags)$/.test(f)) return true;
@@ -232,7 +233,7 @@ function kindOf(text: string): Kind {
     if (/^(in|an|ins|ans)$/.test(f) && ((/^den$/.test(low[1] ?? '') && /^(Urlaub|Krieg|Unterricht|Feierabend|Frühling|Sommer|Herbst|Winter|Tag|Abend|Morgen)$/.test(end)) || (/^(die|eine)$/.test(low[1] ?? '') && cap(end)) || /^(ins|ans)$/.test(f))) return 'goal';
     // am Montag, um acht Uhr, vor zwei Jahren, im letzten Sommer
     if (TIME_NOUN.test(end) && ws.slice(1, -1).every((x) => DET.test(x.toLowerCase()) || NUM.test(x) || attributive(x)) && !/^(zu|zur|zum|für|mit|aus|von|auf|an|ans|ins|durch|gegen|über|ohne)$/.test(f)) return 'time';
-    if (/^(um|gegen|ab|bis|seit)$/.test(f) && NUM.test(low[1] ?? '') && (ws.length === 2 || /^Uhr$/.test(ws[2]))) return 'time';
+    if (/^(um|gegen|ab|bis|seit)$/.test(f) && NUM.test(low[1] ?? '') && (ws.length === 2 || /^Uhr$/.test(ws[2]) || low[1] === 'halb')) return 'time';
     if (/^zum$/.test(f) && /^(Frühstück|Mittagessen|Abendessen|Geburtstag|Glück|Beispiel|Nachtisch|Schluss|ersten|letzten)$/.test(ws[1])) return 'prep';
     if (f === 'zu' && ws.length > 1 && (isAdj(low[1]) || attributive(low[1]) || /^(viel|viele|wenig|wenige|oft|sehr)$/.test(low[1]))) return cap(end) ? 'noun' : 'pred';
     if (/^zu (fuß|zweit|dritt|viert)$/.test(low.join(' '))) return 'prep';

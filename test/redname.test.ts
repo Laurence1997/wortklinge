@@ -36,7 +36,7 @@ describe('红名怪', () => {
 });
 
 describe('发音怪', () => {
-  it('from 83, a word on a hard sound pair asks its pair every attack', async () => {
+  it('from 83, a word on a hard sound pair asks its pairs once it is written', async () => {
     const { pairsFor, PRON_MON } = await import('../src/core/pron');
     const { makeQuestion } = await import('../src/core/combat');
     const w = WORDS.find((x) => pairsFor(x).some((p) => PRON_MON.cats.includes(p.p.cat)))!;
@@ -46,6 +46,10 @@ describe('发音怪', () => {
     let b = startBattle(s, w, makeRng(1));
     for (let i = 2; !b.pronMon && i < 60; i++) b = startBattle(s, w, makeRng(i));
     expect(b.pronMon).toBe(true);
+    expect(makeQuestion(s, b, 'attack', makeRng(9)).echo).toBeUndefined();
+    b.wrote = true;
     for (let i = 0; i < 3; i++) expect(makeQuestion(s, b, 'attack', makeRng(10 + i)).echo).toBeTruthy();
+    b.deaf = true; // no German voice on this device: nothing by ear alone
+    for (let i = 0; i < 3; i++) expect(makeQuestion(s, b, 'attack', makeRng(10 + i)).echo).toBeUndefined();
   });
 });

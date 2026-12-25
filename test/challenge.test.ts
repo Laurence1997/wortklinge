@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from '../src/core/state';
 import { makeRng } from '../src/core/rng';
-import { makeQuestion, resolveTurn, startBattle } from '../src/core/combat';
+import { makeQuestion, meet, meetDue, resolveTurn, startBattle } from '../src/core/combat';
 import { applyWin } from '../src/core/outcomes';
 import { CHALLENGE_CFG, challengePool, challengeShare, noteFirstTry, pickChallenge } from '../src/core/challenge';
 import { pickSpawns, zoneWords } from '../src/core/spawn';
@@ -119,13 +119,18 @@ describe('挑战怪 fight', () => {
     plain.monster.lvl = b.monster.lvl;
     expect(applyWin(s, b, makeRng(5)).xp).toBe(applyWin(game(6), plain, makeRng(5)).xp);
   });
-  it('1.0.103: 不认识 → A: no forced dictation, the first question is the teaching choice', () => {
+  it('不认识 → its page first, then the word from memory: no blind dictation (1.0.103), no choice', () => {
     const s = game(6);
     const w = challengePool(s, zone1, new Set()).find((x) => !!x.art)!;
     const b = startBattle(s, w, makeRng(2), { challenge: true });
+    expect(b.directOffer).toBe(true);
+    expect(meetDue(s, b)).toBe(true);
+    meet(s, b);
+    expect(b.directOffer).toBe(false);
     const q = makeQuestion(s, b, 'attack', makeRng(2));
     expect(q.directName).toBeFalsy();
-    expect(q.options?.length).toBeGreaterThan(0);
+    expect(q.firstWrite).toBe(true);
+    expect(q.options).toBeUndefined();
   });
   it('a met-but-unwritten one still opens with the dictation', () => {
     const s = game(6);

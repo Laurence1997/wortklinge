@@ -162,6 +162,8 @@ export interface GramTask {
   zh?: string;
   /** A passage shown above the question (告示怪, 信件怪, 文章群怪). */
   passage?: string;
+  /** Which of the passage's questions this is (0-based). */
+  nq?: number;
   /** Multi-step monsters (介词秘境 锁链怪): which lock this is, 0-based, and how many. */
   lock?: { i: number; of: number };
   /** The word this task is about, when it is a real word in the word list. */

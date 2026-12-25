@@ -9,6 +9,7 @@ import { sceneOpen } from '../src/core/sceneProgress';
 import { eliteBeaten, eliteFor, ELITE_RHYTHM, noteKill, rhythmDue, rhythmState } from '../src/core/elite';
 import { addReviewLuck, CHESTS, chestName, eliteGearChance, ELITE_CHESTS, ELITE_GEAR, gearOwed, openChest, reviewLuck, rollEliteChest, swapGear, type HeldChest } from '../src/core/chest';
 import { CONFIG } from '../src/core/config';
+import { isPattern } from '../src/core/satzmuster';
 import { craftGem, setGem, wornGems } from '../src/core/gems';
 import { makeItem } from '../src/core/loot';
 
@@ -168,6 +169,26 @@ describe('an elite always finds three words', () => {
     const p = eliteFor(s, fields, new Set(), t, makeRng(1))!;
     expect(p.scene).toBe(fields[1].id);
     expect(new Set(p.words)).toEqual(new Set(far));
+  });
+
+  it('never takes a sentence pattern: an elite asks for a word and its forms', () => {
+    const t = Date.now();
+    for (const [level, region] of [[9, 1], [25, 3], [60, 6], [120, 12]]) {
+      const s = game(level, region);
+      know(s, false);
+      // The patterns are the most overdue: they would come first.
+      for (const w of WORDS) if (isPattern(w) && s.words[w.id]) Object.assign(s.words[w.id], { due: t - 90 * DAY, stage: 1 });
+      const fields = at(region);
+      let challenged = 0;
+      for (let seed = 1; seed <= 120; seed++) {
+        const from = seed % fields.length;
+        const p = eliteFor(s, [...fields.slice(from), ...fields.slice(0, from)], new Set(), t, makeRng(seed))!;
+        expect(p.words.filter((id) => isPattern(WORD_BY_ID[id])), `${level} ${p.words}`).toEqual([]);
+        if (p.challengeSeg !== undefined) challenged++;
+      }
+      // (One in three brings a word you have not met as its last part: that one is no pattern either.)
+      expect(challenged).toBeGreaterThan(0);
+    }
   });
 
   it('a word from an earlier region stands at the level it is given', () => {

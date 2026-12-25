@@ -5,6 +5,8 @@
 
 import { GRAM_BLOCK } from '../../data/grammar/gramBlock';
 import { GRAM_BLOCK2 } from '../../data/grammar/gramBlock2';
+import { finiteSet } from '../finite';
+import { normalize } from '../grading';
 import type { GramTask } from './task';
 
 /** FNV-1a 32-bit, hex: short and stable across runs (the review script writes the same keys). */
@@ -22,7 +24,16 @@ export function gramTaskKey(t: Pick<GramTask, 'sys' | 'full' | 'focus' | 'answer
   return fnv(`${t.sys}|${t.full ?? t.focus}|${t.answer}`);
 }
 
+/** The verb form or the ending to write stands in the same sentence once more (Eine neue Sprache … eine ___ Kultur; Sie ___ die
+ *  Treppe hoch. Sie ging …): it could be copied (1.0.122). */
+export function saysItself(t: Pick<GramTask, 'sys' | 'focus' | 'answer'>): boolean {
+  const flat = (x: string) => normalize(x).replace(/[^\p{L}]+/gu, ' ').trim();
+  const a = flat(t.answer);
+  if (!a || !t.focus.includes('___') || !(t.sys === 'adj' || t.sys === 'k2' || t.sys === 'compare' || finiteSet().has(t.answer.toLowerCase()))) return false;
+  return ` ${flat(t.focus.replace(/（[^）]*）/g, ' ').replace(/_+/g, ' '))} `.includes(` ${a} `);
+}
+
 export function gramBlocked(t: GramTask): boolean {
   const key = gramTaskKey(t);
-  return GRAM_BLOCK.has(key) || GRAM_BLOCK2.has(key);
+  return GRAM_BLOCK.has(key) || GRAM_BLOCK2.has(key) || saysItself(t);
 }

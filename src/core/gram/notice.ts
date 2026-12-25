@@ -42,9 +42,11 @@ export const KIND_ZH = { notice: '告示怪', letter: '信件怪', article: '文
 
 /** Question `i` (cycling) of a notice. */
 export function noticeTask(n: Notice, i: number, rng: Rng): GramTask {
-  const q = n.qs[i % n.qs.length];
+  const nq = i % n.qs.length;
+  const q = n.qs[nq];
   return {
     sys: 'notice',
+    nq,
     prompt: `${KIND_ZH[n.kind]}：读上面的${n.kind === 'letter' ? '信' : n.kind === 'article' ? '文章' : '告示'}，回答 · ${q.q}`,
     focus: n.title,
     answer: q.answer,

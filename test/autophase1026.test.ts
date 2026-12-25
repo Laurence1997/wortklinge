@@ -43,7 +43,6 @@ describe('1.0.26 认过的词自动选相', () => {
     s.words[stuhl.id] = { stage: 2, due: T0, firstSeen: T0, lastSeen: T0, relapse: 0, correct: 3, wrong: 0, write: 1 };
     const b = startBattle(s, stuhl, makeRng(3));
     b.phase = undefined;
-    b.phaseTaught = undefined;
     b.kind = 'shadow';
     expect(autoPhase(s, b)).toBe(true);
     expect(b.phase).toBe(phaseShown(b));

@@ -11,7 +11,7 @@ import { EX2 } from '../data/examples2';
 import { EX3 } from '../data/examples3';
 import { EX4 } from '../data/examples4';
 import { LEX_EX } from '../data/lexicon';
-import { genderOf, objForms, WORDS } from '../data/words';
+import { genderOf, hasArticleQuestion, objForms, WORDS } from '../data/words';
 
 export type ClozeMode = 'pick' | 'base' | 'form';
 
@@ -52,6 +52,15 @@ export function exampleSplits(w: Word): Array<{ a: string; b: string; zh: string
 
 export function hasExamples(w: Word): boolean {
   return !!EXAMPLES[w.id]?.length;
+}
+
+/** A slot that carries the noun's article (einen Tee), possessives included. */
+export const ARTICLE_RE = /^(der|die|das|den|dem|des|ein|eine|einen|einem|einer|eines|kein|keine|keinen|mein|meine|meinen|meinem|dein|deine|deinen|ihr|ihre|ihren|ihrem|seine?n?)\s/i;
+
+/** It has a sentence whose gap can be asked: for a noun one with its article. */
+export function hasGap(w: Word): boolean {
+  const noun = hasArticleQuestion(w);
+  return (EXAMPLES[w.id] ?? []).map(parse).some((p) => !!p && !!p.zh && (!noun || ARTICLE_RE.test(`${p.blank} `)));
 }
 
 export function clozeModeFor(level: number): ClozeMode {

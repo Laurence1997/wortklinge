@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from '../src/core/state';
 import { makeRng } from '../src/core/rng';
-import { makeQuestion, splitSentenceZh, startBattle, type Question } from '../src/core/combat';
+import { makeQuestion, meet, meetDue, meetPage, splitSentenceZh, startBattle, type Question } from '../src/core/combat';
 import { DAY } from '../src/core/config';
 import { WORDS } from '../src/data/words';
 import { EXAMPLES } from '../src/core/cloze';
@@ -24,19 +24,23 @@ function met(s: GameState, id: string) {
 
 const nouns = WORDS.filter((w) => w.art && (EXAMPLES[w.id] ?? []).length >= 2).slice(0, 120);
 
-describe('1.0.54 初见教学: the example read after the word is the line in the box', () => {
-  it('teach.ex is the monster line of this turn, and the prompt shows that same sentence', () => {
-    let seen = 0;
+describe('先认识它 (2026-12-25): the page reads one sentence, the question takes the one in the box', () => {
+  it('the page never gives away the line it is saying, and the first writing is on that line', () => {
+    let seen = 0, same = 0;
     for (const w of nouns) {
-      const s = game(6);
+      const s = game(12);
       const b = startBattle(s, w, makeRng(5));
-      const q = makeQuestion(s, b, 'attack', makeRng(9));
-      if (!q.teach || !b.intent.full) continue;
+      if (!meetDue(s, b) || !b.intent.full) continue;
       seen++;
-      expect(q.teach.ex).toBe(b.intent.full);
-      if (q.type === 'pickZh') expect(q.prompt).toContain(b.intent.full);
+      const ex = meetPage(s, b).ex!;
+      expect(ex.zh).toBeTruthy();
+      expect(key(ex.de), w.de).not.toBe(key(b.intent.full));
+      meet(s, b);
+      const q = makeQuestion(s, b, 'attack', makeRng(9));
+      if (q.full && key(q.full) === key(b.intent.full)) same++;
     }
     expect(seen).toBeGreaterThan(20);
+    expect(same).toBeGreaterThan(10);
   });
 });
 
