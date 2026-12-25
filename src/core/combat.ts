@@ -499,6 +499,8 @@ export interface Battle {
   cutReady?: boolean;
   /** 直接叫名 (Lucas 2026-11-25): a word met for the first time offers an unhinted dictation before its first question. */
   directOffer?: boolean;
+  /** This device has no German voice (the screen says so when it asks): nothing is asked by ear alone. */
+  deaf?: boolean;
   /** 快速通道 (Lucas 2026-11-25): a 推定会 word met in the field. 「我认识它」 written right retires it (3 shards, no
    *  XP); declined or wrong, it is a missed word and is learned as new. */
   presumed?: boolean;
@@ -1307,7 +1309,8 @@ export function meetPage(s: GameState, b: Battle): MeetPage {
     ...(def ? { def, hideZh: tier === 'de' && !w.digit } : {}),
     ...(ex ? { ex } : {}),
     ...(w.art && w.pl && w.pl !== '-' && !w.plOnly && has(s.level, 'plural') ? { pl: `die ${w.pl}` } : {}),
-    ...(genderHint(w) ? { rule: genderHint(w)!.text } : {}),
+    // (An exception waits for the first wrong pick: a new word doesn't open with a warning.)
+    ...(genderHint(w)?.follows ? { rule: genderHint(w)!.text } : {}),
   };
 }
 
@@ -1400,7 +1403,7 @@ export function autoPhase(s: GameState, b: Battle): boolean {
 /** 读音攻击 (0.5, Lv5+ with 跟读): on the page of a never-met word, reading it aloud is a sure hit (it never kills).
  *  Returns what to read (nouns with their article), or null when not offered. */
 export function readTarget(s: GameState, b: Battle): string | null {
-  if (!has(s.level, 'shadowing') || b.curse === 'silence' || b.tutorial || !meetDue(s, b)) return null;
+  if (!has(s.level, 'shadowing') || b.curse === 'silence' || b.tutorial || shieldUp(b) || !meetDue(s, b)) return null;
   const de = hasArticleQuestion(b.word) ? fullForm(b.word) : b.word.de;
   return de.includes('…') ? null : de;
 }
@@ -1729,6 +1732,8 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
   const open = (p: Parsed) => dictSlotOpen(w, p.blank, formLv, p);
   /** 难题就是预告 (0.4): a charging monster, one that strikes several times and 铭刻 take the hardest of what may come. */
   const hard = move === 'inscribe' || b.intent?.kind === 'charge' || (b.intent?.kind === 'attack' && b.intent.hits > 1);
+  /** German can be heard here (朗读 is on, the device has a voice): without it nothing is asked by ear alone. */
+  const ears = s.settings.tts !== false && !b.deaf;
   /** 现在完成时: this turn its line shows the participle. */
   const ppShown = !!b.perfekt && !b.perfektRest && !!b.intent?.full;
 
@@ -1736,7 +1741,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
   const pickDe = (): Question => ({ type: 'pickDe', prompt: '选出对应的德语', focus: promptZh, options: shuffle(rng, [w.de, ...distractors(rng, w, 'de', 2)]), answer: w.de });
   // 审查 C3 (Lucas 11-26「按推荐」): hear the whole sentence and pick the German word.
   const listenDe = (): Question | null => {
-    const ex = exampleOf(w, rng);
+    const ex = ears ? exampleOf(w, rng) : null;
     return ex ? { type: 'pickDe', prompt: '听整句，选出你听到的那个词', focus: '🔊 …', listen: ex, full: ex, options: shuffle(rng, [w.de, ...soundAlikes(rng, w, 2)]), answer: w.de } : null;
   };
   /** 看中文写 (nouns with the article). */
@@ -1749,7 +1754,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
   /** 听整句，选出整句的意思: one of its own sentences by ear alone; the wrong meanings are its other sentences' first. It
    *  only stands between two tries at the same question. */
   const hearQ = (): Question | null => {
-    const own = ownLines(w);
+    const own = ears ? ownLines(w) : [];
     const ask = (x: { de: string; zh: string }): Question => ({ type: 'pickZh', prompt: '听整句，选出整句的意思', focus: '🔊 …', listen: x.de, full: x.de, answer: x.zh });
     const left = own.filter((x) => newAsk(b, ask(x)) && !justGave(b, ask(x)));
     if (!left.length) return null;
@@ -1817,7 +1822,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     if (b.tutorial === 'loss') return lessonQ();
     if (b.elite) return eliteQ();
     // 听段题 (34) / 盲听 (91): it opens with its listening question.
-    if (b.listenMon && !b.listenDone && !b.finishOwn) {
+    if (b.listenMon && !b.listenDone && !b.finishOwn && ears) {
       const p = b.listenMon === 'passage' ? passageFor(w) : null;
       const line = b.listenMon === 'blind' ? blindLine(w, rng) : null;
       const t = p ? passageTask(p, rng) : line ? blindTask(w, line) : null;
@@ -1978,7 +1983,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
       if (q && mayAsk(b, q)) out.push({ q, wt: 2 });
     }
     // 回音怪 (2026-11-23): a word with a minimal-pair partner sometimes asks the pair (rolled when the fight starts).
-    if (b.echoPair && !b.echoDone) out.push({ q: echoQ(b.echoPair, '回音怪'), wt: 3 });
+    if (b.echoPair && !b.echoDone && ears) out.push({ q: echoQ(b.echoPair, '回音怪'), wt: 3 });
     if (c1Hard(b)) out.push(...wholeCands());
     return out;
   }
@@ -2038,7 +2043,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
 
   /** 镜像怪, 发音怪, 结构魔, B2 怪种: once their word is written, their own kind (the last two every other question). */
   function ownKindQ(): Question | null {
-    if (b.pronMon) {
+    if (b.pronMon && ears) {
       for (let i = 0; i < 8; i++) {
         const t = echoTask(s, w, rng, PRON_MON.cats);
         const q = t && echoQ(t, '发音怪');
@@ -2086,7 +2091,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
    *  ③ 写 the word, two of its forms, a sentence of your own. Nothing new left ends the part. */
   function eliteQ(): Question | null {
     const { seg } = b.elite!;
-    const rule = b.elite!.rule ?? null;
+    const rule = b.elite!.rule === 'echo' && !ears ? null : b.elite!.rule ?? null;
     if (seg === 0 || !canType) {
       if (rule === 'echo') return [listenDe(), hearQ()].find((q): q is Question => !!q && newAsk(b, q)) ?? chooseQ();
       const q = rule === 'scramble' && canType ? scrambledQ() : null;
@@ -2189,7 +2194,8 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     if (id === 'dictate') {
       const all = dictAll(w, open);
       const d = takeNew(all.filter((q) => mayAsk(b, q)), rng) ?? takeNew(all, rng);
-      if (d) return { ...d, pool: id, listen: d.full, clozeZh: undefined, prompt: '听写：听它喊出的句子，打出被挖掉的词（不给中文）' };
+      if (d && ears) return { ...d, pool: id, listen: d.full, clozeZh: undefined, prompt: '听写：听它喊出的句子，打出被挖掉的词（不给中文）' };
+      if (d) return { ...d, pool: id };
       return { ...bareTyped(), pool: id, listen: w.de, prompt: '听写：听它喊出的词，打出来' };
     }
     const forms3 = stormForms(s.level, w, canConj);
@@ -4234,6 +4240,7 @@ export const VOICE = { from: 34, required: 83 };
 
 export function voiceOpen(s: GameState, b: Battle, q: Question): boolean {
   if (s.level < VOICE.from || b.curse === 'silence' || s.settings.quiet) return false;
+  if (q.firstWrite && firstWriteDue(s, b)) return false; // a new word is learned by writing it
   return !q.options && !q.boxes?.length && !q.prompt97 && !q.echo && !q.mates?.length && !q.directName;
 }
 

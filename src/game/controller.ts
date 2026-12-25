@@ -1294,6 +1294,7 @@ export class Controller {
   }
 
   askQuestion(move: Move, skillId?: string): Question {
+    this.battle!.deaf = !hasGermanVoice();
     const q = makeQuestion(this.state, this.battle!, move, this.rng, skillId, this.pack.length > 1, this.pack);
     this.milestone(`q_${q.type}${q.type === 'cloze' && q.prompt.startsWith('代词') ? '_pron' : ''}`);
     if (move !== 'attack') this.milestone(`mv_${move}`);

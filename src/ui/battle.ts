@@ -1,4 +1,4 @@
-import { entryForGenderRule, entryForSys } from './rulesBook';
+import { CHAPTERS, entryById, entryForGenderRule, entryForSys } from './rulesBook';
 import { battleBackdropURL, SH, SW } from './battleStage';
 import { normalize } from '../core/grading';
 import { castFx, comboFx, critFx, dodgeFx, elementColor, eliteBanner, eliteCoreBreak, eliteFinaleFx, foeAttackFx, foeAttackOf, hpGhost, kick as fxKick, shatterFx, type FxKind } from './battleFx';
@@ -20,7 +20,7 @@ import { CHARM, equippedCharms } from '../core/charms';
 import { listenRate } from '../core/listening';
 import { bestHeard, lineLeaks, plateZh, castMs, gcdMs, realtimeOn, voiceOpen } from '../core/combat';
 import { bookEntryOfQuestion } from '../core/combat';
-import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stanceFirst, stancesFor, phaseRight, phaseShown, teachPhase, autoPhase, readTarget, readRecall, readShown, phaseWrongWhy, stanceZh, stanceRuleNote, nameStanceWhy, shieldUp } from '../core/combat';
+import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stanceFirst, stancesFor, phaseRight, phaseShown, autoPhase, meet, meetDue, meetPage, readTarget, readRecall, phaseWrongWhy, stanceZh, stanceRuleNote, nameStanceWhy, shieldUp } from '../core/combat';
 import { articleSlip, clarity, shadowOk } from '../core/shadow';
 import { has } from '../core/unlocks';
 import { CONFIG } from '../core/config';
@@ -98,7 +98,7 @@ function speaker(onclick: () => void, title = '再听一遍（V）'): HTMLElemen
 }
 
 /** What the paper asks while no question is up. */
-type Stop = 'stance' | 'cut' | 'direct' | 'read' | 'move';
+type Stop = 'stance' | 'cut' | 'direct' | 'meet' | 'move';
 
 export class BattleUI {
   phase: Phase = 'choose';
@@ -153,6 +153,10 @@ export class BattleUI {
   private leaveAt = 0;
   /** Esc left the text box: letters are keys until Enter or a click goes back into it. */
   private away = false;
+  /** 先认识它 before a 齐鸣: the mate whose page is on the paper (the target's own page needs none of this). */
+  private mateDue: Battle | null = null;
+  /** The monster's line has not been read out yet this turn. */
+  private lineDue = false;
   /** The font size of the current question's big line, kept for its answer so nothing jumps. */
   private lineFs: { q: Question; fs: number } | null = null;
   /** 秘术栏: the charm being shouted (its input row is open). */
@@ -343,6 +347,8 @@ export class BattleUI {
     this.reading = null;
     this.away = false;
     this.leaveAt = 0;
+    this.mateDue = null;
+    this.lineDue = false;
     // 直接叫名 (审查修订: chosen before the fight): straight to the dictation — no teaching, nothing read aloud.
     if (b.direct) {
       this.zhShown = false;
@@ -350,34 +356,75 @@ export class BattleUI {
       this.show(this.ctrl.askQuestion('attack'));
       return;
     }
+    this.phase = 'choose';
+    this.question = null;
+    if (this.stop() === 'meet') return this.openPage();
     // 1.0.12 (#47): while the 「我认识它」 button stands, the monster's line (often the word's own example) is not read.
-    if (!this.offerDirect() && !b.letterMon) this.ctrl.speak(b.intent.line);
+    this.lineDue = !this.offerDirect() && !b.letterMon;
     // A stance that missed is asked again; one that was right stays for this monster.
     if (needsPhase(b) && b.phase && !phaseRight(b)) b.phase = undefined;
-    teachPhase(b);
     autoPhase(this.ctrl.state, b); // 1.0.26: a proven noun (or a plural crowd) has its stance filled in
-    const moves = this.moves().filter((m) => moveReady(this.ctrl.state, b, m));
-    const rt = canListen() ? readTarget(this.ctrl.state, b) : null;
-    if (rt) window.setTimeout(() => this.phase === 'choose' && this.ctrl.battle === b && this.ctrl.speak(readShown(b, rt)), 1800);
+    const moves = this.readyMoves();
     // 1.0.28 默认攻击 (Lucas 2026-12-03): no stop at 「选招式」 every turn. The attack question comes at once; Q / E / F /
     // R G T Y (or a click) swap it for that move's question. It stops only when there is something to decide first:
-    // 斩杀, 「我认识它」, the 读音攻击 of a never-met word (a stance is asked with its question waiting, see choose()).
-    const free = !rt && !b.cutReady;
+    // 斩杀, 「我认识它」, the page of a never-met word (a stance is asked with its question waiting, see choose()).
     const next = prefer && prefer !== 'skill' && moves.includes(prefer) ? prefer : moves.includes('attack') ? 'attack' : moves[0];
-    if (free && next && (moves.length === 1 || !this.offerDirect())) this.choose(next);
-    else {
-      this.phase = 'choose';
-      this.question = null;
-      this.render();
-    }
+    if (!b.cutReady && next && !this.offerDirect()) return this.choose(next);
+    this.sayLine(null);
+    this.render();
+  }
+
+  // ---- 先认识它 (Lucas 2026-12-25「1」): the page of a never-met word --------------------------------------------
+
+  /** Whose page is on the paper now. */
+  private get pageOf(): Battle | null {
+    return this.phase === 'choose' && this.stop() === 'meet' ? this.mateDue ?? this.b : null;
+  }
+
+  private openPage(): void {
+    this.phase = 'choose';
+    this.question = null;
+    this.held = null;
+    this.askedAt = performance.now();
+    this.speakPage();
+    this.render();
+  }
+
+  /** The word, a short pause, then its sentence (1.0.54), as long as its page is up. */
+  private speakPage(): void {
+    const at = this.pageOf;
+    if (!at) return;
+    const { de, ex } = meetPage(this.ctrl.state, at);
+    this.ctrl.speak(de, undefined, ex ? () => window.setTimeout(() => this.pageOf === at && this.ctrl.speak(ex.de), 350) : undefined);
+  }
+
+  /** Enter: the page was read, its first question comes. */
+  private readPage(): void {
+    const at = this.pageOf;
+    if (!at || performance.now() - this.askedAt < STRAY_ENTER_MS) return;
+    meet(this.ctrl.state, at);
+    this.readMsg = '';
+    if (at === this.b) return this.startTurn();
+    this.mateDue = null;
+    this.choose('chorus');
+  }
+
+  /** Its line is read out once a turn, when the question that comes with it is known: not over a question that says
+   *  something itself, and never when the line gives the answer away. */
+  private sayLine(q: Question | null): void {
+    if (!this.lineDue) return;
+    this.lineDue = false;
+    if (q && (q.listen || q.echo || q.type === 'saying' || q.type === 'pickZh' || this.move === 'sentence')) return;
+    if (!lineLeaks(this.b.intent.line, q)) this.ctrl.speak(this.b.intent.line);
   }
 
   /** What the paper asks while no question is up. */
   private stop(): Stop {
     if (this.held) return 'stance';
+    if (this.mateDue) return 'meet';
     if (this.b.cutReady && !this.b.outcome) return 'cut';
     if (this.offerDirect()) return 'direct';
-    if (canListen() && readTarget(this.ctrl.state, this.b)) return 'read';
+    if (meetDue(this.ctrl.state, this.b)) return 'meet';
     return 'move';
   }
 
@@ -413,6 +460,13 @@ export class BattleUI {
     if (!(this.moves().includes(move) || move === 'whisper') || !moveReady(this.ctrl.state, this.b, move)) return;
     if (move !== 'skill') this.skillId = undefined;
     stopListening();
+    // 先认识它: no question on a word before its page was read (「不认识，先学它」 leads here; 齐鸣 names the mates too).
+    if (meetDue(this.ctrl.state, this.b)) {
+      this.b.directOffer = false;
+      return this.openPage();
+    }
+    this.mateDue = (move === 'chorus' && chorusMates(this.b, this.ctrl.pack).find((o) => meetDue(this.ctrl.state, o))) || null;
+    if (this.mateDue) return this.openPage();
     this.move = move;
     this.held = null;
     this.charmId = null;
@@ -423,6 +477,7 @@ export class BattleUI {
       this.held = { move, q, b: this.b, kept: null, asked: false };
       this.question = null;
       this.phase = 'choose';
+      this.sayLine(q);
       this.render();
       return;
     }
@@ -432,15 +487,14 @@ export class BattleUI {
   /** Puts a question on the paper and says what it says. */
   private show(q: Question): void {
     this.question = q;
+    this.phase = 'answer';
+    this.sayLine(q);
     if (q.listen) this.ctrl.speak(q.listen, q.gram?.sys === 'listen' || q.gram?.sys === 'blind' ? listenRate(this.ctrl.state.level) : undefined);
     this.echoSetup();
     // Listening step: the monster says its own name, the player picks the meaning.
-    // 初见教学: hear the word once, then (1.0.54, Lucas 2026-12-09) its whole example sentence right after it.
-    if (q.teach) this.speakTeach(q);
-    else if (q.type === 'pickZh' && q.focus) this.ctrl.speak(q.focus);
+    if (q.type === 'pickZh' && q.focus && !q.listen) this.ctrl.speak(q.focus);
     if (q.type === 'saying') this.ctrl.speak(q.say!.a);
     this.away = false;
-    this.phase = 'answer';
     this.askedAt = performance.now();
     this.render();
   }
@@ -500,6 +554,11 @@ export class BattleUI {
     if (this.lineFs) this.lineFs.q = q;
     if (this.move !== 'sentence') this.move = 'whisper'; // a finisher stays one: it spends the bar
     this.render();
+  }
+
+  /** The moves that can be made now. */
+  private readyMoves(): Move[] {
+    return this.moves().filter((m) => moveReady(this.ctrl.state, this.b, m));
   }
 
   private moves(): Move[] {
@@ -566,9 +625,11 @@ export class BattleUI {
     const asked = this.question.type === 'cloze' || this.question.type === 'sentence' ? this.question.full : '';
     if (asked) this.ctrl.speak(asked);
     // 归名的奖励: a right answer gives the mumbled sentence back whole, read aloud.
-    this.voicedFull = this.report.correct && voiced.full ? `${voiced.full}（${voiced.fullZh}）` : '';
+    // Reading its page aloud is no answer yet: the sentence stays open for the question that comes next.
+    const { aloud } = this.question;
+    this.voicedFull = this.report.correct && voiced.full && !aloud ? `${voiced.full}（${voiced.fullZh}）` : '';
     if (this.voicedFull && this.question.type !== 'cloze' && !asked) this.ctrl.speak(voiced.full!);
-    this.shadowText = this.report.correct ? asked || (voiced.full ?? '') : '';
+    this.shadowText = this.report.correct && !aloud ? asked || (voiced.full ?? '') : '';
     this.shadowMsg = '';
     this.render();
     this.hitFx(this.report, target, intentBefore, hpBefore);
@@ -684,11 +745,11 @@ export class BattleUI {
     const free = q.write === 'compose' || q.write === 'slot';
     const right = free ? '' : r.verdict.correct || q.answer || '';
     const head = r.correct
-      ? `${name}：${ask} 你答 ${value} ✓${r.verdict.read?.as === 'near' ? `（有小错，应该是 ${right}）` : ''}${r.crit ? ' 暴击' : ''}${r.playerDamage ? `，造成 ${r.playerDamage} 伤害` : ''}`
+      ? `${name}：${ask} 你答 ${value} ✓${r.verdict.read?.as === 'near' ? `（有小错，应该是 ${right}）` : ''}${r.crit ? ' 暴击' : ''}`
       : `${name}：${ask} 你答 ${value || '（空）'} ✗${right ? `，正确：${right}` : free ? `（${q.combo ? `三词合击：要用 ${q.answer} 里至少 2 个写一句` : q.write === 'compose' ? '造句题：要用这个词写一句完整的句子' : '句式题：要按句式写一整句'}）` : ''}`;
-    logLine(head, r.correct ? 'good' : 'bad');
+    if (!q.aloud) logLine(head, r.correct ? 'good' : 'bad'); // (读音攻击 has written its own line)
     for (const n of r.verdict.notes) if (!n.startsWith('正确答案')) logLine(`  ${n}`, 'info');
-    // 1.0.12 试玩 66: the fight's own log already says every hit (「它打中你，共 N 点」), so no second line here.
+    // 1.0.12 试玩 66: the fight's own log already says every hit (「你造成 N 点伤害」, 「它打中你，共 N 点」), so no second one here.
     for (const l of b.log.slice(from)) logLine(`  ${l.text}`, l.tone === 'good' ? 'good' : l.tone === 'bad' ? 'bad' : l.tone === 'crit' ? 'gold' : 'info');
   }
 
@@ -723,8 +784,8 @@ export class BattleUI {
     return readTarget(this.ctrl.state, this.b) ?? (this.question?.whispered || this.question?.directName ? null : readRecall(this.ctrl.state, this.b));
   }
 
-  /** 读音攻击: read a never-met word aloud. Heard close enough → the turn's attack lands as a right answer;
-   *  otherwise nothing is spent (read again or attack normally). */
+  /** 读音攻击: read a never-met word aloud from its page. Heard close enough → a sure hit that takes the turn, and the
+   *  writing comes next; otherwise nothing is spent (read again or go on). */
   async readAttack(): Promise<void> {
     const s = this.ctrl.state;
     const target = this.readable();
@@ -739,12 +800,11 @@ export class BattleUI {
     }
     const from = this.phase;
     const zh = this.meaningText(b);
-    const shown = fresh ? readShown(b, fresh) : '';
-    this.readMsg = (fresh ? `录音中……读出「${shown}」${shown !== fresh ? '（连冠词一起读）' : ''}` : `录音中……说出「${zh}」的德语${b.word.art ? '（带冠词）' : ''}`) + '，松开结束';
+    this.readMsg = (fresh ? `录音中……读出「${fresh}」` : `录音中……说出「${zh}」的德语${b.word.art ? '（带冠词）' : ''}`) + '，松开结束';
     this.render();
     const heard = await listenOnce({ hold: true });
     if (this.phase !== from || this.ctrl.battle !== b) return;
-    const retry = '，再说一次，或者直接答题';
+    const retry = fresh ? '，再读一次，或者按 Enter 继续' : '，再说一次，或者直接答题';
     if (heard === null) this.readMsg = '';
     else if (!heard.length) this.readMsg = `没听清${retry}`;
     else if (!shadowOk(target, heard)) {
@@ -761,7 +821,15 @@ export class BattleUI {
       logLine(fresh ? `读音攻击：「${target}」读对了，清晰度 ${c}，必中` : `读音攻击：说对了「${target}」，清晰度 ${c}，算一次弱击`, 'good');
       // Saying the noun with its article picks the stance, as writing it does (1.0.108).
       if (needsPhase(b) && !b.phase && b.word.art) (b.phase = phaseShown(b) ?? undefined), (b.phaseAuto = false);
-      this.choose(fresh ? 'attack' : 'whisper');
+      if (fresh) {
+        meet(s, b);
+        this.move = 'attack';
+        this.question = { type: 'pickZh', prompt: '读音攻击', focus: fresh, answer: b.word.zh, spoken: true, aloud: true };
+        this.phase = 'answer';
+        this.submit(b.word.zh);
+        return;
+      }
+      this.choose('whisper');
       const q = this.question;
       if (q) q.spoken = true;
       if ((this.phase as Phase) === 'answer' && q) this.submit(q.answer ?? '');
@@ -798,6 +866,8 @@ export class BattleUI {
    *  cooldown / the 2 s stagger of a wrong choice (REALTIME.gcd / stagger), and that time is meant to cost. */
   private castHeld(): boolean {
     if (this.phase === 'answer' && longRead(this.question)) return true;
+    // 「认识它吗？」 and the page of a new word take no turn.
+    if (this.phase === 'choose' && ['direct', 'meet'].includes(this.stop())) return true;
     // 1.0.12 试玩 40: 直接叫名 (nobody hits during it) and a sentence of your own wait too, and so does its correction.
     if (this.phase === 'answer' && (this.question?.directName || this.question?.write === 'compose' || this.question?.type === 'sentence')) return true;
     if (this.corrected()) return true;
@@ -888,10 +958,10 @@ export class BattleUI {
     this.submit(pick);
   }
 
-  /** 1.0.12 (#47): the in-fight 「我认识它」 button stands (「没学过」 players) — not while the 读出来 note shows the word. */
+  /** 1.0.12 (#47): 「认识它吗？」 stands, before the page of a new word. Not in the first levels, which know only one move. */
   private offerDirect(): boolean {
     const b = this.b;
-    return !!b.directOffer && !b.outcome && !(canListen() && readTarget(this.ctrl.state, b));
+    return !!b.directOffer && !b.outcome && this.readyMoves().length > 1;
   }
 
   /** 直接叫名: the next attack question is a plain dictation. */
@@ -1046,7 +1116,8 @@ export class BattleUI {
       }
       const st = this.stop();
       if (st === 'cut') this.cut();
-      else if (st === 'direct' || st === 'read') this.choose('attack');
+      else if (st === 'direct') this.choose('attack');
+      else if (st === 'meet') this.readPage();
       return true;
     }
     if (k === 's') {
@@ -1130,6 +1201,7 @@ export class BattleUI {
   /** A move key or a click on it. The move that is already up only takes you back to its question. */
   private pickMove(move: Move, skill?: PoolId): void {
     if (this.phase === 'result' || this.reading) return;
+    if (this.pageOf) return move === 'attack' ? this.readPage() : undefined;
     const now = this.held?.move ?? (this.phase === 'answer' ? (this.move === 'whisper' ? 'attack' : this.move) : null);
     if (now === move && (move !== 'skill' || this.skillId === skill)) return this.charmId ? this.closeCharm() : this.back();
     if (move === 'skill') this.chooseSkill(skill!);
@@ -1232,7 +1304,7 @@ export class BattleUI {
   /** 教学战 (0.5 节奏表): the first fights after a new move opens point at it. */
   private tip(): HTMLElement | string {
     const b = this.b;
-    if (this.phase === 'result' || this.held || this.stop() === 'direct') return '';
+    if (this.phase === 'result' || this.held || (this.phase === 'choose' && this.stop() !== 'move')) return '';
     const key = (k: string) => (this.phase === 'answer' && !this.question?.options ? `先按 Esc 再按 ${k}` : `按 ${k}`);
     if (this.ctrl.state.flags.teachSkills && !b.tutorial) return h('div.bt-tip', `新招：${key('Q')} 铭刻，题难一级，伤害 ×1.5。卡住了用 W 提示`);
     if (b.teachFin) return h('div.bt-tip', `言灵已满：${key('F')} 放终结技，用它的词写一句话`);
@@ -1274,7 +1346,7 @@ export class BattleUI {
     const zh = whole ? intent.fullZh ?? intent.zh : intent.zh;
     if (!bareDe(de)) return null;
     // 审查修订: the line often is the word's own example — while a finisher / ultimate or 直接叫名 is answered it only mumbles.
-    if (!done && (b.direct || (this.phase === 'choose' && this.stop() === 'direct') || (this.phase === 'answer' && (this.move === 'sentence' || lineLeaks(de, q))))) return null;
+    if (!done && (b.direct || (this.phase === 'choose' && ['direct', 'meet'].includes(this.stop())) || (this.phase === 'answer' && (this.move === 'sentence' || lineLeaks(de, q))))) return null;
     const mine = bareDe(de);
     const asked = this.held ? (this.stanceLine() ? intent.line : '') : q ? [q.full, q.gram?.full, q.listen, q.focus, q.answer].filter(Boolean).join(' ¦ ') : '';
     if (asked && asked.split(' ¦ ').some((x) => bareDe(x.replace(/_{3,}/g, ' ')) === mine)) return null;
@@ -1519,6 +1591,7 @@ export class BattleUI {
 
   /** V: the question's own sound when it has one, else the monster's line. */
   private replay(): void {
+    if (this.pageOf) return this.speakPage();
     const q = this.phase === 'answer' ? this.question : null;
     if (q?.gram?.sys === 'listen' || q?.gram?.sys === 'blind') {
       const left = this.b.replays ?? 0;
@@ -1527,7 +1600,6 @@ export class BattleUI {
       this.ctrl.speak(q.listen, listenRate(this.ctrl.state.level));
       this.render();
     } else if (q?.echo) this.ctrl.speak(q.echo.target);
-    else if (q?.teach) this.speakTeach(q);
     else if (q?.listen) this.ctrl.speak(q.listen);
     else this.speakLine();
   }
@@ -1535,7 +1607,7 @@ export class BattleUI {
   /** Is there something V would say that the paper has no loudspeaker for yet? */
   private canReplay(): boolean {
     const b = this.b, q = this.question;
-    if (q?.teach || (q?.listen && !q.gram)) return true;
+    if (q?.listen && !q.gram) return true;
     return !b.letterMon && !b.direct && !q?.gram?.passage && !!q && !lineLeaks(b.intent.line, q) && this.move !== 'sentence' && !!bareDe(b.intent.line);
   }
 
@@ -1581,25 +1653,12 @@ export class BattleUI {
         ),
       );
 
-    // 初见教学 (Lucas 2026-11-27): a never-met word's one choice question shows it whole first; the next one writes it.
-    const teach = q.teach;
-    const teachZh = !!teach && (!teach.hideZh || this.qZhOpen || this.zhOpen.has(b.word.id));
-    let parts = ask.parts;
-    let under = ask.under;
-    if (teach) {
-      body.push(this.wordLine(teach.de, b.word, 44, speaker(() => this.speakTeach(q), teach.ex ? '再听一遍，词和例句（V）' : '再听一遍（V）')));
-      const rule = taughtRule(b.word);
-      body.push(h('div.bt-zh', teachZh ? teach.zh : this.zhLink(), teach.def ? h('span.bt-def', teach.def) : '', rule ? h('span.bt-rule', rule) : ''));
-      // The question's own line follows small, unless it only repeats the word or its meaning.
-      const own = bareDe(parts.map((p) => (p.k === 'gap' ? '___' : p.s)).join(''));
-      if (!own || [teach.de, b.word.de, teach.def ?? ''].some((x) => bareDe(x) === own)) (parts = []), (under = []);
-    }
-
-    const rows = (q.mates?.length ? 52 : 0) + (teach ? 92 : 0) + (ask.mode === 'line' ? 62 : ask.mode === 'boxes' ? 74 : ask.mode === 'gap' ? 6 : ask.mode === 'options' ? this.optionRoom(q) : 58);
+    const { parts, under } = ask;
+    const rows = (q.mates?.length ? 52 : 0) + (ask.mode === 'line' ? 62 : ask.mode === 'boxes' ? 74 : ask.mode === 'gap' ? 6 : ask.mode === 'options' ? this.optionRoom(q) : 58);
     if (parts.length) {
       const em = ems(parts.map((p) => (p.k === 'gap' ? '' : p.k === 'hint' ? ` ${p.s.slice(0, Math.ceil(p.s.length / 2))}` : p.s)).join('')) + (parts.some((p) => p.k === 'chip') ? parts.length * 1.1 : 0) + 1.2;
       const gapPx = ask.mode === 'gap' ? ask.gaps * gapWidth('', 44, ask.gaps) : ask.gaps * 130;
-      const fs = teach ? Math.min(26, fitLine(em, gapPx, paperSize().text, 40)) : this.sizeOf(q, em, gapPx, rows + under.length * 28 + (q.defHint ? 26 : 0));
+      const fs = this.sizeOf(q, em, gapPx, rows + under.length * 28 + (q.defHint ? 26 : 0));
       const heard = parts.some((p) => p.k === 'sound');
       const line = this.line(parts, fs, {
         word,
@@ -1609,17 +1668,16 @@ export class BattleUI {
           el.dataset.fs = String(fs);
           return el;
         },
-        tail: !teach && !heard && !(this.saying()) && this.canReplay() ? speaker(() => this.replay()) : '',
+        tail: !heard && !(this.saying()) && this.canReplay() ? speaker(() => this.replay()) : '',
       });
-      line.classList.toggle('sub', !!teach);
       body.push(line);
     }
     // 德语释义 (1.0.12): first letter + letter count, and the Chinese clue — a tap away, at the end of the last of these rows.
     const letters = q.defHint ?? q.formHint ?? '';
-    const link = q.zhHidden && !teach && !this.qZhOpen ? this.zhLink() : '';
+    const link = q.zhHidden && !this.qZhOpen ? this.zhLink() : '';
     under.forEach((x, i) => body.push(h(i ? 'div.bt-note2' : 'div.bt-zh', x, !i && !letters && link ? h('span', link) : '')));
     if (letters) body.push(h('div.bt-letters', letters, link ? h('span', link) : ''));
-    if (q.zhHidden && !teach && (this.qZhOpen || !(letters || under.length))) body.push(h('div.bt-zh', link || q.zhHidden));
+    if (q.zhHidden && (this.qZhOpen || !(letters || under.length))) body.push(h('div.bt-zh', link || q.zhHidden));
 
     // 告示怪 / 语境题: the answer's own row.
     if (ask.mode === 'say') body.push(this.sayRow(q));
@@ -1641,7 +1699,7 @@ export class BattleUI {
 
     const hintLong = q.whisper && q.whisper.length > 16 ? q.whisper : '';
     for (const x of [hintLong, this.synMsg, q.echo ? this.echoMsg : '', this.voiceMsg, this.readMsg, this.shoutMsg]) if (x) body.push(h('div.bt-msg', x));
-    return { task: teach ? (has(s.level, 'typing') ? '初见：先认识它，下一题就写' : '初见：先认识它') : ask.task, chips, body };
+    return { task: ask.task, chips: [...chips, ...this.gramChip(q, word)], body };
   }
 
   /** A sentence the rules leave open: while the AI reads it, and, when there is none, ours over the player's own. */
@@ -1661,6 +1719,18 @@ export class BattleUI {
         h('div.bt-opts', pick('1', '我的也对', q.big ? `×${near}，不算会写` : '照样打中，不算会写', true), pick('2', '我写错了', '按答错算', false)),
       ],
     };
+  }
+
+  /** 「语法 · kein：没有」 beside the task (Lucas 2026-12-25「1加标记」): the page of the grammar book a question belongs to,
+   *  one tap away. */
+  private gramChip(q: Question, w: Word | undefined): HTMLElement[] {
+    const m = gramMark(q, w, this.phase === 'result');
+    if (!m) return [];
+    const open = () => {
+      window.clearTimeout(this.autoTimer);
+      this.ctrl.panels.showRules('book', m.page);
+    };
+    return [h('button.bt-link', { type: 'button', tabindex: -1, title: '翻到语法书这一条', onmousedown: (e: Event) => e.preventDefault(), onclick: open }, `语法 · ${m.zh}`)];
   }
 
   private placeholder(q: Question): string {
@@ -1737,9 +1807,9 @@ export class BattleUI {
     const asked = ask.parts.some((p) => p.k === 'chip') ? '' : ask.parts.map((p) => p.s).join('').trim();
     if (ask.mode === 'line' && !good && asked && !shown.includes(asked) && (/[\u3400-\u9fff]/.test(asked) || tokensOf(asked) <= 2)) under.unshift(asked);
     if (q.zhHidden && !under.includes(q.zhHidden)) under.push(q.zhHidden); // 德语释义: the Chinese comes after the answer
-    // 初见 / 选出对应的德语: the German word itself is the line, with its article, whatever was picked.
-    const asWord = q.teach?.de ?? (q.type === 'pickDe' && !q.gram && word && bareDe(q.answer ?? '') === bareDe(word.de) ? fullForm(word) : '');
-    if (asWord) under = [q.teach?.zh ?? q.zhHidden ?? word.zh, ...(q.zhHidden && asked && !shown.includes(q.zhHidden) ? [asked] : [])];
+    // 读音攻击 / 选出对应的德语: the German word itself is the line, with its article, whatever was picked.
+    const asWord = q.aloud ? q.focus : q.type === 'pickDe' && !q.gram && word && bareDe(q.answer ?? '') === bareDe(word.de) ? fullForm(word) : '';
+    if (asWord) under = [q.zhHidden ?? word.zh, ...(q.zhHidden && asked && !shown.includes(q.zhHidden) ? [asked] : [])];
     // The dictionary form (with its plural), and the meaning unless it stands there already.
     if (r.correct && b.word && (q.type === 'article' || q.type === 'typed')) {
       const long = fullFormLong(b.word), zh = [shown, ...under].some((x) => x.includes(b.word.zh)) ? '' : ` · ${b.word.zh}`;
@@ -1773,7 +1843,7 @@ export class BattleUI {
     for (const x of why) body.push(h('div.bt-why', x));
     if (d.mine.length) body.push(mineEl(d.mine));
     else if (!r.correct && !q.options && !this.typed.some((x) => x.trim())) body.push(h('div.bt-mine', '你没写'));
-    return { task: ask.task, chips: [...(near ? [h('b', '有小错')] : []), ...(again && !asWord && !d.parts.length ? [again] : [])], body };
+    return { task: ask.task, chips: [...(near ? [h('b', '有小错')] : []), ...(again && !asWord && !d.parts.length ? [again] : []), ...this.gramChip(q, word)], body };
   }
 
   /** The German a loudspeaker (or V) gives back after an answer: the whole sentence, else the word. */
@@ -1827,7 +1897,7 @@ export class BattleUI {
     return b.perfekt || b.intent.caseArt ? mmhGap(b.intent.line) : null;
   }
 
-  /** The paper while no question is up: pick the stance, cut it down, say whether you know it, read it aloud. */
+  /** The paper while no question is up: pick the stance, cut it down, say whether you know it, get to know it. */
   private stopSheet(): Sheet {
     const s = this.ctrl.state, b = this.b;
     const meaning = this.meaningText(b);
@@ -1877,15 +1947,22 @@ export class BattleUI {
             h('div.bt-opts', opt('K', '认识，直接写', b.challengeDirect ? '写对一下打死，写错不罚' : '写对就斩杀，写错不罚', () => this.directName()), opt('A', '不认识，先学它', '', () => this.choose('attack'), true)),
           ],
         };
-      case 'read': {
-        const rt = readTarget(s, b)!;
-        const rs = readShown(b, rt);
+      case 'meet': {
+        const at = this.mateDue ?? b;
+        const p = meetPage(s, at);
+        const zhOn = !p.hideZh || this.qZhOpen || this.zhOpen.has(at.word.id);
+        const more = [p.def ?? '', p.pl ? `复数 ${p.pl}` : '', p.rule ?? ''].filter(Boolean).map((x) => h('span.bt-def', x));
+        const i = p.ex?.word ? p.ex.de.indexOf(p.ex.word) : -1;
+        const ex: LinePart[] = !p.ex ? [] : i < 0 ? [{ k: 'text', s: p.ex.de }] : [{ k: 'text', s: p.ex.de.slice(0, i) }, { k: 'mark', s: p.ex.word }, { k: 'text', s: p.ex.de.slice(i + p.ex.word.length) }];
+        const line = ex.length ? this.line(ex.filter((x) => x.s), Math.min(26, size(p.ex!.de, 40)), { word: at.word, done: true }) : '';
+        if (line) line.classList.add('sub');
         return {
-          task: '新词：读对了必中',
+          task: this.mateDue ? '新词：齐鸣前先认识它' : has(s.level, 'typing') ? '新词：先认识它，接着凭记忆写' : '新词：先认识它',
           body: [
-            this.wordLine(rs, b.word, 44, speaker(() => this.ctrl.speak(rs))),
-            h('div.bt-zh', `${meaning}${rs !== rt ? '　要连冠词一起读' : ''}`),
-            h('div.bt-opts', this.holdBtn('button.bt-opt', { type: 'button', tabindex: '-1' }, () => void this.readAttack(), h('kbd', 'S'), h('span', listening() ? '在听，松开结束' : '按住读')), opt('A', '不读，先答题', '', () => this.choose('attack'), true)),
+            this.wordLine(p.de, at.word, 44, speaker(() => this.speakPage(), p.ex ? '再听一遍，词和例句（V）' : '再听一遍（V）')),
+            h('div.bt-zh', zhOn ? p.zh : this.zhLink(), ...more),
+            line,
+            p.ex && zhOn ? h('div.bt-note2', p.ex.zh) : '',
             msg,
           ],
         };
@@ -1949,7 +2026,9 @@ export class BattleUI {
     if (this.reading) return foot; // no move until the sentence on the paper is settled
     const done = this.phase === 'result';
     const rule = this.rulePage();
-    if (done && q && r && !q.item && (!r.correct || this.corrected())) {
+    if (this.pageOf) {
+      foot.append(h('div.bt-keys', this.key('Enter', has(s.level, 'typing') ? '记住了，写它' : '记住了，继续', { on: true }, () => this.readPage()), this.voiceKey() ?? ''));
+    } else if (done && q && r && !q.item && (!r.correct || this.corrected())) {
       foot.append(h('div.bt-keys', this.key('Enter', this.ctrl.fightOver() ? '继续' : '我看懂了，继续', { on: true }, () => this.continue()), rule ? this.key('G', '看语法', {}, () => this.openRule()) : ''));
     } else {
       // The moves: a key cap and a name, what it does on hover. One move only (low levels) needs no row.
@@ -2002,6 +2081,7 @@ export class BattleUI {
     const s = this.ctrl.state, q = this.question;
     const make = (zh: string, tip: string, act: () => void, live = false) => this.holdBtn(`button.bt-key${live ? '.live' : ''}`, { type: 'button', tabindex: '-1', title: `${tip}。按住 S 说，松开就交` }, act, h('kbd', 'S'), h('span', listening() ? '在听' : zh));
     if (this.phase === 'answer' && q && voiceOpen(s, this.b, q)) return make('说出来', '说出答案，算「认得」，不算「会写」', () => void this.voiceAnswer());
+    if (this.pageOf) return !this.mateDue && this.readable() ? make('读出来', '照着读出这个词，读对了必中', () => void this.readAttack()) : null;
     if (this.shadowReady()) return make('跟读', '把整句读一遍，读得像多给经验，读不好不扣', () => void this.shadow(), true);
     if (this.phase === 'answer' && this.readable()) return make('说出它', `凭记忆说出「${this.shortMeaning(this.b)}」的德语，算一次弱击，说错不罚`, () => void this.readAttack());
     return null;
@@ -2278,13 +2358,6 @@ export class BattleUI {
 
   // ---- what is said --------------------------------------------------------------------------------
 
-  /** 1.0.54 初见教学: the word, a short pause, then the example — only while that same question is still up. */
-  private speakTeach(qq: Question): void {
-    const t = qq.teach!;
-    const ex = t.ex;
-    this.ctrl.speak(t.de, undefined, ex ? () => window.setTimeout(() => this.question === qq && this.phase === 'answer' && this.ctrl.speak(ex), 350) : undefined);
-  }
-
   /** 审查 C1/C2: while answering, never read out a line that contains the answer (a participle, an article …). */
   private speakLine(): void {
     const line = this.b.intent.line;
@@ -2396,15 +2469,20 @@ export function longRead(q: Question | null | undefined): boolean {
 
 /** The question on screen asks the meaning (pick the Chinese, listen and pick, 回音听辨, Chinese options). */
 function asksMeaning(q: Question | null | undefined): boolean {
-  if (!q || q.teach) return false;
+  if (!q) return false;
   return q.type === 'pickZh' || (!!q.echo && !q.echo.say) || !!q.options?.some((o) => /[\u4e00-\u9fff]/.test(o));
 }
 
-/** 词性规律 on the 先教后考 turn (2026-11-28): the rule the new noun follows, so the first article comes with a reason.
- *  An exception is left to the wrong-pick feedback, so the first sight of a word is not a warning. */
-function taughtRule(w: Word): string {
-  const g = genderHint(w);
-  return g && g.follows ? `　${g.text}` : '';
+/** The grammar book page of a question and its short name. While the question is open the name must not hold the answer
+ *  (「war、hatte」 for 「Ich ___ müde」): then it only says which chapter. */
+export function gramMark(q: Question, w: Word | undefined, done = false): { page: string; zh: string } | null {
+  const e = entryById(bookEntryOfQuestion(q, w) ?? undefined);
+  if (!e) return null;
+  const words = (x: string | undefined) => normalize(x ?? '').split(/[^a-z]+/).filter((y) => y.length > 2);
+  const asked = words(`${q.prompt} ${q.focus}`);
+  const answers = [q.answer, ...(q.alts ?? []), ...(q.gram?.alts ?? [])].flatMap(words);
+  const tells = !done && words(e.tab).some((x) => !asked.includes(x) && answers.some((a) => a.slice(0, 3) === x.slice(0, 3)));
+  return { page: e.id, zh: tells ? CHAPTERS[e.ch - 1].title : e.tab };
 }
 
 /** 答错跳转 after a turn: the question's own entry, else (a stance that missed) 完成时 or the gender page. */
