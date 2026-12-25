@@ -78,7 +78,9 @@ const HUNT_ZH: Record<HuntKind, string> = { der: ' der 词', die: ' die 词', da
 export const BOONS: Record<BoonId, BoonDef> = {
   hunt: { zh: '专打', group: 'who', v: [2, 2], text: (_v, b) => `${b.lv >= 2 ? '每打' : '连打'} ${HUNT_RUN} 只${HUNT_ZH[b.k ?? 'der']}，第 ${HUNT_RUN} 只经验翻倍${b.lv >= 2 ? '（中间打别的也不断）' : ''}` },
   carve: { zh: '深刻', group: 'how', v: [6, 4], text: (v) => `每写对 ${v} 道铭刻（Q）的题，这一场经验翻倍` },
-  finish: { zh: '压轴', group: 'how', v: [1.5, 2], text: (v) => `终结技（F）写对，这一场经验${v === 2 ? '翻倍' : ` +${pct(v - 1)}`}` },
+  // 1.0.122: +50 % / ×2 before. More of the answers are written since then, so 言灵 fills faster and a finisher ends about 28 %
+  // of the fights instead of 20 % (scripts/simBoons.ts): each one pays a little less, the whole stays the same.
+  finish: { zh: '压轴', group: 'how', v: [0.4, 0.7], text: (v) => `终结技（F）写对，这一场经验 +${pct(v)}` },
   ink: { zh: '满墨', group: 'how', v: [1, 2], text: (v) => `写对一题，言灵多攒 ${v} 点` },
   hard: { zh: '硬骨头', group: 'how', v: [0.1, 0.2], text: (v) => `难题答对，回 ${pct(v)} 生命` },
   edge: { zh: '背水', group: 'care', v: [0.15, 0.25], text: (v) => `经验 +${pct(v)}，挨打掉血加倍` },
@@ -268,7 +270,7 @@ export function boonsOnAnswer(s: GameState, b: Battle, a: BoonAnswer, log: LogLi
       case 'finish':
         if (!right || !a.finisher) break;
         hit(b, x);
-        log.push({ text: `${boonName(x)}：这一场经验${v === 2 ? '翻倍' : ` +${pct(v - 1)}`}。`, tone: 'good' });
+        log.push({ text: `${boonName(x)}：这一场经验 +${pct(v)}。`, tone: 'good' });
         break;
       case 'ink':
         if (!right || !a.written) break;
@@ -344,7 +346,7 @@ export function boonsOnWin(s: GameState, b: Battle, rng: Rng, opts: { pack?: boo
         break;
       case 'finish':
         if (!b.finisherOk) break;
-        out.xp += v - 1;
+        out.xp += v;
         paid();
         break;
       case 'edge':
