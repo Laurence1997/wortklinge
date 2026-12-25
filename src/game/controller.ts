@@ -50,7 +50,7 @@ import { noteVisit } from '../core/redname';
 import { BLESSINGS, blessCount, blessScale, bossFloor, canDescend, descend, endRift, offerBlessings, RIFT, riftAct, riftItemLevel, riftOpen, riftWord, silenceLeft, startRift, takeBlessing } from '../core/rift';
 import { makeItem, slotsAt, QUALITY_ZH, SLOT_ZH } from '../core/loot';
 import { RUN, runEnd, runWin, runWins } from '../core/run';
-import { boonName, boonText, clearBoons, heldBoons, pushedOut, rollOffer, skipBoons, skipGold, takeBoon, type Boon } from '../core/boons';
+import { boonName, clearBoons, heldBoons, pushedOut, rollOffer, skipBoons, skipGold, takeBoon, type Boon } from '../core/boons';
 import { boonPickOpen, openBoonPick } from '../ui/boonPick';
 import { applyLoss, applyWin, bankGold, bringsNameBack, eliteLuck, lossTutorialDue, postFightHeal } from '../core/outcomes';
 import { defaultRng, type Rng } from '../core/rng';
@@ -1938,7 +1938,7 @@ export class Controller {
       take: (i) => {
         const r = takeBoon(s, i)!;
         sfx.loot();
-        toast(`${r.got.lv > 1 ? '强化升级' : '拿到强化'}：${boonName(r.got)}（${boonText(r.got)}）${r.out ? `，换掉了「${boonName(r.out)}」` : ''}`, 'gold');
+        toast(`${r.got.lv > 1 ? '强化升级' : '拿到强化'}：${boonName(r.got)}${r.out ? `，换掉了「${boonName(r.out)}」` : ''}`, 'gold');
         done();
       },
       skip: () => {
