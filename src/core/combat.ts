@@ -1,7 +1,7 @@
 // Turn-based combat as a reading game: the monster says its next move in German,
 // you pick a counter, then answer a question. You act first.
 
-import { askedRight, askKey, flat, floorOf, formInLine, formOf, hasPlural, justGave, lastAsk, layerOf, lineBack, mayAsk, newAsk, ownDone, shownBy, written, type Asked } from './askOrder';
+import { askedRight, askKey, auxShown, flat, floorOf, formInLine, formOf, hasPlural, justGave, lastAsk, layerOf, lineBack, mayAsk, newAsk, ownDone, shownBy, written, type Asked } from './askOrder';
 import { isPreviewed } from './preview';
 import { genderHint } from './genderRules';
 import { CONFIG, DAY, HOUR, monsterHpAt, playerBaseHp } from './config';
@@ -488,7 +488,8 @@ export interface Battle {
   justHeard?: string;
   /** 先认识它 (Lucas 2026-12-25): the page of a never-met word was read. */
   met?: boolean;
-  /** Its article stood on the page or on a result of this fight: the stance is filled in from then on. */
+  /** Its article (haben / sein with the participle, for a 完成时怪) stood on the page or on a result of this fight: the
+   *  stance is filled in from then on. */
   artSeen?: boolean;
   /** Its own word was written right without a hint this fight (a noun with its article): the kill counts as typed,
    *  whatever question ends it. */
@@ -788,16 +789,21 @@ function perfektLine(w: Word): { line: string; zh: string; full: string; fullZh:
   return { line, zh: maskZh(x.zh, w), full: perfektFull(e), fullZh: x.zh };
 }
 
+/** 完成时怪: its haben / sein has not come up in this fight. Until it has, a sentence with the participle and haben / sein in
+ *  it waits: on its page the choice would be made already. */
+const auxOpen = (b: Battle): boolean => !!b.perfekt && !b.phase && !b.artSeen;
+const givesAux = (b: Battle, line: string | undefined): boolean => auxOpen(b) && auxShown(b.word, line);
+
 /** 完成时台词: the line keeps the participle and asks haben / sein, except on a resting turn: a plain example (or just
- *  「… mmh …」) with no stance. It rests until its own word is written (the participle would spell it), then every other
- *  turn while 填分词 can still be asked, and whenever that is the only question left. */
+ *  「… mmh …」) with no stance. It rests until its own word is written (the participle would spell it), then, once haben /
+ *  sein was asked, every other turn while 填分词 can still be asked, and whenever that is the only question left. */
 function perfektGuard(s: GameState, b: Battle): void {
   b.perfektRest = false;
   if (!b.perfekt || !b.intent?.full || b.intent.kind === 'charge' || b.intent.kind === 'flee') return;
-  if (ownDone(b) && !(participleLeft(s, b) && (b.turn % 2 === 0 || nothingNew(s, b)))) return;
+  if (ownDone(b) && !(participleLeft(s, b) && ((!auxOpen(b) && b.turn % 2 === 0) || nothingNew(s, b)))) return;
   b.perfektRest = true;
   const v = ownVoice(s, b);
-  b.intent = v
+  b.intent = v && !givesAux(b, v.full)
     ? { ...b.intent, line: v.line, zh: v.zh, full: v.full, fullZh: v.fullZh, caseArt: undefined }
     : { ...b.intent, ...MUMBLE };
 }
@@ -1320,7 +1326,8 @@ export function meetPage(s: GameState, b: Battle): MeetPage {
     if (p) ex = { de: p.full, zh: p.zh, word: '' };
   } else {
     const own = (EXAMPLES[w.id] ?? []).map(parse).filter((p): p is Parsed => !!p && !!p.zh).map((p) => ({ de: `${p.before}${p.blank}${p.after}`.replace(/\s+/g, ' ').trim(), zh: p.zh, word: p.blank }));
-    ex = own.find((x) => lineKey(x.de) !== line && lineKey(x.de) !== say) ?? own.find((x) => lineKey(x.de) !== say) ?? own[0];
+    const free = own.filter((x) => lineKey(x.de) !== line && lineKey(x.de) !== say);
+    ex = free.find((x) => !(b.perfekt && auxShown(w, x.de))) ?? free[0] ?? own.find((x) => lineKey(x.de) !== say) ?? own[0];
   }
   return {
     de: hasArticleQuestion(w) ? fullForm(w) : w.de,
@@ -1339,7 +1346,7 @@ export function meet(s: GameState, b: Battle): void {
   b.met = true;
   b.directOffer = false;
   b.spellSeen = true;
-  if (b.word.art) b.artSeen = true;
+  if (b.word.art || (b.perfekt && auxShown(b.word, p.ex?.de))) b.artSeen = true;
   b.asks = [];
   b.justShown = shownBy([p.de, p.ex?.de, p.pl]);
   if (p.ex) (b.shownLines ??= []).push(lineKey(p.ex.de));
@@ -1404,10 +1411,11 @@ function articleOff(input: string, fix: string | undefined, w: Word): boolean {
 }
 
 /** 认过的词自动选相: fill in the right stance on a proven noun (and on a 复数怪, always die), and on any noun whose article
- *  this fight has shown or you have picked or written right, whatever case its line takes next (一场里的出题顺序). Call at
- *  each turn start. Returns true when it filled one in. Perfekt haben / sein stays manual. */
+ *  this fight has shown or you have picked or written right, whatever case its line takes next (一场里的出题顺序). haben /
+ *  sein is filled in only once a sentence of this fight has shown it. Call at each turn start. Returns true when it filled
+ *  one in. */
 export function autoPhase(s: GameState, b: Battle): boolean {
-  if (!needsPhase(b) || b.phase || b.perfekt) return false;
+  if (!needsPhase(b) || b.phase || (b.perfekt && !b.artSeen)) return false;
   // 文章群怪: the text names a never-met word with its article.
   const seen = b.phaseOwn || b.artSeen || (!!b.artCtx && b.kind === 'new' && b.stage === 0);
   // 复习也复习相 (Lucas 2026-12-03): a review fight (due, 复习怪, 斩杀 check) asks the pick once even on a proven word.
@@ -2371,14 +2379,14 @@ const formLevel = (s: GameState): number => (clozeModeAt(s) === 'form' ? Math.ma
 function wordGaps(s: GameState, b: Battle): Question[] {
   const w = b.word, lv = formLevel(s);
   const all = dictAll(w, (p) => dictSlotOpen(w, p.blank, lv, p) && (!hasArticleQuestion(w) || !!w.plOnly || !pluralSlot(w, p)));
-  return (b.kind === 'new' && b.stage === 0 ? all.filter((q) => plainForm(w, q)) : all).filter((q) => !seenNow.has(lineKey(q.full!)));
+  return (b.kind === 'new' && b.stage === 0 ? all.filter((q) => plainForm(w, q)) : all).filter((q) => !seenNow.has(lineKey(q.full!)) && !givesAux(b, q.full));
 }
 
 /** The gaps that ask another form of it than the ones written in this fight (person forms as soon as they are open). */
 function formGaps(s: GameState, b: Battle): Question[] {
   const w = b.word, lv = formLevel(s);
   const persons = personForms(s, w);
-  return dictAll(w, (p) => dictSlotOpen(w, p.blank, lv, p) || persons.has(flat(p.blank))).filter((q) => !seenNow.has(lineKey(q.full!)) && mayAsk(b, q));
+  return dictAll(w, (p) => dictSlotOpen(w, p.blank, lv, p) || persons.has(flat(p.blank))).filter((q) => !seenNow.has(lineKey(q.full!)) && !givesAux(b, q.full) && mayAsk(b, q));
 }
 
 /** What a verb's person forms look like, once this level conjugates it. */
@@ -2959,6 +2967,7 @@ function noteAsk(b: Battle, q: Question, lv: Asked['lv'], ok: boolean, correct: 
   const shout = b.saying && b.intent.line === shoutLine(b.saying).line ? `${b.saying.a} ${b.saying.b}` : undefined;
   b.justHeard = q.listen || shout ? flat(q.listen ?? shout) : undefined;
   if (w.art && (q.type === 'article' || page.some((x) => !!typedArticle(x, w)))) b.artSeen = true;
+  if (b.perfekt && page.some((x) => auxShown(w, x))) b.artSeen = true;
 }
 
 /** Did the answer give the fighting monster's word (der/die/das + noun, or the bare word) instead of the reviewed one? */
@@ -3390,7 +3399,7 @@ export function resolveTurn(
           const soft = (b.perfekt && s.level <= CONFIG.perfekt.softUntil) || s.level <= CONFIG.phase.softUntil || (pc === 'acc' && s.level === CONFIG.phase.accFrom) || (pc === 'dat' && s.level === CONFIG.phase.datFrom);
           if (writes && !phaseRight(b)) (b.phase = phaseShown(b)!), (b.phaseAuto = false), (byWriting = true);
           phaseFx = phaseRight(b) ? 'right' : soft ? 'soft' : 'wrong';
-          if (b.perfekt && phaseFx !== 'soft' && !q.whispered) noteBook(s, entryForKind('perfekt'), phaseFx === 'right');
+          if (b.perfekt && phaseFx !== 'soft' && !q.whispered && !b.phaseAuto) noteBook(s, entryForKind('perfekt'), phaseFx === 'right');
         }
         if (phaseFx === 'wrong') {
           // Resisted: whatever break it had is gone, and this hit meets doubled armor.
@@ -3428,11 +3437,11 @@ export function resolveTurn(
         // 1.0.108: an article that was written is judged by the typed-article rule above (a hinted or copied one proves nothing).
         if (phaseFx === 'right' && !byWriting && !b.phaseAuto) b.phaseOwn = true;
         if (phaseFx === 'right' && !byWriting && !b.phaseAuto && !b.phaseMiss && !artBefore && !b.pluralMon && !b.perfekt) setArtKnown(s, b.word, true);
-        else if ((phaseFx === 'wrong' || phaseFx === 'soft') && b.phase && !b.phaseAuto && !b.perfekt) {
+        else if ((phaseFx === 'wrong' || phaseFx === 'soft') && b.phase && !b.phaseAuto) {
           b.phaseMiss = true;
-          if (!b.pluralMon && genderSlip(b.word, b.phase)) setArtKnown(s, b.word, false);
-          // The log just said the right one.
-          if (phaseFx === 'soft' || intent.caseArt) b.artSeen = true;
+          if (!b.perfekt && !b.pluralMon && genderSlip(b.word, b.phase)) setArtKnown(s, b.word, false);
+          // The log just said the right one (not haben: that says sein).
+          if (phaseFx === 'soft' || intent.caseArt || b.perfekt) b.artSeen = true;
         }
         mult *= talentDamage(s, b, q, { typedLike, clozeTyped, tier, phaseRight: phaseFx === 'right', broken: wasBroken || tier === 2, log });
         if (b.structMon && q.gram?.sys !== 'struct') mult *= STRUCT.otherMult;
@@ -3626,6 +3635,11 @@ export function resolveTurn(
         if (s.combo) log.push({ text: `星位：连击只减半（${s.combo}）。`, tone: 'info' });
       } else s.combo = 0;
       b.wrongStreak += 1;
+      // haben / sein picked wrong as well: said here, not asked again (of two, a second try is no question).
+      if (b.perfekt && b.phase && !b.phaseAuto && needsPhase(b) && !phaseRight(b)) {
+        log.push({ text: `${phaseWrongWhy(b)}，用 ${phaseShown(b)}。`, tone: 'bad' });
+        b.artSeen = true;
+      }
       if (b.stage === 2 && !b.slipped && b.kind === 'due' && !q.review) {
         b.slipped = true;
         log.push({ text: '错了。它长回一颗牙（归名 1/3）。', tone: 'bad' });

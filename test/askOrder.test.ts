@@ -41,6 +41,7 @@ import { newGame, type GameState } from '../src/core/state';
 import type { Move, RegionNo, Word } from '../src/core/types';
 import { loadArticlesB1, loadArticlesB2, loadArticlesC1 } from '../src/data/articlesB2';
 import { loadPassages } from '../src/data/passages';
+import { PERFEKT } from '../src/data/perfekt';
 import { fullForm, hasArticleQuestion, WORD_BY_ID, WORDS } from '../src/data/words';
 import { hasMirror } from '../src/core/gram/mirror';
 import { pronMonOk } from '../src/core/pron';
@@ -80,6 +81,14 @@ function step(w: Word, q: Question): 0 | 1 | 2 | 3 {
   return f === flat(fullForm(w)) || f === flat(w.de) ? 1 : 2;
 }
 
+const AUX = { haben: 'habe hast hat haben habt hatte hatten', sein: 'bin bist ist sind seid war waren' };
+
+/** 完成时怪: the page (its parts between ¦) has a sentence with the participle and the haben / sein it asks for. */
+function auxOn(b: Battle, page: string): boolean {
+  const e = b.perfekt ? PERFEKT[b.word.de] : undefined;
+  return !!e && page.split(' ¦ ').some((x) => holds(x, flat(e.pp)) && AUX[e.aux].split(' ').some((a) => holds(x, a)));
+}
+
 /** What makes two questions the same one to the player: the task, what is heard or read, the right answer. */
 const face = (q: Question): string =>
   [q.type === 'steady' ? 'choose' : q.type, q.write, flat(q.write === 'order' ? q.full : q.focus), flat(q.listen), flat(q.gram?.prompt), q.type === 'conj' ? flat(q.prompt) : '', flat(q.answer)].join('|');
@@ -90,7 +99,8 @@ interface Seen {
   story: string[];
   right: Set<string>;
   forms: Set<string>;
-  /** The hardest step answered right; whether its word was written right; whether its article has been on screen. */
+  /** The hardest step answered right; whether its word was written right; whether its article (a 完成时怪: haben / sein with
+   *  the participle) has been on screen. */
   top: number;
   wrote: boolean;
   article: boolean;
@@ -140,7 +150,7 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
     if (holds(flat(`${q.prompt} ${q.focus}`), flat(q.answer)) && !/^[A-Z]{2,}$/.test(q.answer!)) bad(`3 答案「${q.answer}」就写在题面上`);
     if (!lineLeaks(b.intent.line, q) && holds(flat(b.intent.line), flat(q.answer))) bad(`3 答案「${q.answer}」就在怪说的话里`);
   }
-  if (stance && m.article) bad('4 冠词写过或看过，又要选冠词');
+  if (stance && m.article) bad(b.perfekt ? '3 haben / sein 刚露过，又要选' : '4 冠词写过或看过，又要选冠词');
   if (ownKind(b, q)) return;
   const at = step(w, q);
   if (at === 0 && m.wrote && last?.ok) bad('4 写对这个词以后又出选择题');
@@ -223,8 +233,8 @@ function fight(p: Play, pack: Battle[], name: string): void {
     if (meetDue(s, b)) {
       const page = meetPage(s, b);
       meet(s, b);
-      m.article = !!b.word.art;
       m.page = [page.de, page.ex?.de, page.pl].map(flat).join(' ¦ ');
+      m.article = !!b.word.art || auxOn(b, m.page);
       m.lines = page.ex ? [flat(page.ex.de)] : [];
       m.last = undefined; // ①
       m.story.push(`先看一页：${page.de} · ${page.ex?.de ?? ''}`);
@@ -258,6 +268,7 @@ function fight(p: Play, pack: Battle[], name: string): void {
     const what = `${m.story.length}. ${stance ? '先选冠词，' : ''}${move === 'attack' ? '' : `【${skill ?? move}】`}${q.prompt} | ${(q.focus ?? '').replace(/\n/g, ' ')} → ${q.answer}`;
     m.story.push(`${what}${line0.line ? `（怪说：${line0.line}）` : ''}`);
     check(b, q, move, m, stance);
+    if (stance && b.perfekt) m.article = true; // of two, the wrong one says which is right
     const r = resolveTurn(s, b, move, q, input, rng, pack);
     m.story[m.story.length - 1] += ok === r.correct ? (ok ? ' ✓' : ' ✗') : r.correct ? ' ✓（判对）' : ' ✗（示范答案判错）';
     note(b, q, move, m, r.correct, line0.full, line0.line);
@@ -281,6 +292,7 @@ function note(b: Battle, q: Question, move: Move, m: Seen, ok: boolean, whole: s
   m.last = { face: face(q), ok };
   const mine = !q.gram && !q.echo && !q.scrambled;
   if (w.art && ['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'eines'].some((x) => holds(m.page, `${x} ${flat(w.de)}`))) m.article = true;
+  if (auxOn(b, m.page)) m.article = true;
   if (!ok) return;
   m.right.add(face(q));
   const typed = !q.options && !q.write && q.type !== 'sentence' && !q.pat && !q.pool;

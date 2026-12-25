@@ -12,6 +12,7 @@ import { normalize } from './grading';
 import { EXAMPLES, parse, slotCase, pluralSlot, type Case } from './cloze';
 import type { Move, Word } from './types';
 import { fullForm, genderOf, hasArticleQuestion } from '../data/words';
+import { PERFEKT, type Aux } from '../data/perfekt';
 
 /** 0 choose · 1 write the word · 2 another form of it · 3 a sentence, or the grammar of one of its sentences. */
 export type Layer = 0 | 1 | 2 | 3;
@@ -143,6 +144,18 @@ export function written(b: Battle): Set<string> {
   }
   if (ownDone(b)) for (const x of [fullForm(b.word), b.word.de]) out.add(flat(x));
   return out;
+}
+
+const AUX: Record<Aux, Set<string>> = {
+  haben: new Set('habe hast hat haben habt hatte hattest hatten hattet'.split(' ')),
+  sein: new Set('bin bist ist sind seid war warst waren wart'.split(' ')),
+};
+
+/** Das Gespräch ist gut verlaufen: the text has the participle and its haben / sein, the choice a 完成时怪 asks for. */
+export function auxShown(w: Word, text: string | undefined): boolean {
+  const e = PERFEKT[w.de];
+  const t = flat(text);
+  return !!e && ` ${t} `.includes(` ${flat(e.pp)} `) && t.split(' ').some((x) => AUX[e.aux].has(x));
 }
 
 /** Grammars that only their own monster asks. */
