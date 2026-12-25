@@ -123,7 +123,7 @@ export const SLANG: SlangDef[] = [
   { id: 'bier', kind: 'slang', de: 'Das ist nicht mein Bier.', zh: '这不关我的事', when: '挑战怪', fx: '本场受到伤害 −20%', source: '流浪商人的俚语卷轴', fits: (c) => c.challenge, apply: (f) => void (f.taken = (f.taken ?? 0) + 0.2) },
   { id: 'daumen', kind: 'slang', de: 'Ich drück dir die Daumen.', zh: '祝你好运（我为你捏把汗）', when: '精英', fx: '这只精英的宝箱出装备的机会 ×1.5', source: 'Lina 支线最后一环', fits: (c) => c.elite, apply: (f) => void (f.eliteGear = 1.5) },
   { id: 'mahlzeit', kind: 'slang', de: 'Mahlzeit!', zh: '午饭时间到了（午间问候）', when: '德国时间 11–14 点', fx: '回 30% 生命', source: '流浪商人的俚语卷轴', fits: (c) => c.hour >= 11 && c.hour < 14, apply: (_f, s) => heal(s, 0.3) },
-  { id: 'schwein', kind: 'slang', de: 'Schwein gehabt!', zh: '运气真好', when: '任何怪（不反噬）', fx: '下一只怪的金币和碎片翻倍', source: '流浪商人的俚语卷轴', fits: () => true, apply: (_f, s) => void (s.flags.schweinNext = true) },
+  { id: 'schwein', kind: 'slang', de: 'Schwein gehabt!', zh: '运气真好', when: '任何怪（不反噬）', fx: '这只怪的金币和碎片翻倍', source: '流浪商人的俚语卷轴', fits: () => true, apply: (_f, s) => void (s.flags.schweinNext = true) },
 ];
 
 export const CARDS: CharmDef[] = SAYINGS.filter((x) => CARD_FX[x.id]).map((x) => ({
