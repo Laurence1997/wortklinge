@@ -29,7 +29,7 @@ export const REFORGE = {
   from: 17,
   /** The chance that an elite's chest holds a stone. */
   chance: { dark: 0.1, silver: 0.25, crystal: 1 } satisfies Record<StoneChest, number>,
-  /** At most this in the rift: its deep floors leave nothing but crystal chests. */
+  /** At most this from a boss in the rift: its deep floors leave nothing but crystal chests. */
   rift: 0.25,
   /** After this many in a row without one the next has one. */
   dry: 7,
@@ -51,11 +51,12 @@ export const stones = (s: Pick<GameState, 'forge'>): number => Math.max(0, s.for
 
 // ---- 从哪里来 ------------------------------------------------------------------------------------------------------
 
-/** An elite's chest opens: does it hold a stone? The first one from level 17 does, also in an old save. */
-export function rollStone(s: GameState, kind: StoneChest, rng: Rng): boolean {
+/** An elite's chest opens: does it hold a stone? The first one from level 17 does, also in an old save. `rift`: a boss in the
+ *  rift left it. The chest has to say so, because it is opened after the run. */
+export function rollStone(s: GameState, kind: StoneChest, rng: Rng, rift = false): boolean {
   if (s.level < REFORGE.from) return false;
   const f = forge(s);
-  const p = Math.min(REFORGE.chance[kind], s.rift ? REFORGE.rift : 1);
+  const p = Math.min(REFORGE.chance[kind], rift ? REFORGE.rift : 1);
   const got = rng() < p || f.stoneDry === undefined || f.stoneDry >= REFORGE.dry;
   f.stoneDry = got ? 0 : (f.stoneDry ?? 0) + 1;
   if (got) f.stones = stones(s) + 1;

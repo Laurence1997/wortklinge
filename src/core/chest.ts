@@ -11,6 +11,7 @@ import { CONFIG } from './config';
 import { makeItem } from './loot';
 import { FORGE, pityOrange, setPiece, setRegion } from './forge';
 import { markUnidentified } from './identify';
+import { rollStone } from './reforge';
 import { weighted, type Rng } from './rng';
 import { addGearKill, affixTotal, gearRegion, type GameState } from './state';
 import type { Item, Quality } from './types';
@@ -194,6 +195,8 @@ export interface ChestResult {
   swap?: number;
   /** An elite's chest without gear: the next one has some for certain. */
   nextSure?: boolean;
+  /** An elite's chest with a 重铸石 on top (17+, core/reforge.ts). */
+  stone?: boolean;
 }
 
 export function openChest(s: GameState, c: HeldChest, rng: Rng, lockOk = false): ChestResult {
@@ -235,6 +238,7 @@ export function openChest(s: GameState, c: HeldChest, rng: Rng, lockOk = false):
 
 /** An elite's chest: its piece of gear, or from 62, with gems worn, one question further on each of them. */
 function openElite(s: GameState, c: HeldChest, row: EliteChest, twice: boolean, rng: Rng, out: ChestResult): void {
+  if (rollStone(s, row.kind, rng, !c.elite)) out.stone = true; // without a scene it is from the rift
   const gems = s.level >= GEM.from ? wornGems(s).length : 0;
   if (!c.gear) {
     if (gems) out.carved = carve(s);

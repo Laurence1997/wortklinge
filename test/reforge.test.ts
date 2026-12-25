@@ -1,7 +1,10 @@
 // 重铸石 (游戏设计 九, 1.0.121): where a stone comes from, what a sentence is worth, which new lines can come, and what waits in
 // the save.
 import { describe, expect, it } from 'vitest';
+import { openChest, type HeldChest } from '../src/core/chest';
+import { startBattle } from '../src/core/combat';
 import { AFFIX_RANGE, affixRange, makeItem } from '../src/core/loot';
+import { applyWin } from '../src/core/outcomes';
 import { canReforge, counted, readStone, REFORGE, rollLines, rollStone, stones, stoneTask, stoneWords, stoneWritten, strike, takeLine, waiting, type StoneChest, type StoneTask } from '../src/core/reforge';
 import { makeRng } from '../src/core/rng';
 import { dmgAffix, newGame, type GameState } from '../src/core/state';
@@ -44,12 +47,31 @@ describe('从哪里来: only elites\' chests', () => {
     expect(rollStone(s, 'silver', () => 0.251)).toBe(false);
   });
 
-  it('a crystal chest in the rift is no sure stone', () => {
-    const s = player(200, []);
-    s.rift = { floor: 40, bless: [] } as never;
-    rollStone(s, 'crystal', () => 0.999); // the first one
-    expect(rollStone(s, 'crystal', () => 0.251)).toBe(false);
-    expect(rollStone(s, 'crystal', () => 0.249)).toBe(true);
+  it('a crystal chest of a boss in the rift is no sure stone, though it is opened after the run', () => {
+    const s = player(200, []), rift: HeldChest = { kind: 'crystal', ilvl: 210, gear: null }, field: HeldChest = { ...rift, elite: '20-1' };
+    openChest(s, rift, () => 0.999); // the first one
+    expect(openChest(s, rift, () => 0.251).stone).toBeUndefined();
+    expect(openChest(s, rift, () => 0.249).stone).toBe(true);
+    expect(openChest(s, field, () => 0.999).stone).toBe(true);
+    expect(stones(s)).toBe(3);
+  });
+
+  it('the chest of a field elite says so; the stone lies on top of everything else in it', () => {
+    const rng = makeRng(2), s = player(30), b = startBattle(s, WORDS.find((w) => w.de === 'Apfel')!, rng);
+    Object.assign(b, { outcome: 'win', elite: { scene: 'r1-a1', words: ['a', 'b', 'c'], seg: 2, review: false } });
+    const { chest } = applyWin(s, b, rng);
+    expect(chest?.elite).toBe('r1-a1');
+    const r = openChest(s, { ...chest!, kind: 'crystal', gear: 'purple' }, rng, true);
+    expect(r.stone).toBe(true);
+    expect(r.items).toHaveLength(1);
+    expect(r.gold * r.shards).toBeGreaterThan(0);
+    expect(stones(s)).toBe(1);
+  });
+
+  it('no other chest has one', () => {
+    const rng = makeRng(4), s = player(100, []);
+    for (const kind of ['wood', 'iron', 'gold', 'forgotten'] as const) for (let i = 0; i < 40; i++) expect(openChest(s, { kind, ilvl: 100 }, rng).stone).toBeUndefined();
+    expect(s.forge?.stones).toBeUndefined();
   });
 
   it('about one from every four chests at 6 : 3 : 1', () => {

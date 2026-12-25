@@ -113,7 +113,7 @@ import { REGION_PERSUADE, regionPersuade } from '../data/persuadeRegions';
 import { ltCheck } from '../net/languageTool';
 import { aiTask, byAi, type ReadResult } from '../core/written';
 import type { Reading } from '../core/readSentence';
-import { stoneWords, type StoneTask } from '../core/reforge';
+import { stones, stoneWords, type StoneTask } from '../core/reforge';
 import { berlinHour, CHARM, CHARM_BY_ID, equippedCharms, grantSlang, rotateCard, shoutCharm, SLANG, slangOwed, type ShoutResult } from '../core/charms';
 import { floorRun, floorsOf, GRAM_DUNGEON, markCleared, type DungeonKind, type Floor } from '../core/gram/dungeons';
 import { fullForm, fullFormLong, genderOf, hasArticleQuestion, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
@@ -1915,7 +1915,20 @@ export class Controller {
     const elite = this.eliteOpened;
     this.eliteOpened = null;
     if (elite) this.eliteDone(elite);
+    this.teachStone();
     this.nextChest();
+  }
+
+  /** The first 重铸石 (1.0.121): what it is for, once, as soon as its chest is put away. */
+  private teachStone(): void {
+    const s = this.state;
+    if (s.flags.stoneTaught || !stones(s)) return;
+    s.flags.stoneTaught = true;
+    say([
+      { who: SYS, text: '【重铸石】能换掉一件装备的一条词缀。按 C，点那件装备，再点「重铸」。' },
+      { who: SYS, text: '要写对一句德语。写错不扣石头；新的不好，就留着原来的。' },
+      ...(s.level >= GEM.from ? [{ who: SYS, text: '它不是言石：言石刻着语法，镶在装备上；重铸石用一次就没了。' }] : []),
+    ]);
   }
 
   /** A field elite is beaten and its chest is put away (once per elite, also when the page was reloaded in between). The

@@ -19,7 +19,7 @@ import { BLIND_FROM, blindBoxes, boxLabel, boxPrice, buyBox } from '../core/blin
 import { FAMILIES } from '../data/families';
 import { loadout, owned, POOL, slotCount } from '../core/skillPool';
 import { phraseCards, splitSentenceZh } from '../core/combat';
-import { gemText } from '../core/gems';
+import { GEM, gemText } from '../core/gems';
 import { CHARM, CHARM_BY_ID, equipCharm, equippedCharms, SLANG } from '../core/charms';
 import { SAYINGS, SAYING_CFG } from '../data/sayings';
 import { MASTERY, masteryFree, masteryIn, masteryPts, spendMastery, type MasteryTrack } from '../core/mastery';
@@ -39,7 +39,7 @@ import { BATCH_ZH, pendingScenes, regionLeft, screenBatches, screenPool, type Sc
 import type { CampRun } from '../core/campCheck';
 import { bandRange, levelFor, PLACE, PLACE_CAP, regionFor, topPassed, type PickBoard, type PlaceRun } from '../core/placement';
 import { chestName, isEliteChest, type ChestResult, type HeldChest } from '../core/chest';
-import { chestPicture, lockRule, lockSays, lootLine, noItemLine, playChest } from './chestFx';
+import { chestPicture, lockRule, lockSays, lootLine, noItemLine, playChest, stoneRow } from './chestFx';
 import { favour, FAVOUR, QUESTS, type QuestId } from '../core/quests';
 import { canCheck, chapterOf, chapterTasks, currentItem, currentTask, isDone, placedPast, isMust, MAIN, MAIN_TASKS, mainTaskOfScene, taskMinutes, taskProgress, upcoming, type MainRun } from '../core/mainline';
 import { MAIN_CHAPTERS, type MainTask } from '../data/mainline';
@@ -80,7 +80,7 @@ import { solveBody, solveTitle, type SolveView } from './solveUi';
 import { replyBox } from './replyBox';
 import { HEAR_FIRST } from './saidLine';
 import { talkPage, type TalkPage } from './talkPage';
-import { canReforge, stones, waiting } from '../core/reforge';
+import { canReforge, REFORGE, stones, waiting } from '../core/reforge';
 import { ReforgePage } from './reforgePage';
 import { askEl, essayPage, markedText, marksEl, saidEl, type EssayActs, type EssayPage } from './essayPage';
 import { essayLine, marksOf, sameText, tooShort } from '../core/essay';
@@ -1995,6 +1995,7 @@ export class Panels {
     if (!c.plain) wrap.append(h(`div.feedback.${r.ok ? 'ok' : 'no'}`, r.ok ? '锁开了：' : '锁没认出来，正确是 ', nounEl(c.word), r.ok ? (!isEliteChest(kind) ? '。品质各掷了两次。' : r.rolls.length ? '。碎片翻倍，品质掷了两次。' : '。碎片翻倍。') : '。箱子还是开了。'));
     if (lootLine(r)) wrap.append(h('p', lootLine(r)));
     if (noItemLine(kind, r)) wrap.append(h('p.muted', `${noItemLine(kind, r)}。`));
+    if (r.stone) wrap.append(h('p.stone-row', ...stoneRow()));
     const bag = h('div.bag');
     for (const it of r.items) bag.append(h(`div.item.${it.quality}`, h('div', this.itemBody(it))));
     wrap.append(bag);
@@ -3039,6 +3040,7 @@ export class Panels {
               ['宝箱', '三种，◈ 越多，越可能有装备，品质也越好。打精英时一题都没答错，更容易掉好箱子。连着两箱没有，下一箱必有。'],
               ['首领', '第一次打倒给金箱。之后每天前 3 次给铁箱，所有首领合在一起算。'],
               ['碎片换档', '打怪攒碎片，每够一档就回篝火换一件高一档的，第一件免费。档位越高，伤害越高。'],
+              ...(s.level >= REFORGE.from ? [['重铸石', `精英的宝箱里有时会有，用来换掉装备的一条词缀。按 {C} 点一件装备，点「重铸」，写对一句德语；新的不好就留原来的。${s.level >= GEM.from ? '它不是言石：言石刻着语法，镶在装备上。' : ''}`] as [string, string]] : []),
             ] as Array<[string, string]>,
           }]
         : []),

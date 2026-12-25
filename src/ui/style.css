@@ -360,6 +360,7 @@ body.chest-playing #modal { visibility: hidden; }
 #chest-fx .cfx-items { display: flex; flex-direction: column; gap: 6px; min-height: 28px; text-align: left; }
 #chest-fx .cfx-item { display: flex; align-items: center; gap: 8px; min-height: 32px; color: #e8dccf; }
 #chest-fx .cfx-item.pop { animation: cfx-pop 0.28s ease-out; }
+.stone-row { display: flex; align-items: center; gap: 8px; }
 @keyframes cfx-pop { from { transform: translateY(-14px) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
 #chest-fx .cfx-pair { display: inline-flex; gap: 4px; margin-right: 4px; }
 #chest-fx .cfx-roll { display: inline-block; min-width: 34px; padding: 2px 4px; font-size: 12px; text-align: center; border: 1px solid var(--q); color: var(--q); background: #140a0c; }
