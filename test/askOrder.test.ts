@@ -111,6 +111,16 @@ function auxOn(b: Battle, page: string): boolean {
   return !!e && page.split(' ¦ ').some((x) => holds(x, flat(e.pp)) && AUX[e.aux].split(' ').some((a) => holds(x, a)));
 }
 
+/** The answer of a grammar gap between its neighbours (ein glas wasser). At the edge of a sentence one is enough: after
+ *  「Er möchte am Abend Gitarre spielen.」 no 「___ Abend lese ich.」. */
+function spotOf(q: Question): string {
+  const bare = (x: string): string => x.replace(/（[^）]*）/g, '').trim();
+  const [left, right, more] = q.gram ? q.gram.focus.split(/_{3,}/) : [];
+  if (left === undefined || right === undefined || more !== undefined) return '';
+  const a = /[.?!:–—]$/.test(bare(left)) ? '' : flat(bare(left)).split(' ').pop(), z = /^[.?!]/.test(bare(right)) ? '' : flat(bare(right)).split(' ')[0];
+  return a || z ? `${a} ${flat(q.answer)} ${z}`.trim() : '';
+}
+
 /** What makes two questions the same one to the player: the task, what is heard or read, the right answer. */
 const face = (q: Question): string =>
   [q.type === 'steady' ? 'choose' : q.type, q.write, q.scrambled ? 'letters' : flat(q.write === 'order' ? q.full : q.focus), flat(q.listen), flat(q.gram?.prompt), flat(q.gram?.passage), q.type === 'conj' ? flat(q.prompt) : '', flat(q.answer)].join('|');
@@ -120,8 +130,11 @@ interface Seen {
   /** Printed when a rule is broken. */
   story: string[];
   right: Set<string>;
-  /** Questions that were missed. */
+  /** Questions that were missed; the last of them on the grammar or the order of one of its sentences. */
   wrong: Set<string>;
+  lost?: { face: string; line: string; spot: string };
+  /** The last question was one by ear, which stands between two tries at another. */
+  ear?: boolean;
   forms: Set<string>;
   /** Sentences that were a right answer as a whole (put in order, written, nicht put in its place). */
   whole: Set<string>;
@@ -213,6 +226,9 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
     });
     if (q.type === 'pickZh' ? other && !b.gramDungeon : flat(q.answer) === m.said.full || holds(m.said.line, flat(typedInto(q) ?? q.answer))) bad(`3 怪刚在上一页说过这一句，只含糊了它自己的词：${m.said.line} → ${q.answer}`);
   }
+  // Two by ear in a row: the first was to stand between two tries, so the missed one is next (unless the last page said it).
+  const { lost } = m;
+  if (m.ear && last && !last.ok && q.type === 'pickZh' && q.listen && lost && !m.right.has(lost.face) && !m.lines.includes(lost.line) && m.said?.full !== lost.line && !holds(m.page, lost.spot)) bad(`4 听整句答错了，又连着听一句，写错的那一题还等着：${lost.line}`);
   const oneLeft = !!b.notice && q.gram?.sys === 'notice'; // ⑧
   if (last?.face === same && !last.ok && !oneLeft && !q.whispered) bad('2 刚答错的同一题马上原样再问');
   // (Let through with a slip in the word itself: after a miss its gap in there is the only other question.)
@@ -233,12 +249,7 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
     if (last?.ok && !samePlural && !named && m.retry !== same && holds(m.page, given)) bad(`3 答案「${typed}」刚在上一页露过`);
   }
   // Kann ich bitte ein Glas Wasser haben? is on the page: no 「Ein ___ Wasser, bitte.」
-  const [left, right, more] = q.gram ? q.gram.focus.split(/_{3,}/) : [];
-  // (Nor after 「Er möchte am Abend Gitarre spielen.」 a 「___ Abend lese ich.」: at the edge of a sentence one neighbour is enough.)
-  const bare = (x: string): string => x.replace(/（[^）]*）/g, '').trim();
-  const spot = right !== undefined && more === undefined
-    ? [/[.?!:–—]$/.test(bare(left)) ? '' : flat(bare(left)).split(' ').pop()!, flat(q.answer), /^[.?!]/.test(bare(right)) ? '' : flat(bare(right)).split(' ')[0]].filter(Boolean)
-    : [];
+  const right = q.gram?.focus.split(/_{3,}/)[1], spot = spotOf(q);
   // Er kann sich ___ kaufen. → kein Auto. After that no 「Er kann sich ___ Auto kaufen.」, nor 「Wir haben ___ Auto.」 → kein.
   if (right !== undefined && !ownKind(b, q)) {
     const a = flat(q.answer), next = `${a} ${flat(right).split(' ')[0]}`;
@@ -247,7 +258,7 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
   // Nothing else left: one that was missed, with a hint. (When the player asks for the hint, it looks the same with a word
   // that has one sentence: its 改成完成时 was missed, then 墨水风暴 on the very sentence.)
   const hintAgain = !!q.whispered && last?.ok === false && (move !== 'whisper' || last.face === same || ((EXAMPLES[w.id] ?? []).length < 2 && m.wrong.has(same)));
-  if (spot.length > 1 && !hintAgain && holds(m.page, spot.join(' '))) bad(`3 要填的「${spot.join(' ')}」刚在上一页露过`);
+  if (!hintAgain && holds(m.page, spot)) bad(`3 要填的「${spot}」刚在上一页露过`);
   // Ich komme auch mit. was just put in order: all of Ich komme auch. stands in it.
   const wrote = q.write === 'order' || q.type === 'sentence' ? flat(q.answer) : '';
   if (last?.ok && wrote && !b.phrase && m.lines.some((x) => holds(x, wrote))) bad(`3 要写的整句「${q.answer}」刚在上一页露过`);
@@ -440,8 +451,10 @@ function note(b: Battle, q: Question, move: Move, m: Seen, ok: boolean, whole: s
   m.last = { face: face(q), ok };
   if (w.art && ['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'eines'].some((x) => holds(m.page, `${x} ${flat(w.de)}`))) m.article = true;
   if (auxOn(b, m.page) || (q.type === 'steady' && !!q.options?.includes('der'))) m.article = true;
+  m.ear = q.type === 'pickZh' && !!q.listen;
   if (!ok) {
     m.wrong.add(face(q));
+    if (!ownKind(b, q) && (q.gram || q.write === 'order')) m.lost = { face: face(q), line: flat(q.gram?.full ?? q.full), spot: spotOf(q) };
     return;
   }
   m.right.add(face(q));
