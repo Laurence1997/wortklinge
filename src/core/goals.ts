@@ -6,7 +6,9 @@ import { gearRegion, regionTier, type GameState } from './state';
 import { levelCapFor } from './stages';
 import { UNLOCK, UNLOCK_TEXT, unlockHead } from './unlocks';
 import { GEM, gemTitle } from './gems';
-import { FORGE, SET_FOUR, setCounts, setDef } from './forge';
+import { FORGE, setDef, setRegion, setText } from './forge';
+import { requiredLevel } from './loot';
+import { setCounts } from './sets';
 import { SCENES } from '../data/world';
 import { BOSS } from '../data/boss';
 import { BOSS2 } from '../data/boss2';
@@ -98,13 +100,15 @@ export function goalCandidates(s: GameState): Goal[] {
     }
   }
 
-  // 套装: one piece short of the 2- or 4-piece bonus.
+  // 套装: one piece short of the 2- or 4-piece bonus, while that piece is to be had (in the bag, or in the chests here).
   if (s.level >= FORGE.setFrom) {
     for (const [reg, n] of Object.entries(setCounts(s))) {
-      const d = setDef(Number(reg));
+      const set = Number(reg), d = setDef(set);
       if (!d || (n !== 1 && n !== 3)) continue;
-      const what = n === 1 ? '2 件奖励' : `4 件奖励（${SET_FOUR[d.four]}）`;
-      out.push({ kind: 'set', title: d.zh, left: GOALS.setLeft, text: `「${d.zh}」再穿 1 件就开${what}。`, short: `${d.zh}再 1 件开${n === 1 ? ' 2' : ' 4'} 件奖励` });
+      const held = s.bag.find((it) => it.set === set && s.equipped[it.slot]?.set !== set && requiredLevel(it) <= s.level);
+      if (!held && setRegion(s) !== set) continue;
+      const bonus = `${n + 1} 件奖励：${setText(set, n + 1)}`;
+      out.push({ kind: 'set', title: d.zh, left: GOALS.setLeft, text: held ? `穿上背包里的「${held.name}」，就开 ${bonus}。` : `「${d.zh}」再穿 1 件，就开 ${bonus}。这里的精英宝箱会出。`, short: `${d.zh}再 1 件开 ${bonus}` });
     }
   }
   return out;

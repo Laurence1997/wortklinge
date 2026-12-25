@@ -7,6 +7,7 @@ import { convertLegacyAffixes, gearMain } from './loot';
 import { UNLOCK } from './unlocks';
 import { levelCapFor } from './stages';
 import { masteryAffix } from './mastery';
+import { setAffix } from './sets';
 
 /** 全量筛选 question order (1.0.46: 语气词 first, then easy to hard); a saved cursor of another order is reset. */
 export const SCREEN_ORDER = 3; // 1.0.103: A1 语气词 only, then by level, content words first
@@ -361,17 +362,17 @@ export function engraved(s: GameState, word: 'auch' | 'denn' | 'mal' | 'doch'): 
   return Object.values(gear(s)).filter((it) => it && !it.unidentified && it.socket === word).length;
 }
 
-/** 伤害 +% from affixes: gear's add up to at most CONFIG.gear.dmgAffixCap (+30%); 言灵精通 comes on top. */
+/** 伤害 +% from affixes: gear's add up to at most CONFIG.gear.dmgAffixCap (+30%); 言灵精通 and 2 pieces of a set come on top. */
 export function dmgAffix(s: GameState): number {
   let t = 0;
   for (const it of Object.values(gear(s))) if (!it?.unidentified) for (const a of it?.affixes ?? []) if (a.key === 'dmg') t += a.value;
-  return Math.min(CONFIG.gear.dmgAffixCap, t) + masteryAffix(s.flags, 'dmg');
+  return Math.min(CONFIG.gear.dmgAffixCap, t) + masteryAffix(s.flags, 'dmg') + setAffix(s, 'dmg');
 }
 
 export function affixTotal(s: GameState, key: string): number {
   let t = 0;
   for (const it of Object.values(gear(s))) if (!it?.unidentified) for (const a of it?.affixes ?? []) if (a.key === key) t += a.value;
-  return t + masteryAffix(s.flags, key);
+  return t + masteryAffix(s.flags, key) + setAffix(s, key);
 }
 
 export interface LevelUpResult {

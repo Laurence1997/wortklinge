@@ -12,7 +12,8 @@ import { studySeries, studyTotals } from '../core/studyLog';
 import { AFFIX_ZH, itemScore, LEGENDARY, mainStatText, PHONES_PER_TIER, QUALITY_ZH, requiredLevel, SLOT_ZH } from '../core/loot';
 import { cutStatus, gapZh, kindOf, stageOf } from '../core/srs';
 import { affinityOf, attack, critChance, dayKey, gearRegion, maxHp, now } from '../core/state';
-import { shardBalance } from '../core/forge';
+import { FORGE, setChange, setDef, setText, shardBalance } from '../core/forge';
+import { setCounts } from '../core/sets';
 import type { AffixKey, Item, Slot, Word, WordProgress } from '../core/types';
 import { has, UNLOCK } from '../core/unlocks';
 import { BLIND_FROM, blindBoxes, boxLabel, boxPrice, buyBox } from '../core/blindbox';
@@ -555,6 +556,9 @@ export class Panels {
         h('div.pd-col', ...(['dict', 'glasses', 'phones'] as Slot[]).map(slotCell)),
       ),
     );
+    // 主题套装: the sets whose bonus is on, and what two more pieces would add.
+    for (const [r, n] of Object.entries(setCounts({ equipped: s.equipped })).map((x) => x.map(Number)))
+      if (n >= 2) wrap.append(h('div.small', { style: 'margin-top:8px' }, h('b', { style: 'color:var(--good)' }, `${setDef(r)?.zh} ${n} 件`), `：${setText(r, 2)}`, n >= 4 ? `，${setText(r, 4)}` : h('span.muted', `。4 件：${setText(r, 4)}`)));
 
     // 重铸石: nothing here until there is one, or new lines wait for a choice (then for that piece alone).
     const wait = waiting(s);
@@ -652,7 +656,13 @@ export class Panels {
 
   private compareLine(it: Item, diff: number, tooHigh: boolean): HTMLElement | string {
     if (tooHigh) return h('div.worse', `需要 ${requiredLevel(it)} 级才能穿`);
-    return diff > 0 ? h('div.better', '▲ 比身上的好') : diff < 0 ? h('div.worse', '▼ 不如身上的') : '';
+    const { opens, ends } = setChange(this.ctrl.state, it);
+    return h(
+      'div',
+      diff > 0 ? h('div.better', '▲ 比身上的好') : diff < 0 ? h('div.worse', '▼ 不如身上的') : '',
+      ...opens.map((x) => h('div.better', `会开${x}`)),
+      ...ends.map((x) => h('div.worse', `会丢掉${x}`)),
+    );
   }
 
   /** The hover card (one floating box for the whole page; it follows the mouse and never takes clicks). */
@@ -2304,7 +2314,17 @@ export class Panels {
       it.socket === undefined ? '' : h('div.aff', { style: 'color:var(--gold, #ffcf4a)' }, it.socket === '' ? '语气词孔：空的（找导师 Greta 刻 auch、denn，45 级起 mal、doch）' : it.socket === 'auch' ? '语气词 auch：齐鸣打到的其他怪伤害 +20%' : it.socket === 'denn' ? '语气词 denn：难题答对伤害 +20%' : it.socket === 'mal' ? '语气词 mal：终结技整句在请求句里用上 mal，伤害 +20%' : '语气词 doch：终结技整句里用上 doch，伤害 +20%'),
       it.gem ? h('div.aff', { style: 'color:#7fd6ff' }, `${QUALITY_ZH[it.gem.q]}${gemText(it.gem)}`) : '',
       it.legendary ? h('div.aff', { style: 'color:var(--q-orange)' }, `传说：${LEGENDARY[it.legendary].zh}——${LEGENDARY[it.legendary].fx}`) : '',
+      ...this.setRows(it),
     );
+  }
+
+  /** 主题套装 (101 级): how many pieces of this one's set you wear and what 2 and 4 give; the bonus that is on has a tick. */
+  private setRows(it: Item): HTMLElement[] {
+    const d = it.set ? setDef(it.set) : null;
+    if (!d) return [];
+    const n = setCounts({ equipped: this.ctrl.state.equipped })[d.region] ?? 0;
+    const row = (k: number) => h('div.aff', n >= k ? { style: 'color:var(--good)' } : {}, `${n >= k ? '✓ ' : ''}${k} 件：${setText(d.region, k)}`);
+    return [h('div.aff', `「${d.zh}」身上 ${n} 件`), row(2), row(4)];
   }
 
   // ---- Codex -------------------------------------------------------------------
@@ -3029,7 +3049,7 @@ export class Panels {
           ...(s.level >= 5 ? [['写句子', '终结技写一句话：意思一样、德语没错就算对，不必和原句一样。错一两处也打中，伤害少一些，改好的句子会摆出来。'] as [string, string]] : []),
           ['连斩', '离开篝火后连着打赢，每场经验金币 +1%，最多 +20%。回篝火把金币存下。'],
           ...(has(s.level, 'elite') ? [['三选一', '打倒精英后挑一个强化：{1} {2} {3} 拿，{4} 不要，换成金币。最多带 3 个，回篝火休息就清空。倒下了，它们和金币一起留在那只怪身上。'] as [string, string]] : []),
-          ...(s.level >= 81 ? [['即时战', '怪会读条出招，读条时答对它就落空。不想赶时间，就在设置里关掉。'] as [string, string]] : []),
+          ...(s.level >= 81 ? [['即时战', '怪会读条出招，读条时答对它就落空。读条走完还没答对，就照答错挨打。不想赶时间，就在设置里关掉。'] as [string, string]] : []),
         ],
       },
       ...(has(s.level, 'elite')
@@ -3041,6 +3061,7 @@ export class Panels {
               ['首领', '第一次打倒给金箱。之后每天前 3 次给铁箱，所有首领合在一起算。'],
               ['碎片换档', '打怪攒碎片，每够一档就回篝火换一件高一档的，第一件免费。档位越高，伤害越高。'],
               ...(s.level >= REFORGE.from ? [['重铸石', `精英的宝箱里有时会有，用来换掉装备的一条词缀。按 {C} 点一件装备，点「重铸」，写对一句德语；新的不好就留原来的。${s.level >= GEM.from ? '它不是言石：言石刻着语法，镶在装备上。' : ''}`] as [string, string]] : []),
+              ...(s.level >= FORGE.setFrom ? [['套装', '精英的宝箱里有时是本区的套装件，名字带「套」。同一套穿齐 2 件、4 件各有奖励，点开装备就看得到是什么。'] as [string, string]] : []),
             ] as Array<[string, string]>,
           }]
         : []),
