@@ -5,7 +5,7 @@
 // better one. Any key or click jumps to the end; the screen flash is in reds, not white. The timing is in chestPlan.ts.
 // 精英宝箱 (1.0.118): the same climb. White light alone means gold and shards only; the first green says there is an item.
 
-import { isEliteChest, type ChestKind, type ChestResult } from '../core/chest';
+import { CHESTS, isEliteChest, type ChestKind, type ChestResult } from '../core/chest';
 import type { Item, Quality } from '../core/types';
 import { chestCanvas, runesOf } from './chestArt';
 import { chestPlan, isGrand, tier } from './chestPlan';
@@ -234,7 +234,7 @@ export const lockRule = (kind: ChestKind): string =>
 /** The animation's title, read while the chest is still shut. An elite's chest may turn out to hold no gear, so its second
  *  quality roll is not promised here: the item's own line shows it. */
 export const lockSays = (kind: ChestKind, ok: boolean): string =>
-  !ok ? '锁没认出来，箱子照样打开' : isEliteChest(kind) ? '锁开了，碎片翻倍' : '锁开了，品质各掷两次';
+  !ok ? '锁没认出来，箱子照样打开' : isEliteChest(kind) ? '锁开了，碎片翻倍' : `锁开了，品质${CHESTS[kind].items > 1 ? '各' : ''}掷两次`;
 
 /** The chest on the 言灵锁 panel, so you see which one you got before you write. A 精英宝箱 lights its ◈ one by one. */
 export function chestPicture(kind: ChestKind, calm: boolean, rune: (n: number) => void): HTMLElement {

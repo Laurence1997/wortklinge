@@ -11,7 +11,11 @@ import type { GameState } from './state';
 import type { AffixKey, Item, Quality, Slot } from './types';
 
 export const SHOP_SLOTS = 8;
-export const PRICE: Record<Quality, number> = { white: 0.04, green: 0.1, purple: 0.5, orange: 0, red: 0 };
+/** What a piece costs on the shelf. Purple is 1 since 1.0.118.1 (Lucas; it was 0.5), so gold is no way around the elites'
+ *  chests: an hour's gold buys about 2 of them, not 4. */
+export const PRICE: Record<Quality, number> = { white: 0.04, green: 0.1, purple: 1, orange: 0, red: 0 };
+/** What selling counts from. Kept apart, so a dearer shelf does not make her pay more. */
+const WORTH: Record<Quality, number> = { ...PRICE, purple: 0.5 };
 const STOCK_WEIGHTS: Array<[Quality, number]> = [['white', 60], ['green', 32], ['purple', 8]];
 export const REFRESH_BASE = 0.05;
 export const SELL_SHARE = 0.2;
@@ -88,8 +92,8 @@ export function price(s: GameState, it: Item): number {
 }
 
 export function sellPrice(s: GameState, it: Item): number {
-  // The 说服 discount is for buying only: selling is priced off the full price.
-  return Math.max(1, Math.round(hourGold(s) * PRICE[it.quality] * SELL_SHARE));
+  // The 说服 discount is for buying only.
+  return Math.max(1, Math.round(hourGold(s) * WORTH[it.quality] * SELL_SHARE));
 }
 
 /** First refresh each hour is free, then 0.05 hour-gold, doubling each time. */

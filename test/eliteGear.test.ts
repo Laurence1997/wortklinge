@@ -323,7 +323,7 @@ describe('精英宝箱', () => {
   });
 
   it('the gear of every chest goes into a full bag too', () => {
-    for (const [c, n] of [[{ kind: 'dark', ilvl: 30, gear: 'purple' }, 1], [{ kind: 'iron', ilvl: 30 }, 2], [{ kind: 'gold', ilvl: 30 }, 3]] as const) {
+    for (const [c, n] of [[{ kind: 'dark', ilvl: 30, gear: 'purple' }, 1], [{ kind: 'iron', ilvl: 30 }, 1], [{ kind: 'gold', ilvl: 30 }, 3]] as const) {
       const s = game(30);
       while (s.bag.length < CONFIG.loot.bagSize) s.bag.push(makeItem(makeRng(s.bag.length), 30, 'white'));
       const r = openChest(s, c, makeRng(1));

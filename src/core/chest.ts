@@ -45,7 +45,8 @@ const ELITE_DEF = { items: 0, weights: NONE, first: 'white', locked: true, goldK
 export const CHESTS: Record<ChestKind, ChestDef> = {
   wood: { items: 0, weights: NONE, first: 'white', locked: false, goldKills: 5, shards: 3 },
   forgotten: { items: 0, weights: NONE, first: 'white', locked: false, goldKills: 5, shards: 5 },
-  iron: { items: 2, weights: { white: 70, green: 24, purple: 10, orange: 1, red: 0 }, first: 'green', locked: true },
+  // One piece since 1.0.118.1 (Lucas; it was two): the chests you can count on every day hold about 10 pieces now, not 17.
+  iron: { items: 1, weights: { white: 70, green: 24, purple: 10, orange: 1, red: 0 }, first: 'green', locked: true },
   gold: { items: 3, weights: { white: 70, green: 24, purple: 5, orange: 3, red: 0 }, first: 'purple', locked: true },
   dark: ELITE_DEF,
   silver: ELITE_DEF,
