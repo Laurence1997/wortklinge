@@ -164,7 +164,7 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
   if (ownKind(b, q)) return;
   const at = step(w, q);
   if (at === 0 && m.fresh) bad('4 刚看完新词这一页，又出选择题');
-  if (at === 0 && m.wrote && last?.ok) bad('4 写对这个词以后又出选择题');
+  if (at === 0 && m.wrote && (last?.ok || q.type === 'pickDe')) bad('4 写对这个词以后又出选择题');
   // Once typing is open a choice only stands between two tries at the same word (a new word of an article: its meaning).
   if (at === 0 && m.typing && last?.ok !== false && !(b.artCtx && q.type === 'pickZh')) bad('4 能打字了，没答错又出选择题');
   if (at === 1 && m.wrote) bad('4 写对这个词以后又写它本身');

@@ -1812,8 +1812,8 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     }
     return { ...ask(x), options: shuffle(rng, [x.zh, ...wrong.slice(0, 2)]) };
   };
-  /** Between two tries at the same question when the word has no other sentence. */
-  const between = (): Question | null => hearQ() ?? [pickDe(), listenDe()].find((q): q is Question => !!q && newAsk(b, q)) ?? null;
+  /** Between two tries at the same question when the word has no other sentence. A word that was written is not picked. */
+  const between = (): Question | null => hearQ() ?? (ownDone(b) ? null : [pickDe(), listenDe()].find((q): q is Question => !!q && newAsk(b, q)) ?? null);
   /** Shown whole, or said with only its own word swallowed: its order has been on screen. A 现在完成时 monster keeps saying
    *  its Perfekt sentence. */
   const heard = (full: string) => seenNow.has(lineKey(full)) || (b.saidLines ?? []).includes(lineKey(full)) || (!!b.perfekt && lineKey(perfektFull(PERFEKT[w.de])) === lineKey(full));
