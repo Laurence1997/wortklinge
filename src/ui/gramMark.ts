@@ -10,9 +10,9 @@ import { CHAPTERS, entryById } from './rulesBook';
 export function gramMark(q: Question, w: Word | undefined, done = false): { page: string; zh: string } | null {
   const e = entryById(bookEntryOfQuestion(q, w) ?? undefined);
   if (!e) return null;
-  const words = (x: string | undefined) => normalize(x ?? '').split(/[^a-z]+/).filter((y) => y.length > 2);
+  const words = (x: string | undefined) => normalize(x ?? '').split(/[^a-z]+/).filter((y) => y.length > 2 || y === 'zu');
   const asked = words(`${q.prompt} ${q.focus}`);
   const answers = [q.answer, ...(q.alts ?? []), ...(q.gram?.alts ?? [])].flatMap(words);
-  const tells = !done && words(e.tab).some((x) => !asked.includes(x) && answers.some((a) => a.slice(0, 3) === x.slice(0, 3)));
+  const tells = !done && words(e.tab).some((x) => !asked.includes(x) && answers.some((a) => a.slice(0, 3) === x.slice(0, 3) || (x === 'zu' && a.includes(x))));
   return { page: e.id, zh: tells ? CHAPTERS[e.ch - 1].title : e.tab };
 }

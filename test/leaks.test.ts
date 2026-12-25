@@ -97,6 +97,36 @@ describe('题面上没有答案', () => {
     expect([...bad].slice(0, 20)).toEqual([]);
   });
 
+  // 「填 zu + 不定式（essen）」 was zu essen, only to be copied. Two forms to choose from (mein / meine) are a question.
+  it('自己写的语法空，题目里不写着要写的词', () => {
+    const letters = (x: string) => flat(x).split(/[^a-z]+/).filter(Boolean);
+    const s = newGame('L', 'student');
+    s.level = 200;
+    s.region = 16;
+    const rng = makeRng(12);
+    const bad = new Set<string>();
+    let seen = 0;
+    const look = (t: { options?: string[]; prompt: string; zh?: string; focus: string; answer: string; sys: string } | null) => {
+      if (!t || t.options || !t.focus.includes('___')) return;
+      seen++;
+      const p = t.prompt.replace(t.zh ?? '', '');
+      const said = p.replace(/（[^）]*）/g, ' ');
+      if (/[a-zäöüß…]+ ?(?:[、/]|还是|或) ?[a-zäöüß…]+/i.test(said)) return;
+      const given = letters([...(p.match(/（[^）]*）/g) ?? []), ...(t.focus.match(/（[^）]*）/g) ?? [])].join(' '));
+      const has = letters(said);
+      if (letters(t.answer).some((x) => !given.includes(x) && has.includes(x))) bad.add(`${t.sys}：${p} | ${t.focus} → ${t.answer}`);
+    };
+    for (const sys of GRAM_SYSTEMS) {
+      let left = 80;
+      for (const w of WORDS) {
+        for (const t of allLineTasks(w, sys)) look(t);
+        if (left-- > 0) look(gramTaskOf(s, sys, w, rng));
+      }
+    }
+    expect(seen).toBeGreaterThan(3000);
+    expect([...bad].slice(0, 20)).toEqual([]);
+  });
+
   it('带连字符的名词也认得出冠词', () => {
     for (const w of WORDS.filter((x) => hasArticleQuestion(x) && x.de.includes('-') && !x.plOnly)) expect([w.de, typedArticle(fullForm(w), w)]).toEqual([w.de, w.art]);
   });

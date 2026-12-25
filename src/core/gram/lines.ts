@@ -523,9 +523,21 @@ const ZU_INF: Spec = {
   sys: 'zuInf',
   re: /, [^,.!?]*\b(zu [a-zäöüß]{3,}en)[,.!?]/,
   group: 1,
-  prompt: '填 zu + 不定式',
+  // (Not «zu + 不定式»: with essen beside it that would be the answer, only to be copied.)
+  prompt: '把动词的正确形式填进去',
   rule: 'Es ist wichtig / Ich habe vor / Er rät mir … 后面的动作用 zu + 不定式，放句末；可分动词 zu 夹在中间（anzurufen）。',
   hint: (a) => a.slice(3),
+};
+const unZu = (a: string): string => a.replace(/^(.+?)zu(?=[a-zäöüß]{2,}n$)/, '$1');
+let verbs: Set<string> | undefined;
+const isVerb = (x: string): boolean => (verbs ??= new Set([...Object.keys(CONJ), ...WORDS.filter((w) => w.pos === 'v').map((w) => w.de)].map((v) => v.replace(/^sich /, '')))).has(x);
+/** Ich bin an der Reihe, abzuwaschen. (abwaschen): zu stands inside a separable verb. */
+const ZU_SEP: Spec = {
+  ...ZU_INF,
+  re: new RegExp(`${L}([a-zäöüß]+zu[a-zäöüß]{2,}n)(?=[,.!?]|$)`),
+  // (Wir sollten einen Arzt hinzuziehen: a verb that begins with hinzu or dazu may have no zu of its own.)
+  skip: (m) => /^(hinzu|dazu)(?!zu)/.test(m[1]) || !isVerb(unZu(m[1])),
+  hint: unZu,
 };
 const CONNECTOR: Spec = {
   sys: 'zuInf',
@@ -1063,7 +1075,7 @@ export const LINE_GENS: Partial<Record<GramSys, Gen>> = {
   future: one(FUTURE),
   relative: one(RELATIVE),
   passive: one(PASSIVE),
-  zuInf: one(ZU_INF, CONNECTOR),
+  zuInf: one(ZU_INF, ZU_SEP, CONNECTOR),
   alsWenn: one(ALS_WENN),
   plq: one(PLQ),
   nachdem: one(NACHDEM),
@@ -1149,7 +1161,7 @@ export const LINE_LV: Partial<Record<GramSys, number>> = {
 
 /** For tests and the dev panel: every task one system can make on one word. */
 export function allLineTasks(w: Word, sys: GramSys): GramTask[] {
-  const specs: Record<string, Spec[]> = { twoway: [TWOWAY], woher: [WOHER], posVerb: [POS_VERB], negAdv: [NEG_ADV], k2: [K2], future: [FUTURE], relative: [RELATIVE], passive: [PASSIVE], zuInf: [ZU_INF, CONNECTOR], alsWenn: [ALS_WENN], plq: [PLQ], nachdem: [NACHDEM], lassen: [LASSEN], passPast: [PASS_PAST], genitive: [GENITIVE], genPrep: [GEN_PREP], nDecl: [N_DECL], nomAdj: [NOM_ADJ], tempClause: [TEMP_CLAUSE], compare: [COMP, SUP], indirect: [OB], k1: [K1], fvg: [FVG], passAlt: [SEIN_ZU, LASSEN_SICH, BAR], nomPrep: [NOM_PREP], hinHer: [HIN_HER], k2Past: [K2_PAST], alsOb: [ALS_OB], b2Conj: [B2_CONJ], adjPrep: [ADJ_PREP_SPEC], sodass: [SODASS], ohneZu: [OHNE_ZU], relWas: [REL_WAS], irgend: [IRGEND], modalPerf: [MODAL_PERF] };
+  const specs: Record<string, Spec[]> = { twoway: [TWOWAY], woher: [WOHER], posVerb: [POS_VERB], negAdv: [NEG_ADV], k2: [K2], future: [FUTURE], relative: [RELATIVE], passive: [PASSIVE], zuInf: [ZU_INF, ZU_SEP, CONNECTOR], alsWenn: [ALS_WENN], plq: [PLQ], nachdem: [NACHDEM], lassen: [LASSEN], passPast: [PASS_PAST], genitive: [GENITIVE], genPrep: [GEN_PREP], nDecl: [N_DECL], nomAdj: [NOM_ADJ], tempClause: [TEMP_CLAUSE], compare: [COMP, SUP], indirect: [OB], k1: [K1], fvg: [FVG], passAlt: [SEIN_ZU, LASSEN_SICH, BAR], nomPrep: [NOM_PREP], hinHer: [HIN_HER], k2Past: [K2_PAST], alsOb: [ALS_OB], b2Conj: [B2_CONJ], adjPrep: [ADJ_PREP_SPEC], sodass: [SODASS], ohneZu: [OHNE_ZU], relWas: [REL_WAS], irgend: [IRGEND], modalPerf: [MODAL_PERF] };
   const out = (specs[sys] ?? []).flatMap((sp) => build(w, sp));
   if (sys === 'compare') out.push(...alsWieTask(w));
   if (sys === 'dblConj') out.push(...dblConjTask(w));

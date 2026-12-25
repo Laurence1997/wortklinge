@@ -29,7 +29,7 @@ export function gramTaskKey(t: Pick<GramTask, 'sys' | 'full' | 'focus' | 'answer
 export function saysItself(t: Pick<GramTask, 'sys' | 'focus' | 'answer'>): boolean {
   const flat = (x: string) => normalize(x).replace(/[^\p{L}]+/gu, ' ').trim();
   const a = flat(t.answer);
-  if (!a || !t.focus.includes('___') || !(t.sys === 'adj' || finiteSet().has(t.answer.toLowerCase()))) return false;
+  if (!a || !t.focus.includes('___') || !(t.sys === 'adj' || t.sys === 'k2' || finiteSet().has(t.answer.toLowerCase()))) return false;
   return ` ${flat(t.focus.replace(/（[^）]*）/g, ' ').replace(/_+/g, ' '))} `.includes(` ${a} `);
 }
 
