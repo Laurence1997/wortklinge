@@ -1,6 +1,7 @@
 // Turn-based combat as a reading game: the monster says its next move in German,
 // you pick a counter, then answer a question. You act first.
 
+import { askKey, flat, floorOf, formOf, lastAsk, mayAsk, nounForm, shownBy, written, type Asked, type Layer } from './askOrder';
 import { isPreviewed } from './preview';
 import { genderHint } from './genderRules';
 import { CONFIG, DAY, HOUR, monsterHpAt, playerBaseHp } from './config';
@@ -44,7 +45,7 @@ import { gradeStorm, stormForms, type StormForm } from './storm';
 import { articlesOf, bothArticles, bothPlurals, gendersOf } from './bothRight';
 import { otherWording, slotAlts, slotIn, type SlotAlt } from './slotAlt';
 import { gradeGram, gramKey, type GramTask } from './gram/task';
-import { gramFor, GRAM_LV } from './gram/hook';
+import { gramOwn, GRAM_CFG, GRAM_LV, pickGramAsk } from './gram/hook';
 import { noteGram } from './gram/pickGram';
 import { entryForKind, entryForSys, noteBook } from './gram/bookStat';
 import { boardDue, markBoard, type ShownBoard } from './gram/boards';
@@ -124,9 +125,6 @@ export interface Question {
   /** 低语: the first letter (typed) shown as a hint; ×0.5 on a hit. */
   whisper?: string;
   whispered?: boolean;
-  /** 初见教学 (Lucas 2026-11-27): a new word's one choice question shows the word, its meaning and its sound. */
-  /** ex (1.0.54): the whole example read right after the word (the monster's line of this turn when it has one). */
-  teach?: { de: string; zh: string; def?: string; hideZh?: boolean; ex?: string };
   /** 德语释义 (1.0.12, src/core/dedef.ts): the German definition this question shows in place of the Chinese. */
   defDe?: string;
   /** 德语释义: first letter + letter count of the word (「b _ _ _ _」), on a write prompt that shows a definition. */
@@ -151,8 +149,8 @@ export interface Question {
   dict?: boolean;
   /** 直接叫名: right → retired on the spot (全量筛选 rule, 30-day 回响); wrong → learn it as usual, no penalty. */
   directName?: boolean;
-  /** 包含关系 (Lucas 2026-12-16, 1.0.103): a 「深一层」 question asked after its own word was written right this fight. */
-  deep?: 'plural' | 'pp' | 'conj' | 'form';
+  /** 代词空 (ihn / sie / es): the blank wants the pronoun, not the noun. */
+  pron?: boolean;
   /** 复习伙伴 (43): this cloze is on the partner word (id); right → it strikes with you. */
   partner?: string;
   /** 精英 2.0 碎名: the letters were on screen (shuffled) — 认得, never 会写 or the 归名 blow. */
@@ -375,8 +373,6 @@ export interface Battle {
   curse?: 'forget' | 'silence';
   /** 锈名 (27 级): the rusted look of a review monster 3+ intervals overdue (越久越肥 layers 3–4). */
   rusty?: boolean;
-  /** 审查修订: sentences shown in this fight (normalized), kept out of writing questions. */
-  seenLines?: string[];
   /** 1.0.54: sentences shown whole this fight (answered questions' sentences, the line read whole after an answer). */
   shownLines?: string[];
   /** It carried a curse at the start (pays ×1.3 XP and one more shard even once lifted). */
@@ -464,8 +460,19 @@ export interface Battle {
   challengeDirect?: boolean;
   /** 挑战怪 named right at once: the 「可斩杀」 kill leaves the word 待验证 (会写 1/2), not retired. */
   cutPend?: boolean;
-  /** 包含关系 (1.0.103): the 「深一层」 kinds already asked this fight (each once, conj twice). */
-  deepAsked?: string[];
+  /** 一场里的出题顺序 (askOrder.ts): every question answered in this fight, in order. */
+  asks?: Asked[];
+  /** What the last result page left on screen, as askOrder compares it. */
+  justShown?: string[];
+  /** 先认识它 (Lucas 2026-12-25): the page of a never-met word was read. */
+  met?: boolean;
+  /** Its article stood on the page or on a result of this fight: the stance is filled in from then on. */
+  artSeen?: boolean;
+  /** Its own word was written right without a hint this fight (a noun with its article): the kill counts as typed,
+   *  whatever question ends it. */
+  wroteClean?: boolean;
+  /** Which of its sentences the first line is (the word's answers so far: each fight starts on the next one). */
+  lineAt?: number;
   /** 斩杀 (0.6.x): this fight verifies a 待验证 word ('pend') or a retired word's 30-day 回响 check ('recheck'):
    *  glitched name, first question fixed (typing, no hint). */
   verify?: 'pend' | 'recheck';
