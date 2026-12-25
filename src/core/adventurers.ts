@@ -212,10 +212,13 @@ export function pkWords(s: GameState, region: number): Word[] {
   return WORDS.filter((w) => (w.region ?? 1) === region && w.pos !== 'phr' && (s.words[w.id]?.stage ?? 0) >= 2);
 }
 
-export function pkQuestion(s: GameState, region: number, rng: Rng): PkQuestion | null {
+/** `had`: the words of this match so far. One that already came comes again only when all of them did (1.0.120). */
+export function pkQuestion(s: GameState, region: number, rng: Rng, had?: ReadonlySet<string>): PkQuestion | null {
   const pool = pkWords(s, region);
   if (pool.length < 4) return null;
-  const w = pool[Math.floor(rng() * pool.length)];
+  const left = pool.filter((x) => !had?.has(x.id));
+  const from = left.length ? left : pool;
+  const w = from[Math.floor(rng() * from.length)];
   const r = rng();
   const sys = regionGramSys(region, s.level);
   if (sys.length && r < 0.3) {

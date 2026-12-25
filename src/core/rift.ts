@@ -62,6 +62,8 @@ export interface RiftRun {
   gold: number;
   /** Real time the run started (ms). */
   startedAt: number;
+  /** The words fought in this run (1.0.120): each comes once as long as there are others. */
+  had?: string[];
 }
 
 export function riftOpen(s: GameState): boolean {
@@ -104,7 +106,9 @@ export function riftAct(s: GameState, maxHp: number): number {
 /** Words for one rift fight: 半名 and due words first, a few 归名 ones as spot checks; never phrases or numbers. */
 export function riftWord(s: GameState, rng: () => number, t = now(s)): Word | null {
   const ok = (w: Word) => w.pos !== 'phr' && w.pos !== 'num' && !w.digit && w.family !== 'truhe';
-  const met = WORDS.filter((w) => s.words[w.id] && ok(w) && !isRetired(s.words[w.id]));
+  const known = WORDS.filter((w) => s.words[w.id] && ok(w) && !isRetired(s.words[w.id]));
+  const left = known.filter((w) => !s.rift?.had?.includes(w.id));
+  const met = left.length ? left : known;
   const review = met.filter((w) => kindOf(s, w, t) === 'due' || stageOf(s, w, t) === 2);
   const named = met.filter((w) => stageOf(s, w, t) === 3);
   // 深层: past max level, mostly the words this player forgets most (most wrong answers and relapses).

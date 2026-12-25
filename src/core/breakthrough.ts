@@ -28,6 +28,7 @@ import type { GramSys, GramTask } from './gram/task';
 import { entryForSys } from './gram/bookStat';
 import { gapTaskOn } from './gram/gaps';
 import type { TrialAnswer } from './gram/trialReport';
+import { flat } from './askOrder';
 
 /** sentences: how many of the eight in 写 are whole sentences. */
 export const BREAK = { from: 30, perPart: 8, pass: 5, sentences: 4 };
@@ -103,14 +104,22 @@ function sentenceOf(w: Word): { de: string; zh: string } | null {
   return null;
 }
 
+/** What the parts before asked: their words, and every German sentence that was heard, read or written in them. */
+export interface Had {
+  words: Set<string>;
+  said: Set<string>;
+}
+
 /** 0.7/0.8: A2 and B1 use the same four parts on their own regions' words (游戏设计 七), the grammar part asks the
- *  stage's own items (stageGrammarQs). */
+ *  stage's own items (stageGrammarQs). A sentence stands in a trial once (1.0.120): the grammar part never asks one whose
+ *  words were just read out or written. */
 export function startExam(s: GameState, rng: Rng, stage: Stage = 'A1'): Exam {
   // 审查修订 C9: a retake asks other words first (the last try's answers were shown after each miss).
   const last = new Set(String(s.flags[`examLast_${stage}`] ?? '').split(',').filter(Boolean));
   const mixed = shuffle(rng, pool(s, stage));
   const words = [...mixed.filter((w) => !last.has(w.id)), ...mixed.filter((w) => last.has(w.id))];
   const used = new Set<string>();
+  const said = new Set<string>();
   const take = (fits: (w: Word) => boolean) => {
     const w = words.find((x) => !used.has(x.id) && fits(x));
     if (w) used.add(w.id);
@@ -119,9 +128,10 @@ export function startExam(s: GameState, rng: Rng, stage: Stage = 'A1'): Exam {
   const qs: ExamQ[] = [];
   // 听: a whole sentence when the word has one, else the word; pick the Chinese from four.
   for (let i = 0; i < BREAK.perPart; i++) {
-    const w = take((x) => !!sentenceOf(x)) ?? take(() => true);
+    const w = take((x) => { const y = sentenceOf(x); return !!y && !said.has(flat(y.de)); }) ?? take(() => true);
     if (!w) break;
     const sen = sentenceOf(w);
+    said.add(flat(sen?.de ?? w.de));
     const answer = sen ? sen.zh : w.zh;
     const others = shuffle(rng, words.filter((x) => x.id !== w.id))
       .map((x) => (sen ? sentenceOf(x)?.zh : x.zh))
@@ -136,7 +146,9 @@ export function startExam(s: GameState, rng: Rng, stage: Stage = 'A1'): Exam {
       const w = take(() => true);
       if (!w) break;
       const c = makeCloze(w, 'base', rng);
-      if (c) made = { part: 'read', word: w, prompt: c.shown, options: clozeOptions(w, c.answer, rng), answer: c.answer };
+      if (!c || said.has(flat(c.full))) continue;
+      said.add(flat(c.full));
+      made = { part: 'read', word: w, prompt: c.shown, options: clozeOptions(w, c.answer, rng), answer: c.answer };
     }
     if (made) qs.push(made);
   }
@@ -149,7 +161,11 @@ export function startExam(s: GameState, rng: Rng, stage: Stage = 'A1'): Exam {
   // Then sentences of the stage's length: short ones for A1, after that two of the four with a given connector.
   const again = (kind: WholeKind): ExamQ | null => {
     let x: Whole | null = null;
-    const w = take((y) => !!(x = pickWhole(y, kind, { level: STAGE_DEF[stage].cap, met: (id) => !!s.words[id], seen: () => false, rng, exam: true })));
+    const w = take((y) => {
+      x = pickWhole(y, kind, { level: STAGE_DEF[stage].cap, met: (id) => !!s.words[id], seen: () => false, rng, exam: true });
+      return !!x && !said.has(flat(x.answer));
+    });
+    if (w && x) said.add(flat((x as Whole).answer));
     return w && x ? { part: 'write', word: w, prompt: (x as Whole).zh, answer: (x as Whole).answer, whole: x } : null;
   };
   for (let i = 0; i < BREAK.perPart; i++) {
@@ -157,7 +173,8 @@ export function startExam(s: GameState, rng: Rng, stage: Stage = 'A1'): Exam {
     const q = (n < 0 ? null : again(stage === 'A1' ? 'short' : n % 2 ? 'conj' : 'zh')) ?? wordQ();
     if (q) qs.push(q);
   }
-  qs.push(...(stage === 'A1' ? grammarQs(s, rng, STAGE_DEF[stage].regions[1], last) : stageGrammarQs(s, rng, stage, words)));
+  const had: Had = { words: used, said };
+  qs.push(...(stage === 'A1' ? grammarQs(s, rng, STAGE_DEF[stage].regions[1], last, had) : stageGrammarQs(s, rng, stage, words, had)));
   s.flags[`examLast_${stage}`] = qs.map((q) => q.word.id).join(',');
   return { qs, at: 0, right: { listen: 0, read: 0, write: 0, grammar: 0 }, over: false, stage, again };
 }
@@ -182,18 +199,20 @@ export function caseArticles(w: Word, c: 'acc' | 'dat'): string[] {
 
 /** 语法 (0.6.x): 宾格 2, 与格 2, 变位 2 (one regular, one strong), 完成时 2 (one haben, one sein), all typed into a
  *  sentence, only with words you have met, reusing the battle's case and Perfekt frames. */
-export function grammarQs(s: GameState, rng: Rng, maxRegion = 3, avoid: Set<string> = new Set()): ExamQ[] {
+export function grammarQs(s: GameState, rng: Rng, maxRegion = 3, avoid: Set<string> = new Set(), had?: Had): ExamQ[] {
   const met = (w: Word) => !!s.words[w.id];
   const fresh = (w: Word) => Number(!avoid.has(w.id)) * 2 + Number(met(w));
   const nouns = shuffle(rng, WORDS.filter((w) => w.pos === 'n' && (w.region ?? 1) <= maxRegion)).sort((a, b) => fresh(b) - fresh(a));
   const verbs = shuffle(rng, WORDS.filter((w) => w.pos === 'v' && (w.region ?? 1) <= maxRegion)).sort((a, b) => fresh(b) - fresh(a));
   const out: ExamQ[] = [];
-  const used = new Set<string>();
+  const used = new Set<string>(had?.words);
+  const fits = (full: string) => !had?.said.has(flat(full));
   // 宾格: article clozes on accusative slots (den / einen), else ihn / sie / es.
   const acc: ExamQ[] = [];
   for (const w of nouns) {
     if (acc.length >= 2) break;
-    const c = shuffle(rng, caseClozes(w, 'acc'))[0];
+    if (used.has(w.id)) continue;
+    const c = shuffle(rng, caseClozes(w, 'acc')).find((x) => fits(x.full));
     if (c) {
       acc.push({ part: 'grammar', word: w, prompt: c.shown, answer: c.answer, blanks: [c.answer], alts: caseArticles(w, 'acc'), full: c.full, hint: slotReason(w, c.answer, c.shown), zh: c.zh, entry: 'c1' });
       used.add(w.id);
@@ -202,7 +221,7 @@ export function grammarQs(s: GameState, rng: Rng, maxRegion = 3, avoid: Set<stri
   for (const w of nouns) {
     if (acc.length >= 2) break;
     if (used.has(w.id)) continue;
-    const c = shuffle(rng, pronounClozes(w))[0];
+    const c = shuffle(rng, pronounClozes(w)).find((x) => fits(x.full));
     if (c) {
       acc.push({ part: 'grammar', word: w, prompt: c.shown, answer: c.answer, blanks: [c.answer], full: c.full, hint: '宾语换成代词：阳性 ihn，阴性和复数 sie，中性 es。', zh: c.zh, entry: 'c2' });
       used.add(w.id);
@@ -214,7 +233,7 @@ export function grammarQs(s: GameState, rng: Rng, maxRegion = 3, avoid: Set<stri
   for (const w of nouns) {
     if (dat >= 2) break;
     if (used.has(w.id)) continue;
-    const c = shuffle(rng, caseClozes(w, 'dat'))[0];
+    const c = shuffle(rng, caseClozes(w, 'dat')).find((x) => fits(x.full));
     if (!c) continue;
     out.push({ part: 'grammar', word: w, prompt: c.shown, answer: c.answer, blanks: [c.answer], alts: caseArticles(w, 'dat'), full: c.full, hint: slotReason(w, c.answer, c.shown), zh: c.zh, entry: 'c1' });
     used.add(w.id);
@@ -238,7 +257,11 @@ export function grammarQs(s: GameState, rng: Rng, maxRegion = 3, avoid: Set<stri
   conjQ(true);
   // 完成时: the verb's Perfekt sentence with the auxiliary and the participle blanked.
   for (const aux of ['haben', 'sein'] as const) {
-    const w = verbs.find((x) => !used.has(x.id) && PERFEKT[x.de]?.aux === aux);
+    const w = verbs.find((v) => {
+      if (used.has(v.id) || PERFEKT[v.de]?.aux !== aux) return false;
+      const y = perfektParts(PERFEKT[v.de]);
+      return fits(`${y.before}${y.aux}${y.mid}${y.pp}${y.after}`);
+    });
     if (!w) continue;
     used.add(w.id);
     const x = perfektParts(PERFEKT[w.de]);
@@ -301,9 +324,10 @@ export const STAGE_GRAMMAR: Record<'A2' | 'B1' | 'B2', ItemGen[]> = {
   B2: [L('k1'), L('passAlt'), (w, rng) => gapTaskOn('contrast', w, rng), L('fvg'), L('nomPrep'), L('passAlt'), L('k1'), L('dblConj')],
 };
 
-export function stageGrammarQs(s: GameState, rng: Rng, stage: 'A2' | 'B1' | 'B2', words: Word[]): ExamQ[] {
+export function stageGrammarQs(s: GameState, rng: Rng, stage: 'A2' | 'B1' | 'B2', words: Word[], had?: Had): ExamQ[] {
   const out: ExamQ[] = [];
-  const used = new Set<string>();
+  const used = new Set<string>(had?.words);
+  const said = new Set<string>(had?.said);
   // Items with no fitting sentence among this pool fall back to any word in the list.
   const all = shuffle(rng, WORDS.filter((w) => w.pos !== 'phr' && !w.digit));
   for (const gen of STAGE_GRAMMAR[stage]) {
@@ -313,6 +337,7 @@ export function stageGrammarQs(s: GameState, rng: Rng, stage: 'A2' | 'B1' | 'B2'
       for (const x of src) {
         if (used.has(x.id)) continue;
         t = gen(x, rng);
+        if (t && said.has(flat(t.full))) t = null;
         if (t) {
           w = x;
           break;
@@ -322,6 +347,7 @@ export function stageGrammarQs(s: GameState, rng: Rng, stage: 'A2' | 'B1' | 'B2'
     }
     if (!t || !w) continue;
     used.add(w.id);
+    said.add(flat(t.full));
     out.push({ part: 'grammar', word: w, prompt: t.focus, answer: t.answer, options: t.options, blanks: t.options ? undefined : [t.answer], alts: t.options ? undefined : [t.answer, ...(t.alts ?? [])], full: t.full, hint: t.rule, zh: t.zh ?? t.prompt, entry: entryForSys(t.sys) ?? undefined, sys: t.sys });
   }
   void s;

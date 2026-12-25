@@ -3776,6 +3776,7 @@ export class Controller {
     const r = s.rift!;
     const word = riftWord(s, this.rng);
     if (!word) return this.riftFloor('这里没有你见过的词可抽了。');
+    (r.had ??= []).push(word.id);
     const bite = this.riftSilence();
     if (bite) toast(bite);
     const p = this.scene.player;
