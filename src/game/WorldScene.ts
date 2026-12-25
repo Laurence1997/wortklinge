@@ -44,7 +44,7 @@ export interface MonsterEntity {
   zone: ZoneId;
   isEcho: boolean;
   scripted?: 'loss' | 'trial';
-  /** Rare (gold-rimmed) or 宝箱怪: flees at half HP / turn 3, drops an iron chest. */
+  /** Rare (gold-rimmed) or 宝箱怪: flees at half HP / turn 3, drops a big wood chest. */
   rare?: boolean;
   /** 挑战怪 (rev 342): from the scene's challenge pool. */
   challenge?: boolean;
@@ -478,7 +478,8 @@ export class WorldScene extends Phaser.Scene {
 
   /** 精英按节奏出现 (9 级; 1.0.118, Lucas 2026-12-25「刷10-15个普通怪会出精英怪」): once enough monsters are beaten one elite
    *  stands on the map until it is beaten. It comes to the field you last fought in, to the scene nearest to you that has
-   *  words for it (one more than the scene's usual count), and says where. */
+   *  words for it (one more than the scene's usual count), and says where. The plain monsters of its three words are gone
+   *  into it: with nearly every word on the map, only the ones you have just beaten would be left for it. */
   placeElite(): void {
     const nav = this.nodes;
     const s = this.ctrl.state;
@@ -489,8 +490,11 @@ export class WorldScene extends Phaser.Scene {
       .sort((a, b) => a.hops - b.hops)
       .map((x) => x.sc);
     const zone = fields.find((sc) => sc.zone === s.flags.eliteZone)?.zone ?? fields[0]?.zone;
-    const pick = eliteFor(s, fields.filter((sc) => sc.zone === zone), this.aliveIds(), now(s), Math.random);
+    const plain = (m: MonsterEntity) => !m.isEcho && !m.scripted && !m.rare && !m.challenge && !m.phrase && !m.red && !m.opinion && !this.ctrl.packEntities.includes(m);
+    const taken = new Set(this.monsters.filter((m) => !plain(m)).map((m) => m.word.id));
+    const pick = eliteFor(s, fields.filter((sc) => sc.zone === zone), taken, now(s), Math.random);
     if (!pick || !zone) return;
+    for (const m of this.monsters.filter((x) => plain(x) && pick.words.includes(x.word.id))) this.drop(m);
     const sc = SCENE_BY_ID[pick.scene];
     const sp = nav.freeSpotIn(sc);
     const m = this.addMonster(WORD_BY_ID[pick.words[0]], pick.review ? 'due' : 'new', zone, sp.x, sp.y, { elite: pick });
@@ -500,9 +504,16 @@ export class WorldScene extends Phaser.Scene {
     this.time.delayedCall(50, () => this.sayElite()); // a new day fills the map a second time right away
   }
 
+  /** Off the map at once: no way of falling, nothing comes back for it. */
+  private drop(m: MonsterEntity): void {
+    m.container.destroy();
+    this.monsters = this.monsters.filter((o) => o !== m);
+  }
+
   /** Each elite is announced once; after that the status box shows where it stands. */
   private sayElite(): void {
     const s = this.ctrl.state;
+    this.ctrl.refresh();
     const el = this.monsters.find((m) => m.elite)?.elite;
     if (!el || s.flags.eliteSaid) return;
     s.flags.eliteSaid = true;
@@ -511,11 +522,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** 场景刷空: a backfill slot meant for a 残句 (removed again when the field already has one). */
   private phraseSlot(m: MonsterEntity, zone: ZoneId) {
-    if (this.monsters.some((o) => o !== m && o.phrase && o.zone === zone)) {
-      m.container.destroy();
-      this.monsters = this.monsters.filter((o) => o !== m);
-      return;
-    }
+    if (this.monsters.some((o) => o !== m && o.phrase && o.zone === zone)) return this.drop(m);
     this.makePhrase(m, zone);
   }
 

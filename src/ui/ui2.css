@@ -69,6 +69,9 @@ body.bright #hud .hud-chip b.combo { color: #b8662a; }
 #hud .hud-sub > * { white-space: nowrap; }
 #hud .hud-sub .hud-zone { display: inline; margin: 0; padding: 0; border: 0; font-size: 12px; flex: none; }
 #hud .hud-sub .hud-trip { display: inline-flex; gap: 6px; margin: 0; padding: 1px 6px; border-radius: 0; }
+#hud .hud-sub .hud-elite { flex: none; font-size: 12px; color: var(--ink); } /* 1.0.118: how far the next elite is, or where it stands */
+#hud .hud-sub .hud-elite.here { padding: 1px 6px; background: rgba(214, 120, 40, .12); cursor: pointer; }
+#hud .hud-sub .hud-elite.here:hover { background: rgba(214, 120, 40, .26); }
 #hud .hud-sub .hud-main { margin: 0; padding: 1px 6px; border-radius: 0; min-width: 0; flex: 0 1 auto; }
 /* a narrow window: the counters drop under the bars instead of running into the menu */
 @media (max-width: 1180px) {

@@ -79,8 +79,9 @@ export const isEliteChest = (k: ChestKind): k is EliteChestKind => ELITE_CHESTS.
 
 /** One row for every kind of chest an elite can leave, the plainest first. To add a kind, add its ChestKind (with its CHESTS,
  *  CHEST_ZH and look) and a row here. A better chest holds gear more often, and better gear; seeing it only says how likely.
- *  Keep the average over all rows where it is (scripts/simLoot.ts prints it): one item from about 57% of the elites, 70
- *  green / 24 purple / 6 orange. More than that and gear is easy to farm again. */
+ *  Keep the average over all rows where it is (scripts/simLoot.ts prints it): an item from about 6 of 10 elites, so about 4
+ *  per 100 monsters, some 58 green / 33 purple / 9 orange once the lock's second roll is in. More than that and gear is
+ *  easy to farm again. */
 export interface EliteChest {
   kind: EliteChestKind;
   /** How often it is the one that falls: `clean` when no question of the fight was missed, `weight` otherwise. */
@@ -94,8 +95,8 @@ export interface EliteChest {
   orange: number;
 }
 export const ELITE_CHESTS: EliteChest[] = [
-  { kind: 'dark', weight: 68, clean: 40, gear: 0.35, green: 85, purple: 14, orange: 1 },
-  { kind: 'silver', weight: 26, clean: 40, gear: 0.65, green: 70, purple: 25, orange: 5 },
+  { kind: 'dark', weight: 68, clean: 40, gear: 0.3, green: 85, purple: 14, orange: 1 },
+  { kind: 'silver', weight: 26, clean: 40, gear: 0.6, green: 70, purple: 25, orange: 5 },
   { kind: 'crystal', weight: 6, clean: 20, gear: 1, green: 40, purple: 42, orange: 18 },
 ];
 

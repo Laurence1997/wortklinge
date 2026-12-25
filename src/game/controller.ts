@@ -1712,7 +1712,7 @@ export class Controller {
         // 装备从哪里来 (1.0.118): once, for a save that was past 9 级 already (the 9 级 card says it to the others).
         if (!b.elite && has(s.level, 'elite') && !s.flags.gearSourceTold && !res.levelUp.levels.includes(UNLOCK.elite)) {
           s.flags.gearSourceTold = true;
-          say([{ who: SYS, text: '【装备】普通怪只给经验、金币和碎片，不掉装备。每打倒 10–15 只怪来一只精英 ◈，装备在它掉的宝箱里。还差几只，看状态栏。' }]);
+          say([{ who: SYS, text: '【装备】普通怪只给经验、金币和碎片，不掉装备。每打倒 10–15 只怪来一只精英 ◈，它掉的宝箱里才可能有装备。还差几只，看状态栏。' }]);
         }
         if (b.word.family === 'krume') this.questFire('krumeKill');
         this.dailyTick(m.zone, false);
