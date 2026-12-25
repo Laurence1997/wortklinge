@@ -101,12 +101,22 @@ export function askRows(q: Question, send: (v: string) => void, zh?: Row): Pick<
 /** A question with a few answers to choose from (语法补考): the keys 1–9 pick them too. */
 export function pickRows(q: Question, send: (v: string) => void): Pick<SheetRows, 'task' | 'line' | 'under' | 'entry'> {
   const ask = askLine(q);
-  const opts = q.options!.map((o, i) => h('button.bt-opt', { type: 'button', onclick: () => send(o) }, h('kbd', String(i + 1)), h('span', o)));
-  return { task: bare(ask.task), line: lineEl(ask.parts, sizeOf(q)), under: ask.under, entry: h(`div.bt-opts${longOptions(q) ? '.long' : ''}`, ...opts) };
+  return { task: bare(ask.task), line: lineEl(ask.parts, sizeOf(q)), under: ask.under, entry: optionEls(q, (o) => h('button.bt-opt', { type: 'button', onclick: () => send(o) })) };
+}
+
+/** The answers side by side, or one under the other when they are sentences. */
+function optionEls(q: Question, button: (o: string) => HTMLElement): HTMLElement {
+  const row = h(`div.bt-opts${longOptions(q) ? '.long' : ''}`);
+  q.options!.forEach((o, i) => {
+    const b = button(o);
+    b.append(h('kbd', String(i + 1)), h('span', o));
+    row.append(b);
+  });
+  return row;
 }
 
 /** The same question once it is answered: the right words in their place. */
-export function doneRows(q: Question, ok: boolean, typed: string, right: string, word: Word | undefined, tail?: HTMLElement): Pick<SheetRows, 'task' | 'line' | 'under' | 'notes'> {
+export function doneRows(q: Question, ok: boolean, typed: string, right: string, word: Word | undefined, tail?: HTMLElement): Pick<SheetRows, 'task' | 'line' | 'under' | 'entry' | 'notes'> {
   const ask = askLine(q);
   const d = doneLine(q, ask, ok, [typed], right);
   const under: Row[] = [...ask.under];
@@ -114,7 +124,7 @@ export function doneRows(q: Question, ok: boolean, typed: string, right: string,
   const asked = ask.parts.map((p) => p.s).join('').trim();
   if (ask.mode === 'line' && !ok && asked) under.unshift(asked);
   if (q.zhHidden && !under.includes(q.zhHidden)) under.push(q.zhHidden);
-  return { task: bare(ask.task), line: lineEl(d.parts, sizeOf(q), { word, done: true, whole: ask.mode === 'line', tail }), under, notes: [ask.mode === 'options' && typed ? h('div.bt-mine', '你选的：', h('s', typed)) : wrote(d.mine, typed)] };
+  return { task: bare(ask.task), line: lineEl(d.parts, sizeOf(q), { word, done: true, whole: ask.mode === 'line', tail }), under, ...(ask.mode === 'options' ? { entry: optionEls(q, (o) => h(`button.bt-opt${o === right ? '.right' : o === typed ? '.wrong' : ''}`, { type: 'button', tabindex: -1, disabled: true })) } : { notes: [wrote(d.mine, typed)] }) };
 }
 
 /** 「复习：打出空里的词」: the page's title says 复习 already. */
