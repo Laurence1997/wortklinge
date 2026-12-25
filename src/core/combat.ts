@@ -2416,9 +2416,19 @@ export function nothingNew(s: GameState, b: Battle, inPack = false): boolean {
 function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, inPack = false, mates: Battle[] = []): Question {
   noteSaid(b);
   const a = asker(s, b, move, rng, skillId, inPack, mates);
-  let q: Question | null = null;
+  let q: Question | null = null, told: Question | null = null;
   // (After a right answer it stands because nothingNew drew something new: it is there to be found.)
-  for (let i = 0; i < (lastAsk(b)?.ok ? 4 * DRAWS : DRAWS) && !q; i++) q = a.next();
+  for (let i = 0; i < (lastAsk(b)?.ok ? 4 * DRAWS : DRAWS) && !q; i++) {
+    q = a.next();
+    // Its line is on screen while the article (haben / sein) is picked: not with the answer of this question in it.
+    if (q && move !== 'skill' && stanceFirst(q, b) && lineLeaks(b.intent?.line, q)) (told = q), (q = null);
+  }
+  if (!q && told) {
+    // Nothing else to ask: it only mumbles this turn.
+    b.intent = { ...b.intent, ...MUMBLE };
+    b.perfektRest = !!b.perfekt;
+    q = told;
+  }
   q ??= a.again();
   if (move === 'attack' && !q.chain) b.chainOffer = false;
   if (q.gram?.sys === 'listen' || q.gram?.sys === 'blind') b.replays = LISTEN.replays + (b.fx.charm?.replay ?? 0);

@@ -150,6 +150,8 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
     if (holds(flat(`${q.prompt} ${q.focus}`), flat(q.answer)) && !/^[A-Z]{2,}$/.test(q.answer!)) bad(`3 答案「${q.answer}」就写在题面上`);
     if (!lineLeaks(b.intent.line, q) && holds(flat(b.intent.line), flat(q.answer))) bad(`3 答案「${q.answer}」就在怪说的话里`);
   }
+  // While the article is picked its line is on screen (in the answer phase the page hides a line that has the answer in it).
+  if (stance && lineLeaks(b.intent.line, q)) bad(`3 选冠词的时候，怪说的话里就有这题的答案「${q.answer}」`);
   if (stance && m.article) bad(b.perfekt ? '3 haben / sein 刚露过，又要选' : '4 冠词写过或看过，又要选冠词');
   if (ownKind(b, q)) return;
   const at = step(w, q);
