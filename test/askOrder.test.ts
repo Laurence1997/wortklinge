@@ -52,7 +52,9 @@ import { hasMirror } from '../src/core/gram/mirror';
 import { pronMonOk } from '../src/core/pron';
 import { hasWordIn } from './wordIn';
 
+/** Before a release: ASK_N = times as many fights, ASK_SEED = other ones than usual. */
 const SCALE = Number(import.meta.env.ASK_N ?? 1);
+const SEED = Number(import.meta.env.ASK_SEED ?? 0);
 const DAY = 864e5;
 
 // ---- what stands on the screen ------------------------------------------------------------------------
@@ -111,7 +113,7 @@ function auxOn(b: Battle, page: string): boolean {
 
 /** What makes two questions the same one to the player: the task, what is heard or read, the right answer. */
 const face = (q: Question): string =>
-  [q.type === 'steady' ? 'choose' : q.type, q.write, flat(q.write === 'order' ? q.full : q.focus), flat(q.listen), flat(q.gram?.prompt), flat(q.gram?.passage), q.type === 'conj' ? flat(q.prompt) : '', flat(q.answer)].join('|');
+  [q.type === 'steady' ? 'choose' : q.type, q.write, q.scrambled ? 'letters' : flat(q.write === 'order' ? q.full : q.focus), flat(q.listen), flat(q.gram?.prompt), flat(q.gram?.passage), q.type === 'conj' ? flat(q.prompt) : '', flat(q.answer)].join('|');
 
 /** One monster's fight as the player saw it. */
 interface Seen {
@@ -197,7 +199,8 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
     // (An article alone stands on every page: it is given away by the word behind it, die Hauptrolle.)
     const given = q.gram && DEFINITE.test(flat(typed)) ? `${flat(typed)} ${flat(q.gram.focus.split(/_{3,}/)[1]).split(' ')[0]}`.trim() : w.pos === 'v' ? f : flat(typed);
     // (Einige ___ Leute（dieser，这些） → dieser: the task names it, which ending it takes is the question.)
-    const named = !!q.gram && holds(flat((q.focus.match(/（[^）]*）/g) ?? []).join(' ')), flat(typed));
+    // (So is Alle ___ meinen Namen falsch ___.（aussprechen） → sprechen … aus: where its two parts stand is the question.)
+    const named = !!q.gram && (holds(flat((q.focus.match(/（[^）]*）/g) ?? []).join(' ')), flat(typed)) || (w.pos === 'v' && f !== flat(w.de) && flat(w.de).endsWith(f)));
     if (last?.ok && !samePlural && !named && m.retry !== same && holds(m.page, given)) bad(`3 答案「${typed}」刚在上一页露过`);
   }
   // Kann ich bitte ein Glas Wasser haben? is on the page: no 「Ein ___ Wasser, bitte.」
@@ -433,7 +436,7 @@ function world(lv: number, seed: number, region = regionAt(lv)): Play & { words:
   s.hp = 1e6;
   // A grammar whose rule was never shown comes before all others: half of the worlds know them all, so any one may come.
   if (seed % 2) for (const sys of GRAM_SYSTEMS) markBoard(s, sys);
-  return { s, rng: makeRng(seed), words: field(region), region };
+  return { s, rng: makeRng(seed + SEED), words: field(region), region };
 }
 
 /** Half an hour later, at the same level. */

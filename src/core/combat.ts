@@ -1,7 +1,7 @@
 // Turn-based combat as a reading game: the monster says its next move in German,
 // you pick a counter, then answer a question. You act first.
 
-import { askedRight, askKey, auxShown, bareForm, flat, floorOf, formInLine, formOf, hasPlural, justGave, lastAsk, layerOf, lineBack, lineDone, lineOf, mayAsk, newAsk, ownDone, shownBy, stormWrote, typedOf, written, type Asked } from './askOrder';
+import { askedRight, askKey, auxShown, bareForm, flat, floorOf, formInLine, formOf, hasPlural, justGave, lastAsk, layerOf, lineBack, lineDone, lineOf, mayAsk, newAsk, onPage, ownDone, shownBy, stormWrote, typedOf, written, type Asked } from './askOrder';
 import { isPreviewed } from './preview';
 import { genderHint } from './genderRules';
 import { CONFIG, DAY, HOUR, monsterHpAt, playerBaseHp } from './config';
@@ -2356,7 +2356,9 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     if (x) return wholeQ(x);
     const frame = sentenceQ();
     if (frame && mayAsk(b, frame)) return frame;
-    const old = wholeFor(w, kinds, { ...wholeCtx, given: (answer) => lineDone(b, flat(answer)) }) ?? wholeFor(w, kinds, wholeCtx);
+    // Else one it has shouted half of a moment ago, then one of the last page, last of all one written whole.
+    const but = (out: (full: string) => boolean) => wholeFor(w, kinds, { ...wholeCtx, given: (answer) => out(flat(answer)) });
+    const old = but((full) => lineDone(b, full) || onPage(b, full)) ?? but((full) => lineDone(b, full)) ?? but(() => false);
     return old ? wholeQ(old) : frame ?? wholeQ(templateWhole());
   }
 

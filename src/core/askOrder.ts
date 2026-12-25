@@ -265,12 +265,15 @@ export function mayAsk(b: Battle, q: Question): boolean {
   return !justGave(b, q);
 }
 
+/** This sentence stands on the last result page (as flat() gives it). */
+export const onPage = (b: Battle, full: string): boolean => (b.justShown ?? []).some((x) => holds(x, full));
+
 /** The last result page still shows what this question wants: its whole sentence, or (after a right answer) its form.
  *  After a miss the same word in another sentence is the point, so a form alone doesn't count there. */
 export function justGave(b: Battle, q: Question): boolean {
   const shown = b.justShown ?? [];
   const full = lineOf(q), spot = spotOf(q);
-  if (full && (shown.some((x) => holds(x, full)) || full === b.justHeard)) return true;
+  if (full && (onPage(b, full) || full === b.justHeard)) return true;
   if (spot && shown.some((x) => holds(x, spot))) return true;
   if (!lastAsk(b)?.ok || q.options) return false;
   const a = formOf(b.word, q) ? bareForm(b.word, flat(typedOf(q))) : '';
