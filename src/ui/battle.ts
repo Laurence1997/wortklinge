@@ -1553,7 +1553,7 @@ export class BattleUI {
     const body = $('battle').querySelector<HTMLElement>('.bt-body');
     if (!body) return;
     const fits = () => body.scrollHeight <= body.clientHeight + 1;
-    body.classList.remove('tight');
+    body.classList.remove('tight', 'tighter');
     this.fitGaps();
     const line = body.querySelector<HTMLElement>('.bt-line');
     for (const fs of LINE_STEPS) {
@@ -1569,6 +1569,7 @@ export class BattleUI {
       this.fitGaps();
     }
     if (!fits()) body.classList.add('tight');
+    if (!fits()) body.classList.add('tighter');
   }
 
   /** The big line. `gap` builds a blank. */
