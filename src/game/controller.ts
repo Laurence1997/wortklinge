@@ -52,7 +52,8 @@ import { makeItem, slotsAt, QUALITY_ZH, SLOT_ZH } from '../core/loot';
 import { RUN, runEnd, runWin, runWins } from '../core/run';
 import { boonName, clearBoons, heldBoons, pushedOut, rollOffer, skipBoons, skipGold, takeBoon, type Boon } from '../core/boons';
 import { extrasOf, extraTurn, type Extras } from '../core/gearask';
-import { gearOnShadow } from '../core/gearfx';
+import { cashStack, fxOn, gearOnShadow, stackOf } from '../core/gearfx';
+import { STACK, TAUNT } from '../core/gearlines';
 import { boonPickOpen, openBoonPick } from '../ui/boonPick';
 import { applyLoss, applyWin, bankGold, bringsNameBack, eliteLuck, lossTutorialDue, postFightHeal } from '../core/outcomes';
 import { defaultRng, type Rng } from '../core/rng';
@@ -133,7 +134,7 @@ import { ACHIEVEMENTS, NOTES } from '../data/achievements';
 import { AREAS, SCENES, SCENE_BY_ID } from '../data/world';
 import { dropPages, pageNo, pageRegion, readPage, regionRestored, restorePage } from '../core/diary';
 import { SAYING_CFG, SAYINGS } from '../data/sayings';
-import { onHudElite, onHudMain, renderHud } from '../ui/hud';
+import { onHudElite, onHudGear, onHudMain, renderHud } from '../ui/hud';
 import { answerMain, canDoLine, doneSentence, finishTask, MAIN_BY_ID, mainTick, noteMainGram, startCheck, startFinale, targetScene, type MainRun } from '../core/mainline';
 import { MAIN_CHAPTERS } from '../data/mainline';
 import { placeLabel } from './nodes';
@@ -185,6 +186,7 @@ export class Controller {
   constructor(state: GameState, dev: boolean) {
     onHudMain(() => this.panels.showMain());
     onHudElite(() => this.scene?.nodes?.toElite());
+    onHudGear({ cash: () => this.cashOnMap() });
     // 告示牌没声音 (Lucas 2026-11-28): when a German line cannot be read aloud, say why once per page load.
     let toldSpeech = false;
     onSpeechTrouble((t) => {
@@ -588,7 +590,7 @@ export class Controller {
       this.gramBandTick();
     }
     const elite = this.scene?.monsters.find((m) => m.elite);
-    renderHud(this.state, here ? placeLabel(here) : undefined, elite && SCENE_BY_ID[elite.elite!.scene]?.zh);
+    renderHud(this.state, here ? placeLabel(here) : undefined, elite && SCENE_BY_ID[elite.elite!.scene]?.zh, { noX: !!this.scene?.nodes?.riftHere });
     this.showOpening();
     if (this.menuNow() !== this.menuSig) this.renderMenu(); // a new level brings its button
     this.talentDot();
@@ -1037,7 +1039,7 @@ export class Controller {
     b.elite = { scene: pick.scene, words: pick.words, seg, review: pick.review, rule: pick.rule ?? null, slips };
     // 挑战怪 in the 3rd part (rev 342): same elite level, but ×1.75 XP and the quick 斩杀 if written unseen.
     if (pick.challengeSeg === seg) b.challenge = true;
-    b.monster.dmg = Math.max(1, Math.round(b.monster.dmg * CONFIG.elite.dmgMult));
+    b.monster.dmg = Math.max(1, Math.round(b.monster.dmg * CONFIG.elite.dmgMult * (fxOn(this.state, 'taunt') ? TAUNT.hurt : 1)));
     if (prev) {
       b.fx = prev.fx;
       b.hintsLeft = prev.hintsLeft;
@@ -1562,9 +1564,31 @@ export class Controller {
     // 试玩 #46: not when the question already gave the whole Chinese sentence (句中默写, 完形填空) or the word's Chinese,
     // nor after a grammar question, which does not ask for the word.
     if (!r.correct && b.wrongStreak >= 2 && s.level <= 10 && !q.gram && !q.clozeZh && !q.focus?.includes(b.word.zh)) r.verdict.notes.push(`提示：${b.word.zh}`);
+    // 叠写: the last layer there is room for cashes in by itself.
+    if (stackOf(s) >= STACK.max) r.stack = this.cashStack();
     this.refresh();
     if (!momentsPending()) releaseMoments();
     return r;
+  }
+
+  /** 叠写: the layers become XP and gold. What to say about it; '' when there are none. */
+  cashStack(): string {
+    const r = cashStack(this.state);
+    if (!r) return '';
+    sfx.loot();
+    for (const l of r.levelUp.levels) this.onLevelUp(l);
+    const said = `叠写收了 ${r.n} 层：经验 +${r.xp}，金币 +${r.gold}`;
+    logLine(said, 'gold');
+    this.refresh();
+    this.persist();
+    return said;
+  }
+
+  /** … on the map (X, or the button in the 信息栏). */
+  cashOnMap(): void {
+    if (this.uiBlocking()) return;
+    const said = this.cashStack();
+    if (said) toast(said, 'gold');
   }
 
   /** 改一次 (gearfx.ts): this answer is wrong and may be put right once. The question that comes back, or null. */
@@ -1861,14 +1885,14 @@ export class Controller {
         noteEliteWin(s, b.elite.scene);
         eliteBeaten(s, this.rng);
         this.milestone('elite');
-        if (b.trip) rollOffer(s, this.rng); // 精英三选一: saved at once, shown when the chest is put away
+        if (b.trip) rollOffer(s, this.rng, fxOn(s, 'taunt') ? TAUNT.cards : 3); // 精英三选一: saved at once, shown when the chest is put away
         banner(b.elite.rule ? `精英 · ${ELITE_RULES[b.elite.rule].zh}` : '精英', `${SCENE_BY_ID[b.elite.scene]?.zh ?? ''} · ${b.elite.words.map((id) => fullForm(WORD_BY_ID[id])).join(' · ')}`);
       }
     } else if (b.outcome === 'lose') {
       sfx.death();
       const km = ents[pack.indexOf(b)] ?? m;
       const at = { x: km.x, y: km.y };
-      const loss = this.inRift ? { newEcho: null, lostEcho: null } as unknown as ReturnType<typeof applyLoss> : applyLoss(s, b, at);
+      const loss = this.inRift ? ({ newEcho: null, lostEcho: null, stack: 0 } as unknown as ReturnType<typeof applyLoss>) : applyLoss(s, b, at);
       if (this.inRift) s.hp = maxHp(s); // 裂隙: death ends the run (riftNext), nothing is lost on the main line
       if (b.tutorial === 'loss') s.flags.pendingLoss = false;
       pack.forEach((x, i) => { if (!x.settled) this.scene.removeMonster(ents[i], 'flee'); });
@@ -1887,6 +1911,7 @@ export class Controller {
         if (loss.lostEcho) lines.push({ who: SYS, text: `上一份回响（${loss.lostEcho.gold} 金币、${loss.lostEcho.xp} 经验${loss.lostEcho.boons?.length ? `、${loss.lostEcho.boons.length} 个强化` : ''}）散了。` });
         if (streakWas >= RUN.showFrom) lines.push({ who: SYS, text: `这一趟的 ${streakWas} 连斩断了。` });
       }
+      if (loss.stack) lines.push({ who: SYS, text: `叠写的 ${loss.stack} 层散了。` });
       // 1.0.28: after the first death the lines come as one page (where the 回响 is, how much).
       if (s.flags.diedOnce && lines.length > 1) say([{ who: SYS, text: lines.map((l) => l.text).join('\n') }]);
       else say(lines);
@@ -2510,6 +2535,7 @@ export class Controller {
       return;
     }
     clearBoons(s);
+    const layers = this.cashStack(); // 叠写: a rest cashes in what you hold, before the gold is banked
     rollDay(s);
     const summary = takeRestSummary(s); // 篝火小结 (1.0.26): the stretch since the last rest
     bankGold(s); // 试玩 12-09 #1: gold carried away from a rest never goes on an echo
@@ -2526,6 +2552,7 @@ export class Controller {
     banner('篝火', '生命回满');
     const lines: Line[] = [{ who: SYS, text: due ? `火噼啪响。外面有 ${due} 个名字又长出了牙（名牌上有「!」）。` : '火噼啪响。外面很安静。明天，昨天打散的东西会回来。' }];
     if (streak >= RUN.showFrom) lines.push({ who: SYS, text: `这一趟连斩 ${streak} 场，金币都存下了。` });
+    if (layers) lines.push({ who: SYS, text: `${layers}。` });
     // 越区引导: about 70% of this region written → point at the higher fields and the examiner (once per region).
     const region = s.region ?? 1;
     const rw = WORDS.filter((w) => (w.region ?? 1) === region && w.pos !== 'phr');

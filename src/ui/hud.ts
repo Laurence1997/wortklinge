@@ -1,7 +1,7 @@
 import { hudBump } from './rewardFx';
 import { CONFIG, xpToNext } from '../core/config';
 import { capAdvice, levelCapFor } from '../core/stages';
-import { comboTier } from '../core/combat';
+import { comboTier, missShare } from '../core/combat';
 import { progressSummary } from '../core/srs';
 import { maxHp, type GameState } from '../core/state';
 import { WORDS } from '../data/words';
@@ -15,7 +15,8 @@ import { RUN, runBonus, runWins } from '../core/run';
 import { bankedGold } from '../core/outcomes';
 import { has } from '../core/unlocks';
 import { heldBoons } from '../core/boons';
-import { boonChips } from './boonPick';
+import { boonChips, stackChip } from './boonPick';
+import { stackOf, stackWorth } from '../core/gearfx';
 import { rhythmDue, rhythmState } from '../core/elite';
 
 /** 学习主线 (1.0.31): what clicking the tracker line does (the controller opens the J panel's 学习主线 page). */
@@ -28,6 +29,16 @@ export function onHudMain(fn: () => void): void {
 let eliteClick: (() => void) | null = null;
 export function onHudElite(fn: () => void): void {
   eliteClick = fn;
+}
+
+/** 武器的词条 (1.0.125): the buttons in the gear row (the controller does it). */
+let gearAct: { cash: () => void } | null = null;
+export function onHudGear(acts: { cash: () => void }): void {
+  gearAct = acts;
+}
+/** What the map knows and the save does not. `noX`: the 裂隙 stands here, X is its letter. */
+export interface HudMap {
+  noX?: boolean;
 }
 
 /** How far the next elite is, or where the one on this map stands (`at`). */
@@ -63,7 +74,7 @@ function mainLine(s: GameState): HTMLElement | string {
  *  Remembered per browser (localStorage, never in the save); blocked storage just starts it open. */
 const HUD_MIN_KEY = 'wortklinge.hudMin';
 let hudMin: boolean | null = null;
-let lastArgs: [GameState, string | undefined, string | undefined] | null = null;
+let lastArgs: [GameState, string | undefined, string | undefined, HudMap | undefined] | null = null;
 function readHudMin(): boolean {
   if (hudMin === null) {
     try {
@@ -88,10 +99,10 @@ function toggleHudMin(): void {
  *  scene the elite on this map stands in. */
 const chipSeen = new Map<string, string>();
 
-export function renderHud(s: GameState, place?: string, eliteAt?: string): void {
+export function renderHud(s: GameState, place?: string, eliteAt?: string, map?: HudMap): void {
   document.body.classList.toggle('calm', !!s.settings.lessMotion); // UI 到 7 分: CSS animations follow 「减少动效」
   const el = $('hud');
-  lastArgs = [s, place, eliteAt];
+  lastArgs = [s, place, eliteAt, map];
   const min = readHudMin();
   el.className = min ? 'panel min' : 'panel';
   const p = progressSummary(s, WORDS);
@@ -147,14 +158,27 @@ export function renderHud(s: GameState, place?: string, eliteAt?: string): void 
           tripRow(s),
           mainLine(s),
         ),
-    // 精英三选一 (1.0.119): a row of its own, only while you hold something for this trip.
-    !min && heldBoons(s).length ? h('div.hud-boons', boonChips(heldBoons(s), { names: true })) : '',
+    // 精英三选一 (1.0.119) and what your weapons hold (1.0.125): a row of its own, only while there is something in it.
+    !min && (heldBoons(s).length || stackOf(s)) ? h('div.hud-boons', heldBoons(s).length ? boonChips(heldBoons(s), { names: true }) : '', ...stackRow(s, map)) : '',
   );
   // UI 2.0 奖励反馈: the combo counter bumps when it goes up.
   if (s.combo > lastCombo && !s.settings.lessMotion) window.setTimeout(() => hudBump('combo'), 0);
   lastCombo = s.combo;
 }
 let lastCombo = 0;
+
+/** 叠写 (1.0.125): the layers go on from monster to monster, so they stand with the boons of the trip. */
+function stackRow(s: GameState, map?: HudMap): HTMLElement[] {
+  const n = stackOf(s);
+  if (!n) return [];
+  const { xp, gold } = stackWorth(s);
+  return [
+    stackChip(n, missShare(s), `现在收，得 ${xp} 经验、${gold} 金币`, { names: true }),
+    gearKey(map?.noX ? '' : 'X', `收：+${xp} 经验`, `现在收，得 ${xp} 经验、${gold} 金币。不收就留着：叠得越高越值钱，答错也越疼，倒下就没了`, () => gearAct?.cash()),
+  ];
+}
+const gearKey = (k: string, zh: string, tip: string, act: () => void): HTMLElement =>
+  h('button.hud-key', { type: 'button', tabindex: -1, title: tip, onmousedown: (e: Event) => e.preventDefault(), onclick: act }, k ? h('kbd', k) : '', zh);
 
 /** UI 2.0 奖励反馈: the XP bar is where flying XP lands. */
 function xpTag(el: HTMLElement): HTMLElement {

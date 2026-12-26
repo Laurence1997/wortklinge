@@ -3,10 +3,11 @@ import { maxHp, newGame, type GameState } from '../src/core/state';
 import { makeRng } from '../src/core/rng';
 import { WORDS } from '../src/data/words';
 import { canHint, makeQuestion, mayFix, resolveTurn, startBattle, toFix, type Battle, type LogLine, type Question } from '../src/core/combat';
-import { applyWin } from '../src/core/outcomes';
+import { applyLoss, applyWin } from '../src/core/outcomes';
+import { BOONS, rollOffer } from '../src/core/boons';
 import { extrasOf, extraTurn } from '../src/core/gearask';
-import { fxOn, gearOnAnswer, gearOnCamp, gearOnWin, HARVEST_CAP } from '../src/core/gearfx';
-import { FX, FX_IDS, fxPay, fxText, giveFx, LINE_KINDS, lineText, MORE_NEAR, rollLines } from '../src/core/gearlines';
+import { cashStack, fxOn, gearOnAnswer, gearOnCamp, gearOnWin, HARVEST_CAP, stackMult, stackOf, stackWorth } from '../src/core/gearfx';
+import { FX, FX_IDS, fxPay, fxText, giveFx, LINE_KINDS, lineText, MORE_NEAR, rollFx, rollLines, STACK, stackPay, TAUNT } from '../src/core/gearlines';
 import { makeItem } from '../src/core/loot';
 import { splitOf } from '../src/core/skillPool';
 import { flat } from '../src/core/askOrder';
@@ -392,5 +393,106 @@ describe('影读', () => {
     const other = down();
     expect(extraTurn(other.s, other.b, q, 'ich weiß nicht').correct).toBe(false);
     expect(other.b.fxWon?.shadow).toBeUndefined();
+  });
+});
+
+describe('叠写', () => {
+  const carve = (s: GameState, b: Battle, times = 1) => {
+    for (let i = 0; i < times; i++) gearOnAnswer(s, b, { own: b.word.de, inscribed: true }, []);
+  };
+
+  it('a question with 铭刻 written right is a layer, kept from monster to monster, twelve at most', () => {
+    const s = withFx('stack');
+    carve(s, field(s, w('Tisch')), 2);
+    expect(stackOf(s)).toBe(2);
+    carve(s, field(s, w('Tür')));
+    expect(stackOf(s)).toBe(3);
+    gearOnAnswer(s, field(s, w('Tür')), { own: 'die Tür' }, []); // not a 铭刻 one
+    expect(stackOf(s)).toBe(3);
+    const b = field(s, w('Tür'));
+    b.trip = false; // a dungeon, a lesson
+    carve(s, b);
+    expect(stackOf(s)).toBe(3);
+    carve(s, field(s, w('Tür')), 20);
+    expect(stackOf(s)).toBe(STACK.max);
+  });
+
+  it('every layer is worth more than the one before', () => {
+    expect(stackPay(1, 1)).toBeCloseTo(0.03);
+    expect(stackPay(6, 1)).toBeCloseTo(0.63);
+    expect(stackPay(12, 1)).toBeCloseTo(2.34);
+    expect(stackPay(12, 2)).toBeCloseTo(2.34 * 1.5);
+  });
+
+  it('cashed in it is XP and gold, once', () => {
+    const s = withFx('stack');
+    s.flags.stackN = 6;
+    const { xp, gold } = stackWorth(s), was = [s.xp, s.gold];
+    expect(xp).toBeGreaterThan(0);
+    expect(cashStack(s)).toMatchObject({ n: 6, xp, gold });
+    expect([s.xp - was[0], s.gold - was[1]]).toEqual([xp, gold]);
+    expect(stackOf(s)).toBe(0);
+    expect(cashStack(s)).toBeNull();
+  });
+
+  it('a miss keeps them and hurts more with each', () => {
+    const lost = (n: number) => {
+      const s = withFx('stack');
+      s.flags.stackN = n;
+      s.hp = 1e6;
+      const b = field(s, w('Tisch'), 1e6);
+      b.monster.dmg = 100;
+      turn(s, b, typed(b), 'xyz');
+      expect(stackOf(s)).toBe(n);
+      return 1e6 - s.hp;
+    };
+    const plain = lost(0);
+    expect(plain).toBeGreaterThan(50);
+    expect(lost(4) / plain).toBeCloseTo(2, 1);
+    expect(lost(8) / plain).toBeCloseTo(3, 1);
+    const s = withFx('stack');
+    s.flags.stackN = 8;
+    expect(stackMult(s)).toBe(3);
+  });
+
+  it('a fall loses them; without the weapon they rest', () => {
+    const s = withFx('stack');
+    s.flags.stackN = 5;
+    const pen = s.equipped.pen!;
+    s.equipped.pen = undefined;
+    expect([stackOf(s), stackMult(s), cashStack(s)]).toEqual([0, 1, null]);
+    s.equipped.pen = pen;
+    expect(stackOf(s)).toBe(5);
+    const b = field(s, w('Tisch'));
+    b.outcome = 'lose';
+    expect(applyLoss(s, b, { x: 0, y: 0 }).stack).toBe(5);
+    expect(stackOf(s)).toBe(0);
+  });
+});
+
+describe('招惹', () => {
+  it('four different boons, still at most two of one group', () => {
+    const s = game(40);
+    for (let i = 0; i < 40; i++) {
+      const o = rollOffer(s, makeRng(i), TAUNT.cards);
+      expect(o).toHaveLength(4);
+      expect(new Set(o.map((x) => x.id)).size).toBe(4);
+      for (const g of new Set(o.map((x) => BOONS[x.id].group))) expect(o.filter((x) => BOONS[x.id].group === g).length).toBeLessThan(3);
+      expect(s.trip!.offer).toHaveLength(4);
+    }
+    expect(rollOffer(s, makeRng(1))).toHaveLength(3);
+  });
+
+  it('level II pays for the elite itself; not found before there are elites', () => {
+    const paid = (lv: 1 | 2, elite: boolean) => {
+      const s = withFx('taunt', lv);
+      const b = field(s, w('Tisch'));
+      if (elite) b.elite = { scene: 'x', words: ['tisch'], seg: 0, review: false, rule: null } as never;
+      return gearOnWin(s, b).xp;
+    };
+    expect(paid(2, true)).toBeCloseTo(0.5);
+    expect(paid(1, true)).toBe(0);
+    expect(paid(2, false)).toBe(0);
+    for (let i = 0; i < 60; i++) expect(rollFx(makeRng(i), 'purple', TAUNT.from - 1)[0].id).not.toBe('taunt');
   });
 });

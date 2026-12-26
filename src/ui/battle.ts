@@ -21,7 +21,7 @@ import type { Battle, Question, TurnReport } from '../core/combat';
 import { count as itemCount, itemsOpen, tabletHeal } from '../core/items';
 import { CHARM, equippedCharms } from '../core/charms';
 import { listenRate } from '../core/listening';
-import { bestHeard, lineLeaks, logName, plateZh, sayName, castMs, gcdMs, realtimeOn, voiceOpen } from '../core/combat';
+import { bestHeard, lineLeaks, logName, missShare, plateZh, sayName, castMs, gcdMs, realtimeOn, voiceOpen } from '../core/combat';
 import { bookEntryOfQuestion } from '../core/combat';
 import { availableMoves, chorusMates, canHint, comboTier, effArmor, moveReady, poolReady, needsPhase, resName, stanceFirst, stancesFor, phaseRight, phaseShown, autoPhase, meet, meetDue, meetPage, readTarget, readRecall, phaseWrongWhy, stanceZh, stanceRuleNote, nameStanceWhy, shieldUp, skillDone, writeItFirst } from '../core/combat';
 import { lineBack } from '../core/askOrder';
@@ -47,9 +47,9 @@ import { dialogOpen } from './feedback';
 import { momentOpen, momentsPending, playMoments, releaseMoments, type MomentFigure } from './moment';
 import { heldBoons, type BoonId } from '../core/boons';
 import type { Extras } from '../core/gearask';
-import { fxIn } from '../core/gearfx';
-import { FX, fxPay, MORE_NEAR } from '../core/gearlines';
-import { boonChips } from './boonPick';
+import { fxIn, stackOf, stackWorth } from '../core/gearfx';
+import { FX, fxPay, MORE_NEAR, TAUNT } from '../core/gearlines';
+import { boonChips, stackChip } from './boonPick';
 import { canListen, lastConfidence, listenOnce, listening, stopHold, stopListening } from './listen';
 import { clipDef, defDe, defTier, letterHint, meaningLine, SYN_NOTE, synonymHit, type DefTier } from '../core/dedef';
 import { isRecording, judgePair, playRecording, pronReady, startRecording, stopRecording } from './phoneme';
@@ -1259,6 +1259,11 @@ export class BattleUI {
       } else if (this.reading && /^[12]$/.test(e.key)) this.judge(e.key === '1');
       return true;
     }
+    if (k === 'x' && this.canCash()) {
+      e.preventDefault();
+      if (!e.repeat) this.cashStack();
+      return true;
+    }
     if ((k === 'n' && this.canOffer('more')) || (k === 's' && this.canOffer('shadow'))) {
       e.preventDefault(); // not typed into the box that comes
       if (!e.repeat) this.startExtra(k === 'n' ? 'more' : 'shadow');
@@ -1992,6 +1997,7 @@ export class BattleUI {
     if (q.fixed && r.correct) why.push('改对了，这一下没挨打。这个词还是记成写错过');
     if (q.extra) why.push(this.earned(q));
     if (this.shadowMsg) why.push(this.shadowMsg);
+    if (r.stack) why.push(r.stack);
 
     const body: Array<HTMLElement | string> = [];
     const mates = q.mates?.length ? this.mateLine(q) : '';
@@ -2214,9 +2220,9 @@ export class BattleUI {
     } else if (this.pageOf) {
       foot.append(h('div.bt-keys', this.key('Enter', has(s.level, 'typing') ? '记住了，写它' : '记住了，继续', { on: true }, () => this.readPage()), this.voiceKey() ?? ''));
     } else if (done && q && r && !q.item && (!r.correct || this.corrected())) {
-      foot.append(h('div.bt-keys', this.key('Enter', this.ctrl.fightOver() ? '继续' : '我看懂了，继续', { on: true }, () => this.continue()), rule ? this.key('G', '看语法', {}, () => this.openRule()) : '', ...this.offerKeys()));
-    } else if (done && (q?.extra || (this.ctrl.fightOver() && this.offerKeys().length))) {
-      foot.append(h('div.bt-keys', this.key('Enter', '继续', { on: true }, () => this.continue()), ...this.offerKeys()), h('div.bt-side', this.voiceKey() ?? ''));
+      foot.append(h('div.bt-keys', this.key('Enter', this.ctrl.fightOver() ? '继续' : '我看懂了，继续', { on: true }, () => this.continue()), rule ? this.key('G', '看语法', {}, () => this.openRule()) : '', ...this.offerKeys(), ...this.cashKey()));
+    } else if (done && (q?.extra || (this.ctrl.fightOver() && (this.offerKeys().length || this.canCash())))) {
+      foot.append(h('div.bt-keys', this.key('Enter', '继续', { on: true }, () => this.continue()), ...this.offerKeys(), ...this.cashKey()), h('div.bt-side', this.voiceKey() ?? ''));
     } else {
       // The moves: a key cap and a name, what it does on hover. One move only (low levels) needs no row.
       const now = this.held?.move ?? (this.phase === 'choose' ? null : this.move === 'whisper' ? 'attack' : this.move);
@@ -2241,7 +2247,7 @@ export class BattleUI {
           const cd = mv === 'inscribe' ? b.cfx.inscribeCd : mv === 'chorus' ? b.chorusCd : 0;
           keys.append(this.key(info.key, info.zh, { on: now === mv, off: !moveReady(s, b, mv), n: cd || '', tip: `${info.zh}：${info.tip}` }, () => this.pickMove(mv)));
         }
-      const side = h('div.bt-side', ...this.offerKeys());
+      const side = h('div.bt-side', ...this.offerKeys(), ...this.cashKey());
       // 短句 / 俚语 (秘术栏): once a fight.
       if (!b.tutorial)
         for (const c of equippedCharms(s, carriesShout(s))) {
@@ -2349,7 +2355,8 @@ export class BattleUI {
   /** 这一趟的强化 (1.0.119) over the hero's HP bar: the one that just went off jumps once. */
   private boonRow(): HTMLElement[] {
     const held = this.b.trip ? heldBoons(this.ctrl.state) : [];
-    if (!held.length) return [];
+    const layers = this.stackChip();
+    if (!held.length) return layers;
     // The same element while nothing changed, or every render would start the jump again.
     const sig = JSON.stringify(held);
     if (sig !== this.boons?.sig) this.boons = { sig, el: boonChips(held), hit: this.boons?.hit };
@@ -2362,7 +2369,46 @@ export class BattleUI {
         x.classList.toggle('hit', !!row.hit?.includes((x as HTMLElement).dataset.boon as BoonId));
       }
     }
-    return [row.el];
+    return [row.el, ...layers];
+  }
+
+  /** 叠写 beside them: how many layers, and what the next miss costs. A new layer makes it jump. */
+  private layers: { n: number; miss: number; el: HTMLElement } | null = null;
+  private stackChip(): HTMLElement[] {
+    const s = this.ctrl.state, n = this.b.trip ? stackOf(s) : 0;
+    if (!n) {
+      this.layers = null;
+      return [];
+    }
+    const miss = missShare(s), was = this.layers;
+    if (was?.n !== n || was.miss !== miss) {
+      const { xp, gold } = stackWorth(s);
+      const el = stackChip(n, miss, `现在收，得 ${xp} 经验、${gold} 金币`);
+      el.classList.toggle('hit', !!was && n > was.n);
+      this.layers = { n, miss, el };
+    }
+    return [this.layers!.el];
+  }
+
+  /** 叠写 (X): the layers become XP and gold. Only on the page of an answer: with a question open you could cash in each time
+   *  you are not sure of it. */
+  private canCash(): boolean {
+    return this.phase === 'result' && !!this.report && this.b.trip === true && this.b.outcome !== 'lose' && stackOf(this.ctrl.state) > 0;
+  }
+  private cashStack(): void {
+    if (!this.canCash()) return;
+    this.report!.stack = this.ctrl.cashStack();
+    // A page that goes on by itself stays long enough to read it.
+    if (this.report!.correct && !this.corrected()) {
+      window.clearTimeout(this.autoTimer);
+      this.autoTimer = window.setTimeout(() => this.continue(), 1600);
+    }
+    this.render();
+  }
+  private cashKey(): HTMLElement[] {
+    if (!this.canCash()) return [];
+    const s = this.ctrl.state, { xp, gold } = stackWorth(s);
+    return [this.key('X', `收 ${stackOf(s)} 层`, { cls: 'offer', tip: `叠写：现在收，得 ${xp} 经验、${gold} 金币。不收就留着，下一次答错更疼` }, () => this.cashStack())];
   }
 
   private foePlate(f: HTMLElement, pb: Battle): void {
@@ -2422,6 +2468,7 @@ export class BattleUI {
     if (pb.cutReady && !pb.outcome) out.push({ zh: pb.cutPend ? '一下打死' : '可斩杀', hot: true });
     if (shieldUp(pb)) out.push({ zh: '护盾 · 冠词对了才破', tip: ELITE_RULES.shield.tip, hot: true });
     if (el) out.push({ zh: `◈ ${el.rule ? `${ELITE_RULES[el.rule].zh} ` : '精英 '}${el.seg + 1}/${el.words.length}${pb.eliteCombo === 'due' ? ' · 三词合击' : ''}`, tip: el.rule ? ELITE_RULES[el.rule].tip : undefined });
+    if (el && pb.trip && fxIn(s, pb, 'taunt')) out.push({ zh: '招惹', tip: `你的武器惹恼了它：打人疼 ${pct(TAUNT.hurt - 1)}，打完从 ${TAUNT.cards} 张强化里挑` });
     if (pb.verify && !pb.verifyDone) out.push(pb.verify === 'recheck' ? { zh: s.words[pb.word.id]?.midCheck === 0 ? '抽查 · 斩杀满 7 天' : '抽查 · 写对永久斩杀' } : { zh: '待验证 · 写对就斩杀' });
     if (pb.curse) out.push(pb.curse === 'forget' ? { zh: '诅咒 · 遗忘', tip: '没有提示和中文，答对一道难题就破' } : { zh: '诅咒 · 沉默', tip: '不能读出来和跟读，答对一道难题就破' });
     if (pb.isEcho) out.push({ zh: '带着你的回响', tip: '打败它，拿回上次掉的金币和经验' });

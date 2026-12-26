@@ -27,6 +27,7 @@ import { lockedReason, sceneOpen, sceneProgress, sceneState } from '../core/scen
 import { erodeOpen, purified } from '../core/erosion';
 import { challengeLevel } from '../core/challenge';
 import { fastTrackWord } from '../core/combat';
+import { stackOf } from '../core/gearfx';
 import { eliteLabel } from '../core/eliteRules';
 import { isPlaced } from '../core/placement';
 import type { ZoneId } from '../core/types';
@@ -673,7 +674,17 @@ export class NodeNav {
       btn.click();
       return true;
     }
+    // 武器的词条 out here (1.0.125, 信息栏 has their buttons): X cashes 叠写 in, unless this bonfire has the 裂隙 on it.
+    if (k === 'X' && stackOf(this.s)) {
+      if (!e.repeat) this.w.ctrl.cashOnMap();
+      return true;
+    }
     return false;
+  }
+
+  /** The 裂隙 stands here, and X is its letter. */
+  get riftHere(): boolean {
+    return !!this.here.bonfire && this.s.level >= RIFT.from;
   }
 
   /** 纯键盘: the revealed neighbour lying most nearly in direction `d` (within about 60°), or null. */

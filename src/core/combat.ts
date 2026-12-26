@@ -7,7 +7,7 @@ import { genderHint } from './genderRules';
 import { CONFIG, DAY, HOUR, monsterHpAt, playerBaseHp } from './config';
 import { runMult } from './run';
 import { boonBlocks, boonHurt, boonsOnAnswer, type BoonId } from './boons';
-import { fxEarn, fxIn, gearOnAnswer, stackHurt } from './gearfx';
+import { fxEarn, fxIn, gearOnAnswer, stackHurt, stackMult } from './gearfx';
 import { gradeTyped, levenshtein, normalize, spellingNotes, type Verdict } from './grading';
 import { ELEMENT_ZH, generateIntent, INTENT_ZH } from './intents';
 import { between, makeRng, pick, shuffle, type Rng } from './rng';
@@ -594,12 +594,12 @@ export function monsterStats(level: number, stage: Stage, kind: Kind, overdue: n
   return { hp, dmg };
 }
 
-/** 「满血能错几次」: about how many wrong answers in a row a full life takes from a plain monster of your level (turn-based, no
- *  连斩, no lines that raise the stakes). What the armour cards say (1.0.125). */
-export function missesFrom(s: GameState): number {
-  const d = monsterStats(s.level, 1, 'due', 0).dmg * throughCoat(s) * throughGlasses(s) * wrongHitShare(s) * CONFIG.monster.wrongMult;
-  return Math.ceil(maxHp(s) / Math.max(1, Math.round(d)));
-}
+/** About what a wrong answer costs against a plain monster of your level (turn-based, no 连斩, no lines that raise the stakes). */
+const plainMiss = (s: GameState): number => Math.max(1, Math.round(monsterStats(s.level, 1, 'due', 0).dmg * throughCoat(s) * throughGlasses(s) * wrongHitShare(s) * CONFIG.monster.wrongMult));
+/** 「满血能错几次」: about how many of them in a row a full life takes. What the armour cards say (1.0.125). */
+export const missesFrom = (s: GameState): number => Math.ceil(maxHp(s) / plainMiss(s));
+/** The share of a full life the next one costs on this trip, with its 连斩 and the layers of 叠写 you hold. */
+export const missShare = (s: GameState): number => Math.min(1, (plainMiss(s) * runMult(s) * stackMult(s)) / maxHp(s));
 
 /** 1.0.12 (#92): a 推定会 word whose fight ended without a single answer (fled, or the fight ended elsewhere) stays
  *  推定会 instead of turning into a new word. True when the entry was put back. */
@@ -3039,6 +3039,8 @@ export interface TurnReport {
   cut?: 'pend' | 'ready' | 'fail';
   /** 斩杀: the 会写 / verification was a 笔误 (one letter off) — counted, but not a hit. */
   cutTypo?: boolean;
+  /** 叠写: the layers were cashed in on this page, in words. */
+  stack?: string;
   /** 语境复习 answered this turn: the word, right or wrong, and the next gap (null = no more reviews). */
   review?: { word: Word; ok: boolean; next: number | null; placed?: boolean; reverted?: number; confirmed?: number };
 }

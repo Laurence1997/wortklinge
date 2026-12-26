@@ -139,8 +139,10 @@ export function gearOnWin(s: GameState, b: Battle): GearWin {
 const stackN = (s: Pick<GameState, 'flags'>): number => Number(s.flags.stackN ?? 0);
 /** The layers you hold. Without the weapon on they rest: they neither pay nor hurt, and are there again when you wear it. */
 export const stackOf = (s: GameState): number => (fxOn(s, 'stack') ? stackN(s) : 0);
-/** How much heavier a hit after a wrong answer is. */
-export const stackHurt = (s: GameState, b: Battle): number => (b.trip ? 1 + STACK.hurt * stackOf(s) : 1);
+/** How much heavier they make the next hit after a wrong answer. */
+export const stackMult = (s: GameState): number => 1 + STACK.hurt * stackOf(s);
+/** … in this fight. */
+export const stackHurt = (s: GameState, b: Battle): number => (b.trip ? stackMult(s) : 1);
 
 /** What the layers would pay now: a share of the harvest of one monster of your level, written right. */
 export function stackWorth(s: GameState): { share: number; xp: number; gold: number } {

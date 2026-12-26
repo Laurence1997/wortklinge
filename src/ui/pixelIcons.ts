@@ -931,6 +931,21 @@ export const PX_ICONS = {
     'kkkkk.kkkkkk',
     'eeeeekeeeeee',
   ],
+  /** 叠写: layers. */
+  layers: [
+    '....kkkk....',
+    '..kkwwwwkk..',
+    'kkwwwwwwwwkk',
+    'kEkkwwwwkkEk',
+    'kkEEkkkkEEkk',
+    'kykkEEEEkkyk',
+    'kkyykkkkyykk',
+    'kokkyyyykkok',
+    'kkookkkkookk',
+    '..kkooookk..',
+    '....kkkk....',
+    '............',
+  ],
   /** 压轴. */
   curtain: [
     'kkkkkkkkkkkk',
