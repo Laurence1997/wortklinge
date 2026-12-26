@@ -22,7 +22,7 @@ import { has, UNLOCK } from '../core/unlocks';
 import { BLIND_FROM, blindBoxes, boxLabel, boxPrice, buyBox } from '../core/blindbox';
 import { FAMILIES } from '../data/families';
 import { loadout, owned, POOL, slotCount } from '../core/skillPool';
-import { missesFrom, phraseCards, splitSentenceZh, type Question } from '../core/combat';
+import { armourSays, missesFrom, phraseCards, splitSentenceZh, type Question } from '../core/combat';
 import { GEM, gemText } from '../core/gems';
 import { CHARM, CHARM_BY_ID, equipCharm, equippedCharms, SLANG } from '../core/charms';
 import { SAYINGS, SAYING_CFG } from '../data/sayings';
@@ -664,12 +664,10 @@ export class Panels {
     if (tooHigh) return h('div.worse', `需要 ${requiredLevel(it)} 级才能穿`);
     const s = this.ctrl.state;
     const { opens, ends } = setChange(s, it);
-    // Armour in the only number that says something: how many misses in a row a full life takes.
-    const on = missesFrom({ ...s, equipped: { ...s.equipped, [it.slot]: it } });
     return h(
       'div',
       diff > 0 ? h('div.better', '▲ 比身上的好') : diff < 0 ? h('div.worse', '▼ 不如身上的') : '',
-      isWeapon(it.slot) ? '' : h('div.small', `穿上它，满血大约能错 ${on} 次（现在 ${missesFrom(s)} 次）`),
+      isWeapon(it.slot) ? '' : h('div.small', armourSays(s, it)),
       ...opens.map((x) => h('div.better', `会开${x}`)),
       ...ends.map((x) => h('div.worse', `会丢掉${x}`)),
     );

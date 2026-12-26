@@ -4,7 +4,7 @@ import { makeRng } from '../src/core/rng';
 import { fullForm, WORDS } from '../src/data/words';
 import { loadArticlesB1, loadArticlesB2 } from '../src/data/articlesB2';
 import { loadPassages } from '../src/data/passages';
-import { canHint, makeQuestion, mayFix, noteAsk, resolveTurn, startBattle, toFix, type Battle, type LogLine, type Question } from '../src/core/combat';
+import { armourSays, canHint, makeQuestion, mayFix, missesFrom, noteAsk, resolveTurn, startBattle, toFix, type Battle, type LogLine, type Question } from '../src/core/combat';
 import { applyLoss, applyWin } from '../src/core/outcomes';
 import { BOONS, rollOffer } from '../src/core/boons';
 import { extrasOf, extraTurn } from '../src/core/gearask';
@@ -15,7 +15,7 @@ import { isPattern } from '../src/core/satzmuster';
 import { splitOf } from '../src/core/skillPool';
 import { flat } from '../src/core/askOrder';
 import { resMax } from '../src/core/classes';
-import type { Fx, FxId, GearLine, Item, Slot, Word } from '../src/core/types';
+import type { Fx, FxId, GearLine, Item, Quality, Slot, Word } from '../src/core/types';
 
 // 游戏设计 九「防具减伤，武器出词条」(Lucas 2026-12-25, 1.0.125).
 
@@ -50,6 +50,32 @@ function field(s: GameState, x: Word, hp = 0): Battle {
 const typed = (b: Battle, more: Partial<Question> = {}): Question => ({ type: 'typed', prompt: '', focus: '', answer: b.word.de, ...more });
 const turn = (s: GameState, b: Battle, q: Question, input: string) => resolveTurn(s, b, 'attack', q, input, makeRng(6), [b]);
 const said = (log: LogLine[], x: string) => log.some((l) => l.text.includes(x));
+
+describe('防具的卡片', () => {
+  const coat = (level: number, q: Quality): Item => makeItem(makeRng(1), level, q, 'coat');
+
+  it('says what a better coat changes, never the same number twice', () => {
+    const Q: Quality[] = ['white', 'green', 'purple', 'orange', 'red'];
+    for (let level = 1; level <= 160; level++)
+      for (let i = 1; i < Q.length; i++) {
+        const x = armourSays(game(level, coat(level, Q[i - 1])), coat(level, Q[i])), n = x.match(/\d+/g)!;
+        if (/现在 /.test(x)) expect(n[0], `${level} ${Q[i]}: ${x}`).not.toBe(n[1]);
+      }
+    expect(armourSays(game(40, coat(40, 'white')), coat(40, 'green'))).toBe('穿上它，答错一次大约掉 22 点血（现在 23 点）');
+    expect(armourSays(game(40, coat(40, 'purple')), coat(40, 'purple'))).toMatch(/和现在一样/);
+  });
+
+  it('a miss against a monster of your level costs what the card counts with', () => {
+    for (const level of [14, 40, 100]) {
+      const x = WORDS.filter((y) => y.art && y.lvl <= level && !y.plOnly && !y.tutorial).sort((a, b) => b.lvl - a.lvl)[0];
+      const s = game(level, coat(level, 'purple')), full = maxHp(s);
+      known(s, x);
+      const b = field(s, x, 99999);
+      turn(s, b, typed(b), 'zzz');
+      expect(Math.ceil(full / (full - s.hp)), x.de).toBe(missesFrom(game(level, coat(level, 'purple'))));
+    }
+  });
+});
 
 describe('小词条', () => {
   it('44 kinds, none of the pairs a boon has or that make no sense, each with its words', () => {

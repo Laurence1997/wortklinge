@@ -22,7 +22,7 @@ import { setOn } from './forge';
 import { SET } from './sets';
 import { itemTier } from './state';
 import { addGearKill, gear, gearRegion, shardRegion, affinityOf, affixTotal, attack, engraved, critChance, gearPen, maxHp, now, throughCoat, throughGlasses, wearsLegend, type GameState } from './state';
-import type { Article, Element, FxId, Intent, LineOn, Move, Word, WordProgress } from './types';
+import type { Article, Element, FxId, Intent, Item, LineOn, Move, Word, WordProgress } from './types';
 import { gradeCombo, gradeCompose } from './aiPractice';
 import { ELITE_SHIELD_MULT, type EliteRule } from './eliteRules';
 import { clozeModeAt, noteCloze } from './adaptive';
@@ -606,6 +606,14 @@ export function monsterStats(level: number, stage: Stage, kind: Kind, overdue: n
 const plainMiss = (s: GameState): number => Math.max(1, Math.round(monsterStats(s.level, 1, 'due', 0).dmg * throughCoat(s) * throughGlasses(s) * wrongHitShare(s) * CONFIG.monster.wrongMult));
 /** 「满血能错几次」: about how many of them in a row a full life takes. What the armour cards say (1.0.125). */
 export const missesFrom = (s: GameState): number => Math.ceil(maxHp(s) / plainMiss(s));
+/** What putting this coat or these glasses on does, in a number that says something: how many misses in a row a full life
+ *  takes, or, where that stays the same, what one of them costs. */
+export function armourSays(s: GameState, it: Item): string {
+  const t: GameState = { ...s, equipped: { ...s.equipped, [it.slot]: it } };
+  const now = missesFrom(s), then = missesFrom(t), a = plainMiss(s), b = plainMiss(t);
+  if (then !== now) return `穿上它，满血大约能错 ${then} 次（现在 ${now} 次）`;
+  return a === b ? `穿上它，满血大约能错 ${then} 次，和现在一样` : `穿上它，答错一次大约掉 ${b} 点血（现在 ${a} 点）`;
+}
 /** The share of a full life the next one costs on this trip, with its 连斩 and the layers of 叠写 you hold. */
 export const missShare = (s: GameState): number => Math.min(1, (plainMiss(s) * runMult(s) * stackMult(s)) / maxHp(s));
 
