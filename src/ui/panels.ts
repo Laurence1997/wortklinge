@@ -2377,7 +2377,7 @@ export class Panels {
             return x.kind === 'fx' ? h(`div.aff.fx${isNew}`, h('b', fxName(it.fx!)), fxText(it.fx!), twin ? h('i', `身上的${SLOT_ZH[twin.slot]}已经有，同一种只算一次`) : null) : h(`div.aff${isNew}`, lineZh(x.kind, lineAt(it, x)!));
           })),
       it.socket === undefined ? '' : h('div.aff', { style: 'color:var(--gold, #ffcf4a)' }, it.socket === '' ? '语气词孔：空的（找导师 Greta 刻 auch、denn，45 级起 mal、doch）' : it.socket === 'auch' ? '语气词 auch：齐鸣打到的其他怪伤害 +20%' : it.socket === 'denn' ? '语气词 denn：难题答对伤害 +20%' : it.socket === 'mal' ? '语气词 mal：终结技整句在请求句里用上 mal，伤害 +20%' : '语气词 doch：终结技整句里用上 doch，伤害 +20%'),
-      it.gem ? h('div.aff', { style: 'color:#7fd6ff' }, `${QUALITY_ZH[it.gem.q]}${gemText(it.gem)}`) : '',
+      it.gem ? h('div.aff.gem', {}, `${QUALITY_ZH[it.gem.q]}${gemText(it.gem)}`) : '',
       it.legendary ? h('div.aff', { style: 'color:var(--q-orange)' }, `传说：${LEGENDARY[it.legendary].zh}——${LEGENDARY[it.legendary].fx}`) : '',
       ...this.setRows(it),
     );

@@ -1490,6 +1490,8 @@ canvas.pd-ic { width: 48px; height: 48px; image-rendering: pixelated; }
 .pd-detail .aff.fx, #pd-tip .aff.fx, .item .aff.fx { margin: 5px 0 4px; padding: 4px 8px 5px; border-left: 3px solid var(--q-orange); background: rgba(255, 154, 58, .12); color: var(--ink); font-size: 13px; line-height: 19px; }
 .aff.fx b { margin-right: 8px; font: 400 16px/19px var(--px-zh); }
 .aff.fx i { display: block; font-style: normal; color: var(--muted); }
+:is(.item, .pd-detail, #pd-tip) .aff.gem { color: #7fd6ff; }
+body.bright :is(.item, .pd-detail, #pd-tip) .aff.gem { color: #1d6f9c; }
 .pd-detail .aff.new { width: fit-content; color: var(--ink); font-weight: 700; animation: pd-line .5s steps(1) 3; }
 .pd-wrap.calm .aff.new { animation: none; }
 @keyframes pd-line { 50% { background: rgba(255, 190, 60, .55); } }
