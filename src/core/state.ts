@@ -610,7 +610,7 @@ export function migrate(raw: unknown): GameState | null {
   const shop = (s as { shop?: { items?: Item[]; wish?: { affix?: string } } }).shop;
   for (const it of [...Object.values(s.equipped ?? {}), ...(s.bag ?? []), ...(shop?.items ?? [])]) {
     convertLegacyAffixes(it);
-    giveFx(it);
+    if (giveFx(it) && !shop?.items?.includes(it!)) (s.flags ??= {}).fxNews = true; // (said once: controller.gearLesson)
   }
   if (shop?.wish?.affix && ['typedDmg', 'choiceCrit', 'sentenceDmg'].includes(shop.wish.affix)) shop.wish.affix = 'dmg';
   const out: GameState = { ...base, ...s, settings: { ...base.settings, ...s.settings }, stats: { ...base.stats, ...s.stats } };

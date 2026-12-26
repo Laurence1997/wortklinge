@@ -1997,7 +1997,7 @@ export class BattleUI {
     // 词性规律 (2026-11-28): the rule this noun falls under, after a stance that missed its gender.
     if ((r.phase === 'wrong' || r.phase === 'soft') && stanceRuleNote(b)) why.push(stanceRuleNote(b));
     if (r.readRight) why.push('读懂了它：连击 +1');
-    if (q.fixed && r.correct) why.push('改对了，这一下没挨打。这个词还是记成写错过');
+    if (q.fixed && r.correct) why.push(`改对了，这一下没挨打，收获 +${pct(this.pays('retry'))}。这个词还是记成写错过`);
     if (q.extra) why.push(this.earned(q));
     if (this.shadowMsg) why.push(this.shadowMsg);
     if (r.stack) why.push(r.stack);

@@ -222,7 +222,7 @@ export class ReforgePage {
         task: '和原句不一样。意思一样、德语没错，就算对',
         line: big(markDiff(t.whole.answer, this.text).right),
         under: [t.whole.zh, h('div.bt-mine', `你写的：${this.text}`), ...this.open!.notes.map((x) => h('div.bt-why', `再看一眼：${x}`))],
-        notes: [optionsEl([{ text: '我的也对', note: '照样换词缀', go: () => this.judge(true) }, { text: '我写错了', note: '石头不扣，换一句再写', go: () => this.judge(false) }])],
+        notes: [optionsEl([{ text: '我的也对', note: '照样换词条', go: () => this.judge(true) }, { text: '我写错了', note: '石头不扣，换一句再写', go: () => this.judge(false) }])],
         keys: [],
       });
     return answerSheet({ ...top, sum: left, ...this.readRows(t, this.read!), keys: [nextKey('换一句再写 ↵', () => (this.next(), this.env.draw()))] });

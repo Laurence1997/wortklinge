@@ -264,12 +264,14 @@ describe('改一次', () => {
     expect(b.wroteClean).toBeFalsy();
     expect(s.words[x.id].write).toBe(before.write);
     expect(said(r.log, '改一次')).toBe(true);
+    expect(b.fxWon?.retry).toBeCloseTo(fxPay('retry', 1));
     expect(b.lineHit).toBeUndefined();
   });
 
   it('wrong again: one miss, one hit, like any other', () => {
     const { s, b } = setup();
     const r = turn(s, b, toFix(b, typed(b), 'Kofer'), 'Kohfer');
+    expect(b.fxWon?.retry).toBeUndefined();
     expect(r.correct).toBe(false);
     expect(r.monsterDamage).toBeGreaterThan(0);
     expect(b.wrongs).toBe(1);
@@ -309,17 +311,17 @@ describe('追写', () => {
     const r = extraTurn(s, b, q, q.answer!);
     expect(r.correct).toBe(true);
     expect(s.hp).toBe(hp);
-    expect(b.fxWon?.more).toBeCloseTo(1);
+    expect(b.fxWon?.more).toBeCloseTo(fxPay('more', 1));
     expect(b.wrongs ?? 0).toBe(0);
     expect(more(s, b)).toBeUndefined();
   });
 
-  it('pays with the harvest: twice as much at I', () => {
+  it('pays with the harvest', () => {
     const plain = down(), rich = down();
     const q = more(rich.s, rich.b)!;
     extraTurn(rich.s, rich.b, q, q.answer!);
     const a = applyWin(plain.s, plain.b, makeRng(1)), z = applyWin(rich.s, rich.b, makeRng(1));
-    expect(z.xp / a.xp).toBeCloseTo(2, 1);
+    expect(Math.abs(z.xp - a.xp * (1 + fxPay('more', 1)))).toBeLessThanOrEqual(1.5); // (both are whole numbers)
     expect(z.lines?.join('、')).toContain('追写');
   });
 
@@ -329,7 +331,7 @@ describe('追写', () => {
     const words = q.answer!.split(' ');
     const r = extraTurn(slip.s, slip.b, { ...q, read: { as: 'near', notes: [], fix: q.answer } }, words.join(' '));
     expect(r.correct).toBe(true);
-    expect(slip.b.fxWon?.more).toBeCloseTo(MORE_NEAR);
+    expect(slip.b.fxWon?.more).toBeCloseTo(fxPay('more', 1) * MORE_NEAR);
     expect(slip.b.writeOk ?? 0).toBe(0);
     const miss = down();
     const m = more(miss.s, miss.b)!;
@@ -421,10 +423,11 @@ describe('叠写', () => {
   });
 
   it('every layer is worth more than the one before', () => {
-    expect(stackPay(1, 1)).toBeCloseTo(0.03);
-    expect(stackPay(6, 1)).toBeCloseTo(0.63);
-    expect(stackPay(12, 1)).toBeCloseTo(2.34);
-    expect(stackPay(12, 2)).toBeCloseTo(2.34 * 1.5);
+    const step = fxPay('stack', 1);
+    expect(stackPay(1, 1)).toBeCloseTo(step);
+    expect(stackPay(6, 1)).toBeCloseTo(21 * step);
+    expect(stackPay(12, 1)).toBeCloseTo(78 * step);
+    expect(stackPay(12, 2)).toBeCloseTo(78 * fxPay('stack', 2));
   });
 
   it('cashed in it is XP and gold, once', () => {
@@ -493,7 +496,7 @@ describe('招惹', () => {
       if (elite) b.elite = { scene: 'x', words: ['tisch'], seg: 0, review: false, rule: null } as never;
       return gearOnWin(s, b).xp;
     };
-    expect(paid(2, true)).toBeCloseTo(0.5);
+    expect(paid(2, true)).toBeCloseTo(fxPay('taunt', 2));
     expect(paid(1, true)).toBe(0);
     expect(paid(2, false)).toBe(0);
     for (let i = 0; i < 60; i++) expect(rollFx(makeRng(i), 'purple', TAUNT.from - 1)[0].id).not.toBe('taunt');

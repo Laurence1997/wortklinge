@@ -53,7 +53,7 @@ import { RUN, runEnd, runWin, runWins } from '../core/run';
 import { boonName, clearBoons, heldBoons, pushedOut, rollOffer, skipBoons, skipGold, takeBoon, type Boon } from '../core/boons';
 import { extrasOf, extraTurn, type Extras } from '../core/gearask';
 import { cashStack, fxOn, gearOnShadow, stackOf } from '../core/gearfx';
-import { STACK, TAUNT } from '../core/gearlines';
+import { FX, STACK, TAUNT } from '../core/gearlines';
 import { boonPickOpen, openBoonPick } from '../ui/boonPick';
 import { callBoxOpen } from '../ui/callBox';
 import { applyLoss, applyWin, bankGold, bringsNameBack, eliteLuck, lossTutorialDue, postFightHeal } from '../core/outcomes';
@@ -1967,11 +1967,37 @@ export class Controller {
     const s = this.state;
     const c = s.chests?.[0];
     const cards = s.chests?.some((x) => x.elite) ? undefined : s.trip?.offer;
-    if ((!c && !cards) || this.battle || this.boss || this.dungeon || this.gramRun || s.rift || this.panels.open === 'chest') return;
+    const lesson = c || cards ? null : this.gearLesson();
+    if ((!c && !cards && !lesson) || this.battle || this.boss || this.dungeon || this.gramRun || s.rift || this.panels.open === 'chest') return;
     const fighting = !(document.getElementById('battle')?.hidden ?? true); // the stage stays up while a name is called
     if (fighting || this.uiBlocking() || momentsPending() || document.body.classList.contains('chest-playing')) return this.chestSoon();
     if (cards) this.showBoons(cards);
     else if (c) this.panels.showChest({ chest: c, word: lockWord(s, WORDS[0]) });
+    else if (lesson) {
+      s.flags[lesson.flag] = lesson.told;
+      say(lesson.text.map((text) => ({ who: SYS, text })));
+      this.persist();
+    }
+  }
+
+  /** 大词条 (1.0.125): how one works is said once, when it is on you and the map is free, one at a time. A save from before
+   *  first hears that its weapons were given one. */
+  private gearLesson(): { flag: string; told: boolean; text: string[] } | null {
+    const s = this.state;
+    if (s.flags.fxNews)
+      return {
+        flag: 'fxNews',
+        told: false,
+        text: [
+          '【词条】紫色以上的笔、护符、词典、耳机现在各有一条大词条，写对德语就起作用。原来的词缀都还在。',
+          '外套不再加生命，改成和眼镜一样减伤：写错的时候少疼一点。按 C 点开一件，看它是什么、怎么用。',
+        ],
+      };
+    for (const it of Object.values(s.equipped)) {
+      const id = it?.unidentified ? undefined : it?.fx?.id;
+      if (id && !s.flags[`fxTaught_${id}`]) return { flag: `fxTaught_${id}`, told: true, text: FX[id].teach.map((x, i) => (i ? x : `【${FX[id].zh}】${x}`)) };
+    }
+    return null;
   }
 
   /** The elite's chest that was opened last: what follows a beaten elite waits until it is put away. */
@@ -2015,7 +2041,7 @@ export class Controller {
     if (s.flags.stoneTaught || !stones(s)) return;
     s.flags.stoneTaught = true;
     say([
-      { who: SYS, text: '【重铸石】能换掉一件装备的一条词缀。按 C，点那件装备，再点「重铸」。' },
+      { who: SYS, text: '【重铸石】能换掉一件武器的一条词条（笔、护符、词典、耳机都算武器）。按 C，点那件武器，再点「重铸」。' },
       { who: SYS, text: '要写对一句德语。写错不扣石头；新的不好，就留着原来的。' },
       ...(s.level >= GEM.from ? [{ who: SYS, text: '它不是言石：言石刻着语法，镶在装备上；重铸石用一次就没了。' }] : []),
     ]);
@@ -3137,7 +3163,8 @@ export class Controller {
     identify(it, f.misses.length === 0, this.rng);
     this.persist();
     this.refresh();
-    toast(`${it.name} 鉴定好了${f.misses.length ? '' : '：每条词缀都挑了更好的那个'}`, 'gold');
+    toast(`${it.name} 鉴定好了${f.misses.length ? '' : '：每条小词条都挑了更好的那个'}`, 'gold');
+    this.nextChest();
   }
 
   /** 审查修订: the one 「AI 对话」 entry at a camp; each mode inside keeps its own rules. */
@@ -4775,6 +4802,7 @@ export class Controller {
     sfx.ui();
     this.panels.render();
     this.refresh();
+    this.nextChest(); // (a new 大词条 is explained once the panel is closed)
   }
 
   unequip(slot: Slot): void {
@@ -4801,6 +4829,7 @@ export class Controller {
       this.state.hp = Math.min(this.state.hp, maxHp(this.state));
       this.refresh();
       this.persist();
+      this.nextChest();
     },
   };
 

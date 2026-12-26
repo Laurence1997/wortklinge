@@ -39,6 +39,7 @@ function game(level: number): GameState {
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 let Controller: Any;
+let MapLines: Any;
 let WorldScene: Any;
 let monsterTag: (s: GameState, m: Any) => string;
 
@@ -49,6 +50,7 @@ beforeAll(async () => {
   g.localStorage ??= { getItem: () => null, setItem: () => {}, removeItem: () => {} };
   g.addEventListener ??= () => {};
   Controller = (await import('../src/game/controller')).Controller;
+  MapLines = (await import('../src/game/mapLines')).MapLines;
   WorldScene = (await import('../src/game/WorldScene')).WorldScene;
   monsterTag = (await import('../src/game/nodes')).monsterTag;
 }, 30_000); // the whole game is read in: more than 10 s when the machine is busy
@@ -61,6 +63,7 @@ function ctrl(s: GameState): Any {
   c.pack = [];
   c.packEntities = [];
   c.chestQueue = [];
+  c.lines = new MapLines(c);
   // Anything not listed is a no-op.
   const loose = (o: Any): Any => new Proxy(o, { get: (t, k) => (k in t ? t[k] : () => {}) });
   c.battleUI = loose({});

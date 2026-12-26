@@ -3610,7 +3610,10 @@ export function resolveTurn(
         log.push({ text: '读条里答对了：它这一下打不中你。', tone: 'good' });
       }
       s.bestCombo = Math.max(s.bestCombo, s.combo);
-      if (q.fixed) log.push({ text: '改一次：改对了，这一下没挨打。这个词还是记成写错过。', tone: 'info' });
+      if (q.fixed) {
+        fxEarn(s, b, 'retry');
+        log.push({ text: '改一次：改对了，这一下没挨打。这个词还是记成写错过。', tone: 'info' });
+      }
       if (q.byEar && !q.whispered) fxEarn(s, b, 'ear');
       if (q.called) fxEarn(s, b, 'call');
       // 传说「余烬」: every 5th combo heals 5% of max HP.

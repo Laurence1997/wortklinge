@@ -10,7 +10,8 @@ import { CONFIG, xpToNext } from '../core/config';
 import { levelCapFor, STAGE_DEF, type Stage } from '../core/stages';
 import { studySeries, studyTotals } from '../core/studyLog';
 import { KEEP, keepRows } from '../core/keep';
-import { FX, FX_IDS, isWeapon } from '../core/gearlines';
+import { fxOn } from '../core/gearfx';
+import { FX, FX_IDS, fxName, fxText, isWeapon } from '../core/gearlines';
 import { AFFIX_ZH, itemScore, LEGENDARY, mainStatText, PHONES_PER_TIER, QUALITY_ZH, requiredLevel, SLOT_ZH, WEAPON_AFFIX } from '../core/loot';
 import { cutStatus, gapZh, isDense, kindOf, setDense, stageOf } from '../core/srs';
 import { affinityOf, attack, critChance, dayKey, gearRegion, maxHp, now } from '../core/state';
@@ -538,12 +539,13 @@ export class Panels {
 
     const slotCell = (slot: Slot) => {
       const it = s.equipped[slot];
+      const fx = it?.unidentified ? undefined : it?.fx; // (what a weapon does says more than which one it is)
       const key = `eq:${slot}`;
       const cell = h(
         `button.pd-slot${it ? `.q-${it.quality}` : '.empty'}${this.invSel === key ? '.sel' : ''}${flashSlot === slot ? '.flash' : ''}`,
         { type: 'button', 'aria-label': `${SLOT_ZH[slot]}${it ? `：${it.name}` : '：空'}`, onclick: () => { if (!it) return; this.invSel = this.invSel === key ? null : key; this.render(); } },
         icon(SLOT_TILE[slot], 3, !it, 'pd-ic'),
-        h('span.pd-lab', SLOT_ZH[slot]),
+        h(`span.pd-lab${fx ? '.fx' : ''}`, fx ? FX[fx.id].zh : SLOT_ZH[slot]),
         it?.legendary ? h('i.pd-star', '★') : '',
       );
       if (it) this.tipOn(cell, () => this.itemBody(it));
@@ -566,9 +568,9 @@ export class Panels {
 
     // 重铸石: nothing here until there is one, or new lines wait for a choice (then for that piece alone).
     const wait = waiting(s);
-    if (wait) wrap.append(h('div.pd-stone', pxIcon('reforge'), h('span', `「${wait.it.name}」的新词缀还没选`), h('button.btn', { onclick: () => this.openReforge(wait.item) }, '去选')));
-    else if (stones(s)) wrap.append(h('div.pd-stone', pxIcon('reforge'), h('b', `重铸石 ${stones(s)}`), h('span', '点一件装备，换一条词缀。词典、眼镜、耳机换区后还能用，更值')));
-    const reforgeBtn = (it: Item) => (!wait && stones(s) && canReforge(it) ? h('button.btn', { title: '用 1 颗重铸石换一条词缀，要写对一句德语', onclick: () => this.openReforge(it.id) }, '重铸') : '');
+    if (wait) wrap.append(h('div.pd-stone', pxIcon('reforge'), h('span', `「${wait.it.name}」的新词条还没选`), h('button.btn', { onclick: () => this.openReforge(wait.item) }, '去选')));
+    else if (stones(s)) wrap.append(h('div.pd-stone', pxIcon('reforge'), h('b', `重铸石 ${stones(s)}`), h('span', '点一件武器（笔、护符、词典、耳机），换它的一条词条')));
+    const reforgeBtn = (it: Item) => (!wait && stones(s) && canReforge(it) ? h('button.btn', { title: '用 1 颗重铸石换一条词条，要写对一句德语', onclick: () => this.openReforge(it.id) }, '重铸') : '');
 
     wrap.append(h('h3.pd-h', h('span', `背包 ${s.bag.length} / ${CONFIG.loot.bagSize}`), h('span.small.muted', '点一下看属性，双击穿上')));
     const grid = h('div.pd-bag');
@@ -2367,7 +2369,12 @@ export class Panels {
       h(`div.item-name.${it.quality}`, icon(SLOT_TILE[it.slot], 1, false, `slot-icon q-${it.quality}`), `${it.name}`, h('span.small.muted', `  ${QUALITY_ZH[it.quality]} · ${SLOT_ZH[it.slot]} · 物品等级 ${it.ilvl}`)),
       h('div.small', mainStatText(it)),
       tier ? h('div.small', { style: 'color:var(--gold, #ffcf4a)' }, `第 ${it.tier} 档（${it.region ?? '?'} 区）：${tier}（在下一区减半，再往后不算）`) : '',
-      ...(it.unidentified ? [h('div.aff', { style: 'color:var(--muted)' }, '未鉴定：词条还看不到，也没生效（找 Mira 鉴定）')] : spotsOf(it).map((x) => h(`div.aff${x.kind === 'fx' ? '.fx' : ''}${flash?.kind === x.kind && flash.i === x.i ? '.new' : ''}`, lineZh(x.kind, lineAt(it, x)!)))),
+      ...(it.unidentified
+        ? [h('div.aff', { style: 'color:var(--muted)' }, '未鉴定：词条还看不到，也没生效（找 Mira 鉴定）')]
+        : spotsOf(it).map((x) => {
+            const isNew = flash?.kind === x.kind && flash.i === x.i ? '.new' : '';
+            return x.kind === 'fx' ? h(`div.aff.fx${isNew}`, h('b', fxName(it.fx!)), fxText(it.fx!)) : h(`div.aff${isNew}`, lineZh(x.kind, lineAt(it, x)!));
+          })),
       it.socket === undefined ? '' : h('div.aff', { style: 'color:var(--gold, #ffcf4a)' }, it.socket === '' ? '语气词孔：空的（找导师 Greta 刻 auch、denn，45 级起 mal、doch）' : it.socket === 'auch' ? '语气词 auch：齐鸣打到的其他怪伤害 +20%' : it.socket === 'denn' ? '语气词 denn：难题答对伤害 +20%' : it.socket === 'mal' ? '语气词 mal：终结技整句在请求句里用上 mal，伤害 +20%' : '语气词 doch：终结技整句里用上 doch，伤害 +20%'),
       it.gem ? h('div.aff', { style: 'color:#7fd6ff' }, `${QUALITY_ZH[it.gem.q]}${gemText(it.gem)}`) : '',
       it.legendary ? h('div.aff', { style: 'color:var(--q-orange)' }, `传说：${LEGENDARY[it.legendary].zh}——${LEGENDARY[it.legendary].fx}`) : '',
@@ -3171,8 +3178,10 @@ export class Panels {
               ['精英 ◈', '每打倒 10–15 只怪来一只，状态栏写着还差几只。普通怪不掉装备，精英的宝箱里才有。'],
               ['宝箱', '三种，◈ 越多，越可能有装备，品质也越好。打精英时一题都没答错，更容易掉好箱子。连着两箱没有，下一箱必有。'],
               ['首领', '第一次打倒给金箱。之后每天前 3 次给铁箱，所有首领合在一起算。'],
-              ['碎片换档', '打怪攒碎片，每够一档就回篝火换一件高一档的，第一件免费。档位越高，伤害越高。'],
-              ...(s.level >= REFORGE.from ? [['重铸石', `精英的宝箱里有时会有，用来换掉装备的一条词缀。按 {C} 点一件装备，点「重铸」，写对一句德语；新的不好就留原来的。${s.level >= GEM.from ? '它不是言石：言石刻着语法，镶在装备上。' : ''}`] as [string, string]] : []),
+              ['武器', '笔、护符、词典、耳机。紫色以上带一条大词条和几条小的，写对德语才起作用，点开武器看怎么用。'],
+              ['防具', '外套和眼镜，只管减伤：写错的时候少疼一点。'],
+              ['碎片换档', '打怪攒碎片，每够一档就回篝火换一件高一档的，第一件免费。笔的档位加伤害，外套加生命，护符加穿透。'],
+              ...(s.level >= REFORGE.from ? [['重铸石', `精英的宝箱里有时会有，用来换掉武器的一条词条。按 {C} 点一件武器，点「重铸」，写对一句德语；新的不好就留原来的。${s.level >= GEM.from ? '它不是言石：言石刻着语法，镶在装备上。' : ''}`] as [string, string]] : []),
               ...(s.level >= FORGE.setFrom ? [['套装', '精英的宝箱里有时是本区的套装件，名字带「套」。同一套穿齐 2 件、4 件各有奖励，点开装备就看得到是什么。'] as [string, string]] : []),
             ] as Array<[string, string]>,
           }]
@@ -3202,6 +3211,8 @@ export class Panels {
       [['Tab'], '选下一个按钮，再按 Enter'],
       [['M'], '大地图'],
       [['P'], '收起 / 展开右边的面板'],
+      ...(fxOn(s, 'call') ? [[['0'], '隔空点名'] as [string[], string]] : []),
+      ...(fxOn(s, 'stack') ? [[['X'], '收「叠写」的层'] as [string[], string]] : []),
       [['C'], '角色'],
       ...(talents ? [[['T'], '技能'] as [string[], string]] : []),
       [['J'], '任务'],

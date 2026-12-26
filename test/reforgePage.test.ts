@@ -228,7 +228,7 @@ describe('规则判不准的句子', () => {
     await says(null);
     expect(page.step()).toBe('judge');
     expect(said()).toContain(task().whole.answer);
-    expect(see().find('bt-opt').map((x) => x.text)).toEqual(['1我的也对照样换词缀', '2我写错了石头不扣，换一句再写']);
+    expect(see().find('bt-opt').map((x) => x.text)).toEqual(['1我的也对照样换词条', '2我写错了石头不扣，换一句再写']);
     const before = JSON.stringify(s.words);
     page.key(1);
     expect(page.step()).toBe('pick');

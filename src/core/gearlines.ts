@@ -41,13 +41,13 @@ interface FxDef {
 export const FX: Record<FxId, FxDef> = {
   more: {
     zh: '追写',
-    pay: [1, 1.5],
+    pay: [0.8, 1],
     text: (p) => `怪倒下后按 N，再写它的一整句：写对收获 +${pct(p)}，有小错 +${pct(p * MORE_NEAR)}，写错不扣什么`,
     teach: ['怪倒下以后，它还有没露过的句子时，下面会亮出「N 追写」。按 N，看着中文写出整句德语。', '写对，这一场的经验和金币多一大截；写错不扣什么。不想写就按 Enter，和以前一样往下走。'],
   },
   stack: {
     zh: '叠写',
-    pay: [0.03, 0.045],
+    pay: [0.04, 0.055],
     text: (p) =>
       `写对铭刻（Q）的题叠 1 层，最多 ${STACK.max} 层，换怪也留着。按 X 收成经验和金币：6 层得一只怪的 ${pct(stackShare(6, p))}，${STACK.max} 层 ${pct(stackShare(STACK.max, p))}。写错不清空，但每层让答错更疼 ${pct(STACK.hurt)}，倒下就全没了`,
     teach: ['选铭刻（Q）写对一题，叠 1 层，换一只怪也还在。越往上每一层越值钱。', '什么时候收由你定：按 X，叠的层变成经验和金币。攒着不收的时候，每一层都让你答错更疼，倒下就全没了。外套和眼镜好，就敢多攒几层。'],
@@ -61,21 +61,21 @@ export const FX: Record<FxId, FxDef> = {
   },
   call: {
     zh: '隔空点名',
-    pay: [0.3, 0.5],
+    pay: [0.1, 0.15],
     text: (p) => `在地图上按 0，打出附近一只怪的德语名（名词带冠词）：它自己过来，第一题算你写对，收获 +${pct(p)}`,
     teach: ['在地图上按 0，会列出附近的怪，只有中文。打出其中一只的德语名，名词要带冠词。', '叫对了，它自己过来，第一题就算你写对了。叫错了没人应，要先打一场别的才能再叫。'],
   },
   kin: {
     zh: '词族',
-    pay: [0.4, 0.7],
+    pay: [0.35, 0.5],
     text: (p) => `写对一个词再打倒它，会引来它的同根词（fahren 引来 die Fahrt）。打倒引来的那只，收获 +${pct(p)}`,
     teach: ['写对一个词，再打倒它，附近会冒出一只和它同根的词，头上有个标记。', '接着打它，收获更多。看看两个词长得哪里像，一起记更牢。'],
   },
   retry: {
     zh: '改一次',
-    pay: [0, 0],
-    text: (_p, lv) => `${lv === 2 ? '每道题' : '每场第一次'}写错，先圈出错在哪里，不给答案，让你改一次：改对不挨打（这个词还是记成写错过）`,
-    teach: ['写错的时候，它先圈出错的地方，不告诉你答案，你可以改一次。', '改对了这一下不挨打。词还是记成写错过，以后会再来找你。'],
+    pay: [0.25, 0.4],
+    text: (p, lv) => `${lv === 2 ? '每道题' : '每场第一次'}写错，先圈出错在哪里，不给答案，让你改一次：改对不挨打，收获 +${pct(p)}（这个词还是记成写错过）`,
+    teach: ['写错的时候，它先圈出错的地方，不告诉你答案，你可以改一次。', '改对了，这一下不挨打，收获还多一些。词还是记成写错过，以后会再来找你。'],
   },
   ear: {
     zh: '只听',
@@ -85,13 +85,13 @@ export const FX: Record<FxId, FxDef> = {
   },
   shadow: {
     zh: '影读',
-    pay: [0.6, 0.9],
+    pay: [0.5, 0.65],
     text: (p) => `怪倒下后按 S，它的句子只放声音不给字，跟着读出来：读对，收获 +${pct(p)}`,
     teach: ['怪倒下以后，下面会亮出「S 影读」。按 S，它放一句话，不给你看字；听完按住 S，跟着读出来。', '读得像，收获更多；读不像可以再读，不扣什么。开了安静模式或没有麦克风时，改成听完写下来。'],
   },
   note: {
     zh: '字条',
-    pay: [1, 1.5],
+    pay: [1, 1.25],
     text: (p, lv) => `打倒一只怪，${lv === 2 ? '常常' : '有时'}会掉一张字条：一句挖了空的德语，答案是附近另一只怪。下一场就找它，收获 +${pct(p)}`,
     teach: ['怪倒下时有时会掉一张字条，上面是一句德语，挖掉了一个词，没有中文。', '那个词就在附近的怪里。读懂句子，下一场就打它，收获多很多；先打了别的，字条就作废。'],
   },
@@ -130,16 +130,16 @@ const once = (zh: string) => () => zh;
 /** What happens seldom pays more. A pair the boons of a trip already have (「!」 and XP …) is left out, and what makes no sense
  *  at a bonfire (言灵, HP). */
 export const LINES: Record<LineOn, LineDef> = {
-  umlaut: { zh: once('写对带 ä ö ü ß 的词'), ...RARE, gold: 0.6, xp: 0.25, heal: 0.08 },
-  long: { zh: once('写对 10 个字母以上的词'), ...RARE, gold: 0.4, xp: 0.2, heal: 0.06 },
-  split: { zh: once('写对能拆开的词（Haustür、anrufen）'), ...RARE, gold: 0.6, xp: 0.25, heal: 0.08 },
-  verb: { zh: (n) => (n > 1 ? `每写对 ${n} 个动词` : '写对一个动词'), res: [1, 1, 2], shard: [1 / 2, 1 / 2, 1], gold: 0.3, heal: 0.05 },
-  due: { zh: once('打倒带「!」的怪'), ...RARE, gold: 0.5, heal: 0.08 },
-  fresh: { zh: once('新词第一次就写对'), ...RARE, gold: 0.4, xp: 0.15, heal: 0.06 },
-  carve: { zh: (n) => (n > 1 ? `每写对 ${n} 道铭刻（Q）的题` : '写对一道铭刻（Q）的题'), res: [1, 1, 2], shard: [1 / 3, 1 / 3, 1 / 2], gold: 0.15, heal: 0.03 },
-  whole: { zh: once('写对一整句（终结技、追写）'), ...RARE, gold: 0.5, heal: 0.08 },
-  shadow: { zh: (n) => (n > 1 ? `每读对 ${n} 次跟读` : '跟读读对'), res: [1, 1, 2], shard: [1 / 2, 1 / 2, 1], gold: 0.3, xp: 0.12, heal: 0.06 },
-  camp: { zh: (n) => (n > 1 ? `篝火抽查每答对 ${n} 题` : '篝火抽查答对一题'), shard: [1 / 3, 1 / 3, 1 / 2], gold: 0.5, xp: 0.5 },
+  umlaut: { zh: once('写对带 ä ö ü ß 的词'), ...RARE, gold: 0.4, xp: 0.15, heal: 0.08 },
+  long: { zh: once('写对 10 个字母以上的词'), ...RARE, gold: 0.3, xp: 0.12, heal: 0.06 },
+  split: { zh: once('写对能拆开的词（Haustür、anrufen）'), ...RARE, gold: 0.4, xp: 0.15, heal: 0.08 },
+  verb: { zh: (n) => (n > 1 ? `每写对 ${n} 个动词` : '写对一个动词'), res: [1, 1, 2], shard: [1 / 2, 1 / 2, 1], gold: 0.2, heal: 0.05 },
+  due: { zh: once('打倒带「!」的怪'), ...RARE, gold: 0.3, heal: 0.08 },
+  fresh: { zh: once('新词第一次就写对'), ...RARE, gold: 0.3, xp: 0.1, heal: 0.06 },
+  carve: { zh: (n) => (n > 1 ? `每写对 ${n} 道铭刻（Q）的题` : '写对一道铭刻（Q）的题'), res: [1, 1, 2], shard: [1 / 3, 1 / 3, 1 / 2], gold: 0.1, heal: 0.03 },
+  whole: { zh: once('写对一整句（终结技、追写）'), ...RARE, gold: 0.35, heal: 0.08 },
+  shadow: { zh: (n) => (n > 1 ? `每读对 ${n} 次跟读` : '跟读读对'), res: [1, 1, 2], shard: [1 / 2, 1 / 2, 1], gold: 0.2, xp: 0.1, heal: 0.06 },
+  camp: { zh: (n) => (n > 1 ? `篝火抽查每答对 ${n} 题` : '篝火抽查答对一题'), shard: [1 / 3, 1 / 3, 1 / 2], gold: 0.4, xp: 0.4 },
 };
 const GETS: LineGet[] = ['res', 'shard', 'gold', 'xp', 'heal'];
 /** Every line there is. */
@@ -201,10 +201,11 @@ export function rollFx(rng: Rng, q: Quality, ilvl: number, n = 1, not?: FxId): F
 }
 
 /** A purple or better weapon from before 1.0.125 gets a 大词条 for nothing; its percentages and its 传说效果 stay. Rolled from its
- *  own id, so it is the same one on every device. */
-export function giveFx(it: Item | null | undefined): void {
-  if (!it || it.fx || !isWeapon(it.slot) || !fxLevel(it.quality)) return;
+ *  own id, so it is the same one on every device. True: it got one. */
+export function giveFx(it: Item | null | undefined): boolean {
+  if (!it || it.fx || !isWeapon(it.slot) || !fxLevel(it.quality)) return false;
   let seed = 7;
   for (const c of it.id) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) >>> 0;
   it.fx = rollFx(makeRng(seed), it.quality, it.ilvl)[0];
+  return true;
 }
