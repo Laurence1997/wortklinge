@@ -209,6 +209,7 @@ body.bright #battle.bt .bt-own textarea.bt-in { display: inline-block; height: a
 .bt-opt:hover:not(:disabled) { border-color: var(--p-ink); }
 .bt-opt:active:not(:disabled) { transform: translateY(2px); }
 .bt-opt small { font: 400 14px/1.2 var(--sans); color: var(--p-3); }
+.bt-opt small.whole { flex: none; }
 .bt-opt.go { background: var(--p-go); border-color: var(--p-go); color: #fff; }
 .bt-opt.go small { color: rgba(255, 255, 255, .85); }
 .bt-opts.long { display: grid; grid-template-columns: minmax(0, max-content); gap: 8px; margin-top: 8px; }

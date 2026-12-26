@@ -256,7 +256,7 @@ function capNote(s: GameState, it: Item, at: Spot): string {
 }
 
 const optionsEl = (list: Choice[]): HTMLElement =>
-  h('div.bt-opts.long', ...list.map((o, i) => h('button.bt-opt', { type: 'button', onclick: o.go }, h('kbd', String(i + 1)), h('span', o.text), o.note ? h('small', o.note) : '')));
+  h('div.bt-opts.long', ...list.map((o, i) => h('button.bt-opt', { type: 'button', onclick: o.go }, h('kbd', String(i + 1)), h('span', o.text), o.note ? h('small.whole', o.note) : '')));
 
 const size = (parts: DonePart[]): number => Math.min(36, fitLine(ems(parts.map((p) => p.s).join('')) + 2, 0, 870, 96));
 const big = (parts: DonePart[]): HTMLElement => lineEl(parts, size(parts));

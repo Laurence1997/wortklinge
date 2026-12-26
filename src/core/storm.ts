@@ -80,8 +80,9 @@ function verbForm(label: string, plain: string, withSich: string, w: Word, alts?
 /** regt auf + sich → regt sich auf. («sich scheiden lassen» conjugates lassen: left as it is.) */
 const putSich = (form: string, sich: string, w: Word) => (w.refl?.includes(' lassen') ? form : form.replace(/^\S+/, `$& ${sich}`));
 
-/** The forms the chain asks, in order, for this player's level (2 before Lv21, 3 from Lv21). */
-export function stormForms(level: number, w: Word, conjOpen: boolean): StormForm[] {
+/** The forms the chain asks, in order, for this player's level (2 before Lv21, 3 from Lv21). `tells` leaves out example
+ *  sentences that say what is still to be asked (秘境). */
+export function stormForms(level: number, w: Word, conjOpen: boolean, tells?: (line: string) => boolean): StormForm[] {
   const want = level >= CONFIG.perfekt.from ? 3 : 2;
   const out: StormForm[] = [];
   if (w.art) {
@@ -117,7 +118,7 @@ export function stormForms(level: number, w: Word, conjOpen: boolean): StormForm
     if (res.length < want && !seen.has(normalize(f.answer))) seen.add(normalize(f.answer)), res.push(f);
   };
   out.forEach(add);
-  examplePhrases(w).forEach(add);
+  examplePhrases(w).filter((f) => !tells?.(f.label.replace('___', f.answer))).forEach(add);
   // Nouns: the negation with kein (open since Lv5) fits any noun, countable or not; place names have none (keine Schweiz).
   if (w.art && w.pos !== 'name') add(eachArticle(w, 'Ich habe', '否定：没有，用 kein', KEIN_ACC));
   return res;

@@ -11,7 +11,7 @@ import type { Battle, LogLine } from './combat';
 import { FX, fxPay, STACK, stackPay } from './gearlines';
 import { splitOf } from './skillPool';
 import { addXp, gear, maxHp, type GameState, type LevelUpResult } from './state';
-import type { FxId, GearLine, Item, LineGet, LineOn } from './types';
+import type { Fx, FxId, GearLine, Item, LineGet, LineOn, Slot } from './types';
 
 export const HARVEST_CAP = 4;
 /** 「10 个字母以上」. */
@@ -22,6 +22,8 @@ const worn = (s: Pick<GameState, 'equipped' | 'rift'>): Item[] => Object.values(
 
 /** The level of this 大词条 on you: two weapons with the same one count once, the higher. 0: none. */
 export const fxOn = (s: Pick<GameState, 'equipped' | 'rift'>, id: FxId): 0 | 1 | 2 => Math.max(0, ...worn(s).map((it) => (it.fx?.id === id ? it.fx.lv : 0))) as 0 | 1 | 2;
+/** The weapon in another slot that gives you this 大词条 already, as strong or stronger: in this slot it would add nothing. */
+export const fxTwin = (s: Pick<GameState, 'equipped' | 'rift'>, slot: Slot, f: Fx): Item | undefined => worn(s).find((x) => x.slot !== slot && x.fx?.id === f.id && x.fx.lv >= f.lv);
 /** … in this fight. */
 export const fxIn = (s: GameState, b: Battle, id: FxId): 0 | 1 | 2 => (b.trip ? fxOn(s, id) : 0);
 

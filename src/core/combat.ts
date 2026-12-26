@@ -2091,12 +2091,13 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
    *  miss, the word itself after two. */
   function writeWord(): Question {
     const last = lastAsk(b)?.k;
-    const all = dictAll(w, (p) => open(p) && (!isNoun || !!w.plOnly || !pluralSlot(w, p)));
-    const old = all.filter((q) => askKey(q) !== last && !justGave(b, q));
+    const other = (q: Question): boolean => askKey(q) !== last;
+    const all = dictAll(w, (p) => open(p) && (!isNoun || !!w.plOnly || !pluralSlot(w, p))).filter(other);
+    const old = all.filter((q) => !justGave(b, q));
     // (Der ___ ist schnell vorbei. would leave der Vormittag on the page, the very answer that is still open.)
     const base = isNoun ? clozeQ(s, w, rng, 'base') : null;
     const bare = base && !` ${flat(base.full)} `.includes(` ${flat(fullForm(w))} `) ? base : null;
-    const gaps = wordGaps(s, b), plain = last !== 'typed' ? bareTyped() : null;
+    const gaps = wordGaps(s, b).filter(other), plain = last !== 'typed' ? bareTyped() : null;
     const v =
       // (Its text said eine Elfe: die Elfe comes first.)
       takeNew(gaps.filter((q) => !justGave(b, q)), rng) ??
@@ -2233,9 +2234,15 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
       const t = gen();
       if (!t) return null;
       const q = gramQuestion(t, board ? boardDue(s, t.sys) : null);
-      if (newAsk(b, q) && (q.gram!.lock ? !wroteIt(q.answer!) : !justGave(b, q))) return q;
+      if (newAsk(b, q) && (q.gram!.lock ? !wroteIt(q.answer!) && !readOff(q) : !justGave(b, q))) return q;
     }
     return null;
+  }
+
+  /** The sentence of this lock was the 终结技 a moment ago and stands whole on its page, with a slip, a miss or the player's own
+   *  words beside it. */
+  function readOff(lock: Question): boolean {
+    return !!lastAsk(b)?.k.startsWith('whole|') && justGave(b, lock);
   }
 
   /** The questions not asked yet, in order; then the missed ones, the oldest first. One just missed waits while its
@@ -2250,14 +2257,15 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
 
   /** 秘境: its steps in order; one just missed waits for the others. Not the locks of a 锁链怪: they stand in one sentence and
    *  each shows what the one before asked, so a missed lock is tried again before the next, with something in between that
-   *  doesn't say it. */
+   *  doesn't say it. The same for one that could be read off the last page. */
   function dungeonQ(): Question | null {
     const { kind, floor } = b.gramDungeon!;
     for (let step = 0; step < 3; step++) {
       let stuck: Question | null = null;
       const q = draw(() => {
         const t = dungeonTask(s, kind, floor, w, rng, step);
-        if (missed && t?.lock && askKey(gramQuestion(t)) === lastAsk(b)?.k) stuck = gramQuestion(t);
+        const lock = t?.lock ? gramQuestion(t) : null;
+        if (lock && ((missed && askKey(lock) === lastAsk(b)?.k) || (!wroteIt(lock.answer!) && readOff(lock)))) stuck = lock;
         return t;
       });
       if (q) return q;
@@ -2467,7 +2475,7 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
       if (d) return { ...d, pool: id };
       return { ...bareTyped(), pool: id, listen: w.de, prompt: '听写：听它喊出的词，打出来' };
     }
-    const forms3 = stormForms(s.level, w, canConj);
+    const not = stepsLeft(), forms3 = stormForms(s.level, w, canConj, (x) => not.some((a) => hasWords(x, a)));
     return { type: 'storm', pool: 'storm', prompt: `墨水风暴：连写这只怪的词的 ${forms3.length} 种形式，写错一个就停（每写对一个伤害 +50%）`, focus: zhWithPos(w), boxes: forms3.map((f) => f.label), forms: forms3, answer: forms3.map((f) => f.answer).join(' · '), word: w };
   }
 

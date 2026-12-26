@@ -48,7 +48,8 @@ export function askKey(q: Question): string {
   if (q.type === 'sentence') return `whole|${flat(q.answer)}`;
   if (q.type === 'conj') return `conj|${q.person ?? ''}`;
   if (q.pat) return `${q.options ? 'pick' : 'pat'}|${flat(q.full)}`;
-  if (q.type === 'cloze') return `${q.options ? 'pick' : 'gap'}|${flat(q.full)}|${flat(q.answer)}`;
+  // (___! → Gute Besserung: the gap is all of it, the same as writing it from the Chinese.)
+  if (q.type === 'cloze') return !q.options && flat(q.full) === flat(q.answer) ? 'typed' : `${q.options ? 'pick' : 'gap'}|${flat(q.full)}|${flat(q.answer)}`;
   if (q.type === 'pickDe') return q.listen ? 'listenDe' : 'pickDe';
   if (q.full && (q.type === 'pickZh' || q.type === 'steady')) return `hear|${flat(q.listen ?? q.full)}`;
   if (q.scrambled) return 'scrambled';
@@ -277,7 +278,8 @@ export const onPage = (b: Battle, full: string): boolean => (b.justShown ?? []).
 function saidIt(b: Battle, q: Question, full: string): boolean {
   const said = b.justSaid;
   if (!said || (full !== said.full && full !== said.line)) return false;
-  return q.type === 'pickZh' || q.type === 'steady' || flat(q.answer) === full || holds(said.line, flat(typedOf(q)));
+  // (… mmh …! says nothing of Gute Besserung!)
+  return q.type === 'pickZh' || q.type === 'steady' || (flat(q.answer) === full && said.line !== 'mmh') || holds(said.line, flat(typedOf(q)));
 }
 
 /** The last result page still shows what this question wants: its whole sentence, or its form. After a miss the same form in

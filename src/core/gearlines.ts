@@ -191,11 +191,11 @@ export function betterLine(l: GearLine, q: Quality, rng: Rng): void {
   l.v = Math.max(l.v, lineValue(rng, q, l.on, l.get));
 }
 
-/** `n` different 大词条 for a weapon of this quality and item level, without the one in `not`. */
-export function rollFx(rng: Rng, q: Quality, ilvl: number, n = 1, not?: FxId): Fx[] {
+/** `n` different 大词条 for a weapon of this quality and item level, without the ones in `not`. */
+export function rollFx(rng: Rng, q: Quality, ilvl: number, n = 1, not: FxId[] = []): Fx[] {
   const lv = fxLevel(q);
   if (!lv) return [];
-  return shuffle(rng, FX_IDS.filter((id) => id !== not && ilvl >= (FX[id].from ?? 0)))
+  return shuffle(rng, FX_IDS.filter((id) => !not.includes(id) && ilvl >= (FX[id].from ?? 0)))
     .slice(0, n)
     .map((id) => ({ id, lv }));
 }

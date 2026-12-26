@@ -13,7 +13,8 @@ import { CONFIG } from './config';
 import { cuesOf } from './cues';
 import type { ForgeSave } from './forge';
 import { usesWord } from './journal';
-import { fxName, fxText, isWeapon, lineText, rollFx, rollLines } from './gearlines';
+import { fxTwin } from './gearfx';
+import { FX_IDS, fxName, fxText, isWeapon, lineText, rollFx, rollLines } from './gearlines';
 import { AFFIX_RANGE, AFFIX_ZH, affixRange, gearMain, WEAPON_AFFIX } from './loot';
 import { masteryAffix } from './mastery';
 import { readSentence, type Reading } from './readSentence';
@@ -140,9 +141,11 @@ export function rollAffixes(s: GameState, it: Item, line: number, n: number, rng
     .map(([key, lo, hi]) => ({ key, value: Math.round(between(rng, lo, hi)) / 100 }));
 }
 
-/** `n` new lines for this one, of its own sort, none that the piece has already. */
+/** `n` new lines for this one, of its own sort, none that the piece has already, and no 大词条 that another weapon gives you
+ *  anyway. */
 function rollNew(s: GameState, it: Item, at: Spot, n: number, rng: Rng): Line[] {
-  if (at.kind === 'fx') return rollFx(rng, it.quality, it.ilvl, n, it.fx!.id);
+  const fx = it.fx;
+  if (at.kind === 'fx' && fx) return rollFx(rng, it.quality, it.ilvl, n, FX_IDS.filter((id) => id === fx.id || fxTwin(s, it.slot, { id, lv: fx.lv })));
   return at.kind === 'line' ? rollLines(rng, it.quality, n, it.lines) : rollAffixes(s, it, at.i, n, rng);
 }
 

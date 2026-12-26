@@ -235,6 +235,31 @@ describe('用一颗: the stone is spent when the new lines appear', () => {
       }
   });
 
+  it('no 大词条 that a weapon in another slot gives you anyway; a stronger one may come', () => {
+    const s = player(40, []), rng = makeRng(9);
+    const wear = (slot: Slot, q: Quality, id: Fx['id']) => (s.equipped[slot] = { ...makeItem(rng, 40, q, slot), id: slot, unidentified: undefined, fx: { id, lv: q === 'purple' ? 1 : 2 } });
+    wear('pen', 'orange', 'more');
+    wear('amulet', 'orange', 'stack');
+    wear('dict', 'purple', 'ear');
+    s.bag = [{ ...makeItem(rng, 40, 'orange', 'pen'), id: 'bag', unidentified: undefined, fx: { id: 'kin', lv: 2 } }];
+    const come = (id: string) => {
+      const out = new Set<string>();
+      for (let i = 0; i < 80; i++) {
+        s.forge = { stones: 1, stoneDry: 0 };
+        strike(s, id, { kind: 'fx', i: 0 }, 'right', rng);
+        for (const x of waiting(s)!.options) out.add((x as Fx).id);
+        takeLine(s, null);
+      }
+      return out;
+    };
+    // The worn pen: not its own, not the amulet's; 只听 at level II is more than the dictionary's.
+    expect(come('pen')).toEqual(new Set(FX_IDS.filter((x) => x !== 'more' && x !== 'stack')));
+    // One in the bag would take the place of the worn pen, so what that has may come.
+    expect(come('bag')).toEqual(new Set(FX_IDS.filter((x) => x !== 'kin' && x !== 'stack')));
+    // A purple one gains nothing from what an orange one has.
+    expect(come('dict')).toEqual(new Set(FX_IDS.filter((x) => !['ear', 'more', 'stack'].includes(x))));
+  });
+
   it('new lines that waited when 1.0.125 came say nothing of their sort: they are percentages', () => {
     const s = ready(1);
     s.forge!.newLines = { item: 'pen', line: 1, options: [line('dmg', 0.12), line('pen', 0.05)] };
