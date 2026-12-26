@@ -3,6 +3,7 @@
 // single monster in the field. Neither is a turn: nothing hits you, and a miss is not held against the word. What they earn
 // is paid with the harvest.
 
+import { flat } from './askOrder';
 import { noteAsk, ownWritten, gradeQuestion, lineKey, wholeLeft, type Battle, type LogLine, type Question, type TurnReport } from './combat';
 import { EXAMPLES, parse } from './cloze';
 import { CONFIG } from './config';
@@ -35,10 +36,11 @@ const linesOf = (w: Word): Line[] =>
     return p ? [{ de: `${p.before}${p.blank}${p.after}`.replace(/\s+/g, ' ').trim(), zh: p.zh ?? '' }] : [];
   });
 
-/** Written down it is a dictation: a sentence that this fight has not shown, if it can be one that the monster has not begun
- *  to say either. */
+/** Written down it is a dictation: a sentence that this fight has not shown, nor the one the monster is mumbling or mumbled on
+ *  the last page; if it can be, one that it has not begun to say at all. */
 function unseen(b: Battle, xs: Line[], rng: Rng): Line | null {
-  const left = xs.filter((x) => !b.shownLines?.includes(lineKey(x.de)));
+  const mumbled = [b.justSaid?.full, flat(b.intent?.full)];
+  const left = xs.filter((x) => !b.shownLines?.includes(lineKey(x.de)) && !mumbled.includes(flat(x.de)));
   const quiet = left.filter((x) => !b.saidLines?.includes(lineKey(x.de)));
   return left.length ? pick(rng, quiet.length ? quiet : left) : null;
 }
