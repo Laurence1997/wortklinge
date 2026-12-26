@@ -55,6 +55,7 @@ import { extrasOf, extraTurn, type Extras } from '../core/gearask';
 import { cashStack, fxOn, gearOnShadow, stackOf } from '../core/gearfx';
 import { STACK, TAUNT } from '../core/gearlines';
 import { boonPickOpen, openBoonPick } from '../ui/boonPick';
+import { callBoxOpen } from '../ui/callBox';
 import { applyLoss, applyWin, bankGold, bringsNameBack, eliteLuck, lossTutorialDue, postFightHeal } from '../core/outcomes';
 import { defaultRng, type Rng } from '../core/rng';
 import { gradeLines } from '../core/aiVerdict';
@@ -137,6 +138,7 @@ import { SAYING_CFG, SAYINGS } from '../data/sayings';
 import { onHudElite, onHudGear, onHudMain, renderHud } from '../ui/hud';
 import { answerMain, canDoLine, doneSentence, finishTask, MAIN_BY_ID, mainTick, noteMainGram, startCheck, startFinale, targetScene, type MainRun } from '../core/mainline';
 import { MAIN_CHAPTERS } from '../data/mainline';
+import { MapLines } from './mapLines';
 import { placeLabel } from './nodes';
 import { hideLoading } from '../ui/loading';
 import { menuFor } from '../ui/menu';
@@ -170,6 +172,8 @@ export class Controller {
   state: GameState;
   scene!: WorldScene;
   rng: Rng = defaultRng;
+  /** 武器的词条 out on the map (1.0.125). */
+  readonly lines = new MapLines(this);
   battle: Battle | null = null;
   entity: MonsterEntity | null = null;
   /** 群怪: every battle in the current fight (just [battle] one-on-one) and its world entity. */
@@ -186,7 +190,7 @@ export class Controller {
   constructor(state: GameState, dev: boolean) {
     onHudMain(() => this.panels.showMain());
     onHudElite(() => this.scene?.nodes?.toElite());
-    onHudGear({ cash: () => this.cashOnMap() });
+    onHudGear({ cash: () => this.cashOnMap(), call: () => this.lines.openCall() });
     // 告示牌没声音 (Lucas 2026-11-28): when a German line cannot be read aloud, say why once per page load.
     let toldSpeech = false;
     onSpeechTrouble((t) => {
@@ -580,7 +584,7 @@ export class Controller {
   }
 
   uiBlocking(): boolean {
-    return !!this.battle || !!this.boss || this.ambushing || momentOpen() || dialogOpen() || !$('modal').hidden || !$('title').hidden || pkOpen() || boonPickOpen();
+    return !!this.battle || !!this.boss || this.ambushing || momentOpen() || dialogOpen() || !$('modal').hidden || !$('title').hidden || pkOpen() || boonPickOpen() || callBoxOpen();
   }
 
   refresh(): void {
@@ -590,7 +594,7 @@ export class Controller {
       this.gramBandTick();
     }
     const elite = this.scene?.monsters.find((m) => m.elite);
-    renderHud(this.state, here ? placeLabel(here) : undefined, elite && SCENE_BY_ID[elite.elite!.scene]?.zh, { noX: !!this.scene?.nodes?.riftHere });
+    renderHud(this.state, here ? placeLabel(here) : undefined, elite && SCENE_BY_ID[elite.elite!.scene]?.zh, { noX: !!this.scene?.nodes?.riftHere, ...this.lines.hud() });
     this.showOpening();
     if (this.menuNow() !== this.menuSig) this.renderMenu(); // a new level brings its button
     this.talentDot();
@@ -879,7 +883,8 @@ export class Controller {
     });
   }
 
-  encounter(m: MonsterEntity, opts: { trial?: string; struct?: boolean } = {}): void {
+  /** `called`: the name you called it by (隔空点名, mapLines.ts). */
+  encounter(m: MonsterEntity, opts: { trial?: string; struct?: boolean; called?: string } = {}): void {
     if (this.battle) return;
     const s = this.state;
     rollDay(s);
@@ -940,7 +945,7 @@ export class Controller {
       this.battle = startPhraseBattle(s, m.phrase, this.rng, m.zone);
     } else {
       this.entity = m;
-      this.battle = startBattle(s, m.word, this.rng, { isEcho: m.isEcho, tutorial, trial: opts.trial, plain: !!this.gramRun, rare: m.rare, challenge: m.challenge, struct: opts.struct || m.red, c1: c1Field(s, m.zone, m.node) });
+      this.battle = startBattle(s, m.word, this.rng, { isEcho: m.isEcho, tutorial, trial: opts.trial, plain: !!this.gramRun, rare: m.rare, challenge: m.challenge, struct: opts.struct || m.red, c1: c1Field(s, m.zone, m.node), called: opts.called });
       // 斩杀: a word being verified shouts no half sentence (it could show its letters).
       // 试玩 #22/#81: a 复数怪 (its stance is always die) and a grammar-dungeon fight (every question asks the floor's rule) shout none either.
       if (!tutorial && !opts.trial && !this.battle.verify && !this.battle.pluralMon && !this.battle.letterMon && !this.gramRun) {
@@ -994,11 +999,14 @@ export class Controller {
     this.pack = [this.battle];
     this.packEntities = [m];
     this.killer = null;
-    if (!tutorial && !opts.trial) this.gatherPack(m);
+    if (!tutorial && !opts.trial && !opts.called) this.gatherPack(m);
     const start = setStart(s, this.battle);
     if (start) logLine(start, 'good');
-    // 这一趟的强化 (1.0.119): like 连斩 they work in the field only.
-    if (!tutorial && !opts.trial && !this.dungeon && !this.gramRun && !this.inRift) for (const x of this.pack) x.trip = true;
+    // 这一趟的强化 (1.0.119) and the 词条 (1.0.125): like 连斩 they work in the field only.
+    if (!tutorial && !opts.trial && !this.dungeon && !this.gramRun && !this.inRift) {
+      for (const x of this.pack) x.trip = true;
+      this.lines.begin(this.pack, this.packEntities);
+    }
     this.scene.focusBattle(m);
     setBattleMusic(true, this.battle?.elite ? 'elite' : 'normal');
     setPrompt(null);
@@ -1850,6 +1858,7 @@ export class Controller {
       else if (this.gramRun) this.gramRunNext(won);
       else if (this.inRift) this.riftNext(won, lost, b);
       if (b.outcome === 'fled' && b.flees && !lost) toast('它抱着大木箱跑了。下次，在它喊「Ich muss los!」之前。');
+      if (b.trip) this.lines.end(won, b);
       this.refresh();
       this.persist();
       this.nextChest();
@@ -2536,6 +2545,7 @@ export class Controller {
     }
     clearBoons(s);
     const layers = this.cashStack(); // 叠写: a rest cashes in what you hold, before the gold is banked
+    this.lines.clear();
     rollDay(s);
     const summary = takeRestSummary(s); // 篝火小结 (1.0.26): the stretch since the last rest
     bankGold(s); // 试玩 12-09 #1: gold carried away from a rest never goes on an echo

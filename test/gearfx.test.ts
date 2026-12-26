@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { maxHp, newGame, type GameState } from '../src/core/state';
 import { makeRng } from '../src/core/rng';
-import { WORDS } from '../src/data/words';
+import { fullForm, WORDS } from '../src/data/words';
+import { loadArticlesB1, loadArticlesB2 } from '../src/data/articlesB2';
+import { loadPassages } from '../src/data/passages';
 import { canHint, makeQuestion, mayFix, resolveTurn, startBattle, toFix, type Battle, type LogLine, type Question } from '../src/core/combat';
 import { applyLoss, applyWin } from '../src/core/outcomes';
 import { BOONS, rollOffer } from '../src/core/boons';
@@ -9,6 +11,7 @@ import { extrasOf, extraTurn } from '../src/core/gearask';
 import { cashStack, fxOn, gearOnAnswer, gearOnCamp, gearOnWin, HARVEST_CAP, stackMult, stackOf, stackWorth } from '../src/core/gearfx';
 import { FX, FX_IDS, fxPay, fxText, giveFx, LINE_KINDS, lineText, MORE_NEAR, rollFx, rollLines, STACK, stackPay, TAUNT } from '../src/core/gearlines';
 import { makeItem } from '../src/core/loot';
+import { isPattern } from '../src/core/satzmuster';
 import { splitOf } from '../src/core/skillPool';
 import { flat } from '../src/core/askOrder';
 import { resMax } from '../src/core/classes';
@@ -30,9 +33,9 @@ function game(level = 40, ...items: Item[]): GameState {
 }
 const withFx = (id: FxId, lv: 1 | 2 = 1, level = 40) => game(level, weapon('pen', { fx: { id, lv } }));
 
-/** A word the player has written before. */
-function known(s: GameState, x: Word): void {
-  s.words[x.id] = { stage: 2, due: 0, firstSeen: 1, lastSeen: 1, relapse: 0, correct: 3, wrong: 0, read: 1, write: 2 } as never;
+/** A word the player has written before; `more`: how it stands now. */
+function known(s: GameState, x: Word, more: Record<string, unknown> = {}): void {
+  s.words[x.id] = { stage: 2, due: 0, firstSeen: 1, lastSeen: 1, relapse: 0, correct: 3, wrong: 0, read: 1, write: 2, ...more } as never;
 }
 /** A fight in the field; `hp`: one that goes on. */
 function field(s: GameState, x: Word, hp = 0): Battle {
@@ -494,5 +497,79 @@ describe('招惹', () => {
     expect(paid(1, true)).toBe(0);
     expect(paid(2, false)).toBe(0);
     for (let i = 0; i < 60; i++) expect(rollFx(makeRng(i), 'purple', TAUNT.from - 1)[0].id).not.toBe('taunt');
+  });
+});
+
+describe('隔空点名、词族、字条', () => {
+  const called = (s: GameState, x: Word, seed = 3): Battle => {
+    const b = startBattle(s, x, makeRng(seed), { called: fullForm(x) });
+    b.trip = true;
+    return b;
+  };
+
+  it('what you called is the first answer; right, it pays with the harvest and the fight goes on', () => {
+    for (const [lv, pay] of [[1, fxPay('call', 1)], [2, fxPay('call', 2)]] as const) {
+      const s = withFx('call', lv);
+      known(s, w('Koffer'));
+      const b = called(s, w('Koffer'));
+      b.monster.hp = b.monster.maxHp = 9999;
+      const q = makeQuestion(s, b, 'attack', makeRng(1));
+      expect(q).toMatchObject({ called: true, type: 'typed', answer: 'der Koffer' });
+      const r = turn(s, b, q, b.called!);
+      expect(r.correct).toBe(true);
+      expect(b.fxWon?.call).toBeCloseTo(pay);
+      expect(b.called).toBeUndefined();
+      expect(b.outcome).toBeFalsy();
+      const next = makeQuestion(s, b, 'attack', makeRng(1));
+      expect(next.called).toBeUndefined();
+      expect(next.answer).not.toBe('der Koffer');
+      expect(gearOnWin(s, b)).toMatchObject({ names: ['隔空点名'] });
+    }
+  });
+
+  it('a 测试跳过 word called right is retired on the spot, like 「我认识它」', () => {
+    const s = withFx('call');
+    known(s, w('Koffer'), { placed: 1, correct: 0, read: 0, write: 0 });
+    const b = called(s, w('Koffer'));
+    expect(b.direct).toBe(true);
+    const q = makeQuestion(s, b, 'attack', makeRng(1));
+    expect(q).toMatchObject({ called: true, directName: true });
+    turn(s, b, q, b.called!);
+    expect(b.cutReady).toBe(true);
+    expect(s.words.koffer.retired).toBeTruthy();
+    expect(b.fxWon?.call).toBeCloseTo(fxPay('call', 1));
+  });
+
+  it('comes as itself: no 复数怪, notice, article or 盲听, whose first question is another one', async () => {
+    await Promise.all([loadPassages(), loadArticlesB1(), loadArticlesB2()]);
+    for (const lv of [20, 45, 100, 130]) {
+      const s = withFx('call', 1, lv);
+      s.region = Math.min(16, Math.ceil(lv / 10)) as never;
+      const pool = WORDS.filter((x) => x.lvl <= lv && x.lvl > lv - 12 && !isPattern(x) && x.pos !== 'phr');
+      for (let i = 0; i < 300; i++) {
+        const x = pool[i % pool.length];
+        known(s, x, i % 5 ? {} : { retired: 1 });
+        const b = called(s, x, i);
+        expect([b.pluralMon, b.notice, b.letterMon, b.listenMon === 'blind'].some(Boolean), x.de).toBe(false);
+        const q = makeQuestion(s, b, 'attack', makeRng(i));
+        expect(q.called, x.de).toBe(true);
+        expect(turn(s, b, q, b.called ?? fullForm(x)).correct, x.de).toBe(true);
+      }
+    }
+  });
+
+  it('词族 and 字条 pay when the one they are about is beaten, only with the weapon', () => {
+    for (const id of ['kin', 'note'] as const) {
+      const s = withFx(id), b = field(s, w('Koffer'));
+      expect(gearOnWin(s, b).xp).toBe(0);
+      if (id === 'kin') b.kin = 'packen';
+      else b.noted = true;
+      expect(gearOnWin(s, b)).toMatchObject({ xp: fxPay(id, 1), gold: fxPay(id, 1), names: [FX[id].zh] });
+      delete s.equipped.pen;
+      const other = field(s, w('Koffer'));
+      other.kin = 'packen';
+      other.noted = true;
+      expect(gearOnWin(s, other).xp).toBe(0);
+    }
   });
 });

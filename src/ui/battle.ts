@@ -12,7 +12,7 @@ import { HeroActor, heroPlay, moveMs } from './heroActor';
 import { genderHint } from '../core/genderRules';
 import { genderOfText, nounParts } from '../core/nounPhrase';
 import { asUsed } from '../core/slotAlt';
-import type { Word } from '../core/types';
+import type { FxId, Word } from '../core/types';
 import { DEFAULT_LOOK } from '../core/look';
 import { B2_MON } from '../core/b2mons';
 import { ELITE_PARTS, ELITE_RULES } from '../core/eliteRules';
@@ -358,11 +358,14 @@ export class BattleUI {
     this.leaveAt = 0;
     this.mateDue = null;
     this.lineDue = false;
-    // 直接叫名 (审查修订: chosen before the fight): straight to the dictation — no teaching, nothing read aloud.
-    if (b.direct) {
+    // 直接叫名 (审查修订: chosen before the fight): straight to the dictation — no teaching, nothing read aloud. The same for
+    // 隔空点名 (a weapon's 大词条), which is answered already: with the name you called out on the map.
+    if (b.direct || b.called) {
+      const name = b.called;
       this.zhShown = false;
       this.move = 'attack';
       this.show(this.ctrl.askQuestion('attack'));
+      if (name) this.submit(name);
       return;
     }
     this.phase = 'choose';
@@ -2022,7 +2025,7 @@ export class BattleUI {
     return { task: ask.task, chips: [...(near ? [h('b', '有小错')] : []), ...(again && !asWord && !d.parts.length ? [again] : []), ...this.gramChip(q, word)], body };
   }
 
-  private pays(id: 'more' | 'shadow'): number {
+  private pays(id: FxId): number {
     return fxPay(id, fxIn(this.ctrl.state, this.b, id) || 1);
   }
 
@@ -2468,6 +2471,8 @@ export class BattleUI {
     if (pb.cutReady && !pb.outcome) out.push({ zh: pb.cutPend ? '一下打死' : '可斩杀', hot: true });
     if (shieldUp(pb)) out.push({ zh: '护盾 · 冠词对了才破', tip: ELITE_RULES.shield.tip, hot: true });
     if (el) out.push({ zh: `◈ ${el.rule ? `${ELITE_RULES[el.rule].zh} ` : '精英 '}${el.seg + 1}/${el.words.length}${pb.eliteCombo === 'due' ? ' · 三词合击' : ''}`, tip: el.rule ? ELITE_RULES[el.rule].tip : undefined });
+    if (pb.noted && fxIn(s, pb, 'note')) out.push({ zh: '字条', tip: `字条说的就是它：打倒它，收获 +${pct(this.pays('note'))}` });
+    if (pb.kin && fxIn(s, pb, 'kin')) out.push({ zh: '词族', tip: `和 ${fullForm(WORD_BY_ID[pb.kin])} 同根：打倒它，收获 +${pct(this.pays('kin'))}` });
     if (el && pb.trip && fxIn(s, pb, 'taunt')) out.push({ zh: '招惹', tip: `你的武器惹恼了它：打人疼 ${pct(TAUNT.hurt - 1)}，打完从 ${TAUNT.cards} 张强化里挑` });
     if (pb.verify && !pb.verifyDone) out.push(pb.verify === 'recheck' ? { zh: s.words[pb.word.id]?.midCheck === 0 ? '抽查 · 斩杀满 7 天' : '抽查 · 写对永久斩杀' } : { zh: '待验证 · 写对就斩杀' });
     if (pb.curse) out.push(pb.curse === 'forget' ? { zh: '诅咒 · 遗忘', tip: '没有提示和中文，答对一道难题就破' } : { zh: '诅咒 · 沉默', tip: '不能读出来和跟读，答对一道难题就破' });

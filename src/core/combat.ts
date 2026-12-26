@@ -205,6 +205,8 @@ export interface Question {
   byEar?: boolean;
   /** 改一次: this is the second try. The first was wrong and was shown where, not what; `hinted`: it had a hint already. */
   fixed?: { first: string; hinted: boolean };
+  /** 隔空点名: its name was called out on the map, before the fight; this is that answer. */
+  called?: boolean;
 }
 
 /** Row of the 题型奖励表 (src/data/questionTypes.ts) this question belongs to. */
@@ -535,6 +537,12 @@ export interface Battle {
   fixUsed?: boolean;
   /** 追写, 影读: asked in this fight (once each). */
   extraDone?: Partial<Record<'more' | 'shadow', boolean>>;
+  /** 隔空点名: what was called out on the map, until it is answered with. */
+  called?: string;
+  /** 词族: the word (id) that brought this one. */
+  kin?: string;
+  /** 字条: this is the monster its sentence was about. */
+  noted?: boolean;
   /** 斩杀 (0.6.x): this fight verifies a 待验证 word ('pend') or a retired word's 30-day 回响 check ('recheck'):
    *  glitched name, first question fixed (typing, no hint). */
   verify?: 'pend' | 'recheck';
@@ -614,7 +622,7 @@ export function startBattle(
   word: Word,
   rng: Rng,
   /** `plain`: a fight with questions of its own (语法秘境): the word comes as none of the special kinds. */
-  opts: { isEcho?: boolean; tutorial?: Tutorial; trial?: string; rare?: boolean; elite?: boolean; plain?: boolean; challenge?: boolean; struct?: boolean; c1?: boolean; /** An elite's old word: it stands at least at this level. */ minLvl?: number } = {},
+  opts: { isEcho?: boolean; tutorial?: Tutorial; trial?: string; rare?: boolean; elite?: boolean; plain?: boolean; challenge?: boolean; struct?: boolean; c1?: boolean; /** An elite's old word: it stands at least at this level. */ minLvl?: number; /** 隔空点名: what you called it. Its own word is written then, so it is none of the kinds that start with something else. */ called?: string } = {},
 ): Battle {
   const t = now(s);
   // 快速通道: a 推定会 word comes as a new monster with the 「我认识它」 offer; its entry is dropped (missed unless named).
@@ -704,7 +712,7 @@ export function startBattle(
   const retiredPl = canPlural && !!s.words[word.id]?.retired;
   // 试玩 2026-12-09: a 挑战怪 or 复习怪 opens with a sentence of the singular word, so it never comes as a crowd; nor does a
   // word never met before (its page and its first writing are the singular), nor a C1 field monster (it asks the hard ones).
-  if (canPlural && !c1 && kind !== 'new' && !opts.isEcho && special && word.family !== 'truhe' && (retiredPl || (!challenge && !isReview && rng() < CONFIG.phase.pluralChance))) {
+  if (canPlural && !c1 && kind !== 'new' && !opts.isEcho && !opts.called && special && word.family !== 'truhe' && (retiredPl || (!challenge && !isReview && rng() < CONFIG.phase.pluralChance))) {
     b.pluralMon = true;
     b.pluralDue = true;
     monster.hp = monster.maxHp = Math.round(monster.maxHp * CONFIG.phase.pluralHp);
@@ -716,7 +724,7 @@ export function startBattle(
   // 红名怪 (opts.struct) is always the 结构魔: no Perfekt, notice or mirror roll.
   b.perfekt = opts.struct ? false : perfektBattle(s, word, kind, rng, !!tutorial || !!opts.trial || !!opts.plain);
   // 告示怪 / 信件怪 (15): now and then a field monster of a zone with a notice carries it.
-  if (!b.perfekt && !opts.struct && special && !opts.isEcho && !challenge && s.level >= NOTICE_CFG.from && kind !== 'new' && rng() < NOTICE_CFG.chance) {
+  if (!b.perfekt && !opts.struct && special && !opts.isEcho && !opts.called && !challenge && s.level >= NOTICE_CFG.from && kind !== 'new' && rng() < NOTICE_CFG.chance) {
     // A C1 field monster below region 17 stands in a 蚀变④ scene (s.region stays 9–12 there): it draws from the
     // segment-19 C1 articles, not the region's B1 ones. `reread`: the article was drawn before (the draw stamps it
     // read), so a C1 article bonus is for a really unread one only (review 1.0.12).
@@ -742,7 +750,7 @@ export function startBattle(
     }
   }
   // 文章群怪 (121+): a new word of a B2 article always comes with its article (the pack joins in the controller).
-  if (!b.notice && !opts.struct && special && !opts.isEcho && !challenge && kind === 'new' && s.level >= ARTICLE_B2_CFG.from) {
+  if (!b.notice && !opts.struct && special && !opts.isEcho && !opts.called && !challenge && kind === 'new' && s.level >= ARTICLE_B2_CFG.from) {
     const a = articleOfWord(word);
     if (a) {
       b.notice = { id: a.id, i: 0 };
@@ -781,7 +789,7 @@ export function startBattle(
   // (Not on a 斩杀 / 回响 check: that one has to be written before anything of it is heard.)
   if (!b.perfekt && !b.notice && !b.mirror && !b.structMon && !b.pronMon && !b.b2Mon && !b.verify && special && !opts.isEcho && kind !== 'new') {
     const lk = rollListen(s.level, word, rng);
-    if (lk) {
+    if (lk && !(opts.called && lk === 'blind')) {
       b.listenMon = lk;
       b.log.push({ text: lk === 'passage' ? '听段怪：写出它的词，它就放一段话，不给文字。听懂了回答它的问题（可以免费重听一次）。' : '盲听：它说一句话，不给文字，打出缺的那个词（可以免费重听一次）。', tone: 'info' });
     }
@@ -796,6 +804,8 @@ export function startBattle(
     b.directOffer = true;
     if (challenge) b.challengeDirect = true;
   }
+  // (A 测试跳过 word is called like 「我认识它」: right, and it is retired.)
+  if (opts.called) (b.called = opts.called), (b.direct = b.directOffer);
   return b;
 }
 
@@ -1954,6 +1964,8 @@ function asker(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, 
     }
     // 直接叫名 (Lucas 2026-11-25): plain dictation, no hint, nouns with the article.
     if (b.direct && move === 'attack') return { ...bareTyped(), directName: true, prompt: b.challengeDirect ? `挑战怪 · 直接写：不看提示写出它${isNoun ? '（带冠词）' : ''}。写对一下打死（明天再写对就斩杀），写错不扣血、照常学` : `直接叫名：不看提示写出它${isNoun ? '（带冠词）' : ''}。写对就能斩杀，写错照常学、不罚` };
+    // 隔空点名 (a weapon's 大词条): the name you called out on the map is the first answer.
+    if (b.called && move === 'attack') return bareTyped();
     if (b.phrase) return phraseQ();
     if (move === 'sentence') return isPattern(w) ? patFinisher() : finisherQ();
     if (b.tutorial === 'loss') return lessonQ();
@@ -2654,6 +2666,7 @@ function makeQuestionRaw(s: GameState, b: Battle, move: Move, rng: Rng, skillId?
   }
   q ??= a.again();
   if (move === 'attack' && !q.chain) b.chainOffer = false;
+  if (move === 'attack' && b.called) q = { ...q, called: true, prompt: '隔空点名：它听见自己的名字，过来了' };
   if (q.gram?.sys === 'listen' || q.gram?.sys === 'blind') b.replays = LISTEN.replays + (b.fx.charm?.replay ?? 0);
   if (move !== 'skill' && move !== 'sentence' && c1Hard(b) && qTier(q) === 2) b.c1Up = true;
   if (move === 'inscribe') return { ...q, inscribed: true };
@@ -3325,6 +3338,7 @@ export function resolveTurn(
   rt?: 'act' | 'tick',
 ): TurnReport {
   b.boonHit = undefined;
+  if (q.called) b.called = undefined;
   if (q.directName) return directTurn(s, b, q, input);
   if (q.chain) return chainTurn(s, b, q, input, rng);
   if (q.combo) return comboTurn(s, b, q, input);
@@ -3598,6 +3612,7 @@ export function resolveTurn(
       s.bestCombo = Math.max(s.bestCombo, s.combo);
       if (q.fixed) log.push({ text: '改一次：改对了，这一下没挨打。这个词还是记成写错过。', tone: 'info' });
       if (q.byEar && !q.whispered) fxEarn(s, b, 'ear');
+      if (q.called) fxEarn(s, b, 'call');
       // 传说「余烬」: every 5th combo heals 5% of max HP.
       if (s.combo % 5 === 0 && wearsLegend(s, 'comboHeal')) {
         const heal = Math.max(1, Math.round(maxHp(s) * 0.05));
@@ -4315,6 +4330,7 @@ function directTurn(s: GameState, b: Battle, q: Question, input: string): TurnRe
   if (verdict.ok) {
     boonsOnAnswer(s, b, { ok: true, written: true }, log);
     gearOnAnswer(s, b, { own: w.de }, log);
+    if (q.called) fxEarn(s, b, 'call');
     s.words[w.id] ??= { stage: 1, due: t, firstSeen: t, lastSeen: t, relapse: 0, correct: 0, wrong: 0, read: 0 };
     const p = s.words[w.id];
     p.correct += 1;

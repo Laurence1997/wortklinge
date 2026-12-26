@@ -32,13 +32,16 @@ export function onHudElite(fn: () => void): void {
 }
 
 /** 武器的词条 (1.0.125): the buttons in the gear row (the controller does it). */
-let gearAct: { cash: () => void } | null = null;
-export function onHudGear(acts: { cash: () => void }): void {
+let gearAct: { cash: () => void; call: () => void } | null = null;
+export function onHudGear(acts: { cash: () => void; call: () => void }): void {
   gearAct = acts;
 }
-/** What the map knows and the save does not. `noX`: the 裂隙 stands here, X is its letter. */
+/** What the map knows and the save does not. `noX`: the 裂隙 stands here, X is its letter. `call`: 隔空点名 is worn, and waits for
+ *  a won fight when nobody answered. `note`: the sentence of the 字条 you hold. */
 export interface HudMap {
   noX?: boolean;
+  call?: 'open' | 'wait';
+  note?: string;
 }
 
 /** How far the next elite is, or where the one on this map stands (`at`). */
@@ -159,7 +162,9 @@ export function renderHud(s: GameState, place?: string, eliteAt?: string, map?: 
           mainLine(s),
         ),
     // 精英三选一 (1.0.119) and what your weapons hold (1.0.125): a row of its own, only while there is something in it.
-    !min && (heldBoons(s).length || stackOf(s)) ? h('div.hud-boons', heldBoons(s).length ? boonChips(heldBoons(s), { names: true }) : '', ...stackRow(s, map)) : '',
+    !min && (heldBoons(s).length || stackOf(s) || map?.call) ? h('div.hud-boons', heldBoons(s).length ? boonChips(heldBoons(s), { names: true }) : '', ...stackRow(s, map), callKey(map)) : '',
+    // 字条: it says who comes next, so it stays when the box is folded.
+    map?.note ? h('div.hud-note', { title: '空着的那个词就是附近一只怪的名字。下一场就打它，收获多很多；先打了别的，字条就作废' }, h('b', '字条'), h('span', { lang: 'de' }, map.note)) : '',
   );
   // UI 2.0 奖励反馈: the combo counter bumps when it goes up.
   if (s.combo > lastCombo && !s.settings.lessMotion) window.setTimeout(() => hudBump('combo'), 0);
@@ -177,8 +182,16 @@ function stackRow(s: GameState, map?: HudMap): HTMLElement[] {
     gearKey(map?.noX ? '' : 'X', `收：+${xp} 经验`, `现在收，得 ${xp} 经验、${gold} 金币。不收就留着：叠得越高越值钱，答错也越疼，倒下就没了`, () => gearAct?.cash()),
   ];
 }
-const gearKey = (k: string, zh: string, tip: string, act: () => void): HTMLElement =>
-  h('button.hud-key', { type: 'button', tabindex: -1, title: tip, onmousedown: (e: Event) => e.preventDefault(), onclick: act }, k ? h('kbd', k) : '', zh);
+const gearKey = (k: string, zh: string, tip: string, act: () => void, off = false): HTMLElement =>
+  h('button.hud-key', { type: 'button', tabindex: -1, title: tip, disabled: off, onmousedown: (e: Event) => e.preventDefault(), onclick: act }, k ? h('kbd', k) : '', zh);
+
+/** 隔空点名: the box that takes the name. */
+const callKey = (map?: HudMap): HTMLElement | string =>
+  map?.call
+    ? map.call === 'wait'
+      ? gearKey('0', '打赢一场再叫', '刚才没人应：先打赢一只怪，再叫', () => undefined, true)
+      : gearKey('0', '隔空点名', '打出附近一只怪的德语名，它自己过来，第一题算你写对', () => gearAct?.call())
+    : '';
 
 /** UI 2.0 奖励反馈: the XP bar is where flying XP lands. */
 function xpTag(el: HTMLElement): HTMLElement {

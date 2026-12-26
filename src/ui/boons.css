@@ -1,5 +1,5 @@
 /* ==== 精英三选一 (1.0.119, 游戏设计 六「精英三选一：这一趟的强化」, boonPick.ts): the three cards after an elite, and the chips of
-   what you hold. Loaded last (main.ts). ==== */
+   what you hold; what a weapon's 大词条 put on the map (1.0.125, 游戏设计 九). Loaded last (main.ts). ==== */
 
 /* ---- 三张牌 ---- */
 #boon-pick { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(7, 4, 10, .74); animation: bn-in .12s linear both; }
@@ -51,5 +51,26 @@ body.bright .bn-chip.on { border-color: #b8662a; box-shadow: inset 0 0 0 1px #b8
 #hud .hud-key:hover { border-color: #b8862a; }
 #hud .hud-key:disabled { opacity: .55; border-bottom-color: var(--line-hi); cursor: default; }
 #hud .hud-key kbd { margin: 0 6px 0 0; font-size: 12px; line-height: 16px; min-width: 16px; padding: 0 3px; text-align: center; }
+/* 字条: a slip of paper with a gap in its sentence */
+#hud .hud-note { display: flex; align-items: baseline; gap: 8px; margin-top: 5px; padding: 4px 8px 5px; border-left: 4px solid #b8862a; background: #f8ebc9; color: #35240f; font-size: 14px; line-height: 20px; }
+#hud .hud-note b { flex: none; font-size: 12px; color: #8a5312; }
+
+/* 隔空点名 (callBox.ts): where the 操作条 stands otherwise */
+#call-back { position: fixed; inset: 0; z-index: 20; }
+#call-box { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(616px, calc(100vw - 32px)); padding: 10px 12px 12px; }
+#call-box .cb-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+#call-box .cb-head b { font: 400 20px/1 var(--px-zh); }
+#call-box .cb-head span { flex: 1; min-width: 0; font-size: 13px; line-height: 18px; color: var(--muted); }
+#call-box .cb-head .btn { flex: none; padding: 2px 8px 2px 4px; font-size: 12px; }
+#call-box .cb-head kbd { margin: 0 6px 0 0; }
+#call-box .cb-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin-bottom: 6px; }
+#call-box .cb-at { flex: none; font-size: 12px; color: var(--muted); }
+#call-box .cb-name { padding: 2px 7px; border: 1px solid var(--line-hi); background: var(--panel-2); font-size: 14px; line-height: 20px; }
+#call-box .cb-name small { margin-left: 6px; font-size: 11px; color: var(--muted); }
+#call-box .typing { margin-top: 8px; flex-wrap: nowrap; }
+#call-box .typing > input { height: 40px; font-size: 17px; }
+#call-box .cb-say:not(:empty) { margin-top: 8px; font-size: 14px; color: var(--bad); }
+@media (max-width: 1280px) { #call-box { left: 464px; transform: none; width: min(616px, calc(100vw - 480px)); } }
+
 /* the fight's banner and notes would stand behind the heading; they are in the 记录 too */
 body:has(#boon-pick:not(.gone)) :is(#banner, #toasts) { visibility: hidden; }

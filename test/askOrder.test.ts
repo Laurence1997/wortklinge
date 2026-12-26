@@ -19,7 +19,7 @@
 //   ⑧ the last open question of a notice or a letter comes again at once: there is nothing left to put between;
 //   ⑩ the 大词条 of a weapon (1.0.125): 改一次 lets one answer be put right on the spot (what it was is not shown); 只听 asks
 //     the first question of a known word by ear alone, still for that word; 追写 adds one whole sentence after the fight
-//     that the fight has not shown.
+//     that the fight has not shown; 隔空点名: the name called out on the map is the first answer, then it goes on as usual.
 //   After a miss with nothing else left, 听整句选意思 (a choice) stands between the two tries; 选德语 only for a word with
 //   no sentence to spare; when these are used up too, the same comes again at once, with a hint. The other half of a
 //   接句怪's sentence is asked once: missed with nothing else left, the monster goes. A sentence let through with a slip in the word itself is a miss of the word.
@@ -386,7 +386,7 @@ function fight(p: Play, pack: Battle[], name: string): void {
     for (const k of kindNames(b)) met.add(k);
     autoPhase(s, b);
     let move: Move = 'attack', skill: string | undefined;
-    if ((p.moves || freely) && !b.direct) {
+    if ((p.moves || freely) && !b.direct && !b.called) {
       const can = availableMoves(s, b, standing().length, chorusMates(b, pack).length).filter((x) => moveReady(s, b, x));
       const r = rng();
       if (can.includes('sentence')) move = 'sentence';
@@ -406,13 +406,14 @@ function fight(p: Play, pack: Battle[], name: string): void {
       b.phaseAuto = false;
       b.phase = rng() < acc ? right : stancesFor(s.level, b).find((x) => x !== right);
     }
-    const ok = rng() < acc && !(p.missSaying && q.type === 'saying' && !m.story.some((x) => x.includes('接句怪：')));
+    const ok = !!q.called || rng() < acc && !(p.missSaying && q.type === 'saying' && !m.story.some((x) => x.includes('接句怪：')));
     let input = ok ? q.answer ?? '' : wrongFor(q);
     if (q.type === 'storm') input = q.forms!.map((f) => f.answer + (ok ? '' : 'x')).join('|');
     if (q.write === 'compose') input = ok ? `Ich sehe ${b.word.art === 'der' ? 'den' : b.word.art ?? ''} ${b.word.de}.` : 'x';
     if (q.mates?.length) input = [input, ...q.mates.map((id) => fullForm(WORD_BY_ID[id]) + (rng() < acc ? '' : 'x'))].join('|');
     met.add(`${q.type}${q.write ? ` ${q.write}` : ''}`);
     if (q.byEar) met.add('只听');
+    if (q.called) met.add('隔空点名');
     const line0 = b.intent;
     const what = `${m.story.length}. ${stance ? '先选冠词，' : ''}${move === 'attack' ? '' : `【${skill ?? move}】`}${q.prompt} | ${(q.focus ?? '').replace(/\n/g, ' ')} → ${q.answer}`;
     m.story.push(`${what}${line0.line ? `（怪说：${line0.line}）` : ''}`);
@@ -645,6 +646,22 @@ describe('一场里的出题顺序：四条规矩', () => {
         });
       }));
 
+  for (const lv of [7, 14, 22, 35, 60, 75, 100, 165])
+    it(`${lv} 级：隔空点名叫来的怪`, () =>
+      kept(() => {
+        const p = { ...world(lv, lv + 17), gear: true };
+        const past: Past[] = ['learning', 'due', 'guiming', 'pend', 'recheck', 'relapsed', 'placed'];
+        times(42, (i) => {
+          p.s.equipped.amulet = { ...makeItem(p.rng, lv, 'purple', 'amulet'), affixes: [], lines: [], fx: { id: 'call', lv: 1 } };
+          const w = choose(p.rng, p.words.filter((x) => !isPattern(x)));
+          known(p.s, w, past[i % past.length], p.rng);
+          const b = withSaying(p, startBattle(p.s, w, p.rng, { called: fullForm(w), c1: lv > 160 && i % 2 === 0 }));
+          fight(p, [b], '隔空点名');
+          expect(b.called, w.de).toBeUndefined();
+          rest(p, b, lv);
+        });
+      }));
+
   for (const lv of [7, 14, 45])
     it(`${lv} 级：挑战怪`, () =>
       kept(() => {
@@ -806,7 +823,7 @@ describe('一场里的出题顺序：四条规矩', () => {
 
   it('上面真的打到了每一种怪和每一种精英规则', () => {
     const want = ['新词', '复数怪', '精英 1', '精英 2', '精英 3', '告示信件', '文章怪', '文章新词', '结构魔', '镜像怪', '发音怪', '回音', '听 passage', '听 blind', '接句', '完成时', '验证 pend', '验证 recheck', '复习怪', '推定会', '挑战怪', 'C1', '残句', '句型怪', '秘境 ablaut', '秘境 prep', '秘境 wordfam', '直接叫名'];
-    want.push('只听', '追写', ...Object.keys(B2_MON).map((k) => `B2 ${k}`), ...Object.keys(ELITE_RULES).map((k) => `精英规则 ${k}`));
+    want.push('只听', '追写', '隔空点名', ...Object.keys(B2_MON).map((k) => `B2 ${k}`), ...Object.keys(ELITE_RULES).map((k) => `精英规则 ${k}`));
     expect(want.filter((x) => !met.has(x))).toEqual([]);
   });
 });

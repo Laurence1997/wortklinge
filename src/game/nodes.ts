@@ -27,7 +27,7 @@ import { lockedReason, sceneOpen, sceneProgress, sceneState } from '../core/scen
 import { erodeOpen, purified } from '../core/erosion';
 import { challengeLevel } from '../core/challenge';
 import { fastTrackWord } from '../core/combat';
-import { stackOf } from '../core/gearfx';
+import { fxOn, stackOf } from '../core/gearfx';
 import { eliteLabel } from '../core/eliteRules';
 import { isPlaced } from '../core/placement';
 import type { ZoneId } from '../core/types';
@@ -231,6 +231,21 @@ export class NodeNav {
   /** The monsters of the scene you stand in, in the order of the numbers over their heads. */
   foes(): MonsterEntity[] {
     return this.here ? nearestFirst(this.monstersIn(this.here), anchorPx(this.here)) : [];
+  }
+
+  /** … and after them those one step away: who hears a name you call out (隔空点名). */
+  near(): MonsterEntity[] {
+    return [...this.foes(), ...neighbours(this.here.id).map((id) => SCENE_BY_ID[id]).filter(this.revealed).flatMap((sc) => nearestFirst(this.monstersIn(sc), anchorPx(this.here)))];
+  }
+
+  /** It comes over to where you stand. */
+  fetch(m: MonsterEntity): void {
+    if (this.sceneOf(m) === this.here) return;
+    const { x, y } = this.freeSpotIn(this.here);
+    m.node = this.here.id;
+    Object.assign(m, { x, y, tx: x, ty: y });
+    m.container.setPosition(x, y);
+    this.w.refreshPlates();
   }
 
   open(sc: SceneDef): boolean {
@@ -677,6 +692,11 @@ export class NodeNav {
     // 武器的词条 out here (1.0.125, 信息栏 has their buttons): X cashes 叠写 in, unless this bonfire has the 裂隙 on it.
     if (k === 'X' && stackOf(this.s)) {
       if (!e.repeat) this.w.ctrl.cashOnMap();
+      return true;
+    }
+    // 0 opens the box for 隔空点名.
+    if (k === '0' && fxOn(this.s, 'call')) {
+      if (!e.repeat) this.w.ctrl.lines.openCall();
       return true;
     }
     return false;

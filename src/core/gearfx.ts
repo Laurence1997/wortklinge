@@ -118,6 +118,8 @@ export function gearOnWin(s: GameState, b: Battle): GearWin {
   if (!b.trip) return out;
   if (b.kind === 'due') did(s, b, ['due'], b.log);
   if (b.elite) fxEarn(s, b, 'taunt');
+  if (b.kin) fxEarn(s, b, 'kin');
+  if (b.noted) fxEarn(s, b, 'note');
   for (const [id, pay] of Object.entries(b.fxWon ?? {}) as Array<[FxId, number]>) {
     if (!pay) continue;
     out.xp += pay;
