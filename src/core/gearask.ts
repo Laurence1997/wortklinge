@@ -3,7 +3,7 @@
 // single monster in the field. Neither is a turn: nothing hits you, and a miss is not held against the word. What they earn
 // is paid with the harvest.
 
-import { noteAsk, ownWritten, gradeQuestion, wholeLeft, type Battle, type LogLine, type Question, type TurnReport } from './combat';
+import { noteAsk, ownWritten, gradeQuestion, lineKey, wholeLeft, type Battle, type LogLine, type Question, type TurnReport } from './combat';
 import { EXAMPLES, parse } from './cloze';
 import { CONFIG } from './config';
 import { fxEarn, fxIn, gearOnAnswer, gearOnShadow } from './gearfx';
@@ -35,9 +35,17 @@ const linesOf = (w: Word): Line[] =>
     return p ? [{ de: `${p.before}${p.blank}${p.after}`.replace(/\s+/g, ' ').trim(), zh: p.zh ?? '' }] : [];
   });
 
-/** What is left to ask of this monster. `line`: the sentence that was just on the paper; 影读 takes that one, else one of the
- *  word's own. `sound`: a German voice reads. */
-export function extrasOf(s: GameState, b: Battle, rng: Rng, line: string, at: { sound: boolean }): Extras {
+/** Written down it is a dictation: a sentence that this fight has not shown, if it can be one that the monster has not begun
+ *  to say either. */
+function unseen(b: Battle, xs: Line[], rng: Rng): Line | null {
+  const left = xs.filter((x) => !b.shownLines?.includes(lineKey(x.de)));
+  const quiet = left.filter((x) => !b.saidLines?.includes(lineKey(x.de)));
+  return left.length ? pick(rng, quiet.length ? quiet : left) : null;
+}
+
+/** What is left to ask of this monster. `line`: the sentence that was just on the paper; 影读 says that one, else one of the
+ *  word's own. `sound`: a German voice reads. `written`: nobody can speak, 影读 is written down. */
+export function extrasOf(s: GameState, b: Battle, rng: Rng, line: string, at: { sound: boolean; written?: boolean }): Extras {
   const w = b.word, out: Extras = {};
   if (!b.trip || b.outcome === 'lose' || b.outcome === 'fled' || b.tutorial || b.elite || b.phrase || b.letterMon) return out;
   if (fxIn(s, b, 'more') && !b.extraDone?.more && !isPattern(w)) {
@@ -46,7 +54,7 @@ export function extrasOf(s: GameState, b: Battle, rng: Rng, line: string, at: { 
   }
   if (fxIn(s, b, 'shadow') && !b.extraDone?.shadow && at.sound) {
     const own = linesOf(w).filter((x) => x.de.split(' ').length <= SHADOW_MAX);
-    const l = line ? { de: line, zh: linesOf(w).find((x) => normalize(x.de) === normalize(line))?.zh ?? '' } : own.length ? pick(rng, own) : null;
+    const l = at.written ? unseen(b, own, rng) : line ? { de: line, zh: linesOf(w).find((x) => normalize(x.de) === normalize(line))?.zh ?? '' } : own.length ? pick(rng, own) : null;
     if (l) out.shadow = { type: 'sentence', extra: 'shadow', prompt: '影读', focus: '🔊 …', listen: l.de, answer: l.de, full: l.de, ...(l.zh ? { clozeZh: l.zh } : {}) };
   }
   return out;

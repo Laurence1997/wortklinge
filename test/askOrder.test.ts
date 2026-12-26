@@ -19,7 +19,8 @@
 //   ⑧ the last open question of a notice or a letter comes again at once: there is nothing left to put between;
 //   ⑩ the 大词条 of a weapon (1.0.125): 改一次 lets one answer be put right on the spot (what it was is not shown); 只听 asks
 //     the first question of a known word by ear alone, still for that word; 追写 adds one whole sentence after the fight
-//     that the fight has not shown; 隔空点名: the name called out on the map is the first answer, then it goes on as usual.
+//     that the fight has not shown (and so does 影读 where it is written down); 隔空点名: the name called out on the map is
+//     the first answer, then it goes on as usual.
 //   After a miss with nothing else left, 听整句选意思 (a choice) stands between the two tries; 选德语 only for a word with
 //   no sentence to spare; when these are used up too, the same comes again at once, with a hint. The other half of a
 //   接句怪's sentence is asked once: missed with nothing else left, the monster goes. A sentence let through with a slip in the word itself is a miss of the word.
@@ -448,13 +449,15 @@ function fight(p: Play, pack: Battle[], name: string): void {
   }
   if (!p.gear) return;
   for (const b of pack) {
-    const q = extrasOf(s, b, rng, '', { sound: true }).more;
-    if (!q) continue;
-    const m = seen.get(b)!;
-    met.add('追写');
-    m.story.push(`${m.story.length}. ${q.prompt} | ${q.focus} → ${q.answer}`);
-    check(b, q, 'attack', m, false);
-    if (m.whole.has(flat(q.answer)) || m.gaps.some((x) => x.line === flat(q.answer))) broken.push(`2 追写要写的整句，这一场已经写过\n    ${m.story.join('\n    ')}`);
+    const m = seen.get(b)!, left = extrasOf(s, b, rng, '', { sound: true, written: true });
+    for (const q of [left.more, left.shadow]) {
+      if (!q) continue;
+      met.add(q.prompt.split(' ')[0]);
+      m.story.push(`${m.story.length}. ${q.prompt} | ${q.focus} → ${q.answer}`);
+      check(b, q, 'attack', m, false);
+      if (m.whole.has(flat(q.answer)) || m.gaps.some((x) => x.line === flat(q.answer)) || m.lines.includes(flat(q.answer))) broken.push(`2 ${q.prompt}要写的整句，这一场已经写过或者刚露过\n    ${m.story.join('\n    ')}`);
+      m.story.pop();
+    }
   }
 }
 
@@ -634,17 +637,17 @@ describe('一场里的出题顺序：四条规矩', () => {
       }));
 
   for (const lv of [7, 14, 22, 35, 60, 100, 165])
-    it(`${lv} 级：武器带着「只听」「追写」`, () =>
+    it(`${lv} 级：武器带着「只听」「追写」「影读」`, () =>
       kept(() => {
         const p = { ...world(lv, lv + 13), gear: true };
         const past: Past[] = ['learning', 'due', 'guiming', 'pend', 'recheck', 'relapsed'];
         times(40, (i) => {
-          for (const [slot, id] of [['pen', 'ear'], ['dict', 'more']] as const) p.s.equipped[slot] = { ...makeItem(p.rng, lv, 'purple', slot), affixes: [], lines: [], fx: { id, lv: 1 } };
+          for (const [slot, id] of [['pen', 'ear'], ['dict', 'more'], ['amulet', 'shadow']] as const) p.s.equipped[slot] = { ...makeItem(p.rng, lv, 'purple', slot), affixes: [], lines: [], fx: { id, lv: 1 } };
           const w = choose(p.rng, p.words);
           if (i % 4 === 3) delete p.s.words[w.id];
           else known(p.s, w, past[i % past.length], p.rng);
           const b = withSaying(p, startBattle(p.s, w, p.rng));
-          fight(p, [b], '只听、追写');
+          fight(p, [b], '只听、追写、影读');
           rest(p, b, lv);
         });
       }));
@@ -826,7 +829,7 @@ describe('一场里的出题顺序：四条规矩', () => {
 
   it('上面真的打到了每一种怪和每一种精英规则', () => {
     const want = ['新词', '复数怪', '精英 1', '精英 2', '精英 3', '告示信件', '文章怪', '文章新词', '结构魔', '镜像怪', '发音怪', '回音', '听 passage', '听 blind', '接句', '完成时', '验证 pend', '验证 recheck', '复习怪', '推定会', '挑战怪', 'C1', '残句', '句型怪', '秘境 ablaut', '秘境 prep', '秘境 wordfam', '直接叫名'];
-    want.push('只听', '追写', '隔空点名', ...Object.keys(B2_MON).map((k) => `B2 ${k}`), ...Object.keys(ELITE_RULES).map((k) => `精英规则 ${k}`));
+    want.push('只听', '追写', '影读', '隔空点名', ...Object.keys(B2_MON).map((k) => `B2 ${k}`), ...Object.keys(ELITE_RULES).map((k) => `精英规则 ${k}`));
     expect(want.filter((x) => !met.has(x))).toEqual([]);
   });
 });

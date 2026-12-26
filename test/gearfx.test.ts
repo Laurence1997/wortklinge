@@ -4,7 +4,7 @@ import { makeRng } from '../src/core/rng';
 import { fullForm, WORDS } from '../src/data/words';
 import { loadArticlesB1, loadArticlesB2 } from '../src/data/articlesB2';
 import { loadPassages } from '../src/data/passages';
-import { canHint, makeQuestion, mayFix, resolveTurn, startBattle, toFix, type Battle, type LogLine, type Question } from '../src/core/combat';
+import { canHint, makeQuestion, mayFix, noteAsk, resolveTurn, startBattle, toFix, type Battle, type LogLine, type Question } from '../src/core/combat';
 import { applyLoss, applyWin } from '../src/core/outcomes';
 import { BOONS, rollOffer } from '../src/core/boons';
 import { extrasOf, extraTurn } from '../src/core/gearask';
@@ -387,6 +387,18 @@ describe('影读', () => {
     expect(q.listen).toBe(q.answer);
     expect(extrasOf(s, b, makeRng(1), '', { sound: true }).shadow?.answer).toMatch(/Koffer/);
     expect(extrasOf(s, b, makeRng(1), '', { sound: false }).shadow).toBeUndefined();
+  });
+
+  it('written down where nobody can speak: never a sentence that this fight has shown', () => {
+    const { s, b } = down();
+    const asked = (line = '') => new Set(Array.from({ length: 40 }, (_, i) => extrasOf(s, b, makeRng(i), line, { sound: true, written: true }).shadow?.answer));
+    const short = [...asked()] as string[];
+    expect(short.length).toBeGreaterThan(1);
+    // The one on the paper is not dictated, and the others only as long as they are new.
+    noteAsk(b, { type: 'sentence', prompt: '', focus: '', answer: short[0], full: short[0] } as Question, 3, true, short[0]);
+    expect(asked(short[0]).has(short[0])).toBe(false);
+    for (const x of short) noteAsk(b, { type: 'sentence', prompt: '', focus: '', answer: x, full: x } as Question, 3, true, x);
+    expect([...asked(short[0])]).toEqual([undefined]);
   });
 
   it('said (or written) closely enough it pays, once', () => {

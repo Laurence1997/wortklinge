@@ -709,7 +709,8 @@ export class BattleUI {
   /** What the weapons still ask of a monster that is down, or that waits for its 斩杀 (gearask.ts). */
   private offer: Extras = {};
   private lookForExtras(line: string): void {
-    this.offer = this.b.outcome === 'win' ? (this.ctrl.fightOver() ? this.ctrl.extras(line) : {}) : this.phase === 'choose' && this.stop() === 'cut' ? this.ctrl.extras(line) : {};
+    const over = this.b.outcome === 'win' ? this.ctrl.fightOver() : this.phase === 'choose' && this.stop() === 'cut';
+    this.offer = over ? this.ctrl.extras(line, this.spoken()) : {};
   }
 
   /** How long the last page of a won fight stays: a little longer when there is a key to press on it. */

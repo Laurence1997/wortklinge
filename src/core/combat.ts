@@ -1760,7 +1760,7 @@ let seenNow: Set<string> = new Set();
  *  has not been shown whole yet. A writing question on its word takes it first, so one sentence is on screen. */
 let preferNow = '';
 const preferIt = (full: string) => !!preferNow && lineKey(full) === preferNow;
-const lineKey = (x: string) => x.replace(/\s+/g, ' ').replace(/[.!?…]+$/, '').trim().toLowerCase();
+export const lineKey = (x: string) => x.replace(/\s+/g, ' ').replace(/[.!?…]+$/, '').trim().toLowerCase();
 
 export function makeQuestion(s: GameState, b: Battle, move: Move, rng: Rng, skillId?: string, inPack = false, mates: Battle[] = []): Question {
   // 精英 2.0 三词合击: whatever the move, the elite's last blow is the combo sentence (a 药片 turn stays a 药片 turn).

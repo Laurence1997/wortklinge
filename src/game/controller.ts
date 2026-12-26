@@ -1607,12 +1607,13 @@ export class Controller {
     return toFix(b, q, input);
   }
 
-  /** 追写, 影读 (gearask.ts): what this monster still asks when it is down. `line`: the sentence on the paper. */
-  extras(line: string): Extras {
+  /** 追写, 影读 (gearask.ts): what this monster still asks when it is down. `line`: the sentence on the paper; `spoken`: 影读 is
+   *  said, not written. */
+  extras(line: string, spoken: boolean): Extras {
     const b = this.battle;
     if (!b || this.pack.length > 1) return {};
     b.deaf = !hasGermanVoice();
-    return extrasOf(this.state, b, this.rng, line, { sound: !b.deaf && this.state.settings.tts });
+    return extrasOf(this.state, b, this.rng, line, { sound: !b.deaf && this.state.settings.tts, written: !spoken });
   }
 
   /** … answered (`heard`: said aloud). No turn of the fight: nothing hits, a miss counts for nothing. */
