@@ -1,7 +1,8 @@
 // 言灵锁 (审查修订 2026-11-25): every gear action — 紫装鉴定, 宝箱言灵锁, 刻字 — asks one question on your most overdue
 // word; right = the roll is made twice and the better kept, wrong = it still happens, rolled once.
-// 紫装德语鉴定 (23 级): purple drops and chest items come unidentified (slot and main stat shown, affixes hidden and
-// inactive, can still be worn). Mira identifies them with the lock question: right = every affix rolled twice.
+// 紫装德语鉴定 (23 级): purple weapons come unidentified out of chests (slot and main stat shown, lines hidden and inactive, can
+// still be worn). Mira identifies them with the lock question: right = every line rolled twice. Armour has no lines, so
+// there is nothing to hide on it (1.0.125).
 
 import type { BossQuestion } from '../data/boss';
 import { WORD_BY_ID, WORDS } from '../data/words';
@@ -10,6 +11,7 @@ import type { Word } from './types';
 import { makeCloze } from './cloze';
 import { normalize } from './grading';
 import { defDe, hidesZh, letterHint } from './dedef';
+import { betterLine, isWeapon } from './gearlines';
 import { AFFIX_RANGE } from './loot';
 import type { Rng } from './rng';
 import type { GameState } from './state';
@@ -19,9 +21,9 @@ import { PARTICLE_SENTENCES } from '../data/particles';
 
 export const IDENTIFY_FROM = 23;
 
-/** New drops and chest items: purple comes unidentified from Lv23; purple/orange carry a 刻字孔 from Lv25. */
+/** New drops and chest items: a purple weapon comes unidentified from Lv23; purple/orange carry a 刻字孔 from Lv25. */
 export function markUnidentified(s: GameState, it: Item): void {
-  if (it.quality === 'purple' && s.level >= IDENTIFY_FROM) it.unidentified = true;
+  if (it.quality === 'purple' && isWeapon(it.slot) && s.level >= IDENTIFY_FROM) it.unidentified = true;
   if ((it.quality === 'purple' || it.quality === 'orange') && s.level >= CONFIG.engrave.from) it.socket = '';
 }
 
@@ -41,12 +43,14 @@ export function unidentifiedItems(s: GameState): Item[] {
 }
 
 export function identify(it: Item, right: boolean, rng: Rng): void {
-  if (right)
+  if (right) {
     for (const a of it.affixes) {
       const [lo, hi] = AFFIX_RANGE[a.key].purple;
       const v = Math.round((lo + rng() * (hi - lo)) * 100) / 100;
       if (v > a.value) a.value = v;
     }
+    for (const l of it.lines ?? []) betterLine(l, it.quality, rng);
+  }
   delete it.unidentified;
 }
 

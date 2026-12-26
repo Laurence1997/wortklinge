@@ -10,17 +10,19 @@ import { CONFIG, xpToNext } from '../core/config';
 import { levelCapFor, STAGE_DEF, type Stage } from '../core/stages';
 import { studySeries, studyTotals } from '../core/studyLog';
 import { KEEP, keepRows } from '../core/keep';
-import { AFFIX_ZH, itemScore, LEGENDARY, mainStatText, PHONES_PER_TIER, QUALITY_ZH, requiredLevel, SLOT_ZH } from '../core/loot';
+import { fxOn, fxTwin } from '../core/gearfx';
+import { FX, FX_IDS, fxName, fxText, isWeapon } from '../core/gearlines';
+import { AFFIX_ZH, itemScore, LEGENDARY, mainStatText, PHONES_PER_TIER, QUALITY_ZH, requiredLevel, SLOT_ZH, WEAPON_AFFIX } from '../core/loot';
 import { cutStatus, gapZh, isDense, kindOf, setDense, stageOf } from '../core/srs';
 import { affinityOf, attack, critChance, dayKey, gearRegion, maxHp, now } from '../core/state';
 import { FORGE, setChange, setDef, setText, shardBalance } from '../core/forge';
 import { setCounts } from '../core/sets';
-import type { AffixKey, Item, Slot, Word, WordProgress } from '../core/types';
+import type { AffixKey, FxId, Item, Slot, Word, WordProgress } from '../core/types';
 import { has, UNLOCK } from '../core/unlocks';
 import { BLIND_FROM, blindBoxes, boxLabel, boxPrice, buyBox } from '../core/blindbox';
 import { FAMILIES } from '../data/families';
 import { loadout, owned, POOL, slotCount } from '../core/skillPool';
-import { phraseCards, splitSentenceZh, type Question } from '../core/combat';
+import { armourSays, missesFrom, phraseCards, splitSentenceZh, type Question } from '../core/combat';
 import { GEM, gemText } from '../core/gems';
 import { CHARM, CHARM_BY_ID, equipCharm, equippedCharms, SLANG } from '../core/charms';
 import { SAYINGS, SAYING_CFG } from '../data/sayings';
@@ -83,7 +85,7 @@ import { solveBody, solveTitle, type SolveView } from './solveUi';
 import { replyBox } from './replyBox';
 import { HEAR_FIRST } from './saidLine';
 import { talkPage, type TalkPage } from './talkPage';
-import { canReforge, REFORGE, stones, waiting } from '../core/reforge';
+import { canReforge, lineAt, lineZh, REFORGE, spotsOf, stones, waiting, type Spot } from '../core/reforge';
 import { ReforgePage } from './reforgePage';
 import { askEl, essayPage, markedText, marksEl, saidEl, type EssayActs, type EssayPage } from './essayPage';
 import { essayLine, marksOf, sameText, tooShort } from '../core/essay';
@@ -537,12 +539,13 @@ export class Panels {
 
     const slotCell = (slot: Slot) => {
       const it = s.equipped[slot];
+      const fx = it?.unidentified ? undefined : it?.fx; // (what a weapon does says more than which one it is)
       const key = `eq:${slot}`;
       const cell = h(
         `button.pd-slot${it ? `.q-${it.quality}` : '.empty'}${this.invSel === key ? '.sel' : ''}${flashSlot === slot ? '.flash' : ''}`,
         { type: 'button', 'aria-label': `${SLOT_ZH[slot]}${it ? `：${it.name}` : '：空'}`, onclick: () => { if (!it) return; this.invSel = this.invSel === key ? null : key; this.render(); } },
         icon(SLOT_TILE[slot], 3, !it, 'pd-ic'),
-        h('span.pd-lab', SLOT_ZH[slot]),
+        h(`span.pd-lab${fx ? '.fx' : ''}`, fx ? FX[fx.id].zh : SLOT_ZH[slot]),
         it?.legendary ? h('i.pd-star', '★') : '',
       );
       if (it) this.tipOn(cell, () => this.itemBody(it));
@@ -555,7 +558,7 @@ export class Panels {
       h(
         'div.pd-doll',
         h('div.pd-col', ...(['pen', 'coat', 'amulet'] as Slot[]).map(slotCell)),
-        h('div.pd-fig', h('div.pd-name', `${s.name} · ${s.level} 级`), h('div.pd-stand', fig), h('div.pd-score', `装备分 ${Math.round(score)}`)),
+        h('div.pd-fig', h('div.pd-name', `${s.name} · ${s.level} 级`), h('div.pd-stand', fig), h('div.pd-score', { title: '满血时一题接一题地错，大约错这么多次才会倒下' }, `装备分 ${Math.round(score)} · 能错约 ${missesFrom(s)} 次`)),
         h('div.pd-col', ...(['dict', 'glasses', 'phones'] as Slot[]).map(slotCell)),
       ),
     );
@@ -565,9 +568,9 @@ export class Panels {
 
     // 重铸石: nothing here until there is one, or new lines wait for a choice (then for that piece alone).
     const wait = waiting(s);
-    if (wait) wrap.append(h('div.pd-stone', pxIcon('reforge'), h('span', `「${wait.it.name}」的新词缀还没选`), h('button.btn', { onclick: () => this.openReforge(wait.item) }, '去选')));
-    else if (stones(s)) wrap.append(h('div.pd-stone', pxIcon('reforge'), h('b', `重铸石 ${stones(s)}`), h('span', '点一件装备，换一条词缀。词典、眼镜、耳机换区后还能用，更值')));
-    const reforgeBtn = (it: Item) => (!wait && stones(s) && canReforge(it) ? h('button.btn', { title: '用 1 颗重铸石换一条词缀，要写对一句德语', onclick: () => this.openReforge(it.id) }, '重铸') : '');
+    if (wait) wrap.append(h('div.pd-stone', pxIcon('reforge'), h('span', `「${wait.it.name}」的新词条还没选`), h('button.btn', { onclick: () => this.openReforge(wait.item) }, '去选')));
+    else if (stones(s)) wrap.append(h('div.pd-stone', pxIcon('reforge'), h('b', `重铸石 ${stones(s)}`), h('span', '点一件武器（笔、护符、词典、耳机），换它的一条词条')));
+    const reforgeBtn = (it: Item) => (!wait && stones(s) && canReforge(it) ? h('button.btn', { title: '用 1 颗重铸石换一条词条，要写对一句德语', onclick: () => this.openReforge(it.id) }, '重铸') : '');
 
     wrap.append(h('h3.pd-h', h('span', `背包 ${s.bag.length} / ${CONFIG.loot.bagSize}`), h('span.small.muted', '点一下看属性，双击穿上')));
     const grid = h('div.pd-bag');
@@ -630,7 +633,7 @@ export class Panels {
 
   private reforge: ReforgePage | null = null;
   /** The line of the picked piece that a 重铸石 has just changed (flashes once). */
-  private newLine: number | undefined;
+  private newLine: Spot | undefined;
 
   private openReforge(id: string): void {
     this.reforge ??= new ReforgePage({
@@ -659,10 +662,12 @@ export class Panels {
 
   private compareLine(it: Item, diff: number, tooHigh: boolean): HTMLElement | string {
     if (tooHigh) return h('div.worse', `需要 ${requiredLevel(it)} 级才能穿`);
-    const { opens, ends } = setChange(this.ctrl.state, it);
+    const s = this.ctrl.state;
+    const { opens, ends } = setChange(s, it);
     return h(
       'div',
       diff > 0 ? h('div.better', '▲ 比身上的好') : diff < 0 ? h('div.worse', '▼ 不如身上的') : '',
+      isWeapon(it.slot) ? '' : h('div.small', armourSays(s, it)),
       ...opens.map((x) => h('div.better', `会开${x}`)),
       ...ends.map((x) => h('div.worse', `会丢掉${x}`)),
     );
@@ -1788,7 +1793,7 @@ export class Panels {
     const l = run.last;
     const held = this.campHold && l && this.campAsked;
     const at = `第 ${Math.min(held ? run.at : run.at + 1, total)} / ${total} 题${!l && total > 1 ? '。随时能离开，答过的都算数' : (held ? this.campAsked : run.q)?.gram ? ' · 很久没练的语法' : ''}`;
-    const sum = [run.right ? `对 ${run.right}` : '', run.shaky ? `差一点 ${run.shaky}` : '', run.wrong ? `错 ${run.wrong}` : '', run.xp ? `+${run.xp} 经验` : ''].filter(Boolean).join(' · ');
+    const sum = [run.right ? `对 ${run.right}` : '', run.shaky ? `差一点 ${run.shaky}` : '', run.wrong ? `错 ${run.wrong}` : '', campGain(run)].filter(Boolean).join(' · ');
     const bar = Math.min(run.at, total) / total;
     const r1 = l?.review;
     const w = r1?.word;
@@ -1832,7 +1837,7 @@ export class Panels {
       const rest = [left.due || !left.gram ? `到期的 ${left.due} 个` : '', left.placed ? `测试跳过的 ${left.placed} 个` : '', left.gram ? '几条很久没练的语法' : ''].filter(Boolean).join('，');
       wrap.append(
         answerSheet({
-          at, sum: run.xp ? `+${run.xp} 经验` : '', bar: 1, last,
+          at, sum: campGain(run), bar: 1, last,
           line: h('div.qs-word', `对 ${run.right}${run.shaky ? `，差一点 ${run.shaky}` : ''}，错 ${run.wrong}`),
           under: [again ? `还剩：${rest}。` : '都问完了。'],
           keys: again ? [h('button.btn', { onclick: () => this.close() }, '离开'), nextKey('再来一组 ↵', () => { this.close(); this.ctrl.openCamp(); })] : [nextKey('离开 ↵', () => this.close())],
@@ -2108,10 +2113,19 @@ export class Panels {
     const wishSlot = h('select', { onchange: (e: Event) => { shop.wish.slot = ((e.target as HTMLSelectElement).value || undefined) as Slot | undefined; this.ctrl.persist(); } }) as HTMLSelectElement;
     wishSlot.append(h('option', { value: '' }, '任意部位'));
     for (const sl of ['pen', 'coat', 'amulet', 'dict', 'glasses', 'phones'] as Slot[]) wishSlot.append(h('option', { value: sl, selected: shop.wish.slot === sl }, SLOT_ZH[sl]));
-    const wishAffix = h('select', { onchange: (e: Event) => { shop.wish.affix = ((e.target as HTMLSelectElement).value || undefined) as AffixKey | undefined; this.ctrl.persist(); } }) as HTMLSelectElement;
-    wishAffix.append(h('option', { value: '' }, '任意词条'));
-    for (const k of Object.keys(AFFIX_ZH) as AffixKey[]) wishAffix.append(h('option', { value: k, selected: shop.wish.affix === k }, AFFIX_ZH[k](0).replace(/[+\-]?0(\.0)?%?/, '').trim() || k));
-    wrap.append(h('div.hud-row.small', { style: 'justify-content:flex-start;align-items:center' }, h('span.muted', '心愿单（刷新时出现的概率约 ×3）：'), wishSlot, wishAffix));
+    // A purple weapon has a 大词条, a green one a percentage (1.0.125): one of the two can be wished for.
+    const wishLine = h('select', { onchange: (e: Event) => {
+      const [kind, key] = (e.target as HTMLSelectElement).value.split(':');
+      shop.wish.fx = kind === 'fx' ? (key as FxId) : undefined;
+      shop.wish.affix = kind === 'aff' ? (key as AffixKey) : undefined;
+      this.ctrl.persist();
+    } }) as HTMLSelectElement;
+    wishLine.append(
+      h('option', { value: '' }, '任意词条'),
+      h('optgroup', { label: '史诗武器' }, ...FX_IDS.map((k) => h('option', { value: `fx:${k}`, selected: shop.wish.fx === k }, FX[k].zh))),
+      h('optgroup', { label: '优秀武器' }, ...WEAPON_AFFIX.map((k) => h('option', { value: `aff:${k}`, selected: shop.wish.affix === k }, AFFIX_ZH[k](0).replace(/[+\-]?0(\.0)?%?/, '').trim() || k))),
+    );
+    wrap.append(h('div.hud-row.small', { style: 'justify-content:flex-start;align-items:center' }, h('span.muted', '心愿单（刷新时出现的概率约 ×3）：'), wishSlot, wishLine));
 
     if (this.shopMsg) wrap.append(h(`div.feedback.${this.shopMsg.tone}`, this.shopMsg.text));
 
@@ -2342,7 +2356,8 @@ export class Panels {
     next(0);
   }
 
-  private itemBody(it: Item, flash = -1): HTMLElement {
+  private itemBody(it: Item, flash?: Spot): HTMLElement {
+    const twin = it.fx && fxTwin(this.ctrl.state, it.slot, it.fx);
     // What its tier adds. A dictionary and glasses get nothing from it, so they do not say that it runs out.
     const per: Partial<Record<Slot, [string, number]>> = { pen: ['伤害', CONFIG.gear.dmg], coat: ['生命', CONFIG.gear.hp], amulet: ['穿透', CONFIG.gear.pen], phones: ['听力题伤害', PHONES_PER_TIER] };
     const [what, each] = per[it.slot] ?? ['', 0];
@@ -2353,9 +2368,14 @@ export class Panels {
       h(`div.item-name.${it.quality}`, icon(SLOT_TILE[it.slot], 1, false, `slot-icon q-${it.quality}`), `${it.name}`, h('span.small.muted', `  ${QUALITY_ZH[it.quality]} · ${SLOT_ZH[it.slot]} · 物品等级 ${it.ilvl}`)),
       h('div.small', mainStatText(it)),
       tier ? h('div.small', { style: 'color:var(--gold, #ffcf4a)' }, `第 ${it.tier} 档（${it.region ?? '?'} 区）：${tier}（在下一区减半，再往后不算）`) : '',
-      ...(it.unidentified ? [h('div.aff', { style: 'color:var(--muted)' }, `未鉴定：${it.affixes.length} 条词缀还没生效（找 Mira 鉴定）`)] : it.affixes.map((a, i) => h(`div.aff${i === flash ? '.new' : ''}`, AFFIX_ZH[a.key](a.value)))),
+      ...(it.unidentified
+        ? [h('div.aff', { style: 'color:var(--muted)' }, '未鉴定：词条还看不到，也没生效（找 Mira 鉴定）')]
+        : spotsOf(it).map((x) => {
+            const isNew = flash?.kind === x.kind && flash.i === x.i ? '.new' : '';
+            return x.kind === 'fx' ? h(`div.aff.fx${isNew}`, h('b', fxName(it.fx!)), fxText(it.fx!), twin ? h('i', `身上的${SLOT_ZH[twin.slot]}已经有，同一种只算一次`) : null) : h(`div.aff${isNew}`, lineZh(x.kind, lineAt(it, x)!));
+          })),
       it.socket === undefined ? '' : h('div.aff', { style: 'color:var(--gold, #ffcf4a)' }, it.socket === '' ? '语气词孔：空的（找导师 Greta 刻 auch、denn，45 级起 mal、doch）' : it.socket === 'auch' ? '语气词 auch：齐鸣打到的其他怪伤害 +20%' : it.socket === 'denn' ? '语气词 denn：难题答对伤害 +20%' : it.socket === 'mal' ? '语气词 mal：终结技整句在请求句里用上 mal，伤害 +20%' : '语气词 doch：终结技整句里用上 doch，伤害 +20%'),
-      it.gem ? h('div.aff', { style: 'color:#7fd6ff' }, `${QUALITY_ZH[it.gem.q]}${gemText(it.gem)}`) : '',
+      it.gem ? h('div.aff.gem', {}, `${QUALITY_ZH[it.gem.q]}${gemText(it.gem)}`) : '',
       it.legendary ? h('div.aff', { style: 'color:var(--q-orange)' }, `传说：${LEGENDARY[it.legendary].zh}——${LEGENDARY[it.legendary].fx}`) : '',
       ...this.setRows(it),
     );
@@ -3157,8 +3177,10 @@ export class Panels {
               ['精英 ◈', '每打倒 10–15 只怪来一只，状态栏写着还差几只。普通怪不掉装备，精英的宝箱里才有。'],
               ['宝箱', '三种，◈ 越多，越可能有装备，品质也越好。打精英时一题都没答错，更容易掉好箱子。连着两箱没有，下一箱必有。'],
               ['首领', '第一次打倒给金箱。之后每天前 3 次给铁箱，所有首领合在一起算。'],
-              ['碎片换档', '打怪攒碎片，每够一档就回篝火换一件高一档的，第一件免费。档位越高，伤害越高。'],
-              ...(s.level >= REFORGE.from ? [['重铸石', `精英的宝箱里有时会有，用来换掉装备的一条词缀。按 {C} 点一件装备，点「重铸」，写对一句德语；新的不好就留原来的。${s.level >= GEM.from ? '它不是言石：言石刻着语法，镶在装备上。' : ''}`] as [string, string]] : []),
+              ['武器', '笔、护符、词典、耳机。紫色以上带一条大词条和几条小的，写对德语才起作用，点开武器看怎么用。'],
+              ['防具', '外套和眼镜，只管减伤：写错的时候少疼一点。'],
+              ['碎片换档', '打怪攒碎片，每够一档就回篝火换一件高一档的，第一件免费。笔的档位加伤害，外套加生命，护符加穿透。'],
+              ...(s.level >= REFORGE.from ? [['重铸石', `精英的宝箱里有时会有，用来换掉武器的一条词条。按 {C} 点一件武器，点「重铸」，写对一句德语；新的不好就留原来的。${s.level >= GEM.from ? '它不是言石：言石刻着语法，镶在装备上。' : ''}`] as [string, string]] : []),
               ...(s.level >= FORGE.setFrom ? [['套装', '精英的宝箱里有时是本区的套装件，名字带「套」。同一套穿齐 2 件、4 件各有奖励，点开装备就看得到是什么。'] as [string, string]] : []),
             ] as Array<[string, string]>,
           }]
@@ -3188,6 +3210,8 @@ export class Panels {
       [['Tab'], '选下一个按钮，再按 Enter'],
       [['M'], '大地图'],
       [['P'], '收起 / 展开右边的面板'],
+      ...(fxOn(s, 'call') ? [[['0'], '隔空点名'] as [string[], string]] : []),
+      ...(fxOn(s, 'stack') ? [[['X'], '收「叠写」的层'] as [string[], string]] : []),
       [['C'], '角色'],
       ...(talents ? [[['T'], '技能'] as [string[], string]] : []),
       [['J'], '任务'],
@@ -3248,6 +3272,9 @@ function endZh(t: string): string {
 function miraSays(v?: ShopVerdict): string {
   return !v ? 'Bitte schön!' : v.own ? 'Sehr gern! Für Sie fünfzehn Prozent billiger!' : 'Gern, für Sie zehn Prozent billiger!';
 }
+
+/** What a round of 篝火抽查 brought: its XP, and what the 词条 of your weapons added. */
+const campGain = (run: CampRun): string => [run.xp && `+${run.xp} 经验`, run.gold && `+${run.gold} 金币`, run.shards && `碎片 +${run.shards}`].filter(Boolean).join(' · ');
 
 /** 篝火日记 draft key: the day's given words. */
 function journalKey(words: Word[]): string {

@@ -29,7 +29,7 @@ export function noItemLine(kind: ChestKind, r: ChestLoot): string {
 }
 
 /** A 重铸石 on top: what it is for, so nobody takes it for a 言石. */
-export const stoneRow = (): HTMLElement[] => [pxIcon('reforge'), h('b', '重铸石 ×1'), h('span.muted', '换掉装备的一条词缀，按 C 用')];
+export const stoneRow = (): HTMLElement[] => [pxIcon('reforge'), h('b', '重铸石 ×1'), h('span.muted', '换掉武器的一条词条，按 C 用')];
 
 export interface ChestShow {
   kind: ChestKind;

@@ -107,7 +107,7 @@ export interface Verdict {
   correct: string;
 }
 
-const ARTICLES = ['der', 'die', 'das'];
+export const ARTICLES = ['der', 'die', 'das'];
 
 /**
  * Grade a typed word. For nouns pass `withArticle` to require "der Tee".

@@ -5,10 +5,11 @@ import { openChest, type HeldChest } from '../src/core/chest';
 import { startBattle } from '../src/core/combat';
 import { AFFIX_RANGE, affixRange, makeItem } from '../src/core/loot';
 import { applyWin } from '../src/core/outcomes';
-import { canReforge, counted, readStone, REFORGE, rollLines, rollStone, stones, stoneTask, stoneWords, stoneWritten, strike, takeLine, waiting, type StoneChest, type StoneTask } from '../src/core/reforge';
-import { makeRng } from '../src/core/rng';
+import { canReforge, counted, readStone, REFORGE, rollAffixes, rollStone, stones, stoneTask, stoneWords, stoneWritten, strike, takeLine, waiting, type Spot, type StoneChest, type StoneTask } from '../src/core/reforge';
+import { FX_IDS, LINE_KINDS } from '../src/core/gearlines';
+import { between, makeRng, shuffle, type Rng } from '../src/core/rng';
 import { dmgAffix, newGame, type GameState } from '../src/core/state';
-import type { Affix, AffixKey, Item, Quality, Slot } from '../src/core/types';
+import type { Affix, AffixKey, Fx, GearLine, Item, Quality, Slot } from '../src/core/types';
 import { usesWord } from '../src/core/journal';
 import { WORDS } from '../src/data/words';
 
@@ -21,9 +22,16 @@ const player = (level: number, words = WORDS.filter((w) => w.lvl <= level)): Gam
   words.forEach((w, i) => (s.words[w.id] = { stage: 3, due: T0 - DAY * 30 + i * 60_000, firstSeen: 1, lastSeen: 1, relapse: 0, correct: 3, wrong: 0, read: 1, write: 1 } as never));
   return s;
 };
-const item = (slot: Slot, quality: Quality, affixes: Affix[], id: string = slot): Item => ({ ...makeItem(makeRng(1), 20, quality, slot), id, affixes });
+/** A piece with these percentages and nothing else, as in a save from before 1.0.125. */
+const item = (slot: Slot, quality: Quality, affixes: Affix[], id: string = slot): Item => ({ ...makeItem(makeRng(1), 20, quality, slot), id, affixes, fx: undefined, lines: undefined });
 const line = (key: AffixKey, value: number): Affix => ({ key, value });
+const aff = (i: number): Spot => ({ kind: 'aff', i });
 const KINDS = Object.keys(AFFIX_RANGE) as AffixKey[];
+/** The percentages a piece of this quality used to come with. */
+const oldLines = (rng: Rng, q: Quality): Affix[] =>
+  shuffle(rng, KINDS)
+    .slice(0, ({ white: 0, green: 1, purple: 2, orange: 3, red: 4 })[q])
+    .map((key) => line(key, Math.round(between(rng, ...affixRange(key, q)) * 100) / 100));
 
 describe('从哪里来: only elites\' chests', () => {
   it('nothing below level 17, and the first chest from there on holds one', () => {
@@ -89,9 +97,9 @@ describe('新词缀: nothing useless comes', () => {
     const rng = makeRng(3), s = player(40, []);
     for (const q of ['green', 'purple', 'orange', 'red'] as Quality[])
       for (let i = 0; i < 400; i++) {
-        const it0 = item('coat', q, makeItem(rng, 40, q, 'coat').affixes);
+        const it0 = item('coat', q, oldLines(rng, q));
         const at = Math.floor(rng() * it0.affixes.length), old = it0.affixes[at];
-        const got = rollLines(s, it0, at, 2, rng);
+        const got = rollAffixes(s, it0, at, 2, rng);
         expect(got).toHaveLength(2);
         expect(got[0].key).not.toBe(got[1].key);
         for (const a of got) {
@@ -105,27 +113,29 @@ describe('新词缀: nothing useless comes', () => {
   });
 
   it('every kind can come, the old one too', () => {
-    const rng = makeRng(5), s = player(40, []), it0 = item('pen', 'green', [line('hp', 0.05)]);
-    const seen = new Set<AffixKey>();
-    for (let i = 0; i < 300; i++) for (const a of rollLines(s, it0, 0, 2, rng)) seen.add(a.key);
-    expect([...seen].sort()).toEqual([...KINDS].sort());
+    const rng = makeRng(5), s = player(40, []);
+    const seen = (it0: Item) => [...new Set(Array.from({ length: 300 }, () => rollAffixes(s, it0, 0, 2, rng)).flat().map((a) => a.key))].sort();
+    expect(seen(item('coat', 'green', [line('hp', 0.05)]))).toEqual([...KINDS].sort());
+    // HP and 答错受伤 are armour's: a weapon gets neither, unless that is the old line.
+    expect(seen(item('pen', 'green', [line('xp', 0.02)]))).toEqual(KINDS.filter((k) => k !== 'hp' && k !== 'wrongDmgReduce').sort());
+    expect(seen(item('pen', 'green', [line('hp', 0.05)]))).toEqual(KINDS.filter((k) => k !== 'wrongDmgReduce').sort());
     // Already the best of its kind: that kind has nothing to offer.
     const top = item('pen', 'green', [line('hp', 0.08)]);
-    for (let i = 0; i < 300; i++) expect(rollLines(s, top, 0, 2, rng).some((a) => a.key === 'hp')).toBe(false);
+    for (let i = 0; i < 300; i++) expect(rollAffixes(s, top, 0, 2, rng).some((a) => a.key === 'hp')).toBe(false);
   });
 
   it('damage never goes over the cap of 30%, worn or not', () => {
     const rng = makeRng(9), s = player(60, []);
     s.equipped = { pen: item('pen', 'orange', [line('dmg', 0.2), line('hp', 0.2), line('xp', 0.08)]), coat: item('coat', 'purple', [line('hp', 0.1), line('pen', 0.05)]) };
     // 20% elsewhere leaves 10%, less than a purple line gives.
-    for (let i = 0; i < 300; i++) expect(rollLines(s, s.equipped.coat!, 0, 2, rng).some((a) => a.key === 'dmg')).toBe(false);
+    for (let i = 0; i < 300; i++) expect(rollAffixes(s, s.equipped.coat!, 0, 2, rng).some((a) => a.key === 'dmg')).toBe(false);
     // An orange coat in the bag would take the purple one's place: 13% is left for it, an orange line starts at 17%.
     s.equipped.coat = item('coat', 'purple', [line('dmg', 0.13), line('pen', 0.05)]);
     s.equipped.pen!.affixes[0] = line('dmg', 0.12);
     const bag = item('coat', 'orange', [line('hp', 0.15), line('pen', 0.06), line('vsFem', 0.15)], 'bag');
     s.bag = [bag];
     let best = 0;
-    for (let i = 0; i < 600; i++) for (const a of rollLines(s, bag, 0, 2, rng)) if (a.key === 'dmg') best = Math.max(best, a.value);
+    for (let i = 0; i < 600; i++) for (const a of rollAffixes(s, bag, 0, 2, rng)) if (a.key === 'dmg') best = Math.max(best, a.value);
     expect(best).toBe(0.18);
     s.equipped.coat = { ...bag, affixes: [line('dmg', best), ...bag.affixes.slice(1)] };
     expect(dmgAffix(s)).toBeCloseTo(0.3);
@@ -133,7 +143,7 @@ describe('新词缀: nothing useless comes', () => {
 
   it('the caps of experience, drops and wrong answers hold too, with 言灵精通 and the glasses counted in', () => {
     const rng = makeRng(11), s = player(200, []);
-    const can = (it0: Item) => new Set(Array.from({ length: 200 }, () => rollLines(s, it0, 0, 2, rng)).flat().map((a) => a.key));
+    const can = (it0: Item) => new Set(Array.from({ length: 200 }, () => rollAffixes(s, it0, 0, 2, rng)).flat().map((a) => a.key));
     const coat = item('coat', 'green', [line('hp', 0.08)]);
     s.equipped = { coat, pen: item('pen', 'red', [line('xp', 0.09), line('dropRate', 0.34), line('wrongDmgReduce', 0.13)]) };
     expect([...can(coat)]).toEqual(expect.arrayContaining(['xp', 'dropRate', 'wrongDmgReduce']));
@@ -143,7 +153,8 @@ describe('新词缀: nothing useless comes', () => {
     expect(can(coat).has('xp')).toBe(false);
     s.flags.mastery_dropRate = 30;
     expect(can(coat).has('dropRate')).toBe(false);
-    s.equipped.glasses = { ...item('glasses', 'red', [line('wrongDmgReduce', 0.13)]), main: 0.36 };
+    s.equipped.glasses = item('glasses', 'red', [line('wrongDmgReduce', 0.13)]);
+    s.equipped.dict.affixes.push(line('wrongDmgReduce', 0.13));
     s.flags.mastery_wrongDmgReduce = 40;
     expect(can(coat).has('wrongDmgReduce')).toBe(false);
   });
@@ -153,7 +164,7 @@ describe('新词缀: nothing useless comes', () => {
     const full = (slot: Slot) => item(slot, 'red', [line('dmg', 0.25), line('xp', 0.09), line('dropRate', 0.34), line('wrongDmgReduce', 0.13)]);
     s.equipped = { pen: full('pen'), amulet: full('amulet'), dict: full('dict'), glasses: { ...full('glasses'), main: 0.2 }, phones: full('phones') };
     s.equipped.coat = item('coat', 'red', [line('hp', 0.23), line('pen', 0.08), line('vsMasc', 0.23), line('vsFem', 0.23)]);
-    for (let i = 0; i < 4; i++) for (let k = 0; k < 50; k++) expect(rollLines(s, s.equipped.coat, i, 2, rng).length).toBeGreaterThan(0);
+    for (let i = 0; i < 4; i++) for (let k = 0; k < 50; k++) expect(rollAffixes(s, s.equipped.coat, i, 2, rng).length).toBeGreaterThan(0);
   });
 
   it('says how much of a line counts once its kind is over the cap', () => {
@@ -174,21 +185,21 @@ describe('用一颗: the stone is spent when the new lines appear', () => {
 
   it('right gives two new lines, a slip one, wrong nothing and keeps the stone', () => {
     const s = ready();
-    expect(strike(s, 'pen', 0, 'wrong', makeRng(1))).toBe(false);
+    expect(strike(s, 'pen', aff(0), 'wrong', makeRng(1))).toBe(false);
     expect(stones(s)).toBe(2);
-    expect(strike(s, 'pen', 0, 'near', makeRng(1))).toBe(true);
+    expect(strike(s, 'pen', aff(0), 'near', makeRng(1))).toBe(true);
     expect(waiting(s)!.options).toHaveLength(1);
     expect(stones(s)).toBe(1);
     takeLine(s, null);
     expect(s.equipped.pen!.affixes).toEqual([line('hp', 0.1), line('xp', 0.04)]);
-    expect(strike(s, 'pen', 0, 'mine', makeRng(2))).toBe(true);
+    expect(strike(s, 'pen', aff(0), 'mine', makeRng(2))).toBe(true);
     expect(waiting(s)!.options).toHaveLength(2);
     expect(stones(s)).toBe(0);
   });
 
   it('only the chosen line changes', () => {
     const s = ready();
-    strike(s, 'pen', 1, 'right', makeRng(4));
+    strike(s, 'pen', aff(1), 'right', makeRng(4));
     const [, two] = waiting(s)!.options;
     takeLine(s, 5); // no such line
     expect(waiting(s)).not.toBeNull();
@@ -197,12 +208,72 @@ describe('用一颗: the stone is spent when the new lines appear', () => {
     expect(waiting(s)).toBeNull();
   });
 
+  it('a 大词条 becomes one of two others of the same level, a 小词条 one of two the weapon does not have', () => {
+    const s = player(40, []), rng = makeRng(8);
+    for (const q of ['purple', 'orange', 'red'] as Quality[])
+      for (let i = 0; i < 60; i++) {
+        s.equipped = { pen: { ...makeItem(rng, 40, q, 'pen'), id: 'pen', unidentified: undefined } };
+        s.forge = { stones: 2, stoneDry: 0 };
+        const { fx, lines } = structuredClone(s.equipped.pen!);
+        expect(strike(s, 'pen', { kind: 'fx', i: 0 }, 'right', rng)).toBe(true);
+        const big = waiting(s)!;
+        expect(big.old).toEqual(fx);
+        expect(big.options).toHaveLength(2);
+        expect(new Set([fx!.id, ...big.options.map((x) => (x as Fx).id)]).size).toBe(3);
+        expect(big.options.every((x) => (x as Fx).lv === fx!.lv && FX_IDS.includes((x as Fx).id))).toBe(true);
+        takeLine(s, 0);
+        expect(s.equipped.pen!.fx).toEqual(big.options[0]);
+        expect(s.equipped.pen!.lines).toEqual(lines);
+
+        const n = Math.floor(rng() * lines!.length);
+        expect(strike(s, 'pen', { kind: 'line', i: n }, 'right', rng)).toBe(true);
+        const small = waiting(s)!, name = (x: unknown) => `${(x as GearLine).on} ${(x as GearLine).get}`;
+        expect(new Set([...lines!, ...small.options].map(name)).size).toBe(lines!.length + 2);
+        expect(small.options.every((x) => LINE_KINDS.some((k) => name(k) === name(x)))).toBe(true);
+        takeLine(s, 1);
+        expect(s.equipped.pen!.lines).toEqual(lines!.map((x, j) => (j === n ? small.options[1] : x)));
+      }
+  });
+
+  it('no 大词条 that a weapon in another slot gives you anyway; a stronger one may come', () => {
+    const s = player(40, []), rng = makeRng(9);
+    const wear = (slot: Slot, q: Quality, id: Fx['id']) => (s.equipped[slot] = { ...makeItem(rng, 40, q, slot), id: slot, unidentified: undefined, fx: { id, lv: q === 'purple' ? 1 : 2 } });
+    wear('pen', 'orange', 'more');
+    wear('amulet', 'orange', 'stack');
+    wear('dict', 'purple', 'ear');
+    s.bag = [{ ...makeItem(rng, 40, 'orange', 'pen'), id: 'bag', unidentified: undefined, fx: { id: 'kin', lv: 2 } }];
+    const come = (id: string) => {
+      const out = new Set<string>();
+      for (let i = 0; i < 80; i++) {
+        s.forge = { stones: 1, stoneDry: 0 };
+        strike(s, id, { kind: 'fx', i: 0 }, 'right', rng);
+        for (const x of waiting(s)!.options) out.add((x as Fx).id);
+        takeLine(s, null);
+      }
+      return out;
+    };
+    // The worn pen: not its own, not the amulet's; 只听 at level II is more than the dictionary's.
+    expect(come('pen')).toEqual(new Set(FX_IDS.filter((x) => x !== 'more' && x !== 'stack')));
+    // One in the bag would take the place of the worn pen, so what that has may come.
+    expect(come('bag')).toEqual(new Set(FX_IDS.filter((x) => x !== 'kin' && x !== 'stack')));
+    // A purple one gains nothing from what an orange one has.
+    expect(come('dict')).toEqual(new Set(FX_IDS.filter((x) => !['ear', 'more', 'stack'].includes(x))));
+  });
+
+  it('new lines that waited when 1.0.125 came say nothing of their sort: they are percentages', () => {
+    const s = ready(1);
+    s.forge!.newLines = { item: 'pen', line: 1, options: [line('dmg', 0.12), line('pen', 0.05)] };
+    expect(waiting(s)).toMatchObject({ at: aff(1), old: line('xp', 0.04) });
+    takeLine(s, 0);
+    expect(s.equipped.pen!.affixes).toEqual([line('hp', 0.1), line('dmg', 0.12)]);
+  });
+
   it('the choice waits in the save: a reload rolls nothing again and costs nothing more', () => {
     const s = ready();
-    strike(s, 'pen', 0, 'right', makeRng(4));
+    strike(s, 'pen', aff(0), 'right', makeRng(4));
     const again: GameState = JSON.parse(JSON.stringify(s));
     expect(waiting(again)!.options).toEqual(waiting(s)!.options);
-    expect(strike(again, 'pen', 0, 'right', makeRng(5))).toBe(false);
+    expect(strike(again, 'pen', aff(0), 'right', makeRng(5))).toBe(false);
     expect(stones(again)).toBe(1);
     // Taken off in between: it is the same piece, in the bag.
     again.bag.push(again.equipped.pen!);
@@ -214,7 +285,7 @@ describe('用一颗: the stone is spent when the new lines appear', () => {
 
   it('the piece was sold in between: the stone comes back', () => {
     const s = ready(1);
-    strike(s, 'pen', 0, 'right', makeRng(4));
+    strike(s, 'pen', aff(0), 'right', makeRng(4));
     expect(stones(s)).toBe(0);
     s.equipped = {};
     expect(waiting(s)).toBeNull();
@@ -223,15 +294,15 @@ describe('用一颗: the stone is spent when the new lines appear', () => {
     expect(stones(s)).toBe(1);
   });
 
-  it('not without a stone, not on white or unidentified gear', () => {
+  it('not without a stone, not on white or unidentified gear or on armour', () => {
     const s = ready(0);
-    expect(strike(s, 'pen', 0, 'right', makeRng(1))).toBe(false);
+    expect(strike(s, 'pen', aff(0), 'right', makeRng(1))).toBe(false);
     s.forge!.stones = 3;
-    s.bag = [item('coat', 'white', [], 'w'), { ...item('coat', 'purple', [line('hp', 0.1), line('xp', 0.04)], 'u'), unidentified: true }];
-    expect(s.bag.map(canReforge)).toEqual([false, false]);
-    expect(strike(s, 'w', 0, 'right', makeRng(1))).toBe(false);
-    expect(strike(s, 'u', 0, 'right', makeRng(1))).toBe(false);
-    expect(strike(s, 'gone', 0, 'right', makeRng(1))).toBe(false);
+    s.bag = [item('coat', 'white', [], 'w'), { ...makeItem(makeRng(2), 30, 'purple', 'pen'), id: 'u', unidentified: true }, makeItem(makeRng(2), 30, 'red', 'coat')];
+    expect(s.bag.map(canReforge)).toEqual([false, false, false]);
+    expect(strike(s, 'w', aff(0), 'right', makeRng(1))).toBe(false);
+    expect(strike(s, 'u', aff(0), 'right', makeRng(1))).toBe(false);
+    expect(strike(s, 'gone', aff(0), 'right', makeRng(1))).toBe(false);
     expect(stones(s)).toBe(3);
   });
 });

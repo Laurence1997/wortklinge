@@ -1,5 +1,6 @@
 import { runEnd, runMult } from './run';
 import { boonLure, boonsOnWin, clearBoons, gearReady, heldBoons, returnBoons, spendGear, type Boon, type BoonWin } from './boons';
+import { dropStack, gearOnWin, HARVEST_CAP } from './gearfx';
 import { CHALLENGE_CFG, noteFirstTry } from './challenge';
 import { pityOrange, setOn } from './forge';
 import { SET } from './sets';
@@ -41,6 +42,8 @@ export interface WinResult {
   combo?: { xp: number; gold: number };
   /** 精英三选一 (1.0.119): what the boons of this trip did on this win (already in xp, gold and the item counts). */
   boons?: BoonWin;
+  /** 武器出词条 (1.0.125): what the lines of your weapons paid on this win, in words (already in xp, gold and the shards). */
+  lines?: string[];
 }
 
 /** What this fight showed about its word, for recordKill. */
@@ -134,7 +137,8 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
   xp *= 1 + (b.fx.charm?.xp ?? 0); // 秘术 Übung macht den Meister.
   xp *= runMult(s); // 连斩 (src/core/run.ts): fights won in a row since the last healing rest
   const boon = boonsOnWin(s, b, rng, { pack: opts.pack }); // 这一趟的强化 (src/core/boons.ts)
-  xp *= boon.xp;
+  const lines = gearOnWin(s, b); // 武器的词条 (src/core/gearfx.ts)
+  xp *= Math.min(HARVEST_CAP, boon.xp + lines.xp);
   if (b.tutorial === 'loss') xp = 0;
   if (b.presumed && b.cutReady) xp = 0; // 快速通道: a 推定会 word named at once pays shards only
   xp = Math.round(xp);
@@ -151,7 +155,7 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
     delete s.flags.schweinNext;
   }
   gold = Math.round(gold * (1 + (b.fx.charm?.gold ?? 0))); // 秘术 Zeit ist Geld.
-  gold = Math.round(gold * runMult(s) * boon.gold * (setOn(s, 'goldUp') ? 1 + SET.gold : 1)); // 连斩, 这一趟的强化, 套装 4 件
+  gold = Math.round(gold * runMult(s) * Math.min(HARVEST_CAP, boon.gold + lines.gold) * (setOn(s, 'goldUp') ? 1 + SET.gold : 1)); // 连斩, 这一趟的强化, 词条, 套装 4 件
   const comboGold = comboMult > 1 ? gold - Math.round(gold / comboMult) : 0;
   if (b.fx.nextHalt) s.flags.nextHalt = true;
   let echoRecovered: WinResult['echoRecovered'] = null;
@@ -173,7 +177,7 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
   log.kills += 1;
   s.stats.kills += 1;
   // 碎片 count from Lv1, but a tier-up is only announced once gear opens (Lv3, 节奏表).
-  const gearUpRaw = b.tutorial === 'loss' ? null : addGearKill(s, b.phrase ? s.region ?? 1 : shardRegion(s, w.region ?? 1), rng(), (1 + (b.cursed ? CONFIG.curse.shards : 0) + (b.fx.charm?.shard ?? 0)) * (schwein ? 2 : 1));
+  const gearUpRaw = b.tutorial === 'loss' ? null : addGearKill(s, b.phrase ? s.region ?? 1 : shardRegion(s, w.region ?? 1), rng(), (1 + (b.cursed ? CONFIG.curse.shards : 0) + (b.fx.charm?.shard ?? 0)) * (schwein ? 2 : 1) + lines.shards);
   const gearUp = has(s.level, 'gear') ? gearUpRaw : null;
 
   // 装备从哪里来 (1.0.118, Lucas 2026-12-25「精英怪宝箱才可能掉装备」): from 9 级 on a plain monster drops no gear, it comes
@@ -228,12 +232,14 @@ export function applyWin(s: GameState, b: Battle, rng: Rng, opts: { heal?: boole
   }
   const combo = comboMult > 1 ? { xp: comboXp, gold: comboGold } : undefined;
   const boons = boon.xp > 1 || boon.names.length ? boon : undefined;
-  return { xp, gold, kill, levelUp, drop, items, bagFull, echoRecovered, review: rv, chest, gearUp, card, combo, boons };
+  return { xp, gold, kill, levelUp, drop, items, bagFull, echoRecovered, review: rv, chest, gearUp, card, combo, boons, ...(lines.names.length ? { lines: lines.names } : {}) };
 }
 
 export interface LossResult {
   lostEcho: { gold: number; xp: number; boons?: Boon[] } | null;
   newEcho: { gold: number; xp: number; boons?: Boon[] } | null;
+  /** 叠写: the layers that went with you. */
+  stack: number;
 }
 
 /** 试玩 12-09 #1: gold you carried away from the last bonfire rest (or the 入学礼); a death never puts it on an echo. */
@@ -253,6 +259,7 @@ export function applyLoss(s: GameState, b: Battle, at: { x: number; y: number })
   s.stats.deaths += 1;
   s.combo = 0;
   runEnd(s); // 一趟出门 = 一局: the streak ends with the trip
+  const stack = b.trip ? dropStack(s) : 0;
   let lostEcho: LossResult['lostEcho'] = null;
   let newEcho: LossResult['newEcho'] = null;
   if (has(s.level, 'echo') && !b.phrase && b.tutorial !== 'loss') {
@@ -269,7 +276,7 @@ export function applyLoss(s: GameState, b: Battle, at: { x: number; y: number })
     s.xp = 0;
   }
   s.hp = maxHp(s);
-  return { lostEcho, newEcho };
+  return { lostEcho, newEcho, stack };
 }
 
 /** 4 级剧情战败: due on the next plain monster, never on the opening bread or an echo. A player the entry test placed

@@ -1,4 +1,5 @@
 import { CONFIG } from './config';
+import { fxLevel, isWeapon, rollFx, rollLines } from './gearlines';
 import { between, pick, weighted, type Rng } from './rng';
 import type { Affix, AffixKey, Item, Legendary, Quality, Slot } from './types';
 
@@ -31,7 +32,7 @@ const NAMES: Record<Slot, Record<Quality, string[]>> = {
     orange: ['冠词审判者的典籍'],
     red: ['完整的杜登'],
   },
-  // 0.6 第 6 块 (23 级): the fifth slot; main stat = less damage from a charged hit.
+  // 0.6 第 6 块 (23 级): the fifth slot; main stat = less damage after a wrong answer.
   glasses: {
     white: ['裂了一片的眼镜', '站台捡的墨镜'],
     green: ['站长的老花镜', '圆框眼镜'],
@@ -49,19 +50,21 @@ const NAMES: Record<Slot, Record<Quality, string[]>> = {
   },
 };
 
-/** 眼镜 main stat by quality (系统审查 2026-11-26): a turn you answer wrong hurts this much less. */
-export const GLASSES_MAIN: Record<Quality, number> = { white: 0.05, green: 0.08, purple: 0.12, orange: 0.16, red: 0.2 };
+/** 防具 (1.0.125, Lucas 2026-12-25「防具做成减少伤害」; 游戏设计 九「防具减伤，武器出词条」): coat and glasses only take damage off,
+ *  they carry no lines and are not reforged. The coat works on every hit, the glasses after a wrong answer. By quality,
+ *  whatever an old save stored: a coat was HP +5 / 10 / 15 / 20 % before, glasses −5 / 8 / 12 / 16 / 20 %. */
+export const COAT_MAIN: Record<Quality, number> = { white: 0.04, green: 0.08, purple: 0.16, orange: 0.24, red: 0.32 };
+export const GLASSES_MAIN: Record<Quality, number> = { white: 0.05, green: 0.08, purple: 0.14, orange: 0.2, red: 0.26 };
 /** Glasses drop only from Lv23 (region 3). */
 export const GLASSES_FROM = 23;
-/** 传说效果 (系统审查 2026-11-26, 暂定 values): an orange or red item rolls one of these; different kinds stack, two of
- *  the same kind count once. Old items keep 冠词审判. */
+/** 传说效果 (系统审查 2026-11-26, 暂定 values): different kinds stack, two of the same kind count once. Only gear from before
+ *  1.0.125 has one: orange and red weapons get a 大词条 at level II instead. */
 export const LEGENDARY: Record<Legendary, { zh: string; fx: string }> = {
   articleJudgement: { zh: '冠词审判', fx: '答对冠词题或选对冠词后，下一击伤害翻倍' },
   inkCrit: { zh: '墨痕', fx: '打字题暴击率 +10%' },
   comboHeal: { zh: '余烬', fx: '连击每到 5 的倍数，回复 5% 生命' },
   listenEcho: { zh: '回声', fx: '听力题答对后，下一击伤害 ×1.5' },
 };
-export const LEGENDARY_KEYS = Object.keys(LEGENDARY) as Legendary[];
 
 /** 词典 main stat by quality (系统审查 2026-11-26, replaces 低语纸条上限): typed questions hit this much harder. */
 export const DICT_MAIN: Record<Quality, number> = { white: 0.05, green: 0.08, purple: 0.12, orange: 0.16, red: 0.2 };
@@ -76,18 +79,23 @@ export const PHONES_MAIN: Record<Quality, number> = { white: 0.05, green: 0.08, 
 export const PHONES_PER_TIER = 0.04;
 /** 装备数值重整 (Lucas 2026-12-09「按推荐」, 数值体检和设计模板): the pen / coat / amulet main stat is a fixed share by
  *  quality and no longer grows with item level (it used to, on top of the monster's own level scaling, so from about
- *  80 everything died in one hit). Pen = damage +%, coat = HP +%, amulet = crit chance. Old items are read by quality. */
+ *  80 everything died in one hit). Pen = damage +%, amulet = crit chance; the coat takes damage off (COAT_MAIN). */
 export const PEN_MAIN: Record<Quality, number> = { white: 0, green: 0.05, purple: 0.1, orange: 0.15, red: 0.2 };
-export const COAT_MAIN: Record<Quality, number> = { white: 0, green: 0.05, purple: 0.1, orange: 0.15, red: 0.2 };
 export const AMULET_MAIN: Record<Quality, number> = { white: 0, green: 0.02, purple: 0.04, orange: 0.06, red: 0.08 };
-/** The pen / coat / amulet main stat of an item (by quality, whatever an old save stored). 0 for other slots / none. */
+const BY_QUALITY: Partial<Record<Slot, Record<Quality, number>>> = { pen: PEN_MAIN, coat: COAT_MAIN, amulet: AMULET_MAIN, glasses: GLASSES_MAIN };
+/** The pen / coat / amulet / glasses main stat of an item (by quality, whatever an old save stored). 0 for the others / none. */
 export function gearMain(it: Pick<Item, 'slot' | 'quality'> | undefined): number {
-  if (!it) return 0;
-  return it.slot === 'pen' ? PEN_MAIN[it.quality] : it.slot === 'coat' ? COAT_MAIN[it.quality] : it.slot === 'amulet' ? AMULET_MAIN[it.quality] : 0;
+  return (it && BY_QUALITY[it.slot]?.[it.quality]) ?? 0;
 }
 /** The slots that drop at this item level. */
 export function slotsAt(ilvl: number): Slot[] {
   return ['pen', 'coat', 'amulet', 'dict', ...(ilvl >= GLASSES_FROM ? (['glasses'] as Slot[]) : []), ...(ilvl >= PHONES_FROM ? (['phones'] as Slot[]) : [])];
+}
+/** One piece in five is armour, the rest are weapons: there is more to try out in a weapon (1.0.125). */
+export const ARMOR_SHARE = 0.2;
+function rollSlot(rng: Rng, ilvl: number): Slot {
+  const armor = rng() < ARMOR_SHARE;
+  return pick(rng, slotsAt(ilvl).filter((x) => isWeapon(x) !== armor));
 }
 
 export const SLOT_ZH: Record<Slot, string> = { pen: '笔', coat: '外套', amulet: '护符', dict: '词典', glasses: '眼镜', phones: '耳机' };
@@ -142,7 +150,8 @@ export function convertLegacyAffixes(it: Item | null | undefined): void {
   }
 }
 
-const AFFIX_COUNT: Record<Quality, number> = { white: 0, green: 1, purple: 2, orange: 3, red: 4 };
+/** The percentages a weapon can have (1.0.125): HP and 答错受伤 belong to armour, on old weapons they stay. */
+export const WEAPON_AFFIX: AffixKey[] = (Object.keys(AFFIX_RANGE) as AffixKey[]).filter((k) => k !== 'hp' && k !== 'wrongDmgReduce');
 /** 红装 (111 级): orange ranges, raised by this much (暂定). */
 export const RED_AFFIX = 1.15;
 export function affixRange(k: AffixKey, q: Quality): [number, number] {
@@ -165,22 +174,14 @@ export function rollQuality(rng: Rng, maxQuality: Quality, guaranteeMin?: Qualit
 let counter = 0;
 
 export function makeItem(rng: Rng, ilvl: number, quality: Quality, slot?: Slot): Item {
-  const s: Slot = slot ?? pick(rng, slotsAt(ilvl));
-  const main =
-    s === 'pen' || s === 'coat' || s === 'amulet'
-      ? gearMain({ slot: s, quality })
-      : s === 'glasses'
-            ? GLASSES_MAIN[quality]
-            : s === 'phones'
-              ? PHONES_MAIN[quality]
-            : DICT_MAIN[quality];
-  const keys = Object.keys(AFFIX_RANGE) as AffixKey[];
+  const s: Slot = slot ?? rollSlot(rng, ilvl);
+  const main = s === 'dict' ? DICT_MAIN[quality] : s === 'phones' ? PHONES_MAIN[quality] : gearMain({ slot: s, quality });
+  // A green weapon has one percentage, from purple on it has word lines (gearlines.ts); armour has nothing but its main stat.
   const affixes: Affix[] = [];
-  const pool = keys.slice();
-  for (let i = 0; i < AFFIX_COUNT[quality]; i++) {
-    const k = pool.splice(Math.floor(rng() * pool.length), 1)[0];
-    const [lo, hi] = affixRange(k, quality);
-    affixes.push({ key: k, value: Math.round(between(rng, lo, hi) * 100) / 100 });
+  if (isWeapon(s) && quality === 'green') {
+    const key = pick(rng, WEAPON_AFFIX);
+    const [lo, hi] = affixRange(key, quality);
+    affixes.push({ key, value: Math.round(between(rng, lo, hi) * 100) / 100 });
   }
   counter += 1;
   return {
@@ -191,7 +192,7 @@ export function makeItem(rng: Rng, ilvl: number, quality: Quality, slot?: Slot):
     name: pick(rng, NAMES[s][quality]),
     main,
     affixes,
-    legendary: quality === 'orange' || quality === 'red' ? pick(rng, LEGENDARY_KEYS) : undefined,
+    ...(isWeapon(s) && fxLevel(quality) ? { fx: rollFx(rng, quality, ilvl)[0], lines: rollLines(rng, quality) } : {}),
   };
 }
 
@@ -200,13 +201,13 @@ export function mainStatText(it: Item): string {
     case 'pen':
       return `伤害 +${Math.round(gearMain(it) * 100)}%`;
     case 'coat':
-      return `生命 +${Math.round(gearMain(it) * 100)}%`;
+      return `受到的伤害 −${Math.round(gearMain(it) * 100)}%`;
     case 'amulet':
       return `暴击率 +${Math.round(gearMain(it) * 100)}%`;
     case 'dict':
       return `打字题伤害 +${Math.round(dictMain(it) * 100)}%`;
     case 'glasses':
-      return `答错时受到的伤害 −${Math.round(it.main * 100)}%`;
+      return `答错时受到的伤害 −${Math.round(gearMain(it) * 100)}%`;
     case 'phones':
       return `听力题伤害 +${Math.round(it.main * 100)}%（每档再 +${Math.round(PHONES_PER_TIER * 100)}%）`;
   }
@@ -214,10 +215,10 @@ export function mainStatText(it: Item): string {
 
 /** Rough power score to compare items in the bag. */
 export function itemScore(it: Item): number {
-  const base = it.slot === 'pen' || it.slot === 'coat' ? gearMain(it) * 200 : it.slot === 'amulet' ? gearMain(it) * 500 : it.slot === 'glasses' || it.slot === 'phones' ? it.main * 200 : dictMain(it) * 200;
+  const base = it.slot === 'amulet' ? gearMain(it) * 500 : (it.slot === 'dict' ? dictMain(it) : it.slot === 'phones' ? it.main : gearMain(it)) * 200;
   // 碎片换档: a pen / coat / amulet tier is worth far more than its main stat.
   const tier = ['pen', 'coat', 'amulet'].includes(it.slot) ? (it.tier ?? 0) * 40 : 0;
-  return base + tier + it.affixes.reduce((s, a) => s + a.value * 60, 0);
+  return base + tier + it.affixes.reduce((s, a) => s + a.value * 60, 0) + (it.fx?.lv ?? 0) * 10 + (it.lines?.length ?? 0) * 7;
 }
 
 export function requiredLevel(it: Item): number {

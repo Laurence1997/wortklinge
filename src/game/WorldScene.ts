@@ -73,6 +73,8 @@ export interface MonsterEntity {
   /** 开口表达观点 (121): throws out a claim before the fight. */
   opinion?: boolean;
   chasing?: boolean;
+  /** 词族 (a weapon's 大词条, core/gearmap.ts): the word that brought it. */
+  kin?: string;
   /** The figure image (its own ref: the elite dress adds layers to the container). */
   body?: Phaser.GameObjects.Image;
   /** 精英外观 (1.0.76): outline and rune ring, built once. */
@@ -490,7 +492,7 @@ export class WorldScene extends Phaser.Scene {
       .sort((a, b) => a.hops - b.hops)
       .map((x) => x.sc);
     const zone = fields.find((sc) => sc.zone === s.flags.eliteZone)?.zone ?? fields[0]?.zone;
-    const plain = (m: MonsterEntity) => !m.isEcho && !m.scripted && !m.rare && !m.challenge && !m.phrase && !m.red && !m.opinion && !this.ctrl.packEntities.includes(m);
+    const plain = (m: MonsterEntity) => !m.isEcho && !m.scripted && !m.rare && !m.challenge && !m.phrase && !m.red && !m.opinion && !m.kin && !this.ctrl.packEntities.includes(m);
     const taken = new Set(this.monsters.filter((m) => !plain(m)).map((m) => m.word.id));
     const pick = eliteFor(s, fields.filter((sc) => sc.zone === zone), taken, now(s), Math.random);
     if (!pick || !zone) return;
@@ -584,7 +586,7 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  addMonster(word: Word, kind: MonsterEntity['kind'], zone: ZoneId, x: number, y: number, opts: { isEcho?: boolean; scripted?: 'loss' | 'trial'; elite?: ElitePick } = {}): MonsterEntity {
+  addMonster(word: Word, kind: MonsterEntity['kind'], zone: ZoneId, x: number, y: number, opts: { isEcho?: boolean; scripted?: 'loss' | 'trial'; elite?: ElitePick; kin?: string } = {}): MonsterEntity {
     const plate = this.add.graphics();
     const num = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '9px', fontStyle: 'bold', color: '#ffffff', resolution: 4 }).setOrigin(0.5);
     const label = this.add.text(0, 0, '', { fontFamily: FONT, fontSize: '9px', fontStyle: 'bold', color: this.bright ? '#2d2118' : '#f1e6d8', resolution: 4 }).setOrigin(0, 0.5);
@@ -606,6 +608,7 @@ export class WorldScene extends Phaser.Scene {
       isEcho: !!opts.isEcho,
       scripted: opts.scripted,
       elite: opts.elite,
+      kin: opts.kin,
       x,
       y,
       tx: x,
@@ -620,7 +623,7 @@ export class WorldScene extends Phaser.Scene {
       body,
       stage: stageOf(this.ctrl.state, word),
     };
-    const plain = !opts.isEcho && !opts.scripted && !opts.elite && kind !== 'shadow';
+    const plain = !opts.isEcho && !opts.scripted && !opts.elite && !opts.kin && kind !== 'shadow';
     // 红名怪 (81): some met verbs in the field come as born red-name 结构魔.
     if (plain && redEligible(this.ctrl.state, word) && Math.random() < RED.chance) m.red = true;
     // 开口表达观点 (121): some monsters you have met open with a claim.
@@ -774,6 +777,7 @@ export class WorldScene extends Phaser.Scene {
     if (m.red) return { text: redAsleep(this.ctrl.state) ? '红名 · 沉睡' : '红名', color: '#ff4a4a' };
     if (m.opinion) return { text: '❝ 观点', color: '#ff8a7a' };
     if (m.challenge) return { text: '▲ 挑战', color: '#7fd4ff' };
+    if (m.kin) return { text: '词族', color: '#9fe07a' };
     return null;
   }
 
@@ -787,7 +791,7 @@ export class WorldScene extends Phaser.Scene {
       return x ? `${x.a} …` : '……';
     }
     const p = this.ctrl.state.words[w.id];
-    if (!p || w.erode) return garbled(w.id);
+    if (!p || (w.erode && !this.ctrl.lines.lights(m))) return garbled(w.id);
     const name = mapPlate(w, this.ctrl.state.settings, 16);
     return p.placed && !p.retired ? `测试跳过·${name}` : name; // 快速通道
   }

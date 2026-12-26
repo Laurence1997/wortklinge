@@ -3,9 +3,8 @@
 // a wrong sentence costs no stone, and lines that wait for a choice wait in the save.
 
 import { letterHint } from '../core/dedef';
-import { AFFIX_ZH } from '../core/loot';
 import type { Reading } from '../core/readSentence';
-import { canReforge, counted, gearById, readStone, stones, stoneTask, stoneWritten, strike, takeLine, waiting, type StoneTask } from '../core/reforge';
+import { counted, gearById, lineAt, lineZh, readStone, spotsOf, stones, stoneTask, stoneWritten, strike, takeLine, waiting, type Spot, type StoneTask } from '../core/reforge';
 import type { Rng } from '../core/rng';
 import type { GameState } from '../core/state';
 import type { Item } from '../core/types';
@@ -29,14 +28,14 @@ export interface ReforgeEnv {
   changed(): void;
   draw(): void;
   /** To the character page, with this piece picked; `line`: the one that has just been changed. */
-  leave(id: string, line?: number): void;
+  leave(id: string, line?: Spot): void;
 }
 
 type Step = 'line' | 'write' | 'reading' | 'judge' | 'wrong' | 'pick';
 
 export class ReforgePage {
   private id = '';
-  private line: number | null = null;
+  private line: Spot | null = null;
   private task: StoneTask | null = null;
   private text = '';
   /** What the rules left open, until the AI or the player has said how it is. */
@@ -59,7 +58,8 @@ export class ReforgePage {
     if (this.read) this.next();
     if (!this.task) this.next();
     this.id = waiting(s)?.item ?? id;
-    this.line = gearById(s, this.id)?.affixes.length === 1 ? 0 : null;
+    const all = this.spots();
+    this.line = all.length === 1 ? all[0] : null;
   }
 
   step(): Step {
@@ -69,7 +69,13 @@ export class ReforgePage {
     return this.line === null ? 'line' : 'write';
   }
 
-  choose(line: number): void {
+  /** The lines of the piece that can be changed. */
+  private spots(): Spot[] {
+    const it = gearById(this.env.state(), this.id);
+    return it ? spotsOf(it) : [];
+  }
+
+  choose(line: Spot): void {
     this.line = line;
     this.env.draw();
   }
@@ -104,7 +110,7 @@ export class ReforgePage {
     this.busy = false;
     this.read = r;
     stoneWritten(s, t, this.text, r.as);
-    const ok = strike(s, this.id, this.line ?? 0, r.as, this.env.rng);
+    const ok = !!this.line && strike(s, this.id, this.line, r.as, this.env.rng);
     (r.as === 'wrong' ? this.env.sound.wrong : this.env.sound.right)();
     this.env.changed();
     if (r.as !== 'wrong' && !ok) return this.env.leave(this.id); // the piece is gone
@@ -125,12 +131,12 @@ export class ReforgePage {
     const s = this.env.state(), w = waiting(s);
     // The second half of a double click on 「我的也对」 lands on a line nobody has read yet.
     if (!w || Date.now() - this.since < 400) return;
-    if (n !== null) logLine(`重铸「${w.it.name}」：${zh(w.it.affixes[w.line])} 换成了 ${zh(w.options[n])}`, 'gold');
+    if (n !== null) logLine(`重铸「${w.it.name}」：「${lineZh(w.at.kind, w.old)}」换成了「${lineZh(w.at.kind, w.options[n])}」`, 'gold');
     takeLine(s, n);
     this.read = this.task = null;
     this.env.sound.take();
     this.env.changed();
-    this.env.leave(w.item, n === null ? undefined : w.line);
+    this.env.leave(w.item, n === null ? undefined : w.at);
   }
 
   /** Esc. */
@@ -138,7 +144,7 @@ export class ReforgePage {
     const at = this.step();
     this.pause();
     if (at === 'reading' || at === 'judge') return this.env.draw();
-    if (at === 'write' && (gearById(this.env.state(), this.id)?.affixes.length ?? 0) > 1) {
+    if (at === 'write' && this.spots().length > 1) {
       this.line = null;
       return this.env.draw();
     }
@@ -168,15 +174,15 @@ export class ReforgePage {
 
   private lines(): Choice[] {
     const s = this.env.state(), it = gearById(s, this.id);
-    return !it || !canReforge(it) ? [] : it.affixes.map((a, i) => ({ text: zh(a), note: capNote(s, it, i), go: () => this.choose(i) }));
+    return !it ? [] : this.spots().map((x) => ({ text: lineZh(x.kind, lineAt(it, x)!), note: capNote(s, it, x), go: () => this.choose(x) }));
   }
 
   private picks(): Choice[] {
     const w = waiting(this.env.state());
     if (!w) return [];
     return [
-      { text: zh(w.it.affixes[w.line]), note: ['原来的，留着', capNote(this.env.state(), w.it, w.line)].filter(Boolean).join('；'), go: () => this.take(null) },
-      ...w.options.map((a, i) => ({ text: zh(a), note: '新的', go: () => this.take(i) })),
+      { text: lineZh(w.at.kind, w.old), note: ['原来的，留着', capNote(this.env.state(), w.it, w.at)].filter(Boolean).join('；'), go: () => this.take(null) },
+      ...w.options.map((x, i) => ({ text: lineZh(w.at.kind, x), note: '新的', go: () => this.take(i) })),
     ];
   }
 
@@ -192,7 +198,8 @@ export class ReforgePage {
     }
     if (at === 'line') return answerSheet({ at: name, sum: left, line: h('div.qs-word', '换掉哪一条？'), notes: [optionsEl(this.lines())], keys: [] });
     if (!t) return h('p', '还没有能写的句子，先去打几只怪。');
-    const top = { at: h('span', name, `　换掉：${zh(it.affixes[this.line ?? 0])}`), sum: '写对给两条新的，有小错给一条' };
+    const old = this.line && lineAt(it, this.line);
+    const top = { at: h('span', name, old ? `　换掉：${lineZh(this.line!.kind, old)}` : ''), sum: '写对给两条新的，有小错给一条' };
     const { conj, front } = t.whole;
     if (at === 'write') {
       const box = sentenceBox({ text: this.text, typed: (v) => (this.text = v), send: (v) => this.send(v) });
@@ -215,7 +222,7 @@ export class ReforgePage {
         task: '和原句不一样。意思一样、德语没错，就算对',
         line: big(markDiff(t.whole.answer, this.text).right),
         under: [t.whole.zh, h('div.bt-mine', `你写的：${this.text}`), ...this.open!.notes.map((x) => h('div.bt-why', `再看一眼：${x}`))],
-        notes: [optionsEl([{ text: '我的也对', note: '照样换词缀', go: () => this.judge(true) }, { text: '我写错了', note: '石头不扣，换一句再写', go: () => this.judge(false) }])],
+        notes: [optionsEl([{ text: '我的也对', note: '照样换词条', go: () => this.judge(true) }, { text: '我写错了', note: '石头不扣，换一句再写', go: () => this.judge(false) }])],
         keys: [],
       });
     return answerSheet({ ...top, sum: left, ...this.readRows(t, this.read!), keys: [nextKey('换一句再写 ↵', () => (this.next(), this.env.draw()))] });
@@ -241,16 +248,15 @@ interface Choice {
   go: () => void;
 }
 
-const zh = (a: Item['affixes'][number]): string => AFFIX_ZH[a.key](a.value);
-
-/** A line past its cap says how much of it counts. */
-function capNote(s: GameState, it: Item, i: number): string {
-  const n = counted(s, it, i), full = it.affixes[i].value;
+/** A percentage past its cap says how much of it counts. */
+function capNote(s: GameState, it: Item, at: Spot): string {
+  if (at.kind !== 'aff') return '';
+  const n = counted(s, it, at.i), full = it.affixes[at.i].value;
   return n >= full ? '' : n > 0 ? `到上限了，只算 ${Math.round(n * 100)}%` : '到上限了，没有用';
 }
 
 const optionsEl = (list: Choice[]): HTMLElement =>
-  h('div.bt-opts.long', ...list.map((o, i) => h('button.bt-opt', { type: 'button', onclick: o.go }, h('kbd', String(i + 1)), h('span', o.text), o.note ? h('small', o.note) : '')));
+  h('div.bt-opts.long', ...list.map((o, i) => h('button.bt-opt', { type: 'button', onclick: o.go }, h('kbd', String(i + 1)), h('span', o.text), o.note ? h('small.whole', o.note) : '')));
 
 const size = (parts: DonePart[]): number => Math.min(36, fitLine(ems(parts.map((p) => p.s).join('')) + 2, 0, 870, 96));
 const big = (parts: DonePart[]): HTMLElement => lineEl(parts, size(parts));

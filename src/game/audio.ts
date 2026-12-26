@@ -904,6 +904,42 @@ export function speak(text: string, enabled: boolean, rate = 0.9, onEnd?: () => 
   void voicesReady().then(() => window.setTimeout(() => go(false), busy ? 80 : 0));
 }
 
+/** Somebody mumbles for a third of a second. */
+function mumble(): void {
+  if (!ctx || !sfxBus) return;
+  const t = ctx.currentTime, end = t + 0.36;
+  const g = ctx.createGain(), low = ctx.createBiquadFilter();
+  low.type = 'lowpass';
+  low.frequency.value = 420;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.5, t + 0.05);
+  g.gain.setValueAtTime(0.5, end - 0.1);
+  g.gain.exponentialRampToValueAtTime(0.0001, end);
+  for (const f of [118, 236]) {
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.linearRampToValueAtTime(f * 0.88, end);
+    o.connect(low);
+    o.start(t);
+    o.stop(end + 0.02);
+  }
+  low.connect(g).connect(sfxBus);
+}
+
+/** 只听: a sentence whose word is swallowed (「Ich kaufe … mmh … im Laden.」): the voice breaks off, mumbles and goes on. */
+export function speakMumbled(text: string, enabled: boolean, rate?: number): void {
+  if (!enabled) return;
+  const [before, after = ''] = text.split('… mmh …').map((x) => x.trim());
+  const rest = () => {
+    mumble();
+    const seq = speakSeq;
+    if (/\p{L}/u.test(after)) window.setTimeout(() => seq === speakSeq && speak(after, enabled, rate), 400);
+  };
+  if (/\p{L}/u.test(before)) speak(before, enabled, rate, rest);
+  else rest();
+}
+
 export function hasGermanVoice(): boolean {
   return !!germanVoice;
 }

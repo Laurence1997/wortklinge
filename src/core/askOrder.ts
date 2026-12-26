@@ -48,7 +48,8 @@ export function askKey(q: Question): string {
   if (q.type === 'sentence') return `whole|${flat(q.answer)}`;
   if (q.type === 'conj') return `conj|${q.person ?? ''}`;
   if (q.pat) return `${q.options ? 'pick' : 'pat'}|${flat(q.full)}`;
-  if (q.type === 'cloze') return `${q.options ? 'pick' : 'gap'}|${flat(q.full)}|${flat(q.answer)}`;
+  // (___! → Gute Besserung: the gap is all of it, the same as writing it from the Chinese.)
+  if (q.type === 'cloze') return !q.options && flat(q.full) === flat(q.answer) ? 'typed' : `${q.options ? 'pick' : 'gap'}|${flat(q.full)}|${flat(q.answer)}`;
   if (q.type === 'pickDe') return q.listen ? 'listenDe' : 'pickDe';
   if (q.full && (q.type === 'pickZh' || q.type === 'steady')) return `hear|${flat(q.listen ?? q.full)}`;
   if (q.scrambled) return 'scrambled';
@@ -119,9 +120,9 @@ export function formOf(w: Word, q: Question): string | undefined {
   return hasArticleQuestion(w) ? nounForm(w, slotOf(q, q.answer)) : flat(q.answer);
 }
 
-/** The slot of a question with a gap. */
+/** The slot of a question with a gap (只听: of the sentence that is heard). */
 function slotOf(q: Question, blank: string): { before: string; blank: string; after: string } {
-  const [before, after] = (q.type === 'cloze' || q.gram) && q.focus.includes('___') ? q.focus.split('\n')[0].split('___') : ['', ''];
+  const [before, after] = q.byEar ? q.listen!.split('… mmh …') : (q.type === 'cloze' || q.gram) && q.focus.includes('___') ? q.focus.split('\n')[0].split('___') : ['', ''];
   return { before, blank, after: after ?? '' };
 }
 
@@ -227,8 +228,8 @@ export function newAsk(b: Battle, q: Question): boolean {
   return lastAsk(b)?.k !== k && !askedRight(b, k);
 }
 
-/** The whole sentence of a question. */
-export const lineOf = (q: Question): string => flat(q.listen ?? q.full ?? q.gram?.full ?? (q.write === 'order' || q.type === 'sentence' ? q.answer : undefined));
+/** The whole sentence of a question (只听 reads it aloud without its word). */
+export const lineOf = (q: Question): string => flat((q.byEar ? undefined : q.listen) ?? q.full ?? q.gram?.full ?? (q.write === 'order' || q.type === 'sentence' ? q.answer : undefined));
 
 /** These words stand in the text one after the other (both as flat() gives them). */
 const holds = (text: string, part: string): boolean => ` ${text} `.includes(` ${part} `);
@@ -277,7 +278,8 @@ export const onPage = (b: Battle, full: string): boolean => (b.justShown ?? []).
 function saidIt(b: Battle, q: Question, full: string): boolean {
   const said = b.justSaid;
   if (!said || (full !== said.full && full !== said.line)) return false;
-  return q.type === 'pickZh' || q.type === 'steady' || flat(q.answer) === full || holds(said.line, flat(typedOf(q)));
+  // (… mmh …! says nothing of Gute Besserung!)
+  return q.type === 'pickZh' || q.type === 'steady' || (flat(q.answer) === full && said.line !== 'mmh') || holds(said.line, flat(typedOf(q)));
 }
 
 /** The last result page still shows what this question wants: its whole sentence, or its form. After a miss the same form in

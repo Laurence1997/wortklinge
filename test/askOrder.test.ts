@@ -16,7 +16,11 @@
 //   ④ 残句: a missed whole sentence goes back to its half, then whole again;
 //   ⑤ the teaching fights; ⑥ bosses may ask for the same thing in another way (below);
 //   ⑦ before typing opens (level 1), several choices have the same answer;
-//   ⑧ the last open question of a notice or a letter comes again at once: there is nothing left to put between.
+//   ⑧ the last open question of a notice or a letter comes again at once: there is nothing left to put between;
+//   ⑩ the 大词条 of a weapon (1.0.125): 改一次 lets one answer be put right on the spot (what it was is not shown); 只听 asks
+//     the first question of a known word by ear alone, still for that word; 追写 adds one whole sentence after the fight
+//     that the fight has not shown (and so does 影读 where it is written down); 隔空点名: the name called out on the map is
+//     the first answer, then it goes on as usual.
 //   After a miss with nothing else left, 听整句选意思 (a choice) stands between the two tries; 选德语 only for a word with
 //   no sentence to spare; when these are used up too, the same comes again at once, with a hint. The other half of a
 //   接句怪's sentence is asked once: missed with nothing else left, the monster goes. A sentence let through with a slip in the word itself is a miss of the word.
@@ -35,7 +39,9 @@ import { markBoard } from '../src/core/gram/boards';
 import { floorRun, floorsOf, type DungeonKind } from '../src/core/gram/dungeons';
 import { GRAM_SYSTEMS, gramOwn } from '../src/core/gram/hook';
 import { normalize } from '../src/core/grading';
+import { extrasOf } from '../src/core/gearask';
 import { findUse } from '../src/core/journal';
+import { makeItem } from '../src/core/loot';
 import { applyWin } from '../src/core/outcomes';
 import { makeRng, type Rng } from '../src/core/rng';
 import { isPattern } from '../src/core/satzmuster';
@@ -78,6 +84,8 @@ const DEFINITE = /^(der|die|das|den|dem|des)$/;
 /** Words that a sentence repeats without giving anything away. */
 const SMALL = /^((k|m|d|s)?ein|ihr|unser|eure?|dies|jed|jen|welch|solch|all|dies)(e[nmrs]?)?$|^(ihnen|dich|sich|euch|nach|ueber|unter|fuer|auch|aber|oder|wenn|dass|weil|nicht|noch|schon|dann|dort|hier|sehr|doch|damit|davon|darauf|beim|vom|zum|zur)$/;
 const noArticle = (x: string): string => x.replace(/^(der|die|das|den|dem|des) /, '');
+/** … nor what stands in front of the noun: keine unangenehmen Zwischenfälle, die Zwischenfälle. */
+const nounOnly = (w: Word, x: string): string => (w.art ? x.split(' ').pop()! : noArticle(x));
 
 /** What is typed into a question that wants a word written: its answer, for 「它问…」 what goes into the blank of the
  *  frame on the paper (Ich habe ___.); undefined for a choice or a whole sentence. */
@@ -226,13 +234,14 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
       const p = parse(x), l = flat(p ? p.before + p.blank + p.after : x);
       return l !== m.said!.full && l !== shout && !m.heard.has(l) && !m.whole.has(l) && !lately.some((y) => holds(y, l));
     });
-    if (q.type === 'pickZh' ? other && !b.gramDungeon : flat(q.answer) === m.said.full || holds(m.said.line, flat(typedInto(q) ?? q.answer))) bad(`3 怪刚在上一页说过这一句，只含糊了它自己的词：${m.said.line} → ${q.answer}`);
+    if (q.type === 'pickZh' ? other && !b.gramDungeon : (flat(q.answer) === m.said.full && m.said.line !== 'mmh') || holds(m.said.line, flat(typedInto(q) ?? q.answer))) bad(`3 怪刚在上一页说过这一句，只含糊了它自己的词：${m.said.line} → ${q.answer}`);
   }
   // Two by ear in a row: the first was to stand between two tries, so the missed one is next (unless the last page said it).
   const { lost } = m;
   if (m.ear && last && !last.ok && q.type === 'pickZh' && q.listen && lost && !m.right.has(lost.face) && !m.lines.includes(lost.line) && m.said?.full !== lost.line && !holds(m.page, lost.spot)) bad(`4 听整句答错了，又连着听一句，写错的那一题还等着：${lost.line}`);
   const oneLeft = !!b.notice && q.gram?.sys === 'notice'; // ⑧
   if (last?.face === same && !last.ok && !oneLeft && !q.whispered) bad('2 刚答错的同一题马上原样再问');
+  if (last?.face.startsWith('typed|') && !last.ok && q.type === 'cloze' && !q.write && !q.options && !q.whispered && flat(q.full) === flat(q.answer)) bad('2 整句就是这个词，和刚答错的默写是同一题');
   // (Let through with a slip in the word itself: after a miss its gap in there is the only other question.)
   // (锁链: which case comes after auf cannot be read off the sentence.)
   if (line && m.whole.has(flat(line)) && !b.phrase && last?.ok !== false && !(q.gram?.lock && !holds(flat(line), flat(q.answer)))) bad(`2 整句已经答对过，又拿这一句来问：${line}`);
@@ -252,7 +261,7 @@ function check(b: Battle, q: Question, move: Move, m: Seen, stance: boolean): vo
     // (So is Alle ___ meinen Namen falsch ___.（aussprechen） → sprechen … aus: where its two parts stand is the question.)
     const named = !!q.gram && (holds(flat((q.focus.match(/（[^）]*）/g) ?? []).join(' ')), flat(typed)) || (w.pos === 'v' && f !== flat(w.de) && flat(w.de).endsWith(f)));
     // (After a miss the same form in another sentence is the point. Another form that the page shows is given away as well.)
-    const retried = last?.ok === false && (!m.wrote || (!!last.form && noArticle(last.form) === noArticle(f)));
+    const retried = last?.ok === false && (!m.wrote || (!!last.form && nounOnly(w, last.form) === nounOnly(w, f)));
     if (last && !retried && !samePlural && !named && !hintAgain && m.retry !== same && holds(m.page, given)) bad(`3 答案「${typed}」刚在上一页露过`);
   }
   // Kann ich bitte ein Glas Wasser haben? is on the page: no 「Ein ___ Wasser, bitte.」
@@ -301,6 +310,8 @@ interface Play {
   acc?: number;
   /** Never gets the other half of a 接句怪's sentence the first time. */
   missSaying?: boolean;
+  /** In the field, with whatever big lines its weapon has (⑩). */
+  gear?: boolean;
 }
 
 const ARTICLE = /^(der|die|das|den|dem|des|ein|eine|einen|einem|einer|eines|kein|keine|keinen|keinem|keiner)\s/i;
@@ -351,6 +362,7 @@ function fight(p: Play, pack: Battle[], name: string): void {
   for (const b of pack) {
     seen.set(b, { story: [`${b.word.id} · ${name} · ${s.level} 级 · ${kindNames(b).join('、')}`], right: new Set(), wrong: new Set(), forms: new Set(), whole: new Set(), heard: new Set(), gaps: [], top: 0, wrote: false, article: false, level: s.level, typing: has(s.level, 'typing'), page: '', lines: [], paper: [] });
   }
+  if (p.gear) for (const b of pack) b.trip = true;
   const standing = () => pack.filter((x) => !x.outcome && !x.cutReady); // 可斩杀: one key ends it
   let turns = 0;
   while (standing().length && !pack.some((x) => x.outcome === 'fled' || x.outcome === 'lose')) {
@@ -378,7 +390,7 @@ function fight(p: Play, pack: Battle[], name: string): void {
     for (const k of kindNames(b)) met.add(k);
     autoPhase(s, b);
     let move: Move = 'attack', skill: string | undefined;
-    if ((p.moves || freely) && !b.direct) {
+    if ((p.moves || freely) && !b.direct && !b.called) {
       const can = availableMoves(s, b, standing().length, chorusMates(b, pack).length).filter((x) => moveReady(s, b, x));
       const r = rng();
       if (can.includes('sentence')) move = 'sentence';
@@ -398,12 +410,14 @@ function fight(p: Play, pack: Battle[], name: string): void {
       b.phaseAuto = false;
       b.phase = rng() < acc ? right : stancesFor(s.level, b).find((x) => x !== right);
     }
-    const ok = rng() < acc && !(p.missSaying && q.type === 'saying' && !m.story.some((x) => x.includes('接句怪：')));
+    const ok = !!q.called || rng() < acc && !(p.missSaying && q.type === 'saying' && !m.story.some((x) => x.includes('接句怪：')));
     let input = ok ? q.answer ?? '' : wrongFor(q);
     if (q.type === 'storm') input = q.forms!.map((f) => f.answer + (ok ? '' : 'x')).join('|');
     if (q.write === 'compose') input = ok ? `Ich sehe ${b.word.art === 'der' ? 'den' : b.word.art ?? ''} ${b.word.de}.` : 'x';
     if (q.mates?.length) input = [input, ...q.mates.map((id) => fullForm(WORD_BY_ID[id]) + (rng() < acc ? '' : 'x'))].join('|');
     met.add(`${q.type}${q.write ? ` ${q.write}` : ''}`);
+    if (q.byEar) met.add('只听');
+    if (q.called) met.add('隔空点名');
     const line0 = b.intent;
     const what = `${m.story.length}. ${stance ? '先选冠词，' : ''}${move === 'attack' ? '' : `【${skill ?? move}】`}${q.prompt} | ${(q.focus ?? '').replace(/\n/g, ' ')} → ${q.answer}`;
     m.story.push(`${what}${line0.line ? `（怪说：${line0.line}）` : ''}`);
@@ -431,6 +445,18 @@ function fight(p: Play, pack: Battle[], name: string): void {
     for (const id of q.mates ? b.chorusHits ?? [] : []) {
       const o = seen.get(pack.find((x) => x.word.id === id)!);
       if (o) (o.wrote = true), (o.article = true), o.forms.add(flat(fullForm(WORD_BY_ID[id]))), o.forms.add(flat(WORD_BY_ID[id].de));
+    }
+  }
+  if (!p.gear) return;
+  for (const b of pack) {
+    const m = seen.get(b)!, left = extrasOf(s, b, rng, '', { sound: true, written: true });
+    for (const q of [left.more, left.shadow]) {
+      if (!q) continue;
+      met.add(q.prompt.split(' ')[0]);
+      m.story.push(`${m.story.length}. ${q.prompt} | ${q.focus} → ${q.answer}`);
+      check(b, q, 'attack', m, false);
+      if (m.whole.has(flat(q.answer)) || m.gaps.some((x) => x.line === flat(q.answer)) || m.lines.includes(flat(q.answer))) broken.push(`2 ${q.prompt}要写的整句，这一场已经写过或者刚露过\n    ${m.story.join('\n    ')}`);
+      m.story.pop();
     }
   }
 }
@@ -610,6 +636,38 @@ describe('一场里的出题顺序：四条规矩', () => {
         }
       }));
 
+  for (const lv of [7, 14, 22, 35, 60, 100, 165])
+    it(`${lv} 级：武器带着「只听」「追写」「影读」`, () =>
+      kept(() => {
+        const p = { ...world(lv, lv + 13), gear: true };
+        const past: Past[] = ['learning', 'due', 'guiming', 'pend', 'recheck', 'relapsed'];
+        times(40, (i) => {
+          for (const [slot, id] of [['pen', 'ear'], ['dict', 'more'], ['amulet', 'shadow']] as const) p.s.equipped[slot] = { ...makeItem(p.rng, lv, 'purple', slot), affixes: [], lines: [], fx: { id, lv: 1 } };
+          const w = choose(p.rng, p.words);
+          if (i % 4 === 3) delete p.s.words[w.id];
+          else known(p.s, w, past[i % past.length], p.rng);
+          const b = withSaying(p, startBattle(p.s, w, p.rng));
+          fight(p, [b], '只听、追写、影读');
+          rest(p, b, lv);
+        });
+      }));
+
+  for (const lv of [7, 14, 22, 35, 60, 75, 100, 165])
+    it(`${lv} 级：隔空点名叫来的怪`, () =>
+      kept(() => {
+        const p = { ...world(lv, lv + 17), gear: true };
+        const past: Past[] = ['learning', 'due', 'guiming', 'pend', 'recheck', 'relapsed', 'placed'];
+        times(42, (i) => {
+          p.s.equipped.amulet = { ...makeItem(p.rng, lv, 'purple', 'amulet'), affixes: [], lines: [], fx: { id: 'call', lv: 1 } };
+          const w = choose(p.rng, p.words.filter((x) => !isPattern(x)));
+          known(p.s, w, past[i % past.length], p.rng);
+          const b = withSaying(p, startBattle(p.s, w, p.rng, { called: fullForm(w), c1: lv > 160 && i % 2 === 0 }));
+          fight(p, [b], '隔空点名');
+          expect(b.called, w.de).toBeUndefined();
+          rest(p, b, lv);
+        });
+      }));
+
   for (const lv of [7, 14, 45])
     it(`${lv} 级：挑战怪`, () =>
       kept(() => {
@@ -771,7 +829,7 @@ describe('一场里的出题顺序：四条规矩', () => {
 
   it('上面真的打到了每一种怪和每一种精英规则', () => {
     const want = ['新词', '复数怪', '精英 1', '精英 2', '精英 3', '告示信件', '文章怪', '文章新词', '结构魔', '镜像怪', '发音怪', '回音', '听 passage', '听 blind', '接句', '完成时', '验证 pend', '验证 recheck', '复习怪', '推定会', '挑战怪', 'C1', '残句', '句型怪', '秘境 ablaut', '秘境 prep', '秘境 wordfam', '直接叫名'];
-    want.push(...Object.keys(B2_MON).map((k) => `B2 ${k}`), ...Object.keys(ELITE_RULES).map((k) => `精英规则 ${k}`));
+    want.push('只听', '追写', '影读', '隔空点名', ...Object.keys(B2_MON).map((k) => `B2 ${k}`), ...Object.keys(ELITE_RULES).map((k) => `精英规则 ${k}`));
     expect(want.filter((x) => !met.has(x))).toEqual([]);
   });
 });
@@ -841,6 +899,66 @@ describe('他截图里的三道题', () => {
         if (!q.options && own) wrote = true;
       });
     }
+  });
+  // 1.0.125: a 终结技 with a slip passes, but its page shows the sentence, and the first lock was 「Die Polizei warnt ___ Taschendieben.」.
+  it('warnen，语法秘境 vor：终结技那一页上还写着这一句，先隔一题，再问它的介词', () => {
+    let gaps = 0;
+    for (let seed = 1; seed <= 200 && gaps < 5; seed++)
+      for (const slip of [true, false]) {
+        const p = world(24, seed);
+        const b = startBattle(p.s, WORD_BY_ID.warnen, p.rng, { plain: true });
+        toDungeon(b, 'prep', 'vor');
+        b.directOffer = false;
+        if (meetDue(p.s, b)) meet(p.s, b);
+        const ask = (move: Move, say: (a: string) => string) => {
+          p.s.hp = b.monster.hp = 1e6;
+          b.cfx.res = 9;
+          const q = makeQuestion(p.s, b, move, p.rng);
+          return { q, r: resolveTurn(p.s, b, move, q, say(q.answer ?? ''), p.rng) };
+        };
+        ask('attack', (x) => x);
+        const end = ask('sentence', (x) => (slip ? x.replace(/ben\.$/, 'bn.') : 'Ich weiß es nicht.'));
+        if (end.q.answer !== 'Die Polizei warnt vor Taschendieben.') continue;
+        expect(end.r.correct).toBe(slip);
+        gaps++;
+        const next = ask('attack', (x) => x).q;
+        expect(next.gram?.lock).toBeUndefined();
+        expect(flat(`${next.prompt} ${next.focus} ${next.listen}`).split(' ')).not.toContain('vor');
+        const lock = ask('attack', (x) => x).q;
+        expect([lock.gram?.lock?.i, lock.answer]).toEqual([0, 'vor']);
+      }
+    expect(gaps).toBeGreaterThan(1);
+  });
+  // 1.0.125: one of its boxes was 「Sein Argument ___ auf Tatsachen.」, the next question 「Die Geschichte beruht ___ Tatsachen.」.
+  it('语法秘境：墨水风暴的格子里不写还没问的介词，格子还是两个以上', () => {
+    for (const [id, prep] of [['beruhen', 'auf'], ['warnen', 'vor'], ['auswirken', 'auf']])
+      for (const lv of [24, 60]) {
+        const p = world(lv, 1);
+        const b = startBattle(p.s, WORD_BY_ID[id], p.rng, { plain: true });
+        const boxes = () => makeQuestion(p.s, b, 'skill', p.rng, 'storm').forms!.map((f) => flat(f.label.replace('___', f.answer)));
+        toDungeon(b, 'prep', prep);
+        expect(boxes().length).toBeGreaterThan(1);
+        expect(boxes().filter((x) => x.split(' ').includes(prep))).toEqual([]);
+      }
+  });
+  // 1.0.125: 默写 → Gute Besserung! was missed, then 「___!（早日康复！）」 with the answer still on the page.
+  it('gute-besserung：默写写错以后，下一题不是只有它自己的那个空', () => {
+    let missed = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const p = world(25, seed);
+      known(p.s, WORD_BY_ID['gute-besserung'], 'learning', p.rng);
+      const b = startBattle(p.s, WORD_BY_ID['gute-besserung'], p.rng, { plain: true });
+      for (let i = 0; i < 5; i++) {
+        p.s.hp = b.monster.hp = 1e6;
+        const q = makeQuestion(p.s, b, 'attack', p.rng), bare = q.type === 'typed';
+        resolveTurn(p.s, b, 'attack', q, 'x', p.rng);
+        const next = makeQuestion(p.s, b, 'attack', p.rng);
+        if (!bare) continue;
+        missed++;
+        expect(flat(next.full)).not.toBe('gute besserung');
+      }
+    }
+    expect(missed).toBeGreaterThan(20);
   });
   // The sentence it shouts half of was just put in another order: its other half stands on that page.
   it('der Raum：刚给「Der Kurs findet heute in Raum drei statt.」换过语序，不再接它的下半句', () => {

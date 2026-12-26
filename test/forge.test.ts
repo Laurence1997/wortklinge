@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
 import { makeRng } from '../src/core/rng';
 import { bossRed, FORGE, pityOrange } from '../src/core/forge';
+import { isWeapon } from '../src/core/gearlines';
 
 // 红装和橙装保底 (游戏设计 九).
 describe('drop pity', () => {
@@ -20,7 +21,9 @@ describe('drop pity', () => {
     let got = null;
     for (let i = 0; i < FORGE.redPity && !got; i++) got = bossRed(s, () => 0.99);
     expect(got?.quality).toBe('red');
-    expect(got?.affixes).toHaveLength(4);
+    // A weapon has a 大词条 and four 小词条, armour only takes damage off (1.0.125).
+    expect(got?.lines?.length ?? 0).toBe(isWeapon(got!.slot) ? 4 : 0);
+    expect(got?.fx?.lv).toBe(isWeapon(got!.slot) ? 2 : undefined);
   });
 });
 

@@ -166,10 +166,10 @@ export function askLine(q: Question): AskLine {
 
 // ---- the answered line -------------------------------------------------------------------------------
 
-/** text · ok (the answer, right) · fix (what should have been there) · bad (what was written wrong). `at` underlines the
- *  one letter that differs. */
+/** text · ok (the answer, right) · fix (what should have been there) · bad (what was written wrong) · off (改一次: wrong
+ *  here, what belongs there is not told). `at` underlines the one letter that differs. */
 export interface DonePart {
-  k: 'text' | 'ok' | 'fix' | 'bad' | 'hint' | 'mark' | 'chip' | 'sound';
+  k: 'text' | 'ok' | 'fix' | 'bad' | 'off' | 'hint' | 'mark' | 'chip' | 'sound';
   s: string;
   at?: [number, number];
 }
@@ -219,6 +219,114 @@ function glue(parts: DonePart[]): DonePart[] {
   // The space belongs outside the mark.
   return out.flatMap((p) => (p.k !== 'text' && p.s.endsWith(' ') ? [{ ...p, s: p.s.trimEnd() }, { k: 'text' as const, s: ' ' }] : [p]));
 }
+
+/** 改一次: something is missing at this place. */
+export const MISSING = '‸';
+const FOLD: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' };
+
+/** Where `typed` leaves `right`, letter by letter, and at how many places. */
+function lettersOff(right: string, typed: string): { parts: DonePart[]; n: number } {
+  // ei for ie: both letters are marked, not one gap and one letter.
+  const R = right.toLowerCase(), T = typed.toLowerCase();
+  const s = [...T].findIndex((c, i) => c !== R[i]);
+  if (s >= 0 && T.length === R.length && T[s] === R[s + 1] && T[s + 1] === R[s] && T.slice(s + 2) === R.slice(s + 2))
+    return { parts: [{ k: 'text' as const, s: typed.slice(0, s) }, { k: 'off' as const, s: typed.slice(s, s + 2) }, { k: 'text' as const, s: typed.slice(s + 2) }].filter((p) => p.s), n: 1 };
+  // Kaese for Käse is one way to write it: with ä as ae when that fits better, else ä is a letter of its own (Apfel).
+  const tries = [false, true].map((fold) => {
+    const cut = (x: string) => [...x].flatMap((c, i) => [...(fold ? FOLD[c.toLowerCase()] ?? c.toLowerCase() : c.toLowerCase())].map((l) => ({ l, i })));
+    const a = cut(right).filter((x) => /[\p{L}\d]/u.test(x.l)), b = cut(typed);
+    const L = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+    for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i][j] = a[i].l === b[j].l ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const off = new Set<number>(), gap = new Set<number>();
+    let i = 0, j = 0;
+    while (i < a.length || j < b.length) {
+      if (i < a.length && j < b.length && a[i].l === b[j].l) i++, j++;
+      else {
+        // Everything up to the next letter they share: written instead of it, or left out.
+        const at = j;
+        let lost = 0;
+        while ((i < a.length || j < b.length) && !(i < a.length && j < b.length && a[i].l === b[j].l)) {
+          if (j >= b.length || (i < a.length && L[i + 1][j] >= L[i][j + 1])) i++, lost++;
+          else {
+            if (/[\p{L}\d]/u.test(b[j].l)) off.add(b[j].i);
+            j++;
+          }
+        }
+        if (lost && ![...Array(j - at).keys()].some((k) => off.has(b[at + k].i))) gap.add(at < b.length ? b[at].i : typed.length);
+      }
+    }
+    return { off, gap };
+  });
+  const { off, gap } = tries.reduce((x, y) => (y.off.size + y.gap.size < x.off.size + x.gap.size ? y : x));
+  const parts: DonePart[] = [];
+  const put = (k: 'text' | 'off', c: string) => {
+    const last = parts[parts.length - 1];
+    if (last?.k === k && last.s !== MISSING && c !== MISSING) last.s += c;
+    else parts.push({ k, s: c });
+  };
+  [...typed].forEach((c, i) => {
+    if (gap.has(i)) put('off', MISSING);
+    put(off.has(i) ? 'off' : 'text', c);
+  });
+  if (gap.has(typed.length)) put('off', MISSING);
+  return { parts, n: off.size + gap.size };
+}
+
+/** 改一次 (1.0.125): what the player wrote with the places that are wrong marked, and nothing of what belongs there. Of
+ *  several right answers the closest one counts. */
+export function whereOff(rights: string[], typed: string): DonePart[] {
+  const near = rights.map((r) => [levenshtein(normalize(r), normalize(typed)), r] as const).sort((x, y) => x[0] - y[0])[0]?.[1] ?? '';
+  const a = tokens(near), b = tokens(typed);
+  // zuhause and zu Hause are one word here.
+  for (const [x, y] of [[a, b], [b, a]])
+    for (let i = 0; i + 1 < x.length; i++) if (y.some((t) => tokKey(t) === tokKey(x[i] + x[i + 1]))) x.splice(i, 2, `${x[i]} ${x[i + 1]}`);
+  // How far two words are apart: 0 the same, 1 nothing in common.
+  const far = (x: string, y: string) => {
+    const X = tokKey(x), Y = tokKey(y);
+    return X === Y ? 0 : 0.3 + (0.7 * levenshtein(X, Y)) / Math.max(X.length, Y.length, 1);
+  };
+  const ONE = 0.55;
+  const D = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = a.length; i >= 0; i--)
+    for (let j = b.length; j >= 0; j--) {
+      if (i === a.length || j === b.length) D[i][j] = ONE * (a.length - i + b.length - j);
+      else D[i][j] = Math.min(far(a[i], b[j]) + D[i + 1][j + 1], ONE + D[i + 1][j], ONE + D[i][j + 1]);
+    }
+  const out: DonePart[] = [];
+  const add = (parts: DonePart[]) => out.push(...(out.length ? [{ k: 'text' as const, s: ' ' }] : []), ...parts);
+  let i = 0, j = 0;
+  while (i < a.length || j < b.length) {
+    const both = i < a.length && j < b.length ? far(a[i], b[j]) + D[i + 1][j + 1] : Infinity;
+    if (both <= D[i][j] + 1e-9) {
+      const x = a[i++], y = b[j++];
+      const { parts, n } = tokKey(x) === tokKey(y) ? { parts: [{ k: 'text' as const, s: y }], n: 0 } : lettersOff(x, y);
+      // A short word (dem for den) and one that is another word altogether are wrong as a whole.
+      add(tokKey(y).length > 3 && n <= Math.max(1, Math.floor(tokKey(x).length / 3)) ? parts : [{ k: n || tokKey(x) !== tokKey(y) ? 'off' : 'text', s: y }]);
+    } else if (i < a.length && ONE + D[i + 1][j] <= D[i][j] + 1e-9) {
+      i++;
+      if (out[out.length - 1]?.s !== MISSING) add([{ k: 'off', s: MISSING }]);
+    } else add([{ k: 'off', s: b[j++] }]);
+  }
+  return out;
+}
+
+/** … of a whole question, blank by blank (`typed`: what stood in each). */
+export function offLine(q: Question, typed: string[]): DonePart[] {
+  const rights = [q.answer ?? '', ...(q.alts ?? [])];
+  const ask = askLine(q);
+  if (ask.gaps > 1 && typed.length === ask.gaps) {
+    const want = blankAnswers(ask.parts, rights[0], q.full ?? q.gram?.full);
+    return typed.flatMap((x, i) => [...(i ? [{ k: 'text' as const, s: ' … ' }] : []), ...(x.trim() ? whereOff([want[i] ?? ''], x) : [{ k: 'off' as const, s: MISSING }])]);
+  }
+  // du nimst, die Apfel: the du and the die are on the paper. So is the rest of a line that was written whole into its blank.
+  const lead = q.type === 'conj' ? /^(ich|du|er|sie|es|wir|ihr)\s+(?=\S)/i : q.type === 'plural' ? /^die\s+(?=\S)/i : null;
+  const mine = ((ask.gaps === 1 && readBlanks(ask.parts, typed[0] ?? '')) || typed).join(' ').trim();
+  return whereOff(rights, lead ? mine.replace(lead, '') : mine);
+}
+
+/** 只听 and 影读 once they are answered: what was only heard stands on the paper, with the word in its blank. */
+export const onPaper = (q: Question): Question =>
+  q.byEar ? { ...q, listen: undefined, focus: q.listen!.replace(/\s*… mmh …\s*/, ' ___ ').replace(/___ (?=[.,!?;:])/, '___').trim() } : q.extra === 'shadow' ? { ...q, listen: undefined, focus: q.full! } : q;
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
 

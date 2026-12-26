@@ -138,8 +138,9 @@ export function huntKinds(region: number): HuntKind[] {
 
 const same = (a: Boon, b: Boon) => a.id === b.id && a.k === b.k;
 
-/** Three different boons, at most two of one group; one you hold already comes as its level II. Kept in the save. */
-export function rollOffer(s: GameState, rng: Rng): Boon[] {
+/** Three different boons (four with 招惹 on a weapon, gearlines.ts), at most two of one group; one you hold already comes as
+ *  its level II. Kept in the save. */
+export function rollOffer(s: GameState, rng: Rng, n = 3): Boon[] {
   const held = heldBoons(s);
   const kinds = huntKinds(s.region ?? 1);
   const pool: Boon[] = [];
@@ -155,7 +156,7 @@ export function rollOffer(s: GameState, rng: Rng): Boon[] {
     else if (!BOONS[id].once && mine[0].lv < MAX_LV) pool.push({ id, lv: mine[0].lv + 1 });
   }
   const out: Boon[] = [];
-  while (out.length < 3 && pool.length) {
+  while (out.length < n && pool.length) {
     const b = pool.splice(Math.floor(rng() * pool.length), 1)[0];
     if (out.filter((x) => BOONS[x.id].group === BOONS[b.id].group).length < 2) out.push(b);
   }

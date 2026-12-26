@@ -1,6 +1,7 @@
-// 精英三选一 (1.0.119, docs 游戏设计 六「精英三选一：这一趟的强化」): the three cards after an elite, and the small chips that say
-// what you hold (信息栏, and over your head in a fight). The pick is one key: 1 2 3 takes a boon, 4 or Esc the gold
-// instead. Enter and Space do nothing here, because they are what closed the chest a moment ago.
+// 精英三选一 (1.0.119, docs 游戏设计 六「精英三选一：这一趟的强化」): the three cards after an elite (four with 招惹 on a weapon), and
+// the small chips that say what you hold (信息栏, and over your head in a fight). The pick is one key: 1 2 3 takes a boon, the
+// number after the last card or Esc the gold instead. Enter and Space do nothing here, because they are what closed the
+// chest a moment ago.
 
 import { BOONS, HOLD, boonName, boonProgress, boonText, type Boon, type BoonId } from '../core/boons';
 import { h } from './dom';
@@ -69,7 +70,7 @@ export function openBoonPick(v: PickView, acts: PickActs): void {
       'div.bn-box',
       h('h2', '挑一个强化'),
       h('p.bn-note', `只在这一趟有用，回篝火休息就清空。最多带 ${HOLD} 个，再拿就换掉最早的。`),
-      h('div.bn-cards', ...cards),
+      h(`div.bn-cards${cards.length > 3 ? '.four' : ''}`, ...cards),
       v.held.length ? h('div.bn-held', h('span', '身上：'), boonChips(v.held, { names: true })) : '',
       h('button.btn.bn-skip', { type: 'button', onclick: () => choose(none) }, h('kbd', String(none + 1)), `都不要，拿 ${v.gold} 金币`),
     ),
@@ -102,6 +103,10 @@ export function openBoonPick(v: PickView, acts: PickActs): void {
   window.addEventListener('keydown', onKey, true);
   document.body.append(el);
 }
+
+/** 叠写 (gearfx.ts): the layers you hold, and what the next miss costs with them. */
+export const stackChip = (n: number, miss: number, worth: string, o: { names?: boolean } = {}): HTMLElement =>
+  h('span.bn-chip.bn-stack', { title: `叠写 ${n} 层：${worth}。再答错一次，大约掉 ${Math.round(miss * 100)}% 的生命` }, pxIcon('layers'), o.names ? h('span', '叠写') : '', h('b', `${n} 层`), h('i', `错一次 −${Math.round(miss * 100)}%`));
 
 /** What you hold, oldest first. In a fight there is only room for the icon and how far it is; the rest is on hover. */
 export function boonChips(held: readonly Boon[], o: { names?: boolean } = {}): HTMLElement {

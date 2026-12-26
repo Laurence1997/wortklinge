@@ -36,7 +36,7 @@ import { answerBoss, bossPay, bossTally, EARLY_BOSS_LEVEL, startBoss, type BossF
 import { addItem, bonfireRefill, grantStarter, tabletHeal, useItem, CONSUMABLE, count as itemCount, buyConsumable, type Consumable } from '../core/items';
 import { activateClue, ERRAND_BY_ID, effectZh, favorOf, finishSolve, goTitle, grantFavor, noteWins, payCost, startFight, startGo, startTalk, takeSoup, soupReadyIn, takeService, serviceReadyIn, TIER_ZH, TROUBLE_BY_ID, tryGoal, SOLVE, type Tier } from '../core/solve';
 import { PERSUADE_SPOTS } from '../data/solve';
-import { alignPairs, dropLetter, phaseCase, canHint, hintOf, holdForCombo, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, setHeal, setStart, sayName, shoutLine, startBattle, toDungeon, type Battle, type LogLine, type Question, type TurnReport, type Tutorial } from '../core/combat';
+import { alignPairs, dropLetter, phaseCase, canHint, hintOf, holdForCombo, ITEM_TURN, linkPack, phraseCards, startPhraseBattle, makeQuestion, mayFix, monsterStats, pickHint, resetClassFx, resolveTurn, restorePresumed, rollSaying, setHeal, setStart, sayName, shoutLine, startBattle, toDungeon, toFix, type Battle, type LogLine, type Question, type TurnReport, type Tutorial } from '../core/combat';
 import { CONFIG, xpToNext } from '../core/config';
 import { favour, FAVOUR, KONRAD_WORDS, QUESTS, questEvent, questState, startQuest, type QuestEvent, type QuestId } from '../core/quests';
 import { bigWood, CHESTS, chestName, isEliteChest, lockWord, openChest, rollEliteChest, swapGear, type ChestResult, type HeldChest } from '../core/chest';
@@ -51,7 +51,11 @@ import { BLESSINGS, blessCount, blessScale, bossFloor, canDescend, descend, endR
 import { makeItem, slotsAt, QUALITY_ZH, SLOT_ZH } from '../core/loot';
 import { RUN, runEnd, runWin, runWins } from '../core/run';
 import { boonName, clearBoons, heldBoons, pushedOut, rollOffer, skipBoons, skipGold, takeBoon, type Boon } from '../core/boons';
+import { extrasOf, extraTurn, type Extras } from '../core/gearask';
+import { cashStack, fxOn, gearOnShadow, stackOf } from '../core/gearfx';
+import { FX, STACK, TAUNT } from '../core/gearlines';
 import { boonPickOpen, openBoonPick } from '../ui/boonPick';
+import { callBoxOpen } from '../ui/callBox';
 import { applyLoss, applyWin, bankGold, bringsNameBack, eliteLuck, lossTutorialDue, postFightHeal } from '../core/outcomes';
 import { defaultRng, type Rng } from '../core/rng';
 import { gradeLines } from '../core/aiVerdict';
@@ -97,7 +101,7 @@ import { WEBER, WEBER_POOL, usesDu } from '../data/weber';
 import { answerExam, BREAK, BREAK_EARLY, examPassed, PART_ZH, startExam, startGrammarExam, type Exam } from '../core/breakthrough';
 import { DUNGEON, RULES, type Rule } from '../data/dungeon';
 import { OPINION, opinionRule, pickClaim } from '../core/opinion';
-import { addGearKill, gearRegion, shardRegion, stampTiers } from '../core/state';
+import { addGearKill, gearRegion, shardRegion, stampTiers, throughCoat } from '../core/state';
 import { bossRed, rollSetDrop, salvage, shardBalance, tradeInfo, tradeShards, tradesOpen } from '../core/forge';
 import { aiOpinion, AI_TUTOR, aiEssay, aiGrade, aiGradeText, duelTurn, knownWords, persuadeTurn, OFFLINE_AI, type AiGrade } from '../net/aiTutor';
 import { duelGoal, essayTargets, goalHits, noteWriting, type DuelGoal } from '../core/gram/writeTag';
@@ -118,7 +122,7 @@ import { stones, stoneWords, type StoneTask } from '../core/reforge';
 import { berlinHour, CHARM, CHARM_BY_ID, equippedCharms, grantSlang, rotateCard, shoutCharm, SLANG, slangOwed, type ShoutResult } from '../core/charms';
 import { floorRun, floorsOf, GRAM_DUNGEON, markCleared, type DungeonKind, type Floor } from '../core/gram/dungeons';
 import { fullForm, fullFormLong, genderOf, hasArticleQuestion, WORD_BY_ID, WORDS, zhWithPos } from '../data/words';
-import { initAudio, setBattleMusic, setBonfireDistance, setDungeonMusic, setLowHp, setVolumes, sfx, speak, speechAvailable, hasGermanVoice, onSpeechTrouble } from './audio';
+import { initAudio, setBattleMusic, setBonfireDistance, setDungeonMusic, setLowHp, setVolumes, sfx, speak, speakMumbled, speechAvailable, hasGermanVoice, onSpeechTrouble } from './audio';
 import type { MonsterEntity, WorldScene } from './WorldScene';
 import type { RegionId } from './map';
 import { BattleUI } from '../ui/battle';
@@ -131,9 +135,10 @@ import { ACHIEVEMENTS, NOTES } from '../data/achievements';
 import { AREAS, SCENES, SCENE_BY_ID } from '../data/world';
 import { dropPages, pageNo, pageRegion, readPage, regionRestored, restorePage } from '../core/diary';
 import { SAYING_CFG, SAYINGS } from '../data/sayings';
-import { onHudElite, onHudMain, renderHud } from '../ui/hud';
+import { onHudElite, onHudGear, onHudMain, renderHud } from '../ui/hud';
 import { answerMain, canDoLine, doneSentence, finishTask, MAIN_BY_ID, mainTick, noteMainGram, startCheck, startFinale, targetScene, type MainRun } from '../core/mainline';
 import { MAIN_CHAPTERS } from '../data/mainline';
+import { MapLines } from './mapLines';
 import { placeLabel } from './nodes';
 import { hideLoading } from '../ui/loading';
 import { menuFor } from '../ui/menu';
@@ -167,6 +172,8 @@ export class Controller {
   state: GameState;
   scene!: WorldScene;
   rng: Rng = defaultRng;
+  /** 武器的词条 out on the map (1.0.125). */
+  readonly lines = new MapLines(this);
   battle: Battle | null = null;
   entity: MonsterEntity | null = null;
   /** 群怪: every battle in the current fight (just [battle] one-on-one) and its world entity. */
@@ -183,6 +190,7 @@ export class Controller {
   constructor(state: GameState, dev: boolean) {
     onHudMain(() => this.panels.showMain());
     onHudElite(() => this.scene?.nodes?.toElite());
+    onHudGear({ cash: () => this.cashOnMap(), call: () => this.lines.openCall() });
     // 告示牌没声音 (Lucas 2026-11-28): when a German line cannot be read aloud, say why once per page load.
     let toldSpeech = false;
     onSpeechTrouble((t) => {
@@ -576,7 +584,7 @@ export class Controller {
   }
 
   uiBlocking(): boolean {
-    return !!this.battle || !!this.boss || this.ambushing || momentOpen() || dialogOpen() || !$('modal').hidden || !$('title').hidden || pkOpen() || boonPickOpen();
+    return !!this.battle || !!this.boss || this.ambushing || momentOpen() || dialogOpen() || !$('modal').hidden || !$('title').hidden || pkOpen() || boonPickOpen() || callBoxOpen();
   }
 
   refresh(): void {
@@ -586,7 +594,7 @@ export class Controller {
       this.gramBandTick();
     }
     const elite = this.scene?.monsters.find((m) => m.elite);
-    renderHud(this.state, here ? placeLabel(here) : undefined, elite && SCENE_BY_ID[elite.elite!.scene]?.zh);
+    renderHud(this.state, here ? placeLabel(here) : undefined, elite && SCENE_BY_ID[elite.elite!.scene]?.zh, { noX: !!this.scene?.nodes?.riftHere, ...this.lines.hud() });
     this.showOpening();
     if (this.menuNow() !== this.menuSig) this.renderMenu(); // a new level brings its button
     this.talentDot();
@@ -627,6 +635,11 @@ export class Controller {
 
   speak(text: string, rate?: number, onEnd?: () => void): void {
     speak(text, this.state.settings.tts, rate, onEnd);
+  }
+
+  /** 只听: the sentence with its word swallowed. */
+  speakMumbled(text: string): void {
+    speakMumbled(text, this.state.settings.tts);
   }
 
   voiceNote(): string {
@@ -832,7 +845,7 @@ export class Controller {
         } else if (ok === null) {
           b.log.push({ text: '开口表达观点：这次没有裁判，直接开打。', tone: 'info' });
         } else {
-          const d = Math.max(1, b.monster.dmg);
+          const d = Math.max(1, Math.round(b.monster.dmg * throughCoat(s)));
           s.hp = Math.max(1, s.hp - d);
           b.log.push({ text: skipped ? `开口表达观点：你没开口，它先动手了（−${d}）。` : `开口表达观点：没说服它，它先动手了（−${d}）。`, tone: 'bad' });
         }
@@ -870,7 +883,8 @@ export class Controller {
     });
   }
 
-  encounter(m: MonsterEntity, opts: { trial?: string; struct?: boolean } = {}): void {
+  /** `called`: the name you called it by (隔空点名, mapLines.ts). */
+  encounter(m: MonsterEntity, opts: { trial?: string; struct?: boolean; called?: string } = {}): void {
     if (this.battle) return;
     const s = this.state;
     rollDay(s);
@@ -931,7 +945,7 @@ export class Controller {
       this.battle = startPhraseBattle(s, m.phrase, this.rng, m.zone);
     } else {
       this.entity = m;
-      this.battle = startBattle(s, m.word, this.rng, { isEcho: m.isEcho, tutorial, trial: opts.trial, plain: !!this.gramRun, rare: m.rare, challenge: m.challenge, struct: opts.struct || m.red, c1: c1Field(s, m.zone, m.node) });
+      this.battle = startBattle(s, m.word, this.rng, { isEcho: m.isEcho, tutorial, trial: opts.trial, plain: !!this.gramRun, rare: m.rare, challenge: m.challenge, struct: opts.struct || m.red, c1: c1Field(s, m.zone, m.node), called: opts.called });
       // 斩杀: a word being verified shouts no half sentence (it could show its letters).
       // 试玩 #22/#81: a 复数怪 (its stance is always die) and a grammar-dungeon fight (every question asks the floor's rule) shout none either.
       if (!tutorial && !opts.trial && !this.battle.verify && !this.battle.pluralMon && !this.battle.letterMon && !this.gramRun) {
@@ -985,11 +999,14 @@ export class Controller {
     this.pack = [this.battle];
     this.packEntities = [m];
     this.killer = null;
-    if (!tutorial && !opts.trial) this.gatherPack(m);
+    if (!tutorial && !opts.trial && !opts.called) this.gatherPack(m);
     const start = setStart(s, this.battle);
     if (start) logLine(start, 'good');
-    // 这一趟的强化 (1.0.119): like 连斩 they work in the field only.
-    if (!tutorial && !opts.trial && !this.dungeon && !this.gramRun && !this.inRift) for (const x of this.pack) x.trip = true;
+    // 这一趟的强化 (1.0.119) and the 词条 (1.0.125): like 连斩 they work in the field only.
+    if (!tutorial && !opts.trial && !this.dungeon && !this.gramRun && !this.inRift) {
+      for (const x of this.pack) x.trip = true;
+      this.lines.begin(this.pack, this.packEntities);
+    }
     this.scene.focusBattle(m);
     setBattleMusic(true, this.battle?.elite ? 'elite' : 'normal');
     setPrompt(null);
@@ -1030,7 +1047,7 @@ export class Controller {
     b.elite = { scene: pick.scene, words: pick.words, seg, review: pick.review, rule: pick.rule ?? null, slips };
     // 挑战怪 in the 3rd part (rev 342): same elite level, but ×1.75 XP and the quick 斩杀 if written unseen.
     if (pick.challengeSeg === seg) b.challenge = true;
-    b.monster.dmg = Math.max(1, Math.round(b.monster.dmg * CONFIG.elite.dmgMult));
+    b.monster.dmg = Math.max(1, Math.round(b.monster.dmg * CONFIG.elite.dmgMult * (fxOn(this.state, 'taunt') ? TAUNT.hurt : 1)));
     if (prev) {
       b.fx = prev.fx;
       b.hintsLeft = prev.hintsLeft;
@@ -1315,6 +1332,7 @@ export class Controller {
     const xp = CONFIG.shadow.xp;
     const lv = addXp(this.state, xp);
     logLine(`跟读：「${target}」读得像，经验 +${xp}`, 'good');
+    gearOnShadow(this.state, this.battle!, this.battle!.log);
     for (const l of lv.levels) this.onLevelUp(l);
     return { ok, score, xp };
   }
@@ -1493,7 +1511,9 @@ export class Controller {
     // 格位连锁 is a bonus, not a record on the word; a missed 三词合击 (精英 2.0) is not a miss on the 3rd word either.
     const free = (!!q.directName && !r.correct) || !!q.chain || (!!q.combo && !r.correct);
     if (q.directName && !r.correct) delete b.presumedEntry; // a missed 直接叫名 on a 推定会 word stays missed (#92)
-    if (!free) countAnswer(s, b.word, r.correct, b);
+    // 改一次: put right at the second try, it still was a miss.
+    const knew = r.correct && !q.fixed;
+    if (!free) countAnswer(s, b.word, knew, b);
     flushSkill(s, b.word, b);
     // 场景精英 ③ 造句 (rev 459): from level 10 a logged-in player's sentence also goes to the AI teacher. The rule check
     // already decided the hit; when the AI finds a real mistake the rule missed, the word gets a slip (shorter review gap).
@@ -1518,21 +1538,21 @@ export class Controller {
     }
     if (r.correct) this.checkDiary();
     const log = todayLog(s);
-    if (r.correct) log.correct += 1;
+    if (knew) log.correct += 1;
     else if (!free) log.wrong += 1;
-    if (q.gram && move !== 'item') noteGram(s, r.correct);
+    if (q.gram && move !== 'item') noteGram(s, knew);
     // 篝火小结 (1.0.26): grammar points practised (stances picked by hand count too) and words missed since the last rest.
     if (move !== 'item' && !free) {
-      if (q.gram) noteRestGram(s, q.gram.sys, r.correct);
+      if (q.gram) noteRestGram(s, q.gram.sys, knew);
       if (r.phase && !b.phaseAuto) noteRestGram(s, b.perfekt ? 'stance:perfekt' : `stance:${phaseCase(b)}`, r.phase === 'right');
       // 学习主线 (1.0.31): grammar tasks count right answers of their point.
-      if (q.gram) noteMainGram(s, q.gram.sys, r.correct);
+      if (q.gram) noteMainGram(s, q.gram.sys, knew);
       if (r.phase && !b.phaseAuto) noteMainGram(s, b.perfekt ? 'stance:perfekt' : `stance:${phaseCase(b)}`, r.phase === 'right');
-      if (q.type === 'conj') noteMainGram(s, 'conj', r.correct);
-      if (q.write === 'link' || q.whole?.conj) noteMainGram(s, 'link', r.correct);
-      if (!r.correct && !b.phrase) noteRestMiss(s, q.review ?? b.word.id);
+      if (q.type === 'conj') noteMainGram(s, 'conj', knew);
+      if (q.write === 'link' || q.whole?.conj) noteMainGram(s, 'link', knew);
+      if (!knew && !b.phrase) noteRestMiss(s, q.review ?? b.word.id);
     }
-    if (move !== 'item' && !free) noteAnswer(s, q.gram ? 'gram' : q.options?.length ? 'pick' : 'typed', r.correct, q.ms); // 冒险者 PK pace
+    if (move !== 'item' && !free) noteAnswer(s, q.gram ? 'gram' : q.options?.length ? 'pick' : 'typed', knew, q.ms); // 冒险者 PK pace
     // Feedback.
     if (r.correct) (r.crit ? sfx.crit : sfx.correct)();
     else sfx.wrong();
@@ -1552,8 +1572,65 @@ export class Controller {
     // 试玩 #46: not when the question already gave the whole Chinese sentence (句中默写, 完形填空) or the word's Chinese,
     // nor after a grammar question, which does not ask for the word.
     if (!r.correct && b.wrongStreak >= 2 && s.level <= 10 && !q.gram && !q.clozeZh && !q.focus?.includes(b.word.zh)) r.verdict.notes.push(`提示：${b.word.zh}`);
+    // 叠写: the last layer there is room for cashes in by itself.
+    if (stackOf(s) >= STACK.max) r.stack = this.cashStack();
     this.refresh();
     if (!momentsPending()) releaseMoments();
+    return r;
+  }
+
+  /** 叠写: the layers become XP and gold. What to say about it; '' when there are none. */
+  cashStack(): string {
+    const r = cashStack(this.state);
+    if (!r) return '';
+    sfx.loot();
+    for (const l of r.levelUp.levels) this.onLevelUp(l);
+    const said = `叠写收了 ${r.n} 层：经验 +${r.xp}，金币 +${r.gold}`;
+    logLine(said, 'gold');
+    this.refresh();
+    this.persist();
+    return said;
+  }
+
+  /** … on the map (X, or the button in the 信息栏). */
+  cashOnMap(): void {
+    if (this.uiBlocking()) return;
+    const said = this.cashStack();
+    if (said) toast(said, 'gold');
+  }
+
+  /** 改一次 (gearfx.ts): this answer is wrong and may be put right once. The question that comes back, or null. */
+  fix(q: Question, input: string): Question | null {
+    const b = this.battle!;
+    if (!mayFix(this.state, b, q, input)) return null;
+    sfx.wrong();
+    return toFix(b, q, input);
+  }
+
+  /** 追写, 影读 (gearask.ts): what this monster still asks when it is down. `line`: the sentence on the paper; `spoken`: 影读 is
+   *  said, not written. */
+  extras(line: string, spoken: boolean): Extras {
+    const b = this.battle;
+    if (!b || this.pack.length > 1) return {};
+    b.deaf = !hasGermanVoice();
+    return extrasOf(this.state, b, this.rng, line, { sound: !b.deaf && this.state.settings.tts, written: !spoken });
+  }
+
+  /** … answered (`heard`: said aloud). No turn of the fight: nothing hits, a miss counts for nothing. */
+  extra(q: Question, input: string, heard?: string[]): TurnReport {
+    const s = this.state, b = this.battle!;
+    const r = extraTurn(s, b, q, input, heard);
+    if (r.correct) {
+      if (q.extra === 'more') {
+        countAnswer(s, b.word, true, b);
+        flushSkill(s, b.word, b);
+        todayLog(s).correct += 1;
+        if (q.whole?.conj) noteMainGram(s, 'link', true);
+        this.checkDiary();
+      } else this.milestone('shadow');
+      sfx.correct();
+    } else sfx.wrong();
+    this.refresh();
     return r;
   }
 
@@ -1672,7 +1749,8 @@ export class Controller {
         }
         const bits = [`+${res.xp} 经验`, `+${res.gold} 金币`];
         if (res.review) bits.push('复习 +50%');
-        if (res.boons?.names.length) bits.push(res.boons.names.join('、')); // the boons that paid
+        const paid = [...(res.boons?.names ?? []), ...(res.lines ?? [])]; // the boons and the 词条 that paid
+        if (paid.length) bits.push(paid.join('、'));
         if (res.kill.to > res.kill.from && !res.kill.guiming) bits.push(`${b.word.de}：归名 ${res.kill.to}/3`);
         toast(bits.join(' · '));
         afterMoment(() => rewardFly(res.xp, res.gold, !!s.settings.lessMotion)); // UI 2.0 奖励反馈
@@ -1781,6 +1859,7 @@ export class Controller {
       else if (this.gramRun) this.gramRunNext(won);
       else if (this.inRift) this.riftNext(won, lost, b);
       if (b.outcome === 'fled' && b.flees && !lost) toast('它抱着大木箱跑了。下次，在它喊「Ich muss los!」之前。');
+      if (b.trip) this.lines.end(won, b);
       this.refresh();
       this.persist();
       this.nextChest();
@@ -1816,14 +1895,14 @@ export class Controller {
         noteEliteWin(s, b.elite.scene);
         eliteBeaten(s, this.rng);
         this.milestone('elite');
-        if (b.trip) rollOffer(s, this.rng); // 精英三选一: saved at once, shown when the chest is put away
+        if (b.trip) rollOffer(s, this.rng, fxOn(s, 'taunt') ? TAUNT.cards : 3); // 精英三选一: saved at once, shown when the chest is put away
         banner(b.elite.rule ? `精英 · ${ELITE_RULES[b.elite.rule].zh}` : '精英', `${SCENE_BY_ID[b.elite.scene]?.zh ?? ''} · ${b.elite.words.map((id) => fullForm(WORD_BY_ID[id])).join(' · ')}`);
       }
     } else if (b.outcome === 'lose') {
       sfx.death();
       const km = ents[pack.indexOf(b)] ?? m;
       const at = { x: km.x, y: km.y };
-      const loss = this.inRift ? { newEcho: null, lostEcho: null } as unknown as ReturnType<typeof applyLoss> : applyLoss(s, b, at);
+      const loss = this.inRift ? ({ newEcho: null, lostEcho: null, stack: 0 } as unknown as ReturnType<typeof applyLoss>) : applyLoss(s, b, at);
       if (this.inRift) s.hp = maxHp(s); // 裂隙: death ends the run (riftNext), nothing is lost on the main line
       if (b.tutorial === 'loss') s.flags.pendingLoss = false;
       pack.forEach((x, i) => { if (!x.settled) this.scene.removeMonster(ents[i], 'flee'); });
@@ -1842,6 +1921,7 @@ export class Controller {
         if (loss.lostEcho) lines.push({ who: SYS, text: `上一份回响（${loss.lostEcho.gold} 金币、${loss.lostEcho.xp} 经验${loss.lostEcho.boons?.length ? `、${loss.lostEcho.boons.length} 个强化` : ''}）散了。` });
         if (streakWas >= RUN.showFrom) lines.push({ who: SYS, text: `这一趟的 ${streakWas} 连斩断了。` });
       }
+      if (loss.stack) lines.push({ who: SYS, text: `叠写的 ${loss.stack} 层散了。` });
       // 1.0.28: after the first death the lines come as one page (where the 回响 is, how much).
       if (s.flags.diedOnce && lines.length > 1) say([{ who: SYS, text: lines.map((l) => l.text).join('\n') }]);
       else say(lines);
@@ -1888,11 +1968,37 @@ export class Controller {
     const s = this.state;
     const c = s.chests?.[0];
     const cards = s.chests?.some((x) => x.elite) ? undefined : s.trip?.offer;
-    if ((!c && !cards) || this.battle || this.boss || this.dungeon || this.gramRun || s.rift || this.panels.open === 'chest') return;
+    const lesson = c || cards ? null : this.gearLesson();
+    if ((!c && !cards && !lesson) || this.battle || this.boss || this.dungeon || this.gramRun || s.rift || this.panels.open === 'chest') return;
     const fighting = !(document.getElementById('battle')?.hidden ?? true); // the stage stays up while a name is called
     if (fighting || this.uiBlocking() || momentsPending() || document.body.classList.contains('chest-playing')) return this.chestSoon();
     if (cards) this.showBoons(cards);
     else if (c) this.panels.showChest({ chest: c, word: lockWord(s, WORDS[0]) });
+    else if (lesson) {
+      s.flags[lesson.flag] = lesson.told;
+      say(lesson.text.map((text) => ({ who: SYS, text })));
+      this.persist();
+    }
+  }
+
+  /** 大词条 (1.0.125): how one works is said once, when it is on you and the map is free, one at a time. A save from before
+   *  first hears that its weapons were given one. */
+  private gearLesson(): { flag: string; told: boolean; text: string[] } | null {
+    const s = this.state;
+    if (s.flags.fxNews)
+      return {
+        flag: 'fxNews',
+        told: false,
+        text: [
+          '【词条】紫色以上的笔、护符、词典、耳机现在各有一条大词条，写对德语就起作用。原来的词缀都还在。',
+          '外套不再加生命，改成和眼镜一样减伤：写错的时候少疼一点。按 C 点开一件，看它是什么、怎么用。',
+        ],
+      };
+    for (const it of Object.values(s.equipped)) {
+      const id = it?.unidentified ? undefined : it?.fx?.id;
+      if (id && !s.flags[`fxTaught_${id}`]) return { flag: `fxTaught_${id}`, told: true, text: FX[id].teach.map((x, i) => (i ? x : `【${FX[id].zh}】${x}`)) };
+    }
+    return null;
   }
 
   /** The elite's chest that was opened last: what follows a beaten elite waits until it is put away. */
@@ -1936,7 +2042,7 @@ export class Controller {
     if (s.flags.stoneTaught || !stones(s)) return;
     s.flags.stoneTaught = true;
     say([
-      { who: SYS, text: '【重铸石】能换掉一件装备的一条词缀。按 C，点那件装备，再点「重铸」。' },
+      { who: SYS, text: '【重铸石】能换掉一件武器的一条词条（笔、护符、词典、耳机都算武器）。按 C，点那件武器，再点「重铸」。' },
       { who: SYS, text: '要写对一句德语。写错不扣石头；新的不好，就留着原来的。' },
       ...(s.level >= GEM.from ? [{ who: SYS, text: '它不是言石：言石刻着语法，镶在装备上；重铸石用一次就没了。' }] : []),
     ]);
@@ -2465,6 +2571,8 @@ export class Controller {
       return;
     }
     clearBoons(s);
+    const layers = this.cashStack(); // 叠写: a rest cashes in what you hold, before the gold is banked
+    this.lines.clear();
     rollDay(s);
     const summary = takeRestSummary(s); // 篝火小结 (1.0.26): the stretch since the last rest
     bankGold(s); // 试玩 12-09 #1: gold carried away from a rest never goes on an echo
@@ -2481,6 +2589,7 @@ export class Controller {
     banner('篝火', '生命回满');
     const lines: Line[] = [{ who: SYS, text: due ? `火噼啪响。外面有 ${due} 个名字又长出了牙（名牌上有「!」）。` : '火噼啪响。外面很安静。明天，昨天打散的东西会回来。' }];
     if (streak >= RUN.showFrom) lines.push({ who: SYS, text: `这一趟连斩 ${streak} 场，金币都存下了。` });
+    if (layers) lines.push({ who: SYS, text: `${layers}。` });
     // 越区引导: about 70% of this region written → point at the higher fields and the examiner (once per region).
     const region = s.region ?? 1;
     const rw = WORDS.filter((w) => (w.region ?? 1) === region && w.pos !== 'phr');
@@ -3055,7 +3164,8 @@ export class Controller {
     identify(it, f.misses.length === 0, this.rng);
     this.persist();
     this.refresh();
-    toast(`${it.name} 鉴定好了${f.misses.length ? '' : '：每条词缀都挑了更好的那个'}`, 'gold');
+    toast(`${it.name} 鉴定好了${f.misses.length ? '' : '：每条小词条都挑了更好的那个'}`, 'gold');
+    this.nextChest();
   }
 
   /** 审查修订: the one 「AI 对话」 entry at a camp; each mode inside keeps its own rules. */
@@ -4693,6 +4803,7 @@ export class Controller {
     sfx.ui();
     this.panels.render();
     this.refresh();
+    this.nextChest(); // (a new 大词条 is explained once the panel is closed)
   }
 
   unequip(slot: Slot): void {
@@ -4719,6 +4830,7 @@ export class Controller {
       this.state.hp = Math.min(this.state.hp, maxHp(this.state));
       this.refresh();
       this.persist();
+      this.nextChest();
     },
   };
 
