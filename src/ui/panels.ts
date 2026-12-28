@@ -1940,8 +1940,6 @@ export class Panels {
         'span',
         ...(l.verified ? ['✓ 验证通过，斩杀 · ', nounEl(w), `　${where || '隔天还写得出来'}`] : l.pend ? ['✓ 写对了 · ', nounEl(w), '　之前看过它的答案，明天再写对一次就斩杀'] : ['✓ 斩杀 · ', nounEl(w), `　${where || (l.placed ? '测试跳过的词，确认会了' : '它已经斩杀过了')}`]),
         ' ', sayButton(() => this.ctrl.speak(fullForm(w))),
-        // 1.0.103 (Lucas 2026-12-16): a same-Chinese word retires the one you wrote; the one asked stays to learn.
-        l.wrote && l.wrote.id !== l.word.id ? h('div', '同一个中文有两个词。斩杀的是你写的 ', nounEl(w), '，另一个以后还会遇到') : '',
         ...(l.verdict?.notes ?? []).map((n) => h('div', n)),
       );
     };
@@ -1969,7 +1967,7 @@ export class Panels {
       this.screenHold = !run.near && (!run.last?.ok || !!run.last?.typo);
       // 1.0.106 (Lucas 2026-12-22「写对后能不能做个读音」): read the right form once the answer is judged — right or
       // wrong (the right form is what to remember). Not before: the question itself stays silent.
-      const said = !run.near && run.last && !run.last.skipped ? run.last.wrote ?? run.last.word : null;
+      const said = run.near ? (run.near.same ? run.near.wrote : null) : run.last && !run.last.skipped ? run.last.wrote ?? run.last.word : null;
       if (said) this.ctrl.speak(fullForm(said));
       this.render();
     };
@@ -1982,7 +1980,10 @@ export class Panels {
     // 近义容错 (1.0.103): the word stays; the feedback is about this answer, not the last word.
     const near = run.near
       ? [
-          h('div.bt-why', '你写的 ', nounEl(run.near.wrote), ` 是「${run.near.wrote.zh}」：意思接近，这里要的是另一个词。${run.near.hints.length ? '看例句，空里就是它：' : ''}`),
+          // 同中文 (1.0.126, Lucas 2026-12-28 选 1): right, and it has its credit; the word asked is another one.
+          run.near.same
+            ? h('div.bt-why', '✓ ', nounEl(run.near.wrote), ` 也对，${{ cut: '已斩杀', pend: '明天再写对一次就斩杀', had: '它已经斩杀过了' }[run.near.same.got]}。还有一个词也是这个意思：${run.near.same.shape.first} 开头，${run.near.same.shape.letters} 个字母。`)
+            : h('div.bt-why', '你写的 ', nounEl(run.near.wrote), ` 是「${run.near.wrote.zh}」：意思接近，这里要的是另一个词。${run.near.hints.length ? '看例句，空里就是它：' : ''}`),
           ...run.near.hints.map((x) => h('div.bt-why', x.line, h('span.qs-hint', x.zh))),
         ]
       : [];

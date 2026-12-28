@@ -3023,6 +3023,13 @@ export class Controller {
 
   screenAnswer(run: ScreenRun, input: string, skip = false): void {
     answerScreen(this.state, run, input, skip);
+    if (run.near?.same) {
+      // 同中文 (1.0.126): the word written has its credit already, so keep it even if you leave now.
+      this.scene.nodes?.draw();
+      logLine(`筛选：${zhWithPos(run.current!)} 你写 ${fullForm(run.near.wrote)} ✓${run.near.same.got === 'cut' ? ' 斩杀' : ''}${run.near.same.scene ? `（经验存在「${run.near.same.scene.zh}」）` : ''}，再写另一个`, 'good');
+      this.refresh();
+      return this.persist();
+    }
     if (run.near) return this.refresh(); // 近义容错 (1.0.103): the same word stays; nothing decided yet
     this.scene.nodes?.draw(); // gold dots for scenes with XP waiting
     const l = run.last;
